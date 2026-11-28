@@ -1,11 +1,25 @@
 {
-  "change": "The ways out of a fall, side by side",
+  "change": "The Arena says what it takes to beat your best",
   "mutations": [
     {
-      "name": "the map goes back on its own line",
+      "name": "the countdown is off by one",
       "file": "index.html",
-      "find": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button></div>`;",
-      "replace": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button></div><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button>`;",
+      "find": "const past=w>bar, n=bar-w+1;",
+      "replace": "const past=w>bar, n=bar-w;",
+      "run": "verify"
+    },
+    {
+      "name": "a tie is cheered as a record again",
+      "file": "index.html",
+      "find": "if(got>bar) return {record:true, got, bar, short:0};",
+      "replace": "if(got>=bar) return {record:true, got, bar, short:0};",
+      "run": "verify"
+    },
+    {
+      "name": "a cleared wave no longer says what is left",
+      "file": "index.html",
+      "find": "        <hr>\n        ${this.chase()}\n",
+      "replace": "        <hr>\n",
       "run": "verify"
     }
   ]

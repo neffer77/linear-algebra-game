@@ -14844,6 +14844,7 @@ const Arena = {
 
   start(){
     this.active=true; this.wave=0; this.earned=0;
+    this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
@@ -14853,6 +14854,24 @@ const Arena = {
   },
 
   foeFor(w){ return WaveEngine.foe(w, ARENA_WAVES); },
+
+  /* The best to beat, said after every wave: how many more until this run is
+     a new best, and the moment it is one. The best is the deepest wave
+     cleared, read as the run began, so a run is never measured against
+     itself. A first run has nothing to chase and says nothing. */
+  chase(){
+    const bar=this.bar||0, w=this.wave;
+    if(!bar || w<1) return '';
+    const past=w>bar, n=bar-w+1;
+    const say=past?\`🏅 A new best: \${w} waves, past your \${bar}.\`:n===1?'One more wave and it is a new best.':\`\${n} more waves to beat your best of \${bar}.\`;
+    return \`<div id="arenaChase" style="color:var(--\${past?'green':'gold'});font-weight:800;margin-bottom:6px">\${say}</div>\`;
+  },
+  // a run that has ended: whether it beat the best it set out to, or by how many it fell short
+  verdict(){
+    const got=Math.max(0,this.wave-1), bar=this.bar||0;
+    if(got>bar) return {record:true, got, bar, short:0};
+    return {record:false, got, bar, short:bar-got};
+  },
 
   nextWave(){
     this.wave++;
@@ -14893,6 +14912,7 @@ const Arena = {
           \${healed?\`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +\${healed} health</div>\`:''}
         </div>
         <hr>
+        \${this.chase()}
         <div class="small">❤️ \${Math.round(Game.s.hp)}/\${Game.s.maxHp} · 🪙 \${this.earned} earned this run · best wave \${Game.s.arenaBest}</div>
       </div>
       \${draft?\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
@@ -14925,7 +14945,7 @@ const Arena = {
   // Called by Battle.lose().
   ended(foe){
     this.active=false;
-    const record = this.wave >= (Game.s.arenaBest||0);
+    const v=this.verdict();
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -14940,7 +14960,7 @@ const Arena = {
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>Waves survived: <span style="color:var(--gold)">\${this.wave-1}</span></div>
           <div class="coin">\${this.earned} gold carried out</div>
-          \${record?'<div style="color:var(--green)">🏅 A new record!</div>':\`<div class="small">Best: wave \${Game.s.arenaBest}</div>\`}
+          <div id="arenaVerdict"\${v.record?' style="color:var(--green)"':' class="small"'}>\${v.record?\`🏅 A new record!\${v.bar?\` \${v.got} waves, past your \${v.bar}.\`:''}\`:\`Best: wave \${Game.s.arenaBest}\${v.short?\` · \${v.short} short of it\`:v.bar?' · level with it':''}\`}</div>
         </div>
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>

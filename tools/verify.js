@@ -5641,6 +5641,44 @@ const fellWaysNotes = (() => {
   return checks;
 })();
 
+const arenaChaseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena chase', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, as); return a > as && a < ae ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const chase = pick('chase(){'), verdict = pick('verdict(){');
+  want(!!chase && !!verdict, 'found', 'the arena does not say what it is chasing');
+  const A = new Function('return {' + chase + ',' + verdict + '};')();
+  const at = (bar, wave) => { A.bar = bar; A.wave = wave; return A; };
+  // after each wave: how many more, the last one said as one, and the moment it is a new best
+  want(at(0, 3).chase() === '' && at(undefined, 3).chase() === '', 'first', 'a first run is given a best to chase');
+  want(at(10, 7).chase().includes('4 more waves to beat your best of 10.'), 'more', 'the waves still to go are miscounted');
+  want(at(10, 10).chase().includes('One more wave and it is a new best.'), 'one', 'one wave from the best is not said as one');
+  want(at(10, 11).chase().includes('🏅 A new best: 11 waves, past your 10.') && at(10, 11).chase().includes('var(--green)'), 'past', 'passing the best is not said, or not in green');
+  for (let bar = 1; bar <= 30; bar++) for (let w = 1; w <= 32; w++) {
+    const c = at(bar, w).chase();
+    if (w > bar) want(c.includes('A new best'), `new ${bar}/${w}`, c);
+    else { const n = bar - w + 1; want(n === 1 ? c.includes('One more wave') : c.includes(`${n} more waves to beat your best of ${bar}.`), `left ${bar}/${w}`, c); }
+  }
+  // the end of a run: a record only when the waves survived beat the best it set out to
+  let v = at(10, 10).verdict();
+  want(!v.record && v.got === 9 && v.short === 1, 'fell one', 'a run one short of the best is called a record, or miscounted');
+  v = at(10, 11).verdict();
+  want(!v.record && v.got === 10 && v.short === 0, 'level', 'a run level with the best is called a record');
+  v = at(10, 12).verdict();
+  want(v.record && v.got === 11, 'record', 'a run past the best is not a record');
+  v = at(0, 1).verdict();
+  want(!v.record && v.got === 0 && v.short === 0, 'nothing', 'a first run that clears nothing is a record');
+  want(at(0, 4).verdict().record, 'first record', 'a first run that clears a wave is not a record');
+  // the best is read as the run begins, said after every wave and at the end
+  want(pick('start(){').includes('this.bar=Game.s.arenaBest||0;'), 'start', 'the best to beat is not read as the run begins');
+  want(pick('cleared(foe){').includes('        <hr>\n        ${this.chase()}\n'), 'cleared', 'a cleared wave does not say what is left to beat');
+  const en = pick('ended(foe){');
+  want(en.includes('const v=this.verdict();') && (en.match(/id="arenaVerdict"/g) || []).length === 1 && en.includes("${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}") && !/this\.wave >= \(Game\.s\.arenaBest/.test(en), 'ended', 'the end of a run does not judge it against the best it set out to');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29985,6 +30023,7 @@ console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(
 console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
 console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 10)}  (a price in the Smithy is gold when the purse reaches it and plain, saying how far short, when it does not; a tap short says the same)`);
 console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 10)}  (a fall's Tome and map share one row at its foot, as the victory card's ways out do)`);
+console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(), 10)}  (after every arena wave, how many more beat the best the run began with, and the moment it does; a run ends a record only past that best, else says how far short or level)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
