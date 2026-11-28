@@ -2764,7 +2764,7 @@ const warPathNotes = (() => {
   const flee = B.slice(B.indexOf('\n  flee(){'), B.indexOf('\n  }', B.indexOf('\n  flee(){')) + 4);
   const wp = win.indexOf("const wp=this.mode==='campaign' ? WarPath.won() : 1;");
   want(wp > win.indexOf("if(this.mode==='dungeon')") && wp < win.indexOf('const gold='), 'win', 'a victory is not counted once, for the campaign alone, before its gold');
-  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:0\.45\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
+  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
   want(!/const xp=[^\n]*wp/.test(win), 'win', 'the war path pays experience too, not gold alone');
   want(win.includes('${WarPath.line()}') && win.indexOf('${WarPath.line()}') < win.indexOf('<hr>'), 'win', 'the victory does not say how long the path runs');
   want(win.includes("else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH'"), 'win', 'six in a row has no banner, or one on top of a level-up');
@@ -3287,7 +3287,7 @@ const quarryNotes = (() => {
       if (pool.length) want(seen.size === pool.length, `year ${sizes} ${t}`, `only ${seen.size} of ${pool.length} beaten foes came up as the quarry`);
     }
     const n = Q.node('0:0', realms);
-    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('full 🪙 10') && n.includes('Battle.begin(0,0)'), `node ${sizes}`, n);
+    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('🪙 10 for a win today, not the usual 5') && n.includes('Battle.begin(0,0)'), `node ${sizes}`, n);
   }
   want(Q.node(null, []) === '' && Q.tag(false) === '' && Q.dt(false) === '' && Q.line(false) === '', 'off', 'something is said with no quarry');
   want(Q.tag(true).includes("today's quarry") && Q.dt(true).includes('full gold today') && Q.line(true).includes('id="quarryWon"'), 'on', 'the quarry is not said');
@@ -3295,6 +3295,10 @@ const quarryNotes = (() => {
   const read = win.indexOf("const quarry=this.mode==='campaign' && !first && Quarry.of(g.cleared, dayKey(new Date()))===key;");
   want(read > 0 && read < win.indexOf('g.cleared[key]=true;'), 'read', 'the quarry is not read from the clears before the win, or not in the campaign only');
   want(win.includes('const full=first || !!this.foe.elite || quarry;'), 'full', 'the quarry does not pay its full gold');
+  // the card's "usual" is what the victory pays on any other day
+  want(win.includes('const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*'), 'usual', 'the card\'s usual purse is not the one the victory pays');
+  for (let gold = 1; gold <= 400; gold++) { const u = Q.usual({ gold }); want(u === Math.round(gold * Q.REPLAY) && u < gold || gold === 1 && u <= 1, 'usual ' + gold, `a foe worth ${gold} usually pays ${u}`); }
+  want(Q.REPLAY === 0.45, 'replay', 'a beaten foe no longer pays a little under half');
   want(win.includes('${Quarry.line(quarry && !this.foe.elite)}'), 'card', 'the victory card does not say the quarry');
   const map = html.slice(html.indexOf('  renderMap(){'), html.indexOf("realms+='</details>';"));
   want(map.includes('Quarry.node(quarry)+Tale.html()+this.realmPath(cur);') && map.includes('const quarry=Quarry.today();'), 'map', 'the map does not show the quarry');
@@ -5070,7 +5074,7 @@ const fadeLineNotes = (() => {
     const ks = Object.keys(labels).slice(0, n);
     const Game = { s: { topicStats: Object.fromEntries(ks.map((k, i) => [k, { m: 0.9 - i * 0.1 }])) } };
     const Mastery = { fading: () => ks, eff: k => Game.s.topicStats[k].m - 0.4 };
-    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'return {' + src + '};')(Game, Mastery, labels);
+    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'Rekindle', 'return {' + src + '};')(Game, Mastery, labels, { EACH: 10 });
     const h = U.fadingNode();
     const dt = (/<div class="dt fadeline">([\s\S]*?)<\/div>/.exec(h) || [])[1] || '';
     want(/<span class="tag">(\d+) topics?<\/span>/.exec(h) && +/<span class="tag">(\d+)/.exec(h)[1] === n, 'tag ' + n, `${n} fading: the tag does not count them`);
@@ -5303,6 +5307,167 @@ const bountyRerollNotes = (() => {
   // the board offers it on untouched bounties only, and the tap does not also start a fight
   const ms = html.indexOf('${g.bounties.map((b,i)=>{'), msrc = html.slice(ms, html.indexOf("}).join('')}", ms));
   want(msrc.includes("${b.p?'':`<button class=\"breroll\" data-reroll=\"${i}\" onclick=\"event.stopPropagation();Bounty.reroll(${i})\"") && msrc.includes('🎲 ${Bounty.rerollCost(b)}</button>'), 'wired', 'the board does not offer a swap with its price');
+  return checks;
+})();
+const unlockGainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('unlock gain', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const gs = html.indexOf('\n  gain(x){', bs), src = html.slice(gs, html.indexOf('\n  }\n', gs) + 4);
+  want(gs > bs && gs < html.indexOf('\n};\n', bs), 'found', 'Bounty.gain is missing');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const { W, A } = new Function(grab('WEAPONS') + grab('ARMORS') + ';return {W:WEAPONS,A:ARMORS};')();
+  const make = g => new Function('Game', 'WEAPONS', 'ARMORS', 'return {' + src + '};')({ s: g }, W, A);
+  // every piece on sale set against every piece that could be worn: the worn one is named,
+  // its numbers are given when it has any, and a sum of nothing ("0 and +0") is never read out
+  for (const ww of W) for (const aa of A) {
+    const B = make({ weapon: ww.id, armor: aa.id });
+    for (const x of W) want(B.gain(x) === `hits for ${x.dmg} against your ${ww.nm}'s ${ww.dmg}`, 'blade ' + x.id + ww.id, 'a blade reads ' + B.gain(x));
+    for (const x of A) {
+      const t = B.gain(x), bare = !aa.def && !aa.hp;
+      want(t.startsWith(`blocks ${x.def} a blow, +${x.hp} health, `) && t.includes(aa.nm), 'plate ' + x.id + aa.id, 'a plate reads ' + t);
+      want(bare ? t.endsWith(`and your ${aa.nm} gives neither`) && !/\b0 and \+0/.test(t) : t.endsWith(`against your ${aa.nm}'s ${aa.def} and +${aa.hp}`), 'worn ' + x.id + aa.id, 'set against ' + aa.nm + ' it reads ' + t);
+    }
+  }
+  // the knight starts in a tunic that gives nothing, and an unknown piece falls back to it
+  want(!A[0].def && !A[0].hp && make({ weapon: 'nope', armor: 'nope' }).gain(A[1]) === `blocks ${A[1].def} a blow, +${A[1].hp} health, and your ${A[0].nm} gives neither`, 'start', 'a new knight reads the first plate wrong');
+  want(html.includes('<div class="dt">🪙 ${nx.cost} of your ${g.gold} · ${Bounty.gain(nx)}</div>'), 'wired', 'the map no longer says what the next unlock does');
+  return checks;
+})();
+const toastStackNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('toast stack', key, msg); };
+  // the column: fixed, never takes a tap, stacks from the foot on a screen and from under the bars in a fight
+  const css = html.slice(html.indexOf('#toasts{'), html.indexOf('@keyframes pop{'));
+  want(/#toasts\{position:fixed;[^}]*pointer-events:none;[^}]*display:flex;flex-direction:column-reverse;[^}]*gap:6px;/.test(css), 'column', 'the toasts are not one column that lets taps through');
+  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
+  want(/\.toast\{text-align:center;/.test(css) && !/\.toast\{[^}]*position:fixed/.test(css) && !/\.toast\{[^}]*bottom:/.test(css), 'own', 'a toast still places itself, and so sits on the one before');
+  want(html.includes('@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'), 'pop', 'the pop still shifts a toast half its width');
+  // the call, on a stand-in page: one column made once, three in sight at most, the oldest stepping aside, each fading out
+  const ts = html.indexOf('\n  toast(msg){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 5);
+  want(ts > 0, 'found', 'UI.toast is missing');
+  const mk = tag => { const el = { tag, kids: [], cls: new Set(), style: {}, attrs: {}, parent: null,
+    classList: { add: c => el.cls.add(c), contains: c => el.cls.has(c) },
+    setAttribute(k, v) { el.attrs[k] = v; },
+    appendChild(k) { k.parent = el; el.kids.push(k); return k; },
+    remove() { if (el.parent) el.parent.kids.splice(el.parent.kids.indexOf(el), 1); el.parent = null; },
+    querySelectorAll(q) { return q === '.toast:not(.out)' ? el.kids.filter(k => k.className === 'toast' && !k.cls.has('out')) : []; } };
+    return el; };
+  const body = mk('body'), timers = [];
+  const doc = { body, createElement: mk, getElementById: id => body.kids.find(k => k.id === id) || null };
+  const UI = new Function('document', 'setTimeout', 'return {' + src + '};')(doc, (f, ms) => timers.push([f, ms]));
+  for (let n = 1; n <= 7; n++) {
+    UI.toast('t' + n);
+    const box = doc.getElementById('toasts'), shown = box ? box.kids.filter(k => k.style.display !== 'none') : [];
+    want(body.kids.length === 1 && box && box.attrs['aria-live'] === 'polite', 'one ' + n, 'a toast makes a second column, or none, or one a reader is not told of');
+    want(box.kids.length === n && box.kids[n - 1].innerHTML === 't' + n && box.kids[n - 1].className === 'toast', 'kept ' + n, 'a toast is lost, or out of order');
+    want(shown.length === Math.min(n, 3) && shown.map(k => k.innerHTML).join() === box.kids.slice(-Math.min(n, 3)).map(k => k.innerHTML).join(), 'three ' + n, `with ${n} up, ${shown.length} show, not the newest three`);
+    want(box.kids.slice(0, Math.max(0, n - 3)).every(k => k.cls.has('out')), 'aside ' + n, 'a toast put out of sight still counts as up');
+  }
+  // each fades after a moment and is gone; the column stays for the next
+  want(timers.length === 7 && timers.every(([, ms]) => ms === 1800), 'timed', 'a toast does not fade after a moment');
+  timers.splice(0).forEach(([f]) => f());
+  timers.splice(0).forEach(([f]) => f());
+  want(doc.getElementById('toasts').kids.length === 0, 'gone', 'a faded toast stays on the page');
+  UI.toast('again');
+  want(body.kids.length === 1 && doc.getElementById('toasts').kids.length === 1, 'again', 'the next toast after a fade does not take the first place');
+  // no one else makes a toast of their own
+  want((html.match(/className='toast'/g) || []).length === 1, 'single', 'something else makes its own toast');
+  return checks;
+})();
+const rekindleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rekindle', key, msg); };
+  const rs = html.indexOf('\nconst Rekindle = {'), src = html.slice(rs, html.indexOf('\n};\n', rs) + 3);
+  want(rs > 0, 'found', 'Rekindle is missing');
+  // the purse: ten a topic, twenty-five more for the last, paid, saved and heard; nothing without a knight
+  for (const last of [false, true]) for (const gold of [0, 7, 1000]) {
+    let saved = 0, coin = 0; const g = { gold };
+    const R = new Function('Game', 'Sfx', src + ';return Rekindle;')({ s: g, save() { saved++; } }, { coin() { coin++; } });
+    const paid = R.pay(last);
+    want(R.EACH === 10 && R.LOT === 25 && paid === 10 + (last ? 25 : 0) && g.gold === gold + paid, 'pay ' + last + gold, `paid ${paid}, purse ${gold} to ${g.gold}`);
+    want(saved === 1 && coin === 1, 'kept ' + last + gold, 'the purse is not saved, or not heard');
+  }
+  const R0 = new Function('Game', 'Sfx', src + ';return Rekindle;')({ s: null }, {});
+  want(R0.pay(true) === 0, 'none', 'a purse is paid with no knight');
+  // the yard pays only on the right answer that brings a fading topic back, once for it, and says so
+  const ta = html.indexOf("    if(this.mode==='fading' && ok && Game.s && this.pool.includes(this.cur.key)){");
+  const ts = html.slice(ta, html.indexOf('\n    }\n', ta));
+  want(ta > 0 && ts.includes('this.pool=this.pool.filter(k=>k!==this.cur.key);') && ts.indexOf('this.pool=this.pool.filter') < ts.indexOf('gold=Rekindle.pay(done)'), 'once', 'the yard pays without taking the topic off the list, or before it');
+  want((html.match(/Rekindle\.pay\(/g) || []).length === 1, 'single', 'Rekindle pays from somewhere else too');
+  want(ts.includes('🪙 +${gold}`+') && ts.includes(', ${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.`') && ts.includes('`. ${this.pool.length} more to bring back.`'), 'said', 'the yard does not say what bringing a topic back paid');
+  // the map promises it on the Fading card, beside the count
+  want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
+  return checks;
+})();
+const trainSignNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard sign', key, msg); };
+  // the yard said "no gold earned" once bringing a topic back paid; its sign says what does, at the purse's own figure
+  const each = +(/const Rekindle = \{\s*EACH:(\d+),/.exec(html) || [])[1];
+  want(each > 0, 'each', 'the purse for a topic brought back is not found');
+  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back.</div>`)
+    && !html.includes('no gold earned — just repetitions'), 'sign', 'the yard still says no gold is earned there, or names another purse');
+  // the button into the fading review carries the purse, beside its name
+  want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
+  // and no other drill in the yard claims a purse
+  const rp = html.indexOf('\n  renderPick(){'), rsrc = html.slice(rp, html.indexOf('\n  },\n', rp));
+  want((rsrc.match(/tag purse/g) || []).length === 1, 'only', 'a drill that pays nothing says it pays');
+  return checks;
+})();
+const lessonAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('back to the rule', key, msg); };
+  const ls = html.indexOf('\nconst Lesson = {'), le = html.indexOf('\n};\n', ls);
+  const line = name => { const a = html.indexOf('\n  ' + name + ':', ls); return a > ls && a < le ? html.slice(a + 1, html.indexOf('\n', a + 1)) : ''; };
+  const cs = html.indexOf('\n  chip(p){', ls), csrc = html.slice(cs, html.indexOf('\n  },\n', cs) + 4);
+  want(cs > ls && cs < le, 'found', 'Lesson.chip is missing');
+  const L = new Function('return {' + line('ORDER') + line('LABEL') + line('ICON') + csrc + '};')();
+  want(L.LABEL.meet === 'first meeting' && L.LABEL.again === 'back to the rule', 'labels', 'the bottom rung\'s two names are not "first meeting" and "back to the rule"');
+  const words = h => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  // every rung, met before or not: only the bottom rung of a topic met before reads "back to the rule"
+  for (const stage of L.ORDER) for (const again of [false, true]) {
+    const h = L.chip({ stage, format: stage, again }), w = words(h);
+    const name = stage === 'meet' ? (again ? 'back to the rule' : 'first meeting') : L.LABEL[stage];
+    want(w === `${L.ICON[stage]} ${name}`, stage + again, `the ${stage} rung${again ? ' of a topic met before' : ''} reads "${w}"`);
+    want((h.match(/<i class="on">/g) || []).length === L.ORDER.indexOf(stage) + 1, 'dots ' + stage + again, 'the ladder\'s dots are wrong');
+  }
+  // the rite's bottom rung follows the same rule, and a slip or a free answer carries no rung
+  want(words(L.chip({ stage: 'meet', format: 'rite', again: true })) === '📖 back to the rule' && words(L.chip({ stage: 'meet', format: 'rite', again: false })) === '📖 first meeting', 'rite', 'a rite\'s bottom rung is named wrong');
+  want(L.chip({ stage: 'free', format: 'choose', again: true }) === '' && words(L.chip({ stage: 'free', format: 'slip', again: true })) === '🔍 find the slip', 'free', 'a free or slip answer is named as a rung');
+  // the plan says whether the topic was met before, by the same reading the card uses
+  const ps = html.indexOf('\n  plan(q, inRite, note){', ls), psrc = html.slice(ps, html.indexOf('\n  },\n', ps));
+  want(psrc.includes("r=Game.s && Game.s.topicStats[q.key];") && psrc.includes("again:!!(r && r.seen)};"), 'plan', 'the plan does not say whether the topic was met before');
+  want(html.includes("const again=!!(r && r.seen);") && html.includes("📖 ${again?'Back to the rule':'New to you'}"), 'card', 'the card reads "met before" another way');
+  return checks;
+})();
+const dailyPurseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily purse', key, msg); };
+  const ds = html.indexOf('\nconst Daily = {'), de = html.indexOf('\n};\n', ds);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const pl = html.indexOf('\n  purse(score){', ds), psrc = html.slice(pl, html.indexOf('\n', pl + 1));
+  const D = new Function('return {PER:' + (/\n  PER:(\d+),/.exec(html.slice(ds, de)) || [])[1] + ',' + psrc + '};')();
+  want(D.PER === 20, 'per', 'a coin is not 20 points');
+  // a coin for every twenty points, rounded, never below nothing
+  for (const sc of [0, 9, 10, 19, 20, 1234, 2880, -5, undefined, NaN]) {
+    const g = D.purse(sc), exp = Math.max(0, Math.round((sc || 0) / 20));
+    want(g === exp && Number.isInteger(g) && g >= 0, 'purse ' + sc, `a score of ${sc} pays ${g}`);
+  }
+  // the first run finished today pays, by the day's own count of runs, read before it is raised; later runs pay nothing
+  const fsrc = method('finish(){');
+  want(fsrc.includes('const gold = st.runs ? 0 : this.purse(this.score);\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
+  want(fsrc.indexOf('Game.s.gold+=gold') < fsrc.indexOf('Game.save();'), 'saved', 'the purse is paid after the save');
+  want((html.slice(ds, de).match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
+  // the result says what it paid; the map promises it until the day's first run is done
+  want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
+  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -29637,6 +29802,12 @@ console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString()
 console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
 console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
 console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
+console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(), 10)}  (every blade and plate on sale set against every piece a knight could wear, the worn piece named with its numbers, and a tunic that gives nothing said to, never "0 and +0")`);
+console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(), 10)}  (toasts stand in one column that lets every tap through, from the foot of the screen and, in a fight, from under the health bars; three in sight at most, the oldest stepping aside, each fading out)`);
+console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 10)}  (each fading topic brought back in the yard pays 🪙 10 and the last 🪙 25 more, once, on the right answer, said in the yard and promised on the Fading card)`);
+console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
+console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
+console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

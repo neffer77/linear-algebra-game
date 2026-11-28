@@ -1,25 +1,25 @@
 {
-  "change": "Swap a bounty you do not fancy",
+  "change": "The Daily Skirmish pays its first run",
   "mutations": [
     {
-      "name": "progress can be swapped away",
+      "name": "every run pays",
       "file": "index.html",
-      "find": "    if(!b || b.p) return false;\n    const cost=this.rerollCost(b);",
-      "replace": "    if(!b) return false;\n    const cost=this.rerollCost(b);",
+      "find": "const gold = st.runs ? 0 : this.purse(this.score);",
+      "replace": "const gold = this.purse(this.score);",
       "run": "verify"
     },
     {
-      "name": "the swap is free",
+      "name": "a coin for every ten points",
       "file": "index.html",
-      "find": "    g.gold-=cost;\n    g.bounties[i]=nb;",
-      "replace": "    g.bounties[i]=nb;",
+      "find": "  PER:20,",
+      "replace": "  PER:10,",
       "run": "verify"
     },
     {
-      "name": "the swap gives the same kind",
+      "name": "the map promises it forever",
       "file": "index.html",
-      "find": "    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);\n    if(nb.id===b.id) return false;",
-      "replace": "    nb=this.make(others);",
+      "find": "${st.runs?'':' · the first run today pays 🪙'}",
+      "replace": "${' · the first run today pays 🪙'}",
       "run": "verify"
     }
   ]

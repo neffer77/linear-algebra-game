@@ -83,6 +83,7 @@ h2{font-size:18px}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;
   background:#372b5c;color:var(--dim);border:1px solid var(--edge)}
 .tag.g{background:#2f4a33;color:#9ee8b3;border-color:#3f6a46}
+.tag.purse{color:var(--gold)}
 .tag.r{background:#4a2b2f;color:#ffb3b6;border-color:#6a3c41}
 
 /* top bar */
@@ -209,10 +210,18 @@ details.skillRest[open]>summary{color:var(--dim)}
 #powerbar .pw.off{opacity:.35;pointer-events:none}
 #powerbar .pw.empty{padding-left:9px;padding-right:9px}
 
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;
+/* A toast never takes a tap (it sat on the skill bar and the answers in a
+   fight), toasts stack in one column so a second stands above the first
+   rather than on it, and in a fight they hang over the scene, clear of the
+   question and the buttons. */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;pointer-events:none;
+  display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:calc(100vw - 32px);max-width:480px}
+body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}
+body:has(#s-battle.on) .toast{font-size:13px;padding:8px 12px}
+.toast{text-align:center;
   background:#2b2247;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;
   font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6);animation:pop .3s ease}
-@keyframes pop{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .small{font-size:12px;color:var(--dim)}
 hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .crest{font-size:46px;text-align:center;line-height:1}
@@ -1083,7 +1092,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 
   <!-- ============ TRAINING ============ -->
   <div class="screen" id="s-train">
-    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub">Practise freely. No damage taken, no gold earned — just repetitions.</div></div>
+    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back.</div></div>
     <div id="trainPick"></div>
     <div id="trainRun" style="display:none">
       <div class="panel">
@@ -5766,6 +5775,22 @@ const Mastery = {
   }
 };
 
+/* A purse for bringing back what was fading. Review is the part of learning
+   that feels least like progress (it is ground already won), so the Fading
+   card on the map promises gold for each topic brought back and the yard pays
+   it on the right answer that brings it back, with a little more for emptying
+   the list. It cannot be farmed: a topic fades only once its review day has
+   passed and it has slipped, and the answer that brings it back resets both. */
+const Rekindle = {
+  EACH:10, LOT:25,
+  pay(last){
+    const g=Game.s; if(!g) return 0;
+    const gold=this.EACH+(last?this.LOT:0);
+    g.gold+=gold; Game.save(); Sfx.coin(2);
+    return gold;
+  }
+};
+
 /* --------------------------- tome (lesson pages) ------------------------- */
 const TOME = [
  {t:'⚔️ Vectors are arrows with bookkeeping',
@@ -9758,6 +9783,11 @@ const Quarry = {
     return best;
   },
   today(){ return Game.s ? this.of(Game.s.cleared, dayKey(new Date())) : null; },
+  /* What a beaten foe pays on any other day, before streaks and omens: the
+     share the victory takes when the win is not a first, elite or quarry. Set
+     beside the quarry's full purse so the card says what today is worth. */
+  REPLAY: 0.45,
+  usual(f){ return Math.round(f.gold*this.REPLAY); },
   tag(on){ return on ? '<span class="tag" id="quarryTag" style="color:var(--gold);border-color:var(--gold-dk)">🎯 today\\'s quarry</span>' : ''; },
   dt(on){ return on ? ' · <b style="color:var(--gold)">full gold today</b>' : ''; },
   // a place at the head of the campaign, since the quarry's realm is often folded away
@@ -9768,7 +9798,7 @@ const Quarry = {
         <div class="ico" style="font-size:24px">🎯</div>
         <div style="flex:1">
           <div class="nm">Today's quarry: \${f.nm}</div>
-          <div class="dt">\${r.nm} · a win today pays its full 🪙 \${f.gold}, as the first did</div>
+          <div class="dt">\${r.nm} · 🪙 \${f.gold} for a win today, not the usual \${this.usual(f)}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
@@ -12123,7 +12153,7 @@ const Battle = {
     // A second phase got through without a miss pays a quarter more gold.
     // Victories in a row this sitting pay a tenth more each, up to half again.
     const wp=this.mode==='campaign' ? WarPath.won() : 1;
-    const gold=Math.round(this.foe.gold*(full?1:0.45)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
+    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
     const xp=Math.round(this.foe.xp*(full?1:0.4));
     g.gold+=gold;
     // graded on the health left as the foe falls, before a level-up restores it
@@ -12836,7 +12866,7 @@ const Lesson = {
   MEET:0.15, TF:0.35, CHOOSE:0.60, BUILD:0.75,
   ORDER:['meet','tf','choose','build'],
   WEIGHT:{meet:0.6, tf:0.6},
-  LABEL:{meet:'first meeting', tf:'true or false', choose:'choose', build:'build it', slip:'find the slip'},
+  LABEL:{meet:'first meeting', again:'back to the rule', tf:'true or false', choose:'choose', build:'build it', slip:'find the slip'},
   ICON:{meet:'📖', tf:'⚖️', choose:'🎯', build:'🧩', slip:'🔍'},
   TRUE:'✔ True', FALSE:'✘ False',
 
@@ -12880,8 +12910,9 @@ const Lesson = {
      already a walk-through, so it keeps its own form; what it gains is the card
      on a first meeting, which it never had. */
   plan(q, inRite, note){
-    const stage=this.stage(q.key);
-    const p={stage, format:stage, step:null, card:''};
+    const stage=this.stage(q.key), r=Game.s && Game.s.topicStats[q.key];
+    // \`again\`: the bottom rung reached by a topic met before and slipped, not a first meeting
+    const p={stage, format:stage, step:null, card:'', again:!!(r && r.seen)};
     if(stage==='meet') p.card=this.card(q, note);
     if(inRite){ p.format='rite'; return p; }
     if(stage==='meet') p.step=this.meetStep(q);
@@ -13017,7 +13048,10 @@ const Lesson = {
     return this.card(q, 'This room asks it the plain way — read the rule first.', true);
   },
 
-  // The tag beside the topic's name: which rung, and how far up the ladder.
+  /* The tag beside the topic's name: which rung, and how far up the ladder.
+     A topic met before and slipped back to the bottom rung was tagged "first
+     meeting" under a card headed "Back to the rule"; it is tagged as the card
+     is. */
   chip(p){
     if(p && p.format==='slip')
       return \`<span class="lsn" data-stage="free" data-format="slip">\${this.ICON.slip} \${this.LABEL.slip}</span>\`;
@@ -13025,7 +13059,7 @@ const Lesson = {
     if(p.format==='rite' && p.stage!=='meet') return '';
     const f = p.format==='rite' ? 'meet' : p.format;
     const at=this.ORDER.indexOf(p.stage);
-    return \`<span class="lsn" data-stage="\${p.stage}" data-format="\${p.format}">\${this.ICON[f]} \${this.LABEL[f]}
+    return \`<span class="lsn" data-stage="\${p.stage}" data-format="\${p.format}">\${this.ICON[f]} \${this.LABEL[f==='meet' && p.again ? 'again' : f]}
       \${this.ORDER.map((_,i)=>\`<i\${i<=at?' class="on"':''}></i>\`).join('')}</span>\`;
   },
 
@@ -14110,11 +14144,13 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
-  /* What the next unlock does for this knight, against what they wear now. */
+  /* What the next unlock does for this knight, against what they wear now.
+     A knight still in the Peasant Tunic read "against your Peasant Tunic's 0
+     and +0", a sum of nothing; plate that gives nothing is said to. */
   gain(x){
     const g=Game.s, w=WEAPONS.find(v=>v.id===g.weapon)||WEAPONS[0], a=ARMORS.find(v=>v.id===g.armor)||ARMORS[0];
-    return WEAPONS.includes(x) ? \`hits for \${x.dmg} against your \${w.nm}'s \${w.dmg}\`
-      : \`blocks \${x.def} a blow, +\${x.hp} health, against your \${a.nm}'s \${a.def} and +\${a.hp}\`;
+    if(WEAPONS.includes(x)) return \`hits for \${x.dmg} against your \${w.nm}'s \${w.dmg}\`;
+    return \`blocks \${x.def} a blow, +\${x.hp} health, \`+(a.def||a.hp ? \`against your \${a.nm}'s \${a.def} and +\${a.hp}\` : \`and your \${a.nm} gives neither\`);
   }
 };
 
@@ -14137,6 +14173,12 @@ const Daily = {
     return g.daily;
   },
   PAR:900,
+  /* The day's purse: the first run finished each day pays a gold coin for
+     every PER points it scored. Only the first, so a run is never replayed for
+     gold, and by the score, so the first run is worth playing well. The day
+     already keeps how many runs it has seen, so nothing new is saved. */
+  PER:20,
+  purse(score){ return Math.max(0, Math.round((score||0)/this.PER)); },
   /* What a run chases: today's best once there is one, else the best ever,
      else a par for a first run. Worked out as the run starts and kept only
      for it, so nothing new goes into the save. */
@@ -14165,7 +14207,9 @@ const Daily = {
   finish(){
     R.unseed();
     const st=this.state();
+    const gold = st.runs ? 0 : this.purse(this.score);
     st.runs++;
+    if(gold) Game.s.gold+=gold;
     const record = this.score>st.best;
     if(record) st.best=this.score;
     if(this.score>(st.allTimeBest||0)) st.allTimeBest=this.score;
@@ -14184,6 +14228,7 @@ const Daily = {
         <hr>
         <div style="font-size:34px;font-weight:900;color:var(--gold)" id="dScore">0</div>
         <div class="small">points</div>
+        \${gold?\`<div id="dPurse" style="color:var(--gold);font-weight:800;margin-top:6px">🪙 +\${gold} for today's first run</div>\`:''}
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
         <hr>
@@ -17688,9 +17733,14 @@ const UI = {
     setTimeout(()=>w.classList.remove('go'), 380);
   },
   toast(msg){
+    let box=document.getElementById('toasts');
+    if(!box){ box=document.createElement('div'); box.id='toasts'; box.setAttribute('aria-live','polite'); document.body.appendChild(box); }
+    // three show at most: a fourth puts the oldest out of sight at once
+    const up=[...box.querySelectorAll('.toast:not(.out)')];
+    if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }
     const d=document.createElement('div'); d.className='toast'; d.innerHTML=msg;
-    document.body.appendChild(d);
-    setTimeout(()=>{ d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
+    box.appendChild(d);
+    setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
   hud(){
     const g=Game.s;
@@ -17896,7 +17946,7 @@ const UI = {
     return \`<div class="node" id="fadingNode" style="margin:0 0 8px;border-color:#7b5aa6" onclick="Train.review()">
         <div class="ico" style="font-size:24px">⟳</div>
         <div style="flex:1">
-          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span></div>
+          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span> <span class="tag purse">🪙 \${Rekindle.EACH} each</span></div>
           <div class="dt fadeline">\${show}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -17917,7 +17967,7 @@ const UI = {
         <div class="ico" style="font-size:24px">🗡️</div>
         <div style="flex:1">
           <div class="nm">Daily Skirmish \${st.best?\`<span class="tag g">best \${st.best}</span>\`:'<span class="tag">new today</span>'}</div>
-          <div class="dt">\${Daily.LEN} riddles from today's seed · same for everyone</div>
+          <div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>
@@ -43377,7 +43427,7 @@ const Train = {
     const fading = Game.s ? Mastery.fading() : [];
     let head = '<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Sharpen where it counts</h2>';
     if(fading.length){
-      head += \`<button class="btn sm" onclick="Train.startPool('fading')">⟳ Bring back what's fading
+      head += \`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
     if(weak.length){
@@ -43505,10 +43555,10 @@ const Train = {
     if(this.mode==='fading' && ok && Game.s && this.pool.includes(this.cur.key)){
       this.pool=this.pool.filter(k=>k!==this.cur.key);
       done=!this.pool.length;
-      const pct=Math.round(Mastery.eff(this.cur.key)*100);
-      backNote=\`<div class="miss back">✨ <b>\${TOPIC_LABEL[this.cur.key]} is back</b>, at \${pct}%. \`+
-        (done ? 'That was the last one: nothing is fading now.'
-              : \`\${this.pool.length} more to bring back.\`)+\`</div>\`;
+      const pct=Math.round(Mastery.eff(this.cur.key)*100), gold=Rekindle.pay(done);
+      backNote=\`<div class="miss back">✨ <b>\${TOPIC_LABEL[this.cur.key]} is back</b>, at \${pct}%. 🪙 +\${gold}\`+
+        (done ? \`, \${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.\`
+              : \`. \${this.pool.length} more to bring back.\`)+\`</div>\`;
     }
     e.style.display='block';
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
