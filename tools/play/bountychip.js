@@ -23,7 +23,7 @@ module.exports = {
       const board = (p, n) => { Game.s.bounties = pool.map(k => ({ id: 'topic', k, n, p, gold: 18 * n })); };
       const read = () => {
         const q = document.getElementById('qtopic'), c = q && q.querySelector('.bchip');
-        return { key: Battle.cur && Battle.cur.key, rite: !!Battle.rite, chip: c ? c.innerText.trim() : null, last: !!(c && c.classList.contains('last')),
+        return { key: Battle.cur && Battle.cur.key, rite: !!Battle.rite, chip: c ? c.textContent.trim() : null, last: !!(c && c.classList.contains('last')),
           tip: c ? c.title : null, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
       };
       const out = {};
