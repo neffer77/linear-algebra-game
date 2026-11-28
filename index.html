@@ -451,6 +451,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border:1px dashed var(--line); background:transparent;}
 #showwork .wbtn:active{background:rgba(255,255,255,.04);}
 #showwork .wbtn.nudge{margin-bottom:6px;}
+.fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
 #showwork .wpair{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
 #showwork .wpair .wbtn{margin:0; padding:8px 6px; line-height:1.25; font-size:13px;}
 #showwork .wbtn small{display:block; font-size:11px; opacity:.72; margin-top:2px;}
@@ -17782,15 +17783,19 @@ const UI = {
   fadingNode(){
     const f=Mastery.fading();
     if(!f.length) return '';
-    const show=f.slice(0,3).map(k=>{
+    /* The worst slip says what it fell from; the two after it give only where
+       they stand now. Three "↓ from" clauses and an "and 11 more" ran this line
+       to three on a phone. The count is already in the tag, and the line stops
+       at two, so the drop is told where it is deepest. */
+    const show=f.slice(0,3).map((k,i)=>{
       const r=Game.s.topicStats[k];
-      return `${TOPIC_LABEL[k]} <b>${Math.round(Mastery.eff(k)*100)}%</b> <span style="opacity:.7">↓ from ${Math.round(r.m*100)}%</span>`;
+      return `${TOPIC_LABEL[k]} <b>${Math.round(Mastery.eff(k)*100)}%</b>`+(i?'':` <span style="opacity:.7">↓ from ${Math.round(r.m*100)}%</span>`);
     }).join(' · ');
     return `<div class="node" id="fadingNode" style="margin:0 0 8px;border-color:#7b5aa6" onclick="Train.review()">
         <div class="ico" style="font-size:24px">⟳</div>
         <div style="flex:1">
           <div class="nm">Fading <span class="tag">${f.length} topic${f.length>1?'s':''}</span></div>
-          <div class="dt">${show}${f.length>3?` · and ${f.length-3} more`:''}</div>
+          <div class="dt fadeline">${show}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>`;

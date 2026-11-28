@@ -933,6 +933,7 @@ The game is built so that losing teaches you as much as winning.
   full-width line each. Offered together they now sit side by side, each with its price in small print under it
   ("a step, half the strike", "the strike, not blood"); after a nudge, the working takes the full
   line again. Nothing new is saved.
+- **⟳ A shorter Fading line.** The map's Fading card gives what the deepest slip fell from and only where the next two stand now; its tag already counts them all, so the line no longer ends "and 11 more" and stops at two lines on a phone.
 - **🗺️ The road folds the sealed realms too.** Under the map's fold of sealed realms, the campaign road still drew
   every realm as a stone of its own, six dark stones on a new knight's phone. The road now stops at the next realm
   to open and ends in one dashed stone that counts and names the rest ("＋6 · 6 more sealed, Cliffs of Change to
@@ -3570,6 +3571,7 @@ Inside `index.html` the code is organised as:
 | `Ware` | every piece beside every worn piece: green only when nothing is lost, each difference at its true size, the worn piece named; the fold shows to the next two out of reach, never hides an owned or affordable piece or a lone row, opens when asked; wired into the Smithy |
 | `Skillset` | every mix of carried skills, skills with uses and skills with none: the first two in view and in order, the rest behind one counted fold, never a lone one folded, none dropped or doubled; the fold stays as it was left; one topic "needs work"; wired into Gear and both strand badges |
 | `Road` | every mix of five road offers, each there or empty: the first two in view and in order, the rest behind one counted fold, never a road of three folded, no empty offer drawn or counted, none dropped or doubled; the fold stays as it was left and a new fight starts it folded; Fight again and the Smithy in one row |
+| fading line | for one to five fading topics, the card names up to three in order, the deepest alone with what it fell from, its tag counting them all, and the line is held to two lines |
 | calc room | the strip under the scratch pad button is in the stylesheet, comes and goes with the button, and the button is no taller than the strip |
 | calc chip | in a fight the scratch pad is the skill bar's last chip, shown only with the pad on; the real button logic, run on a stub page, shows the corner button and its strip on the training ground alone |
 | `TomeFold` | every count of workshop cards, folded or opened: all of them inside one fold with a counted line, none dropped, nothing drawn for none; the fold stays as it was left; the index, the mix and the lessons stay outside it |

@@ -1,32 +1,25 @@
 {
-  "change": "Every material says where it is found",
+  "change": "A shorter Fading line",
   "mutations": [
     {
-      "name": "a sealed place is named as open",
+      "name": "every slip says what it fell from",
       "file": "index.html",
-      "find": "    if(open) return {open:true, txt:place, tip:`Found in ${m.from}.`};",
-      "replace": "    if(true) return {open:true, txt:place, tip:`Found in ${m.from}.`};",
+      "find": "+(i?'':` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
+      "replace": "+(` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
       "run": "verify"
     },
     {
-      "name": "essence forgets the chests",
+      "name": "the line names only the first",
       "file": "index.html",
-      "find": "    if(m.alt) return {open:true,",
-      "replace": "    if(false) return {open:true,",
+      "find": "    const show=f.slice(0,3).map((k,i)=>{",
+      "replace": "    const show=f.slice(0,1).map((k,i)=>{",
       "run": "verify"
     },
     {
-      "name": "a locked chip drops what opens it",
+      "name": "the line is not held to two",
       "file": "index.html",
-      "find": "tip:`Found in ${m.from}. ${d ? d.nm+' is still sealed: '+d.sealed+'.' : ''}`};",
-      "replace": "tip:`Found in ${m.from}.`};",
-      "run": "verify"
-    },
-    {
-      "name": "the chip loses its source line",
-      "file": "index.html",
-      "find": "${m.ic} ${m.nm}<small class=\"mwhere\">${w.txt}</small></span>",
-      "replace": "${m.ic} ${m.nm}</span>",
+      "find": ".fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;",
+      "replace": ".fadeline{display:block; -webkit-box-orient:vertical; -webkit-line-clamp:3;",
       "run": "verify"
     }
   ]

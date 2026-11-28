@@ -72,6 +72,8 @@ module.exports = {
     t.ok('the map shows what is fading', map && /Fading/.test(map) && /3 topics/.test(map), map);
     t.ok('naming each topic and what it fell from',
       map && map.includes('Dot Product') && map.includes('↓ from 95%') && map.includes('2×2 Determinant'), map);
+    t.ok('the deepest slip alone says what it fell from, so the line stays short',
+      map && (map.match(/↓ from/g) || []).length === 1 && /2×2 Determinant \d+%/.test(map), map);
     t.ok('and leaving out what has not slipped',
       map && !map.includes('Vector Length') && !map.includes('Projection') && !map.includes('Orthogonality'), map);
 

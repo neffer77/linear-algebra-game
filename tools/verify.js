@@ -5031,6 +5031,28 @@ const fightBarNotes = (() => {
   want(/#showwork \.wpair\{display:grid; grid-template-columns:1fr 1fr;/.test(html) && /#showwork \.wbtn small\{display:block;/.test(html), 'css2', 'the pair is not two columns, or its prices run into the label');
   return checks;
 })();
+const fadeLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fading line', key, msg); };
+  const s = html.indexOf('\n  fadingNode(){'), src = html.slice(s, html.indexOf('\n  },\n', s) + 5);
+  const labels = { a: 'Alpha Topic', b: 'Beta Topic', c: 'Gamma Topic', d: 'Delta', e: 'Eps' };
+  for (let n = 1; n <= 5; n++) {
+    const ks = Object.keys(labels).slice(0, n);
+    const Game = { s: { topicStats: Object.fromEntries(ks.map((k, i) => [k, { m: 0.9 - i * 0.1 }])) } };
+    const Mastery = { fading: () => ks, eff: k => Game.s.topicStats[k].m - 0.4 };
+    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'return {' + src + '};')(Game, Mastery, labels);
+    const h = U.fadingNode();
+    const dt = (/<div class="dt fadeline">([\s\S]*?)<\/div>/.exec(h) || [])[1] || '';
+    want(/<span class="tag">(\d+) topics?<\/span>/.exec(h) && +/<span class="tag">(\d+)/.exec(h)[1] === n, 'tag ' + n, `${n} fading: the tag does not count them`);
+    want((dt.match(/↓ from/g) || []).length === 1 && dt.indexOf('↓ from 90%') > dt.indexOf('Alpha Topic <b>50%</b>'), 'from ' + n, `${n} fading: the deepest slip alone should say what it fell from`);
+    const named = ks.filter(k => dt.includes(labels[k]));
+    want(named.length === Math.min(n, 3) && named.every((k, i) => k === ks[i]), 'names ' + n, `${n} fading: names ${named}`);
+    want(!/ more/.test(dt), 'more ' + n, `${n} fading: the line still counts the rest`);
+  }
+  want(/\.fadeline\{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;/.test(html), 'clamp', 'the fading line is not held to two lines');
+  return checks;
+})();
 const roadFoldNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -29414,6 +29436,7 @@ console.log(`  realm topic lines         ${pad(topicsNotes.toLocaleString(), 10)
 console.log(`  nameplate rules           ${pad(nameplateNotes.toLocaleString(), 10)}  (a long foe nameplate wraps in its own half of the bars, and the health beside it stays whole and on the screen)`);
 console.log(`  smithy comparisons        ${pad(wareNotes.toLocaleString(), 10)}  (each piece in the Smithy says what it adds over what is worn, and the dear ones wait behind a fold)`);
 console.log(`  skill folds               ${pad(skillsetNotes.toLocaleString(), 10)}  (Gear shows the skills carried or with a use, the rest folded behind a count; one topic "needs work")`);
+console.log(`  fading line               ${pad(fadeLineNotes.toLocaleString(), 10)}  (the Fading card names up to three slips, the deepest alone with what it fell from, its tag counting them all, held to two lines)`);
 console.log(`  road folds                ${pad(roadNotes.toLocaleString(), 10)}  (a win shows two road offers and folds the rest; Fight again and Smithy share a row)`);
 console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 10)}  (the scratch pad button leaves a strip under the bar, and only while it shows)`);
 console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 10)}  (in a fight the scratch pad is the bar's last chip; the corner button is for practice)`);
