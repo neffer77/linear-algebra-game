@@ -12102,6 +12102,31 @@ const Battle = {
      what was won; this says what changed in what the knight knows, which is the
      only thing the game is actually for. Topics that fell are listed too — a
      fight that showed up a weakness has told you something worth having. */
+  /* How close a fall came: what the foe had left, as its bar showed it. A
+     quarter or less is a near thing and is said as one, because a knight who
+     sees the foe was nearly down walks back in. */
+  NEAR:0.25,
+  closeCall(){
+    const hp=Math.max(0,Math.round(this.ehp||0)), max=Math.round(this.emax||0);
+    if(!(max>0) || !hp) return null;
+    return {hp, max, share:hp/max, near:hp/max<=this.NEAR};
+  },
+  closeHtml(c, nm){
+    if(!c) return '';
+    const w=Math.max(2, Math.round(c.share*100));
+    return \`<div id="fellClose" style="margin-top:8px">
+        <div style="font-weight:800;\${c.near?'color:var(--gold)':'color:var(--dim)'}">\${c.near?\`So close: \${nm} had only ❤️ \${c.hp} of \${c.max} left.\`:\`\${nm} still had ❤️ \${c.hp} of \${c.max}.\`}</div>
+        <div class="track thin" style="margin:5px auto 0;max-width:240px"><div class="fill foe" style="width:\${w}%"></div></div>
+      </div>\`;
+  },
+  /* The topics this fight knocked down, the biggest fall first: what a fall
+     is worth drilling before walking back in. Read off the fight's own record
+     of what it taught, so nothing new is kept. */
+  fell(){
+    return Object.keys(this.learned||{}).map(k=>({k, d:this.learned[k]}))
+      .filter(x=>TOPIC_LABEL[x.k] && Math.round(x.d.to*100)<Math.round(x.d.from*100))
+      .sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from)).map(x=>x.k);
+  },
   learnedHtml(){
     const rows=Object.keys(this.learned||{}).map(k=>({k, d:this.learned[k]}))
       .filter(x=>Math.round(x.d.to*100)!==Math.round(x.d.from*100))
@@ -12308,6 +12333,7 @@ const Battle = {
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
     Game.save();
+    const fell=this.fell(), close=this.closeCall();
     setTimeout(()=>{
       UI.go('s-result');
       document.getElementById('resultBody').innerHTML=\`
@@ -12315,6 +12341,7 @@ const Battle = {
         <div class="panel center">
           <h1 style="font-size:22px;color:var(--red)">You have fallen</h1>
           <div class="sub" style="margin-top:6px">\${this.foe.nm} stands over your shield. You are dragged back to camp.</div>
+          \${this.closeHtml(close, this.foe.nm)}
           <hr>
           <div style="font-weight:800">−\${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
@@ -12326,6 +12353,7 @@ const Battle = {
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
              <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again at ❤️ \${g.hp}</button>\`
           : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again</button>\`}
+        \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
         <button class="btn" onclick="UI.go('s-tome')">📖 Study the Tome</button>
         <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>\`;
       Anim.stop();
@@ -17876,6 +17904,19 @@ const UI = {
    * promise the map suite holds the page to — a descent in progress first, the
    * open places above the campaign — and a card that joined the list would
    * renumber all of it. */
+  /* Which topic the map's practise chip offers. The shakiest topic the next
+     foe's realm draws its riddles from, when one of them is below steady;
+     otherwise the shakiest topic of all. Only topics already met count, so a
+     realm's unseen topics are never offered as weak. */
+  practiseFirst(nx){
+    const g=Game.s;
+    if(nx){
+      const ahead=nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)
+        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      if(ahead && Mastery.eff(ahead)<0.6) return ahead;
+    }
+    return Mastery.weakest(1)[0];
+  },
   hero(){
     const g=Game.s;
     const pend=Dungeon.pending(), nx=this.nextFoe();
@@ -17916,11 +17957,14 @@ const UI = {
     const chips=[];
     const days=(g.streak&&g.streak.days)||0;
     if(days>1) chips.push(\`<span class="hchip" data-chip="streak">🔥 \${days} days running</span>\`);
-    const weak=Mastery.weakest(1)[0];
+    // A shaky topic the next fight will ask comes first: practice that pays off
+    // in the very next fight is the practice worth a tap. Otherwise the weakest
+    // topic anywhere, as before.
+    const weak=this.practiseFirst(nx);
     if(weak && Mastery.eff(weak)<0.6){
-      const st=Lesson.stage(weak);
-      chips.push(\`<button type="button" class="hchip" data-chip="weak" data-key="\${weak}"
-        onclick="UI.go('s-train');Train.startPool('\${weak}')">\${st!=='free'?Lesson.ICON[st]:'🎯'} Practise \${TOPIC_LABEL[weak]}</button>\`);
+      const st=Lesson.stage(weak), soon=!!(nx && nx.r.pool.includes(weak));
+      chips.push(\`<button type="button" class="hchip" data-chip="weak" data-key="\${weak}"\${soon?' data-soon="1"':''}
+        onclick="UI.go('s-train');Train.startPool('\${weak}')">\${st!=='free'?Lesson.ICON[st]:'🎯'} Practise \${TOPIC_LABEL[weak]}\${soon?\` · \${nx.f.nm} asks it\`:''}</button>\`);
     }
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
@@ -43443,7 +43487,8 @@ const Train = {
     }
     head += '</div>';
 
-    document.getElementById('trainPick').innerHTML = head +
+    const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
+    document.getElementById('trainPick').innerHTML = last + head +
       \`<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         \${groups.map(([nm,keys])=>{
@@ -43479,9 +43524,12 @@ const Train = {
     else if(what==='due'){ this.pool=Mastery.dueList(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
+    else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0;
+    // where each topic stood as the drill began, so leaving can say what it did
+    this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
     document.getElementById('trainBack').style.display='none';
     document.getElementById('trainRun').style.display='';
@@ -43566,11 +43614,30 @@ const Train = {
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${backNote}
       <div>\${st.ex}</div>
-      \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.renderPick()">Back to the yard ▶</button>\`
+      \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
              : \`<button class="btn gold" style="margin-top:10px" onclick="Train.next()">Next riddle ▶</button>\`}\`;
     document.getElementById('tScore').textContent=\`✅ \${this.c}   ❌ \${this.w}\`;
   },
-  quit(){ this.renderPick(); }
+  /* What a drill did, said as you leave it: how many were right, and the
+     topic that moved most, as the fight's card says it. Read off where each
+     topic stood when the drill began, kept only until the yard is drawn. */
+  summary(){
+    const n=this.c+this.w;
+    if(!n) return null;
+    const pc=x=>Math.round(x*100);
+    const top=Object.keys(this.from||{}).filter(k=>TOPIC_LABEL[k])
+      .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
+      .filter(x=>pc(x.to)!==pc(x.from))
+      .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
+    return {c:this.c, n, top};
+  },
+  summaryHtml(s){
+    if(!s) return '';
+    const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
+    return \`<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: \${s.c} of \${s.n} right\${s.top
+      ? \` · \${TOPIC_LABEL[s.top.k]} <span style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${pc(s.top.from)}% → \${pc(s.top.to)}%</span>\`:''}</div>\`;
+  },
+  quit(){ this.last=this.summary(); this.renderPick(); }
 };
 
 /* ---------- Turn It Round: every workshop's pick, mixed ----------

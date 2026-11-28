@@ -2413,7 +2413,14 @@ const eliteNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Elite = {'), html.indexOf('const Battle = {'));
   const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
-  const dice = { _r: Math.random, chance: p => dice._r() < p, pick: a => a[Math.floor(dice._r() * a.length)] };
+  /* The dice are seeded, so the counts below come out the same on every run.
+     With Math.random the five twists were drawn afresh each time, and one run
+     in CI landed a twist 4% off its fifth, which failed the check by chance
+     rather than by any change to the game. A fixed stream keeps every check
+     here and makes a failure mean the game changed. */
+  let s32 = 0x9e3779b9;
+  const seeded = () => { s32 = (s32 + 0x6d2b79f5) >>> 0; let z = s32; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  const dice = { _r: seeded, chance: p => dice._r() < p, pick: a => a[Math.floor(dice._r() * a.length)] };
   const floats = [];
   const E = new Function('R', 'Anim', 'Sfx', 'H', src + realms + ';return {Elite, REALMS};')(
     dice, { float: (x, y, t) => floats.push(t) }, { milestone() {} }, 600);
@@ -5470,6 +5477,128 @@ const dailyPurseNotes = (() => {
   want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
   return checks;
 })();
+const practiseFirstNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('practise first', key, msg); };
+  const a = html.indexOf('\n  practiseFirst(nx){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'the map has no choice of what to practise');
+  const run = (stats, eff, pool) => {
+    const Game = { s: { topicStats: stats } };
+    const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D', x: 'X', y: 'Y' };
+    const Mastery = { eff: k => eff[k], weakest: n => Object.keys(stats).filter(k => stats[k].seen > 0).sort((p, q) => eff[p] - eff[q]).slice(0, n) };
+    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery);
+    return U.practiseFirst(pool ? { r: { pool }, f: { nm: 'Foe' } } : null);
+  };
+  const seen = n => ({ seen: n });
+  // a shaky topic of the next realm wins over a weaker one elsewhere
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.5, b: 0.8, x: 0.1 }, ['a', 'b']) === 'a', 'ahead', 'a shaky topic of the next fight is not offered first');
+  // the shakiest of the realm's, not merely the first
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.55, b: 0.2, x: 0.1 }, ['a', 'b']) === 'b', 'shakiest', 'the realm\'s shakiest topic is not the one offered');
+  // the realm's all steady: the weakest anywhere, as before
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.7, b: 0.9, x: 0.1 }, ['a', 'b']) === 'x', 'steady', 'a steady realm still crowds out a weak topic elsewhere');
+  // exactly at the steady line is steady
+  want(run({ a: seen(3), x: seen(5) }, { a: 0.6, x: 0.1 }, ['a']) === 'x', 'line', 'a topic at the steady line is called shaky');
+  // a topic never met is not weak, nor a key with no name
+  want(run({ a: seen(0), x: seen(5) }, { a: 0, x: 0.3 }, ['a']) === 'x', 'unseen', 'an unmet topic of the realm is offered as weak');
+  want(run({ x: seen(5) }, { x: 0.3, y: 0 }, ['y']) === 'x', 'missing', 'a topic with no record is offered');
+  // no next foe (campaign won): the weakest anywhere
+  want(run({ a: seen(3), x: seen(5) }, { a: 0.5, x: 0.1 }, null) === 'x', 'won', 'with no next foe the weakest topic is not offered');
+  // the chip names the foe only when its topic is the realm's
+  const hs = html.indexOf('\n  hero(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  want(hsrc.includes('const weak=this.practiseFirst(nx);'), 'used', 'the map card does not ask which topic to offer');
+  want(hsrc.includes("soon=!!(nx && nx.r.pool.includes(weak))") && hsrc.includes("${soon?` · ${nx.f.nm} asks it`:''}"), 'says', 'the chip does not say the next foe asks it, or says so when it does not');
+  return checks;
+})();
+
+const drillFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill what slipped', key, msg); };
+  const a = html.indexOf('\n  fell(){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'a fight cannot say which topics it knocked down');
+  const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D' };
+  const B = new Function('TOPIC_LABEL', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(TOPIC_LABEL);
+  const run = learned => { B.learned = learned; return B.fell().join(); };
+  // the falls alone, biggest first
+  want(run({ a: { from: .6, to: .5 }, b: { from: .7, to: .3 }, c: { from: .4, to: .6 } }) === 'b,a', 'order', 'the falls are not listed biggest first, or a rise is listed');
+  // a change that shows as no change on the card is no fall
+  want(run({ a: { from: .601, to: .598 } }) === '', 'rounded', 'a fall the card shows as unchanged is listed');
+  want(run({ a: { from: .5, to: .5 } }) === '' && run({}) === '' && run(undefined) === '', 'none', 'a fight with no falls lists one');
+  // a key with no name is never offered
+  want(run({ z: { from: .9, to: .1 }, d: { from: .5, to: .4 } }) === 'd', 'named', 'a topic with no name is offered');
+  // the fall screen offers it only when something slipped, and says how much
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('const fell=this.fell()') && lsrc.indexOf('const fell=this.fell()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the fall screen does not read what slipped before it is drawn');
+  want(lsrc.includes("${fell.length?`<button class=\"btn\" id=\"drillFell\" onclick=\"UI.go('s-train');Train.startPool('fell')\">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}"), 'button', 'the fall screen does not offer the drill, or offers it with nothing slipped');
+  // the yard drills exactly those
+  want(html.includes("else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }"), 'yard', 'the yard does not drill what slipped');
+  return checks;
+})();
+
+const drillSummaryNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill summary', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const sum = method('summary(){'), sh = method('summaryHtml(s){');
+  want(!!sum && !!sh, 'found', 'leaving a drill says nothing of it');
+  const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
+  let now = {};
+  const Mastery = { eff: k => now[k] };
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + '};')(TOPIC_LABEL, Mastery);
+  const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
+  // nothing answered: nothing said
+  want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
+  // the count, and the topic that moved most, up or down
+  let r = run(6, 2, { a: .41, b: .5 }, { a: .58, b: .45 });
+  want(r.c === 6 && r.n === 8 && r.top.k === 'a', 'most', 'the count or the topic that moved most is wrong');
+  r = run(1, 3, { a: .41, b: .7 }, { a: .45, b: .4 });
+  want(r.top.k === 'b' && /That drill: 1 of 4 right · B <span style="color:var\(--red\)[^>]*>70% → 40%<\/span>/.test(T.summaryHtml(r)), 'down', 'a fall is not said, or not in red');
+  want(/That drill: 6 of 8 right · A <span style="color:var\(--green\)[^>]*>41% → 58%<\/span>/.test(T.summaryHtml(run(6, 2, { a: .41 }, { a: .58 }))), 'up', 'a rise is not said, or not in green');
+  // a move the card would show as none is not a move
+  r = run(3, 0, { a: .601 }, { a: .604 });
+  want(!r.top && T.summaryHtml(r).endsWith('That drill: 3 of 3 right</div>'), 'still', 'a topic that did not visibly move is named');
+  want(!run(2, 0, { z: .1 }, { z: .9 }).top, 'named', 'a topic with no name is named');
+  // the start is read as the drill begins; the summary is made on leaving, said once
+  want(method('startPool(what){').includes("this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};"), 'start', 'where each topic stood is not read as the drill begins');
+  want(html.includes('  quit(){ this.last=this.summary(); this.renderPick(); }'), 'quit', 'leaving does not sum up the drill');
+  want(method('renderPick(){').includes("const last=this.summaryHtml(this.last); this.last=null;"), 'once', 'the summary is not said once');
+  want(html.includes('onclick="Train.quit()">Back to the yard ▶</button>'), 'end', 'a finished round of fading topics goes back without its summary');
+  return checks;
+})();
+
+const closeCallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('close call', key, msg); };
+  const a = html.indexOf('\n  NEAR:'), b = html.indexOf('\n  /* The topics this fight knocked down', a);
+  const src = a > 0 && b > a ? html.slice(a, b).replace(/\n  \/\*[\s\S]*?\*\//g, '') : '';
+  want(!!src, 'found', 'a fall does not say how close it came');
+  const B = new Function('return {' + src.replace(/,\s*$/, '') + '};')();
+  want(B.NEAR === 0.25, 'near', 'a near thing is not a quarter of the bar');
+  const at = (ehp, emax) => { B.ehp = ehp; B.emax = emax; return B.closeCall(); };
+  // what the foe had left, as its bar shows it
+  let c = at(30, 120);
+  want(c && c.hp === 30 && c.max === 120 && c.near === true, 'quarter', 'a foe at exactly a quarter is not a near thing');
+  c = at(31, 120);
+  want(c && c.near === false, 'over', 'a foe above a quarter is called a near thing');
+  c = at(12.6, 104);
+  want(c && c.hp === 13 && c.near, 'round', 'the health left is not rounded as the bar shows it');
+  want(at(0, 120) === null && at(0.2, 120) === null && at(5, 0) === null && at(undefined, undefined) === null, 'none', 'a foe with nothing left, or no bar, is said to be standing');
+  // the words and the bar
+  const near = B.closeHtml(at(12, 104), 'Bramble Goblin'), far = B.closeHtml(at(80, 104), 'Bramble Goblin');
+  want(near.includes('So close: Bramble Goblin had only ❤️ 12 of 104 left.') && near.includes('color:var(--gold)') && /class="fill foe" style="width:12%"/.test(near), 'near words', 'a near thing is not said as one, or its bar is wrong');
+  want(far.includes('Bramble Goblin still had ❤️ 80 of 104.') && !far.includes('So close') && /width:77%/.test(far), 'far words', 'a fall far from the mark is called close, or its bar is wrong');
+  want(/width:2%/.test(B.closeHtml(at(1, 1000), 'x')) && B.closeHtml(null, 'x') === '', 'sliver', 'a sliver of health draws no bar, or nothing is drawn as something');
+  // read as the knight falls, before the foe is set up again; drawn under the words of the fall
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29808,6 +29937,10 @@ console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 1
 console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
 console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
 console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
+console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
+console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
+console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
+console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
