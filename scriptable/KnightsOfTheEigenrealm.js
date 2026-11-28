@@ -1092,7 +1092,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 
   <!-- ============ TRAINING ============ -->
   <div class="screen" id="s-train">
-    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub">Practise freely. No damage taken, no gold earned — just repetitions.</div></div>
+    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back.</div></div>
     <div id="trainPick"></div>
     <div id="trainRun" style="display:none">
       <div class="panel">
@@ -43414,7 +43414,7 @@ const Train = {
     const fading = Game.s ? Mastery.fading() : [];
     let head = '<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Sharpen where it counts</h2>';
     if(fading.length){
-      head += \`<button class="btn sm" onclick="Train.startPool('fading')">⟳ Bring back what's fading
+      head += \`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
     if(weak.length){

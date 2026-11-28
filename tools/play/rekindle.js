@@ -32,6 +32,17 @@ module.exports = {
     t.ok('the Fading card says what each topic brought back pays', card.tags.length === 2 && card.tags[0] === '2 topics' && card.tags[1] === '🪙 10 each', JSON.stringify(card));
     t.ok('and fits the phone', card.wide, 'the map scrolls sideways');
 
+    // the yard says so too: it used to say no gold was earned there at all
+    const yard = await t.ev(() => {
+      UI.go('s-train'); Train.renderPick();
+      const b = document.getElementById('trainFading'), sub = document.getElementById('trainSub');
+      return { sub: sub ? sub.innerText : '', tag: b ? (b.querySelector('.tag.purse') || {}).textContent || '' : '',
+               wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok('the Training Grounds say what pays there', /no gold earned, except 🪙 10 for each fading topic you bring back/.test(yard.sub), yard.sub);
+    t.ok('and the fading button carries its purse', yard.tag === '🪙 10 each' && yard.wide, JSON.stringify(yard));
+    await t.ev(() => UI.go('s-map'));
+
     // tap the card: straight into the review
     await t.ev(() => document.getElementById('fadingNode').click());
     await sleep(300);

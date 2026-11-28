@@ -1,25 +1,18 @@
 {
-  "change": "Bringing back what was fading pays",
+  "change": "The yard says what pays there",
   "mutations": [
     {
-      "name": "the lot pays nothing more",
+      "name": "the yard still says no gold",
       "file": "index.html",
-      "find": "const gold=this.EACH+(last?this.LOT:0);",
-      "replace": "const gold=this.EACH;",
+      "find": "No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back.",
+      "replace": "No damage taken, no gold earned — just repetitions.",
       "run": "verify"
     },
     {
-      "name": "a topic pays and stays on the list",
+      "name": "the weakest drill claims a purse",
       "file": "index.html",
-      "find": "      this.pool=this.pool.filter(k=>k!==this.cur.key);\n      done=!this.pool.length;\n      const pct",
-      "replace": "      done=!this.pool.length;\n      const pct",
-      "run": "verify"
-    },
-    {
-      "name": "the card promises nothing",
-      "file": "index.html",
-      "find": " <span class=\"tag purse\">🪙 ${Rekindle.EACH} each</span>",
-      "replace": "",
+      "find": "<button class=\"btn sm\" onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest",
+      "replace": "<button class=\"btn sm\" onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest <span class=\"tag purse\">🪙 5</span>",
       "run": "verify"
     }
   ]

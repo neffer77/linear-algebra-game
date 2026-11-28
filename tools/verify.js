@@ -5403,6 +5403,22 @@ const rekindleNotes = (() => {
   want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
   return checks;
 })();
+const trainSignNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard sign', key, msg); };
+  // the yard said "no gold earned" once bringing a topic back paid; its sign says what does, at the purse's own figure
+  const each = +(/const Rekindle = \{\s*EACH:(\d+),/.exec(html) || [])[1];
+  want(each > 0, 'each', 'the purse for a topic brought back is not found');
+  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back.</div>`)
+    && !html.includes('no gold earned — just repetitions'), 'sign', 'the yard still says no gold is earned there, or names another purse');
+  // the button into the fading review carries the purse, beside its name
+  want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
+  // and no other drill in the yard claims a purse
+  const rp = html.indexOf('\n  renderPick(){'), rsrc = html.slice(rp, html.indexOf('\n  },\n', rp));
+  want((rsrc.match(/tag purse/g) || []).length === 1, 'only', 'a drill that pays nothing says it pays');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29738,6 +29754,7 @@ console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(
 console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(), 10)}  (every blade and plate on sale set against every piece a knight could wear, the worn piece named with its numbers, and a tunic that gives nothing said to, never "0 and +0")`);
 console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(), 10)}  (toasts stand in one column that lets every tap through, from the foot of the screen and, in a fight, from under the health bars; three in sight at most, the oldest stepping aside, each fading out)`);
 console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 10)}  (each fading topic brought back in the yard pays 🪙 10 and the last 🪙 25 more, once, on the right answer, said in the yard and promised on the Fading card)`);
+console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
