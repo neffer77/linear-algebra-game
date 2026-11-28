@@ -475,6 +475,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .bounty{margin:6px 0;border-radius:8px}
 .bounty.go{cursor:pointer;margin:2px -6px;padding:4px 6px}
 .bounty.go:active{background:rgba(255,255,255,.06)}
+.breroll{margin-left:6px;padding:1px 6px;border-radius:999px;border:1px solid #5b4a7a;background:transparent;color:var(--dim);font:inherit;font-size:10px;cursor:pointer;min-height:22px}
+.breroll:active{background:rgba(255,255,255,.08)}
 .bounty .bwhere{display:block;font-size:11px;color:var(--dim);margin-top:1px}
 .bounty.go .bwhere{color:var(--gold);opacity:.85}
 .fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
@@ -14044,6 +14046,28 @@ const Bounty = {
     const last=b.p>=b.n-1;
     return \` <span class="rev bchip\${last?' last':''}" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📜 \${last?\`last one · 🪙 \${b.gold}\`:\`\${b.p}/\${b.n}\`}</span>\`;
   },
+  /* Swapping a bounty the knight does not fancy, for a little gold. Gold buys
+     convenience, never progress: only an untouched bounty can be swapped, the
+     new one is always another kind, and the price is a share of the purse
+     being given up, so rolling for an easy one costs more than it pays. */
+  rerollCost(b){ return Math.max(10, Math.round((b.gold||0)*0.15/5)*5); },
+  reroll(i){
+    const g=Game.s; if(!g || !g.bounties) return false;
+    const b=g.bounties[i];
+    if(!b || b.p) return false;
+    const cost=this.rerollCost(b);
+    if(g.gold<cost){ UI.toast(\`Swapping this bounty costs 🪙 \${cost}.\`); return false; }
+    const others=g.bounties.filter((x,j)=>j!==i);
+    let nb, guard=0;
+    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);
+    if(nb.id===b.id) return false;
+    g.gold-=cost;
+    g.bounties[i]=nb;
+    Game.save();
+    UI.renderMap();
+    UI.toast(\`🎲 New bounty: \${this.txt(nb)} · 🪙 \${nb.gold}\`);
+    return true;
+  },
   // Counters accumulate; 'streak' instead records a high-water mark.
   bump(id, amount, meta){
     const g=Game.s; if(!g||!g.bounties) return;
@@ -17900,12 +17924,12 @@ const UI = {
       \${this.fadingNode()}
       \${Competency.node()}
       <div class="small" style="margin:8px 0 4px;font-weight:800;color:var(--gold)">📜 Bounties</div>
-      \${g.bounties.map(b=>{
+      \${g.bounties.map((b,i)=>{
         const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
         return \`<div class="bounty\${go?' go':''}" data-bounty="\${b.id}"\${go?\` role="button" tabindex="0" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}"\`:''}\${w?\` title="\${w.tip.replace(/"/g,"&quot;")}"\`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
             <span>\${Bounty.txt(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}</span>
-            <span class="coin">🪙 \${b.gold} <span class="small">\${b.p}/\${b.n}</span></span></div>
+            <span class="coin">🪙 \${b.gold} <span class="small">\${b.p}/\${b.n}</span>\${b.p?'':\`<button class="breroll" data-reroll="\${i}" onclick="event.stopPropagation();Bounty.reroll(\${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 \${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 \${Bounty.rerollCost(b)}">🎲 \${Bounty.rerollCost(b)}</button>\`}</span></div>
           <div class="track thin"><div class="fill" style="width:\${pct}%;background:var(--gold)"></div></div>
         </div>\`;}).join('')}
       \${nx && g.gold>=nx.cost?\`<hr><div class="node" id="unlockReady" onclick="UI.go('s-shop')">

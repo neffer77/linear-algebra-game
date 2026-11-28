@@ -1,25 +1,25 @@
 {
-  "change": "A paid bounty says what it was for",
+  "change": "Swap a bounty you do not fancy",
   "mutations": [
     {
-      "name": "the queue drops the oldest",
+      "name": "progress can be swapped away",
       "file": "index.html",
-      "find": "      const i=this.q.findIndex(x=>!x.keep);\n      this.q.splice(i<0 ? 0 : i, 1);",
-      "replace": "      this.q.shift();",
+      "find": "    if(!b || b.p) return false;\n    const cost=this.rerollCost(b);",
+      "replace": "    if(!b) return false;\n    const cost=this.rerollCost(b);",
       "run": "verify"
     },
     {
-      "name": "the claim is not kept",
+      "name": "the swap is free",
       "file": "index.html",
-      "find": "      ()=>{Sfx.milestone(); Haptic.win();}, true);",
-      "replace": "      ()=>{Sfx.milestone(); Haptic.win();});",
+      "find": "    g.gold-=cost;\n    g.bounties[i]=nb;",
+      "replace": "    g.bounties[i]=nb;",
       "run": "verify"
     },
     {
-      "name": "the claim names nothing",
+      "name": "the swap gives the same kind",
       "file": "index.html",
-      "find": "(done.length===1 ? this.txt(done[0])+' · ' : done.length+' bounties · ')+'+'+gold+' gold'",
-      "replace": "'+'+gold+' gold'",
+      "find": "    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);\n    if(nb.id===b.id) return false;",
+      "replace": "    nb=this.make(others);",
       "run": "verify"
     }
   ]
