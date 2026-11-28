@@ -18146,7 +18146,7 @@ const UI = {
   },
   renderShop(){
     const g=Game.s, out=[];
-    const buy=(kind,id,cost,owned)=>`onclick="Shop.buy('${kind}','${id}',${cost})"`;
+    const buy=(kind,id,cost)=>Shop.price(`Shop.buy('${kind}','${id}',${cost})`, cost);
     out.push('<div class="panel"><h2>⚔️ Weapons</h2>');
     const own=x=>!!g.owned[x.id], ws=WEAPONS.filter(w=>!w.forge), wn=Ware.shown('w',ws,own,g.gold), wWorn=Game.weapon();
     ws.slice(0,wn).forEach(w=>{
@@ -18157,7 +18157,7 @@ const UI = {
           <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','${w.id}')">Equip</button>`:
-          `<button class="btn sm gold" style="width:auto" ${buy('w',w.id,w.cost)}>🪙 ${w.cost}</button>`}
+          buy('w',w.id,w.cost)}
       </div>`);
     });
     out.push(Ware.more('w',ws.slice(wn)));   // the dearer blades, behind a fold
@@ -18171,7 +18171,7 @@ const UI = {
           <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','${a.id}')">Equip</button>`:
-          `<button class="btn sm gold" style="width:auto" ${buy('a',a.id,a.cost)}>🪙 ${a.cost}</button>`}
+          buy('a',a.id,a.cost)}
       </div>`);
     });
     out.push(Ware.more('a',as.slice(an)));   // and the dearer coats
@@ -18191,7 +18191,7 @@ const UI = {
         <div class="ic">${it.ic}</div>
         <div style="flex:1"><div class="nm">${it.nm} <span class="tag">held ×${g.items[k]}</span></div>
         <div class="ds">${it.ds}</div></div>
-        <button class="btn sm gold" style="width:auto" onclick="Shop.buyItem('${k}',${it.cost})">🪙 ${it.cost}</button>
+        ${Shop.price(`Shop.buyItem('${k}',${it.cost})`, it.cost)}
       </div>`);
     });
     out.push('</div>');
@@ -18654,10 +18654,20 @@ const UI = {
 };
 
 const Shop = {
+  /* A price button says whether the purse reaches it. In reach it is gold, as
+     it always was; out of reach it is plain and says how far short, on a line
+     of its own so a narrow phone row keeps its width. It still answers a tap,
+     with the same words. */
+  short(cost){ return Math.max(0, cost-((Game.s&&Game.s.gold)||0)); },
+  price(onclick, cost){
+    const n=this.short(cost);
+    return n ? `<button class="btn sm" data-short="${n}" style="width:auto;text-align:center;line-height:1.25" onclick="${onclick}">🪙 ${cost}<br><span class="small" style="font-weight:600;color:var(--dim)">${n} short</span></button>`
+             : `<button class="btn sm gold" style="width:auto" onclick="${onclick}">🪙 ${cost}</button>`;
+  },
   buy(kind,id,cost){
     const g=Game.s;
     if(g.owned[id]) return;
-    if(g.gold<cost){ UI.toast('Not enough gold, knight.'); return; }
+    if(g.gold<cost){ UI.toast(`Not enough gold, knight: ${cost-g.gold} short.`); return; }
     g.gold-=cost; g.owned[id]=1;
     if(kind==='w') g.weapon=id;
     else { g.armor=id; g.maxHp=Game.maxHp(); g.hp=Math.min(g.maxHp, g.hp + ARMORS.find(a=>a.id===id).hp); }
@@ -18672,7 +18682,7 @@ const Shop = {
   },
   buyItem(k,cost){
     const g=Game.s;
-    if(g.gold<cost){ UI.toast('Not enough gold, knight.'); return; }
+    if(g.gold<cost){ UI.toast(`Not enough gold, knight: ${cost-g.gold} short.`); return; }
     g.gold-=cost; g.items[k]++; Sfx.coin(); Game.save(); UI.renderShop();
     UI.toast(`${ITEMS[k].ic} ${ITEMS[k].nm} acquired.`);
   }

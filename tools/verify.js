@@ -5599,6 +5599,35 @@ const closeCallNotes = (() => {
   return checks;
 })();
 
+const shopShortNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('shop short', key, msg); };
+  const ss = html.indexOf('\nconst Shop = {'), se = html.indexOf('\n};\n', ss);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, ss); return a > ss && a < se ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const sl = html.indexOf('\n  short(cost){', ss), short = html.slice(sl, html.indexOf('\n', sl + 1));
+  const price = pick('price(onclick, cost){');
+  want(!!price && short.includes('short(cost)'), 'found', 'a price does not say whether the purse reaches it');
+  const Game = { s: { gold: 0 } };
+  const S = new Function('Game', 'return {' + short + price.replace(/\n  },?\n?$/, '\n  }') + '};')(Game);
+  for (const [gold, cost] of [[0, 30], [29, 30], [30, 30], [31, 30], [731, 520], [100, 5200]]) {
+    Game.s.gold = gold;
+    const b = S.price("Shop.buy('w','w4'," + cost + ')', cost), n = Math.max(0, cost - gold);
+    want(S.short(cost) === n, 'short ' + gold + '/' + cost, `a purse of ${gold} is ${S.short(cost)} short of ${cost}`);
+    if (n) want(/^<button class="btn sm" data-short="\d+"/.test(b) && b.includes(`data-short="${n}"`) && b.includes(`🪙 ${cost}<br><span class="small"`) && b.includes(`>${n} short</span></button>`) && !b.includes('gold"'),
+      'out ' + gold + '/' + cost, `out of reach, the price does not say how far short: ${b}`);
+    else want(b === `<button class="btn sm gold" style="width:auto" onclick="Shop.buy('w','w4',${cost})">🪙 ${cost}</button>`, 'in ' + gold + '/' + cost, `in reach, the price is not the gold button it was: ${b}`);
+    want(b.includes(`onclick="Shop.buy('w','w4',${cost})"`), 'tap ' + gold + '/' + cost, 'the price no longer answers a tap');
+  }
+  Game.s = null;
+  want(S.short(40) === 40, 'nobody', 'with no knight the price is not out of reach');
+  // every price in the Smithy is drawn this way, and a tap short says how far
+  const rs = html.indexOf('\n  renderShop(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(!/<button class="btn sm gold"[^>]*>🪙/.test(rsrc) && (rsrc.match(/Shop\.price\(/g) || []).length === 2 && rsrc.includes("buy('w',w.id,w.cost)}") && rsrc.includes("buy('a',a.id,a.cost)}"), 'all', 'a price in the Smithy is still drawn gold whatever the purse');
+  want((html.match(/UI\.toast\(`Not enough gold, knight: \$\{cost-g\.gold\} short\.`\)/g) || []).length === 2 && !html.includes("'Not enough gold, knight.'"), 'toast', 'a tap short of gold does not say how far');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29941,6 +29970,7 @@ console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString
 console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
 console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
 console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
+console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 10)}  (a price in the Smithy is gold when the purse reaches it and plain, saying how far short, when it does not; a tap short says the same)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

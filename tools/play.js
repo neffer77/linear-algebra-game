@@ -102,6 +102,7 @@ const SUITES = [
   require('./play/drillfell'),  // a fall offers a drill of the topics it knocked down
   require('./play/drillsum'),  // leaving the yard says what the drill did
   require('./play/closecall'),  // a fall says how close the foe came to falling
+  require('./play/shopshort'),  // a price out of reach says how far short
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
