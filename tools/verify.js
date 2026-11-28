@@ -2413,7 +2413,14 @@ const eliteNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Elite = {'), html.indexOf('const Battle = {'));
   const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
-  const dice = { _r: Math.random, chance: p => dice._r() < p, pick: a => a[Math.floor(dice._r() * a.length)] };
+  /* The dice are seeded, so the counts below come out the same on every run.
+     With Math.random the five twists were drawn afresh each time, and one run
+     in CI landed a twist 4% off its fifth, which failed the check by chance
+     rather than by any change to the game. A fixed stream keeps every check
+     here and makes a failure mean the game changed. */
+  let s32 = 0x9e3779b9;
+  const seeded = () => { s32 = (s32 + 0x6d2b79f5) >>> 0; let z = s32; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  const dice = { _r: seeded, chance: p => dice._r() < p, pick: a => a[Math.floor(dice._r() * a.length)] };
   const floats = [];
   const E = new Function('R', 'Anim', 'Sfx', 'H', src + realms + ';return {Elite, REALMS};')(
     dice, { float: (x, y, t) => floats.push(t) }, { milestone() {} }, 600);
