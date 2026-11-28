@@ -76,7 +76,7 @@ module.exports = {
     t.eq('five rooms, one for each craft', hub.doors, ['forge', 'runes', 'apoth', 'script', 'crucible']);
     t.eq('what the knight holds is counted at the top', hub.mats1, ['9', '18', '38', '26']);
     t.ok('an empty-handed knight is told how far the nearest thing is',
-      /4 more ore for A batch of lockpicks/.test(hub.empty.forge.txt) && !hub.empty.forge.lit
+      /4 more ore for a batch of lockpicks/.test(hub.empty.forge.txt) && !hub.empty.forge.lit
       && /6 more essence for Rune of the Edge/.test(hub.empty.runes.txt)
       && /12 more herbs for Clarity of sight/.test(hub.empty.apoth.txt), JSON.stringify(hub.empty));
     t.ok('a stocked one is told what can be made, and the door is lit',

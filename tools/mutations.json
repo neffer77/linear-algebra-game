@@ -1,25 +1,32 @@
 {
-  "change": "A shorter Fading line",
+  "change": "Every haul says what it is for",
   "mutations": [
     {
-      "name": "every slip says what it fell from",
+      "name": "herbs are spent at the forge",
       "file": "index.html",
-      "find": "+(i?'':` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
-      "replace": "+(` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
+      "find": "  SPENDS:{ore:'forge', essence:'runes', herb:'apoth', page:'script'},",
+      "replace": "  SPENDS:{ore:'forge', essence:'runes', herb:'forge', page:'script'},",
       "run": "verify"
     },
     {
-      "name": "the line names only the first",
+      "name": "a ready room looks quiet",
       "file": "index.html",
-      "find": "    const show=f.slice(0,3).map((k,i)=>{",
-      "replace": "    const show=f.slice(0,1).map((k,i)=>{",
+      "find": "<div class=\"small keepnext${s.go?' go':''}\"",
+      "replace": "<div class=\"small keepnext\"",
       "run": "verify"
     },
     {
-      "name": "the line is not held to two",
+      "name": "the thicket forgets the line",
       "file": "index.html",
-      "find": ".fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;",
-      "replace": ".fadeline{display:block; -webkit-box-orient:vertical; -webkit-line-clamp:3;",
+      "find": "           ${Rooms.nearLine('herb')}`:''}",
+      "replace": "           `:''}",
+      "run": "verify"
+    },
+    {
+      "name": "the goal keeps its capital",
+      "file": "index.html",
+      "find": "for ${goal.nm.replace(/^(An?) /, a=>a.toLowerCase())}`};",
+      "replace": "for ${goal.nm}`};",
       "run": "verify"
     }
   ]
