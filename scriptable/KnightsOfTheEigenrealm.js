@@ -83,6 +83,7 @@ h2{font-size:18px}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;
   background:#372b5c;color:var(--dim);border:1px solid var(--edge)}
 .tag.g{background:#2f4a33;color:#9ee8b3;border-color:#3f6a46}
+.tag.purse{color:var(--gold)}
 .tag.r{background:#4a2b2f;color:#ffb3b6;border-color:#6a3c41}
 
 /* top bar */
@@ -5771,6 +5772,22 @@ const Mastery = {
   },
   dueList(){
     return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);
+  }
+};
+
+/* A purse for bringing back what was fading. Review is the part of learning
+   that feels least like progress (it is ground already won), so the Fading
+   card on the map promises gold for each topic brought back and the yard pays
+   it on the right answer that brings it back, with a little more for emptying
+   the list. It cannot be farmed: a topic fades only once its review day has
+   passed and it has slipped, and the answer that brings it back resets both. */
+const Rekindle = {
+  EACH:10, LOT:25,
+  pay(last){
+    const g=Game.s; if(!g) return 0;
+    const gold=this.EACH+(last?this.LOT:0);
+    g.gold+=gold; Game.save(); Sfx.coin(2);
+    return gold;
   }
 };
 
@@ -17916,7 +17933,7 @@ const UI = {
     return \`<div class="node" id="fadingNode" style="margin:0 0 8px;border-color:#7b5aa6" onclick="Train.review()">
         <div class="ico" style="font-size:24px">⟳</div>
         <div style="flex:1">
-          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span></div>
+          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span> <span class="tag purse">🪙 \${Rekindle.EACH} each</span></div>
           <div class="dt fadeline">\${show}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -43525,10 +43542,10 @@ const Train = {
     if(this.mode==='fading' && ok && Game.s && this.pool.includes(this.cur.key)){
       this.pool=this.pool.filter(k=>k!==this.cur.key);
       done=!this.pool.length;
-      const pct=Math.round(Mastery.eff(this.cur.key)*100);
-      backNote=\`<div class="miss back">✨ <b>\${TOPIC_LABEL[this.cur.key]} is back</b>, at \${pct}%. \`+
-        (done ? 'That was the last one: nothing is fading now.'
-              : \`\${this.pool.length} more to bring back.\`)+\`</div>\`;
+      const pct=Math.round(Mastery.eff(this.cur.key)*100), gold=Rekindle.pay(done);
+      backNote=\`<div class="miss back">✨ <b>\${TOPIC_LABEL[this.cur.key]} is back</b>, at \${pct}%. 🪙 +\${gold}\`+
+        (done ? \`, \${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.\`
+              : \`. \${this.pool.length} more to bring back.\`)+\`</div>\`;
     }
     e.style.display='block';
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">

@@ -5074,7 +5074,7 @@ const fadeLineNotes = (() => {
     const ks = Object.keys(labels).slice(0, n);
     const Game = { s: { topicStats: Object.fromEntries(ks.map((k, i) => [k, { m: 0.9 - i * 0.1 }])) } };
     const Mastery = { fading: () => ks, eff: k => Game.s.topicStats[k].m - 0.4 };
-    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'return {' + src + '};')(Game, Mastery, labels);
+    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'Rekindle', 'return {' + src + '};')(Game, Mastery, labels, { EACH: 10 });
     const h = U.fadingNode();
     const dt = (/<div class="dt fadeline">([\s\S]*?)<\/div>/.exec(h) || [])[1] || '';
     want(/<span class="tag">(\d+) topics?<\/span>/.exec(h) && +/<span class="tag">(\d+)/.exec(h)[1] === n, 'tag ' + n, `${n} fading: the tag does not count them`);
@@ -5375,6 +5375,32 @@ const toastStackNotes = (() => {
   want(body.kids.length === 1 && doc.getElementById('toasts').kids.length === 1, 'again', 'the next toast after a fade does not take the first place');
   // no one else makes a toast of their own
   want((html.match(/className='toast'/g) || []).length === 1, 'single', 'something else makes its own toast');
+  return checks;
+})();
+const rekindleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rekindle', key, msg); };
+  const rs = html.indexOf('\nconst Rekindle = {'), src = html.slice(rs, html.indexOf('\n};\n', rs) + 3);
+  want(rs > 0, 'found', 'Rekindle is missing');
+  // the purse: ten a topic, twenty-five more for the last, paid, saved and heard; nothing without a knight
+  for (const last of [false, true]) for (const gold of [0, 7, 1000]) {
+    let saved = 0, coin = 0; const g = { gold };
+    const R = new Function('Game', 'Sfx', src + ';return Rekindle;')({ s: g, save() { saved++; } }, { coin() { coin++; } });
+    const paid = R.pay(last);
+    want(R.EACH === 10 && R.LOT === 25 && paid === 10 + (last ? 25 : 0) && g.gold === gold + paid, 'pay ' + last + gold, `paid ${paid}, purse ${gold} to ${g.gold}`);
+    want(saved === 1 && coin === 1, 'kept ' + last + gold, 'the purse is not saved, or not heard');
+  }
+  const R0 = new Function('Game', 'Sfx', src + ';return Rekindle;')({ s: null }, {});
+  want(R0.pay(true) === 0, 'none', 'a purse is paid with no knight');
+  // the yard pays only on the right answer that brings a fading topic back, once for it, and says so
+  const ta = html.indexOf("    if(this.mode==='fading' && ok && Game.s && this.pool.includes(this.cur.key)){");
+  const ts = html.slice(ta, html.indexOf('\n    }\n', ta));
+  want(ta > 0 && ts.includes('this.pool=this.pool.filter(k=>k!==this.cur.key);') && ts.indexOf('this.pool=this.pool.filter') < ts.indexOf('gold=Rekindle.pay(done)'), 'once', 'the yard pays without taking the topic off the list, or before it');
+  want((html.match(/Rekindle\.pay\(/g) || []).length === 1, 'single', 'Rekindle pays from somewhere else too');
+  want(ts.includes('🪙 +${gold}`+') && ts.includes(', ${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.`') && ts.includes('`. ${this.pool.length} more to bring back.`'), 'said', 'the yard does not say what bringing a topic back paid');
+  // the map promises it on the Fading card, beside the count
+  want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -29711,6 +29737,7 @@ console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(
 console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
 console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(), 10)}  (every blade and plate on sale set against every piece a knight could wear, the worn piece named with its numbers, and a tunic that gives nothing said to, never "0 and +0")`);
 console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(), 10)}  (toasts stand in one column that lets every tap through, from the foot of the screen and, in a fight, from under the health bars; three in sight at most, the oldest stepping aside, each fading out)`);
+console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 10)}  (each fading topic brought back in the yard pays 🪙 10 and the last 🪙 25 more, once, on the right answer, said in the yard and promised on the Fading card)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

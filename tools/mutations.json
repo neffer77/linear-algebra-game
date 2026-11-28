@@ -1,25 +1,25 @@
 {
-  "change": "Toasts stop covering the buttons in a fight",
+  "change": "Bringing back what was fading pays",
   "mutations": [
     {
-      "name": "toasts take taps again",
+      "name": "the lot pays nothing more",
       "file": "index.html",
-      "find": "bottom:24px;z-index:50;pointer-events:none;\n",
-      "replace": "bottom:24px;z-index:50;\n",
+      "find": "const gold=this.EACH+(last?this.LOT:0);",
+      "replace": "const gold=this.EACH;",
       "run": "verify"
     },
     {
-      "name": "a fourth toast climbs over the answers",
+      "name": "a topic pays and stays on the list",
       "file": "index.html",
-      "find": "if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }",
+      "find": "      this.pool=this.pool.filter(k=>k!==this.cur.key);\n      done=!this.pool.length;\n      const pct",
+      "replace": "      done=!this.pool.length;\n      const pct",
+      "run": "verify"
+    },
+    {
+      "name": "the card promises nothing",
+      "file": "index.html",
+      "find": " <span class=\"tag purse\">🪙 ${Rekindle.EACH} each</span>",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "a column per toast",
-      "file": "index.html",
-      "find": "let box=document.getElementById('toasts');",
-      "replace": "let box=null;",
       "run": "verify"
     }
   ]
