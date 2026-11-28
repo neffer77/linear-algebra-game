@@ -5196,7 +5196,7 @@ const bountyWhereNotes = (() => {
   }
   want(B.where(null) === null && new Function('Game', 'UI', 'REALMS', 'TOPIC_LABEL', 'Dungeon', 'return {' + src + '};')({ s: null }, UI, REALMS, TOPIC_LABEL, Dungeon).where({ id: 'wins' }) === null, 'empty', 'a missing save or bounty points somewhere');
   // the board draws it: a row that goes somewhere is a button that goes there
-  const mapSrc = html.slice(html.indexOf('${g.bounties.map(b=>{'), html.indexOf("}).join('')}", html.indexOf('${g.bounties.map(b=>{')));
+  const mapSrc = html.slice(html.indexOf('${g.bounties.map('), html.indexOf("}).join('')}", html.indexOf('${g.bounties.map(')));
   want(mapSrc.includes('w=Bounty.where(b), go=w&&w.go') && mapSrc.includes('role="button" tabindex="0" onclick="${go}"') && mapSrc.includes('<small class="bwhere">${w.ic} ${w.txt}${go?\' ▸\':\'\'}</small>'), 'wired', 'the bounty board does not draw where each bounty is earned');
   want(/\.bounty\.go\{cursor:pointer/.test(html) && /\.bounty \.bwhere\{display:block/.test(html), 'css', 'the bounty rows are not styled as taps');
   return checks;
@@ -5268,6 +5268,41 @@ const bountyBannerNotes = (() => {
     want(got && got[4] === true, 'kept ' + n, 'a claim banner can be dropped by a later callout');
     want(g.gold === 10 + gold && g.bounties.length === 3 - n, 'paid ' + n, 'the claim pays the wrong purse');
   }
+  return checks;
+})();
+const bountyRerollNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty swap', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const m = name => { const s = html.indexOf('\n  ' + name, bs); const e = name.startsWith('rerollCost') ? html.indexOf('\n', s + 3) + 1 : html.indexOf('\n  },\n', s) + 5; return html.slice(s, e); };
+  const src = m('kind(id)') + m('make(existing)') + m('txt(b)') + m('rerollCost(b)') + m('reroll(i)');
+  want(src.includes('reroll(i){') && src.includes('rerollCost(b){'), 'found', 'the swap is missing');
+  const KINDS = ['wins', 'streak', 'crit', 'flaw', 'solve', 'topic'].map((id, j) => ({ id, mk: () => ({ n: j + 2 }), txt: b => id + ' ' + b.n, gold: b => 30 * b.n }));
+  let seed = 1;
+  const R = { pick: a => a[(seed = (seed * 1103515245 + 12345) % 2147483648) % a.length] };
+  for (let trial = 0; trial < 60; trial++) {
+    let toast = null, drawn = 0, saved = 0;
+    const g = { gold: trial % 4 === 0 ? 5 : 1000, bounties: [{ id: 'wins', n: 3, p: 0, gold: 210 }, { id: 'crit', n: 6, p: trial % 2 === 1 ? 2 : 0, gold: 192 }, { id: 'topic', k: 'a', n: 5, p: 0, gold: 90 }] };
+    const B = new Function('Game', 'UI', 'R', 'BOUNTY_KINDS', 'return {' + src + '};')({ s: g, save() { saved++; } }, { toast(x) { toast = x; }, renderMap() { drawn++; } }, R, KINDS);
+    for (const b of g.bounties) want(B.rerollCost(b) === Math.max(10, Math.round(b.gold * 0.15 / 5) * 5) && B.rerollCost(b) % 5 === 0 && B.rerollCost(b) < b.gold, 'cost ' + b.gold, 'a swap costs ' + B.rerollCost(b) + ' against a purse of ' + b.gold);
+    const i = trial % 3, old = Object.assign({}, g.bounties[i]), gold = g.gold, cost = B.rerollCost(old), tag = `${trial}`;
+    const ok = B.reroll(i);
+    if (old.p) want(!ok && g.gold === gold && g.bounties[i].id === old.id && !saved, 'touched ' + tag, 'a bounty with progress was swapped');
+    else if (gold < cost) want(!ok && g.gold === gold && g.bounties[i].id === old.id && /costs 🪙 \d+/.test(toast) && !saved, 'poor ' + tag, 'a swap went through without the gold for it');
+    else {
+      const nb = g.bounties[i];
+      want(ok && g.gold === gold - cost, 'paid ' + tag, `the swap took ${gold - g.gold}, not ${cost}`);
+      want(nb.id !== old.id && g.bounties.filter(x => x.id === nb.id).length === 1, 'kind ' + tag, `the swap gave ${nb.id} for ${old.id}, or a second of a kind on the board`);
+      want(nb.p === 0 && nb.gold === 30 * nb.n && g.bounties.length === 3, 'fresh ' + tag, 'the new bounty is not fresh');
+      want(saved === 1 && drawn === 1 && toast === `🎲 New bounty: ${nb.id} ${nb.n} · 🪙 ${nb.gold}`, 'told ' + tag, 'the swap is not saved, drawn and told: ' + toast);
+    }
+  }
+  const B0 = new Function('Game', 'UI', 'R', 'BOUNTY_KINDS', 'return {' + src + '};')({ s: null }, {}, R, KINDS);
+  want(B0.reroll(0) === false, 'empty', 'a swap with no save does something');
+  // the board offers it on untouched bounties only, and the tap does not also start a fight
+  const ms = html.indexOf('${g.bounties.map((b,i)=>{'), msrc = html.slice(ms, html.indexOf("}).join('')}", ms));
+  want(msrc.includes("${b.p?'':`<button class=\"breroll\" data-reroll=\"${i}\" onclick=\"event.stopPropagation();Bounty.reroll(${i})\"") && msrc.includes('🎲 ${Bounty.rerollCost(b)}</button>'), 'wired', 'the board does not offer a swap with its price');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -29601,6 +29636,7 @@ console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 1
 console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString(), 10)}  (each bounty on the map says where it is earned, and taps through to that fight or the Deep)`);
 console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
 console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
+console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
