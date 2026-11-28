@@ -43450,7 +43450,8 @@ const Train = {
     }
     head += '</div>';
 
-    document.getElementById('trainPick').innerHTML = head +
+    const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
+    document.getElementById('trainPick').innerHTML = last + head +
       `<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         ${groups.map(([nm,keys])=>{
@@ -43490,6 +43491,8 @@ const Train = {
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0;
+    // where each topic stood as the drill began, so leaving can say what it did
+    this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
     document.getElementById('trainBack').style.display='none';
     document.getElementById('trainRun').style.display='';
@@ -43574,11 +43577,30 @@ const Train = {
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}
       <div>${st.ex}</div>
-      ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.renderPick()">Back to the yard ▶</button>`
+      ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">Next riddle ▶</button>`}`;
     document.getElementById('tScore').textContent=`✅ ${this.c}   ❌ ${this.w}`;
   },
-  quit(){ this.renderPick(); }
+  /* What a drill did, said as you leave it: how many were right, and the
+     topic that moved most, as the fight's card says it. Read off where each
+     topic stood when the drill began, kept only until the yard is drawn. */
+  summary(){
+    const n=this.c+this.w;
+    if(!n) return null;
+    const pc=x=>Math.round(x*100);
+    const top=Object.keys(this.from||{}).filter(k=>TOPIC_LABEL[k])
+      .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
+      .filter(x=>pc(x.to)!==pc(x.from))
+      .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
+    return {c:this.c, n, top};
+  },
+  summaryHtml(s){
+    if(!s) return '';
+    const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
+    return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
+      ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}</div>`;
+  },
+  quit(){ this.last=this.summary(); this.renderPick(); }
 };
 
 /* ---------- Turn It Round: every workshop's pick, mixed ----------

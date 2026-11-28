@@ -5529,6 +5529,39 @@ const drillFellNotes = (() => {
   return checks;
 })();
 
+const drillSummaryNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill summary', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const sum = method('summary(){'), sh = method('summaryHtml(s){');
+  want(!!sum && !!sh, 'found', 'leaving a drill says nothing of it');
+  const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
+  let now = {};
+  const Mastery = { eff: k => now[k] };
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + '};')(TOPIC_LABEL, Mastery);
+  const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
+  // nothing answered: nothing said
+  want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
+  // the count, and the topic that moved most, up or down
+  let r = run(6, 2, { a: .41, b: .5 }, { a: .58, b: .45 });
+  want(r.c === 6 && r.n === 8 && r.top.k === 'a', 'most', 'the count or the topic that moved most is wrong');
+  r = run(1, 3, { a: .41, b: .7 }, { a: .45, b: .4 });
+  want(r.top.k === 'b' && /That drill: 1 of 4 right · B <span style="color:var\(--red\)[^>]*>70% → 40%<\/span>/.test(T.summaryHtml(r)), 'down', 'a fall is not said, or not in red');
+  want(/That drill: 6 of 8 right · A <span style="color:var\(--green\)[^>]*>41% → 58%<\/span>/.test(T.summaryHtml(run(6, 2, { a: .41 }, { a: .58 }))), 'up', 'a rise is not said, or not in green');
+  // a move the card would show as none is not a move
+  r = run(3, 0, { a: .601 }, { a: .604 });
+  want(!r.top && T.summaryHtml(r).endsWith('That drill: 3 of 3 right</div>'), 'still', 'a topic that did not visibly move is named');
+  want(!run(2, 0, { z: .1 }, { z: .9 }).top, 'named', 'a topic with no name is named');
+  // the start is read as the drill begins; the summary is made on leaving, said once
+  want(method('startPool(what){').includes("this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};"), 'start', 'where each topic stood is not read as the drill begins');
+  want(html.includes('  quit(){ this.last=this.summary(); this.renderPick(); }'), 'quit', 'leaving does not sum up the drill');
+  want(method('renderPick(){').includes("const last=this.summaryHtml(this.last); this.last=null;"), 'once', 'the summary is not said once');
+  want(html.includes('onclick="Train.quit()">Back to the yard ▶</button>'), 'end', 'a finished round of fading topics goes back without its summary');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29869,6 +29902,7 @@ console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString()
 console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
 console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
 console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
+console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

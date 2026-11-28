@@ -1,25 +1,25 @@
 {
-  "change": "Drill what slipped",
+  "change": "The yard says what a drill did",
   "mutations": [
     {
-      "name": "a rise counts as slipping",
+      "name": "the topic that moved least",
       "file": "index.html",
-      "find": "Math.round(x.d.to*100)<Math.round(x.d.from*100))\n      .sort(",
-      "replace": "Math.round(x.d.to*100)!==Math.round(x.d.from*100))\n      .sort(",
+      "find": ".sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];",
+      "replace": ".sort((a,b)=>Math.abs(a.to-a.from)-Math.abs(b.to-b.from))[0];",
       "run": "verify"
     },
     {
-      "name": "the smallest fall first",
+      "name": "said every time the yard is drawn",
       "file": "index.html",
-      "find": ".sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from)).map(x=>x.k);",
-      "replace": ".sort((a,b)=>(b.d.to-b.d.from)-(a.d.to-a.d.from)).map(x=>x.k);",
+      "find": "const last=this.summaryHtml(this.last); this.last=null;",
+      "replace": "const last=this.summaryHtml(this.last);",
       "run": "verify"
     },
     {
-      "name": "the yard drills the weakest instead",
+      "name": "an empty drill is summed up",
       "file": "index.html",
-      "find": "else if(what==='fell'){ this.pool=Battle.fell();",
-      "replace": "else if(what==='fell'){ this.pool=Mastery.weakest(6);",
+      "find": "    const n=this.c+this.w;\n    if(!n) return null;",
+      "replace": "    const n=this.c+this.w;",
       "run": "verify"
     }
   ]

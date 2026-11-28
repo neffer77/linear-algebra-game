@@ -100,6 +100,7 @@ const SUITES = [
   require('./play/dailypurse'),  // the first daily run each day pays gold by its score
   require('./play/practisefirst'),  // the map's practise chip prefers the next realm's shaky topic
   require('./play/drillfell'),  // a fall offers a drill of the topics it knocked down
+  require('./play/drillsum'),  // leaving the yard says what the drill did
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
