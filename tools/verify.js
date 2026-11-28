@@ -4925,7 +4925,7 @@ const roadStepNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('road step', key, msg); };
   const s = html.indexOf('  realmPath(cur){'), road = html.slice(s, html.indexOf('\n  },', s));
-  const step = +(/\n  ROADSTEP: (\d+),\n  realmPath\(cur\)\{/.exec(html) || [])[1];
+  const step = +(/\n  ROADSTEP: (\d+),\n  \/\* How many stones the road draws\./.exec(html) || [])[1];
   want(step === 54, 'step', 'the road\'s stones are not 54 apart');
   want(road.includes('STEP=this.ROADSTEP, H=STEP*(n-1)+60;') && road.includes('const ys=REALMS.map((_,i)=>30+i*STEP);'), 'wired', 'the road does not lay its stones out by ROADSTEP');
   // the room each needs, from the stylesheet: the glowing stone and a label of up to three lines
@@ -5029,6 +5029,44 @@ const fightBarNotes = (() => {
   draw(null, true, true);
   want(w.style.display === 'none' && inner === '', 'answered', 'the doors show after the question is answered');
   want(/#showwork \.wpair\{display:grid; grid-template-columns:1fr 1fr;/.test(html) && /#showwork \.wbtn small\{display:block;/.test(html), 'css2', 'the pair is not two columns, or its prices run into the label');
+  return checks;
+})();
+const roadFoldNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road fold', key, msg); };
+  const method = name => { const s = html.indexOf('\n  ' + name + '{'); return html.slice(s, html.indexOf('\n  },\n', s) + 5); };
+  const mk = n => Array.from({ length: n }, (_, i) => ({ nm: 'R' + i, col: '#fff', foes: [1, 2, 3, 4] }));
+  for (const N of [1, 2, 3, 4, 8, 10]) {
+    const REALMS = mk(N), Game = { s: { cleared: {} } };
+    const U = new Function('REALMS', 'Game', 'return {ROADSTEP:54,' + method('roadStones()') + method('realmPath(cur)') + '};')(REALMS, Game);
+    for (let won = 0; won <= N; won++) {
+      Game.s.cleared = {};
+      for (let ri = 0; ri < won; ri++) REALMS[ri].foes.forEach((f, fi) => { Game.s.cleared[ri + ':' + fi] = 'A'; });
+      const at = won < N - 1 ? won + 1 : -1;            // the next realm to open, if any is sealed
+      const far = at < 0 ? 0 : N - at - 1;
+      const folds = far >= 2;
+      const h = U.realmPath(Math.min(won, N - 1));
+      const stones = [...h.matchAll(/<button type="button" class="stone ([\w ]+)" data-realm="(\d+)" data-state="(\w+)"/g)];
+      const tag = `${N} realms, ${won} won`;
+      want(stones.length === (folds ? at + 2 : N), 'count ' + tag, `${tag}: the road draws ${stones.length} stones`);
+      want(stones.every((m, i) => +m[2] === i), 'order ' + tag, `${tag}: the stones are out of order`);
+      const H = +(/class="road" style="height:(\d+)px"/.exec(h) || [])[1];
+      want(H === 54 * (stones.length - 1) + 60, 'height ' + tag, `${tag}: the road is ${H} tall for ${stones.length} stones`);
+      const more = stones.filter(m => m[3] === 'more');
+      if (folds) {
+        const last = stones[stones.length - 1];
+        want(more.length === 1 && last[3] === 'more' && +last[2] === at + 1, 'more ' + tag, `${tag}: the folded realms are not one last stone`);
+        want(h.includes(`onclick="UI.toRealm(${at + 1})"`) && h.includes(`<span class="sdisc">＋${far}</span>`) && h.includes(`<b>${far} more sealed</b>`)
+          && h.includes(`<i>R${at + 1} to R${N - 1}</i>`) && h.includes(`aria-label="${far} more sealed realms, R${at + 1} to R${N - 1}"`), 'says ' + tag, `${tag}: the last stone does not count and name the folded realms`);
+        want(stones[at][3] === 'sealed', 'next ' + tag, `${tag}: the next realm to open is not its own stone`);
+      } else want(more.length === 0, 'none ' + tag, `${tag}: a stone folds one realm, or none`);
+    }
+  }
+  // the list below folds exactly the realms the road folds
+  const map = method('renderMap()');
+  want(map.includes('const folded = !unlocked && ri>firstSealed;') && html.includes('if(p.length<2) return p.join(\'\');   // one alone is shown, not folded'), 'same', 'the road and the list no longer fold the same realms');
+  want(/\.stone\.more \.sdisc\{border-style:dashed;/.test(html), 'css', 'the folded stone is not drawn dashed');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -29355,6 +29393,7 @@ console.log(`  road step                 ${pad(roadStepNotes.toLocaleString(), 1
 console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10)}  (a won fight takes one short row with its name, best grade and gold; the fight to come keeps its card)`);
 console.log(`  win row                   ${pad(winRowNotes.toLocaleString(), 10)}  (with a next fight, the map, a rematch and the Smithy share one row of three at the foot of the victory card)`);
 console.log(`  fight bar                 ${pad(fightBarNotes.toLocaleString(), 10)}  (an empty item shrinks to its icon and nought; the nudge and the working share a row)`);
+console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 10)}  (past the next realm to open, the road folds the sealed realms into one last stone that counts and names them)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

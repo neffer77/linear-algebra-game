@@ -42,14 +42,18 @@ module.exports = {
     t.eq('one line counts them and says from where to where', r.summary, '＋ 6 more sealed realms ' + names[0] + ' to ' + names[1]);
     t.ok('nothing runs off the side', r.wide, 'the page scrolls sideways');
 
-    // a stone tapped on the road opens the fold on its way to the realm
-    await t.ev(() => document.querySelector('#realmPath .stone[data-realm="5"]').click());
+    // the road folds the same realms into one last stone, and tapping it opens the fold
+    const stone = await t.ev(() => { const s = document.querySelector('#realmPath .stone.more');
+      return s && { realm: s.dataset.realm, says: s.textContent.replace(/\s+/g, ' ').trim(), n: document.querySelectorAll('#realmPath .stone').length }; });
+    t.ok('the road folds them too, into one last stone that counts and names them',
+      stone && stone.realm === '2' && stone.n === 3 && stone.says === '＋6 6 more sealed ' + names[0] + ' to ' + names[1], JSON.stringify(stone));
+    await t.ev(() => document.querySelector('#realmPath .stone.more').click());
     await sleep(500);
     // read the realm as the tap left it: a read below draws the map again, which shuts every realm but the current one
-    const opened = await t.ev(() => { const d = document.getElementById('realm-5'), f = document.getElementById('sealAll'), b = d.getBoundingClientRect();
+    const opened = await t.ev(() => { const d = document.getElementById('realm-2'), f = document.getElementById('sealAll'), b = d.getBoundingClientRect();
       return { open: d.open, fold: f.open, top: Math.round(b.top), inView: b.top >= -2 && b.top < innerHeight }; });
     r = await read(t);
-    t.ok('a sealed stone further on opens the fold and its realm', r.open === true && opened.fold && opened.open && opened.inView, JSON.stringify([r.open, opened]));
+    t.ok('tapping it opens the fold and the first realm in it', r.open === true && opened.fold && opened.open && opened.inView, JSON.stringify([r.open, opened]));
     t.ok('and the page grows to hold them', r.shown === 6 && r.tall > shut, JSON.stringify([r.shown, shut, r.tall]));
 
     // it stays open for the sitting

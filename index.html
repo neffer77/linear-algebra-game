@@ -580,12 +580,15 @@ button.hchip{cursor:pointer; border-color:var(--gold-dk);}
 .stone.won .sdisc{background:var(--rc); color:#120d1c;}
 .stone.here .sdisc{width:50px; height:50px; box-shadow:0 0 0 5px rgba(242,193,78,.18), 0 0 18px var(--rc);}
 .stone.sealed .sdisc{border-color:#3a2e5c; color:#8d80b3; font-size:13px;}
+.stone.more .sdisc{border-style:dashed; font-weight:800;}
 .stone .slab{position:absolute; top:50%; transform:translateY(-50%); width:120px; font-size:12px; line-height:1.25;}
 .stone .slab.r{left:calc(100% + 8px); text-align:left;}
 .stone .slab.l{right:calc(100% + 8px); text-align:right;}
 .stone .slab b{display:block; font-family:var(--serif); font-size:13px; color:var(--rc);}
 .stone.sealed .slab b{color:#a99ccb;}
 .stone .slab i{font-style:normal; color:var(--dim);}
+/* A realm reached by a tap lands a little below the top edge, not under it. */
+details.realm{scroll-margin-top:12px;}
 details.realm>summary{list-style:none; cursor:pointer;}
 details.realm>summary::-webkit-details-marker{display:none}
 details.realm .realmhdr{min-height:44px;}
@@ -17636,8 +17639,19 @@ const UI = {
      only a label's two lines and the glowing stone need the room, and 54 is
      enough for both with space between. */
   ROADSTEP: 54,
+  /* How many stones the road draws. Past the next realm to open, the sealed
+     realms are folded in the list below (SealFold), and the road folds them the
+     same way: one last stone counts them, and tapping it opens the fold. One
+     sealed realm alone is drawn, never folded. */
+  roadStones(){
+    const g=Game.s, N=REALMS.length;
+    const at=REALMS.findIndex((r,ri)=>ri>0 && !g.cleared[(ri-1)+':'+(REALMS[ri-1].foes.length-1)]);
+    const far = at<0 ? 0 : N-at-1;
+    return far>=2 ? {n:at+2, far, from:at+1} : {n:N, far:0, from:N};
+  },
   realmPath(cur){
-    const g=Game.s, n=REALMS.length, STEP=this.ROADSTEP, H=STEP*(n-1)+60;
+    const fold=this.roadStones();
+    const g=Game.s, n=fold.n, STEP=this.ROADSTEP, H=STEP*(n-1)+60;
     const xs=REALMS.map((_,i)=>i%2 ? 72 : 28);              // percent across
     const ys=REALMS.map((_,i)=>30+i*STEP);
     const pt=i=>`${xs[i]*3.6} ${ys[i]}`;                     // in a 360-wide box
@@ -17647,7 +17661,7 @@ const UI = {
       road+=seg+' ';
       if(i<=cur) walked+=seg+' ';
     }
-    const stones=REALMS.map((r,ri)=>{
+    const stones=REALMS.slice(0,fold.from).map((r,ri)=>{
       const won=!!g.cleared[ri+':'+(r.foes.length-1)];
       const sealed = ri>0 && !g.cleared[(ri-1)+':'+(REALMS[ri-1].foes.length-1)];
       const beaten=r.foes.filter((f,fi)=>g.cleared[ri+':'+fi]).length;
@@ -17660,7 +17674,16 @@ const UI = {
           <span class="slab ${right?'l':'r'}"><b>${r.nm}</b>
             <i>${won?'champion down':sealed?'sealed':`${beaten} of ${r.foes.length}`}</i></span>
         </button>`;
-    }).join('');
+    }).join('')+(fold.far ? (()=>{
+      const i=fold.from, a=REALMS[i].nm, b=REALMS[REALMS.length-1].nm;
+      return `<button type="button" class="stone sealed more" data-realm="${i}" data-state="more"
+          style="left:${xs[i]}%;top:${ys[i]}px" onclick="UI.toRealm(${i})"
+          aria-label="${fold.far} more sealed realms, ${a} to ${b}">
+          <span class="sdisc">＋${fold.far}</span>
+          <span class="slab ${xs[i]>50?'l':'r'}"><b>${fold.far} more sealed</b>
+            <i>${a} to ${b}</i></span>
+        </button>`;
+    })() : '');
     return `<div class="panel realmpath" id="realmPath">
       <div class="small" style="font-weight:800;color:var(--gold)">🗺️ The campaign</div>
       <div class="road" style="height:${H}px">

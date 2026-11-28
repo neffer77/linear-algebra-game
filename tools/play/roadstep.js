@@ -45,6 +45,9 @@ module.exports = {
       ['halfway', () => { Game.s.cleared = {}; for (const ri of [0, 1, 2]) REALMS[ri].foes.forEach((f, fi) => { Game.s.cleared[ri + ':' + fi] = 'A'; }); Game.s.cleared['3:0'] = 'B'; }],
       ['every champion down', () => { Game.s.cleared = {}; REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { Game.s.cleared[ri + ':' + fi] = 'A'; })); }]
     ];
+    // a new knight: where they are, the next realm, and one stone for the six past it;
+    // halfway: four realms, the next, and one stone for the three past it; at the end, all eight
+    const want = { 'a new knight': 3, 'halfway': 6, 'every champion down': 8 };
     for (const [w, h] of [[390, 844], [320, 640]]) {
       await t.page.setViewportSize({ width: w, height: h });
       await sleep(200);
@@ -54,7 +57,9 @@ module.exports = {
         const r = await read(t);
         t.ok(`${w} wide, ${nm}: no label or stone touches another`, r.hit.length === 0, JSON.stringify([r.states, r.hit]));
         t.ok(`${w} wide, ${nm}: every stone and label stays inside the panel`, r.out.length === 0 && r.wide, JSON.stringify(r.out));
-        t.eq(`${w} wide, ${nm}: the road is 54 a stone, plus its ends`, r.h, 54 * 7 + 60);
+        const k = r.states.split(',').length;
+        t.eq(`${w} wide, ${nm}: the road draws ${want[nm]} stones`, k, want[nm]);
+        t.eq(`${w} wide, ${nm}: the road is 54 a stone, plus its ends`, r.h, 54 * (k - 1) + 60);
       }
     }
     await t.page.setViewportSize({ width: 390, height: 844 });
