@@ -1,25 +1,25 @@
 {
-  "change": "The yard says what a drill did",
+  "change": "A fall says how close it was",
   "mutations": [
     {
-      "name": "the topic that moved least",
+      "name": "every fall is so close",
       "file": "index.html",
-      "find": ".sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];",
-      "replace": ".sort((a,b)=>Math.abs(a.to-a.from)-Math.abs(b.to-b.from))[0];",
+      "find": "return {hp, max, share:hp/max, near:hp/max<=this.NEAR};",
+      "replace": "return {hp, max, share:hp/max, near:true};",
       "run": "verify"
     },
     {
-      "name": "said every time the yard is drawn",
+      "name": "a felled foe still stands",
       "file": "index.html",
-      "find": "const last=this.summaryHtml(this.last); this.last=null;",
-      "replace": "const last=this.summaryHtml(this.last);",
+      "find": "    if(!(max>0) || !hp) return null;",
+      "replace": "    if(!(max>0)) return null;",
       "run": "verify"
     },
     {
-      "name": "an empty drill is summed up",
+      "name": "the bar shows what was dealt",
       "file": "index.html",
-      "find": "    const n=this.c+this.w;\n    if(!n) return null;",
-      "replace": "    const n=this.c+this.w;",
+      "find": "const w=Math.max(2, Math.round(c.share*100));",
+      "replace": "const w=Math.max(2, Math.round((1-c.share)*100));",
       "run": "verify"
     }
   ]

@@ -12102,6 +12102,23 @@ const Battle = {
      what was won; this says what changed in what the knight knows, which is the
      only thing the game is actually for. Topics that fell are listed too — a
      fight that showed up a weakness has told you something worth having. */
+  /* How close a fall came: what the foe had left, as its bar showed it. A
+     quarter or less is a near thing and is said as one, because a knight who
+     sees the foe was nearly down walks back in. */
+  NEAR:0.25,
+  closeCall(){
+    const hp=Math.max(0,Math.round(this.ehp||0)), max=Math.round(this.emax||0);
+    if(!(max>0) || !hp) return null;
+    return {hp, max, share:hp/max, near:hp/max<=this.NEAR};
+  },
+  closeHtml(c, nm){
+    if(!c) return '';
+    const w=Math.max(2, Math.round(c.share*100));
+    return \`<div id="fellClose" style="margin-top:8px">
+        <div style="font-weight:800;\${c.near?'color:var(--gold)':'color:var(--dim)'}">\${c.near?\`So close: \${nm} had only ❤️ \${c.hp} of \${c.max} left.\`:\`\${nm} still had ❤️ \${c.hp} of \${c.max}.\`}</div>
+        <div class="track thin" style="margin:5px auto 0;max-width:240px"><div class="fill foe" style="width:\${w}%"></div></div>
+      </div>\`;
+  },
   /* The topics this fight knocked down, the biggest fall first: what a fall
      is worth drilling before walking back in. Read off the fight's own record
      of what it taught, so nothing new is kept. */
@@ -12316,7 +12333,7 @@ const Battle = {
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
     Game.save();
-    const fell=this.fell();
+    const fell=this.fell(), close=this.closeCall();
     setTimeout(()=>{
       UI.go('s-result');
       document.getElementById('resultBody').innerHTML=\`
@@ -12324,6 +12341,7 @@ const Battle = {
         <div class="panel center">
           <h1 style="font-size:22px;color:var(--red)">You have fallen</h1>
           <div class="sub" style="margin-top:6px">\${this.foe.nm} stands over your shield. You are dragged back to camp.</div>
+          \${this.closeHtml(close, this.foe.nm)}
           <hr>
           <div style="font-weight:800">−\${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>

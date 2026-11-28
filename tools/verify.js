@@ -5522,7 +5522,7 @@ const drillFellNotes = (() => {
   want(run({ z: { from: .9, to: .1 }, d: { from: .5, to: .4 } }) === 'd', 'named', 'a topic with no name is offered');
   // the fall screen offers it only when something slipped, and says how much
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
-  want(lsrc.includes('const fell=this.fell();') && lsrc.indexOf('const fell=this.fell();') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the fall screen does not read what slipped before it is drawn');
+  want(lsrc.includes('const fell=this.fell()') && lsrc.indexOf('const fell=this.fell()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the fall screen does not read what slipped before it is drawn');
   want(lsrc.includes("${fell.length?`<button class=\"btn\" id=\"drillFell\" onclick=\"UI.go('s-train');Train.startPool('fell')\">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}"), 'button', 'the fall screen does not offer the drill, or offers it with nothing slipped');
   // the yard drills exactly those
   want(html.includes("else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }"), 'yard', 'the yard does not drill what slipped');
@@ -5559,6 +5559,36 @@ const drillSummaryNotes = (() => {
   want(html.includes('  quit(){ this.last=this.summary(); this.renderPick(); }'), 'quit', 'leaving does not sum up the drill');
   want(method('renderPick(){').includes("const last=this.summaryHtml(this.last); this.last=null;"), 'once', 'the summary is not said once');
   want(html.includes('onclick="Train.quit()">Back to the yard ▶</button>'), 'end', 'a finished round of fading topics goes back without its summary');
+  return checks;
+})();
+
+const closeCallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('close call', key, msg); };
+  const a = html.indexOf('\n  NEAR:'), b = html.indexOf('\n  /* The topics this fight knocked down', a);
+  const src = a > 0 && b > a ? html.slice(a, b).replace(/\n  \/\*[\s\S]*?\*\//g, '') : '';
+  want(!!src, 'found', 'a fall does not say how close it came');
+  const B = new Function('return {' + src.replace(/,\s*$/, '') + '};')();
+  want(B.NEAR === 0.25, 'near', 'a near thing is not a quarter of the bar');
+  const at = (ehp, emax) => { B.ehp = ehp; B.emax = emax; return B.closeCall(); };
+  // what the foe had left, as its bar shows it
+  let c = at(30, 120);
+  want(c && c.hp === 30 && c.max === 120 && c.near === true, 'quarter', 'a foe at exactly a quarter is not a near thing');
+  c = at(31, 120);
+  want(c && c.near === false, 'over', 'a foe above a quarter is called a near thing');
+  c = at(12.6, 104);
+  want(c && c.hp === 13 && c.near, 'round', 'the health left is not rounded as the bar shows it');
+  want(at(0, 120) === null && at(0.2, 120) === null && at(5, 0) === null && at(undefined, undefined) === null, 'none', 'a foe with nothing left, or no bar, is said to be standing');
+  // the words and the bar
+  const near = B.closeHtml(at(12, 104), 'Bramble Goblin'), far = B.closeHtml(at(80, 104), 'Bramble Goblin');
+  want(near.includes('So close: Bramble Goblin had only ❤️ 12 of 104 left.') && near.includes('color:var(--gold)') && /class="fill foe" style="width:12%"/.test(near), 'near words', 'a near thing is not said as one, or its bar is wrong');
+  want(far.includes('Bramble Goblin still had ❤️ 80 of 104.') && !far.includes('So close') && /width:77%/.test(far), 'far words', 'a fall far from the mark is called close, or its bar is wrong');
+  want(/width:2%/.test(B.closeHtml(at(1, 1000), 'x')) && B.closeHtml(null, 'x') === '', 'sliver', 'a sliver of health draws no bar, or nothing is drawn as something');
+  // read as the knight falls, before the foe is set up again; drawn under the words of the fall
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
   return checks;
 })();
 
@@ -29903,6 +29933,7 @@ console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(),
 console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
 console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
 console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
+console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
