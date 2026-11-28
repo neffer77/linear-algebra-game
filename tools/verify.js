@@ -5628,6 +5628,19 @@ const shopShortNotes = (() => {
   return checks;
 })();
 
+const fellWaysNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fell ways', key, msg); };
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  const row = `<div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;`;
+  want(lsrc.includes(row), 'row', 'the Tome and the map do not share one row at the foot of a fall');
+  want(!lsrc.includes('Study the Tome</button>') && !lsrc.includes('Back to the map</button>'), 'once', 'the fall still stacks the Tome or the map on its own');
+  const css = /\.btnRow\{display:flex;gap:8px\}\n\.btnRow>\.btn\{flex:1 1 0;min-width:0;margin:8px 0\}/.test(html);
+  want(css, 'css', 'a row of buttons no longer shares its width');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29971,6 +29984,7 @@ console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 
 console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
 console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
 console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 10)}  (a price in the Smithy is gold when the purse reaches it and plain, saying how far short, when it does not; a tap short says the same)`);
+console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 10)}  (a fall's Tome and map share one row at its foot, as the victory card's ways out do)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

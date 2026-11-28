@@ -12354,8 +12354,7 @@ const Battle = {
              <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again at ❤️ \${g.hp}</button>\`
           : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again</button>\`}
         \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
-        <button class="btn" onclick="UI.go('s-tome')">📖 Study the Tome</button>
-        <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>\`;
+        <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;
       Anim.stop();
     },900);
   },

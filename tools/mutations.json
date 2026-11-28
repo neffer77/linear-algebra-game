@@ -1,25 +1,11 @@
 {
-  "change": "The Smithy says what the purse reaches",
+  "change": "The ways out of a fall, side by side",
   "mutations": [
     {
-      "name": "every price is gold",
+      "name": "the map goes back on its own line",
       "file": "index.html",
-      "find": "  short(cost){ return Math.max(0, cost-((Game.s&&Game.s.gold)||0)); },",
-      "replace": "  short(cost){ return 0; },",
-      "run": "verify"
-    },
-    {
-      "name": "short by one too many",
-      "file": "index.html",
-      "find": "  short(cost){ return Math.max(0, cost-((Game.s&&Game.s.gold)||0)); },",
-      "replace": "  short(cost){ return Math.max(0, cost+1-((Game.s&&Game.s.gold)||0)); },",
-      "run": "verify"
-    },
-    {
-      "name": "the tap says nothing of how far",
-      "file": "index.html",
-      "find": "  buy(kind,id,cost){\n    const g=Game.s;\n    if(g.owned[id]) return;\n    if(g.gold<cost){ UI.toast(`Not enough gold, knight: ${cost-g.gold} short.`); return; }",
-      "replace": "  buy(kind,id,cost){\n    const g=Game.s;\n    if(g.owned[id]) return;\n    if(g.gold<cost){ UI.toast('Not enough gold, knight.'); return; }",
+      "find": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button></div>`;",
+      "replace": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button></div><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button>`;",
       "run": "verify"
     }
   ]
