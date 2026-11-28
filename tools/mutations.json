@@ -1,32 +1,25 @@
 {
-  "change": "The road folds the sealed realms too",
+  "change": "A shorter Fading line",
   "mutations": [
     {
-      "name": "road draws every stone",
+      "name": "every slip says what it fell from",
       "file": "index.html",
-      "find": "    return far>=2 ? {n:at+2, far, from:at+1} : {n:N, far:0, from:N};",
-      "replace": "    return {n:N, far:0, from:N};",
+      "find": "+(i?'':` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
+      "replace": "+(` <span style=\"opacity:.7\">↓ from ${Math.round(r.m*100)}%</span>`);",
       "run": "verify"
     },
     {
-      "name": "road folds one realm",
+      "name": "the line names only the first",
       "file": "index.html",
-      "find": "    return far>=2 ? {n:at+2, far, from:at+1}",
-      "replace": "    return far>=1 ? {n:at+2, far, from:at+1}",
+      "find": "    const show=f.slice(0,3).map((k,i)=>{",
+      "replace": "    const show=f.slice(0,1).map((k,i)=>{",
       "run": "verify"
     },
     {
-      "name": "folded stone opens the wrong realm",
+      "name": "the line is not held to two",
       "file": "index.html",
-      "find": "style=\"left:${xs[i]}%;top:${ys[i]}px\" onclick=\"UI.toRealm(${i})\"",
-      "replace": "style=\"left:${xs[i]}%;top:${ys[i]}px\" onclick=\"UI.toRealm(${i+1})\"",
-      "run": "verify"
-    },
-    {
-      "name": "road keeps its full height",
-      "file": "index.html",
-      "find": "    const g=Game.s, n=fold.n, STEP=this.ROADSTEP, H=STEP*(n-1)+60;",
-      "replace": "    const g=Game.s, n=REALMS.length, STEP=this.ROADSTEP, H=STEP*(n-1)+60;",
+      "find": ".fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;",
+      "replace": ".fadeline{display:block; -webkit-box-orient:vertical; -webkit-line-clamp:3;",
       "run": "verify"
     }
   ]

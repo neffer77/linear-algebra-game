@@ -933,11 +933,13 @@ The game is built so that losing teaches you as much as winning.
   full-width line each. Offered together they now sit side by side, each with its price in small print under it
   ("a step, half the strike", "the strike, not blood"); after a nudge, the working takes the full
   line again. Nothing new is saved.
+- **⟳ A shorter Fading line.** The map's Fading card gives what the deepest slip fell from and only where the next two stand now; its tag already counts them all, so the line no longer ends "and 11 more" and stops at two lines on a phone.
 - **🗺️ The road folds the sealed realms too.** Under the map's fold of sealed realms, the campaign road still drew
   every realm as a stone of its own, six dark stones on a new knight's phone. The road now stops at the next realm
   to open and ends in one dashed stone that counts and names the rest ("＋6 · 6 more sealed, Cliffs of Change to
   Gradient Summit"); tapping it opens the fold at the first of them. One sealed realm alone keeps its own stone, and
   with every realm open the road is whole. Nothing new is saved.
+- **🪨 Every material says where it is found.** The Keep's row of ore, essence, herbs and pages names under each count the place that drops it, locked while that place is still sealed (essence points at the chests until the Sanctum opens). Hold a chip for what opens a sealed place.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3569,6 +3571,7 @@ Inside `index.html` the code is organised as:
 | `Ware` | every piece beside every worn piece: green only when nothing is lost, each difference at its true size, the worn piece named; the fold shows to the next two out of reach, never hides an owned or affordable piece or a lone row, opens when asked; wired into the Smithy |
 | `Skillset` | every mix of carried skills, skills with uses and skills with none: the first two in view and in order, the rest behind one counted fold, never a lone one folded, none dropped or doubled; the fold stays as it was left; one topic "needs work"; wired into Gear and both strand badges |
 | `Road` | every mix of five road offers, each there or empty: the first two in view and in order, the rest behind one counted fold, never a road of three folded, no empty offer drawn or counted, none dropped or doubled; the fold stays as it was left and a new fight starts it folded; Fight again and the Smithy in one row |
+| fading line | for one to five fading topics, the card names up to three in order, the deepest alone with what it fell from, its tag counting them all, and the line is held to two lines |
 | calc room | the strip under the scratch pad button is in the stylesheet, comes and goes with the button, and the button is no taller than the strip |
 | calc chip | in a fight the scratch pad is the skill bar's last chip, shown only with the pad on; the real button logic, run on a stub page, shows the corner button and its strip on the training ground alone |
 | `TomeFold` | every count of workshop cards, folded or opened: all of them inside one fold with a counted line, none dropped, nothing drawn for none; the fold stays as it was left; the index, the mix and the lessons stay outside it |
@@ -3579,6 +3582,7 @@ Inside `index.html` the code is organised as:
 | empty items | in a fight a Draught, Insight or Rune with none left is its icon and ×0, greyed, marked empty and named for a reader; one in hand keeps its name, and is greyed only when it cannot help |
 | two doors | offered together, the nudge and the working are one row of two in that order, each with its price, and each opens its own door; alone, or after a nudge, the working keeps its full line; neither shows once answered |
 | road fold | for one to ten realms at every stage, the road draws a stone for each realm up to the next to open and one last dashed stone for the rest, counted and named and opening the first of them; one sealed realm alone is never folded; the road's height follows the stones drawn |
+| material sources | for every mix of open and sealed places, each Keep material chip names the place that drops it, locked with what opens it while that place is sealed, and essence points at the chests until the Sanctum opens |
 | `TitleWay` | every counted title at counts from below zero to past its mark: capped at its mark, agreeing with the title's own rule, read as n/of; titles that cannot be counted claim nothing; the nearest unfinished title is the one marked; an earned title shows no count; a realm measured by its share cleared |
 | `Bestiary.shadeLine` | the line under a realm's shadows for every count with and without its boss; the topics said once under a realm's name and under no foe; each shadow its own tile that names nothing, side by side |
 | `Saga.far` | a new knight's saga: the first chapter's card and seven short lines after it; with chapters 1 and 3 read, chapter 2 keeps the card and five lines follow; a saga read through lists nothing to come |

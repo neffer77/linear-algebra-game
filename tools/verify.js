@@ -5031,6 +5031,28 @@ const fightBarNotes = (() => {
   want(/#showwork \.wpair\{display:grid; grid-template-columns:1fr 1fr;/.test(html) && /#showwork \.wbtn small\{display:block;/.test(html), 'css2', 'the pair is not two columns, or its prices run into the label');
   return checks;
 })();
+const fadeLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fading line', key, msg); };
+  const s = html.indexOf('\n  fadingNode(){'), src = html.slice(s, html.indexOf('\n  },\n', s) + 5);
+  const labels = { a: 'Alpha Topic', b: 'Beta Topic', c: 'Gamma Topic', d: 'Delta', e: 'Eps' };
+  for (let n = 1; n <= 5; n++) {
+    const ks = Object.keys(labels).slice(0, n);
+    const Game = { s: { topicStats: Object.fromEntries(ks.map((k, i) => [k, { m: 0.9 - i * 0.1 }])) } };
+    const Mastery = { fading: () => ks, eff: k => Game.s.topicStats[k].m - 0.4 };
+    const U = new Function('Game', 'Mastery', 'TOPIC_LABEL', 'return {' + src + '};')(Game, Mastery, labels);
+    const h = U.fadingNode();
+    const dt = (/<div class="dt fadeline">([\s\S]*?)<\/div>/.exec(h) || [])[1] || '';
+    want(/<span class="tag">(\d+) topics?<\/span>/.exec(h) && +/<span class="tag">(\d+)/.exec(h)[1] === n, 'tag ' + n, `${n} fading: the tag does not count them`);
+    want((dt.match(/↓ from/g) || []).length === 1 && dt.indexOf('↓ from 90%') > dt.indexOf('Alpha Topic <b>50%</b>'), 'from ' + n, `${n} fading: the deepest slip alone should say what it fell from`);
+    const named = ks.filter(k => dt.includes(labels[k]));
+    want(named.length === Math.min(n, 3) && named.every((k, i) => k === ks[i]), 'names ' + n, `${n} fading: names ${named}`);
+    want(!/ more/.test(dt), 'more ' + n, `${n} fading: the line still counts the rest`);
+  }
+  want(/\.fadeline\{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;/.test(html), 'clamp', 'the fading line is not held to two lines');
+  return checks;
+})();
 const roadFoldNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -5067,6 +5089,36 @@ const roadFoldNotes = (() => {
   const map = method('renderMap()');
   want(map.includes('const folded = !unlocked && ri>firstSealed;') && html.includes('if(p.length<2) return p.join(\'\');   // one alone is shown, not folded'), 'same', 'the road and the list no longer fold the same realms');
   want(/\.stone\.more \.sdisc\{border-style:dashed;/.test(html), 'css', 'the folded stone is not drawn dashed');
+  return checks;
+})();
+const matWhereNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('material source', key, msg); };
+  const method = name => { const s = html.indexOf('\n  ' + name + '{'); return html.slice(s, html.indexOf('\n  },\n', s) + 5); };
+  const ms = html.indexOf('const MATERIALS = ['), MATERIALS = new Function('return ' + html.slice(ms + 18, html.indexOf('\n];\n', ms) + 2))();
+  const ids = ['deep', 'sanctum', 'wilds', 'library'];
+  want(MATERIALS.length === 4 && MATERIALS.every(m => ids.includes(m.at)), 'at', 'a material names no place it is gathered');
+  for (const id of ids) want(html.includes(`{id:'${id}', nm:'The `), 'dest ' + id, `no destination ${id} for a material to name`);
+  // Every mix of open and sealed places: an open place is named, a sealed one locked,
+  // unless something always open drops the material too.
+  for (let mask = 0; mask < 16; mask++) {
+    const DESTINATIONS = ids.map((id, i) => ({ id, nm: 'The ' + id[0].toUpperCase() + id.slice(1), open: () => !!(mask & (1 << i)), sealed: 'do ' + id }));
+    const R = new Function('MATERIALS', 'DESTINATIONS', 'Game', 'return {' + method('matWhere(m)') + method('mats()') + '};')(MATERIALS, DESTINATIONS, { s: { mats: { ore: 3, essence: 0, herb: 12, page: 0 } } });
+    const row = R.mats();
+    const chips = [...row.matchAll(/<span class="mat( shut)?" data-mat="(\w+)" title="([^"]*)"><b>(\d+)<\/b>[^<]*<small class="mwhere">([^<]*)<\/small><\/span>/g)];
+    want(chips.length === 4, 'chips ' + mask, `mask ${mask}: ${chips.length} chips drawn`);
+    chips.forEach((c, i) => {
+      const m = MATERIALS[i], d = DESTINATIONS[i], open = d.open();
+      const place = d.nm.replace(/^The /, 'the ');
+      const txt = open ? place : m.alt ? m.alt : '🔒 ' + place.replace(/^the /, '');
+      want(c[2] === m.id && c[5] === txt, `txt ${mask} ${m.id}`, `mask ${mask}: ${m.id} reads "${c[5]}", not "${txt}"`);
+      want(!!c[1] === (!open && !m.alt), `shut ${mask} ${m.id}`, `mask ${mask}: ${m.id} is marked shut wrongly`);
+      want(c[3].startsWith('Found in ' + m.from) && (open || c[3].includes(d.sealed)), `tip ${mask} ${m.id}`, `mask ${mask}: ${m.id}'s tip does not say where, or what opens it`);
+      want(c[4] === String({ ore: 3, essence: 0, herb: 12, page: 0 }[m.id]), `n ${mask} ${m.id}`, `mask ${mask}: ${m.id} shows the wrong count`);
+    });
+  }
+  want(/\.mat\.shut \.mwhere\{color:var\(--dim\)/.test(html), 'css', 'a sealed source is not dimmed');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -29384,6 +29436,7 @@ console.log(`  realm topic lines         ${pad(topicsNotes.toLocaleString(), 10)
 console.log(`  nameplate rules           ${pad(nameplateNotes.toLocaleString(), 10)}  (a long foe nameplate wraps in its own half of the bars, and the health beside it stays whole and on the screen)`);
 console.log(`  smithy comparisons        ${pad(wareNotes.toLocaleString(), 10)}  (each piece in the Smithy says what it adds over what is worn, and the dear ones wait behind a fold)`);
 console.log(`  skill folds               ${pad(skillsetNotes.toLocaleString(), 10)}  (Gear shows the skills carried or with a use, the rest folded behind a count; one topic "needs work")`);
+console.log(`  fading line               ${pad(fadeLineNotes.toLocaleString(), 10)}  (the Fading card names up to three slips, the deepest alone with what it fell from, its tag counting them all, held to two lines)`);
 console.log(`  road folds                ${pad(roadNotes.toLocaleString(), 10)}  (a win shows two road offers and folds the rest; Fight again and Smithy share a row)`);
 console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 10)}  (the scratch pad button leaves a strip under the bar, and only while it shows)`);
 console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 10)}  (in a fight the scratch pad is the bar's last chip; the corner button is for practice)`);
@@ -29394,6 +29447,7 @@ console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10
 console.log(`  win row                   ${pad(winRowNotes.toLocaleString(), 10)}  (with a next fight, the map, a rematch and the Smithy share one row of three at the foot of the victory card)`);
 console.log(`  fight bar                 ${pad(fightBarNotes.toLocaleString(), 10)}  (an empty item shrinks to its icon and nought; the nudge and the working share a row)`);
 console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 10)}  (past the next realm to open, the road folds the sealed realms into one last stone that counts and names them)`);
+console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 10)}  (each Keep material chip names where it is gathered, locked while that place is sealed)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
