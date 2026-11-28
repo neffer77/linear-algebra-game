@@ -5788,6 +5788,14 @@ const Rekindle = {
     const gold=this.EACH+(last?this.LOT:0);
     g.gold+=gold; Game.save(); Sfx.coin(2);
     return gold;
+  },
+  /* The title offers it too, so a knight coming back after days away is
+     asked first for what is slipping, with the purse said, and one press
+     starts the drill. Nothing fading, nothing shown. */
+  title(list){
+    const n=(list||[]).length; if(!n) return '';
+    const what = n===1 ? \`\${TOPIC_LABEL[list[0]]} is\` : \`\${n} topics are\`;
+    return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${what} fading · 🪙 \${this.EACH} each to bring back</button>\`;
   }
 };
 
@@ -17822,7 +17830,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold\${st.days>1?\` · 🔥 \${st.days} day streak\`:''}</div>\${NextFight.title(this.nextFoe())}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold\${st.days>1?\` · 🔥 \${st.days} day streak\`:''}</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}</div>\`;
     }
   },
   glint(){

@@ -1,25 +1,25 @@
 {
-  "change": "A run in the yard",
+  "change": "The title offers what is fading",
   "mutations": [
     {
-      "name": "a miss does not end the run",
+      "name": "the title offers nothing",
       "file": "index.html",
-      "find": "this.w++; this.run=0; Sfx.bad();",
-      "replace": "this.w++; Sfx.bad();",
+      "find": "${Rekindle.title(Mastery.fading())}</div>`;",
+      "replace": "</div>`;",
       "run": "verify"
     },
     {
-      "name": "the run shows from one",
+      "name": "the offer shows with nothing fading",
       "file": "index.html",
-      "find": "(this.run>=2 ? `   🔥 ${this.run} in a row` : '')",
-      "replace": "(this.run>=1 ? `   🔥 ${this.run} in a row` : '')",
+      "find": "    const n=(list||[]).length; if(!n) return '';",
+      "replace": "    const n=(list||[]).length;",
       "run": "verify"
     },
     {
-      "name": "the best run is not reset",
+      "name": "one topic is counted, not named",
       "file": "index.html",
-      "find": "this.c=0; this.w=0; this.run=0; this.best=0;",
-      "replace": "this.c=0; this.w=0; this.run=0;",
+      "find": "    const what = n===1 ? `${TOPIC_LABEL[list[0]]} is` : `${n} topics are`;",
+      "replace": "    const what = `${n} topics are`;",
       "run": "verify"
     }
   ]

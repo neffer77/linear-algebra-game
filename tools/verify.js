@@ -5842,7 +5842,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes("day streak`:''}</div>${NextFight.title(this.nextFoe())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes("day streak`:''}</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -5875,6 +5875,25 @@ const yardRunNotes = (() => {
   // reset with each drill, and written by both places that draw the score
   want(method('startPool(what){').includes('this.c=0; this.w=0; this.run=0; this.best=0;'), 'reset', 'a run carries over into the next drill');
   want(html.slice(ts, te).split("document.getElementById('tScore').textContent=this.score();").length === 3, 'both', 'the score line is drawn without the run');
+  return checks;
+})();
+
+const titleFadingNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('title fading', key, msg); };
+  const rs = html.indexOf('\nconst Rekindle = {'), re = html.indexOf('\n};\n', rs);
+  const a = html.indexOf('\n  title(list){', rs);
+  want(a > rs && a < re, 'found', 'the title does not offer what is fading');
+  const R = new Function('TOPIC_LABEL', 'return {EACH:10,' + html.slice(a, re) + '};')({ dot: 'Dot product', det: 'Determinants' });
+  const strip = x => x.replace(/<[^>]+>/g, '');
+  want(R.title([]) === '' && R.title(null) === '', 'none', 'a title with nothing fading offers a drill');
+  want(strip(R.title(['dot'])) === '⟳ Dot product is fading · 🪙 10 each to bring back', 'one', strip(R.title(['dot'])));
+  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · 🪙 10 each to bring back', 'many', strip(R.title(['dot', 'det', 'x'])));
+  want(R.title(['dot']).includes(`onclick="UI.go('s-train');Train.startPool('fading')"`), 'press', 'the offer does not start the drill');
+  want((R.title(['dot']).match(/id="titleFading"/g) || []).length === 1, 'one id', 'the offer is written twice');
+  // the purse said is the purse paid
+  want(html.slice(rs, re).includes('EACH:10, LOT:25,') && html.slice(a, re).includes('🪙 ${this.EACH} each'), 'purse', 'the title promises a purse the yard does not pay');
   return checks;
 })();
 
@@ -30230,6 +30249,7 @@ console.log(`  arena first               ${pad(arenaFirstNotes.toLocaleString(),
 console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 10)}  (a new best bank pays 4 gold for every room past the old best, a shallower bank or a fall nothing; over 300 knights' lives of random banks each room paid exactly once)`);
 console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 10)}  (the title names the next foe on the road and its realm, a champion crowned and a finished road in gold; not shown over an unfinished descent)`);
 console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10)}  (every run of right and wrong over eight yard answers: the score line counts the run from two in a row, a miss ends it, and the drill's summary keeps the best run from three)`);
+console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

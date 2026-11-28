@@ -112,6 +112,7 @@ const SUITES = [
   require('./play/newground'),  // a new best bank pays for the rooms past the old best
   require('./play/titlenext'),  // the title names the next foe on the road
   require('./play/yardrun'),  // the yard's score line counts a run of right answers
+  require('./play/titlefading'),  // the title offers the fading drill
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
