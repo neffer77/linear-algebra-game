@@ -1,32 +1,25 @@
 {
-  "change": "Every bounty says where it is earned",
+  "change": "A bounty is felt in the fight",
   "mutations": [
     {
-      "name": "a topic is sent to any realm",
+      "name": "the last answer looks like any other",
       "file": "index.html",
-      "find": "      for(let ri=0; ri<=cur; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
-      "replace": "      for(let ri=0; ri<REALMS.length; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
+      "find": "    const last=b.p>=b.n-1;",
+      "replace": "    const last=false;",
       "run": "verify"
     },
     {
-      "name": "the Deep abandons a descent",
+      "name": "a met bounty is still marked",
       "file": "index.html",
-      "find": "        go: Dungeon.pending() ? '' : 'Dungeon.descend()',",
-      "replace": "        go: 'Dungeon.descend()',",
+      "find": "    const b=g.bounties.find(x=>x.id==='topic' && x.k===key && x.p<x.n);",
+      "replace": "    const b=g.bounties.find(x=>x.id==='topic' && x.k===key);",
       "run": "verify"
     },
     {
-      "name": "the board forgets the place",
+      "name": "the riddle forgets the mark",
       "file": "index.html",
-      "find": "<small class=\"bwhere\">${w.ic} ${w.txt}${go?' ▸':''}</small>",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "a cleared realm replays its next foe",
-      "file": "index.html",
-      "find": "const w=fight(ri, nx && ri===nx.ri ? nx.fi : 0);",
-      "replace": "const w=fight(ri, nx ? Math.min(nx.fi, REALMS[ri].foes.length-1) : 0);",
+      "find": "      Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));",
+      "replace": "      Weak.chip(this);",
       "run": "verify"
     }
   ]

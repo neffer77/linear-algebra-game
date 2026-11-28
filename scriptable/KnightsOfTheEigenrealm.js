@@ -133,6 +133,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
 .pips{font-size:11px;color:var(--red);letter-spacing:1px}
 .mtag{float:right;font-size:11px;font-weight:800;opacity:.85}
+.rev.bchip{border-color:#8a6d2a;color:#e9c46a}
+.rev.bchip.last{background:#5a4512;border-color:var(--gold);color:var(--gold);font-weight:700}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
   border:1px solid var(--purple);color:#d9b8ff;font-size:10px;letter-spacing:.5px;margin-left:4px}
 .rev.weak{background:#173a2a;border:1px solid #7ff0a8;color:#7ff0a8}
@@ -11473,7 +11475,8 @@ const Battle = {
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
-      Weak.chip(this);
+      Weak.chip(this) +
+      (this.rite ? '' : Bounty.chip(this.cur.key));
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -14025,6 +14028,16 @@ const Bounty = {
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
+  },
+  /* A small mark on a riddle whose topic a bounty is counting, so the board
+     on the map is felt in the fight: "📜 2/6", or "📜 last one · 🪙 108" when
+     this answer would claim it. A right answer here is what moves it. */
+  chip(key){
+    const g=Game.s; if(!g || !g.bounties || !key) return '';
+    const b=g.bounties.find(x=>x.id==='topic' && x.k===key && x.p<x.n);
+    if(!b) return '';
+    const last=b.p>=b.n-1;
+    return \` <span class="rev bchip\${last?' last':''}" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📜 \${last?\`last one · 🪙 \${b.gold}\`:\`\${b.p}/\${b.n}\`}</span>\`;
   },
   // Counters accumulate; 'streak' instead records a high-water mark.
   bump(id, amount, meta){
