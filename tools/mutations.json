@@ -1,25 +1,25 @@
 {
-  "change": "The title says what is next",
+  "change": "A run in the yard",
   "mutations": [
     {
-      "name": "the title names no foe",
+      "name": "a miss does not end the run",
       "file": "index.html",
-      "find": "${NextFight.title(this.nextFoe())}</div>`;",
-      "replace": "</div>`;",
+      "find": "this.w++; this.run=0; Sfx.bad();",
+      "replace": "this.w++; Sfx.bad();",
       "run": "verify"
     },
     {
-      "name": "a champion is not crowned",
+      "name": "the run shows from one",
       "file": "index.html",
-      "find": "Next on the road: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> in ${nx.r.nm}",
-      "replace": "Next on the road: <b>${nx.f.nm}</b> in ${nx.r.nm}",
+      "find": "(this.run>=2 ? `   🔥 ${this.run} in a row` : '')",
+      "replace": "(this.run>=1 ? `   🔥 ${this.run} in a row` : '')",
       "run": "verify"
     },
     {
-      "name": "a finished road is not gold",
+      "name": "the best run is not reset",
       "file": "index.html",
-      "find": "color:var(--${nx?'dim':'gold'})",
-      "replace": "color:var(--dim)",
+      "find": "this.c=0; this.w=0; this.run=0; this.best=0;",
+      "replace": "this.c=0; this.w=0; this.run=0;",
       "run": "verify"
     }
   ]

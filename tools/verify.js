@@ -5847,6 +5847,37 @@ const titleNextNotes = (() => {
   return checks;
 })();
 
+const yardRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard run', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
+  const sum = method('summary(){'), sh = method('summaryHtml(s){');
+  want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + '};')({}, { eff: () => 0 });
+  // play every run of right and wrong over eight answers, as answer() counts them
+  const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
+  want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }'), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
+  for (let m = 0; m < 256; m++) {
+    T.c = 0; T.w = 0; T.run = 0; T.best = 0; T.from = {};
+    let run = 0, best = 0;
+    for (let i = 0; i < 8; i++) {
+      const ok = (m >> i) & 1;
+      if (ok) { T.c++; T.run++; T.best = Math.max(T.best, T.run); run++; best = Math.max(best, run); } else { T.w++; T.run = 0; run = 0; }
+      const line = T.score();
+      want(line === `✅ ${T.c}   ❌ ${T.w}` + (run >= 2 ? `   🔥 ${run} in a row` : ''), `line ${m}/${i}`, line);
+    }
+    const said = T.summaryHtml(T.summary());
+    want(best >= 3 ? said.includes(`🔥 best run ${best}</span></div>`) : !said.includes('best run'), `best ${m}`, said);
+  }
+  // reset with each drill, and written by both places that draw the score
+  want(method('startPool(what){').includes('this.c=0; this.w=0; this.run=0; this.best=0;'), 'reset', 'a run carries over into the next drill');
+  want(html.slice(ts, te).split("document.getElementById('tScore').textContent=this.score();").length === 3, 'both', 'the score line is drawn without the run');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30198,6 +30229,7 @@ console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 1
 console.log(`  arena first               ${pad(arenaFirstNotes.toLocaleString(), 10)}  (a wave past the deepest ever cleared pays 5 × its number, read before the best rises; over 300 knights' lives of random runs each wave paid exactly once)`);
 console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 10)}  (a new best bank pays 4 gold for every room past the old best, a shallower bank or a fall nothing; over 300 knights' lives of random banks each room paid exactly once)`);
 console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 10)}  (the title names the next foe on the road and its realm, a champion crowned and a finished road in gold; not shown over an unfinished descent)`);
+console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10)}  (every run of right and wrong over eight yard answers: the score line counts the run from two in a row, a miss ends it, and the drill's summary keeps the best run from three)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

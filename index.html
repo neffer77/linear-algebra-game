@@ -43521,7 +43521,7 @@ const Optim = {
 };
 
 const Train = {
-  pool:[], title:'', mode:null, c:0, w:0, cur:null, lesson:null,
+  pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -43589,7 +43589,7 @@ const Train = {
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0;
+    this.c=0; this.w=0; this.run=0; this.best=0;
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -43631,7 +43631,7 @@ const Train = {
       });
       Tiles.lay(box, offered);
     }
-    document.getElementById('tScore').textContent=`✅ ${this.c}   ❌ ${this.w}`;
+    document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){
     const st=this.step();
@@ -43647,7 +43647,7 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
-    if(ok){ this.c++; Sfx.good(); } else { this.w++; Sfx.bad(); }
+    if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }
     let was=null, now=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
@@ -43682,7 +43682,7 @@ const Train = {
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">Next riddle ▶</button>`}`;
-    document.getElementById('tScore').textContent=`✅ ${this.c}   ❌ ${this.w}`;
+    document.getElementById('tScore').textContent=this.score();
   },
   /* What a drill did, said as you leave it: how many were right, and the
      topic that moved most, as the fight's card says it. Read off where each
@@ -43695,15 +43695,20 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top};
+    return {c:this.c, n, top, best:this.best};
   },
   summaryHtml(s){
     if(!s) return '';
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
-      ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}</div>`;
+      ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
+  /* The score line counts the right answers running too, from two in a row,
+     and the drill's summary keeps the best run once it reaches three. Held
+     only for the drill, so nothing new is saved. */
+  score(){ return `✅ ${this.c}   ❌ ${this.w}`+(this.run>=2 ? `   🔥 ${this.run} in a row` : ''); },
   /* What this one answer did to the topic, said under the verdict, as the
      fight's card says a whole fight's: the mastery before and after, in green
      when it rose and red when it fell. Rounded to whole percents; a move too
