@@ -12102,6 +12102,14 @@ const Battle = {
      what was won; this says what changed in what the knight knows, which is the
      only thing the game is actually for. Topics that fell are listed too — a
      fight that showed up a weakness has told you something worth having. */
+  /* The topics this fight knocked down, the biggest fall first: what a fall
+     is worth drilling before walking back in. Read off the fight's own record
+     of what it taught, so nothing new is kept. */
+  fell(){
+    return Object.keys(this.learned||{}).map(k=>({k, d:this.learned[k]}))
+      .filter(x=>TOPIC_LABEL[x.k] && Math.round(x.d.to*100)<Math.round(x.d.from*100))
+      .sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from)).map(x=>x.k);
+  },
   learnedHtml(){
     const rows=Object.keys(this.learned||{}).map(k=>({k, d:this.learned[k]}))
       .filter(x=>Math.round(x.d.to*100)!==Math.round(x.d.from*100))
@@ -12308,6 +12316,7 @@ const Battle = {
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
     Game.save();
+    const fell=this.fell();
     setTimeout(()=>{
       UI.go('s-result');
       document.getElementById('resultBody').innerHTML=\`
@@ -12326,6 +12335,7 @@ const Battle = {
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
              <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again at ❤️ \${g.hp}</button>\`
           : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again</button>\`}
+        \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
         <button class="btn" onclick="UI.go('s-tome')">📖 Study the Tome</button>
         <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>\`;
       Anim.stop();
@@ -43495,6 +43505,7 @@ const Train = {
     else if(what==='due'){ this.pool=Mastery.dueList(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
+    else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0;

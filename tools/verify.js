@@ -5504,6 +5504,31 @@ const practiseFirstNotes = (() => {
   return checks;
 })();
 
+const drillFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill what slipped', key, msg); };
+  const a = html.indexOf('\n  fell(){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'a fight cannot say which topics it knocked down');
+  const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D' };
+  const B = new Function('TOPIC_LABEL', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(TOPIC_LABEL);
+  const run = learned => { B.learned = learned; return B.fell().join(); };
+  // the falls alone, biggest first
+  want(run({ a: { from: .6, to: .5 }, b: { from: .7, to: .3 }, c: { from: .4, to: .6 } }) === 'b,a', 'order', 'the falls are not listed biggest first, or a rise is listed');
+  // a change that shows as no change on the card is no fall
+  want(run({ a: { from: .601, to: .598 } }) === '', 'rounded', 'a fall the card shows as unchanged is listed');
+  want(run({ a: { from: .5, to: .5 } }) === '' && run({}) === '' && run(undefined) === '', 'none', 'a fight with no falls lists one');
+  // a key with no name is never offered
+  want(run({ z: { from: .9, to: .1 }, d: { from: .5, to: .4 } }) === 'd', 'named', 'a topic with no name is offered');
+  // the fall screen offers it only when something slipped, and says how much
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('const fell=this.fell();') && lsrc.indexOf('const fell=this.fell();') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the fall screen does not read what slipped before it is drawn');
+  want(lsrc.includes("${fell.length?`<button class=\"btn\" id=\"drillFell\" onclick=\"UI.go('s-train');Train.startPool('fell')\">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}"), 'button', 'the fall screen does not offer the drill, or offers it with nothing slipped');
+  // the yard drills exactly those
+  want(html.includes("else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }"), 'yard', 'the yard does not drill what slipped');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29843,6 +29868,7 @@ console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 
 console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
 console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
 console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
+console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

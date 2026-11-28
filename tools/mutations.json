@@ -1,25 +1,25 @@
 {
-  "change": "Practise what the next fight asks",
+  "change": "Drill what slipped",
   "mutations": [
     {
-      "name": "the next realm is ignored",
+      "name": "a rise counts as slipping",
       "file": "index.html",
-      "find": "      if(ahead && Mastery.eff(ahead)<0.6) return ahead;",
-      "replace": "      if(ahead && Mastery.eff(ahead)<0) return ahead;",
+      "find": "Math.round(x.d.to*100)<Math.round(x.d.from*100))\n      .sort(",
+      "replace": "Math.round(x.d.to*100)!==Math.round(x.d.from*100))\n      .sort(",
       "run": "verify"
     },
     {
-      "name": "an unmet topic counts as weak",
+      "name": "the smallest fall first",
       "file": "index.html",
-      "find": "nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)",
-      "replace": "nx.r.pool.filter(k=>TOPIC_LABEL[k])",
+      "find": ".sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from)).map(x=>x.k);",
+      "replace": ".sort((a,b)=>(b.d.to-b.d.from)-(a.d.to-a.d.from)).map(x=>x.k);",
       "run": "verify"
     },
     {
-      "name": "the realm's first topic, not its shakiest",
+      "name": "the yard drills the weakest instead",
       "file": "index.html",
-      "find": "        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];\n      if(ahead",
-      "replace": "        [0];\n      if(ahead",
+      "find": "else if(what==='fell'){ this.pool=Battle.fell();",
+      "replace": "else if(what==='fell'){ this.pool=Mastery.weakest(6);",
       "run": "verify"
     }
   ]
