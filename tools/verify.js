@@ -5760,6 +5760,40 @@ const yardMoveNotes = (() => {
   return checks;
 })();
 
+const arenaFirstNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena first', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const fp = html.slice(html.indexOf('\n  FIRST:', as), html.indexOf('\n', html.indexOf('\n  firstPay(w){', as) + 2));
+  want(fp.includes('FIRST:5,') && fp.includes('firstPay(w){') && html.indexOf('\n  firstPay(w){', as) < ae, 'found', 'a first wave does not pay');
+  const G = { s: {} };
+  const A = new Function('Game', 'return {' + fp + '};')(G);
+  // a wave past the deepest ever cleared pays FIRST × its number, any other pays nothing
+  for (let best = 0; best <= 40; best++) for (let w = 1; w <= 45; w++) {
+    G.s.arenaBest = best;
+    want(A.firstPay(w) === (w > best ? 5 * w : 0), `pay ${best}/${w}`, String(A.firstPay(w)));
+  }
+  // over a knight's life, however runs fall, each wave pays once: the total is 5 × (1 + … + deepest)
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let life = 0; life < 300; life++) {
+    G.s.arenaBest = 0; let paid = 0;
+    for (let run = 0; run < 25; run++) {
+      const reach = 1 + rnd(30);
+      for (let w = 1; w <= reach; w++) { paid += A.firstPay(w); if (w > G.s.arenaBest) G.s.arenaBest = w; }
+    }
+    const d = G.s.arenaBest;
+    want(paid === 5 * d * (d + 1) / 2, `life ${life}`, `paid ${paid} for a deepest wave of ${d}`);
+  }
+  // the pay is read before the best is raised, carried with the run, and said on the cleared card
+  const c0 = html.indexOf('\n  cleared(foe){', as), cl = html.slice(c0, html.indexOf('\n  },\n', c0));
+  const pay = cl.indexOf('const first=this.firstPay(this.wave);'), raise = cl.indexOf('if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;');
+  want(pay > 0 && raise > pay, 'order', 'the first-time pay is read after the best is raised, so it never pays');
+  want(cl.includes('if(first){ Game.s.gold += first; this.earned += first; }'), 'paid', 'the first-time pay is not added to the purse and the run');
+  want(cl.includes('${first?`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +${first} gold</div>`:\'\'}'), 'said', 'the cleared card does not say the first-time pay');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30108,6 +30142,7 @@ console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(),
 console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 10)}  (a fall in every voice, against every best bank and depth, says whether it went past the best, and that only a bank counts, or how far short; a fall records nothing, and a bank that sets a new best says so)`);
 console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString(), 10)}  (walking out of the Arena after every wave, against every best the run began with: a new best said, level said, or how many short)`);
 console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 10)}  (every yard answer says what it did to its topic, before and after in whole percents, green up, red down, holding when too small to show, read either side of the answer)`);
+console.log(`  arena first               ${pad(arenaFirstNotes.toLocaleString(), 10)}  (a wave past the deepest ever cleared pays 5 × its number, read before the best rises; over 300 knights' lives of random runs each wave paid exactly once)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

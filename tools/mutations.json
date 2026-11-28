@@ -1,25 +1,25 @@
 {
-  "change": "Each yard answer says what it did",
+  "change": "A wave reached for the first time pays",
   "mutations": [
     {
-      "name": "the move is read after the answer on both sides",
+      "name": "the best is raised before the pay is read",
       "file": "index.html",
-      "find": "      was=Mastery.eff(this.cur.key);\n      Game.recordAnswer(",
-      "replace": "      Game.recordAnswer(",
+      "find": "    const first=this.firstPay(this.wave);\n    if(first){ Game.s.gold += first; this.earned += first; }\n    if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n",
+      "replace": "    if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    const first=this.firstPay(this.wave);\n    if(first){ Game.s.gold += first; this.earned += first; }\n",
       "run": "verify"
     },
     {
-      "name": "a fall is coloured as a rise",
+      "name": "a tied wave pays again",
       "file": "index.html",
-      "find": "color:${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}",
-      "replace": "color:${b!==a?'var(--green)':'var(--dim)'}",
+      "find": "  firstPay(w){ return w>(Game.s.arenaBest||0) ? this.FIRST*w : 0; },",
+      "replace": "  firstPay(w){ return w>=(Game.s.arenaBest||0) ? this.FIRST*w : 0; },",
       "run": "verify"
     },
     {
-      "name": "the move doubles a topic brought back",
+      "name": "the pay is said but not added",
       "file": "index.html",
-      "find": "${backNote?'':this.moveHtml(",
-      "replace": "${this.moveHtml(",
+      "find": "    if(first){ Game.s.gold += first; this.earned += first; }\n",
+      "replace": "",
       "run": "verify"
     }
   ]

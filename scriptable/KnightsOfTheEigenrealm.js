@@ -14855,6 +14855,14 @@ const Arena = {
 
   foeFor(w){ return WaveEngine.foe(w, ARENA_WAVES); },
 
+  /* A wave reached for the first time ever pays once, on top of its foe's
+     purse: FIRST gold for every wave of its number. The deepest wave cleared
+     is already saved as the best, so a wave past it is one never cleared
+     before, and nothing new is saved. Every wave pays this once in a knight's
+     life, so it is a reward for going deeper, never a way to farm. */
+  FIRST:5,
+  firstPay(w){ return w>(Game.s.arenaBest||0) ? this.FIRST*w : 0; },
+
   /* The best to beat, said after every wave: how many more until this run is
      a new best, and the moment it is one. The best is the deepest wave
      cleared, read as the run began, so a run is never measured against
@@ -14888,6 +14896,8 @@ const Arena = {
       healed=Math.round(Game.s.maxHp*.25);
       Game.s.hp=Math.min(Game.s.maxHp, Game.s.hp+healed);
     }
+    const first=this.firstPay(this.wave);
+    if(first){ Game.s.gold += first; this.earned += first; }
     if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;
     Bounty.bump('wins',1);
     if(Battle.missed===0) Bounty.bump('flaw',1);
@@ -14910,6 +14920,7 @@ const Arena = {
           <div style="color:var(--blue)">+<span id="aXp">0</span> experience</div>
           \${ups?\`<div style="color:var(--gold)">⬆️ Level \${Game.s.lvl}!</div>\`:''}
           \${healed?\`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +\${healed} health</div>\`:''}
+          \${first?\`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +\${first} gold</div>\`:''}
         </div>
         <hr>
         \${this.chase()}
