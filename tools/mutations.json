@@ -1,32 +1,25 @@
 {
-  "change": "Every haul says what it is for",
+  "change": "Swap a bounty you do not fancy",
   "mutations": [
     {
-      "name": "herbs are spent at the forge",
+      "name": "progress can be swapped away",
       "file": "index.html",
-      "find": "  SPENDS:{ore:'forge', essence:'runes', herb:'apoth', page:'script'},",
-      "replace": "  SPENDS:{ore:'forge', essence:'runes', herb:'forge', page:'script'},",
+      "find": "    if(!b || b.p) return false;\n    const cost=this.rerollCost(b);",
+      "replace": "    if(!b) return false;\n    const cost=this.rerollCost(b);",
       "run": "verify"
     },
     {
-      "name": "a ready room looks quiet",
+      "name": "the swap is free",
       "file": "index.html",
-      "find": "<div class=\"small keepnext${s.go?' go':''}\"",
-      "replace": "<div class=\"small keepnext\"",
+      "find": "    g.gold-=cost;\n    g.bounties[i]=nb;",
+      "replace": "    g.bounties[i]=nb;",
       "run": "verify"
     },
     {
-      "name": "the thicket forgets the line",
+      "name": "the swap gives the same kind",
       "file": "index.html",
-      "find": "           ${Rooms.nearLine('herb')}`:''}",
-      "replace": "           `:''}",
-      "run": "verify"
-    },
-    {
-      "name": "the goal keeps its capital",
-      "file": "index.html",
-      "find": "for ${goal.nm.replace(/^(An?) /, a=>a.toLowerCase())}`};",
-      "replace": "for ${goal.nm}`};",
+      "find": "    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);\n    if(nb.id===b.id) return false;",
+      "replace": "    nb=this.make(others);",
       "run": "verify"
     }
   ]

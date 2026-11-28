@@ -278,6 +278,10 @@ const SUITES = [
   require('./play/lesson'),      // S14
   require('./play/keep'),        // S15
   require('./play/keepnext'),    // each gathering room ends with what its material now brings within reach
+  require('./play/bountywhere'), // each bounty on the map says where it is earned, and a tap goes there
+  require('./play/bountychip'),  // a riddle on a bounty's topic says how far that bounty has come
+  require('./play/bountybanner'), // a bounty paid mid-fight names itself, and is not crowded out
+  require('./play/bountyswap'),  // an untouched bounty can be swapped for a share of its purse
   require('./play/ios'),         // the iOS app's bridge
   require('./play/pwa'),         // the installed game finds the newest build
   require('./play/haul'),        // the victory card's totals as chips, its bonuses folded

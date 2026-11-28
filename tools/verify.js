@@ -5150,6 +5150,161 @@ const matWhereNotes = (() => {
   want(/\.mat\.shut \.mwhere\{color:var\(--dim\)/.test(html), 'css', 'a sealed source is not dimmed');
   return checks;
 })();
+const bountyWhereNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty where', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const ws = html.indexOf('\n  where(b){', bs), src = html.slice(ws, html.indexOf('\n  },\n', ws) + 5);
+  want(ws > bs && ws < html.indexOf('\n};\n', bs), 'found', 'Bounty.where is missing');
+  const REALMS = [
+    { nm: 'Vale of Vectors', pool: ['a', 'b'], foes: [{ nm: 'V0' }, { nm: 'V1' }, { nm: 'V2' }] },
+    { nm: 'Matrix Marches', pool: ['c', 'd'], foes: [{ nm: 'M0' }, { nm: 'M1' }, { nm: 'M2' }] },
+    { nm: 'Cliffs of Change', pool: ['e', 'b'], foes: [{ nm: 'C0' }, { nm: 'C1' }] }];
+  const TOPIC_LABEL = { a: 'Ay', b: 'Bee', c: 'Sea', d: 'Dee', e: 'Ee', z: 'Zed' };
+  let nx = null, deepOpen = false, pending = false;
+  const UI = { nextFoe: () => nx };
+  const Dungeon = { unlocked: () => deepOpen, pending: () => pending };
+  const B = new Function('Game', 'UI', 'REALMS', 'TOPIC_LABEL', 'Dungeon', 'return {' + src + '};')({ s: {} }, UI, REALMS, TOPIC_LABEL, Dungeon);
+  const at = (ri, fi) => ({ ri, fi, r: REALMS[ri], f: REALMS[ri].foes[fi] });
+  for (const [ri, fi] of [[0, 0], [0, 2], [1, 1], [2, 0], [2, 1], [null]]) {
+    nx = ri === null ? null : at(ri, fi);
+    for (const open of [false, true]) for (const pend of [false, true]) {
+      deepOpen = open; pending = pend;
+      const tag = `${ri}:${fi} deep ${open}${pend ? ' pending' : ''}`;
+      // any-fight bounties point at the next fight, and at nothing once all are won
+      for (const id of ['wins', 'streak', 'crit', 'flaw', 'solve']) {
+        const w = B.where({ id, n: 3, p: 0 });
+        if (!nx) want(w === null, 'done ' + id + tag, `${id} points somewhere with the campaign won (${tag})`);
+        else want(w && w.go === `Battle.begin(${ri},${fi})` && w.txt === nx.f.nm && w.ic === '⚔️', id + tag, `${id} does not point at the next fight (${tag}): ${JSON.stringify(w)}`);
+      }
+      const cur = nx ? nx.ri : REALMS.length - 1;
+      for (const k of Object.keys(TOPIC_LABEL)) {
+        const w = B.where({ id: 'topic', k, n: 4, p: 0 });
+        const r = REALMS.findIndex((x, i) => i <= cur && x.pool.includes(k));
+        if (r >= 0) {
+          const f = nx && r === nx.ri ? nx.fi : 0;
+          want(w && w.go === `Battle.begin(${r},${f})` && w.txt === 'in the ' + REALMS[r].nm, 'topic ' + k + tag,
+            `${k} is not sent to the first reached realm that asks it (${tag}): ${JSON.stringify(w)}`);
+          want(w && w.tip.includes(TOPIC_LABEL[k]) && w.tip.includes(REALMS[r].foes[f].nm), 'tip ' + k + tag, `${k}'s tip does not name the topic and the foe`);
+        } else if (open) {
+          want(w && w.txt === 'in the Deep' && w.go === (pend ? '' : 'Dungeon.descend()'), 'deep ' + k + tag,
+            `${k}, asked in no reached realm, is not sent to the Deep, or would abandon a descent (${tag}): ${JSON.stringify(w)}`);
+        } else want(w === null, 'none ' + k + tag, `${k} points somewhere with no realm and no Deep to earn it (${tag})`);
+      }
+    }
+  }
+  want(B.where(null) === null && new Function('Game', 'UI', 'REALMS', 'TOPIC_LABEL', 'Dungeon', 'return {' + src + '};')({ s: null }, UI, REALMS, TOPIC_LABEL, Dungeon).where({ id: 'wins' }) === null, 'empty', 'a missing save or bounty points somewhere');
+  // the board draws it: a row that goes somewhere is a button that goes there
+  const mapSrc = html.slice(html.indexOf('${g.bounties.map('), html.indexOf("}).join('')}", html.indexOf('${g.bounties.map(')));
+  want(mapSrc.includes('w=Bounty.where(b), go=w&&w.go') && mapSrc.includes('role="button" tabindex="0" onclick="${go}"') && mapSrc.includes('<small class="bwhere">${w.ic} ${w.txt}${go?\' ▸\':\'\'}</small>'), 'wired', 'the bounty board does not draw where each bounty is earned');
+  want(/\.bounty\.go\{cursor:pointer/.test(html) && /\.bounty \.bwhere\{display:block/.test(html), 'css', 'the bounty rows are not styled as taps');
+  return checks;
+})();
+const bountyChipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty chip', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const cs = html.indexOf('\n  chip(key){', bs), src = html.slice(cs, html.indexOf('\n  },\n', cs) + 5);
+  want(cs > bs && cs < html.indexOf('\n};\n', bs), 'found', 'Bounty.chip is missing');
+  const TOPIC_LABEL = { a: 'Ay', b: 'Bee' };
+  const make = g => new Function('Game', 'return {' + src + 'txt(b){ return b.id==="topic" ? `Solve ${b.n} × ${TOPIC_LABEL[b.k]}` : b.id; }};'.replace('TOPIC_LABEL[b.k]', '({a:"Ay",b:"Bee"})[b.k]'))({ s: g });
+  for (let n = 1; n <= 9; n++) for (let p = 0; p <= n + 1; p++) {
+    const gold = 18 * n, g = { bounties: [{ id: 'wins', n: 3, p: 0, gold: 210 }, { id: 'topic', k: 'a', n, p, gold }] };
+    const c = make(g).chip('a'), tag = `${p}/${n}`;
+    if (p >= n) { want(c === '', 'met ' + tag, `a met bounty is still marked (${tag}): ${c}`); continue; }
+    const last = p === n - 1, m = c.match(/^ <span class="rev bchip( last)?" title="([^"]*)">📜 ([^<]*)<\/span>$/);
+    want(!!m, 'shape ' + tag, `the mark is drawn wrong (${tag}): ${c}`);
+    if (!m) continue;
+    want(!!m[1] === last, 'last ' + tag, `the last answer is not marked as the last (${tag})`);
+    want(m[3] === (last ? `last one · 🪙 ${gold}` : `${p}/${n}`), 'text ' + tag, `the mark reads "${m[3]}" at ${tag}`);
+    want(m[2] === `Bounty: Solve ${n} × Ay · 🪙 ${gold}`, 'tip ' + tag, `the tip reads "${m[2]}"`);
+    want(make(g).chip('b') === '', 'other ' + tag, 'a topic with no bounty is marked');
+  }
+  want(make({ bounties: [{ id: 'streak', k: 'a', n: 8, p: 0 }] }).chip('a') === '' && make(null).chip('a') === '' && make({}).chip('a') === ''
+    && make({ bounties: [{ id: 'topic', k: 'a', n: 3, p: 0, gold: 54 }] }).chip('') === '', 'empty', 'a mark is drawn with no topic bounty, no save or no topic');
+  // two bounties on one topic: the open one is shown
+  want(make({ bounties: [{ id: 'topic', k: 'a', n: 4, p: 4, gold: 72 }, { id: 'topic', k: 'a', n: 6, p: 1, gold: 108 }] }).chip('a').includes('📜 1/6'), 'open', 'a met bounty hides an open one on the same topic');
+  // the fight draws it beside the topic, but not over a rite's steps
+  const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));"), 'wired', 'the riddle heading does not carry the bounty mark');
+  // and a right answer is what moves it
+  want(/Bounty\.bump\('topic',1,this\.cur\.key\)/.test(html), 'bump', 'a right answer no longer counts toward a topic bounty');
+  want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
+  return checks;
+})();
+const bountyBannerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty banner', key, msg); };
+  const cs = html.indexOf('\nconst Celebrate = {'), bs = html.indexOf('\n  banner(text, sub, colour, sound, keep){', cs);
+  want(bs > cs, 'found', 'the banner takes no keep');
+  const bsrc = html.slice(bs, html.indexOf('\n  },\n', bs) + 5);
+  // Every run of up to seven banners, kept or not, pushed while one is showing.
+  for (let len = 1; len <= 7; len++) for (let mask = 0; mask < (1 << len); mask++) {
+    const C = new Function('return {q:[], showing:true, _next(){}, ' + bsrc + '};')();
+    const pushed = [];
+    for (let i = 0; i < len; i++) { const keep = !!(mask & (1 << i)); pushed.push({ i, keep }); C.banner('t' + i, 's', 'c', null, keep); }
+    const ids = C.q.map(x => +x.text.slice(1)), tag = len + ':' + mask.toString(2);
+    const keeps = pushed.filter(x => x.keep), plain = pushed.filter(x => !x.keep);
+    want(C.q.length === Math.min(2, len), 'len ' + tag, `${C.q.length} banners wait after ${len} (${tag})`);
+    want(C.q.filter(x => x.keep).length === Math.min(2, keeps.length), 'keep ' + tag, `a kept banner was dropped while a plain one waited (${tag}: ${ids})`);
+    want(ids.every((v, i) => !i || v > ids[i - 1]), 'order ' + tag, `the banners wait out of order (${tag}: ${ids})`);
+    const pl = C.q.filter(x => !x.keep);
+    want(!pl.length || +pl[pl.length - 1].text.slice(1) === plain[plain.length - 1].i, 'fresh ' + tag, `a stale callout waits in place of the newest (${tag}: ${ids})`);
+    if (keeps.length > 2) want(C.q.every(x => x.keep) && ids.join() === keeps.slice(-2).map(x => x.i).join(), 'last ' + tag, `with three kept, the two newest do not wait (${tag}: ${ids})`);
+  }
+  // A claim says what was done, and is kept.
+  const ks = html.indexOf('\nconst Bounty = {'), cl = html.indexOf('\n  claim(){', ks), csrc = html.slice(cl, html.indexOf('\n  },\n', cl) + 5);
+  for (const n of [1, 2, 3]) {
+    let got = null;
+    const g = { gold: 10, bounties: [{ id: 'wins', n: 2, p: 2, gold: 140 }, { id: 'topic', k: 'a', n: 4, p: n > 1 ? 4 : 1, gold: 72 }, { id: 'crit', n: 5, p: n > 2 ? 5 : 0, gold: 160 }] };
+    const B = new Function('Game', 'Celebrate', 'Sfx', 'Haptic', 'return {' + csrc + 'ensure(){}, txt(b){ return "did " + b.id; }};')(
+      { s: g, save() {} }, { banner: (...a) => { got = a; } }, {}, {});
+    B.claim();
+    const gold = [140, 72, 160].slice(0, n).reduce((a, b) => a + b, 0);
+    want(got && got[0] === 'BOUNTY CLAIMED' && got[1] === (n === 1 ? 'did wins · ' : n + ' bounties · ') + '+' + gold + ' gold', 'sub ' + n, `the claim reads ${JSON.stringify(got && got[1])} for ${n}`);
+    want(got && got[4] === true, 'kept ' + n, 'a claim banner can be dropped by a later callout');
+    want(g.gold === 10 + gold && g.bounties.length === 3 - n, 'paid ' + n, 'the claim pays the wrong purse');
+  }
+  return checks;
+})();
+const bountyRerollNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty swap', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const m = name => { const s = html.indexOf('\n  ' + name, bs); const e = name.startsWith('rerollCost') ? html.indexOf('\n', s + 3) + 1 : html.indexOf('\n  },\n', s) + 5; return html.slice(s, e); };
+  const src = m('kind(id)') + m('make(existing)') + m('txt(b)') + m('rerollCost(b)') + m('reroll(i)');
+  want(src.includes('reroll(i){') && src.includes('rerollCost(b){'), 'found', 'the swap is missing');
+  const KINDS = ['wins', 'streak', 'crit', 'flaw', 'solve', 'topic'].map((id, j) => ({ id, mk: () => ({ n: j + 2 }), txt: b => id + ' ' + b.n, gold: b => 30 * b.n }));
+  let seed = 1;
+  const R = { pick: a => a[(seed = (seed * 1103515245 + 12345) % 2147483648) % a.length] };
+  for (let trial = 0; trial < 60; trial++) {
+    let toast = null, drawn = 0, saved = 0;
+    const g = { gold: trial % 4 === 0 ? 5 : 1000, bounties: [{ id: 'wins', n: 3, p: 0, gold: 210 }, { id: 'crit', n: 6, p: trial % 2 === 1 ? 2 : 0, gold: 192 }, { id: 'topic', k: 'a', n: 5, p: 0, gold: 90 }] };
+    const B = new Function('Game', 'UI', 'R', 'BOUNTY_KINDS', 'return {' + src + '};')({ s: g, save() { saved++; } }, { toast(x) { toast = x; }, renderMap() { drawn++; } }, R, KINDS);
+    for (const b of g.bounties) want(B.rerollCost(b) === Math.max(10, Math.round(b.gold * 0.15 / 5) * 5) && B.rerollCost(b) % 5 === 0 && B.rerollCost(b) < b.gold, 'cost ' + b.gold, 'a swap costs ' + B.rerollCost(b) + ' against a purse of ' + b.gold);
+    const i = trial % 3, old = Object.assign({}, g.bounties[i]), gold = g.gold, cost = B.rerollCost(old), tag = `${trial}`;
+    const ok = B.reroll(i);
+    if (old.p) want(!ok && g.gold === gold && g.bounties[i].id === old.id && !saved, 'touched ' + tag, 'a bounty with progress was swapped');
+    else if (gold < cost) want(!ok && g.gold === gold && g.bounties[i].id === old.id && /costs 🪙 \d+/.test(toast) && !saved, 'poor ' + tag, 'a swap went through without the gold for it');
+    else {
+      const nb = g.bounties[i];
+      want(ok && g.gold === gold - cost, 'paid ' + tag, `the swap took ${gold - g.gold}, not ${cost}`);
+      want(nb.id !== old.id && g.bounties.filter(x => x.id === nb.id).length === 1, 'kind ' + tag, `the swap gave ${nb.id} for ${old.id}, or a second of a kind on the board`);
+      want(nb.p === 0 && nb.gold === 30 * nb.n && g.bounties.length === 3, 'fresh ' + tag, 'the new bounty is not fresh');
+      want(saved === 1 && drawn === 1 && toast === `🎲 New bounty: ${nb.id} ${nb.n} · 🪙 ${nb.gold}`, 'told ' + tag, 'the swap is not saved, drawn and told: ' + toast);
+    }
+  }
+  const B0 = new Function('Game', 'UI', 'R', 'BOUNTY_KINDS', 'return {' + src + '};')({ s: null }, {}, R, KINDS);
+  want(B0.reroll(0) === false, 'empty', 'a swap with no save does something');
+  // the board offers it on untouched bounties only, and the tap does not also start a fight
+  const ms = html.indexOf('${g.bounties.map((b,i)=>{'), msrc = html.slice(ms, html.indexOf("}).join('')}", ms));
+  want(msrc.includes("${b.p?'':`<button class=\"breroll\" data-reroll=\"${i}\" onclick=\"event.stopPropagation();Bounty.reroll(${i})\"") && msrc.includes('🎲 ${Bounty.rerollCost(b)}</button>'), 'wired', 'the board does not offer a swap with its price');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29478,6 +29633,10 @@ console.log(`  win row                   ${pad(winRowNotes.toLocaleString(), 10)
 console.log(`  fight bar                 ${pad(fightBarNotes.toLocaleString(), 10)}  (an empty item shrinks to its icon and nought; the nudge and the working share a row)`);
 console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 10)}  (past the next realm to open, the road folds the sealed realms into one last stone that counts and names them)`);
 console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 10)}  (each Keep material chip names where it is gathered, locked while that place is sealed)`);
+console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString(), 10)}  (each bounty on the map says where it is earned, and taps through to that fight or the Deep)`);
+console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
+console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
+console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

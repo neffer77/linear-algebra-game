@@ -114,6 +114,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
 .pips{font-size:11px;color:var(--red);letter-spacing:1px}
 .mtag{float:right;font-size:11px;font-weight:800;opacity:.85}
+.rev.bchip{border-color:#8a6d2a;color:#e9c46a}
+.rev.bchip.last{background:#5a4512;border-color:var(--gold);color:var(--gold);font-weight:700}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
   border:1px solid var(--purple);color:#d9b8ff;font-size:10px;letter-spacing:.5px;margin-left:4px}
 .rev.weak{background:#173a2a;border:1px solid #7ff0a8;color:#7ff0a8}
@@ -451,6 +453,13 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border:1px dashed var(--line); background:transparent;}
 #showwork .wbtn:active{background:rgba(255,255,255,.04);}
 #showwork .wbtn.nudge{margin-bottom:6px;}
+.bounty{margin:6px 0;border-radius:8px}
+.bounty.go{cursor:pointer;margin:2px -6px;padding:4px 6px}
+.bounty.go:active{background:rgba(255,255,255,.06)}
+.breroll{margin-left:6px;padding:1px 6px;border-radius:999px;border:1px solid #5b4a7a;background:transparent;color:var(--dim);font:inherit;font-size:10px;cursor:pointer;min-height:22px}
+.breroll:active{background:rgba(255,255,255,.08)}
+.bounty .bwhere{display:block;font-size:11px;color:var(--dim);margin-top:1px}
+.bounty.go .bwhere{color:var(--gold);opacity:.85}
 .fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
 #showwork .wpair{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
 #showwork .wpair .wbtn{margin:0; padding:8px 6px; line-height:1.25; font-size:13px;}
@@ -7270,11 +7279,16 @@ const Sfx = {
    reduced-motion and sound preferences are honoured in a single spot.       */
 const Celebrate = {
   q:[], showing:false,
-  banner(text, sub, colour, sound){
+  banner(text, sub, colour, sound, keep){
     // Keep the queue short: a stale "NICE!" arriving three hits later is worse
     // than dropping it, because the callout should describe the current moment.
-    this.q.push({text, sub, colour, sound});
-    if(this.q.length>2) this.q.splice(0, this.q.length-2);
+    // A banner marked keep is news that is not repeated anywhere else (a
+    // bounty paid out mid-fight), so the stale callouts go first and it stays.
+    this.q.push({text, sub, colour, sound, keep:!!keep});
+    while(this.q.length>2){
+      const i=this.q.findIndex(x=>!x.keep);
+      this.q.splice(i<0 ? 0 : i, 1);
+    }
     if(!this.showing) this._next();
   },
   _next(){
@@ -11449,7 +11463,8 @@ const Battle = {
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
-      Weak.chip(this);
+      Weak.chip(this) +
+      (this.rite ? '' : Bounty.chip(this.cur.key));
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -13974,6 +13989,66 @@ const Bounty = {
     return b;
   },
   txt(b){ const k=this.kind(b.id); return k?k.txt(b):''; },
+  /* Where a bounty is earned, so its row on the map can be tapped to go
+     there. A board of three goals said what to do and never where, and a
+     topic bounty was the worst of it: "Solve 6 × Product Rule" named a topic
+     the knight had met once, in a realm whose fights they could not yet reach.
+     A topic is found in the first reached realm that asks it (its next fight,
+     or its first again once it is cleared), else in the Deep, which draws on
+     everything met. Every other kind is earned in any fight, so it points at
+     the next one. Null when there is nowhere to send the knight. */
+  where(b){
+    const g=Game.s; if(!g || !b) return null;
+    const nx=UI.nextFoe(), cur = nx ? nx.ri : REALMS.length-1;
+    const fight=(ri,fi)=>({ic:'⚔️', go:`Battle.begin(${ri},${fi})`, foe:REALMS[ri].foes[fi].nm});
+    if(b.id==='topic'){
+      for(let ri=0; ri<=cur; ri++){
+        if(REALMS[ri].pool.indexOf(b.k)<0) continue;
+        const w=fight(ri, nx && ri===nx.ri ? nx.fi : 0);
+        return Object.assign(w, {txt:'in the '+REALMS[ri].nm,
+          tip:`${TOPIC_LABEL[b.k]||b.k} is asked in the ${REALMS[ri].nm}: fight ${w.foe}`});
+      }
+      if(Dungeon.unlocked()) return {ic:'⛏️', txt:'in the Deep',
+        go: Dungeon.pending() ? '' : 'Dungeon.descend()',
+        tip:`${TOPIC_LABEL[b.k]||b.k} is not asked in any realm you have reached; the Deep draws on everything you have met`};
+      return null;
+    }
+    if(!nx) return null;
+    const w=fight(nx.ri, nx.fi);
+    return Object.assign(w, {txt:w.foe, tip:`Any fight counts: next is ${w.foe}`});
+  },
+  /* A small mark on a riddle whose topic a bounty is counting, so the board
+     on the map is felt in the fight: "📜 2/6", or "📜 last one · 🪙 108" when
+     this answer would claim it. A right answer here is what moves it. */
+  chip(key){
+    const g=Game.s; if(!g || !g.bounties || !key) return '';
+    const b=g.bounties.find(x=>x.id==='topic' && x.k===key && x.p<x.n);
+    if(!b) return '';
+    const last=b.p>=b.n-1;
+    return ` <span class="rev bchip${last?' last':''}" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 ${last?`last one · 🪙 ${b.gold}`:`${b.p}/${b.n}`}</span>`;
+  },
+  /* Swapping a bounty the knight does not fancy, for a little gold. Gold buys
+     convenience, never progress: only an untouched bounty can be swapped, the
+     new one is always another kind, and the price is a share of the purse
+     being given up, so rolling for an easy one costs more than it pays. */
+  rerollCost(b){ return Math.max(10, Math.round((b.gold||0)*0.15/5)*5); },
+  reroll(i){
+    const g=Game.s; if(!g || !g.bounties) return false;
+    const b=g.bounties[i];
+    if(!b || b.p) return false;
+    const cost=this.rerollCost(b);
+    if(g.gold<cost){ UI.toast(`Swapping this bounty costs 🪙 ${cost}.`); return false; }
+    const others=g.bounties.filter((x,j)=>j!==i);
+    let nb, guard=0;
+    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);
+    if(nb.id===b.id) return false;
+    g.gold-=cost;
+    g.bounties[i]=nb;
+    Game.save();
+    UI.renderMap();
+    UI.toast(`🎲 New bounty: ${this.txt(nb)} · 🪙 ${nb.gold}`);
+    return true;
+  },
   // Counters accumulate; 'streak' instead records a high-water mark.
   bump(id, amount, meta){
     const g=Game.s; if(!g||!g.bounties) return;
@@ -13996,8 +14071,10 @@ const Bounty = {
     g.bounties=g.bounties.filter(b=>b.p<b.n);
     this.ensure();
     Game.save();
-    Celebrate.banner('BOUNTY CLAIMED', '+'+gold+' gold', 'var(--gold)',
-      ()=>{Sfx.milestone(); Haptic.win();});
+    /* The banner names what was done, so a purse paid out mid-fight says
+       what it was for; two at once are counted rather than listed. */
+    Celebrate.banner('BOUNTY CLAIMED', (done.length===1 ? this.txt(done[0])+' · ' : done.length+' bounties · ')+'+'+gold+' gold', 'var(--gold)',
+      ()=>{Sfx.milestone(); Haptic.win();}, true);
   },
   // The cheapest thing you cannot yet afford — a visible next step.
   /* The next thing worth saving for: the cheapest blade or plate on sale that
@@ -17828,12 +17905,12 @@ const UI = {
       ${this.fadingNode()}
       ${Competency.node()}
       <div class="small" style="margin:8px 0 4px;font-weight:800;color:var(--gold)">📜 Bounties</div>
-      ${g.bounties.map(b=>{
-        const pct=Math.round(b.p/b.n*100);
-        return `<div style="margin:6px 0">
+      ${g.bounties.map((b,i)=>{
+        const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
+        return `<div class="bounty${go?' go':''}" data-bounty="${b.id}"${go?` role="button" tabindex="0" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}"`:''}${w?` title="${w.tip.replace(/"/g,"&quot;")}"`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span>${Bounty.txt(b)}</span>
-            <span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}</span></span></div>
+            <span>${Bounty.txt(b)}${w?`<small class="bwhere">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}</span>
+            <span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}</span>${b.p?'':`<button class="breroll" data-reroll="${i}" onclick="event.stopPropagation();Bounty.reroll(${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 ${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 ${Bounty.rerollCost(b)}">🎲 ${Bounty.rerollCost(b)}</button>`}</span></div>
           <div class="track thin"><div class="fill" style="width:${pct}%;background:var(--gold)"></div></div>
         </div>`;}).join('')}
       ${nx && g.gold>=nx.cost?`<hr><div class="node" id="unlockReady" onclick="UI.go('s-shop')">
