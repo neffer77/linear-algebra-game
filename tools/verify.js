@@ -5031,6 +5031,35 @@ const fightBarNotes = (() => {
   want(/#showwork \.wpair\{display:grid; grid-template-columns:1fr 1fr;/.test(html) && /#showwork \.wbtn small\{display:block;/.test(html), 'css2', 'the pair is not two columns, or its prices run into the label');
   return checks;
 })();
+const keepNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('haul line', key, msg); };
+  const at0 = html.indexOf('\nconst Rooms = {');
+  const method = name => { const s = html.indexOf('\n  ' + name + '{', at0); return html.slice(s, html.indexOf('\n  },\n', s) + 5); };
+  const rs = html.indexOf('\nconst ROOMS = ['), ROOMS = new Function('return ' + html.slice(rs + 15, html.indexOf('\n];\n', rs) + 2))();
+  const spends = (/\n  SPENDS:(\{[^}]*\}),/.exec(html) || [])[1];
+  const SPENDS = spends && new Function('return ' + spends)();
+  want(SPENDS && SPENDS.ore === 'forge' && SPENDS.essence === 'runes' && SPENDS.herb === 'apoth' && SPENDS.page === 'script', 'spends', 'a material is spent in the wrong room');
+  for (const go of [true, false]) for (const txt of ['3 can be made', '', null]) for (const mat of ['ore', 'essence', 'herb', 'page', 'gold']) {
+    const U = new Function('ROOMS', 'Game', 'return {SPENDS:' + spends + ',' + method('byId(id)') + method('nearLine(mat)') +
+      'status(){ return this._s; }};')(ROOMS, { s: {} });
+    U._s = txt === null ? null : { go, txt };
+    const h = U.nearLine(mat), r = ROOMS.find(x => x.id === (SPENDS || {})[mat]);
+    const tag = `${mat} ${go} ${JSON.stringify(txt)}`;
+    if (!r || !txt) want(h === '', 'empty ' + tag, `${tag}: a line with nothing to say is drawn`);
+    else want(h === `<div class="small keepnext${go ? ' go' : ''}" data-room="${r.id}">${r.ic} ${r.nm.replace(/^The /, '')}: ${go ? '● ' : ''}${txt}</div>`, 'line ' + tag, `${tag}: reads ${h}`);
+  }
+  // each gathering room's result ends with its own material's line, after the haul
+  for (const [mat, haul] of [['ore', '🪨 +${ore} ore'], ['herb', '🌿 +${herbs} herbs'], ['essence', '🜄 +${ess} essence'], ['page', '📄 +${pages} pages']]) {
+    const a = html.indexOf(haul), b = html.indexOf("${Rooms.nearLine('" + mat + "')}", a);
+    want(a > 0 && b > a && b - a < 400, 'placed ' + mat, `the ${mat} haul does not end with what it is for`);
+  }
+  const st = method('status(id)');
+  want(st.includes("goal.nm.replace(/^(An?) /, a=>a.toLowerCase())"), 'article', 'a goal named "A batch" is not lowered mid-sentence');
+  want(/\.keepnext\.go\{color:var\(--green\)/.test(html), 'css', 'a room with something ready is not marked');
+  return checks;
+})();
 const fadeLineNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -29436,6 +29465,7 @@ console.log(`  realm topic lines         ${pad(topicsNotes.toLocaleString(), 10)
 console.log(`  nameplate rules           ${pad(nameplateNotes.toLocaleString(), 10)}  (a long foe nameplate wraps in its own half of the bars, and the health beside it stays whole and on the screen)`);
 console.log(`  smithy comparisons        ${pad(wareNotes.toLocaleString(), 10)}  (each piece in the Smithy says what it adds over what is worn, and the dear ones wait behind a fold)`);
 console.log(`  skill folds               ${pad(skillsetNotes.toLocaleString(), 10)}  (Gear shows the skills carried or with a use, the rest folded behind a count; one topic "needs work")`);
+console.log(`  haul lines                ${pad(keepNextNotes.toLocaleString(), 10)}  (each gathering room ends with the door line of the room that spends its material, quiet or ready, an article lowered mid-sentence)`);
 console.log(`  fading line               ${pad(fadeLineNotes.toLocaleString(), 10)}  (the Fading card names up to three slips, the deepest alone with what it fell from, its tag counting them all, held to two lines)`);
 console.log(`  road folds                ${pad(roadNotes.toLocaleString(), 10)}  (a win shows two road offers and folds the rest; Fight again and Smithy share a row)`);
 console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 10)}  (the scratch pad button leaves a strip under the bar, and only while it shows)`);

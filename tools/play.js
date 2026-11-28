@@ -277,6 +277,7 @@ const SUITES = [
   require('./play/taylor'),      // a function rebuilt from powers of x
   require('./play/lesson'),      // S14
   require('./play/keep'),        // S15
+  require('./play/keepnext'),    // each gathering room ends with what its material now brings within reach
   require('./play/ios'),         // the iOS app's bridge
   require('./play/pwa'),         // the installed game finds the newest build
   require('./play/haul'),        // the victory card's totals as chips, its bonuses folded

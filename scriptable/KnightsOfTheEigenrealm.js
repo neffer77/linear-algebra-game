@@ -646,6 +646,8 @@ details.realm .rless{color:var(--gold); font-weight:700}
 .mat{display:flex; flex-direction:column; align-items:center; padding:6px 2px; border-radius:10px;
   background:#171129; border:1px solid var(--edge); font-size:11px; color:var(--dim);}
 .mat b{font-size:17px; color:var(--ink);}
+.keepnext{margin-top:6px; color:var(--dim);}
+.keepnext.go{color:var(--green); font-weight:700;}
 .mat .mwhere{display:block; font-size:10px; line-height:1.2; margin-top:2px; opacity:.85; color:var(--gold); white-space:nowrap;}
 .mat.shut .mwhere{color:var(--dim); opacity:.7;}
 .door.lit{box-shadow:0 0 0 1px rgba(87,204,122,.45), 0 0 16px rgba(87,204,122,.16);}
@@ -15172,6 +15174,7 @@ const Seam = {
          <hr>
          <div style="font-weight:800;line-height:1.9">🪨 +\${ore} ore</div>
          <div class="small" style="margin-top:6px">Ore is smithed at the Keep — into picks, and into gear gold cannot buy.</div>
+         \${Rooms.nearLine('ore')}
        </div>\`);
   },
 
@@ -15345,7 +15348,8 @@ const Scribe = {
               \${Math.round(this.precision*100)}%.\`}</div>
          \${pages?\`<hr><div style="font-weight:800;line-height:1.9">📄 +\${pages} pages</div>
            <div class="small" style="margin-top:6px">Pages are bound at the Keep — into the one
-             thing gold cannot buy back, which is what you used to know.</div>\`:''}
+             thing gold cannot buy back, which is what you used to know.</div>
+           \${Rooms.nearLine('page')}\`:''}
        </div>\`);
   },
 
@@ -15657,7 +15661,8 @@ const Forage = {
          <div class="sub">\${took} plant\${took===1?'':'s'} in \${this.held()} of \${this.space} squares.</div>
          \${herbs?\`<hr><div style="font-weight:800;line-height:1.9">🌿 +\${herbs} herbs</div>
            <div class="small" style="margin-top:6px">Herbs are made up at the Keep — into
-             draughts, and into one thing gold cannot buy.</div>\`:''}
+             draughts, and into one thing gold cannot buy.</div>
+           \${Rooms.nearLine('herb')}\`:''}
        </div>\`);
   },
 
@@ -16260,6 +16265,7 @@ const Lock = {
              <div style="color:#b48bec">🜄 +\${ess} essence</div>
            </div>
            <div class="small" style="margin-top:6px">Essence is enchanted at the Keep, into runes you keep for good.</div>
+           \${Rooms.nearLine('essence')}
          </div>\`);
     } else {
       g.items.pick=Math.max(0,(g.items.pick||0)-1);
@@ -18555,7 +18561,9 @@ const Rooms = {
       const can=list.filter(x=>held>=cost(x)).length;
       if(can) return {go:true, n:can};
       const goal=list.slice().sort((a,b)=>cost(a)-cost(b))[0];
-      return {go:false, txt:\`\${cost(goal)-held} more \${unit} for \${goal.nm}\`};
+      // "for a batch of lockpicks", not "for A batch": a name that opens with an
+      // article is a common noun mid-sentence; "Rune of the Edge" keeps its capital.
+      return {go:false, txt:\`\${cost(goal)-held} more \${unit} for \${goal.nm.replace(/^(An?) /, a=>a.toLowerCase())}\`};
     };
     if(id==='forge'){
       const s=next(FORGE.filter(f=>!(f.owned && f.owned(g))), m.ore||0, f=>f.ore, 'ore');
@@ -18583,6 +18591,20 @@ const Rooms = {
                               : {go:false, txt:'Cold — clear a room to relight it'};
     }
     return {go:false, txt:''};
+  },
+
+  /* Which room spends each material, and what that room says about it now.
+     A haul is told the moment it lands ("+3 ore"), which is also the moment it
+     is worth knowing what it is for: one more seam and the lockpicks can be
+     made, or the forge has something ready. The line is read straight off the
+     door, so the result screen and the Keep can never disagree. */
+  SPENDS:{ore:'forge', essence:'runes', herb:'apoth', page:'script'},
+  nearLine(mat){
+    const r=this.byId(this.SPENDS[mat]);
+    if(!r || !Game.s) return '';
+    const s=this.status(r.id);
+    if(!s || !s.txt) return '';
+    return \`<div class="small keepnext\${s.go?' go':''}" data-room="\${r.id}">\${r.ic} \${r.nm.replace(/^The /,'')}: \${s.go?'● ':''}\${s.txt}</div>\`;
   },
 
   /* Where a material comes from, in the few words a chip on a phone can hold.
