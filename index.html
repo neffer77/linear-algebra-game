@@ -14015,6 +14015,16 @@ const Bounty = {
     const w=fight(nx.ri, nx.fi);
     return Object.assign(w, {txt:w.foe, tip:`Any fight counts: next is ${w.foe}`});
   },
+  /* A small mark on a riddle whose topic a bounty is counting, so the board
+     on the map is felt in the fight: "📜 2/6", or "📜 last one · 🪙 108" when
+     this answer would claim it. A right answer here is what moves it. */
+  chip(key){
+    const g=Game.s; if(!g || !g.bounties || !key) return '';
+    const b=g.bounties.find(x=>x.id==='topic' && x.k===key && x.p<x.n);
+    if(!b) return '';
+    const last=b.p>=b.n-1;
+    return ` <span class="rev bchip${last?' last':''}" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 ${last?`last one · 🪙 ${b.gold}`:`${b.p}/${b.n}`}</span>`;
+  },
   // Counters accumulate; 'streak' instead records a high-water mark.
   bump(id, amount, meta){
     const g=Game.s; if(!g||!g.bounties) return;

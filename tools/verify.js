@@ -5201,6 +5201,39 @@ const bountyWhereNotes = (() => {
   want(/\.bounty\.go\{cursor:pointer/.test(html) && /\.bounty \.bwhere\{display:block/.test(html), 'css', 'the bounty rows are not styled as taps');
   return checks;
 })();
+const bountyChipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty chip', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const cs = html.indexOf('\n  chip(key){', bs), src = html.slice(cs, html.indexOf('\n  },\n', cs) + 5);
+  want(cs > bs && cs < html.indexOf('\n};\n', bs), 'found', 'Bounty.chip is missing');
+  const TOPIC_LABEL = { a: 'Ay', b: 'Bee' };
+  const make = g => new Function('Game', 'return {' + src + 'txt(b){ return b.id==="topic" ? `Solve ${b.n} × ${TOPIC_LABEL[b.k]}` : b.id; }};'.replace('TOPIC_LABEL[b.k]', '({a:"Ay",b:"Bee"})[b.k]'))({ s: g });
+  for (let n = 1; n <= 9; n++) for (let p = 0; p <= n + 1; p++) {
+    const gold = 18 * n, g = { bounties: [{ id: 'wins', n: 3, p: 0, gold: 210 }, { id: 'topic', k: 'a', n, p, gold }] };
+    const c = make(g).chip('a'), tag = `${p}/${n}`;
+    if (p >= n) { want(c === '', 'met ' + tag, `a met bounty is still marked (${tag}): ${c}`); continue; }
+    const last = p === n - 1, m = c.match(/^ <span class="rev bchip( last)?" title="([^"]*)">📜 ([^<]*)<\/span>$/);
+    want(!!m, 'shape ' + tag, `the mark is drawn wrong (${tag}): ${c}`);
+    if (!m) continue;
+    want(!!m[1] === last, 'last ' + tag, `the last answer is not marked as the last (${tag})`);
+    want(m[3] === (last ? `last one · 🪙 ${gold}` : `${p}/${n}`), 'text ' + tag, `the mark reads "${m[3]}" at ${tag}`);
+    want(m[2] === `Bounty: Solve ${n} × Ay · 🪙 ${gold}`, 'tip ' + tag, `the tip reads "${m[2]}"`);
+    want(make(g).chip('b') === '', 'other ' + tag, 'a topic with no bounty is marked');
+  }
+  want(make({ bounties: [{ id: 'streak', k: 'a', n: 8, p: 0 }] }).chip('a') === '' && make(null).chip('a') === '' && make({}).chip('a') === ''
+    && make({ bounties: [{ id: 'topic', k: 'a', n: 3, p: 0, gold: 54 }] }).chip('') === '', 'empty', 'a mark is drawn with no topic bounty, no save or no topic');
+  // two bounties on one topic: the open one is shown
+  want(make({ bounties: [{ id: 'topic', k: 'a', n: 4, p: 4, gold: 72 }, { id: 'topic', k: 'a', n: 6, p: 1, gold: 108 }] }).chip('a').includes('📜 1/6'), 'open', 'a met bounty hides an open one on the same topic');
+  // the fight draws it beside the topic, but not over a rite's steps
+  const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));"), 'wired', 'the riddle heading does not carry the bounty mark');
+  // and a right answer is what moves it
+  want(/Bounty\.bump\('topic',1,this\.cur\.key\)/.test(html), 'bump', 'a right answer no longer counts toward a topic bounty');
+  want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29530,6 +29563,7 @@ console.log(`  fight bar                 ${pad(fightBarNotes.toLocaleString(), 1
 console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 10)}  (past the next realm to open, the road folds the sealed realms into one last stone that counts and names them)`);
 console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 10)}  (each Keep material chip names where it is gathered, locked while that place is sealed)`);
 console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString(), 10)}  (each bounty on the map says where it is earned, and taps through to that fight or the Deep)`);
+console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
