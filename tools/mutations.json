@@ -1,25 +1,32 @@
 {
-  "change": "Swap a bounty you do not fancy",
+  "change": "Every bounty says where it is earned",
   "mutations": [
     {
-      "name": "progress can be swapped away",
+      "name": "a topic is sent to any realm",
       "file": "index.html",
-      "find": "    if(!b || b.p) return false;\n    const cost=this.rerollCost(b);",
-      "replace": "    if(!b) return false;\n    const cost=this.rerollCost(b);",
+      "find": "      for(let ri=0; ri<=cur; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
+      "replace": "      for(let ri=0; ri<REALMS.length; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
       "run": "verify"
     },
     {
-      "name": "the swap is free",
+      "name": "the Deep abandons a descent",
       "file": "index.html",
-      "find": "    g.gold-=cost;\n    g.bounties[i]=nb;",
-      "replace": "    g.bounties[i]=nb;",
+      "find": "        go: Dungeon.pending() ? '' : 'Dungeon.descend()',",
+      "replace": "        go: 'Dungeon.descend()',",
       "run": "verify"
     },
     {
-      "name": "the swap gives the same kind",
+      "name": "the board forgets the place",
       "file": "index.html",
-      "find": "    do{ nb=this.make(others.concat([b])); } while(nb.id===b.id && guard++<25);\n    if(nb.id===b.id) return false;",
-      "replace": "    nb=this.make(others);",
+      "find": "<small class=\"bwhere\">${w.ic} ${w.txt}${go?' ▸':''}</small>",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "a cleared realm replays its next foe",
+      "file": "index.html",
+      "find": "const w=fight(ri, nx && ri===nx.ri ? nx.fi : 0);",
+      "replace": "const w=fight(ri, nx ? Math.min(nx.fi, REALMS[ri].foes.length-1) : 0);",
       "run": "verify"
     }
   ]
