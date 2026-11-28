@@ -5419,6 +5419,33 @@ const trainSignNotes = (() => {
   want((rsrc.match(/tag purse/g) || []).length === 1, 'only', 'a drill that pays nothing says it pays');
   return checks;
 })();
+const lessonAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('back to the rule', key, msg); };
+  const ls = html.indexOf('\nconst Lesson = {'), le = html.indexOf('\n};\n', ls);
+  const line = name => { const a = html.indexOf('\n  ' + name + ':', ls); return a > ls && a < le ? html.slice(a + 1, html.indexOf('\n', a + 1)) : ''; };
+  const cs = html.indexOf('\n  chip(p){', ls), csrc = html.slice(cs, html.indexOf('\n  },\n', cs) + 4);
+  want(cs > ls && cs < le, 'found', 'Lesson.chip is missing');
+  const L = new Function('return {' + line('ORDER') + line('LABEL') + line('ICON') + csrc + '};')();
+  want(L.LABEL.meet === 'first meeting' && L.LABEL.again === 'back to the rule', 'labels', 'the bottom rung\'s two names are not "first meeting" and "back to the rule"');
+  const words = h => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  // every rung, met before or not: only the bottom rung of a topic met before reads "back to the rule"
+  for (const stage of L.ORDER) for (const again of [false, true]) {
+    const h = L.chip({ stage, format: stage, again }), w = words(h);
+    const name = stage === 'meet' ? (again ? 'back to the rule' : 'first meeting') : L.LABEL[stage];
+    want(w === `${L.ICON[stage]} ${name}`, stage + again, `the ${stage} rung${again ? ' of a topic met before' : ''} reads "${w}"`);
+    want((h.match(/<i class="on">/g) || []).length === L.ORDER.indexOf(stage) + 1, 'dots ' + stage + again, 'the ladder\'s dots are wrong');
+  }
+  // the rite's bottom rung follows the same rule, and a slip or a free answer carries no rung
+  want(words(L.chip({ stage: 'meet', format: 'rite', again: true })) === '📖 back to the rule' && words(L.chip({ stage: 'meet', format: 'rite', again: false })) === '📖 first meeting', 'rite', 'a rite\'s bottom rung is named wrong');
+  want(L.chip({ stage: 'free', format: 'choose', again: true }) === '' && words(L.chip({ stage: 'free', format: 'slip', again: true })) === '🔍 find the slip', 'free', 'a free or slip answer is named as a rung');
+  // the plan says whether the topic was met before, by the same reading the card uses
+  const ps = html.indexOf('\n  plan(q, inRite, note){', ls), psrc = html.slice(ps, html.indexOf('\n  },\n', ps));
+  want(psrc.includes("r=Game.s && Game.s.topicStats[q.key];") && psrc.includes("again:!!(r && r.seen)};"), 'plan', 'the plan does not say whether the topic was met before');
+  want(html.includes("const again=!!(r && r.seen);") && html.includes("📖 ${again?'Back to the rule':'New to you'}"), 'card', 'the card reads "met before" another way');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29755,6 +29782,7 @@ console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(),
 console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(), 10)}  (toasts stand in one column that lets every tap through, from the foot of the screen and, in a fight, from under the health bars; three in sight at most, the oldest stepping aside, each fading out)`);
 console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 10)}  (each fading topic brought back in the yard pays 🪙 10 and the last 🪙 25 more, once, on the right answer, said in the yard and promised on the Fading card)`);
 console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
+console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

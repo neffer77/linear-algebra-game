@@ -12866,7 +12866,7 @@ const Lesson = {
   MEET:0.15, TF:0.35, CHOOSE:0.60, BUILD:0.75,
   ORDER:['meet','tf','choose','build'],
   WEIGHT:{meet:0.6, tf:0.6},
-  LABEL:{meet:'first meeting', tf:'true or false', choose:'choose', build:'build it', slip:'find the slip'},
+  LABEL:{meet:'first meeting', again:'back to the rule', tf:'true or false', choose:'choose', build:'build it', slip:'find the slip'},
   ICON:{meet:'📖', tf:'⚖️', choose:'🎯', build:'🧩', slip:'🔍'},
   TRUE:'✔ True', FALSE:'✘ False',
 
@@ -12910,8 +12910,9 @@ const Lesson = {
      already a walk-through, so it keeps its own form; what it gains is the card
      on a first meeting, which it never had. */
   plan(q, inRite, note){
-    const stage=this.stage(q.key);
-    const p={stage, format:stage, step:null, card:''};
+    const stage=this.stage(q.key), r=Game.s && Game.s.topicStats[q.key];
+    // \`again\`: the bottom rung reached by a topic met before and slipped, not a first meeting
+    const p={stage, format:stage, step:null, card:'', again:!!(r && r.seen)};
     if(stage==='meet') p.card=this.card(q, note);
     if(inRite){ p.format='rite'; return p; }
     if(stage==='meet') p.step=this.meetStep(q);
@@ -13047,7 +13048,10 @@ const Lesson = {
     return this.card(q, 'This room asks it the plain way — read the rule first.', true);
   },
 
-  // The tag beside the topic's name: which rung, and how far up the ladder.
+  /* The tag beside the topic's name: which rung, and how far up the ladder.
+     A topic met before and slipped back to the bottom rung was tagged "first
+     meeting" under a card headed "Back to the rule"; it is tagged as the card
+     is. */
   chip(p){
     if(p && p.format==='slip')
       return \`<span class="lsn" data-stage="free" data-format="slip">\${this.ICON.slip} \${this.LABEL.slip}</span>\`;
@@ -13055,7 +13059,7 @@ const Lesson = {
     if(p.format==='rite' && p.stage!=='meet') return '';
     const f = p.format==='rite' ? 'meet' : p.format;
     const at=this.ORDER.indexOf(p.stage);
-    return \`<span class="lsn" data-stage="\${p.stage}" data-format="\${p.format}">\${this.ICON[f]} \${this.LABEL[f]}
+    return \`<span class="lsn" data-stage="\${p.stage}" data-format="\${p.format}">\${this.ICON[f]} \${this.LABEL[f==='meet' && p.again ? 'again' : f]}
       \${this.ORDER.map((_,i)=>\`<i\${i<=at?' class="on"':''}></i>\`).join('')}</span>\`;
   },
 

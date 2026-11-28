@@ -1,18 +1,18 @@
 {
-  "change": "The yard says what pays there",
+  "change": "A slipped topic is not a first meeting",
   "mutations": [
     {
-      "name": "the yard still says no gold",
+      "name": "every bottom rung is a first meeting",
       "file": "index.html",
-      "find": "No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back.",
-      "replace": "No damage taken, no gold earned — just repetitions.",
+      "find": "${this.LABEL[f==='meet' && p.again ? 'again' : f]}",
+      "replace": "${this.LABEL[f]}",
       "run": "verify"
     },
     {
-      "name": "the weakest drill claims a purse",
+      "name": "the plan never knows a topic was met",
       "file": "index.html",
-      "find": "<button class=\"btn sm\" onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest",
-      "replace": "<button class=\"btn sm\" onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest <span class=\"tag purse\">🪙 5</span>",
+      "find": "again:!!(r && r.seen)};",
+      "replace": "again:false};",
       "run": "verify"
     }
   ]
