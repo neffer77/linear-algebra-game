@@ -2764,7 +2764,7 @@ const warPathNotes = (() => {
   const flee = B.slice(B.indexOf('\n  flee(){'), B.indexOf('\n  }', B.indexOf('\n  flee(){')) + 4);
   const wp = win.indexOf("const wp=this.mode==='campaign' ? WarPath.won() : 1;");
   want(wp > win.indexOf("if(this.mode==='dungeon')") && wp < win.indexOf('const gold='), 'win', 'a victory is not counted once, for the campaign alone, before its gold');
-  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:0\.45\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
+  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
   want(!/const xp=[^\n]*wp/.test(win), 'win', 'the war path pays experience too, not gold alone');
   want(win.includes('${WarPath.line()}') && win.indexOf('${WarPath.line()}') < win.indexOf('<hr>'), 'win', 'the victory does not say how long the path runs');
   want(win.includes("else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH'"), 'win', 'six in a row has no banner, or one on top of a level-up');
@@ -3287,7 +3287,7 @@ const quarryNotes = (() => {
       if (pool.length) want(seen.size === pool.length, `year ${sizes} ${t}`, `only ${seen.size} of ${pool.length} beaten foes came up as the quarry`);
     }
     const n = Q.node('0:0', realms);
-    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('full 🪙 10') && n.includes('Battle.begin(0,0)'), `node ${sizes}`, n);
+    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('🪙 10 for a win today, not the usual 5') && n.includes('Battle.begin(0,0)'), `node ${sizes}`, n);
   }
   want(Q.node(null, []) === '' && Q.tag(false) === '' && Q.dt(false) === '' && Q.line(false) === '', 'off', 'something is said with no quarry');
   want(Q.tag(true).includes("today's quarry") && Q.dt(true).includes('full gold today') && Q.line(true).includes('id="quarryWon"'), 'on', 'the quarry is not said');
@@ -3295,6 +3295,10 @@ const quarryNotes = (() => {
   const read = win.indexOf("const quarry=this.mode==='campaign' && !first && Quarry.of(g.cleared, dayKey(new Date()))===key;");
   want(read > 0 && read < win.indexOf('g.cleared[key]=true;'), 'read', 'the quarry is not read from the clears before the win, or not in the campaign only');
   want(win.includes('const full=first || !!this.foe.elite || quarry;'), 'full', 'the quarry does not pay its full gold');
+  // the card's "usual" is what the victory pays on any other day
+  want(win.includes('const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*'), 'usual', 'the card\'s usual purse is not the one the victory pays');
+  for (let gold = 1; gold <= 400; gold++) { const u = Q.usual({ gold }); want(u === Math.round(gold * Q.REPLAY) && u < gold || gold === 1 && u <= 1, 'usual ' + gold, `a foe worth ${gold} usually pays ${u}`); }
+  want(Q.REPLAY === 0.45, 'replay', 'a beaten foe no longer pays a little under half');
   want(win.includes('${Quarry.line(quarry && !this.foe.elite)}'), 'card', 'the victory card does not say the quarry');
   const map = html.slice(html.indexOf('  renderMap(){'), html.indexOf("realms+='</details>';"));
   want(map.includes('Quarry.node(quarry)+Tale.html()+this.realmPath(cur);') && map.includes('const quarry=Quarry.today();'), 'map', 'the map does not show the quarry');

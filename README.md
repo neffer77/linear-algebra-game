@@ -701,7 +701,8 @@ The game is built so that losing teaches you as much as winning.
   fight is now worth something; a blow that only just fells the foe pays nothing. Nothing new is saved.
 - **🎯 Today's quarry.** Each day one foe you have already beaten, never a boss, is marked on the
   map, at the head of the campaign and on its own place, and a win over it today pays its full gold, as the first
-  win did, where another beaten foe pays a little under half. The victory card says so. It is a
+  win did, where another beaten foe pays a little under half. The card at the head of the map puts the
+  two side by side ("🪙 46 for a win today, not the usual 21"), and the victory card says so. It is a
   reason to go back to an old foe, and a different one each day. Nothing is saved: the day and
   the foes beaten decide it, and beating a new foe moves the quarry only onto that foe.
 - **🔥 War path.** Campaign victories in a row, this sitting, pay more: each one after
@@ -945,6 +946,7 @@ The game is built so that losing teaches you as much as winning.
 - **📜 A bounty is felt in the fight.** A riddle on the topic a bounty is counting carries a small mark beside its name, "📜 2/6", and "📜 last one · 🪙 108" in gold when a right answer would claim it. A bounty already met, or a topic with none, shows nothing, and a rite's steps are left clear.
 - **📜 A paid bounty says what it was for.** The banner that pays a bounty mid-fight names it ("Solve 5 riddles · +35 gold", or "2 bounties · +212 gold"), and it is never pushed out of the callout queue: when callouts crowd in, the stale ones are dropped first and the bounty's banner waits its turn.
 - **🎲 Swap a bounty you do not fancy.** An untouched bounty on the map carries a small "🎲 30" button: tapping it swaps the bounty for one of another kind, for 15% of its purse, in fives, and says what came instead. A bounty with progress cannot be swapped, and the tap does not also start the fight the row points at. Gold buys the convenience, never the progress.
+- **🎯 The quarry says what today is worth.** Today's quarry card on the map reads "🪙 46 for a win today, not the usual 21", the usual purse being the very share a rematch pays, in place of "pays its full gold, as the first did".
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.

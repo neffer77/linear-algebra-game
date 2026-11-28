@@ -85,7 +85,7 @@ module.exports = {
       return { node: n ? n.innerText : null, tags: document.querySelectorAll('#quarryTag').length,
         w: document.documentElement.scrollWidth, vw: innerWidth };
     });
-    t.ok('the head of the campaign names today\'s quarry', map.node !== null && map.node.includes(q.nm) && map.node.includes('full'), JSON.stringify(map));
+    t.ok('the head of the campaign names today\'s quarry', map.node !== null && map.node.includes(q.nm) && /🪙 \d+ for a win today, not the usual \d+/.test(map.node), JSON.stringify(map));
     t.eq('and its own place on the map is marked, and no other', map.tags, 1);
     t.ok('nothing runs off the side of a phone', map.w <= map.vw, JSON.stringify(map));
 

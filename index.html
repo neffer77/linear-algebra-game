@@ -9739,6 +9739,11 @@ const Quarry = {
     return best;
   },
   today(){ return Game.s ? this.of(Game.s.cleared, dayKey(new Date())) : null; },
+  /* What a beaten foe pays on any other day, before streaks and omens: the
+     share the victory takes when the win is not a first, elite or quarry. Set
+     beside the quarry's full purse so the card says what today is worth. */
+  REPLAY: 0.45,
+  usual(f){ return Math.round(f.gold*this.REPLAY); },
   tag(on){ return on ? '<span class="tag" id="quarryTag" style="color:var(--gold);border-color:var(--gold-dk)">🎯 today\'s quarry</span>' : ''; },
   dt(on){ return on ? ' · <b style="color:var(--gold)">full gold today</b>' : ''; },
   // a place at the head of the campaign, since the quarry's realm is often folded away
@@ -9749,7 +9754,7 @@ const Quarry = {
         <div class="ico" style="font-size:24px">🎯</div>
         <div style="flex:1">
           <div class="nm">Today's quarry: ${f.nm}</div>
-          <div class="dt">${r.nm} · a win today pays its full 🪙 ${f.gold}, as the first did</div>
+          <div class="dt">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>`;
@@ -12104,7 +12109,7 @@ const Battle = {
     // A second phase got through without a miss pays a quarter more gold.
     // Victories in a row this sitting pay a tenth more each, up to half again.
     const wp=this.mode==='campaign' ? WarPath.won() : 1;
-    const gold=Math.round(this.foe.gold*(full?1:0.45)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
+    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
     const xp=Math.round(this.foe.xp*(full?1:0.4));
     g.gold+=gold;
     // graded on the health left as the foe falls, before a level-up restores it
