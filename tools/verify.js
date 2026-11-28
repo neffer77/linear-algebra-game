@@ -5679,6 +5679,39 @@ const arenaChaseNotes = (() => {
   return checks;
 })();
 
+const fallBestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fall best', key, msg); };
+  const ds = html.indexOf('\nconst Dungeon = {'), de = html.indexOf('\n};\n', ds);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const fb = pick('fallBest(key, reached, unit){');
+  want(!!fb, 'found', 'a fall is not measured against the best bank');
+  const D = new Function('Game', 'return {' + fb + '};');
+  const at = (bests) => D({ s: { bests } });
+  // every best and every depth reached, in every voice's unit
+  for (const unit of ['Depth', 'Height', 'Room', 'League', 'Shelf']) for (let best = 0; best <= 15; best++) for (let r = 0; r <= 18; r++) {
+    const out = at(best ? { deep: best } : {}).fallBest('deep', r, unit);
+    const n = (out.match(/id="fallBest"/g) || []).length;
+    if (r > best && r > 0) want(n === 1 && out.includes(`🧭 ${unit} ${r} is further than you have ever banked here${best ? ` (your best is ${best})` : ''}, but only a bank counts.`) && out.includes('var(--gold)'), `past ${unit} ${best}/${r}`, out);
+    else if (best) want(n === 1 && out.includes(`Your best bank here: ${unit} ${best}${r < best ? ` · ${best - r} short of it` : ' · level with it'}`) && !out.includes('var(--gold)'), `short ${unit} ${best}/${r}`, out);
+    else want(out === '', `none ${unit} ${r}`, out);
+  }
+  // another setting's best is not this one's, and a knight with no bests at all is fine
+  want(at({ summit: 9 }).fallBest('deep', 3, 'Depth').includes('further than you have ever banked here, but'), 'setting', 'another setting\'s best is read for this one');
+  want(D({ s: {} }).fallBest('deep', 2, 'Depth').includes('Depth 2 is further') && D({ s: null }).fallBest('deep', 0, 'Depth') === '', 'no bests', 'a knight with no bests breaks the fall card');
+  // the fall reads the best before the run is cleared and puts it under the haul; the bank toast says a new best
+  const died = pick('died(){');
+  want(died.includes('const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();'), 'read', 'the fall does not read the best before the run is cleared');
+  want(died.includes("        </div>\n        ${best}\n        <hr>"), 'placed', 'the comparison is not under the haul');
+  want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
+  want(!/recordBest/.test(died), 'no record', 'a fall records a best');
+  const leave = pick('leave(midFight){');
+  want(leave.includes('const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;') && leave.includes("${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}.`:''}"), 'bank', 'a bank that sets a new best does not say so');
+  want(leave.indexOf('prior=(Game.s.bests') < leave.indexOf('Passage.recordBest('), 'prior', 'the old best is read after it is overwritten');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30024,6 +30057,7 @@ console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 
 console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 10)}  (a price in the Smithy is gold when the purse reaches it and plain, saying how far short, when it does not; a tap short says the same)`);
 console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 10)}  (a fall's Tome and map share one row at its foot, as the victory card's ways out do)`);
 console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(), 10)}  (after every arena wave, how many more beat the best the run began with, and the moment it does; a run ends a record only past that best, else says how far short or level)`);
+console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 10)}  (a fall in every voice, against every best bank and depth, says whether it went past the best, and that only a bank counts, or how far short; a fall records nothing, and a bank that sets a new best says so)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

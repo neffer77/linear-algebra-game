@@ -1,25 +1,25 @@
 {
-  "change": "The Arena says what it takes to beat your best",
+  "change": "A descent keeps score against your best bank",
   "mutations": [
     {
-      "name": "the countdown is off by one",
+      "name": "the fall reads the best after the run is gone",
       "file": "index.html",
-      "find": "const past=w>bar, n=bar-w+1;",
-      "replace": "const past=w>bar, n=bar-w;",
+      "find": "    const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();                   // the run is over; the checkpoint dies with it\n",
+      "replace": "    this.clearRun();                   // the run is over; the checkpoint dies with it\n    const best=this.fallBest(Game.s.run&&Game.s.run.setting, depth-1, w.unit);\n",
       "run": "verify"
     },
     {
-      "name": "a tie is cheered as a record again",
+      "name": "a fall level with the best is called past it",
       "file": "index.html",
-      "find": "if(got>bar) return {record:true, got, bar, short:0};",
-      "replace": "if(got>=bar) return {record:true, got, bar, short:0};",
+      "find": "    const past=reached>best && reached>0;",
+      "replace": "    const past=reached>=best && reached>0;",
       "run": "verify"
     },
     {
-      "name": "a cleared wave no longer says what is left",
+      "name": "the old best is read after it is overwritten",
       "file": "index.html",
-      "find": "        <hr>\n        ${this.chase()}\n",
-      "replace": "        <hr>\n",
+      "find": "    const proved=Math.max(0, this.run.depth - (midFight?1:0)), prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;\n    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;\n",
+      "replace": "    const proved=Math.max(0, this.run.depth - (midFight?1:0));\n    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0, prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;\n",
       "run": "verify"
     }
   ]

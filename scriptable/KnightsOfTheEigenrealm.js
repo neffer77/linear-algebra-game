@@ -17091,6 +17091,19 @@ const Dungeon = {
   },
   clearRun(){ Game.s.run = null; },
 
+  /* A fall measured against the furthest this knight has banked from in this
+     setting, because only a bank proves ground. A run that went further than
+     that says so, and says it does not count; one that fell short says by how
+     far. A knight with no bank here and nothing cleared is told nothing. */
+  fallBest(key, reached, unit){
+    const best=(Game.s && Game.s.bests && Game.s.bests[key]) || 0;
+    const past=reached>best && reached>0;
+    if(!past && !best) return '';
+    const say=past?\`🧭 \${unit} \${reached} is further than you have ever banked here\${best?\` (your best is \${best})\`:''}, but only a bank counts.\`
+      :\`Your best bank here: \${unit} \${best}\${reached<best?\` · \${best-reached} short of it\`:' · level with it'}\`;
+    return \`<div id="fallBest" \${past?'style="color:var(--gold);font-weight:800;margin-top:6px"':'class="small" style="margin-top:6px"'}>\${say}</div>\`;
+  },
+
   // Is there a descent waiting to be picked back up?
   pending(){ const r=Game.s && Game.s.run; return (r && typeof r.seed==='number') ? r : null; },
 
@@ -17420,7 +17433,8 @@ const Dungeon = {
     // Banking is what proves a depth — reaching it and dying there proves
     // nothing, which is what keeps Climbing a record of achievement rather than
     // a record of ambition. \`depth-1\` because the room you fled is not cleared.
-    Passage.recordBest(this.run.setting, Math.max(0, this.run.depth - (midFight?1:0)));
+    const proved=Math.max(0, this.run.depth - (midFight?1:0)), prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;
+    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;
     // Freight is sold the moment it reaches shore, at whatever it has grown to.
     const freight=Math.floor(this.run.cargo||0);
     Game.s.gold += u.gold + freight;
@@ -17436,7 +17450,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\`);
+    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}.\`:''}\`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
@@ -17468,6 +17482,7 @@ const Dungeon = {
     // you may convert, not a prize for surviving — and a knight who just lost a
     // pot is the last one who should also find the bench shut.
     Crucible.relight(depth);
+    const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
     UI.go('s-result');
@@ -17482,14 +17497,14 @@ const Dungeon = {
           <div style="color:var(--red)">🎒 \${lost} unbanked gold lost to the dark</div>
           \${kept?\`<div style="color:var(--green)">🧭 \${kept} carried out by dead reckoning</div>\`:''}
         </div>
+        \${best}
         <hr>
         <div class="sub">\${kept
           ? 'You found your own way up in the dark. Most of a haul still dies with a run — bank it next time.'
           : 'Bank your haul next time — nothing you carry survives a fall.'}</div>
       </div>
       <button class="btn gold" onclick="Dungeon.descend('\${this.run?this.run.setting:'deep'}')">↻ \${w.again}</button>
-      <button class="btn" onclick="UI.go('s-shop')">🏪 Spend what you banked</button>
-      <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
+      <div class="btnRow" id="fallWays"><button class="btn" onclick="UI.go('s-shop')">🏪 Spend it</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>
       <div style="height:20px"></div>\`;
   }
 };
