@@ -1,25 +1,25 @@
 {
-  "change": "The Daily Skirmish pays its first run",
+  "change": "Practise what the next fight asks",
   "mutations": [
     {
-      "name": "every run pays",
+      "name": "the next realm is ignored",
       "file": "index.html",
-      "find": "const gold = st.runs ? 0 : this.purse(this.score);",
-      "replace": "const gold = this.purse(this.score);",
+      "find": "      if(ahead && Mastery.eff(ahead)<0.6) return ahead;",
+      "replace": "      if(ahead && Mastery.eff(ahead)<0) return ahead;",
       "run": "verify"
     },
     {
-      "name": "a coin for every ten points",
+      "name": "an unmet topic counts as weak",
       "file": "index.html",
-      "find": "  PER:20,",
-      "replace": "  PER:10,",
+      "find": "nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)",
+      "replace": "nx.r.pool.filter(k=>TOPIC_LABEL[k])",
       "run": "verify"
     },
     {
-      "name": "the map promises it forever",
+      "name": "the realm's first topic, not its shakiest",
       "file": "index.html",
-      "find": "${st.runs?'':' · the first run today pays 🪙'}",
-      "replace": "${' · the first run today pays 🪙'}",
+      "find": "        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];\n      if(ahead",
+      "replace": "        [0];\n      if(ahead",
       "run": "verify"
     }
   ]

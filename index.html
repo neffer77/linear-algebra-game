@@ -17857,6 +17857,19 @@ const UI = {
    * promise the map suite holds the page to — a descent in progress first, the
    * open places above the campaign — and a card that joined the list would
    * renumber all of it. */
+  /* Which topic the map's practise chip offers. The shakiest topic the next
+     foe's realm draws its riddles from, when one of them is below steady;
+     otherwise the shakiest topic of all. Only topics already met count, so a
+     realm's unseen topics are never offered as weak. */
+  practiseFirst(nx){
+    const g=Game.s;
+    if(nx){
+      const ahead=nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)
+        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      if(ahead && Mastery.eff(ahead)<0.6) return ahead;
+    }
+    return Mastery.weakest(1)[0];
+  },
   hero(){
     const g=Game.s;
     const pend=Dungeon.pending(), nx=this.nextFoe();
@@ -17897,11 +17910,14 @@ const UI = {
     const chips=[];
     const days=(g.streak&&g.streak.days)||0;
     if(days>1) chips.push(`<span class="hchip" data-chip="streak">🔥 ${days} days running</span>`);
-    const weak=Mastery.weakest(1)[0];
+    // A shaky topic the next fight will ask comes first: practice that pays off
+    // in the very next fight is the practice worth a tap. Otherwise the weakest
+    // topic anywhere, as before.
+    const weak=this.practiseFirst(nx);
     if(weak && Mastery.eff(weak)<0.6){
-      const st=Lesson.stage(weak);
-      chips.push(`<button type="button" class="hchip" data-chip="weak" data-key="${weak}"
-        onclick="UI.go('s-train');Train.startPool('${weak}')">${st!=='free'?Lesson.ICON[st]:'🎯'} Practise ${TOPIC_LABEL[weak]}</button>`);
+      const st=Lesson.stage(weak), soon=!!(nx && nx.r.pool.includes(weak));
+      chips.push(`<button type="button" class="hchip" data-chip="weak" data-key="${weak}"${soon?' data-soon="1"':''}
+        onclick="UI.go('s-train');Train.startPool('${weak}')">${st!=='free'?Lesson.ICON[st]:'🎯'} Practise ${TOPIC_LABEL[weak]}${soon?` · ${nx.f.nm} asks it`:''}</button>`);
     }
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"

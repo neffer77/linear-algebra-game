@@ -98,6 +98,7 @@ const SUITES = [
   require('./play/rekindle'),    // each fading topic brought back pays gold, the last one more
   require('./play/lessonagain'), // a slipped topic at the bottom rung is tagged back to the rule, not a first meeting
   require('./play/dailypurse'),  // the first daily run each day pays gold by its score
+  require('./play/practisefirst'),  // the map's practise chip prefers the next realm's shaky topic
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

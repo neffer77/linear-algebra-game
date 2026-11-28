@@ -5470,6 +5470,40 @@ const dailyPurseNotes = (() => {
   want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
   return checks;
 })();
+const practiseFirstNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('practise first', key, msg); };
+  const a = html.indexOf('\n  practiseFirst(nx){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'the map has no choice of what to practise');
+  const run = (stats, eff, pool) => {
+    const Game = { s: { topicStats: stats } };
+    const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D', x: 'X', y: 'Y' };
+    const Mastery = { eff: k => eff[k], weakest: n => Object.keys(stats).filter(k => stats[k].seen > 0).sort((p, q) => eff[p] - eff[q]).slice(0, n) };
+    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery);
+    return U.practiseFirst(pool ? { r: { pool }, f: { nm: 'Foe' } } : null);
+  };
+  const seen = n => ({ seen: n });
+  // a shaky topic of the next realm wins over a weaker one elsewhere
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.5, b: 0.8, x: 0.1 }, ['a', 'b']) === 'a', 'ahead', 'a shaky topic of the next fight is not offered first');
+  // the shakiest of the realm's, not merely the first
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.55, b: 0.2, x: 0.1 }, ['a', 'b']) === 'b', 'shakiest', 'the realm\'s shakiest topic is not the one offered');
+  // the realm's all steady: the weakest anywhere, as before
+  want(run({ a: seen(3), b: seen(3), x: seen(5) }, { a: 0.7, b: 0.9, x: 0.1 }, ['a', 'b']) === 'x', 'steady', 'a steady realm still crowds out a weak topic elsewhere');
+  // exactly at the steady line is steady
+  want(run({ a: seen(3), x: seen(5) }, { a: 0.6, x: 0.1 }, ['a']) === 'x', 'line', 'a topic at the steady line is called shaky');
+  // a topic never met is not weak, nor a key with no name
+  want(run({ a: seen(0), x: seen(5) }, { a: 0, x: 0.3 }, ['a']) === 'x', 'unseen', 'an unmet topic of the realm is offered as weak');
+  want(run({ x: seen(5) }, { x: 0.3, y: 0 }, ['y']) === 'x', 'missing', 'a topic with no record is offered');
+  // no next foe (campaign won): the weakest anywhere
+  want(run({ a: seen(3), x: seen(5) }, { a: 0.5, x: 0.1 }, null) === 'x', 'won', 'with no next foe the weakest topic is not offered');
+  // the chip names the foe only when its topic is the realm's
+  const hs = html.indexOf('\n  hero(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  want(hsrc.includes('const weak=this.practiseFirst(nx);'), 'used', 'the map card does not ask which topic to offer');
+  want(hsrc.includes("soon=!!(nx && nx.r.pool.includes(weak))") && hsrc.includes("${soon?` · ${nx.f.nm} asks it`:''}"), 'says', 'the chip does not say the next foe asks it, or says so when it does not');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29808,6 +29842,7 @@ console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 1
 console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
 console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
 console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
+console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
