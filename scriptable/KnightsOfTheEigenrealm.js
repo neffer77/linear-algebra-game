@@ -14173,6 +14173,12 @@ const Daily = {
     return g.daily;
   },
   PAR:900,
+  /* The day's purse: the first run finished each day pays a gold coin for
+     every PER points it scored. Only the first, so a run is never replayed for
+     gold, and by the score, so the first run is worth playing well. The day
+     already keeps how many runs it has seen, so nothing new is saved. */
+  PER:20,
+  purse(score){ return Math.max(0, Math.round((score||0)/this.PER)); },
   /* What a run chases: today's best once there is one, else the best ever,
      else a par for a first run. Worked out as the run starts and kept only
      for it, so nothing new goes into the save. */
@@ -14201,7 +14207,9 @@ const Daily = {
   finish(){
     R.unseed();
     const st=this.state();
+    const gold = st.runs ? 0 : this.purse(this.score);
     st.runs++;
+    if(gold) Game.s.gold+=gold;
     const record = this.score>st.best;
     if(record) st.best=this.score;
     if(this.score>(st.allTimeBest||0)) st.allTimeBest=this.score;
@@ -14220,6 +14228,7 @@ const Daily = {
         <hr>
         <div style="font-size:34px;font-weight:900;color:var(--gold)" id="dScore">0</div>
         <div class="small">points</div>
+        \${gold?\`<div id="dPurse" style="color:var(--gold);font-weight:800;margin-top:6px">🪙 +\${gold} for today's first run</div>\`:''}
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
         <hr>
@@ -17958,7 +17967,7 @@ const UI = {
         <div class="ico" style="font-size:24px">🗡️</div>
         <div style="flex:1">
           <div class="nm">Daily Skirmish \${st.best?\`<span class="tag g">best \${st.best}</span>\`:'<span class="tag">new today</span>'}</div>
-          <div class="dt">\${Daily.LEN} riddles from today's seed · same for everyone</div>
+          <div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>

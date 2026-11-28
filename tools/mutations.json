@@ -1,18 +1,25 @@
 {
-  "change": "A slipped topic is not a first meeting",
+  "change": "The Daily Skirmish pays its first run",
   "mutations": [
     {
-      "name": "every bottom rung is a first meeting",
+      "name": "every run pays",
       "file": "index.html",
-      "find": "${this.LABEL[f==='meet' && p.again ? 'again' : f]}",
-      "replace": "${this.LABEL[f]}",
+      "find": "const gold = st.runs ? 0 : this.purse(this.score);",
+      "replace": "const gold = this.purse(this.score);",
       "run": "verify"
     },
     {
-      "name": "the plan never knows a topic was met",
+      "name": "a coin for every ten points",
       "file": "index.html",
-      "find": "again:!!(r && r.seen)};",
-      "replace": "again:false};",
+      "find": "  PER:20,",
+      "replace": "  PER:10,",
+      "run": "verify"
+    },
+    {
+      "name": "the map promises it forever",
+      "file": "index.html",
+      "find": "${st.runs?'':' · the first run today pays 🪙'}",
+      "replace": "${' · the first run today pays 🪙'}",
       "run": "verify"
     }
   ]

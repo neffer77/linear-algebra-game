@@ -5446,6 +5446,30 @@ const lessonAgainNotes = (() => {
   want(html.includes("const again=!!(r && r.seen);") && html.includes("📖 ${again?'Back to the rule':'New to you'}"), 'card', 'the card reads "met before" another way');
   return checks;
 })();
+const dailyPurseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily purse', key, msg); };
+  const ds = html.indexOf('\nconst Daily = {'), de = html.indexOf('\n};\n', ds);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const pl = html.indexOf('\n  purse(score){', ds), psrc = html.slice(pl, html.indexOf('\n', pl + 1));
+  const D = new Function('return {PER:' + (/\n  PER:(\d+),/.exec(html.slice(ds, de)) || [])[1] + ',' + psrc + '};')();
+  want(D.PER === 20, 'per', 'a coin is not 20 points');
+  // a coin for every twenty points, rounded, never below nothing
+  for (const sc of [0, 9, 10, 19, 20, 1234, 2880, -5, undefined, NaN]) {
+    const g = D.purse(sc), exp = Math.max(0, Math.round((sc || 0) / 20));
+    want(g === exp && Number.isInteger(g) && g >= 0, 'purse ' + sc, `a score of ${sc} pays ${g}`);
+  }
+  // the first run finished today pays, by the day's own count of runs, read before it is raised; later runs pay nothing
+  const fsrc = method('finish(){');
+  want(fsrc.includes('const gold = st.runs ? 0 : this.purse(this.score);\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
+  want(fsrc.indexOf('Game.s.gold+=gold') < fsrc.indexOf('Game.save();'), 'saved', 'the purse is paid after the save');
+  want((html.slice(ds, de).match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
+  // the result says what it paid; the map promises it until the day's first run is done
+  want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
+  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29783,6 +29807,7 @@ console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(),
 console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 10)}  (each fading topic brought back in the yard pays 🪙 10 and the last 🪙 25 more, once, on the right answer, said in the yard and promised on the Fading card)`);
 console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
 console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
+console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

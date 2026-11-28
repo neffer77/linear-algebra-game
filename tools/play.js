@@ -97,6 +97,7 @@ const SUITES = [
   require('./play/toasts'),      // a toast never takes a tap, never sits on another, and stands clear of the answers in a fight
   require('./play/rekindle'),    // each fading topic brought back pays gold, the last one more
   require('./play/lessonagain'), // a slipped topic at the bottom rung is tagged back to the rule, not a first meeting
+  require('./play/dailypurse'),  // the first daily run each day pays gold by its score
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
