@@ -17110,6 +17110,17 @@ const Dungeon = {
   },
   clearRun(){ Game.s.run = null; },
 
+  /* Ground proved for the first time pays, once: GROUND gold for every room
+     of a new best bank past the old one, so banking at 7 with a best of 4 pays
+     for rooms 5, 6 and 7. The best is already saved per setting, so a room
+     pays once in a knight's life and nothing new is saved. A shallower bank,
+     or a fall, pays nothing extra. */
+  GROUND:4,
+  newGround(prior, proved){
+    const a=Math.max(0,prior|0), b=Math.max(0,proved|0);
+    return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;
+  },
+
   /* A fall measured against the furthest this knight has banked from in this
      setting, because only a bank proves ground. A run that went further than
      that says so, and says it does not count; one that fell short says by how
@@ -17454,9 +17465,10 @@ const Dungeon = {
     // a record of ambition. \`depth-1\` because the room you fled is not cleared.
     const proved=Math.max(0, this.run.depth - (midFight?1:0)), prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;
     const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;
+    const ground=newBest ? this.newGround(prior, proved) : 0;
     // Freight is sold the moment it reaches shore, at whatever it has grown to.
     const freight=Math.floor(this.run.cargo||0);
-    Game.s.gold += u.gold + freight;
+    Game.s.gold += u.gold + freight + ground;
     if(u.essence) Game.s.mats.essence += u.essence;
     const ups = Game.gainXp(u.xp);
     Game.s.maxHp=Game.maxHp();
@@ -17469,7 +17481,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}.\`:''}\`);
+    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}: +\${ground} gold for new ground.\`:''}\`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },

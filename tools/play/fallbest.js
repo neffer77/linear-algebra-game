@@ -55,9 +55,9 @@ module.exports = {
       return { toast: ts.find(x => /gold\./.test(x)) || ts.join(' | '), bests: JSON.stringify(Game.s.bests) };
     }, arg);
     let b = await bank([2, 4]);
-    t.ok('a bank past the best says so, naming the old one', /🏅 Your best bank here, past 2\.$/.test(b.toast) && b.bests === '{"deep":4}', JSON.stringify(b));
+    t.ok('a bank past the best says so, naming the old one', /🏅 Your best bank here, past 2: \+\d+ gold for new ground\.$/.test(b.toast) && b.bests === '{"deep":4}', JSON.stringify(b));
     b = await bank([0, 2]);
-    t.ok('a first bank is a best with nothing to pass', /🏅 Your best bank here\.$/.test(b.toast), JSON.stringify(b));
+    t.ok('a first bank is a best with nothing to pass', /🏅 Your best bank here: \+\d+ gold for new ground\.$/.test(b.toast), JSON.stringify(b));
     b = await bank([5, 2]);
     t.ok('a shallower bank says nothing of bests', !/best/.test(b.toast) && b.bests === '{"deep":5}', JSON.stringify(b));
     await t.ev(() => { Game.s.bests = {}; Game.s.run = null; Game.s.hp = Game.s.maxHp; UI.go('s-map'); });

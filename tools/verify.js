@@ -5707,7 +5707,7 @@ const fallBestNotes = (() => {
   want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
   want(!/recordBest/.test(died), 'no record', 'a fall records a best');
   const leave = pick('leave(midFight){');
-  want(leave.includes('const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;') && leave.includes("${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}.`:''}"), 'bank', 'a bank that sets a new best does not say so');
+  want(leave.includes('const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;') && leave.includes("${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}"), 'bank', 'a bank that sets a new best does not say so');
   want(leave.indexOf('prior=(Game.s.bests') < leave.indexOf('Passage.recordBest('), 'prior', 'the old best is read after it is overwritten');
   return checks;
 })();
@@ -5791,6 +5791,37 @@ const arenaFirstNotes = (() => {
   want(pay > 0 && raise > pay, 'order', 'the first-time pay is read after the best is raised, so it never pays');
   want(cl.includes('if(first){ Game.s.gold += first; this.earned += first; }'), 'paid', 'the first-time pay is not added to the purse and the run');
   want(cl.includes('${first?`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +${first} gold</div>`:\'\'}'), 'said', 'the cleared card does not say the first-time pay');
+  return checks;
+})();
+
+const newGroundNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('new ground', key, msg); };
+  const ds = html.indexOf('\nconst Dungeon = {'), de = html.indexOf('\n};\n', ds);
+  const a = html.indexOf('\n  GROUND:', ds), b = html.indexOf('\n  },\n', html.indexOf('\n  newGround(prior, proved){', ds));
+  want(a > ds && b < de, 'found', 'new ground does not pay');
+  const D = new Function('return {' + html.slice(a, b + 4) + '};')();
+  want(D.GROUND === 4, 'rate', 'new ground pays at another rate');
+  // every old best and new bank: 4 gold for each room past the old best, nothing for a shallower bank
+  for (let prior = 0; prior <= 40; prior++) for (let proved = 0; proved <= 45; proved++) {
+    let sum = 0; for (let d = prior + 1; d <= proved; d++) sum += 4 * d;
+    want(D.newGround(prior, proved) === sum, `pay ${prior}/${proved}`, String(D.newGround(prior, proved)));
+  }
+  // over a knight's life, however banks fall, each room pays once: 4 × (1 + … + deepest bank)
+  let seed = 11; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let life = 0; life < 300; life++) {
+    let best = 0, paid = 0;
+    for (let run = 0; run < 25; run++) { const bank = rnd(30); if (bank > best) { paid += D.newGround(best, bank); best = bank; } }
+    want(paid === 4 * best * (best + 1) / 2, `life ${life}`, `paid ${paid} for a deepest bank of ${best}`);
+  }
+  // paid only on a new best, into the purse with the haul, and said in the bank's toast
+  const l0 = html.indexOf('\n  leave(midFight){', ds), lv = html.slice(l0, html.indexOf('\n  },\n', l0));
+  want(lv.includes('const ground=newBest ? this.newGround(prior, proved) : 0;') && lv.indexOf('const ground=') > lv.indexOf('const newBest='), 'only new', 'new ground pays without a new best');
+  want(lv.includes('Game.s.gold += u.gold + freight + ground;'), 'paid', 'new ground is said but not paid');
+  want(lv.includes(": +${ground} gold for new ground.`:''}"), 'said', 'the bank toast does not say what new ground paid');
+  const died = html.slice(html.indexOf('\n  died(){', ds), de);
+  want(!/newGround|ground/.test(died.slice(0, died.indexOf('UI.go('))), 'fall', 'a fall pays for new ground');
   return checks;
 })();
 
@@ -30143,6 +30174,7 @@ console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 1
 console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString(), 10)}  (walking out of the Arena after every wave, against every best the run began with: a new best said, level said, or how many short)`);
 console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 10)}  (every yard answer says what it did to its topic, before and after in whole percents, green up, red down, holding when too small to show, read either side of the answer)`);
 console.log(`  arena first               ${pad(arenaFirstNotes.toLocaleString(), 10)}  (a wave past the deepest ever cleared pays 5 × its number, read before the best rises; over 300 knights' lives of random runs each wave paid exactly once)`);
+console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 10)}  (a new best bank pays 4 gold for every room past the old best, a shallower bank or a fall nothing; over 300 knights' lives of random banks each room paid exactly once)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

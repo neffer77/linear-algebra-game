@@ -1,25 +1,25 @@
 {
-  "change": "A wave reached for the first time pays",
+  "change": "New ground pays",
   "mutations": [
     {
-      "name": "the best is raised before the pay is read",
+      "name": "the whole depth pays, not the new rooms",
       "file": "index.html",
-      "find": "    const first=this.firstPay(this.wave);\n    if(first){ Game.s.gold += first; this.earned += first; }\n    if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n",
-      "replace": "    if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    const first=this.firstPay(this.wave);\n    if(first){ Game.s.gold += first; this.earned += first; }\n",
+      "find": "    return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;",
+      "replace": "    return b>a ? this.GROUND*b*(b+1)/2 : 0;",
       "run": "verify"
     },
     {
-      "name": "a tied wave pays again",
+      "name": "new ground pays on any bank",
       "file": "index.html",
-      "find": "  firstPay(w){ return w>(Game.s.arenaBest||0) ? this.FIRST*w : 0; },",
-      "replace": "  firstPay(w){ return w>=(Game.s.arenaBest||0) ? this.FIRST*w : 0; },",
+      "find": "    const ground=newBest ? this.newGround(prior, proved) : 0;",
+      "replace": "    const ground=this.newGround(0, proved);",
       "run": "verify"
     },
     {
-      "name": "the pay is said but not added",
+      "name": "new ground is said but not paid",
       "file": "index.html",
-      "find": "    if(first){ Game.s.gold += first; this.earned += first; }\n",
-      "replace": "",
+      "find": "    Game.s.gold += u.gold + freight + ground;",
+      "replace": "    Game.s.gold += u.gold + freight;",
       "run": "verify"
     }
   ]
