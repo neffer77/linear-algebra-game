@@ -670,6 +670,8 @@ module.exports = {
       unlock.rich.ready);
     t.ok('and says what it does against what is worn', /hits for 14 against your Rusted Trainer's 9/.test(unlock.rich.ready), unlock.rich.ready);
     t.eq('a blade weaker than one already forged is never the thing to save for', unlock.forged.next, 'Leather Jerkin');
+    t.ok('and plate set against a tunic that gives nothing says so, not "0 and +0"',
+      /blocks 2 a blow, \+10 health, and your Peasant Tunic gives neither/.test(unlock.forged.ready) && !/0 and \+0/.test(unlock.forged.ready), unlock.forged.ready);
     t.ok('with nothing better on sale it says so', !unlock.all.next && unlock.allText);
 
     /* What a bounty may ask for. A topic bounty was drawn from all seventy

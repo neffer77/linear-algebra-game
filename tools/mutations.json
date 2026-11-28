@@ -1,18 +1,18 @@
 {
-  "change": "The quarry says what today is worth",
+  "change": "The next unlock reads true against a tunic",
   "mutations": [
     {
-      "name": "the usual is the full purse",
+      "name": "a tunic reads 0 and +0 again",
       "file": "index.html",
-      "find": "  usual(f){ return Math.round(f.gold*this.REPLAY); },",
-      "replace": "  usual(f){ return f.gold; },",
+      "find": "(a.def||a.hp ? `against your ${a.nm}'s ${a.def} and +${a.hp}` : `and your ${a.nm} gives neither`)",
+      "replace": "`against your ${a.nm}'s ${a.def} and +${a.hp}`",
       "run": "verify"
     },
     {
-      "name": "a rematch pays a different share",
+      "name": "the bare tunic goes unnamed",
       "file": "index.html",
-      "find": "const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*",
-      "replace": "const gold=Math.round(this.foe.gold*(full?1:0.5)*",
+      "find": "`and your ${a.nm} gives neither`",
+      "replace": "`and your armour gives neither`",
       "run": "verify"
     }
   ]

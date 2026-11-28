@@ -14115,11 +14115,13 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
-  /* What the next unlock does for this knight, against what they wear now. */
+  /* What the next unlock does for this knight, against what they wear now.
+     A knight still in the Peasant Tunic read "against your Peasant Tunic's 0
+     and +0", a sum of nothing; plate that gives nothing is said to. */
   gain(x){
     const g=Game.s, w=WEAPONS.find(v=>v.id===g.weapon)||WEAPONS[0], a=ARMORS.find(v=>v.id===g.armor)||ARMORS[0];
-    return WEAPONS.includes(x) ? \`hits for \${x.dmg} against your \${w.nm}'s \${w.dmg}\`
-      : \`blocks \${x.def} a blow, +\${x.hp} health, against your \${a.nm}'s \${a.def} and +\${a.hp}\`;
+    if(WEAPONS.includes(x)) return \`hits for \${x.dmg} against your \${w.nm}'s \${w.dmg}\`;
+    return \`blocks \${x.def} a blow, +\${x.hp} health, \`+(a.def||a.hp ? \`against your \${a.nm}'s \${a.def} and +\${a.hp}\` : \`and your \${a.nm} gives neither\`);
   }
 };
 

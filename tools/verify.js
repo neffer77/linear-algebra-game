@@ -5309,6 +5309,32 @@ const bountyRerollNotes = (() => {
   want(msrc.includes("${b.p?'':`<button class=\"breroll\" data-reroll=\"${i}\" onclick=\"event.stopPropagation();Bounty.reroll(${i})\"") && msrc.includes('🎲 ${Bounty.rerollCost(b)}</button>'), 'wired', 'the board does not offer a swap with its price');
   return checks;
 })();
+const unlockGainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('unlock gain', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const gs = html.indexOf('\n  gain(x){', bs), src = html.slice(gs, html.indexOf('\n  }\n', gs) + 4);
+  want(gs > bs && gs < html.indexOf('\n};\n', bs), 'found', 'Bounty.gain is missing');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const { W, A } = new Function(grab('WEAPONS') + grab('ARMORS') + ';return {W:WEAPONS,A:ARMORS};')();
+  const make = g => new Function('Game', 'WEAPONS', 'ARMORS', 'return {' + src + '};')({ s: g }, W, A);
+  // every piece on sale set against every piece that could be worn: the worn one is named,
+  // its numbers are given when it has any, and a sum of nothing ("0 and +0") is never read out
+  for (const ww of W) for (const aa of A) {
+    const B = make({ weapon: ww.id, armor: aa.id });
+    for (const x of W) want(B.gain(x) === `hits for ${x.dmg} against your ${ww.nm}'s ${ww.dmg}`, 'blade ' + x.id + ww.id, 'a blade reads ' + B.gain(x));
+    for (const x of A) {
+      const t = B.gain(x), bare = !aa.def && !aa.hp;
+      want(t.startsWith(`blocks ${x.def} a blow, +${x.hp} health, `) && t.includes(aa.nm), 'plate ' + x.id + aa.id, 'a plate reads ' + t);
+      want(bare ? t.endsWith(`and your ${aa.nm} gives neither`) && !/\b0 and \+0/.test(t) : t.endsWith(`against your ${aa.nm}'s ${aa.def} and +${aa.hp}`), 'worn ' + x.id + aa.id, 'set against ' + aa.nm + ' it reads ' + t);
+    }
+  }
+  // the knight starts in a tunic that gives nothing, and an unknown piece falls back to it
+  want(!A[0].def && !A[0].hp && make({ weapon: 'nope', armor: 'nope' }).gain(A[1]) === `blocks ${A[1].def} a blow, +${A[1].hp} health, and your ${A[0].nm} gives neither`, 'start', 'a new knight reads the first plate wrong');
+  want(html.includes('<div class="dt">🪙 ${nx.cost} of your ${g.gold} · ${Bounty.gain(nx)}</div>'), 'wired', 'the map no longer says what the next unlock does');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29641,6 +29667,7 @@ console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString()
 console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
 console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
 console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
+console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(), 10)}  (every blade and plate on sale set against every piece a knight could wear, the worn piece named with its numbers, and a tunic that gives nothing said to, never "0 and +0")`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
