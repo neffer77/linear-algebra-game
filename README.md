@@ -938,6 +938,7 @@ The game is built so that losing teaches you as much as winning.
   to open and ends in one dashed stone that counts and names the rest ("＋6 · 6 more sealed, Cliffs of Change to
   Gradient Summit"); tapping it opens the fold at the first of them. One sealed realm alone keeps its own stone, and
   with every realm open the road is whole. Nothing new is saved.
+- **🪨 Every material says where it is found.** The Keep's row of ore, essence, herbs and pages names under each count the place that drops it, locked while that place is still sealed (essence points at the chests until the Sanctum opens). Hold a chip for what opens a sealed place.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3579,6 +3580,7 @@ Inside `index.html` the code is organised as:
 | empty items | in a fight a Draught, Insight or Rune with none left is its icon and ×0, greyed, marked empty and named for a reader; one in hand keeps its name, and is greyed only when it cannot help |
 | two doors | offered together, the nudge and the working are one row of two in that order, each with its price, and each opens its own door; alone, or after a nudge, the working keeps its full line; neither shows once answered |
 | road fold | for one to ten realms at every stage, the road draws a stone for each realm up to the next to open and one last dashed stone for the rest, counted and named and opening the first of them; one sealed realm alone is never folded; the road's height follows the stones drawn |
+| material sources | for every mix of open and sealed places, each Keep material chip names the place that drops it, locked with what opens it while that place is sealed, and essence points at the chests until the Sanctum opens |
 | `TitleWay` | every counted title at counts from below zero to past its mark: capped at its mark, agreeing with the title's own rule, read as n/of; titles that cannot be counted claim nothing; the nearest unfinished title is the one marked; an earned title shows no count; a realm measured by its share cleared |
 | `Bestiary.shadeLine` | the line under a realm's shadows for every count with and without its boss; the topics said once under a realm's name and under no foe; each shadow its own tile that names nothing, side by side |
 | `Saga.far` | a new knight's saga: the first chapter's card and seven short lines after it; with chapters 1 and 3 read, chapter 2 keeps the card and five lines follow; a saga read through lists nothing to come |

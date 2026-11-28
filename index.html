@@ -626,6 +626,8 @@ details.realm .rless{color:var(--gold); font-weight:700}
 .mat{display:flex; flex-direction:column; align-items:center; padding:6px 2px; border-radius:10px;
   background:#171129; border:1px solid var(--edge); font-size:11px; color:var(--dim);}
 .mat b{font-size:17px; color:var(--ink);}
+.mat .mwhere{display:block; font-size:10px; line-height:1.2; margin-top:2px; opacity:.85; color:var(--gold); white-space:nowrap;}
+.mat.shut .mwhere{color:var(--dim); opacity:.7;}
 .door.lit{box-shadow:0 0 0 1px rgba(87,204,122,.45), 0 0 16px rgba(87,204,122,.16);}
 .roomhead{position:relative; margin:0 0 8px; border-radius:14px; overflow:hidden; border:1px solid var(--edge);}
 .roomart{display:block; width:100%; height:auto;}
@@ -5882,10 +5884,10 @@ const RUNES = [
    and gathered in four different places. Ordered by where they come from, so
    the row on the bench reads like a tour of the map. */
 const MATERIALS = [
-  {id:'ore',     nm:'ore',     ic:'🪨', from:'seams in the Deep'},
-  {id:'essence', nm:'essence', ic:'🜄', from:'chests, and the Sanctum'},
-  {id:'herb',    nm:'herbs',   ic:'🌿', from:'thickets in the Wilds'},
-  {id:'page',    nm:'pages',   ic:'📄', from:'passages in the Library'}
+  {id:'ore',     nm:'ore',     ic:'🪨', from:'seams in the Deep',       at:'deep'},
+  {id:'essence', nm:'essence', ic:'🜄', from:'chests, and the Sanctum', at:'sanctum', alt:'chests'},
+  {id:'herb',    nm:'herbs',   ic:'🌿', from:'thickets in the Wilds',   at:'wilds'},
+  {id:'page',    nm:'pages',   ic:'📄', from:'passages in the Library', at:'library'}
 ];
 
 const REALMS = [
@@ -18559,10 +18561,26 @@ const Rooms = {
     return {go:false, txt:''};
   },
 
+  /* Where a material comes from, in the few words a chip on a phone can hold.
+     An empty row of noughts on its own says "you have nothing" and stops; the
+     useful half is where to go and get some. A place still sealed says so with
+     a lock, so the chip never sends a knight somewhere they cannot reach yet —
+     unless something open also drops it, like the chests that carry essence. */
+  matWhere(m){
+    const d=DESTINATIONS.find(x=>x.id===m.at);
+    const open=!!(d && d.open());
+    const place=d ? d.nm.replace(/^The /,'the ') : '';
+    if(open) return {open:true, txt:place, tip:`Found in ${m.from}.`};
+    if(m.alt) return {open:true, txt:m.alt, tip:`Found in ${m.from}. ${d.nm} is still sealed: ${d.sealed}.`};
+    return {open:false, txt:'🔒 '+place.replace(/^the /,''), tip:`Found in ${m.from}. ${d ? d.nm+' is still sealed: '+d.sealed+'.' : ''}`};
+  },
+
   mats(){
     const g=Game.s;
-    return `<div class="matrow">${MATERIALS.map(m=>
-      `<span class="mat" data-mat="${m.id}"><b>${g.mats[m.id]||0}</b>${m.ic} ${m.nm}</span>`).join('')}</div>`;
+    return `<div class="matrow">${MATERIALS.map(m=>{
+      const w=this.matWhere(m);
+      return `<span class="mat${w.open?'':' shut'}" data-mat="${m.id}" title="${w.tip}"><b>${g.mats[m.id]||0}</b>${m.ic} ${m.nm}<small class="mwhere">${w.txt}</small></span>`;
+    }).join('')}</div>`;
   },
 
   renderKeep(){

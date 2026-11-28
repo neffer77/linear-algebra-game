@@ -1,32 +1,32 @@
 {
-  "change": "The road folds the sealed realms too",
+  "change": "Every material says where it is found",
   "mutations": [
     {
-      "name": "road draws every stone",
+      "name": "a sealed place is named as open",
       "file": "index.html",
-      "find": "    return far>=2 ? {n:at+2, far, from:at+1} : {n:N, far:0, from:N};",
-      "replace": "    return {n:N, far:0, from:N};",
+      "find": "    if(open) return {open:true, txt:place, tip:`Found in ${m.from}.`};",
+      "replace": "    if(true) return {open:true, txt:place, tip:`Found in ${m.from}.`};",
       "run": "verify"
     },
     {
-      "name": "road folds one realm",
+      "name": "essence forgets the chests",
       "file": "index.html",
-      "find": "    return far>=2 ? {n:at+2, far, from:at+1}",
-      "replace": "    return far>=1 ? {n:at+2, far, from:at+1}",
+      "find": "    if(m.alt) return {open:true,",
+      "replace": "    if(false) return {open:true,",
       "run": "verify"
     },
     {
-      "name": "folded stone opens the wrong realm",
+      "name": "a locked chip drops what opens it",
       "file": "index.html",
-      "find": "style=\"left:${xs[i]}%;top:${ys[i]}px\" onclick=\"UI.toRealm(${i})\"",
-      "replace": "style=\"left:${xs[i]}%;top:${ys[i]}px\" onclick=\"UI.toRealm(${i+1})\"",
+      "find": "tip:`Found in ${m.from}. ${d ? d.nm+' is still sealed: '+d.sealed+'.' : ''}`};",
+      "replace": "tip:`Found in ${m.from}.`};",
       "run": "verify"
     },
     {
-      "name": "road keeps its full height",
+      "name": "the chip loses its source line",
       "file": "index.html",
-      "find": "    const g=Game.s, n=fold.n, STEP=this.ROADSTEP, H=STEP*(n-1)+60;",
-      "replace": "    const g=Game.s, n=REALMS.length, STEP=this.ROADSTEP, H=STEP*(n-1)+60;",
+      "find": "${m.ic} ${m.nm}<small class=\"mwhere\">${w.txt}</small></span>",
+      "replace": "${m.ic} ${m.nm}</span>",
       "run": "verify"
     }
   ]
