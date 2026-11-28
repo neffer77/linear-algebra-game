@@ -1,25 +1,25 @@
 {
-  "change": "A bounty is felt in the fight",
+  "change": "A paid bounty says what it was for",
   "mutations": [
     {
-      "name": "the last answer looks like any other",
+      "name": "the queue drops the oldest",
       "file": "index.html",
-      "find": "    const last=b.p>=b.n-1;",
-      "replace": "    const last=false;",
+      "find": "      const i=this.q.findIndex(x=>!x.keep);\n      this.q.splice(i<0 ? 0 : i, 1);",
+      "replace": "      this.q.shift();",
       "run": "verify"
     },
     {
-      "name": "a met bounty is still marked",
+      "name": "the claim is not kept",
       "file": "index.html",
-      "find": "    const b=g.bounties.find(x=>x.id==='topic' && x.k===key && x.p<x.n);",
-      "replace": "    const b=g.bounties.find(x=>x.id==='topic' && x.k===key);",
+      "find": "      ()=>{Sfx.milestone(); Haptic.win();}, true);",
+      "replace": "      ()=>{Sfx.milestone(); Haptic.win();});",
       "run": "verify"
     },
     {
-      "name": "the riddle forgets the mark",
+      "name": "the claim names nothing",
       "file": "index.html",
-      "find": "      Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));",
-      "replace": "      Weak.chip(this);",
+      "find": "(done.length===1 ? this.txt(done[0])+' · ' : done.length+' bounties · ')+'+'+gold+' gold'",
+      "replace": "'+'+gold+' gold'",
       "run": "verify"
     }
   ]

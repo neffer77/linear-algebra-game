@@ -7296,11 +7296,16 @@ const Sfx = {
    reduced-motion and sound preferences are honoured in a single spot.       */
 const Celebrate = {
   q:[], showing:false,
-  banner(text, sub, colour, sound){
+  banner(text, sub, colour, sound, keep){
     // Keep the queue short: a stale "NICE!" arriving three hits later is worse
     // than dropping it, because the callout should describe the current moment.
-    this.q.push({text, sub, colour, sound});
-    if(this.q.length>2) this.q.splice(0, this.q.length-2);
+    // A banner marked keep is news that is not repeated anywhere else (a
+    // bounty paid out mid-fight), so the stale callouts go first and it stays.
+    this.q.push({text, sub, colour, sound, keep:!!keep});
+    while(this.q.length>2){
+      const i=this.q.findIndex(x=>!x.keep);
+      this.q.splice(i<0 ? 0 : i, 1);
+    }
     if(!this.showing) this._next();
   },
   _next(){
@@ -14061,8 +14066,10 @@ const Bounty = {
     g.bounties=g.bounties.filter(b=>b.p<b.n);
     this.ensure();
     Game.save();
-    Celebrate.banner('BOUNTY CLAIMED', '+'+gold+' gold', 'var(--gold)',
-      ()=>{Sfx.milestone(); Haptic.win();});
+    /* The banner names what was done, so a purse paid out mid-fight says
+       what it was for; two at once are counted rather than listed. */
+    Celebrate.banner('BOUNTY CLAIMED', (done.length===1 ? this.txt(done[0])+' · ' : done.length+' bounties · ')+'+'+gold+' gold', 'var(--gold)',
+      ()=>{Sfx.milestone(); Haptic.win();}, true);
   },
   // The cheapest thing you cannot yet afford — a visible next step.
   /* The next thing worth saving for: the cheapest blade or plate on sale that

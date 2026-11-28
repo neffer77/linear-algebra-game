@@ -5234,6 +5234,42 @@ const bountyChipNotes = (() => {
   want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
   return checks;
 })();
+const bountyBannerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty banner', key, msg); };
+  const cs = html.indexOf('\nconst Celebrate = {'), bs = html.indexOf('\n  banner(text, sub, colour, sound, keep){', cs);
+  want(bs > cs, 'found', 'the banner takes no keep');
+  const bsrc = html.slice(bs, html.indexOf('\n  },\n', bs) + 5);
+  // Every run of up to seven banners, kept or not, pushed while one is showing.
+  for (let len = 1; len <= 7; len++) for (let mask = 0; mask < (1 << len); mask++) {
+    const C = new Function('return {q:[], showing:true, _next(){}, ' + bsrc + '};')();
+    const pushed = [];
+    for (let i = 0; i < len; i++) { const keep = !!(mask & (1 << i)); pushed.push({ i, keep }); C.banner('t' + i, 's', 'c', null, keep); }
+    const ids = C.q.map(x => +x.text.slice(1)), tag = len + ':' + mask.toString(2);
+    const keeps = pushed.filter(x => x.keep), plain = pushed.filter(x => !x.keep);
+    want(C.q.length === Math.min(2, len), 'len ' + tag, `${C.q.length} banners wait after ${len} (${tag})`);
+    want(C.q.filter(x => x.keep).length === Math.min(2, keeps.length), 'keep ' + tag, `a kept banner was dropped while a plain one waited (${tag}: ${ids})`);
+    want(ids.every((v, i) => !i || v > ids[i - 1]), 'order ' + tag, `the banners wait out of order (${tag}: ${ids})`);
+    const pl = C.q.filter(x => !x.keep);
+    want(!pl.length || +pl[pl.length - 1].text.slice(1) === plain[plain.length - 1].i, 'fresh ' + tag, `a stale callout waits in place of the newest (${tag}: ${ids})`);
+    if (keeps.length > 2) want(C.q.every(x => x.keep) && ids.join() === keeps.slice(-2).map(x => x.i).join(), 'last ' + tag, `with three kept, the two newest do not wait (${tag}: ${ids})`);
+  }
+  // A claim says what was done, and is kept.
+  const ks = html.indexOf('\nconst Bounty = {'), cl = html.indexOf('\n  claim(){', ks), csrc = html.slice(cl, html.indexOf('\n  },\n', cl) + 5);
+  for (const n of [1, 2, 3]) {
+    let got = null;
+    const g = { gold: 10, bounties: [{ id: 'wins', n: 2, p: 2, gold: 140 }, { id: 'topic', k: 'a', n: 4, p: n > 1 ? 4 : 1, gold: 72 }, { id: 'crit', n: 5, p: n > 2 ? 5 : 0, gold: 160 }] };
+    const B = new Function('Game', 'Celebrate', 'Sfx', 'Haptic', 'return {' + csrc + 'ensure(){}, txt(b){ return "did " + b.id; }};')(
+      { s: g, save() {} }, { banner: (...a) => { got = a; } }, {}, {});
+    B.claim();
+    const gold = [140, 72, 160].slice(0, n).reduce((a, b) => a + b, 0);
+    want(got && got[0] === 'BOUNTY CLAIMED' && got[1] === (n === 1 ? 'did wins · ' : n + ' bounties · ') + '+' + gold + ' gold', 'sub ' + n, `the claim reads ${JSON.stringify(got && got[1])} for ${n}`);
+    want(got && got[4] === true, 'kept ' + n, 'a claim banner can be dropped by a later callout');
+    want(g.gold === 10 + gold && g.bounties.length === 3 - n, 'paid ' + n, 'the claim pays the wrong purse');
+  }
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29564,6 +29600,7 @@ console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 1
 console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 10)}  (each Keep material chip names where it is gathered, locked while that place is sealed)`);
 console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString(), 10)}  (each bounty on the map says where it is earned, and taps through to that fight or the Deep)`);
 console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(), 10)}  (a riddle on a bounty's topic carries how far that bounty has come, and the answer that would claim it)`);
+console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
