@@ -470,6 +470,11 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border:1px dashed var(--line); background:transparent;}
 #showwork .wbtn:active{background:rgba(255,255,255,.04);}
 #showwork .wbtn.nudge{margin-bottom:6px;}
+.bounty{margin:6px 0;border-radius:8px}
+.bounty.go{cursor:pointer;margin:2px -6px;padding:4px 6px}
+.bounty.go:active{background:rgba(255,255,255,.06)}
+.bounty .bwhere{display:block;font-size:11px;color:var(--dim);margin-top:1px}
+.bounty.go .bwhere{color:var(--gold);opacity:.85}
 .fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
 #showwork .wpair{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
 #showwork .wpair .wbtn{margin:0; padding:8px 6px; line-height:1.25; font-size:13px;}
@@ -13993,6 +13998,34 @@ const Bounty = {
     return b;
   },
   txt(b){ const k=this.kind(b.id); return k?k.txt(b):''; },
+  /* Where a bounty is earned, so its row on the map can be tapped to go
+     there. A board of three goals said what to do and never where, and a
+     topic bounty was the worst of it: "Solve 6 × Product Rule" named a topic
+     the knight had met once, in a realm whose fights they could not yet reach.
+     A topic is found in the first reached realm that asks it (its next fight,
+     or its first again once it is cleared), else in the Deep, which draws on
+     everything met. Every other kind is earned in any fight, so it points at
+     the next one. Null when there is nowhere to send the knight. */
+  where(b){
+    const g=Game.s; if(!g || !b) return null;
+    const nx=UI.nextFoe(), cur = nx ? nx.ri : REALMS.length-1;
+    const fight=(ri,fi)=>({ic:'⚔️', go:\`Battle.begin(\${ri},\${fi})\`, foe:REALMS[ri].foes[fi].nm});
+    if(b.id==='topic'){
+      for(let ri=0; ri<=cur; ri++){
+        if(REALMS[ri].pool.indexOf(b.k)<0) continue;
+        const w=fight(ri, nx && ri===nx.ri ? nx.fi : 0);
+        return Object.assign(w, {txt:'in the '+REALMS[ri].nm,
+          tip:\`\${TOPIC_LABEL[b.k]||b.k} is asked in the \${REALMS[ri].nm}: fight \${w.foe}\`});
+      }
+      if(Dungeon.unlocked()) return {ic:'⛏️', txt:'in the Deep',
+        go: Dungeon.pending() ? '' : 'Dungeon.descend()',
+        tip:\`\${TOPIC_LABEL[b.k]||b.k} is not asked in any realm you have reached; the Deep draws on everything you have met\`};
+      return null;
+    }
+    if(!nx) return null;
+    const w=fight(nx.ri, nx.fi);
+    return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
+  },
   // Counters accumulate; 'streak' instead records a high-water mark.
   bump(id, amount, meta){
     const g=Game.s; if(!g||!g.bounties) return;
@@ -17848,10 +17881,10 @@ const UI = {
       \${Competency.node()}
       <div class="small" style="margin:8px 0 4px;font-weight:800;color:var(--gold)">📜 Bounties</div>
       \${g.bounties.map(b=>{
-        const pct=Math.round(b.p/b.n*100);
-        return \`<div style="margin:6px 0">
+        const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
+        return \`<div class="bounty\${go?' go':''}" data-bounty="\${b.id}"\${go?\` role="button" tabindex="0" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}"\`:''}\${w?\` title="\${w.tip.replace(/"/g,"&quot;")}"\`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span>\${Bounty.txt(b)}</span>
+            <span>\${Bounty.txt(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}</span>
             <span class="coin">🪙 \${b.gold} <span class="small">\${b.p}/\${b.n}</span></span></div>
           <div class="track thin"><div class="fill" style="width:\${pct}%;background:var(--gold)"></div></div>
         </div>\`;}).join('')}

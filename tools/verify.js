@@ -5150,6 +5150,57 @@ const matWhereNotes = (() => {
   want(/\.mat\.shut \.mwhere\{color:var\(--dim\)/.test(html), 'css', 'a sealed source is not dimmed');
   return checks;
 })();
+const bountyWhereNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty where', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const ws = html.indexOf('\n  where(b){', bs), src = html.slice(ws, html.indexOf('\n  },\n', ws) + 5);
+  want(ws > bs && ws < html.indexOf('\n};\n', bs), 'found', 'Bounty.where is missing');
+  const REALMS = [
+    { nm: 'Vale of Vectors', pool: ['a', 'b'], foes: [{ nm: 'V0' }, { nm: 'V1' }, { nm: 'V2' }] },
+    { nm: 'Matrix Marches', pool: ['c', 'd'], foes: [{ nm: 'M0' }, { nm: 'M1' }, { nm: 'M2' }] },
+    { nm: 'Cliffs of Change', pool: ['e', 'b'], foes: [{ nm: 'C0' }, { nm: 'C1' }] }];
+  const TOPIC_LABEL = { a: 'Ay', b: 'Bee', c: 'Sea', d: 'Dee', e: 'Ee', z: 'Zed' };
+  let nx = null, deepOpen = false, pending = false;
+  const UI = { nextFoe: () => nx };
+  const Dungeon = { unlocked: () => deepOpen, pending: () => pending };
+  const B = new Function('Game', 'UI', 'REALMS', 'TOPIC_LABEL', 'Dungeon', 'return {' + src + '};')({ s: {} }, UI, REALMS, TOPIC_LABEL, Dungeon);
+  const at = (ri, fi) => ({ ri, fi, r: REALMS[ri], f: REALMS[ri].foes[fi] });
+  for (const [ri, fi] of [[0, 0], [0, 2], [1, 1], [2, 0], [2, 1], [null]]) {
+    nx = ri === null ? null : at(ri, fi);
+    for (const open of [false, true]) for (const pend of [false, true]) {
+      deepOpen = open; pending = pend;
+      const tag = `${ri}:${fi} deep ${open}${pend ? ' pending' : ''}`;
+      // any-fight bounties point at the next fight, and at nothing once all are won
+      for (const id of ['wins', 'streak', 'crit', 'flaw', 'solve']) {
+        const w = B.where({ id, n: 3, p: 0 });
+        if (!nx) want(w === null, 'done ' + id + tag, `${id} points somewhere with the campaign won (${tag})`);
+        else want(w && w.go === `Battle.begin(${ri},${fi})` && w.txt === nx.f.nm && w.ic === '⚔️', id + tag, `${id} does not point at the next fight (${tag}): ${JSON.stringify(w)}`);
+      }
+      const cur = nx ? nx.ri : REALMS.length - 1;
+      for (const k of Object.keys(TOPIC_LABEL)) {
+        const w = B.where({ id: 'topic', k, n: 4, p: 0 });
+        const r = REALMS.findIndex((x, i) => i <= cur && x.pool.includes(k));
+        if (r >= 0) {
+          const f = nx && r === nx.ri ? nx.fi : 0;
+          want(w && w.go === `Battle.begin(${r},${f})` && w.txt === 'in the ' + REALMS[r].nm, 'topic ' + k + tag,
+            `${k} is not sent to the first reached realm that asks it (${tag}): ${JSON.stringify(w)}`);
+          want(w && w.tip.includes(TOPIC_LABEL[k]) && w.tip.includes(REALMS[r].foes[f].nm), 'tip ' + k + tag, `${k}'s tip does not name the topic and the foe`);
+        } else if (open) {
+          want(w && w.txt === 'in the Deep' && w.go === (pend ? '' : 'Dungeon.descend()'), 'deep ' + k + tag,
+            `${k}, asked in no reached realm, is not sent to the Deep, or would abandon a descent (${tag}): ${JSON.stringify(w)}`);
+        } else want(w === null, 'none ' + k + tag, `${k} points somewhere with no realm and no Deep to earn it (${tag})`);
+      }
+    }
+  }
+  want(B.where(null) === null && new Function('Game', 'UI', 'REALMS', 'TOPIC_LABEL', 'Dungeon', 'return {' + src + '};')({ s: null }, UI, REALMS, TOPIC_LABEL, Dungeon).where({ id: 'wins' }) === null, 'empty', 'a missing save or bounty points somewhere');
+  // the board draws it: a row that goes somewhere is a button that goes there
+  const mapSrc = html.slice(html.indexOf('${g.bounties.map(b=>{'), html.indexOf("}).join('')}", html.indexOf('${g.bounties.map(b=>{')));
+  want(mapSrc.includes('w=Bounty.where(b), go=w&&w.go') && mapSrc.includes('role="button" tabindex="0" onclick="${go}"') && mapSrc.includes('<small class="bwhere">${w.ic} ${w.txt}${go?\' ▸\':\'\'}</small>'), 'wired', 'the bounty board does not draw where each bounty is earned');
+  want(/\.bounty\.go\{cursor:pointer/.test(html) && /\.bounty \.bwhere\{display:block/.test(html), 'css', 'the bounty rows are not styled as taps');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29478,6 +29529,7 @@ console.log(`  win row                   ${pad(winRowNotes.toLocaleString(), 10)
 console.log(`  fight bar                 ${pad(fightBarNotes.toLocaleString(), 10)}  (an empty item shrinks to its icon and nought; the nudge and the working share a row)`);
 console.log(`  road fold                 ${pad(roadFoldNotes.toLocaleString(), 10)}  (past the next realm to open, the road folds the sealed realms into one last stone that counts and names them)`);
 console.log(`  material sources          ${pad(matWhereNotes.toLocaleString(), 10)}  (each Keep material chip names where it is gathered, locked while that place is sealed)`);
+console.log(`  bounty places             ${pad(bountyWhereNotes.toLocaleString(), 10)}  (each bounty on the map says where it is earned, and taps through to that fight or the Deep)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

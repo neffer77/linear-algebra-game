@@ -1,32 +1,32 @@
 {
-  "change": "Every haul says what it is for",
+  "change": "Every bounty says where it is earned",
   "mutations": [
     {
-      "name": "herbs are spent at the forge",
+      "name": "a topic is sent to any realm",
       "file": "index.html",
-      "find": "  SPENDS:{ore:'forge', essence:'runes', herb:'apoth', page:'script'},",
-      "replace": "  SPENDS:{ore:'forge', essence:'runes', herb:'forge', page:'script'},",
+      "find": "      for(let ri=0; ri<=cur; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
+      "replace": "      for(let ri=0; ri<REALMS.length; ri++){\n        if(REALMS[ri].pool.indexOf(b.k)<0) continue;",
       "run": "verify"
     },
     {
-      "name": "a ready room looks quiet",
+      "name": "the Deep abandons a descent",
       "file": "index.html",
-      "find": "<div class=\"small keepnext${s.go?' go':''}\"",
-      "replace": "<div class=\"small keepnext\"",
+      "find": "        go: Dungeon.pending() ? '' : 'Dungeon.descend()',",
+      "replace": "        go: 'Dungeon.descend()',",
       "run": "verify"
     },
     {
-      "name": "the thicket forgets the line",
+      "name": "the board forgets the place",
       "file": "index.html",
-      "find": "           ${Rooms.nearLine('herb')}`:''}",
-      "replace": "           `:''}",
+      "find": "<small class=\"bwhere\">${w.ic} ${w.txt}${go?' ▸':''}</small>",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the goal keeps its capital",
+      "name": "a cleared realm replays its next foe",
       "file": "index.html",
-      "find": "for ${goal.nm.replace(/^(An?) /, a=>a.toLowerCase())}`};",
-      "replace": "for ${goal.nm}`};",
+      "find": "const w=fight(ri, nx && ri===nx.ri ? nx.fi : 0);",
+      "replace": "const w=fight(ri, nx ? Math.min(nx.fi, REALMS[ri].foes.length-1) : 0);",
       "run": "verify"
     }
   ]
