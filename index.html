@@ -43619,8 +43619,11 @@ const Train = {
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
     if(ok){ this.c++; Sfx.good(); } else { this.w++; Sfx.bad(); }
+    let was=null, now=null;
     if(Game.s){
+      was=Mastery.eff(this.cur.key);
       Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
+      now=Mastery.eff(this.cur.key);
       Game.save();
     }
     const e=document.getElementById('tExplain');
@@ -43645,6 +43648,7 @@ const Train = {
     e.innerHTML=`<div style="font-weight:900;color:${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
+      ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}
       ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
@@ -43670,7 +43674,17 @@ const Train = {
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}</div>`;
   },
-  quit(){ this.last=this.summary(); this.renderPick(); }
+  quit(){ this.last=this.summary(); this.renderPick(); },
+  /* What this one answer did to the topic, said under the verdict, as the
+     fight's card says a whole fight's: the mastery before and after, in green
+     when it rose and red when it fell. Rounded to whole percents; a move too
+     small to show is said as holding, never as a change of nothing. */
+  moveHtml(nm, was, now){
+    if(was==null || now==null || !nm) return '';
+    const a=Math.round(was*100), b=Math.round(now*100);
+    const say= b>a ? `📈 ${nm} ${a}% → ${b}%` : b<a ? `📉 ${nm} ${a}% → ${b}%` : `${nm} holds at ${b}%`;
+    return `<div id="tMove" class="small" style="font-weight:800;margin-bottom:6px;color:${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}">${say}</div>`;
+  },
 };
 
 /* ---------- Turn It Round: every workshop's pick, mixed ----------

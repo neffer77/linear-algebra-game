@@ -5733,6 +5733,33 @@ const arenaRetireNotes = (() => {
   return checks;
 })();
 
+const yardMoveNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard move', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },', a) + 5) : ''; };
+  const mv = pick('moveHtml(nm, was, now){');
+  want(!!mv, 'found', 'a yard answer does not say what it did to the topic');
+  const T = new Function('return {' + mv + '};')();
+  // every before and after on a 0.5% grid: rounded, coloured by the rounded move, never a change of nothing
+  for (let i = 0; i <= 200; i++) for (let j = 0; j <= 200; j += 3) {
+    const was = i / 200, now = j / 200, a = Math.round(was * 100), b = Math.round(now * 100);
+    const out = T.moveHtml('Dot Product', was, now);
+    if (b > a) want(out.includes(`📈 Dot Product ${a}% → ${b}%`) && out.includes('var(--green)'), `up ${i}/${j}`, out);
+    else if (b < a) want(out.includes(`📉 Dot Product ${a}% → ${b}%`) && out.includes('var(--red)'), `down ${i}/${j}`, out);
+    else want(out.includes(`Dot Product holds at ${b}%`) && !out.includes('→') && out.includes('var(--dim)'), `hold ${i}/${j}`, out);
+  }
+  want(T.moveHtml('Dot Product', null, 0.5) === '' && T.moveHtml('Dot Product', 0.5, null) === '' && T.moveHtml('', 0.2, 0.4) === '', 'none', 'a move is said with nothing to measure');
+  // read either side of the answer being recorded, and said under the verdict unless a topic was brought back
+  const an = pick('answer(btn,choice){');
+  const r = an.indexOf('Game.recordAnswer(this.cur.key');
+  want(r > 0 && an.lastIndexOf('was=Mastery.eff(this.cur.key);', r) > 0 && an.indexOf('now=Mastery.eff(this.cur.key);', r) > r, 'read', 'the move is not read either side of the answer');
+  want(an.includes("${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}"), 'placed', 'the move is not said, or doubles a topic brought back');
+  want(an.indexOf('this.moveHtml(') > an.indexOf("e.innerHTML=`<div style=\"font-weight:900"), 'under', 'the move is not under the verdict');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30080,6 +30107,7 @@ console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 1
 console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(), 10)}  (after every arena wave, how many more beat the best the run began with, and the moment it does; a run ends a record only past that best, else says how far short or level)`);
 console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 10)}  (a fall in every voice, against every best bank and depth, says whether it went past the best, and that only a bank counts, or how far short; a fall records nothing, and a bank that sets a new best says so)`);
 console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString(), 10)}  (walking out of the Arena after every wave, against every best the run began with: a new best said, level said, or how many short)`);
+console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 10)}  (every yard answer says what it did to its topic, before and after in whole percents, green up, red down, holding when too small to show, read either side of the answer)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
