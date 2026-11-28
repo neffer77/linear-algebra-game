@@ -1,25 +1,25 @@
 {
-  "change": "New ground pays",
+  "change": "The title says what is next",
   "mutations": [
     {
-      "name": "the whole depth pays, not the new rooms",
+      "name": "the title names no foe",
       "file": "index.html",
-      "find": "    return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;",
-      "replace": "    return b>a ? this.GROUND*b*(b+1)/2 : 0;",
+      "find": "${NextFight.title(this.nextFoe())}</div>`;",
+      "replace": "</div>`;",
       "run": "verify"
     },
     {
-      "name": "new ground pays on any bank",
+      "name": "a champion is not crowned",
       "file": "index.html",
-      "find": "    const ground=newBest ? this.newGround(prior, proved) : 0;",
-      "replace": "    const ground=this.newGround(0, proved);",
+      "find": "Next on the road: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> in ${nx.r.nm}",
+      "replace": "Next on the road: <b>${nx.f.nm}</b> in ${nx.r.nm}",
       "run": "verify"
     },
     {
-      "name": "new ground is said but not paid",
+      "name": "a finished road is not gold",
       "file": "index.html",
-      "find": "    Game.s.gold += u.gold + freight + ground;",
-      "replace": "    Game.s.gold += u.gold + freight;",
+      "find": "color:var(--${nx?'dim':'gold'})",
+      "replace": "color:var(--dim)",
       "run": "verify"
     }
   ]

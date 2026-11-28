@@ -9934,6 +9934,12 @@ const NextFight = {
            +(low.afford?`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 ${low.cost}</button>`:''):'')
       +`<button class="btn gold" id="nextGo" onclick="Battle.begin(${nx.ri},${nx.fi})">⚔️ Fight ${f.nm}</button>`;
   },
+  /* The title says where Continue leads: the next foe on the road and its
+     realm, so a knight coming back knows what waits before pressing on. */
+  title(nx){
+    const say = nx ? `Next on the road: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> in ${nx.r.nm}` : '👑 Every foe on the road has fallen.';
+    return `<div class="small" id="titleNext" style="margin-top:3px;color:var(--${nx?'dim':'gold'})">${say}</div>`;
+  },
   // a night's camp from the victory screen: the warning and the offer go once it is paid
   rest(btn){
     if(!Game.rest()) return false;
@@ -17797,7 +17803,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${st.days>1?` · 🔥 ${st.days} day streak`:''}</div></div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${st.days>1?` · 🔥 ${st.days} day streak`:''}</div>${NextFight.title(this.nextFoe())}</div>`;
     }
   },
   glint(){

@@ -5825,6 +5825,28 @@ const newGroundNotes = (() => {
   return checks;
 })();
 
+const titleNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('title next', key, msg); };
+  const ns = html.indexOf('\nconst NextFight = {'), ne = html.indexOf('\n};\n', ns);
+  const a = html.indexOf('\n  title(nx){', ns), b = html.indexOf('\n  },\n', a);
+  want(a > ns && b < ne, 'found', 'the title does not say what is next');
+  const N = new Function('return {' + html.slice(a, b + 4) + '};')();
+  const foe = (nm, boss) => ({ ri: 0, fi: 0, f: { nm, boss }, r: { nm: 'The Vale' } });
+  const strip = x => x.replace(/<[^>]+>/g, '');
+  want(strip(N.title(foe('Slime', false))) === 'Next on the road: Slime in The Vale', 'foe', strip(N.title(foe('Slime', false))));
+  want(strip(N.title(foe('Wyrm', true))) === 'Next on the road: 👑 Wyrm in The Vale', 'boss', 'a champion next is not crowned');
+  want(strip(N.title(null)) === '👑 Every foe on the road has fallen.', 'done', 'a finished road is not said');
+  want(N.title(null).includes('var(--gold)') && N.title(foe('Slime')).includes('var(--dim)'), 'colour', 'the finished road is not in gold');
+  for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
+  // shown under the level on the title, from the same next foe the map uses
+  const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
+  want(rt.includes("day streak`:''}</div>${NextFight.title(this.nextFoe())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30175,6 +30197,7 @@ console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString()
 console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 10)}  (every yard answer says what it did to its topic, before and after in whole percents, green up, red down, holding when too small to show, read either side of the answer)`);
 console.log(`  arena first               ${pad(arenaFirstNotes.toLocaleString(), 10)}  (a wave past the deepest ever cleared pays 5 × its number, read before the best rises; over 300 knights' lives of random runs each wave paid exactly once)`);
 console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 10)}  (a new best bank pays 4 gold for every room past the old best, a shallower bank or a fall nothing; over 300 knights' lives of random banks each room paid exactly once)`);
+console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 10)}  (the title names the next foe on the road and its realm, a champion crowned and a finished road in gold; not shown over an unfinished descent)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
