@@ -1,18 +1,25 @@
 {
-  "change": "The next unlock reads true against a tunic",
+  "change": "Toasts stop covering the buttons in a fight",
   "mutations": [
     {
-      "name": "a tunic reads 0 and +0 again",
+      "name": "toasts take taps again",
       "file": "index.html",
-      "find": "(a.def||a.hp ? `against your ${a.nm}'s ${a.def} and +${a.hp}` : `and your ${a.nm} gives neither`)",
-      "replace": "`against your ${a.nm}'s ${a.def} and +${a.hp}`",
+      "find": "bottom:24px;z-index:50;pointer-events:none;\n",
+      "replace": "bottom:24px;z-index:50;\n",
       "run": "verify"
     },
     {
-      "name": "the bare tunic goes unnamed",
+      "name": "a fourth toast climbs over the answers",
       "file": "index.html",
-      "find": "`and your ${a.nm} gives neither`",
-      "replace": "`and your armour gives neither`",
+      "find": "if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "a column per toast",
+      "file": "index.html",
+      "find": "let box=document.getElementById('toasts');",
+      "replace": "let box=null;",
       "run": "verify"
     }
   ]

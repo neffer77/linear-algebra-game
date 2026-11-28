@@ -190,10 +190,18 @@ details.skillRest[open]>summary{color:var(--dim)}
 #powerbar .pw.off{opacity:.35;pointer-events:none}
 #powerbar .pw.empty{padding-left:9px;padding-right:9px}
 
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;
+/* A toast never takes a tap (it sat on the skill bar and the answers in a
+   fight), toasts stack in one column so a second stands above the first
+   rather than on it, and in a fight they hang over the scene, clear of the
+   question and the buttons. */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;pointer-events:none;
+  display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:calc(100vw - 32px);max-width:480px}
+body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}
+body:has(#s-battle.on) .toast{font-size:13px;padding:8px 12px}
+.toast{text-align:center;
   background:#2b2247;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;
   font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6);animation:pop .3s ease}
-@keyframes pop{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .small{font-size:12px;color:var(--dim)}
 hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .crest{font-size:46px;text-align:center;line-height:1}
@@ -17676,9 +17684,14 @@ const UI = {
     setTimeout(()=>w.classList.remove('go'), 380);
   },
   toast(msg){
+    let box=document.getElementById('toasts');
+    if(!box){ box=document.createElement('div'); box.id='toasts'; box.setAttribute('aria-live','polite'); document.body.appendChild(box); }
+    // three show at most: a fourth puts the oldest out of sight at once
+    const up=[...box.querySelectorAll('.toast:not(.out)')];
+    if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }
     const d=document.createElement('div'); d.className='toast'; d.innerHTML=msg;
-    document.body.appendChild(d);
-    setTimeout(()=>{ d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
+    box.appendChild(d);
+    setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
   hud(){
     const g=Game.s;

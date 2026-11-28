@@ -5335,6 +5335,48 @@ const unlockGainNotes = (() => {
   want(html.includes('<div class="dt">🪙 ${nx.cost} of your ${g.gold} · ${Bounty.gain(nx)}</div>'), 'wired', 'the map no longer says what the next unlock does');
   return checks;
 })();
+const toastStackNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('toast stack', key, msg); };
+  // the column: fixed, never takes a tap, stacks from the foot on a screen and from under the bars in a fight
+  const css = html.slice(html.indexOf('#toasts{'), html.indexOf('@keyframes pop{'));
+  want(/#toasts\{position:fixed;[^}]*pointer-events:none;[^}]*display:flex;flex-direction:column-reverse;[^}]*gap:6px;/.test(css), 'column', 'the toasts are not one column that lets taps through');
+  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
+  want(/\.toast\{text-align:center;/.test(css) && !/\.toast\{[^}]*position:fixed/.test(css) && !/\.toast\{[^}]*bottom:/.test(css), 'own', 'a toast still places itself, and so sits on the one before');
+  want(html.includes('@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'), 'pop', 'the pop still shifts a toast half its width');
+  // the call, on a stand-in page: one column made once, three in sight at most, the oldest stepping aside, each fading out
+  const ts = html.indexOf('\n  toast(msg){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 5);
+  want(ts > 0, 'found', 'UI.toast is missing');
+  const mk = tag => { const el = { tag, kids: [], cls: new Set(), style: {}, attrs: {}, parent: null,
+    classList: { add: c => el.cls.add(c), contains: c => el.cls.has(c) },
+    setAttribute(k, v) { el.attrs[k] = v; },
+    appendChild(k) { k.parent = el; el.kids.push(k); return k; },
+    remove() { if (el.parent) el.parent.kids.splice(el.parent.kids.indexOf(el), 1); el.parent = null; },
+    querySelectorAll(q) { return q === '.toast:not(.out)' ? el.kids.filter(k => k.className === 'toast' && !k.cls.has('out')) : []; } };
+    return el; };
+  const body = mk('body'), timers = [];
+  const doc = { body, createElement: mk, getElementById: id => body.kids.find(k => k.id === id) || null };
+  const UI = new Function('document', 'setTimeout', 'return {' + src + '};')(doc, (f, ms) => timers.push([f, ms]));
+  for (let n = 1; n <= 7; n++) {
+    UI.toast('t' + n);
+    const box = doc.getElementById('toasts'), shown = box ? box.kids.filter(k => k.style.display !== 'none') : [];
+    want(body.kids.length === 1 && box && box.attrs['aria-live'] === 'polite', 'one ' + n, 'a toast makes a second column, or none, or one a reader is not told of');
+    want(box.kids.length === n && box.kids[n - 1].innerHTML === 't' + n && box.kids[n - 1].className === 'toast', 'kept ' + n, 'a toast is lost, or out of order');
+    want(shown.length === Math.min(n, 3) && shown.map(k => k.innerHTML).join() === box.kids.slice(-Math.min(n, 3)).map(k => k.innerHTML).join(), 'three ' + n, `with ${n} up, ${shown.length} show, not the newest three`);
+    want(box.kids.slice(0, Math.max(0, n - 3)).every(k => k.cls.has('out')), 'aside ' + n, 'a toast put out of sight still counts as up');
+  }
+  // each fades after a moment and is gone; the column stays for the next
+  want(timers.length === 7 && timers.every(([, ms]) => ms === 1800), 'timed', 'a toast does not fade after a moment');
+  timers.splice(0).forEach(([f]) => f());
+  timers.splice(0).forEach(([f]) => f());
+  want(doc.getElementById('toasts').kids.length === 0, 'gone', 'a faded toast stays on the page');
+  UI.toast('again');
+  want(body.kids.length === 1 && doc.getElementById('toasts').kids.length === 1, 'again', 'the next toast after a fade does not take the first place');
+  // no one else makes a toast of their own
+  want((html.match(/className='toast'/g) || []).length === 1, 'single', 'something else makes its own toast');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29668,6 +29710,7 @@ console.log(`  bounty marks              ${pad(bountyChipNotes.toLocaleString(),
 console.log(`  bounty banners            ${pad(bountyBannerNotes.toLocaleString(), 10)}  (a bounty paid mid-fight names what it was for, and no later callout pushes its banner out of the queue)`);
 console.log(`  bounty swaps              ${pad(bountyRerollNotes.toLocaleString(), 10)}  (an untouched bounty can be swapped for another kind, for a share of its purse; touched ones and short purses cannot)`);
 console.log(`  unlock read               ${pad(unlockGainNotes.toLocaleString(), 10)}  (every blade and plate on sale set against every piece a knight could wear, the worn piece named with its numbers, and a tunic that gives nothing said to, never "0 and +0")`);
+console.log(`  toasts stacked            ${pad(toastStackNotes.toLocaleString(), 10)}  (toasts stand in one column that lets every tap through, from the foot of the screen and, in a fight, from under the health bars; three in sight at most, the oldest stepping aside, each fading out)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
