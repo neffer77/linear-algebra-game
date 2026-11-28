@@ -106,6 +106,7 @@ const SUITES = [
   require('./play/fellways'),  // a fall's Tome and map share one row
   require('./play/arenachase'),  // each arena wave counts down to the best, the end judges against it
   require('./play/fallbest'),  // a fall and a bank measured against the best bank
+  require('./play/arenaretire'),  // walking out of the Arena set against the best
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

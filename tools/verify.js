@@ -5712,6 +5712,27 @@ const fallBestNotes = (() => {
   return checks;
 })();
 
+const arenaRetireNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena retire', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, as); return a > as && a < ae ? html.slice(a, html.indexOf('\n  }', a + 3) + 4) : ''; };
+  const rn = pick('retireNote(){');
+  want(!!rn, 'found', 'walking out of the Arena says nothing of the best');
+  const A = new Function('return {' + rn + '};')();
+  // walking out keeps every wave cleared, so the whole run is set against the best it began with
+  for (let bar = 0; bar <= 30; bar++) for (let w = 0; w <= 32; w++) {
+    A.bar = bar; A.wave = w; const n = A.retireNote();
+    if (!bar || w < 1) want(n === '', `none ${bar}/${w}`, n);
+    else if (w > bar) want(n === ` 🏅 A new best, past your ${bar}.`, `best ${bar}/${w}`, n);
+    else if (w === bar) want(n === ' Level with your best.', `level ${bar}/${w}`, n);
+    else want(n === ` ${bar - w} short of your best of ${bar}.`, `short ${bar}/${w}`, n);
+  }
+  want(pick('retire(){').includes('with ${this.earned} gold.${this.retireNote()}`);'), 'toast', 'the walk-out toast does not carry the note');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30058,6 +30079,7 @@ console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 
 console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 10)}  (a fall's Tome and map share one row at its foot, as the victory card's ways out do)`);
 console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(), 10)}  (after every arena wave, how many more beat the best the run began with, and the moment it does; a run ends a record only past that best, else says how far short or level)`);
 console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 10)}  (a fall in every voice, against every best bank and depth, says whether it went past the best, and that only a bank counts, or how far short; a fall records nothing, and a bank that sets a new best says so)`);
+console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString(), 10)}  (walking out of the Arena after every wave, against every best the run began with: a new best said, level said, or how many short)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

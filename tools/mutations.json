@@ -1,25 +1,25 @@
 {
-  "change": "A descent keeps score against your best bank",
+  "change": "Walking out of the Arena says how the run stood",
   "mutations": [
     {
-      "name": "the fall reads the best after the run is gone",
+      "name": "a tie is called a new best",
       "file": "index.html",
-      "find": "    const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();                   // the run is over; the checkpoint dies with it\n",
-      "replace": "    this.clearRun();                   // the run is over; the checkpoint dies with it\n    const best=this.fallBest(Game.s.run&&Game.s.run.setting, depth-1, w.unit);\n",
+      "find": "    if(w>bar) return ` 🏅 A new best, past your ${bar}.`;",
+      "replace": "    if(w>=bar) return ` 🏅 A new best, past your ${bar}.`;",
       "run": "verify"
     },
     {
-      "name": "a fall level with the best is called past it",
+      "name": "the shortfall is off by one",
       "file": "index.html",
-      "find": "    const past=reached>best && reached>0;",
-      "replace": "    const past=reached>=best && reached>0;",
+      "find": ": ` ${bar-w} short of your best of ${bar}.`;",
+      "replace": ": ` ${bar-w+1} short of your best of ${bar}.`;",
       "run": "verify"
     },
     {
-      "name": "the old best is read after it is overwritten",
+      "name": "the toast drops the note",
       "file": "index.html",
-      "find": "    const proved=Math.max(0, this.run.depth - (midFight?1:0)), prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;\n    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;\n",
-      "replace": "    const proved=Math.max(0, this.run.depth - (midFight?1:0));\n    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0, prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;\n",
+      "find": "with ${this.earned} gold.${this.retireNote()}`);",
+      "replace": "with ${this.earned} gold.`);",
       "run": "verify"
     }
   ]

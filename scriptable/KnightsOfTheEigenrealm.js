@@ -14977,7 +14977,15 @@ const Arena = {
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
     Game.save();
     UI.go('s-map');
-    UI.toast(\`🚪 Retired on wave \${this.wave} with \${this.earned} gold.\`);
+    UI.toast(\`🚪 Retired on wave \${this.wave} with \${this.earned} gold.\${this.retireNote()}\`);
+  },
+  /* Walking out keeps every wave cleared, so the run is measured whole against
+     the best it set out to beat: a new best is said, and so is one wave short. */
+  retireNote(){
+    const bar=this.bar||0, w=this.wave;
+    if(!bar || w<1) return '';
+    if(w>bar) return \` 🏅 A new best, past your \${bar}.\`;
+    return w===bar ? \` Level with your best.\` : \` \${bar-w} short of your best of \${bar}.\`;
   }
 };
 
