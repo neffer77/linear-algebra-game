@@ -572,8 +572,8 @@ module.exports = {
       out.all = read();
       return out;
     });
-    t.eq('a new knight\'s road: the first realm is where they are, the rest sealed',
-      road.fresh.states, ['here', 'sealed', 'sealed', 'sealed', 'sealed', 'sealed', 'sealed', 'sealed']);
+    t.eq('a new knight\'s road: the first realm is where they are, the next sealed, the rest folded into one stone',
+      road.fresh.states, ['here', 'sealed', 'more']);
     t.eq('and only that realm\'s fights are open', road.fresh.open, ['realm-0']);
     t.ok('with nothing walked yet', !road.fresh.walked);
     t.eq('two champions down: two stones won, the third is where they are',
