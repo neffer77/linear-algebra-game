@@ -43764,6 +43764,24 @@ const Optim = {
 
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
+  /* Something new, met here first. Every drill on offer was for ground
+     already walked, so a knight who wanted to get ahead of the campaign had
+     to know which strand the next realm opens. This is the first topic, in
+     the order the realms ask them, that the knight has never met, with the
+     realm that first asks it; the drill walks it up the same ladder a fight
+     would, rule first. With every topic met, nothing is offered. */
+  nextNew(){
+    const ts=(Game.s&&Game.s.topicStats)||{};
+    for(let ri=0; ri<REALMS.length; ri++)
+      for(const k of REALMS[ri].pool||[])
+        if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};
+    return null;
+  },
+  newHtml(){
+    const x=Game.s && this.nextNew(); if(!x) return '';
+    return `<button class="btn sm" id="trainNew" data-k="${x.k}" onclick="Train.startPool('${x.k}')">🌱 Meet something new
+        <span class="small" style="font-weight:400"><br>${TOPIC_LABEL[x.k]} · first asked in ${REALMS[x.ri].nm}</span></button>`;
+  },
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -43789,7 +43807,7 @@ const Train = {
     if(!weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += '</div>';
+    head += this.newHtml()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

@@ -6500,6 +6500,32 @@ const gearNextNotes = (() => {
   return checks;
 })();
 
+const trainNewNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('train new', key, msg); };
+  const a = html.indexOf('\n  nextNew(){'), b = html.indexOf('\n  renderPick(){', a);
+  want(a > 0 && b > a, 'source', 'Train.nextNew is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const REALMS = [{ nm: 'Vale', pool: ['a', 'b', 'gone'] }, { nm: 'Marches', pool: ['b', 'c'] }, { nm: 'Deep' }];
+  const TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' };
+  const Game = { s: null };
+  const T = new Function('Game', 'REALMS', 'TOPIC_LABEL', 'return {' + html.slice(a, b) + '};')(Game, REALMS, TOPIC_LABEL);
+  want(T.newHtml() === '', 'no knight', 'something new offered with no knight');
+  const cases = [[[], 'a', 0], [['a'], 'b', 0], [['a', 'b'], 'c', 1], [['b'], 'a', 0], [['a', 'c'], 'b', 0], [['a', 'b', 'c'], null]];
+  for (const [met, k, ri] of cases) {
+    Game.s = { topicStats: Object.fromEntries(met.map(x => [x, { seen: 2 }]).concat([['z', { seen: 0 }]])) };
+    const x = T.nextNew(), h = T.newHtml(), key = 'met ' + (met.join() || 'nothing');
+    if (!k) { want(x === null && h === '', key, 'something new offered with every topic met: ' + h); continue; }
+    want(x && x.k === k && x.ri === ri, key, JSON.stringify(x));
+    want(h.includes(`onclick="Train.startPool('${k}')"`) && h.includes(`<br>${TOPIC_LABEL[k]} · first asked in ${REALMS[ri].nm}</span></button>`) && h.includes('>🌱 Meet something new'), key, h);
+  }
+  Game.s = { topicStats: { a: { seen: 0 } } };
+  want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
+  want(html.includes("head += this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30876,6 +30902,7 @@ console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString()
 console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 10)}  (the hero card says what a win over the next foe pays in gold and experience, and names the level when it is enough for one, at three levels and every few points of experience)`);
 console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 10)}  (with nothing fading, the map names the topic that will slip first and roughly when, worked out from the forgetting curve and checked against walking forward day by day)`);
 console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 10)}  (under the blade and plate worn, the Gear screen names the next upgrade, how much gold is missing or what it does once it can be paid for, and goes to the Smithy, at every purse from 0 to 80)`);
+console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 10)}  (the yard offers the first topic never met, in the order the realms ask them, with the realm that first asks it, and offers nothing once every topic is met)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

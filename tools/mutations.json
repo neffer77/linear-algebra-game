@@ -1,25 +1,25 @@
 {
-  "change": "The next upgrade, on the Gear screen",
+  "change": "Meet something new",
   "mutations": [
     {
-      "name": "calls a piece ready a coin short",
+      "name": "offers a topic already met",
       "file": "index.html",
-      "find": "const ready=g.gold>=nx.cost;",
-      "replace": "const ready=g.gold>=nx.cost-5;",
+      "find": "if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};",
+      "replace": "if(TOPIC_LABEL[k] && !(ts[k])) return {k, ri};",
       "run": "verify"
     },
     {
-      "name": "says the price, not what is missing",
+      "name": "names the wrong realm",
       "file": "index.html",
-      "find": "· 🪙 ${nx.cost-g.gold} more`",
-      "replace": "· 🪙 ${nx.cost} more`",
+      "find": "first asked in ${REALMS[x.ri].nm}",
+      "replace": "first asked in ${REALMS[0].nm}",
       "run": "verify"
     },
     {
-      "name": "the Gear screen leaves it out",
+      "name": "the yard leaves it out",
       "file": "index.html",
-      "find": "</div></div></div>\n        ${this.gearNext()}\n        <hr>",
-      "replace": "</div></div></div>\n        <hr>",
+      "find": "head += this.newHtml()+'</div>';",
+      "replace": "head += '</div>';",
       "run": "verify"
     }
   ]
