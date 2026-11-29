@@ -5606,7 +5606,7 @@ const shopShortNotes = (() => {
   const ss = html.indexOf('\nconst Shop = {'), se = html.indexOf('\n};\n', ss);
   const pick = sig => { const a = html.indexOf('\n  ' + sig, ss); return a > ss && a < se ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
   const sl = html.indexOf('\n  short(cost){', ss), short = html.slice(sl, html.indexOf('\n', sl + 1));
-  const price = pick('price(onclick, cost){');
+  const price = pick('price(onclick, cost, down){');
   want(!!price && short.includes('short(cost)'), 'found', 'a price does not say whether the purse reaches it');
   const Game = { s: { gold: 0 } };
   const S = new Function('Game', 'return {' + short + price.replace(/\n  },?\n?$/, '\n  }') + '};')(Game);
@@ -5623,7 +5623,7 @@ const shopShortNotes = (() => {
   want(S.short(40) === 40, 'nobody', 'with no knight the price is not out of reach');
   // every price in the Smithy is drawn this way, and a tap short says how far
   const rs = html.indexOf('\n  renderShop(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(!/<button class="btn sm gold"[^>]*>🪙/.test(rsrc) && (rsrc.match(/Shop\.price\(/g) || []).length === 2 && rsrc.includes("buy('w',w.id,w.cost)}") && rsrc.includes("buy('a',a.id,a.cost)}"), 'all', 'a price in the Smithy is still drawn gold whatever the purse');
+  want(!/<button class="btn sm gold"[^>]*>🪙/.test(rsrc) && (rsrc.match(/Shop\.price\(/g) || []).length === 2 && rsrc.includes("buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}") && rsrc.includes("buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}"), 'all', 'a price in the Smithy is still drawn gold whatever the purse');
   want((html.match(/UI\.toast\(`Not enough gold, knight: \$\{cost-g\.gold\} short\.`\)/g) || []).length === 2 && !html.includes("'Not enough gold, knight.'"), 'toast', 'a tap short of gold does not say how far');
   return checks;
 })();
@@ -6656,6 +6656,52 @@ const cellarPlaceNotes = (() => {
   return checks;
 })();
 
+const stepDownNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('step down', key, msg); };
+  const start = html.indexOf('const Ware = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const grab = name => { const a = html.indexOf('const ' + name + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const { W, A, Ware } = new Function(grab('WEAPONS') + grab('ARMORS') + src + ';return {W:WEAPONS,A:ARMORS,Ware};')();
+  want(typeof Ware.down === 'function', 'found', 'the Smithy cannot tell a step down');
+  const pct = c => Math.round(c * 100);
+  // a step down is worse in every way and better in none, against every worn piece
+  let downs = 0;
+  for (const [kind, list, d] of [['w', W, x => [x.dmg, pct(x.crit)]], ['a', A, x => [x.def, x.hp]]]) {
+    for (const worn of list) for (const it of list) {
+      const dd = d(it).map((v, i) => v - d(worn)[i]);
+      const worse = it.id !== worn.id && dd.every(v => v <= 0) && dd.some(v => v < 0);
+      want(Ware.down(kind, it, worn) === worse, 'down ' + kind + it.id + worn.id, `${it.nm} beside ${worn.nm} is ${worse ? 'not ' : ''}called a step down`);
+      if (worse) downs++;
+    }
+  }
+  want(downs > 20, 'many', 'hardly any piece is ever a step down');
+  const mixed = { id: 'x', dmg: 25, crit: .05 };
+  want(!Ware.down('w', mixed, W[2]) && !Ware.down('w', W[2], null) && !Ware.down('w', null, W[2]), 'mixed', 'a piece that gains something, or no worn piece, is called a step down');
+  // the price of a step down is plain whatever the purse, says so, and still buys
+  const ss = html.indexOf('\nconst Shop = {'), se = html.indexOf('\n};\n', ss);
+  const sl = html.indexOf('\n  short(cost){', ss), short = html.slice(sl, html.indexOf('\n', sl + 1));
+  const pa = html.indexOf('\n  price(onclick, cost, down){', ss);
+  const price = pa > ss && pa < se ? html.slice(pa, html.indexOf('\n  },\n', pa) + 4) : '';
+  want(!!price, 'price', 'a price cannot be drawn as a step down');
+  const Game = { s: { gold: 0 } };
+  const S = new Function('Game', 'return {' + short + price.replace(/\n  },?\n?$/, '\n  }') + '};')(Game);
+  for (const gold of [0, 59, 60, 99999]) {
+    Game.s.gold = gold;
+    const b = S.price("Shop.buy('w','w1',60)", 60, true);
+    want(b.includes('data-down="1"') && b.includes('🪙 60<br>') && b.includes('>a step down</span></button>') && !b.includes('gold"') && !b.includes('short</span>'), 'plain ' + gold, `a step down is drawn as a buy: ${b}`);
+    want(b.includes(`onclick="Shop.buy('w','w1',60)"`), 'tap ' + gold, 'a step down no longer buys on a tap');
+    const u = S.price("Shop.buy('w','w3',300)", 300, false);
+    want(!u.includes('data-down') && !u.includes('a step down'), 'up ' + gold, 'a piece that is no step down is called one');
+  }
+  // the Smithy asks for each piece not owned, against the piece worn
+  const rs = html.indexOf('\n  renderShop(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("const buy=(kind,id,cost,down)=>Shop.price(`Shop.buy('${kind}','${id}',${cost})`, cost, down);"), 'wired', 'the Smithy does not pass a step down to the price');
+  want(rsrc.includes("owned?`<button class=\"btn sm\" style=\"width:auto\" onclick=\"Shop.equip('w','${w.id}')\">Equip</button>`:\n          buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}") &&
+       rsrc.includes("owned?`<button class=\"btn sm\" style=\"width:auto\" onclick=\"Shop.equip('a','${a.id}')\">Equip</button>`:\n          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}"), 'rows', 'a blade or coat is not measured against the one worn for its price');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31038,6 +31084,7 @@ console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 
 console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(), 10)}  (the Daily Skirmish card says what today's first run pays, a coin per 20 points and the sum at the knight's best, and no bare coin)`);
 console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 10)}  (the Deep's map card names the best bank and what the next room past it pays, or the rule for a knight with no bank)`);
 console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString(), 10)}  (the quartermaster's cellar is first on the map for a new knight and below the open places once a foe is beaten, and gone once walked)`);
+console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 10)}  (a blade or coat weaker in every way than the one worn has a plain price that says it is a step down, and still buys on a tap)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

@@ -9669,10 +9669,15 @@ const Ware = {
     const up=f.filter(x=>x[0]>0), down=f.filter(x=>x[0]<0);
     if(!up.length&&!down.length) return {up:false, text:'The same as your '+worn.nm};
     if(!down.length) return {up:true, text:up.map(x=>'+'+x[0]+x[1]).join(', ')+' over your '+worn.nm};
-    if(!up.length) return {up:false, text:down.map(x=>(-x[0])+x[2]).join(', ')+' than your '+worn.nm};
+    if(!up.length) return {up:false, down:true, text:down.map(x=>(-x[0])+x[2]).join(', ')+' than your '+worn.nm};
     return {up:false, text:f.filter(x=>x[0]).map(x=>(x[0]>0?'+':'−')+Math.abs(x[0])+x[1]).join(', ')+' against your '+worn.nm};
   },
   line(kind,it,worn){ const g=this.gain(kind,it,worn); return g?\`<div class="vs\${g.up?' up':''}">\${g.text}</div>\`:''; },
+  /* A step down: a piece not owned that is worse than the one worn in every
+     way and better in none. Its price is no longer a gold button, the colour
+     that says "buy this", but a plain one that says what it is. It still buys
+     on a tap, for a knight who wants it anyway. */
+  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },
   // how many rows to show: up to the next AHEAD pieces not owned and out of reach
   shown(kind,list,owned,gold){
     if(this.open[kind]) return list.length;
@@ -18510,7 +18515,7 @@ const UI = {
   },
   renderShop(){
     const g=Game.s, out=[];
-    const buy=(kind,id,cost)=>Shop.price(\`Shop.buy('\${kind}','\${id}',\${cost})\`, cost);
+    const buy=(kind,id,cost,down)=>Shop.price(\`Shop.buy('\${kind}','\${id}',\${cost})\`, cost, down);
     out.push('<div class="panel"><h2>⚔️ Weapons</h2>');
     const own=x=>!!g.owned[x.id], ws=WEAPONS.filter(w=>!w.forge), wn=Ware.shown('w',ws,own,g.gold), wWorn=Game.weapon();
     ws.slice(0,wn).forEach(w=>{
@@ -18521,7 +18526,7 @@ const UI = {
           <div class="ds">⚔️ \${w.dmg} damage · \${Math.round(w.crit*100)}% crit</div>\${Ware.line('w',w,wWorn)}</div>
         \${eq?'<span class="pill">equipped</span>':
           owned?\`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','\${w.id}')">Equip</button>\`:
-          buy('w',w.id,w.cost)}
+          buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}
       </div>\`);
     });
     out.push(Ware.more('w',ws.slice(wn)));   // the dearer blades, behind a fold
@@ -18535,7 +18540,7 @@ const UI = {
           <div class="ds">🛡️ \${a.def} defence · ❤️ +\${a.hp} health</div>\${Ware.line('a',a,aWorn)}</div>
         \${eq?'<span class="pill">equipped</span>':
           owned?\`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','\${a.id}')">Equip</button>\`:
-          buy('a',a.id,a.cost)}
+          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}
       </div>\`);
     });
     out.push(Ware.more('a',as.slice(an)));   // and the dearer coats
@@ -19030,10 +19035,12 @@ const Shop = {
   /* A price button says whether the purse reaches it. In reach it is gold, as
      it always was; out of reach it is plain and says how far short, on a line
      of its own so a narrow phone row keeps its width. It still answers a tap,
-     with the same words. */
+     with the same words. A piece weaker in every way than the one worn is
+     plain too, and says it is a step down. */
   short(cost){ return Math.max(0, cost-((Game.s&&Game.s.gold)||0)); },
-  price(onclick, cost){
+  price(onclick, cost, down){
     const n=this.short(cost);
+    if(down) return \`<button class="btn sm" data-down="1" style="width:auto;text-align:center;line-height:1.25" onclick="\${onclick}">🪙 \${cost}<br><span class="small" style="font-weight:600;color:var(--dim)">a step down</span></button>\`;
     return n ? \`<button class="btn sm" data-short="\${n}" style="width:auto;text-align:center;line-height:1.25" onclick="\${onclick}">🪙 \${cost}<br><span class="small" style="font-weight:600;color:var(--dim)">\${n} short</span></button>\`
              : \`<button class="btn sm gold" style="width:auto" onclick="\${onclick}">🪙 \${cost}</button>\`;
   },

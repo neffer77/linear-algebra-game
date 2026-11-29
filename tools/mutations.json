@@ -1,25 +1,32 @@
 {
-  "change": "The cellar steps aside",
+  "change": "The Smithy says when a piece is a step down",
   "mutations": [
     {
-      "name": "the cellar stays first for every knight",
+      "name": "a weaker piece is not called a step down",
       "file": "index.html",
-      "find": "    if(cellar && !this.cellarLate()) head+=cellar;",
-      "replace": "    if(cellar) head+=cellar;",
+      "find": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },",
+      "replace": "  down(kind,it,worn){ return false; },",
       "run": "verify"
     },
     {
-      "name": "a knight with a beaten foe loses the cellar",
+      "name": "a piece that gains and loses is called a step down",
       "file": "index.html",
-      "find": "    if(cellar && this.cellarLate()) out += cellar;\n",
-      "replace": "",
+      "find": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },",
+      "replace": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && !g.up); },",
       "run": "verify"
     },
     {
-      "name": "the cellar is offered once walked",
+      "name": "a step down is still drawn gold",
       "file": "index.html",
-      "find": "    if(!g || g.firstRun || Dungeon.pending()) return '';\n    const late=this.cellarLate();",
-      "replace": "    if(!g || Dungeon.pending()) return '';\n    const late=this.cellarLate();",
+      "find": "    if(down) return `<button class=\"btn sm\" data-down=\"1\"",
+      "replace": "    if(down) return `<button class=\"btn sm gold\" data-down=\"1\"",
+      "run": "verify"
+    },
+    {
+      "name": "the coats are not measured for a step down",
+      "file": "index.html",
+      "find": "          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}",
+      "replace": "          buy('a',a.id,a.cost)}",
       "run": "verify"
     }
   ]
