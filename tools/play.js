@@ -157,6 +157,7 @@ const SUITES = [
   require('./play/gradespay'),     // a campaign win short of S says what the foe's first S still pays
   require('./play/dailyrule'),     // the Daily Skirmish folds the rule of the first topic missed under its list
   require('./play/herowarpath'),   // the map's hero card says the war path at stake on the next fight
+  require('./play/oneshy'),        // the training yard offers the topic one right answer from solid
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

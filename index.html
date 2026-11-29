@@ -5752,6 +5752,20 @@ const Mastery = {
     return !!(r && r.seen>=3 && this.eff(key)<0.6);
   },
   label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },
+  /* One right answer from solid. A topic short of solid that one right
+     answer would carry over the line is the quickest win the yard has, and
+     nothing pointed to it: the drills offered were for what was weak, fading
+     or due. These are worked with the same step the next answer takes, from
+     at least four answers in, so the answer that lands also earns the latch.
+     Closest first. */
+  afterRight(r){ const m=r.m||0; return clamp(m + clamp(1/(2+(r.seen||0)), 0, 1)*(1-m), 0, 1); },
+  oneShy(){
+    const ts=(Game.s&&Game.s.topicStats)||{};
+    return Object.keys(ts).filter(k=>{
+      const r=ts[k];
+      return TOPIC_LABEL[k] && r && (r.seen||0)>=4 && this.eff(k)<0.85 && this.afterRight(r)>=0.85;
+    }).sort((a,b)=>this.afterRight(ts[b])-this.afterRight(ts[a]) || TOPIC_LABEL[a].localeCompare(TOPIC_LABEL[b]));
+  },
   colour(m){ return m>=0.85?'var(--green)' : m>=0.6?'var(--gold)' : 'var(--red)'; },
   all(){
     return Object.keys(TOPIC_LABEL)
@@ -43950,6 +43964,12 @@ const Train = {
         if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};
     return null;
   },
+  /* The topic one right answer from solid, with how many more are as close. */
+  shyHtml(){
+    const s=Game.s ? Mastery.oneShy() : []; if(!s.length) return '';
+    return `<button class="btn sm" id="trainShy" data-k="${s[0]}" onclick="Train.startPool('${s[0]}')">⭐ One right answer from solid
+        <span class="small" style="font-weight:400"><br>${TOPIC_LABEL[s[0]]}${s.length>1?` · ${s.length-1} more as close`:''}</span></button>`;
+  },
   newHtml(){
     const x=Game.s && this.nextNew(); if(!x) return '';
     return `<button class="btn sm" id="trainNew" data-k="${x.k}" onclick="Train.startPool('${x.k}')">🌱 Meet something new
@@ -43984,7 +44004,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.newHtml()+'</div>';
+    head += this.shyHtml()+this.newHtml()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

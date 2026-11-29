@@ -6522,7 +6522,7 @@ const trainNewNotes = (() => {
   }
   Game.s = { topicStats: { a: { seen: 0 } } };
   want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
-  want(html.includes("head += this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  want(html.includes("this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
   return checks;
 })();
 
@@ -7084,6 +7084,52 @@ const heroWarPathNotes = (() => {
   const hero = html.slice(html.indexOf('\n  hero(){'), html.indexOf('\n  hero(){') + 6000);
   want(hero.split('${this.prize(nx.f)}${WarPath.ahead()}').length === 2, 'place', 'the hero card does not say the war path under what the fight pays');
   want(html.split('WarPath.ahead()').length === 2, 'once', 'the war path is said in more than one place');
+  return checks;
+})();
+
+/* One right answer from solid. Every topic the training yard names as one
+   right answer from solid is carried to solid by the mastery model's own
+   update on one right answer, and every topic short of solid it leaves out
+   is not; closest first, and the button names the first. */
+const oneShyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('one shy', key, msg); };
+  want(a > 0 && b > a, 'source', 'Mastery is missing');
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let named = 0, left = 0;
+  for (let run = 0; run < 300; run++) {
+    const ts = {};
+    for (const k of keys) {
+      if (rnd() < 0.4) continue;
+      const seen = Math.floor(rnd() * 12), m = rnd() < 0.5 ? 0.6 + rnd() * 0.3 : rnd();
+      ts[k] = { c: seen, w: 0, m, seen, last: 0, t: Date.now() - (rnd() < 0.3 ? rnd() * 20 * 864e5 : 0) };
+    }
+    Game.s = { topicStats: ts, qCount: 50 };
+    const shy = M.oneShy();
+    for (let i = 1; i < shy.length; i++) want(M.afterRight(ts[shy[i - 1]]) >= M.afterRight(ts[shy[i]]), 'order ' + run, 'not closest first');
+    for (const k of Object.keys(ts)) {
+      if (M.eff(k) >= 0.85) { want(!shy.includes(k), 'solid ' + k, 'a solid topic is named'); continue; }
+      const copy = JSON.parse(JSON.stringify(ts)), real = Game.s;
+      Game.s = { topicStats: copy, qCount: 50 };
+      const res = M.update(k, true);
+      const after = M.eff(k), latched = !!copy[k].mastered;
+      Game.s = real;
+      if (shy.includes(k)) { named++; want(after >= 0.85 && latched && res.mastered, 'named ' + k, `one right answer leaves ${k} at ${after}`); }
+      else if (ts[k].seen >= 4) { left++; want(after < 0.85, 'left ' + k, `${k} is one right answer from solid and not named`); }
+    }
+  }
+  want(named > 50 && left > 50, 'spread', `only ${named} named and ${left} left out`);
+  const tr = html.slice(html.indexOf('  shyHtml(){'), html.indexOf('  newHtml(){'));
+  want(tr.indexOf("data-k=\"${s[0]}\" onclick=\"Train.startPool('${s[0]}')\"") > 0 && tr.indexOf('${TOPIC_LABEL[s[0]]}') > 0, 'button', 'the button does not drill the topic it names');
+  want(html.split('this.shyHtml()').length === 2, 'place', 'the yard does not offer it');
   return checks;
 })();
 
@@ -31485,6 +31531,7 @@ console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 
 console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 10)}  (a campaign win short of S says under the grade's next mark what the foe's first S still pays, from its own purse; at S, on a foe at S, or with no foe to pay it, nothing)`);
 console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 10)}  (the Daily Skirmish folds the rule of the first topic missed under its list of misses, as a fall does; a clean run shows none)`);
 console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString(), 10)}  (the map's hero card says, under what the next fight pays, how many victories run unbroken and what this win adds, the same bonus the win then pays)`);
+console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)}  (the training yard names the topics one right answer would carry to solid, each checked with the mastery model's own update, closest first, and leaves out every one it would not)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
