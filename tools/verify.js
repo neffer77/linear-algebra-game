@@ -6738,6 +6738,20 @@ const drillSignNotes = (() => {
   want((html.match(/start tracking which topics need work/g) || []).length === 1, 'once', 'the not-yet-tracking line is said in more than one place');
   return checks;
 })();
+const keepWordsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('keep words', key, msg); };
+  // the lines that point to the Keep's workrooms read in plain words, with no dash
+  for (const [k, line] of [
+    ['ore', 'Ore is smithed at the Keep, into picks and into gear gold cannot buy.'],
+    ['pages', 'Pages are bound at the Keep, into the one\n             thing gold cannot buy back: what you used to know.'],
+    ['herbs', 'Herbs are made up at the Keep, into\n             draughts and into one thing gold cannot buy.'],
+    ['smithy', 'Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore,\n            essence, herbs and pages, not gold']])
+    want(html.split(line).length === 2, k, 'the line that points to the Keep for ' + k + ' is not said once, in plain words');
+  want(!/at the Keep —/.test(html) && !html.includes('Crucible — they take'), 'dash', 'a line that points to the Keep still breaks on a dash');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31123,6 +31137,7 @@ console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString()
 console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 10)}  (a blade or coat weaker in every way than the one worn has a plain price that says it is a step down, and still buys on a tap)`);
 console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 10)}  (the day streak is a flame in the bar along the top that says what it is when tapped or read aloud, and the map card under it no longer says it again)`);
 console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 10)}  (the Training Grounds' three drills each wear a sign of their own, fading ⟳, weakest ⚠️ and due 📅, and a knight with only something fading is not told tracking has yet to start)`);
+console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 10)}  (the lines that point to the Keep's workrooms, from the Smithy and after a gathering, read in plain words with no dash)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

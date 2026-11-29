@@ -15582,7 +15582,7 @@ const Seam = {
          <div class="sub">\${this.want} clean cut\${this.want===1?'':'s'}, and the rock opens.</div>
          <hr>
          <div style="font-weight:800;line-height:1.9">🪨 +\${ore} ore</div>
-         <div class="small" style="margin-top:6px">Ore is smithed at the Keep — into picks, and into gear gold cannot buy.</div>
+         <div class="small" style="margin-top:6px">Ore is smithed at the Keep, into picks and into gear gold cannot buy.</div>
          \${Rooms.nearLine('ore')}
        </div>\`);
   },
@@ -15756,8 +15756,8 @@ const Scribe = {
            : \`\${this.slips} slip\${this.slips===1?'':'s'}, and everything after them written at
               \${Math.round(this.precision*100)}%.\`}</div>
          \${pages?\`<hr><div style="font-weight:800;line-height:1.9">📄 +\${pages} pages</div>
-           <div class="small" style="margin-top:6px">Pages are bound at the Keep — into the one
-             thing gold cannot buy back, which is what you used to know.</div>
+           <div class="small" style="margin-top:6px">Pages are bound at the Keep, into the one
+             thing gold cannot buy back: what you used to know.</div>
            \${Rooms.nearLine('page')}\`:''}
        </div>\`);
   },
@@ -16069,8 +16069,8 @@ const Forage = {
          <h2 style="color:var(--green)">\${took?'You pack up and move on':'You leave it standing'}</h2>
          <div class="sub">\${took} plant\${took===1?'':'s'} in \${this.held()} of \${this.space} squares.</div>
          \${herbs?\`<hr><div style="font-weight:800;line-height:1.9">🌿 +\${herbs} herbs</div>
-           <div class="small" style="margin-top:6px">Herbs are made up at the Keep — into
-             draughts, and into one thing gold cannot buy.</div>
+           <div class="small" style="margin-top:6px">Herbs are made up at the Keep, into
+             draughts and into one thing gold cannot buy.</div>
            \${Rooms.nearLine('herb')}\`:''}
        </div>\`);
   },
@@ -18554,7 +18554,7 @@ const UI = {
     out.push(\`</div><div class="node" id="shopToKeep" onclick="UI.go('s-keep')">
         <div class="ico" style="font-size:24px">🏰</div>
         <div style="flex:1"><div class="nm">The Keep's workrooms</div>
-          <div class="dt">Forge · Rune Bench · Apothecary · Scriptorium · Crucible — they take ore,
+          <div class="dt">Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore,
             essence, herbs and pages, not gold</div></div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div><div class="panel"><h2>🧪 Relics &amp; Draughts</h2>\`);

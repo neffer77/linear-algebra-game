@@ -1,25 +1,18 @@
 {
-  "change": "The Training Grounds tells its drills apart",
+  "change": "The way to the Keep reads plainly",
   "mutations": [
     {
-      "name": "the due drill wears the fading sign again",
+      "name": "the Smithy's door breaks on a dash again",
       "file": "index.html",
-      "find": "onclick=\"Train.startPool('due')\">📅 Review what's due",
-      "replace": "onclick=\"Train.startPool('due')\">⟳ Review what's due",
+      "find": "Crucible: they take ore,",
+      "replace": "Crucible — they take ore,",
       "run": "verify"
     },
     {
-      "name": "only something fading is told tracking has yet to start",
+      "name": "the ore line breaks on a dash again",
       "file": "index.html",
-      "find": "    if(!fading.length && !weak.length && !due.length){",
-      "replace": "    if(!weak.length && !due.length){",
-      "run": "verify"
-    },
-    {
-      "name": "the weakest drill loses its sign",
-      "file": "index.html",
-      "find": "onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest",
-      "replace": "onclick=\"Train.startPool('weak')\">📅 Drill my weakest",
+      "find": "Ore is smithed at the Keep, into picks and",
+      "replace": "Ore is smithed at the Keep — into picks, and",
       "run": "verify"
     }
   ]
