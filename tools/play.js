@@ -147,6 +147,7 @@ const SUITES = [
   require('./play/keepwords'),   // the Smithy's door to the Keep reads in plain words
   require('./play/streakbox'),   // the title's streak card belongs to the knight shown, and is said once
   require('./play/duefive'),   // the review drill takes the five most slipped, and says so
+  require('./play/eggline'),   // the victory card says how many more right answers hatch the egg
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

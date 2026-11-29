@@ -1,32 +1,32 @@
 {
-  "change": "A review is a short set",
+  "change": "The egg says how near it is",
   "mutations": [
     {
-      "name": "the review drill takes the whole queue again",
+      "name": "the victory card drops the egg line",
       "file": "index.html",
-      "find": "this.pool=Mastery.dueFirst(); this.title='Due for review';",
-      "replace": "this.pool=Mastery.dueList(); this.title='Due for review';",
-      "run": "verify"
-    },
-    {
-      "name": "the set is the least slipped",
-      "file": "index.html",
-      "find": "      .sort((a,b)=>this.retention(a.r)-this.retention(b.r))\n      .slice(0, this.DRILL)",
-      "replace": "      .sort((a,b)=>this.retention(b.r)-this.retention(a.r))\n      .slice(0, this.DRILL)",
-      "run": "verify"
-    },
-    {
-      "name": "a topic not due slips into the set",
-      "file": "index.html",
-      "find": "    return this.all().filter(x=>this.overdue(x.k))\n      .sort(",
-      "replace": "    return this.all()\n      .sort(",
-      "run": "verify"
-    },
-    {
-      "name": "the button stops saying it is a set",
-      "file": "index.html",
-      "find": "${due.length>Mastery.DRILL?` · the ${Mastery.DRILL} most slipped first`:''}",
+      "find": "          ${Familiar.line(this)}\n",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "the egg counts to the wrong step",
+      "file": "index.html",
+      "find": "const left=(this.hatched()?this.GROWN:this.HATCH)-this.n,",
+      "replace": "const left=(this.hatched()?this.GROWN:this.HATCH)-this.n+1,",
+      "run": "verify"
+    },
+    {
+      "name": "a grown familiar keeps talking",
+      "file": "index.html",
+      "find": "if(!this.can(B) || this.grown()) return '';\n    const left",
+      "replace": "if(!this.can(B)) return '';\n    const left",
+      "run": "verify"
+    },
+    {
+      "name": "a rite speaks of the egg",
+      "file": "index.html",
+      "find": "if(!this.can(B) || this.grown()) return '';\n    const left",
+      "replace": "if((B && B.mode!=='campaign') || this.grown()) return '';\n    const left",
       "run": "verify"
     }
   ]

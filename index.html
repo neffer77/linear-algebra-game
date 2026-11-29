@@ -10705,7 +10705,8 @@ const Rival = {
    right answers it is grown and mends twice as much. It never strikes the
    foe, so a fight lasts as long as ever and every question is still asked:
    it pays for practice with staying power. The streak line shows the egg's
-   count or the familiar. Nothing is saved: a new sitting finds a new egg. */
+   count or the familiar, and the victory card says how many more right
+   answers hatch it, or grow it. Nothing is saved: a new sitting finds a new egg. */
 const Familiar = {
   HATCH: 20, GROWN: 60, MEND: 0.03,
   KINDS: [{ic:'🦉', nm:'owl'}, {ic:'🦊', nm:'fox kit'}, {ic:'🐉', nm:'drakeling'}, {ic:'✨', nm:'wisp'}],
@@ -10738,6 +10739,16 @@ const Familiar = {
   tag(B){
     if(!this.can(B)) return '';
     return this.hatched() ? `  ·  ${this.kind.ic} ${this.grown()?'grown':'mending'}` : `  ·  🥚 ${this.n}/${this.HATCH}`;
+  },
+  // on the victory card: how many more right answers to the next step, the
+  // egg hatching or the familiar grown, so the next fight has a near goal
+  line(B){
+    if(!this.can(B) || this.grown()) return '';
+    const left=(this.hatched()?this.GROWN:this.HATCH)-this.n, ans=`${left} more right ${left===1?'answer':'answers'}`;
+    const t=this.hatched()
+      ? `${this.kind.ic} Your ${this.kind.nm} is growing: ${ans} and it mends twice as much.`
+      : `🥚 The egg stirs: ${ans} in a fight ${left===1?'hatches':'hatch'} a companion for this sitting.`;
+    return `<div class="small" id="eggLine" style="color:#9fe6b8;margin-top:4px">${t}</div>`;
   }
 };
 
@@ -12474,6 +12485,7 @@ const Battle = {
           <hr>
           ${Grade.card(marks, had)}
           ${Sitting.streakLine(this.runBest, sb0, counted)}
+          ${Familiar.line(this)}
           ${this.learnedHtml()}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}

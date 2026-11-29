@@ -6807,6 +6807,37 @@ const dueFiveNotes = (() => {
   want(html.includes('  dueList(){\n    return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);\n  },'), 'list', 'the whole queue is no longer counted');
   return checks;
 })();
+/* The egg's next step, on the victory card. A campaign victory says how many
+   more right answers hatch the egg, or grow the familiar, worked from the
+   count itself; a grown familiar, a rite or another mode says nothing. */
+const eggLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Familiar = {'), html.indexOf('/* Wayfarers. Now and then'));
+  const F = new Function('R', 'Game', 'Celebrate', 'Anim', 'Sfx', 'H', src + ';return Familiar;')(
+    { pick: a => a[1] }, { s: null }, { banner() {} }, { float() {} }, { milestone() {} }, 800);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('egg line', key, msg); };
+  const modes = ['campaign', 'arena', 'daily', 'dungeon'];
+  for (let n = 1; n <= 80; n++) {
+    F.n = n; F.kind = n >= 20 ? F.KINDS[1] : null;
+    for (const mode of modes) for (const rite of [false, true]) {
+      const B = { mode, rite }, line = F.line(B), k = `${n} right, ${mode}${rite ? ', rite' : ''}`;
+      if (mode !== 'campaign' || rite || n >= 60) { want(line === '', k, line); continue; }
+      const text = line.replace(/<[^>]+>/g, '');
+      want(/^<div class="small" id="eggLine"[^>]*>[^<]*<\/div>$/.test(line), 'markup ' + k, line);
+      const m = text.match(/(\d+) more right (answers?)/);
+      const left = (n >= 20 ? 60 : 20) - n;
+      want(!!m && +m[1] === left && m[2] === (left === 1 ? 'answer' : 'answers'), 'count ' + k, text);
+      if (n < 20) want(text.startsWith('🥚 The egg stirs: ') && text.endsWith(` in a fight ${left === 1 ? 'hatches' : 'hatch'} a companion for this sitting.`), 'egg ' + k, text);
+      else want(text.startsWith(`${F.KINDS[1].ic} Your ${F.KINDS[1].nm} is growing: `) && text.endsWith(' and it mends twice as much.'), 'grows ' + k, text);
+    }
+  }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Familiar.line(this)}');
+  want(at > tpl.indexOf('${Sitting.streakLine(this.runBest, sb0, counted)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the egg line under the streak line');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31195,6 +31226,7 @@ console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 
 console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 10)}  (the lines that point to the Keep's workrooms, from the Smithy and after a gathering, read in plain words with no dash)`);
 console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 10)}  (the title's streak card is drawn with the title for the knight shown, not once as the game opens, and is the one place on the title that counts the days)`);
 console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10)}  (the yard's review drill takes the five due topics that have slipped furthest, never one not due, and its button says so when more are due)`);
+console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10)}  (a campaign victory says how many more right answers hatch the egg or grow the familiar, worked from the count itself; a grown familiar, a rite or another mode says nothing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
