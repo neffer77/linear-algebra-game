@@ -1002,6 +1002,7 @@ The game is built so that losing teaches you as much as winning.
 - **📅 The Training Grounds tells its drills apart.** "Bring back what's fading" and "Review what's due" both wore ⟳, so two buttons in a row looked alike on a phone. The due drill is 📅 now. And a knight with only something fading is no longer told the game has yet to start tracking them.
 - **🏰 The way to the Keep reads plainly.** The Smithy's door to the Keep and the lines after a gathering that say where ore, pages and herbs are used read in plain words, with no dash to break on a phone ("Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore, essence, herbs and pages, not gold").
 - **🔥 The streak card belongs to the knight shown.** The title's streak card was drawn once, as the game opened, so a knight picked from the hall wore the last knight's streak, and the panel above it said the streak again. It is drawn with the title now, for the knight shown, and is the one place on the title that counts the days.
+- **📅 A review is a short set.** After days away, "Review what's due" could take twenty topics and more in one drill, spread so thin that each was met once, if that. It takes the five that have slipped furthest now, and says so when more are due ("21 topics ready to come back · the 5 most slipped first"). Once they come back, the next five are due.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3824,6 +3825,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `drillsigns` | Fading ⟳, weakest ⚠️ and due 📅 each wear their own sign; only something fading does not say "start tracking" |
 | `keepwords` | The Smithy's door to the Keep reads with no dash, fits a phone and still opens the Keep |
 | `streakbox` | The streak card counts the days once; a new knight picked from the hall has none; picking the first knight brings its days back |
+| `duefive` | Twelve due: the drill takes the five most slipped and the button says so; three due: all three, said plainly |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |
 | `revenge` | a fall says the foe holds the gold lost, and a second fall adds to it; the map marks that foe only; a win over another foe pays none of it; beating the foe pays it back on top, said on the card and counted in; the mark goes; a second win pays nothing more; nothing is saved |

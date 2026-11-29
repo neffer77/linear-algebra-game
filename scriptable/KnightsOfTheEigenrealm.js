@@ -5815,6 +5815,17 @@ const Mastery = {
   },
   dueList(){
     return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);
+  },
+  /* A review is a short set. After days away the due list can run past
+     twenty topics, and a drill of all of them spreads a sitting so thin that
+     each is met once, if that, and none comes back. The review drill takes
+     the few that have slipped furthest, by what is left of each in memory;
+     once they are brought back the next few are due. */
+  DRILL:5,
+  dueFirst(){
+    return this.all().filter(x=>this.overdue(x.k))
+      .sort((a,b)=>this.retention(a.r)-this.retention(b.r))
+      .slice(0, this.DRILL).map(x=>x.k);
   }
 };
 
@@ -43884,7 +43895,7 @@ const Train = {
     }
     if(due.length){
       head += \`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due
-        <span class="small" style="font-weight:400"><br>\${due.length} topic\${due.length>1?'s':''} ready to come back</span></button>\`;
+        <span class="small" style="font-weight:400"><br>\${due.length} topic\${due.length>1?'s':''} ready to come back\${due.length>Mastery.DRILL?\` · the \${Mastery.DRILL} most slipped first\`:''}</span></button>\`;
     }
     /* Each drill has a sign of its own: ⟳ brings back what is fading, ⚠️ the
        weakest, 📅 what is due. "Review what's due" wore the fading drill's ⟳,
@@ -43939,7 +43950,7 @@ const Train = {
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
-    else if(what==='due'){ this.pool=Mastery.dueList(); this.title='Due for review'; }
+    else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }

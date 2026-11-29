@@ -6780,6 +6780,33 @@ const streakBoxNotes = (() => {
   want((html.match(/class="streakbox"/g) || []).length === 1, 'one', 'the streak card is drawn in more than one place');
   return checks;
 })();
+const dueFiveNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('due five', key, msg); };
+  const a = html.indexOf('\n  dueFirst(){'), e = html.indexOf('\n  }', a);
+  const src = a > 0 ? html.slice(a + 1, e + 4) : '';
+  const dm = html.match(/\n  DRILL:(\d+),\n  dueFirst\(\)\{/);
+  want(!!src && !!dm, 'found', 'the review drill does not take a short set');
+  const DRILL = dm ? +dm[1] : 0;
+  want(DRILL >= 3 && DRILL <= 8, 'size', 'a review set of ' + DRILL + ' is not a short set');
+  // against many queues: the set is the most slipped of the due, never one not due, never more than DRILL
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let trial = 0; trial < 400; trial++) {
+    const n = Math.floor(rnd() * 30), topics = [];
+    for (let i = 0; i < n; i++) topics.push({ k: 't' + i, r: { ret: Math.round(rnd() * 1000) / 1000 + i * 1e-6, due: rnd() < 0.6 } });
+    const M = new Function('return {DRILL:' + DRILL + ',\n' + src + '};')();
+    M.all = () => topics.slice(); M.overdue = k => topics.find(x => x.k === k).r.due; M.retention = r => r.ret;
+    const got = M.dueFirst(), due = topics.filter(x => x.r.due).sort((x, y) => x.r.ret - y.r.ret);
+    want(got.length === Math.min(DRILL, due.length), 'count ' + trial, `${due.length} due gave a set of ${got.length}`);
+    want(JSON.stringify(got) === JSON.stringify(due.slice(0, DRILL).map(x => x.k)), 'most ' + trial, 'the set is not the most slipped of the due, most slipped first');
+  }
+  // the yard's review drill draws from the set, and its button says when it is a part of the queue
+  want(html.includes("    else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }"), 'drill', 'the review drill still takes the whole queue');
+  want(html.includes("ready to come back${due.length>Mastery.DRILL?` · the ${Mastery.DRILL} most slipped first`:''}</span></button>`;"), 'said', 'the review button does not say it takes the most slipped first');
+  want(html.includes('  dueList(){\n    return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);\n  },'), 'list', 'the whole queue is no longer counted');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31167,6 +31194,7 @@ console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 1
 console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 10)}  (the Training Grounds' three drills each wear a sign of their own, fading ⟳, weakest ⚠️ and due 📅, and a knight with only something fading is not told tracking has yet to start)`);
 console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 10)}  (the lines that point to the Keep's workrooms, from the Smithy and after a gathering, read in plain words with no dash)`);
 console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 10)}  (the title's streak card is drawn with the title for the knight shown, not once as the game opens, and is the one place on the title that counts the days)`);
+console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10)}  (the yard's review drill takes the five due topics that have slipped furthest, never one not due, and its button says so when more are due)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

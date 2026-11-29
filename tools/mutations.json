@@ -1,25 +1,32 @@
 {
-  "change": "The streak card belongs to the knight shown",
+  "change": "A review is a short set",
   "mutations": [
     {
-      "name": "the title leaves the old knight's card",
+      "name": "the review drill takes the whole queue again",
       "file": "index.html",
-      "find": "    if(sr) sr.innerHTML = has ? Hearth.box(Game.s.streak) : '';\n",
+      "find": "this.pool=Mastery.dueFirst(); this.title='Due for review';",
+      "replace": "this.pool=Mastery.dueList(); this.title='Due for review';",
+      "run": "verify"
+    },
+    {
+      "name": "the set is the least slipped",
+      "file": "index.html",
+      "find": "      .sort((a,b)=>this.retention(a.r)-this.retention(b.r))\n      .slice(0, this.DRILL)",
+      "replace": "      .sort((a,b)=>this.retention(b.r)-this.retention(a.r))\n      .slice(0, this.DRILL)",
+      "run": "verify"
+    },
+    {
+      "name": "a topic not due slips into the set",
+      "file": "index.html",
+      "find": "    return this.all().filter(x=>this.overdue(x.k))\n      .sort(",
+      "replace": "    return this.all()\n      .sort(",
+      "run": "verify"
+    },
+    {
+      "name": "the button stops saying it is a set",
+      "file": "index.html",
+      "find": "${due.length>Mastery.DRILL?` · the ${Mastery.DRILL} most slipped first`:''}",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "the panel says the streak again",
-      "file": "index.html",
-      "find": "<div class=\"small\">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>",
-      "replace": "<div class=\"small\">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${(Game.s.streak||{}).days>1?` · 🔥 ${Game.s.streak.days} day streak`:''}</div>",
-      "run": "verify"
-    },
-    {
-      "name": "the card forgets the plural",
-      "file": "index.html",
-      "find": "day${d===1?'':'s'} in a row</div>",
-      "replace": "days in a row</div>",
       "run": "verify"
     }
   ]
