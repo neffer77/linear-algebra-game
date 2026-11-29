@@ -178,6 +178,11 @@ details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
 details.skillRest>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.skillRest>summary::-webkit-details-marker{display:none}
+details.fellRule>summary{list-style:none;margin:10px 0 2px;padding:10px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
+details.fellRule>summary::-webkit-details-marker{display:none}
+details.fellRule[open]>summary{color:var(--dim)}
+details.fellRule .cxrule{font-size:15px;margin-top:8px;text-align:left}
+details.fellRule .cxeg{text-align:left}
 details.sealAll>summary{list-style:none;margin:8px 0 2px;padding:10px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.sealAll>summary::-webkit-details-marker{display:none}
 details.sealAll[open]>summary{color:var(--dim)}
@@ -9740,6 +9745,26 @@ const SealFold = {
   }
 };
 
+/* The rule, after a fall. A fall offered a drill of what slipped and the
+   Tome's front door, and the rule itself waited a workshop away. The topic
+   that fell furthest now keeps its rule and one worked instance on the fall
+   screen, folded under one line, so it can be read before walking back in.
+   The rule is the one its questions show, or the card that stands in for
+   it; read off the fight's own record, and nothing new is saved. */
+const FellRule = {
+  of(k){
+    if(!k || !GEN[k]) return null;
+    let c=null;
+    try{ c=buildQuestion(k, 1).codex; }catch(e){ c=null; }
+    if(!c || !c.rule) c=RULES[k];
+    return c && c.rule ? c : null;
+  },
+  html(k){
+    const c=this.of(k); if(!c) return '';
+    return `<details class="fellRule" id="fellRule"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+  }
+};
+
 /* The victory card's ways home. With a next fight waiting, the gold button is
    that fight, and the map, a rematch and the Smithy are the quiet ways out: they
    share one row of three, under the offers, instead of three full-width rows.
@@ -12573,6 +12598,7 @@ const Battle = {
           ${Revenge.fell(this.foe.nm, held)}
           ${WarPath.ended(path)}
           ${this.learnedHtml()}
+          ${FellRule.html(fell[0])}
         </div>
         ${g.gold>=Game.restCost()
           ? `<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 ${Game.restCost()}</button>

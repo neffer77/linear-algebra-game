@@ -6954,6 +6954,50 @@ const sittingSoonNotes = (() => {
   return checks;
 })();
 
+/* The rule, after a fall. The topic that fell furthest keeps its rule and one
+   worked instance on the fall screen, folded under one line: the rule its own
+   questions show, or the card that stands in for it, and nothing for a topic
+   with no rule or no topic at all. */
+const fellRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const FellRule = {'), html.indexOf("/* The victory card's ways home."));
+  const rules = new Function('mat', html.slice(html.indexOf('const vec = a =>'), html.indexOf('\n', html.indexOf('const vec = a =>'))) + '\n' + html.slice(html.indexOf('const RULES = {'), html.indexOf('\n};', html.indexOf('const RULES = {')) + 3) + ';return RULES;')(mat);
+  const labels = new Function(html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};', html.indexOf('const TOPIC_LABEL = {')) + 3) + ';return TOPIC_LABEL;')();
+  const make = bq => new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', src + ';return FellRule;')(GEN, bq, rules, labels);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fell rule', key, msg); };
+  const text = s => String(s).replace(/<[^>]+>/g, '');
+  let last = null;
+  const real = make((k, d) => (last = buildQuestion(k, d)));
+  for (const k of Object.keys(labels).filter(k => GEN[k])) for (let i = 0; i < 3; i++) {
+    last = null;
+    const out = real.html(k), own = last && last.codex, c = own && own.rule ? own : (rules[k] && rules[k].rule ? rules[k] : null);
+    if (!c) { want(out === '' && !rules[k], k, 'a topic with a rule says nothing after a fall'); continue; }
+    want(out.startsWith('<details class="fellRule" id="fellRule"><summary>📜 The rule for ' + labels[k] + ', before you go back in</summary>'), k, out);
+    want(out.includes('<div class="cxrule">' + c.rule + '</div>') && text(c.rule).trim().length > 10, k, 'the rule is not shown whole');
+    want(c.eg ? out.includes('<div class="cxeg">' + c.eg + '</div>') : !out.includes('cxeg'), k, 'the worked instance is not shown as it is');
+    want(!/ open[ >]/.test(out.slice(0, out.indexOf('<summary>'))), k, 'the rule is not folded');
+  }
+  const k0 = Object.keys(rules).find(k => GEN[k] && labels[k]);
+  for (const [nm, bq, want_] of [
+    ['own', () => ({ codex: { rule: 'OWN RULE', eg: 'OWN EG' } }), ['OWN RULE', 'OWN EG']],
+    ['none', () => ({}), [rules[k0].rule]],
+    ['blank', () => ({ codex: { rule: '' } }), [rules[k0].rule]],
+    ['throws', () => { throw new Error('x'); }, [rules[k0].rule]],
+  ]) {
+    const out = make(bq).html(k0);
+    want(want_.every(w => out.includes(w)), nm, out);
+    if (nm === 'own') want(!out.includes(rules[k0].rule), nm, 'the stand-in card is shown over the rule the questions carry');
+  }
+  const bare = Object.keys(labels).find(k => GEN[k] && !rules[k]);
+  if (bare) want(make(() => ({})).html(bare) === '', 'bare', 'a topic with no rule at all says something');
+  for (const k of [undefined, null, '', 'noSuchTopic']) want(real.html(k) === '', String(k), 'no topic says something');
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){'));
+  const at = lose.indexOf('${FellRule.html(fell[0])}');
+  want(lose.split('FellRule.html(').length === 2 && at > lose.indexOf('${this.learnedHtml()}') && at < lose.indexOf('restAgain') && lose.indexOf('const fell=this.fell()') < at, 'fall screen', 'the fall screen does not fold the rule of what fell furthest under what the fight taught');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31347,6 +31391,7 @@ console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(),
 console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 10)}  (a miss at camp offers a fresh question on the same slip for practice, counted toward the topic, mending nothing and leaving the slip for the next camp, which still mends)`);
 console.log(`  rival road                ${pad(rivalRoadNotes.toLocaleString(), 10)}  (the victory card offers the duel first among the meetings on the road and nowhere else, below the way on, so it is never folded away)`);
 console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString(), 10)}  (a campaign victory one short of the sitting's next fifth says the next brings a sure chest, worked from the sitting's own count; any other says nothing)`);
+console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 10)}  (the topic that fell furthest keeps its rule and one worked instance on the fall screen, folded, the rule its own questions show or the card standing in for it; no rule, no line)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

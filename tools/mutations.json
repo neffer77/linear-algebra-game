@@ -1,25 +1,25 @@
 {
-  "change": "The next sure chest is near",
+  "change": "The rule, after a fall",
   "mutations": [
     {
-      "name": "the victory card drops the milestone line",
+      "name": "the fall screen forgets the rule",
       "file": "index.html",
-      "find": "          ${Sitting.soon(counted)}\n",
+      "find": "          ${FellRule.html(fell[0])}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "the milestone line speaks a victory early",
+      "name": "the stand-in card is never reached",
       "file": "index.html",
-      "find": "if(!counted || this.next()-this.wins!==1) return '';",
-      "replace": "if(!counted || this.next()-this.wins>2) return '';",
+      "find": "    if(!c || !c.rule) c=RULES[k];\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "an arena win speaks of the sitting",
+      "name": "the worked instance is left off",
       "file": "index.html",
-      "find": "if(!counted || this.next()-this.wins!==1) return '';",
-      "replace": "if(this.next()-this.wins!==1) return '';",
+      "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
+      "replace": "</details>`;",
       "run": "verify"
     }
   ]

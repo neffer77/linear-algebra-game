@@ -152,6 +152,7 @@ const SUITES = [
   require('./play/campagain'),   // a miss at camp offers a fresh question on the same slip
   require('./play/rivalroad'),   // the duel is offered first among the meetings on the road
   require('./play/sittingsoon'),   // a victory one short of the sitting's next sure chest says so
+  require('./play/fellrule'),      // a fall folds the rule of the topic that fell furthest under what the fight taught
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
