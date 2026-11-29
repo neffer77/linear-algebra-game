@@ -145,6 +145,7 @@ const SUITES = [
   require('./play/flamebar'),   // the day streak is a flame in the bar that says what it is, and the map card leaves it out
   require('./play/drillsigns'),   // the Training Grounds' drills each wear a sign of their own
   require('./play/keepwords'),   // the Smithy's door to the Keep reads in plain words
+  require('./play/streakbox'),   // the title's streak card belongs to the knight shown, and is said once
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

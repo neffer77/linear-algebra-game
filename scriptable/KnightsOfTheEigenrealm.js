@@ -11187,6 +11187,15 @@ const Hearth = {
   line(n, g){
     return n>0 ? \`<div id="hearthLine" style="color:#ff9c3d;font-weight:800;margin-top:6px">🔥 Day \${g.streak.days} in a row: your first victory this sitting pays \${this.pct(this.days(g))}% more gold, +\${n}.</div>\` : '';
   },
+  /* The title's streak card. It was drawn once, as the game opened, so a
+     knight picked from the hall wore the last knight's streak, and the panel
+     above it said the streak again ("🔥 2 day streak" over "2 days in a
+     row"). It is drawn with the title now, for the knight shown, and is the
+     one place on the title that counts the days. */
+  box(st){ const d=(st&&st.days)|0;
+    return d>0 ? \`<div class="streakbox"><div class="n">\${d}</div>
+         <div><div style="font-weight:800;font-size:14px">day\${d===1?'':'s'} in a row</div>
+         \${this.sub(d)}<div class="small" id="hearthTip" style="color:#ff9c3d">\${this.tip(d)}</div></div></div>\` : ''; },
   /* The title's line under the streak's count. Where the tip below it already
      says to come back tomorrow, it says nothing, so the card does not say it twice. */
   sub(days){ const d=days|0;
@@ -18031,6 +18040,8 @@ const UI = {
     if(sw) sw.style.display = k ? 'none' : '';
     const begin=document.getElementById('btnBegin'), cont=document.getElementById('btnContinue');
     const line=document.getElementById('titleState');
+    const sr=document.getElementById('streakRow');   // the streak card, for the knight shown
+    if(sr) sr.innerHTML = has ? Hearth.box(Game.s.streak) : '';
     cont.style.display = has ? '' : 'none';
     document.getElementById('resetRow').style.display = has ? '' : 'none';
     begin.textContent = has ? '⚔️ Start a new quest' : '⚔️ Begin the Quest';
@@ -18051,7 +18062,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold\${st.days>1?\` · 🔥 \${st.days} day streak\`:''}</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}</div>\`;
     }
   },
   glint(){
@@ -44865,11 +44876,7 @@ const Cheats = {
   if(Game.load()){
     const days=Game.touchStreak();
     const st=Game.s.streak||{days:0};
-    document.getElementById('streakRow').innerHTML = st.days>0
-      ? \`<div class="streakbox"><div class="n">\${st.days}</div>
-         <div><div style="font-weight:800;font-size:14px">day\${st.days===1?'':'s'} in a row</div>
-         \${Hearth.sub(st.days)}<div class="small" id="hearthTip" style="color:#ff9c3d">\${Hearth.tip(st.days)}</div></div></div>\`
-      : '';
+    document.getElementById('streakRow').innerHTML = Hearth.box(st);
     if(days && days>1) setTimeout(()=>Celebrate.banner('🔥 '+days+' DAY STREAK','welcome back','#ff9c3d',
       ()=>{Sfx.milestone(); Haptic.win();}), 400);
     Titles.check();

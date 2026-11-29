@@ -4426,7 +4426,7 @@ const hearthNotes = (() => {
   want(html.includes("    g.gold=Math.max(0, g.gold+vGold);\n    // the first victory of a sitting pays a tenth more gold for each day in a row, up to seven\n    const eGold=Hearth.gold(this, g, gold);\n    g.gold+=eGold;\n    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold);"), 'read', 'the hearth is not read before the sitting counts the win, or not paid');
   want(html.includes("countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900);"), 'counted', 'the card does not count the hearth in');
   want(html.includes('          ${Sitting.freshLine(fXp)}\n          ${Hearth.line(eGold, g)}\n'), 'card', 'the card does not say what the hearth paid');
-  want(html.includes('id="hearthTip" style="color:#ff9c3d">${Hearth.tip(st.days)}</div>'), 'title', 'the title does not say what the streak pays');
+  want(html.includes('id="hearthTip" style="color:#ff9c3d">${this.tip(d)}</div>'), 'title', 'the title does not say what the streak pays');
   return checks;
 })();
 
@@ -5842,7 +5842,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes("day streak`:''}</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -6582,7 +6582,7 @@ const hearthSubNotes = (() => {
     }
   }
   H.STEP = step;
-  want(html.includes('day${st.days===1?\'\':\'s\'} in a row</div>\n         ${Hearth.sub(st.days)}<div class="small" id="hearthTip"'), 'title', 'the title does not use the line');
+  want(html.includes('day${d===1?\'\':\'s\'} in a row</div>\n         ${this.sub(d)}<div class="small" id="hearthTip"'), 'title', 'the title does not use the line');
   return checks;
 })();
 
@@ -6750,6 +6750,34 @@ const keepWordsNotes = (() => {
     ['smithy', 'Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore,\n            essence, herbs and pages, not gold']])
     want(html.split(line).length === 2, k, 'the line that points to the Keep for ' + k + ' is not said once, in plain words');
   want(!/at the Keep —/.test(html) && !html.includes('Crucible — they take'), 'dash', 'a line that points to the Keep still breaks on a dash');
+  return checks;
+})();
+const streakBoxNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('streak box', key, msg); };
+  const hs = html.indexOf('const Hearth = {'), he = html.indexOf('\n};\n', hs);
+  // a method runs to the next member of Hearth, or to its end
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, hs); if (a < hs || a > he) return '';
+    const rest = html.slice(a + 1, he), m = rest.slice(1).search(/\n  (\/\*|\/\/|[A-Za-z_]+\s*[:(])/);
+    return (m < 0 ? rest : rest.slice(0, m + 1)).trim().replace(/,$/, ''); };
+  const box = pick('box(st){'), sub = pick('sub(days){'), tip = pick('tip(days){');
+  want(!!box && !!sub && !!tip, 'found', 'the streak card cannot be drawn on its own');
+  // the card, drawn for any streak, is the card the game opened with
+  const H = new Function('return {STEP:0.1, CAP:7, pct(d){ return Math.round(this.STEP*Math.max(0, Math.min(this.CAP, d|0))*100); },\n' + box + ',\n' + sub + ',\n' + tip + '};')();
+  want(H.box(null) === '' && H.box({ days: 0 }) === '' && H.box({}) === '', 'none', 'a knight with no streak gets a card');
+  for (const d of [1, 2, 4, 9]) {
+    const b = H.box({ days: d });
+    want(b.startsWith(`<div class="streakbox"><div class="n">${d}</div>`) && b.includes(`day${d === 1 ? '' : 's'} in a row</div>`) && b.includes(H.sub(d) + '<div class="small" id="hearthTip" style="color:#ff9c3d">' + H.tip(d) + '</div>'), 'card ' + d, 'the card for ' + d + ' days reads wrong: ' + b);
+  }
+  // the game opens with it, and the title draws it for the knight shown
+  want(html.includes("    document.getElementById('streakRow').innerHTML = Hearth.box(st);"), 'boot', 'the game does not open with the streak card');
+  const rs = html.indexOf('\n  refreshTitle(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("    const sr=document.getElementById('streakRow');   // the streak card, for the knight shown\n    if(sr) sr.innerHTML = has ? Hearth.box(Game.s.streak) : '';"), 'title', 'the title does not draw the streak card for the knight shown');
+  want(rsrc.indexOf('const has=') < rsrc.indexOf("if(sr) sr.innerHTML"), 'order', 'the card is drawn before the title knows its knight');
+  // said once: the panel above the card no longer counts the days
+  want(!rsrc.includes('day streak') && rsrc.includes('<div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>'), 'once', 'the title says the streak twice');
+  want((html.match(/class="streakbox"/g) || []).length === 1, 'one', 'the streak card is drawn in more than one place');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31138,6 +31166,7 @@ console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 1
 console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 10)}  (the day streak is a flame in the bar along the top that says what it is when tapped or read aloud, and the map card under it no longer says it again)`);
 console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 10)}  (the Training Grounds' three drills each wear a sign of their own, fading ⟳, weakest ⚠️ and due 📅, and a knight with only something fading is not told tracking has yet to start)`);
 console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 10)}  (the lines that point to the Keep's workrooms, from the Smithy and after a gathering, read in plain words with no dash)`);
+console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 10)}  (the title's streak card is drawn with the title for the knight shown, not once as the game opens, and is the one place on the title that counts the days)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
