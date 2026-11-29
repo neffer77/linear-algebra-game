@@ -6560,6 +6560,32 @@ const streakLineNotes = (() => {
   return checks;
 })();
 
+const hearthSubNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hearth sub', key, msg); };
+  const s = html.indexOf('const Hearth = {'), e = html.indexOf('\n};\n', s) + 3;
+  want(s > 0 && e > s && html.slice(s, e).includes('\n  sub(days){'), 'source', 'Hearth.sub is missing');
+  if (!(s > 0 && e > s)) return checks;
+  const H = new Function(html.slice(s, e) + ';return Hearth;')();
+  const step = H.STEP;
+  for (const st of [step, 0]) {
+    H.STEP = st;
+    for (let d = 0; d <= 12; d++) {
+      const sub = H.sub(d), tip = H.tip(d), both = (sub + ' ' + tip).toLowerCase(), key = 'day ' + d + (st ? '' : ' no fire');
+      want((both.match(/come back tomorrow/g) || []).length <= 1, key, 'the card says come back tomorrow twice: ' + both);
+      want(!/—/.test(sub), key, 'a dash in the line: ' + sub);
+      if (d <= 1) want(sub.includes('>A streak begins.<'), key, sub);
+      else if (!tip) want(sub.includes('>Keep the fire lit: come back tomorrow.<'), key, 'with no tip the card no longer says to come back: ' + sub);
+      else want(sub === '', key, 'the line repeats the tip: ' + sub);
+      if (d > 1 && st) want(/tomorrow|keep it lit/.test(tip), key, 'the tip says nothing of tomorrow: ' + tip);
+    }
+  }
+  H.STEP = step;
+  want(html.includes('day${st.days===1?\'\':\'s\'} in a row</div>\n         ${Hearth.sub(st.days)}<div class="small" id="hearthTip"'), 'title', 'the title does not use the line');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30938,6 +30964,7 @@ console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 1
 console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 10)}  (under the blade and plate worn, the Gear screen names the next upgrade, how much gold is missing or what it does once it can be paid for, and goes to the Smithy, at every purse from 0 to 80)`);
 console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 10)}  (the yard offers the first topic never met, in the order the realms ask them, with the realm that first asks it, and offers nothing once every topic is met)`);
 console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(), 10)}  (the victory card sets the fight's longest streak against the sitting's best, saying a new best only when it is beaten, and keeps fights outside the campaign out of it)`);
+console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 10)}  (the title's streak card says to come back tomorrow once, not in both its lines)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

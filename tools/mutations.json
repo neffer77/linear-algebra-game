@@ -1,25 +1,25 @@
 {
-  "change": "A streak to beat",
+  "change": "The streak card says it once",
   "mutations": [
     {
-      "name": "a tie counts as a new best",
+      "name": "the line says it again under the tip",
       "file": "index.html",
-      "find": "const on=!!counted && this.wins>1, top=on && n>prev;",
-      "replace": "const on=!!counted && this.wins>1, top=on && n>=prev;",
+      "find": "    if(d>1 && this.tip(d)) return '';\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "fights outside the campaign are held to the sitting",
+      "name": "a card with no tip stops saying to come back",
       "file": "index.html",
-      "find": "const on=!!counted && this.wins>1,",
-      "replace": "const on=this.wins>1,",
+      "find": "    if(d>1 && this.tip(d)) return '';\n",
+      "replace": "    if(d>1) return '';\n",
       "run": "verify"
     },
     {
-      "name": "the best is read after the win is counted",
+      "name": "the title keeps the old line",
       "file": "index.html",
-      "find": "    const sb0=Sitting.best;   // the sitting's longest streak before this fight\n    const cGold=Comeback.gold(this, gold);\n",
-      "replace": "    const cGold=Comeback.gold(this, gold);\n",
+      "find": "         ${Hearth.sub(st.days)}<div class=\"small\" id=\"hearthTip\"",
+      "replace": "         <div class=\"small\">${st.days>1?'Keep the fire lit: come back tomorrow.':'A streak begins.'}</div><div class=\"small\" id=\"hearthTip\"",
       "run": "verify"
     }
   ]
