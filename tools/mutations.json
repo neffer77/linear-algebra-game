@@ -1,25 +1,25 @@
 {
-  "change": "The next one into the light",
+  "change": "The level bar says what it is",
   "mutations": [
     {
-      "name": "every realm offers the next shadow",
+      "name": "counts the XP already earned",
       "file": "index.html",
-      "find": "    if(!nx || nx.ri!==ri) return '';",
-      "replace": "    if(!nx) return '';",
+      "find": "const left=Math.max(0, Game.xpNeeded()-g.xp);",
+      "replace": "const left=Math.max(0, g.xp);",
       "run": "verify"
     },
     {
-      "name": "the button names the foe",
+      "name": "names the level already held",
       "file": "index.html",
-      "find": ">⚔️ Bring the next one into the light</button>",
-      "replace": ">⚔️ Bring ${REALMS[ri].foes[nx.fi].nm} into the light</button>",
+      "find": "return `⭐ Level ${g.lvl+1} in ${left} XP · +18 health`;",
+      "replace": "return `⭐ Level ${g.lvl} in ${left} XP · +18 health`;",
       "run": "verify"
     },
     {
-      "name": "the next shadow is not ringed",
+      "name": "bar is not a button",
       "file": "index.html",
-      "find": "bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}",
-      "replace": "bestShade",
+      "find": "<button type=\"button\" class=\"xpwrap\" onclick=\"UI.toast(UI.xpLine(Game.s))\" aria-label=\"${this.xpLine(g)}\" title=\"${this.xpLine(g)}\">",
+      "replace": "<button type=\"button\" class=\"xpwrap\">",
       "run": "verify"
     }
   ]

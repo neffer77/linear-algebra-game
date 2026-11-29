@@ -247,7 +247,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 #comboTxt.hot{color:var(--gold);font-weight:900;text-shadow:0 0 10px rgba(242,193,78,.6)}
 #comboTxt.blaze{color:#ff9c3d;font-weight:900;text-shadow:0 0 14px rgba(255,120,40,.8)}
-.xpwrap{flex:none;width:52px}
+.xpwrap{flex:none;width:52px;background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;color:inherit}
 /* the victory card's spoils: the totals as a row of chips, the bonuses as a tidy list */
 .spoils{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
 .spoils>div{flex:1 1 0;min-width:96px;background:#1a1430;border:1px solid var(--edge);border-radius:12px;padding:8px 6px;line-height:1.25;font-weight:800}
@@ -17968,6 +17968,13 @@ const UI = {
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
+  /* The thin bar in the bar along the top was a level's progress with
+     nothing to say so. Tapped, or read aloud, it says how far the next level
+     is and what it brings: each level adds 18 to the knight's health. */
+  xpLine(g){
+    const left=Math.max(0, Game.xpNeeded()-g.xp);
+    return `⭐ Level ${g.lvl+1} in ${left} XP · +18 health`;
+  },
   hud(){
     const g=Game.s;
     const pct=clamp(Math.round(g.xp/Game.xpNeeded()*100),0,100);
@@ -17975,7 +17982,7 @@ const UI = {
     return `<span>🛡️ ${g.lvl}</span><span>❤️ ${Math.round(g.hp)}/${g.maxHp}</span>
             ${days>1?`<span title="day streak">🔥 ${days}</span>`:''}
             <span class="sp"></span>
-            <span class="xpwrap"><div class="xptrack"><div style="width:${pct}%"></div></div></span>
+            <button type="button" class="xpwrap" onclick="UI.toast(UI.xpLine(Game.s))" aria-label="${this.xpLine(g)}" title="${this.xpLine(g)}"><div class="xptrack"><div style="width:${pct}%"></div></div></button>
             <span class="coin">🪙 ${g.gold}</span>`;
   },
   renderPrefs(){

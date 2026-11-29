@@ -6312,6 +6312,28 @@ const bestNextNotes = (() => {
   return checks;
 })();
 
+/* The level bar says what it is. The thin bar along the top is a level's
+   progress; tapped or read aloud it says how far the next level is and what
+   it adds, worked here from the game's own level rules at every level. */
+const hudXpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hud xp', key, msg); };
+  const a = html.indexOf('\n  xpLine(g){'), b = html.indexOf('\n  },\n', a);
+  want(a > 0, 'found', 'the level bar says nothing');
+  const need = lvl => 60 + (lvl - 1) * 45;
+  want(html.includes('xpNeeded(){ return 60 + (this.s.lvl-1)*45; },') && html.includes('const base = 100 + (this.s.lvl-1)*18 + this.armor().hp;'), 'rules', 'the level rules this checks against have changed');
+  const g = { lvl: 1, xp: 0 }, Game = { xpNeeded: () => need(g.lvl) };
+  const U = new Function('Game', 'return {' + html.slice(a, b + 4) + '};')(Game);
+  for (let lvl = 1; lvl <= 40; lvl++) for (const xp of [0, 1, Math.floor(need(lvl) / 2), need(lvl) - 1]) {
+    g.lvl = lvl; g.xp = xp;
+    want(U.xpLine(g) === `⭐ Level ${lvl + 1} in ${need(lvl) - xp} XP · +18 health`, `level ${lvl} at ${xp}`, U.xpLine(g));
+  }
+  const h = html.slice(html.indexOf('\n  hud(){'), html.indexOf('\n  },\n', html.indexOf('\n  hud(){')));
+  want(h.includes('<button type="button" class="xpwrap" onclick="UI.toast(UI.xpLine(Game.s))" aria-label="${this.xpLine(g)}" title="${this.xpLine(g)}">'), 'tap', 'the level bar is not a button that says it');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30681,6 +30703,7 @@ console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 
 console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 10)}  (a row of numbered stops under the Bestiary's count, one per realm with how much of it is beaten, each jumping to that realm's page)`);
 console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 10)}  (the next unread chapter carries the fight that leads to it: the boss once the road reaches it, or the next foe with how many stand between)`);
 console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 10)}  (the next foe on the road is ringed among the Bestiary's shadows, with a button under them that fights it, its name still hidden)`);
+console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}  (the thin bar along the top, tapped or read aloud, says how far the next level is and that it adds 18 health, at every level from 1 to 40)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
