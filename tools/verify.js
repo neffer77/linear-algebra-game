@@ -6242,6 +6242,47 @@ const bestJumpNotes = (() => {
   return checks;
 })();
 
+/* The road to the next chapter. The Saga's next unread chapter carries the
+   fight that leads to it: the realm's boss once every foe before it is
+   beaten, or else the first foe still standing there, with how many stand
+   between it and the boss. Every way a realm can be partly beaten is tried. */
+const sagaRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Saga = {'), html.indexOf('const Battle = {'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const opening = html.slice(html.indexOf('const OPENING = ['), html.indexOf('\n];', html.indexOf('const OPENING = [')) + 3);
+  const G = { s: { cleared: {} } }, els = {};
+  const el = id => (els[id] = els[id] || { id, textContent: '', innerHTML: '', style: {}, querySelectorAll: () => [] });
+  const { Saga, REALMS } = new Function('Game', 'document', 'Bestiary', src + realms + opening + ';return {Saga, REALMS};')(
+    G, { getElementById: el, querySelectorAll: () => [] }, { shot: () => {} });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('saga road', key, msg); };
+  REALMS.forEach((r, ri) => {
+    const n = r.foes.length;
+    // the realms before it read through, and the ones after untouched
+    for (let k = 0; k < n; k++) {
+      G.s.cleared = {};
+      for (let a = 0; a < ri; a++) REALMS[a].foes.forEach((f, fi) => { G.s.cleared[a + ':' + fi] = true; });
+      for (let fi = 0; fi < k; fi++) G.s.cleared[ri + ':' + fi] = true;
+      const key = `${r.nm} with ${k} of ${n} beaten`;
+      want(Saga.next() === ri, key, `the next chapter is ${Saga.next()}`);
+      Saga.render();
+      const list = els.sagaList.innerHTML, card = list.slice(list.indexOf(`id="saga-${ri}"`), list.indexOf('</div>\n    </div>', list.indexOf(`id="saga-${ri}"`)));
+      const go = (list.match(/<button type="button" class="btn sm sagaGo"[^>]*>[^<]*<\/button>/g) || []);
+      want(go.length === 1 && card.includes(go[0]), key, `the page carries ${go.length} roads, or not on the next chapter`);
+      const f = r.foes[k], b = go[0] || '', between = n - 2 - k;
+      const text = f.boss ? `⚔️ Face ${f.nm}` : `⚔️ Fight ${f.nm} · ${between > 0 ? between + ' more before the boss' : 'then the boss'}`;
+      want(b.includes(`onclick="Battle.begin(${ri},${k})"`) && b.includes(`>${text}</button>`) && b.includes(`border-color:${r.col}`), key, b);
+      want(!!f.boss === (k === n - 1), key, 'the boss is not the last foe');
+    }
+  });
+  // read through: no chapter is next, and no road is drawn
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { G.s.cleared[ri + ':' + fi] = true; }));
+  Saga.render();
+  want(!els.sagaList.innerHTML.includes('sagaGo') && Saga.road(0) === '', 'read through', 'a saga read through still offers a road');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30609,6 +30650,7 @@ console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10
 console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
 console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
 console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 10)}  (a row of numbered stops under the Bestiary's count, one per realm with how much of it is beaten, each jumping to that realm's page)`);
+console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 10)}  (the next unread chapter carries the fight that leads to it: the boss once the road reaches it, or the next foe with how many stand between)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

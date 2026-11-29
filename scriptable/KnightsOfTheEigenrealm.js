@@ -9817,7 +9817,17 @@ const Saga = {
     return \`<div class="panel sagaCh" id="saga-\${ri}" style="text-align:left;opacity:.65">
       <div style="font-size:12px;font-weight:800;letter-spacing:.08em">📜 CHAPTER \${ri+1} OF \${this.CH.length} · ???</div>
       <div class="sub" style="margin-top:6px;font-size:14px">Beat the boss of \${r.nm} to read it.</div>
+      \${this.road(ri)}
     </div>\`;
+  },
+  /* The fight that leads to that chapter, a tap away: the boss once the road
+     reaches it, or else the next foe before it, with how many stand between.
+     The next chapter's realm is always open, since the one before is read. */
+  road(ri){
+    const r=REALMS[ri], cl=(Game.s&&Game.s.cleared)||{}, fi=r.foes.findIndex((f,i)=>!cl[ri+':'+i]);
+    if(fi<0) return '';
+    const f=r.foes[fi], left=r.foes.length-2-fi;
+    return \`<button type="button" class="btn sm sagaGo" id="sagaGo" data-ri="\${ri}" data-fi="\${fi}" onclick="Battle.begin(\${ri},\${fi})" style="margin-top:8px;border-color:\${r.col}">⚔️ \${f.boss ? 'Face '+f.nm : 'Fight '+f.nm+' · '+(left>0 ? left+' more before the boss' : 'then the boss')}</button>\`;
   },
   // the first chapter not yet read, which keeps its card; -1 once all are read
   next(){ return REALMS.findIndex((r,ri)=>!this.read(ri)); },

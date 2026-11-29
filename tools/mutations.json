@@ -1,25 +1,25 @@
 {
-  "change": "Jump to a realm in the Bestiary",
+  "change": "The road to the next chapter",
   "mutations": [
     {
-      "name": "stop counts every foe beaten",
+      "name": "road always points to the boss",
       "file": "index.html",
-      "find": "seen=es.filter(e=>e.beaten).length;\n      return `<button type=\"button\" class=\"bjump",
-      "replace": "seen=es.length;\n      return `<button type=\"button\" class=\"bjump",
+      "find": "fi=r.foes.findIndex((f,i)=>!cl[ri+':'+i]);\n    if(fi<0) return '';",
+      "replace": "fi=r.foes.length-1;\n    if(fi<0) return '';",
       "run": "verify"
     },
     {
-      "name": "row not drawn",
+      "name": "count between is off by one",
       "file": "index.html",
-      "find": "    document.getElementById('bestJump').innerHTML=this.jump();\n",
+      "find": "left=r.foes.length-2-fi;",
+      "replace": "left=r.foes.length-1-fi;",
+      "run": "verify"
+    },
+    {
+      "name": "road not drawn on the next chapter",
+      "file": "index.html",
+      "find": "      ${this.road(ri)}\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "realm pages lose their ids",
-      "file": "index.html",
-      "find": "<div class=\"panel\" id=\"bestR-${ri}\" style=\"padding:10px;scroll-margin-top:8px\">",
-      "replace": "<div class=\"panel\" style=\"padding:10px;scroll-margin-top:8px\">",
       "run": "verify"
     }
   ]
