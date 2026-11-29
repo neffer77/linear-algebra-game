@@ -17715,6 +17715,10 @@ const UI = {
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
     window.scrollTo(0,0);
     if(id!=='s-battle') Anim.stop();
+    /* The title was drawn when the game opened and when a knight was picked,
+       and not when it was come back to, so its level, gold, next foe and
+       fading drill could be an hour old. It is drawn each time it is shown. */
+    if(id==='s-title') this.refreshTitle();
     if(id==='s-map') this.renderMap();
     if(id==='s-shop') this.renderShop();
     if(id==='s-keep') Rooms.renderKeep();

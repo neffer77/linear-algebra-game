@@ -113,6 +113,7 @@ const SUITES = [
   require('./play/titlenext'),  // the title names the next foe on the road
   require('./play/yardrun'),  // the yard's score line counts a run of right answers
   require('./play/titlefading'),  // the title offers the fading drill
+  require('./play/titlefresh'),   // the title is drawn again when it is come back to
   require('./play/strandsolid'),  // each yard strand counts what is solid
   require('./play/arenaahead'),  // the Arena's cleared card names the next wave
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you

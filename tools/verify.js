@@ -5878,6 +5878,19 @@ const yardRunNotes = (() => {
   return checks;
 })();
 
+const titleFreshNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('title fresh', key, msg); };
+  const gs = html.indexOf('\n  go(id, noPush){'), gsrc = gs > 0 ? html.slice(gs, html.indexOf('\n  },\n', gs)) : '';
+  want(!!gsrc, 'found', 'the screens cannot be found');
+  want(gsrc.includes("\n    if(id==='s-title') this.refreshTitle();\n"), 'drawn', 'the title is not drawn again when it is come back to');
+  want(gsrc.indexOf("if(id==='s-title') this.refreshTitle();") > gsrc.indexOf("classList.toggle('on',s.id===id)"), 'after', 'the title is drawn before it is shown');
+  // drawing the title never goes to a screen, so showing it cannot loop
+  const rs = html.indexOf('\n  refreshTitle(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rs > 0 && !/(^|[^'"])UI\.go\(|this\.go\(/.test(rsrc.replace(/setAttribute\('onclick',"UI\.go\('s-map'\)"\)/g, '')), 'loop', 'drawing the title goes to a screen');
+  return checks;
+})();
 const titleFadingNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -30313,6 +30326,7 @@ console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 
 console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 10)}  (the title names the next foe on the road and its realm, a champion crowned and a finished road in gold; not shown over an unfinished descent)`);
 console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10)}  (every run of right and wrong over eight yard answers: the score line counts the run from two in a row, a miss ends it, and the drill's summary keeps the best run from three)`);
 console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
+console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
