@@ -11087,6 +11087,13 @@ const Sitting = {
   fresh(){ return this.wins===1; },
   freshLine(n){ return n>0 ? \`<div id="sittingFresh" style="color:#9fd0ff;font-weight:800;margin-top:6px">🌅 Your first victory this sitting: double experience, +\${n}.</div>\` : ''; },
   next(){ return (Math.floor(this.wins/this.EVERY)+1)*this.EVERY; },
+  /* The fight's longest streak, against the sitting's. Past the first win of
+     a sitting it says whether this fight set a new best or what the best is,
+     so a run of right answers has something to beat in the next fight. */
+  streakLine(n, prev, counted){ n=Math.max(0, n|0); prev=Math.max(0, prev|0);
+    const on=!!counted && this.wins>1, top=on && n>prev;
+    const tail=!on ? '' : top ? \` · <b style="color:var(--gold)">a new best this sitting</b>\` : \` · best this sitting \${Math.max(prev, n)}\`;
+    return \`<div class="small" id="streakLine" data-best="\${top?1:0}">Longest streak this battle: \${n}\${tail}</div>\`; },
   nth(n){ const t=n%100, e=n%10; return n+((t>10&&t<14)?'th':e===1?'st':e===2?'nd':e===3?'rd':'th'); },
   line(on){ return on ? \`<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your \${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>\` : ''; },
   html(){
@@ -12358,6 +12365,7 @@ const Battle = {
     // a boon chosen at the last level-up is spent on this win
     const boon=Boon.take(this), bGold=Boon.gold(boon, gold);
     g.gold+=bGold;
+    const sb0=Sitting.best;   // the sitting's longest streak before this fight
     const cGold=Comeback.gold(this, gold);
     g.gold+=cGold;
     // a kept oath pays half again; a broken one costs a quarter
@@ -12453,7 +12461,7 @@ const Battle = {
           \${this.mode==='campaign'?Boon.card():''}
           <hr>
           \${Grade.card(marks, had)}
-          <div class="small">Longest streak this battle: \${this.runBest||0}</div>
+          \${Sitting.streakLine(this.runBest, sb0, counted)}
           \${this.learnedHtml()}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}

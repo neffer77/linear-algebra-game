@@ -2724,7 +2724,7 @@ const gradeNotes = (() => {
   const mk = win.indexOf('const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);');
   want(mk > 0 && mk < win.indexOf('Game.gainXp(xp+fXp)'), 'win', 'the grade is not taken from the health left as the foe falls, before a level-up');
   want(win.indexOf('Grade.marks(') > win.indexOf("if(this.mode==='dungeon')"), 'win', 'the arena or a dungeon room is graded');
-  want(win.includes('${Grade.card(marks, had)}\n          <div class="small">Longest streak this battle: ${this.runBest||0}</div>'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
+  want(win.includes('${Grade.card(marks, had)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
   want(!win.includes('${g.stats.best}'), 'win', 'the streak line still shows the save\'s best');
   want(win.includes("else if(Grade.of(marks)==='S') Celebrate.banner('S GRADE'"), 'win', 'an S has no banner, or one on top of a level-up');
   want(!/(Game\.s|g|this\.s)\.(grade|grades|runBest)\b/.test(html), 'save', 'a grade is saved');
@@ -6523,6 +6523,40 @@ const trainNewNotes = (() => {
   Game.s = { topicStats: { a: { seen: 0 } } };
   want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
   want(html.includes("head += this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  return checks;
+})();
+
+const streakLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('streak line', key, msg); };
+  const s = html.indexOf('const Sitting = {'), e = html.indexOf('\n};\n', s) + 3;
+  want(s > 0 && e > s && html.slice(s, e).includes('streakLine(n, prev, counted)'), 'source', 'Sitting.streakLine is missing');
+  if (!(s > 0 && e > s)) return checks;
+  const S = new Function(html.slice(s, e) + ';return Sitting;')();
+  const run = (fights) => { S.wins = 0; S.best = 0; const out = [];
+    for (const [n, camp] of fights) { const prev = S.best; const c = S.won(camp ? { mode: 'campaign', runBest: n } : { mode: 'arena', runBest: n }, 0); out.push(S.streakLine(n, prev, c)); }
+    return out; };
+  const tail = h => h.replace(/^<div[^>]*>Longest streak this battle: \d+/, '').replace(/<\/div>$/, '');
+  let o = run([[4, 1]]);
+  want(o[0] === '<div class="small" id="streakLine" data-best="0">Longest streak this battle: 4</div>', 'first win', o[0]);
+  o = run([[4, 1], [6, 1], [3, 1], [6, 1], [9, 1], [0, 1]]);
+  want(tail(o[1]) === ' · <b style="color:var(--gold)">a new best this sitting</b>' && o[1].includes('data-best="1"'), 'beat it', o[1]);
+  want(tail(o[2]) === ' · best this sitting 6' && o[2].includes('data-best="0"'), 'short of it', o[2]);
+  want(tail(o[3]) === ' · best this sitting 6', 'tie is not a new best', o[3]);
+  want(tail(o[4]).includes('a new best'), 'beat it again', o[4]);
+  want(tail(o[5]) === ' · best this sitting 9' && o[5].includes('battle: 0 '), 'no streak', o[5]);
+  o = run([[5, 1], [6, 1], [8, 0]]);
+  want(tail(o[2]) === '' && o[2].includes('data-best="0"'), 'not campaign', 'a fight outside the campaign is held to the sitting: ' + o[2]);
+  for (let i = 0; i < 300; i++) {
+    const fights = Array.from({ length: 2 + (i % 7) }, (_, j) => [(i * 7 + j * 13) % 11, 1]);
+    S.wins = 0; S.best = 0; let best = 0;
+    fights.forEach(([n], j) => { const prev = S.best; S.won({ mode: 'campaign', runBest: n }, 0); const h = S.streakLine(n, prev, true);
+      const top = j > 0 && n > best; best = Math.max(best, n);
+      want(h.includes('data-best="' + (top ? 1 : 0) + '"') && (j === 0 ? tail(h) === '' : top || tail(h) === ' · best this sitting ' + best), 'run ' + i + ' fight ' + j, h); });
+  }
+  const w = html.indexOf('    const counted=Sitting.won(this, gold+sGold'), r = html.indexOf('    const sb0=Sitting.best;');
+  want(w > 0 && r > 0 && r < w && w - r < 1200, 'before', 'the sitting best is not read before the win is counted');
   return checks;
 })();
 
@@ -30903,6 +30937,7 @@ console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 
 console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 10)}  (with nothing fading, the map names the topic that will slip first and roughly when, worked out from the forgetting curve and checked against walking forward day by day)`);
 console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 10)}  (under the blade and plate worn, the Gear screen names the next upgrade, how much gold is missing or what it does once it can be paid for, and goes to the Smithy, at every purse from 0 to 80)`);
 console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 10)}  (the yard offers the first topic never met, in the order the realms ask them, with the realm that first asks it, and offers nothing once every topic is met)`);
+console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(), 10)}  (the victory card sets the fight's longest streak against the sitting's best, saying a new best only when it is beaten, and keeps fights outside the campaign out of it)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

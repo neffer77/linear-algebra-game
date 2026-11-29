@@ -1,25 +1,25 @@
 {
-  "change": "Meet something new",
+  "change": "A streak to beat",
   "mutations": [
     {
-      "name": "offers a topic already met",
+      "name": "a tie counts as a new best",
       "file": "index.html",
-      "find": "if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};",
-      "replace": "if(TOPIC_LABEL[k] && !(ts[k])) return {k, ri};",
+      "find": "const on=!!counted && this.wins>1, top=on && n>prev;",
+      "replace": "const on=!!counted && this.wins>1, top=on && n>=prev;",
       "run": "verify"
     },
     {
-      "name": "names the wrong realm",
+      "name": "fights outside the campaign are held to the sitting",
       "file": "index.html",
-      "find": "first asked in ${REALMS[x.ri].nm}",
-      "replace": "first asked in ${REALMS[0].nm}",
+      "find": "const on=!!counted && this.wins>1,",
+      "replace": "const on=this.wins>1,",
       "run": "verify"
     },
     {
-      "name": "the yard leaves it out",
+      "name": "the best is read after the win is counted",
       "file": "index.html",
-      "find": "head += this.newHtml()+'</div>';",
-      "replace": "head += '</div>';",
+      "find": "    const sb0=Sitting.best;   // the sitting's longest streak before this fight\n    const cGold=Comeback.gold(this, gold);\n",
+      "replace": "    const cGold=Comeback.gold(this, gold);\n",
       "run": "verify"
     }
   ]
