@@ -32,7 +32,10 @@ module.exports = {
       return { gold };
     });
     await sleep(6000);
-    const r = await t.ev(() => { window.__mo.disconnect(); const out = { seen: window.__seen.slice(), gold: Game.s.gold, left: Game.s.bounties.filter(b => b.id === 'solve').length }; Battle.flee(); return out; });
+    const r = await t.ev(() => { window.__mo.disconnect(); const out = { seen: window.__seen.slice(), gold: Game.s.gold, left: Game.s.bounties.filter(b => b.id === 'solve' && b.p > 0).length }; Battle.flee(); return out; });
+    /* A claimed bounty leaves the board and a fresh one is rolled in its
+       place, which can be another riddle bounty; that one starts untouched,
+       so only a riddle bounty with progress on it would be the old one. */
     const shown = [...new Set(r.seen)];
     t.ok('the bounty\'s banner is shown, though five callouts crowd it', shown.some(x => x.startsWith('BOUNTY CLAIMED')), JSON.stringify(shown));
     t.ok('and it names what was done', shown.includes('BOUNTY CLAIMED | Solve 5 riddles · +35 gold'), JSON.stringify(shown));
