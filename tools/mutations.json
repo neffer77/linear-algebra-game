@@ -1,25 +1,25 @@
 {
-  "change": "The Bestiary adds up what S still pays",
+  "change": "A bounty one short of paying says so",
   "mutations": [
     {
-      "name": "S foes counted short",
+      "name": "two to go counts as one",
       "file": "index.html",
-      "find": "short=won.filter(e=>Grade.best(cleared[e.ri+':'+e.fi])!=='S');",
-      "replace": "short=won;",
+      "find": "b.n-b.p===1 ? ' <b class=\"bnear\"",
+      "replace": "b.n-b.p<=2 ? ' <b class=\"bnear\"",
       "run": "verify"
     },
     {
-      "name": "purse not shown",
+      "name": "untouched counts",
       "file": "index.html",
-      "find": "    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});\n",
-      "replace": "",
+      "find": "near(b){ return b && b.p>0 && b.p<b.n",
+      "replace": "near(b){ return b && b.p<b.n",
       "run": "verify"
     },
     {
-      "name": "purse adds xp",
+      "name": "map silent",
       "file": "index.html",
-      "find": "short.reduce((n,e)=>n+e.f.gold, 0);",
-      "replace": "short.reduce((n,e)=>n+e.f.xp, 0);",
+      "find": "${b.p}/${b.n}${Bounty.near(b)}</span>",
+      "replace": "${b.p}/${b.n}</span>",
       "run": "verify"
     }
   ]
