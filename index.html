@@ -941,6 +941,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <div class="screen" id="s-bestiary">
     <div class="panel"><h2>👹 Bestiary</h2><div class="sub">Every foe in the Eigenrealm. A foe you have beaten steps out of the shadow with its tale, its numbers and the topics its realm tests, and you can fight it again: one time in four it comes back as an elite.</div>
       <div id="bestCount" style="margin-top:8px;font-weight:800"></div>
+      <div id="bestOrder"></div>
       <div class="track" style="margin-top:6px;height:10px"><div class="fill" id="bestBar" style="background:var(--gold);height:100%"></div></div>
       <div id="bestS" class="small" style="margin-top:6px"></div>
       <div id="bestJump" class="bestJump"></div>
@@ -9438,6 +9439,7 @@ const Bestiary = {
     const {beaten, total}=this.count();
     document.getElementById('bestCount').textContent=`${beaten} of ${total} foes beaten`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
+    document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);
     const cl=(Game.s&&Game.s.cleared)||{};
     document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));
     let html='';
@@ -9485,6 +9487,18 @@ const Bestiary = {
 const Folio = {
   // every eighth page filled, the Order pays a purse; the whole book, the most
   MARKS:{8:60, 16:150, 24:250, 32:500},
+  /* The next purse ahead: how many more pages until it, and what it pays,
+     or null once the book is full. Said in the Bestiary under its count and
+     on a new page's card, so the purse is something to reach for rather than
+     a surprise. */
+  toNext(n){
+    const at=Object.keys(this.MARKS).map(Number).sort((a,b)=>a-b).find(m=>m>n);
+    return at ? {at, left:at-n, gold:this.MARKS[at]} : null;
+  },
+  nextLine(n){
+    const x=this.toNext(n); if(!x) return '';
+    return `<div class="folioNext" data-at="${x.at}" style="color:var(--gold);font-size:13px;font-weight:800;margin-top:4px">📖 ${x.left} more page${x.left===1?'':'s'} and the Order pays 🪙 ${x.gold}</div>`;
+  },
   of(B, first){
     if(!B || B.mode!=='campaign' || !first || !B.foe) return null;
     const lore=Bestiary.LORE[B.foe.nm]; if(!lore) return null;
@@ -9499,7 +9513,7 @@ const Folio = {
       <div style="color:var(--gold);font-weight:800">📖 A new page in the Bestiary · ${p.n} of ${p.of}</div>
       <div style="font-size:13px;font-style:italic;margin-top:3px">${p.lore}</div>
       ${p.weak?`<div style="font-size:13px;margin-top:3px;color:#7ff0a8">${p.weak}</div>`:''}
-      ${p.prize?`<div id="folioPrize" style="color:var(--gold);font-weight:800;margin-top:4px">🏅 ${p.n>=p.of?'The Bestiary complete':p.n+' pages filled'}: the Order pays 🪙 ${p.prize}.</div>`:''}
+      ${p.prize?`<div id="folioPrize" style="color:var(--gold);font-weight:800;margin-top:4px">🏅 ${p.n>=p.of?'The Bestiary complete':p.n+' pages filled'}: the Order pays 🪙 ${p.prize}.</div>`:Folio.nextLine(p.n)}
       </div>
     </div>`;
   },

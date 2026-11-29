@@ -1,25 +1,25 @@
 {
-  "change": "The satchel names itself",
+  "change": "The next purse ahead",
   "mutations": [
     {
-      "name": "an empty item is not dimmed",
+      "name": "points to a purse already paid",
       "file": "index.html",
-      "find": "class=\"pill satPill${n?'':' none'}\"",
-      "replace": "class=\"pill satPill\"",
+      "find": ".find(m=>m>n);",
+      "replace": ".find(m=>m>=n);",
       "run": "verify"
     },
     {
-      "name": "the name is left off",
+      "name": "counts the pages filled, not those left",
       "file": "index.html",
-      "find": ">${it.ic} ${it.nm} ×${n}</button>",
-      "replace": ">${it.ic} ×${n}</button>",
+      "find": "return at ? {at, left:at-n, gold:this.MARKS[at]} : null;",
+      "replace": "return at ? {at, left:n, gold:this.MARKS[at]} : null;",
       "run": "verify"
     },
     {
-      "name": "the tap says another item",
+      "name": "the Bestiary says nothing",
       "file": "index.html",
-      "find": "satchelSays(k){ const it=ITEMS[k];",
-      "replace": "satchelSays(k){ const it=ITEMS.potion;",
+      "find": "    document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);\n",
+      "replace": "",
       "run": "verify"
     }
   ]

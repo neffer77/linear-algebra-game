@@ -6368,6 +6368,30 @@ const gearSatchelNotes = (() => {
   return checks;
 })();
 
+/* The next purse ahead. The Bestiary says, under its count, how many more
+   pages until the Order's next purse and what it pays, and a new page's card
+   says the same when it pays none itself. Every count of pages is tried. */
+const folioNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('folio next', key, msg); };
+  const a = html.indexOf('\nconst Folio = {'), b = html.indexOf('\n  of(B, first){', a);
+  const F = new Function('return {' + html.slice(a + '\nconst Folio = {'.length, b) + '};')();
+  const MARKS = { 8: 60, 16: 150, 24: 250, 32: 500 };
+  want(JSON.stringify(F.MARKS) === JSON.stringify(MARKS), 'marks', JSON.stringify(F.MARKS));
+  for (let n = 0; n <= 32; n++) {
+    const at = [8, 16, 24, 32].find(m => m > n), x = F.toNext(n), l = F.nextLine(n), key = `${n} pages`;
+    if (!at) { want(x === null && l === '', key, 'a full book still points to a purse'); continue; }
+    const left = at - n;
+    want(x && x.at === at && x.left === left && x.gold === MARKS[at], key, JSON.stringify(x));
+    want(l.includes(`>📖 ${left} more page${left === 1 ? '' : 's'} and the Order pays 🪙 ${MARKS[at]}</div>`) && l.includes(`data-at="${at}"`), key, l);
+  }
+  const line = html.slice(html.indexOf('\n  line(p){', a), html.indexOf('\n  },\n', html.indexOf('\n  line(p){', a)));
+  want(line.includes("the Order pays 🪙 ${p.prize}.</div>`:Folio.nextLine(p.n)}"), 'card', 'a new page that pays nothing does not point to the next purse');
+  want(html.includes('<div id="bestOrder"></div>') && html.includes("document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);"), 'bestiary', 'the Bestiary does not point to the next purse');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30739,6 +30763,7 @@ console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 1
 console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 10)}  (the next foe on the road is ringed among the Bestiary's shadows, with a button under them that fights it, its name still hidden)`);
 console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}  (the thin bar along the top, tapped or read aloud, says how far the next level is and that it adds 18 health, at every level from 1 to 40)`);
 console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString(), 10)}  (each item on the Gear screen names itself and its count, an empty one dimmed, and a tap says what it does)`);
+console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 10)}  (the Bestiary and a new page's card say how many more pages until the Order's next purse, and what it pays, at every count from 0 to 32)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
