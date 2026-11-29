@@ -139,6 +139,7 @@ const SUITES = [
   require('./play/trainnew'),      // the yard offers the first topic never met, before the campaign asks it
   require('./play/sitstreak'),     // the victory card sets the fight's longest streak against the sitting's best
   require('./play/hearthsub'),     // the title's streak card says come back tomorrow once
+  require('./play/deepline'),      // the Deep's map card names the best bank and what new ground pays
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

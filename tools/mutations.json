@@ -1,25 +1,25 @@
 {
-  "change": "The daily purse is a number",
+  "change": "The Deep has a mark to beat",
   "mutations": [
     {
-      "name": "the card keeps promising after the first run",
+      "name": "the line reads another setting's best",
       "file": "index.html",
-      "find": "  promise(st){ if(!st || st.runs) return '';",
-      "replace": "  promise(st){ if(!st) return '';",
+      "find": "    const best=(Game.s && Game.s.bests && Game.s.bests.deep) || 0;\n    if(!best) return 'Each room harder",
+      "replace": "    const best=(Game.s && Game.s.bests && Game.s.bests.cellar) || 0;\n    if(!best) return 'Each room harder",
       "run": "verify"
     },
     {
-      "name": "the best is paid at the wrong rate",
+      "name": "the line pays the best's own room",
       "file": "index.html",
-      "find": "    const best=this.purse(st.allTimeBest);",
-      "replace": "    const best=Math.round((st.allTimeBest||0)/10);",
+      "find": "new ground pays from 🪙 ${this.newGround(best, best+1)} a room",
+      "replace": "new ground pays from 🪙 ${this.newGround(best-1, best)} a room",
       "run": "verify"
     },
     {
-      "name": "the map card goes back to a bare coin",
+      "name": "the card keeps the old line",
       "file": "index.html",
-      "find": "the same for everyone${Daily.promise(st)}</div>",
-      "replace": "the same for everyone${st.runs?'':' · the first run today pays 🪙'}</div>",
+      "find": "                                : Dungeon.deepLine(),",
+      "replace": "                                : 'Scaling rooms · press-on / leave · your haul is at risk',",
       "run": "verify"
     }
   ]

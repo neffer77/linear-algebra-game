@@ -6605,6 +6605,28 @@ const dailyPromiseNotes = (() => {
   return checks;
 })();
 
+const deepLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deep line', key, msg); };
+  const a = html.indexOf('\n  GROUND:'), b = html.indexOf('\n  /* A fall measured against', a);
+  want(a > 0 && b > a && html.slice(a, b).includes('\n  deepLine(){'), 'source', 'Dungeon.deepLine is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null };
+  const D = new Function('Game', 'return {' + html.slice(a, b) + '};')(Game);
+  const rule = 'Each room harder · climb out to keep the haul, a fall loses it';
+  for (const s of [null, {}, { bests: {} }, { bests: { deep: 0, sea: 9 } }]) { Game.s = s; want(D.deepLine() === rule, 'no bank', D.deepLine()); }
+  for (let best = 1; best <= 60; best++) {
+    Game.s = { bests: { deep: best, cellar: 3 } };
+    const l = D.deepLine(), pay = D.newGround(best, best + 1);
+    want(pay === D.GROUND * (best + 1) && pay > 0, 'pay ' + best, String(pay));
+    want(l === `Your best bank: depth ${best} · new ground pays from 🪙 ${pay} a room`, 'best ' + best, l);
+  }
+  want(html.includes(": Dungeon.deepLine(),") && !html.includes('press-on / leave'), 'map', 'the Deep card does not use the line');
+  want(!/climb out — press/.test(html), 'dash', 'the Deep blurb still breaks on a dash');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30985,6 +31007,7 @@ console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 1
 console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(), 10)}  (the victory card sets the fight's longest streak against the sitting's best, saying a new best only when it is beaten, and keeps fights outside the campaign out of it)`);
 console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 10)}  (the title's streak card says to come back tomorrow once, not in both its lines)`);
 console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(), 10)}  (the Daily Skirmish card says what today's first run pays, a coin per 20 points and the sum at the knight's best, and no bare coin)`);
+console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 10)}  (the Deep's map card names the best bank and what the next room past it pays, or the rule for a knight with no bank)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

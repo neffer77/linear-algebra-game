@@ -14931,12 +14931,12 @@ const SETTINGS = {
  */
 const DESTINATIONS = [
   {id:'deep', nm:'The Deep', col:'#b48bec', ic:'\\u26cf\\ufe0f',
-   blurb:'A seeded descent. Every haul rides unbanked until you climb out — press deeper for more, but a fall loses it all.',
+   blurb:'A seeded descent. Every haul rides unbanked until you climb out: press deeper for more, but a fall loses it all.',
    open:()=>Dungeon.unlocked(),
    act:"Dungeon.descend()",
    label:()=>Dungeon.pending()?'Start a new descent':'Descend the Deep',
    detail:()=>Dungeon.pending() ? 'Abandons the descent you left behind'
-                                : 'Scaling rooms · press-on / leave · your haul is at risk',
+                                : Dungeon.deepLine(),
    sealed:'Clear the first realm to find the shaft'},
 
   {id:'sanctum', nm:'The Sanctum', col:'#8ad4ff', ic:'\\ud83d\\udd2e',
@@ -17334,6 +17334,15 @@ const Dungeon = {
   newGround(prior, proved){
     const a=Math.max(0,prior|0), b=Math.max(0,proved|0);
     return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;
+  },
+
+  /* The Deep's line on the map: where this knight's best bank stands and what
+     the next room past it pays once banked, so the descent has a mark to beat.
+     A knight with no bank yet is told the rule instead. */
+  deepLine(){
+    const best=(Game.s && Game.s.bests && Game.s.bests.deep) || 0;
+    if(!best) return 'Each room harder · climb out to keep the haul, a fall loses it';
+    return \`Your best bank: depth \${best} · new ground pays from 🪙 \${this.newGround(best, best+1)} a room\`;
   },
 
   /* A fall measured against the furthest this knight has banked from in this
