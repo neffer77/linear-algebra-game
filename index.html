@@ -17999,6 +17999,16 @@ const UI = {
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
+  /* What the next fight pays. The hero card named the foe, its health and
+     its blows, and nothing of what beating it was worth, so the reason to
+     tap Fight was left for the victory card to say. A first win pays the
+     foe's whole purse and its experience; when that experience is enough
+     for the next level, the line says which. */
+  prize(f){
+    const g=Game.s; if(!g||!f) return '';
+    const left=Math.max(0, Game.xpNeeded()-g.xp), up=f.xp>=left;
+    return `<div class="hd" id="heroPrize" data-up="${up?1:0}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up?`, enough for level ${g.lvl+1}`:''}</div>`;
+  },
   /* The thin bar in the bar along the top was a level's progress with
      nothing to say so. Tapped, or read aloud, it says how far the next level
      is and what it brings: each level adds 18 to the knight's health. */
@@ -18177,7 +18187,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');

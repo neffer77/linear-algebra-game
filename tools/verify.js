@@ -6398,6 +6398,7 @@ const unlockReachNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('unlock reach', key, msg); };
   const a = html.indexOf('\n  reach(x){'), b = html.indexOf('\n  /* What the next unlock does', a);
   want(a > 0 && b > a, 'source', 'Bounty.reach is missing');
+  if (!(a > 0 && b > a)) return checks;
   const Game = { s: null }, UI = { nf: null, nextFoe() { return this.nf; } };
   const B = new Function('Game', 'UI', 'return {' + html.slice(a, b) + '};')(Game, UI);
   const sword = { nm: 'Iron Shortsword', cost: 60 }, slime = { nm: 'Meadow Slime', gold: 22 }, wyrm = { nm: 'The Vector Wyrm', gold: 110 };
@@ -6414,6 +6415,26 @@ const unlockReachNotes = (() => {
   Game.s = null; want(B.reach(sword) === '', 'no knight', 'a line with no knight');
   Game.s = { gold: 0 }; want(B.reach(null) === '', 'nothing', 'a line with nothing to save for');
   want(html.includes('background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>${Bounty.reach(nx)}`'), 'map', 'the bar towards the next unlock does not say how far off it is');
+  return checks;
+})();
+
+const heroPrizeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero prize', key, msg); };
+  const a = html.indexOf('\n  prize(f){'), b = html.indexOf('\n  /* The thin bar in the bar along the top', a);
+  want(a > 0 && b > a, 'source', 'UI.prize is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null, xpNeeded() { return 60 + (this.s.lvl - 1) * 45; } };
+  const U = new Function('Game', 'return {' + html.slice(a, b) + '};')(Game);
+  const foes = [{ nm: 'Meadow Slime', gold: 22, xp: 12 }, { nm: 'The Vector Wyrm', gold: 110, xp: 70 }];
+  for (const lvl of [1, 2, 5]) for (let xp = 0; xp <= 60 + (lvl - 1) * 45; xp += 3) for (const f of foes) {
+    Game.s = { lvl, xp }; const left = 60 + (lvl - 1) * 45 - xp, up = f.xp >= left, key = `level ${lvl} at ${xp} XP, ${f.nm}`;
+    want(U.prize(f) === `<div class="hd" id="heroPrize" data-up="${up ? 1 : 0}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up ? `, enough for level ${lvl + 1}` : ''}</div>`, key, U.prize(f));
+  }
+  Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
+  Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
+  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;"), 'hero', 'the hero card does not say what the next fight pays');
   return checks;
 })();
 
@@ -30790,6 +30811,7 @@ console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}
 console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString(), 10)}  (each item on the Gear screen names itself and its count, an empty one dimmed, and a tap says what it does)`);
 console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 10)}  (the Bestiary and a new page's card say how many more pages until the Order's next purse, and what it pays, at every count from 0 to 32)`);
 console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString(), 10)}  (under the bar towards the next unlock, how much gold is still missing and what the next fight on the road pays towards it, at every purse from 0 to 70)`);
+console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 10)}  (the hero card says what a win over the next foe pays in gold and experience, and names the level when it is enough for one, at three levels and every few points of experience)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

@@ -1,25 +1,25 @@
 {
-  "change": "How far off the next unlock is",
+  "change": "What the next fight pays",
   "mutations": [
     {
-      "name": "one win is said to cover a purse it falls short of",
+      "name": "says a level is reached when it is not",
       "file": "index.html",
-      "find": "const tail=!f ? '' : f.gold>=left",
-      "replace": "const tail=!f ? '' : f.gold>=left-20",
+      "find": "up=f.xp>=left;",
+      "replace": "up=f.xp+10>=left;",
       "run": "verify"
     },
     {
-      "name": "says what is held, not what is missing",
+      "name": "names the level already held",
       "file": "index.html",
-      "find": "const left=x.cost-g.gold, nf",
-      "replace": "const left=g.gold, nf",
+      "find": ", enough for level ${g.lvl+1}",
+      "replace": ", enough for level ${g.lvl}",
       "run": "verify"
     },
     {
-      "name": "the bar says nothing more",
+      "name": "the hero card says nothing of the prize",
       "file": "index.html",
-      "find": "</div></div>${Bounty.reach(nx)}`",
-      "replace": "</div></div>`",
+      "find": "⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;",
+      "replace": "⚔️ ${nx.f.atk}</div>`;",
       "run": "verify"
     }
   ]
