@@ -1,25 +1,25 @@
 {
-  "change": "The Arena says what is behind the gate",
+  "change": "The Bestiary adds up what S still pays",
   "mutations": [
     {
-      "name": "the next wave is rolled afresh, not the one said",
+      "name": "S foes counted short",
       "file": "index.html",
-      "find": "    Battle.beginArena(a && a.w===this.wave ? a.f : this.foeFor(this.wave), this.wave);",
-      "replace": "    Battle.beginArena(this.foeFor(this.wave), this.wave);",
+      "find": "short=won.filter(e=>Grade.best(cleared[e.ri+':'+e.fi])!=='S');",
+      "replace": "short=won;",
       "run": "verify"
     },
     {
-      "name": "the red comes at one hit, not two",
+      "name": "purse not shown",
       "file": "index.html",
-      "find": "<b${hit*2>=hp?' style=\"color:var(--red)\"':''}>",
-      "replace": "<b${hit>=hp?' style=\"color:var(--red)\"':''}>",
+      "find": "    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the poultice is not said",
+      "name": "purse adds xp",
       "file": "index.html",
-      "find": "const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':'']",
-      "replace": "const after=['', a.w%3===0?'🎁 a boon':'']",
+      "find": "short.reduce((n,e)=>n+e.f.gold, 0);",
+      "replace": "short.reduce((n,e)=>n+e.f.xp, 0);",
       "run": "verify"
     }
   ]

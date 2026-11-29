@@ -4960,7 +4960,7 @@ const slimRowNotes = (() => {
   const a = map.indexOf('        if(done){'), b = map.indexOf('          return;\n        }', a), slim = map.slice(a, b), full = map.slice(b);
   want(a > 0 && b > a && map.indexOf('const open = unlocked && prevDone;') < a, 'won', 'a won fight does not take its own row before the full card');
   want(slim.includes('<div class="node done slim ${open?\'\':\'locked\'}" onclick="Battle.begin(${ri},${fi})">'), 'fight', 'a short row does not begin its fight, or is never locked with its realm');
-  want(slim.includes("${f.nm} ${Grade.tag(g.cleared[ri+':'+fi])||'<span class=\"tag g\">✓</span>'}") && slim.includes('<div class="sgold">🪙 ${f.gold}</div>'), 'says', 'a short row does not name the foe, its best grade or its gold');
+  want(slim.includes("${f.nm} ${Grade.tag(g.cleared[ri+':'+fi])||'<span class=\"tag g\">✓</span>'}") && slim.includes("<div class=\"sgold\">🪙 ${f.gold}${Grade.sPay(g.cleared[ri+':'+fi], f)}</div>"), 'says', 'a short row does not name the foe, its best grade or its gold');
   want(slim.includes("${Quarry.tag(quarry===ri+':'+fi)}") && slim.includes("${Revenge.tag(Revenge.of(ri+':'+fi))}"), 'marks', 'a short row loses the quarry or the debt it is marked with');
   want(!/Reckon\.line|f\.hp|f\.atk/.test(slim), 'over', 'a short row still plans a fight that is over');
   want(full.includes('${open?Reckon.line(f, g):\'\'}') && !/done\?/.test(full.slice(0, full.indexOf('Gauntlet.node(ri)'))), 'full', 'the fight still to come loses its card, or the card still asks whether it was won');
@@ -5970,6 +5970,97 @@ const arenaAheadNotes = (() => {
   want(begun[begun.length - 1][0].nm !== 'stale', 'stale', 'a roll from another wave is fought');
   want(A.includes('this.active=true; this.wave=0; this.earned=0; this.ahead=null;'), 'start', 'a new run keeps the last run\'s roll');
   want(A.includes('    const ahead=this.roll();') && A.includes('        ${this.aheadHtml(ahead)}\n'), 'card', 'the cleared card does not say what is next');
+  return checks;
+})();
+
+const sPayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('s pay', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  want(typeof G.sPay === 'function', 'found', 'the map does not say what an S pays');
+  // every best a foe can hold, against what a win at S would pay the knight
+  for (const had of [true, 'C', 'B', 'A', 'S', undefined, 'x']) for (const gold of [0, 12, 52, 190]) {
+    const line = G.sPay(had, { gold }), pays = G.sBonus(had, 'S', { gold });
+    if (G.best(had) === 'S') want(line === '' && pays === 0, `s ${had}/${gold}`, 'a foe already at S still promises a bonus');
+    else want(line.includes(`data-spay="${gold}"`) && line.replace(/<[^>]+>/g, '') === `⭐ S +${gold}` && pays === gold, `pay ${had}/${gold}`, `said ${line}, pays ${pays}`);
+  }
+  want(G.sPay('A', null) === '', 'none', 'a row with no foe promises a bonus');
+  return checks;
+})();
+
+const knightLearntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('knight learnt', key, msg); };
+  const ks = html.indexOf('\nconst Knights = {');
+  const a = html.indexOf('\n  learnt(solid, met){', ks), b = html.indexOf('\n  },\n', a);
+  want(a > ks && a - ks < 400, 'found', 'the knight card does not say what is being learnt');
+  const K = new Function('return {' + html.slice(a, b + 4) + '};')();
+  for (let solid = 0; solid <= 12; solid++) for (let met = solid; met <= 30; met++) {
+    const said = K.learnt(solid, met);
+    const w = solid ? `${solid} topic${solid === 1 ? '' : 's'} solid` : met ? `${met} topic${met === 1 ? '' : 's'} learning` : 'no topics met yet';
+    want(said === w, `${solid}/${met}`, said);
+  }
+  const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
+  want(rt.includes("const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;"), 'met', 'the topics met are not counted');
+  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}` : 'Ready to begin'}"), 'card', 'the knight card does not use it');
+  return checks;
+})();
+
+const bestPageNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best page', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  gradeLine(v, f){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'a Bestiary page does not say its best grade');
+  const B = new Function('Grade', 'return {' + html.slice(a, b + 4) + '};')(G);
+  const text = h => h.replace(/<[^>]+>/g, '');
+  for (const had of [true, undefined, 'x', 'C', 'B', 'A', 'S']) for (const gold of [0, 12, 52, 190]) {
+    const line = B.gradeLine(had, { gold }), g = G.best(had);
+    if (!g) want(text(line) === 'No grade kept yet · your next win sets one' && line.includes('data-grade=""'), `none ${had}/${gold}`, line);
+    else if (g === 'S') want(text(line) === 'Best grade S · the top grade' && !line.includes('🪙'), `s ${gold}`, line);
+    else want(text(line) === `Best grade ${g} · ⭐ an S pays 🪙 ${gold} more` && line.includes(`data-grade="${g}"`) && line.includes(G.COL[g]) && G.sBonus(had, 'S', { gold }) === gold,
+      `${had}/${gold}`, line);
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes("${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}"), 'row', 'a beaten foe\'s page does not show it');
+  return checks;
+})();
+
+const bestPurseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best purse', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  sLeft(es, cleared){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'the Bestiary does not add up what S still pays');
+  const B = new Function('Grade', 'return {' + html.slice(a, b + 4) + '};')(G);
+  const text = h => h.replace(/<[^>]+>/g, '');
+  const golds = [22, 30, 41, 190, 0, 75];
+  const es = golds.map((gold, i) => ({ f: { gold }, ri: 0, fi: i }));
+  const kinds = [undefined, true, 'C', 'B', 'A', 'S'];
+  // every way six foes can stand, each with one of the ways a clear is kept
+  for (let n = 0; n < 6 ** 6; n++) {
+    const cleared = {}; let m = n, won = 0, short = 0, gold = 0;
+    es.forEach((e, i) => { const k = kinds[m % 6]; m = Math.floor(m / 6); e.beaten = !!k; if (k !== undefined) cleared['0:' + i] = k;
+      if (k) { won++; if (k !== 'S') { short++; gold += e.f.gold; } } });
+    const line = B.sLeft(es, cleared);
+    const w = !won ? '' : !short ? '⭐ Every foe you have beaten is at S.'
+      : `⭐ ${short} foe${short === 1 ? '' : 's'} beaten short of S · ${short === 1 ? 'its' : 'their'} first S pays 🪙 ${gold}${short === 1 ? '' : ' in all'}`;
+    want(text(line) === w && (!won || line.includes(`data-sleft="${short}"`)), `n${n}`, `${line} for ${JSON.stringify(cleared)}`);
+    // what it promises is what the first S on each of those foes pays
+    if (won) want(es.reduce((s, e, i) => s + (e.beaten ? G.sBonus(cleared['0:' + i], 'S', e.f) : 0), 0) === gold, `pay${n}`, 'the purse is not what the S wins pay');
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes("document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});"), 'render', 'the Bestiary does not show it');
+  want(html.includes('<div id="bestS" class="small" style="margin-top:6px"></div>'), 'el', 'there is no line for it');
   return checks;
 })();
 
@@ -30329,6 +30420,10 @@ console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString()
 console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
+console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
+console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
+console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
+console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 10)}  (under the Bestiary's count, what the first S still pays across every foe beaten short of S, or that every foe beaten is at S)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
