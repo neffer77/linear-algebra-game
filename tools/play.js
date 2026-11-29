@@ -125,6 +125,7 @@ const SUITES = [
   require('./play/bountynear'),    // a bounty one short of paying says so on the map
   require('./play/wstally'),       // the workshop index counts how many are solid
   require('./play/realms'),        // a realm's heading counts its foes at S
+  require('./play/bestscout'),     // a beaten foe can be scouted from its Bestiary page
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -6183,6 +6183,34 @@ const realmSNotes = (() => {
   return checks;
 })();
 
+const bestScoutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best scout', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  scoutHtml(f, ri, fi){', bs), b = html.indexOf('\n  scout(ri, fi){', a);
+  want(a > bs && b > a, 'found', 'a Bestiary page offers no scouting');
+  let ready = null;
+  const Scout = { key: f => f.k || null, ready: (ri, fi) => !!(ready && ready.ri === ri && ready.fi === fi), readyLine: f => `READY ${f.nm}` };
+  const B = new Function('Scout', 'return {' + html.slice(a, b) + '};')(Scout);
+  // every page of a small book, with no foe scouted, then each foe scouted in turn
+  const foes = [{ nm: 'A', k: 'mag' }, { nm: 'B', k: null }, { nm: 'C', k: 'det2' }];
+  for (const at of [null, { ri: 0, fi: 0 }, { ri: 0, fi: 1 }, { ri: 1, fi: 2 }]) {
+    ready = at;
+    for (let ri = 0; ri < 2; ri++) foes.forEach((f, fi) => {
+      const said = B.scoutHtml(f, ri, fi);
+      if (!f.k) want(said === '', `none ${ri}${fi}`, 'a foe with no weak point offers scouting');
+      else if (at && at.ri === ri && at.fi === fi) want(said === `READY ${f.nm}`, `ready ${ri}${fi}`, said);
+      else want(said.includes(`onclick="Bestiary.scout(${ri},${fi})"`) && said.includes('class="btn sm ghost bestScout"') && said.replace(/<[^>]+>/g, '') === '🔍 Scout its weak point', `offer ${ri}${fi}`, said);
+    });
+  }
+  const sc = html.slice(b, html.indexOf('\n  },\n', b));
+  want(sc.includes("document.querySelectorAll('#scoutBox').forEach(e=>e.remove());") && sc.indexOf("forEach(e=>e.remove())") < sc.indexOf("box.id='scoutBox';") && sc.includes('Scout.open(ri, fi);'), 'one', 'more than one scouting card can be open');
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('${this.scoutHtml(f, ri, fi)}') && r.indexOf('⚔️ Fight again') < r.indexOf('${this.scoutHtml(f, ri, fi)}'), 'row', 'a beaten foe\'s page does not offer it after Fight again');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30548,6 +30576,7 @@ console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 
 console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(), 10)}  (a bounty one short of paying says "1 to go" in gold beside its count on the map, and no other does)`);
 console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
 console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
+console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

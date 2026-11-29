@@ -9382,6 +9382,25 @@ const Bestiary = {
     const gold=short.reduce((n,e)=>n+e.f.gold, 0);
     return \`<span data-sleft="\${short.length}">⭐ \${short.length} foe\${short.length===1?'':'s'} beaten short of S · \${short.length===1?'its':'their'} first S pays <b style="color:var(--gold)">🪙 \${gold}</b>\${short.length===1?'':' in all'}</span>\`;
   },
+  /* A beaten foe can be scouted from its page, as the victory card scouts
+     the next foe: the rule of its weak point and one question on it, and a
+     right answer means the next fight against it lands twice as hard there.
+     One scouting card is open at a time, under the page that asked for it. */
+  scoutHtml(f, ri, fi){
+    if(!Scout.key(f)) return '';
+    return Scout.ready(ri, fi) ? Scout.readyLine(f)
+      : \`<button class="btn sm ghost bestScout" style="width:auto;margin-top:6px" onclick="Bestiary.scout(\${ri},\${fi})" aria-label="Scout \${f.nm}: study its weak point">🔍 Scout its weak point</button>\`;
+  },
+  scout(ri, fi){
+    const row=document.getElementById(\`best-\${ri}-\${fi}\`); if(!row) return false;
+    document.querySelectorAll('#scoutBox').forEach(e=>e.remove());   // one card at a time, wherever it was
+    document.querySelectorAll('#bestList .bestScout').forEach(b=>{ b.style.display=''; });   // and the page it left offers it again
+    const btn=row.querySelector('.bestScout'), box=document.createElement('div');
+    box.id='scoutBox';
+    if(btn){ btn.style.display='none'; btn.after(box); } else row.lastElementChild.appendChild(box);
+    Scout.open(ri, fi);
+    return true;
+  },
   /* Under that purse, one button goes for the S nearest to hand: the foe
      beaten short of S at the best grade, the richest of those first, so one
      tap starts the fight most likely to win the top grade. */
@@ -9430,6 +9449,7 @@ const Bestiary = {
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">\${Weak.line(f)}</div>
              \${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(\${ri},\${fi})" aria-label="Fight \${f.nm} again">⚔️ Fight again</button>
+             \${this.scoutHtml(f, ri, fi)}
           </div></div>\`;
       });
       // the foes still in the dark stand side by side as small shadows, with one line for them all

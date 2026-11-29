@@ -1,25 +1,25 @@
 {
-  "change": "A realm counts its foes at S",
+  "change": "Scout a foe from the Bestiary",
   "mutations": [
     {
-      "name": "tag kept beside the crown",
+      "name": "two cards open",
       "file": "index.html",
-      "find": "sTag(k, n){ return k>0 && k<n ?",
-      "replace": "sTag(k, n){ return k>0 ?",
+      "find": "    document.querySelectorAll('#scoutBox').forEach(e=>e.remove());   // one card at a time, wherever it was\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "A counted as S",
+      "name": "scouted foe still offered",
       "file": "index.html",
-      "find": "if(this.best((cleared||{})[ri+':'+fi])==='S') k++; return k; },",
-      "replace": "if(this.best((cleared||{})[ri+':'+fi])) k++; return k; },",
+      "find": "    return Scout.ready(ri, fi) ? Scout.readyLine(f)\n",
+      "replace": "    return false ? Scout.readyLine(f)\n",
       "run": "verify"
     },
     {
-      "name": "heading silent",
+      "name": "page offers no scouting",
       "file": "index.html",
-      "find": "${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}",
-      "replace": "${Sky.tag(ri)}",
+      "find": "\n             ${this.scoutHtml(f, ri, fi)}",
+      "replace": "",
       "run": "verify"
     }
   ]
