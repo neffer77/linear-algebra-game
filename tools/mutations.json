@@ -1,25 +1,25 @@
 {
-  "change": "The title offers what is fading",
+  "change": "Each strand is a set to finish",
   "mutations": [
     {
-      "name": "the title offers nothing",
+      "name": "a slipping topic counts as solid",
       "file": "index.html",
-      "find": "${Rekindle.title(Mastery.fading())}</div>`;",
-      "replace": "</div>`;",
+      "find": "return r&&r.seen&&Mastery.eff(k)>=0.85;}).length;",
+      "replace": "return r&&r.seen&&Mastery.eff(k)>=0.6;}).length;",
       "run": "verify"
     },
     {
-      "name": "the offer shows with nothing fading",
+      "name": "a finished strand is not green",
       "file": "index.html",
-      "find": "    const n=(list||[]).length; if(!n) return '';",
-      "replace": "    const n=(list||[]).length;",
+      "find": "${weak?' warn':sol.done?' done':''}",
+      "replace": "${weak?' warn':''}",
       "run": "verify"
     },
     {
-      "name": "one topic is counted, not named",
+      "name": "the count is never said",
       "file": "index.html",
-      "find": "    const what = n===1 ? `${TOPIC_LABEL[list[0]]} is` : `${n} topics are`;",
-      "replace": "    const what = `${n} topics are`;",
+      "find": "s===n ? '✓ all solid' : `${s} of ${n} solid`};",
+      "replace": "s===n ? '✓ all solid' : `${n} topics`};",
       "run": "verify"
     }
   ]

@@ -800,6 +800,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 .sbadge{font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;
   background:rgba(255,255,255,.06); color:var(--dim)}
 .sbadge.warn{background:rgba(229,72,77,.16); color:#ff9b9e}
+.sbadge.done{background:rgba(127,240,168,.14); color:#7ff0a8}
 .strandBody{padding-bottom:6px}
 .ctrack{margin:14px 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 .cstrand{margin:0 0 4px}
@@ -43582,9 +43583,10 @@ const Train = {
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         \${groups.map(([nm,keys])=>{
           const weak=keys.filter(k=>{const r=Game.s&&Game.s.topicStats[k]; return r&&r.seen&&Mastery.eff(k)<0.6;}).length;
+          const sol=Train.solidOf(keys);
           return \`<details class="strand" ontoggle="Train.soleOpen(this)">
             <summary><span class="schev">▸</span><span class="sname">\${nm}</span>
-              <span class="sbadge\${weak?' warn':''}">\${weak?Skillset.work(weak):keys.length+' topics'}</span></summary>
+              <span class="sbadge\${weak?' warn':sol.done?' done':''}">\${weak?Skillset.work(weak):sol.text}</span></summary>
             <div class="strandBody">\${keys.map(k=>{
               const r=Game.s&&Game.s.topicStats[k];
               // what you know now, so a topic that has slipped says so here too
@@ -43594,6 +43596,14 @@ const Train = {
             }).join('')}</div></details>\`;
         }).join('')}
       </div>\`;
+  },
+  /* A strand with nothing needing work counts how much of it is solid, so
+     each one is a set to finish: "3 of 8 solid", and "✓ all solid" in green
+     once every topic is. Read off mastery as it stands, so a topic that has
+     slipped comes off the count. Nothing new is saved. */
+  solidOf(keys){
+    const n=keys.length, s=keys.filter(k=>{const r=Game.s&&Game.s.topicStats[k]; return r&&r.seen&&Mastery.eff(k)>=0.85;}).length;
+    return {done: n>0 && s===n, text: !s ? \`\${n} topic\${n===1?'':'s'}\` : s===n ? '✓ all solid' : \`\${s} of \${n} solid\`};
   },
   /* One strand open at a time, pulled to the top of the screen. Without this
      the list grows under your thumb and the topic you wanted walks away. */

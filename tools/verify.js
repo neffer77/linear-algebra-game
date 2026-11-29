@@ -4797,7 +4797,7 @@ const skillsetNotes = (() => {
   S.open = false;
   want(S.work(1) === '1 needs work' && S.work(4) === '4 need work' && S.work(0) === '0 need work', 'grammar', 'one topic "need work"');
   want(html.includes('const rows=Skillset.fold(SKILL_ABILITIES.map(ab=>{') && html.includes("return {on, n, html:`<div class=\"item ${on?'equipped':''}\"")
-    && html.includes('${Skillset.work(shaky)}') && html.includes('weak? Skillset.work(weak) :') && html.includes("${weak?Skillset.work(weak):keys.length+' topics'}")
+    && html.includes('${Skillset.work(shaky)}') && html.includes('weak? Skillset.work(weak) :') && html.includes("${weak?Skillset.work(weak):sol.text}")
     && !/\+' need work'/.test(html) && !html.includes('${shaky} need work'), 'wired', 'Gear does not fold its skills, or a count still reads "1 need work"');
   want(html.includes('details.skillRest>summary{list-style:none;') && !/Game\.s\.skillRest|g\.skillRest/.test(html), 'css', 'the fold shows its marker, or is saved');
   return checks;
@@ -5894,6 +5894,35 @@ const titleFadingNotes = (() => {
   want((R.title(['dot']).match(/id="titleFading"/g) || []).length === 1, 'one id', 'the offer is written twice');
   // the purse said is the purse paid
   want(html.slice(rs, re).includes('EACH:10, LOT:25,') && html.slice(a, re).includes('🪙 ${this.EACH} each'), 'purse', 'the title promises a purse the yard does not pay');
+  return checks;
+})();
+
+const strandSolidNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('strand solid', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const a = html.indexOf('\n  solidOf(keys){', ts), b = html.indexOf('\n  },\n', a);
+  want(a > ts && b < te, 'found', 'a strand does not count what is solid');
+  const Game = { s: { topicStats: {} } }; let eff = {};
+  const T = new Function('Game', 'Mastery', 'return {' + html.slice(a, b + 4) + '};')(Game, { eff: k => eff[k] });
+  // every mix of unseen, slipping and solid over five topics
+  const keys = ['a', 'b', 'c', 'd', 'e'];
+  for (let m = 0; m < 243; m++) {
+    Game.s.topicStats = {}; eff = {}; let solid = 0;
+    keys.forEach((k, i) => { const v = Math.floor(m / 3 ** i) % 3;   // 0 unseen, 1 seen and not solid, 2 solid
+      if (v) { Game.s.topicStats[k] = { seen: 3 }; eff[k] = v === 2 ? 0.85 + (i % 2) * 0.1 : 0.84; if (v === 2) solid++; } });
+    const r = T.solidOf(keys);
+    const want_ = !solid ? '5 topics' : solid === 5 ? '✓ all solid' : `${solid} of 5 solid`;
+    want(r.text === want_ && r.done === (solid === 5), `mix ${m}`, JSON.stringify(r));
+  }
+  // a solid mastery on a topic never seen is not counted, and an empty strand is never done
+  Game.s.topicStats = { a: { seen: 0 } }; eff = { a: 0.99 };
+  want(T.solidOf(['a']).text === '1 topic' && !T.solidOf(['a']).done && !T.solidOf([]).done, 'unseen', 'an unseen topic counts as solid');
+  // drawn on the strand's badge, in green when all solid, and weak work still says so first
+  const rp = html.slice(html.indexOf('\n  renderPick(){', ts), html.indexOf('\n  soleOpen(el){', ts));
+  want(rp.includes("<span class=\"sbadge${weak?' warn':sol.done?' done':''}\">${weak?Skillset.work(weak):sol.text}</span>"), 'badge', 'the strand badge does not carry the count');
+  want(html.includes('.sbadge.done{background:rgba(127,240,168,.14); color:#7ff0a8}'), 'green', 'a finished strand is not green');
   return checks;
 })();
 
@@ -30250,6 +30279,7 @@ console.log(`  new ground                ${pad(newGroundNotes.toLocaleString(), 
 console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 10)}  (the title names the next foe on the road and its realm, a champion crowned and a finished road in gold; not shown over an unfinished descent)`);
 console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10)}  (every run of right and wrong over eight yard answers: the score line counts the run from two in a row, a miss ends it, and the drill's summary keeps the best run from three)`);
 console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
+console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
