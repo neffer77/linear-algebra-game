@@ -5926,6 +5926,40 @@ const strandSolidNotes = (() => {
   return checks;
 })();
 
+const arenaAheadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena ahead', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const A = html.slice(as, ae);
+  const a = html.indexOf('\n  roll(){', as), b = html.indexOf('\n  nextWave(){', as), c = html.indexOf('\n  },\n', b);
+  want(a > as && b < ae, 'found', 'the Arena does not say what is next');
+  let n = 0;
+  const foeFor = w => ({ nm: 'Foe' + (++n), hp: 100 * w, atk: 40, boss: w % 5 === 0 });
+  const begun = [];
+  const Game = { s: { hp: 100 }, armor: () => ({ def: 4 }) };
+  const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'return {wave:0, ahead:null, mods:{def:3},' + html.slice(a, c + 4) + '};')(
+    Game, { foeHit: (atk, def) => Math.max(4, Math.round(atk - def)) }, { def: () => 1 }, { beginArena: (f, w) => begun.push([f, w]) });
+  Ar.foeFor = foeFor;
+  // every wave from 1 to 60: the foe said on the card is the one fought on the next
+  for (let w = 1; w <= 60; w++) {
+    Ar.wave = w; const r = Ar.roll(), h = Ar.aheadHtml(r).replace(/<[^>]+>/g, '');
+    const after = [(w + 1) % 5 === 0 ? '🩹 a poultice' : '', (w + 1) % 3 === 0 ? '🎁 a boon' : ''].filter(Boolean).join(' and ');
+    want(h === `Next, wave ${w + 1}: ${r.f.boss ? '👑 ' : ''}${r.f.nm} · ❤️ ${r.f.hp} · a hit costs about 32${after ? ` · ${after} after it` : ''}`, `card ${w}`, h);
+    Ar.nextWave();
+    const [f, fw] = begun[begun.length - 1];
+    want(f === r.f && fw === w + 1 && Ar.ahead === null, `fought ${w}`, 'the foe fought is not the one said');
+  }
+  // the hit goes red when two would fell you
+  for (let hp = 1; hp <= 100; hp++) { Game.s.hp = hp; want(/style="color:var\(--red\)"/.test(Ar.aheadHtml({ w: 2, f: foeFor(2) })) === (64 >= hp), `red ${hp}`, 'the hit is red at the wrong health'); }
+  // a stale roll is never fought: a run that begins again rolls afresh
+  Ar.wave = 0; Ar.ahead = { w: 9, f: { nm: 'stale' } }; Ar.nextWave();
+  want(begun[begun.length - 1][0].nm !== 'stale', 'stale', 'a roll from another wave is fought');
+  want(A.includes('this.active=true; this.wave=0; this.earned=0; this.ahead=null;'), 'start', 'a new run keeps the last run\'s roll');
+  want(A.includes('    const ahead=this.roll();') && A.includes('        ${this.aheadHtml(ahead)}\n'), 'card', 'the cleared card does not say what is next');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30280,6 +30314,7 @@ console.log(`  title next                ${pad(titleNextNotes.toLocaleString(), 
 console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10)}  (every run of right and wrong over eight yard answers: the score line counts the run from two in a row, a miss ends it, and the drill's summary keeps the best run from three)`);
 console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
+console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

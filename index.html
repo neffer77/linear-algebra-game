@@ -14825,7 +14825,7 @@ const BOONS = [
 ];
 
 const Arena = {
-  active:false, wave:0, earned:0, mods:null,
+  active:false, wave:0, earned:0, mods:null, ahead:null,
   realm:{nm:'The Arena', col:'#f2c14e', sky:['#4a2410','#0d0705'], pool:null,
     bg:{key:'arena', seed:97, sky:['#5a3616','#33200d','#120a04'],
         far:'towers', farCol:'#3c2612', near:'arcs', nearCol:'#22150a',
@@ -14839,7 +14839,7 @@ const Arena = {
   pool(){ return WaveEngine.pool(Game.s.topicStats); },
 
   start(){
-    this.active=true; this.wave=0; this.earned=0;
+    this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
     this.realm.pool = this.pool();
@@ -14877,9 +14877,23 @@ const Arena = {
     return {record:false, got, bar, short:bar-got};
   },
 
+  /* The next wave, rolled as this one falls and said on its card: the foe,
+     its health, about what one of its hits costs you (in red when two would
+     fell you) and whether a boon or the crowd's poultice follows it, so going
+     on or walking out is a choice made knowing what is behind the gate. The
+     foe said is the foe fought. Held for the run only; nothing is saved. */
+  roll(){ const w=this.wave+1; this.ahead={w, f:this.foeFor(w)}; return this.ahead; },
+  aheadHtml(a){
+    if(!a || !Game.s) return '';
+    const f=a.f, hit=Combat.foeHit(f.atk, Game.armor().def+(this.mods?this.mods.def:0)+Runes.def(), 1), hp=Math.max(1, Math.round(Game.s.hp));
+    const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':''].filter(Boolean).join(' and ');
+    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
+  },
+
   nextWave(){
     this.wave++;
-    Battle.beginArena(this.foeFor(this.wave), this.wave);
+    const a=this.ahead; this.ahead=null;
+    Battle.beginArena(a && a.w===this.wave ? a.f : this.foeFor(this.wave), this.wave);
   },
 
   // Called by Battle.win() when a wave falls.
@@ -14904,6 +14918,7 @@ const Arena = {
     if(drop) setTimeout(()=>Chest.open(drop), 700);
     const draft = this.wave%3===0 ? R.shuffle(BOONS).slice(0,3) : null;
     this.pending = draft;
+    const ahead=this.roll();
     UI.go('s-result');
     document.getElementById('resultBody').innerHTML=`
       <div class="center crest">${foe.boss?'👑':'⚔️'}</div>
@@ -14920,6 +14935,7 @@ const Arena = {
         </div>
         <hr>
         ${this.chase()}
+        ${this.aheadHtml(ahead)}
         <div class="small">❤️ ${Math.round(Game.s.hp)}/${Game.s.maxHp} · 🪙 ${this.earned} earned this run · best wave ${Game.s.arenaBest}</div>
       </div>
       ${draft?`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
