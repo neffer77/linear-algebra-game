@@ -1,18 +1,25 @@
 {
-  "change": "The rule of a daily miss",
+  "change": "The war path at stake",
   "mutations": [
     {
-      "name": "the daily result folds no rule",
+      "name": "the hero card says nothing of the war path",
       "file": "index.html",
-      "find": "${FellRule.html(miss[0])}</div>`",
-      "replace": "</div>`",
+      "find": "${this.prize(nx.f)}${WarPath.ahead()}`;",
+      "replace": "${this.prize(nx.f)}`;",
       "run": "verify"
     },
     {
-      "name": "the rule sits above the list of misses",
+      "name": "the card promises the bonus of the path so far, not of this win",
       "file": "index.html",
-      "find": "<div class=\"small\" style=\"margin-bottom:4px;font-weight:800;color:var(--gold)\">Missed this run</div>\n          <div class=\"small\" style=\"line-height:1.7\">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div>${FellRule.html(miss[0])}</div>`",
-      "replace": "<div class=\"small\" style=\"margin-bottom:4px;font-weight:800;color:var(--gold)\">Missed this run</div>${FellRule.html(miss[0])}\n          <div class=\"small\" style=\"line-height:1.7\">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div></div>`",
+      "find": "this win pays +${this.pct(n+1)}% gold.",
+      "replace": "this win pays +${this.pct(n)}% gold.",
+      "run": "verify"
+    },
+    {
+      "name": "the card forgets the plural",
+      "file": "index.html",
+      "find": "${n} ${n===1?'victory':'victories'} in a row:",
+      "replace": "${n} victories in a row:",
       "run": "verify"
     }
   ]

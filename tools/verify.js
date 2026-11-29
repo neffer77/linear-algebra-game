@@ -6434,7 +6434,7 @@ const heroPrizeNotes = (() => {
   }
   Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
   Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
-  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;"), 'hero', 'the hero card does not say what the next fight pays');
+  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}"), 'hero', 'the hero card does not say what the next fight pays');
   return checks;
 })();
 
@@ -7059,6 +7059,31 @@ const dailyRuleNotes = (() => {
   want(fin.split('FellRule.html(').length === 2, 'once', 'the daily result does not fold one rule');
   want(at > fin.indexOf('Missed this run') && at < fin.indexOf('A clean run: nothing missed.') && at > fin.indexOf("${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}"), 'place', 'the rule is not folded under the list of what was missed');
   want(fin.indexOf("const miss=(this.missed||[]).filter(k=>TOPIC_LABEL[k]);") >= 0 && fin.indexOf("const miss=") < at, 'miss', 'the rule is not of a topic the list names');
+  return checks;
+})();
+
+/* The war path at stake. The map's hero card says, under what the next
+   fight pays, how many victories run unbroken and what this win adds, the
+   same bonus the win then pays, and says nothing before the first. */
+const heroWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero war path', key, msg); };
+  want(a > 0 && b > a, 'source', 'WarPath is missing');
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  want(W.ahead() === '', 'none', 'a knight with no victory yet is told of a war path');
+  for (let n = 1; n <= 12; n++) {
+    W.n = n;
+    const s = W.ahead(), pay = Math.round(W.STEP * Math.min(W.CAP, n) * 100);
+    want(s === `<div class="hd" id="heroWarPath" style="color:#ff9c3d;font-weight:800">🔥 ${n} ${n === 1 ? 'victory' : 'victories'} in a row: this win pays +${pay}% gold. A fall ends it.</div>`, 'line ' + n, s);
+    want(Math.round((W.won() - 1) * 100) === pay, 'pays ' + n, 'the win does not pay what the hero card says');
+    W.n = n;
+  }
+  W.n = 0;
+  const hero = html.slice(html.indexOf('\n  hero(){'), html.indexOf('\n  hero(){') + 6000);
+  want(hero.split('${this.prize(nx.f)}${WarPath.ahead()}').length === 2, 'place', 'the hero card does not say the war path under what the fight pays');
+  want(html.split('WarPath.ahead()').length === 2, 'once', 'the war path is said in more than one place');
   return checks;
 })();
 
@@ -31459,6 +31484,7 @@ console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 1
 console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 10)}  (a campaign fall offers to scout the foe it fell to, by its own realm and place, when it has a weak point; any other mode or foe offers nothing, and a prepared knight is told so)`);
 console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 10)}  (a campaign win short of S says under the grade's next mark what the foe's first S still pays, from its own purse; at S, on a foe at S, or with no foe to pay it, nothing)`);
 console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 10)}  (the Daily Skirmish folds the rule of the first topic missed under its list of misses, as a fall does; a clean run shows none)`);
+console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString(), 10)}  (the map's hero card says, under what the next fight pays, how many victories run unbroken and what this win adds, the same bonus the win then pays)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

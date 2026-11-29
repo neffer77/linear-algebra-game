@@ -10091,6 +10091,16 @@ const WarPath = {
   },
   ended(n){
     return n>=2 ? \`<div id="warPathEnd" class="sub" style="margin-top:8px;color:#ff9c3d">🔥 Your war path of \${n} victories ends here.</div>\` : '';
+  },
+  /* The war path at stake. The victory card said how long the path was and
+     the fall said it ended, but the map, where the next fight is chosen, said
+     nothing of it, so the gold riding on the next tap was never in view.
+     Under what the fight pays, the hero card now says how many victories run
+     unbroken, what this win adds to the gold, and that a fall ends it. */
+  ahead(){
+    const n=this.n;
+    if(n<1) return '';
+    return \`<div class="hd" id="heroWarPath" style="color:#ff9c3d;font-weight:800">🔥 \${n} \${n===1?'victory':'victories'} in a row: this win pays +\${this.pct(n+1)}% gold. A fall ends it.</div>\`;
   }
 };
 
@@ -18404,7 +18414,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
