@@ -781,6 +781,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 .sbadge{font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;
   background:rgba(255,255,255,.06); color:var(--dim)}
 .sbadge.warn{background:rgba(229,72,77,.16); color:#ff9b9e}
+.sbadge.done{background:rgba(127,240,168,.14); color:#7ff0a8}
 .strandBody{padding-bottom:6px}
 .ctrack{margin:14px 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 .cstrand{margin:0 0 4px}
@@ -5769,6 +5770,14 @@ const Rekindle = {
     const gold=this.EACH+(last?this.LOT:0);
     g.gold+=gold; Game.save(); Sfx.coin(2);
     return gold;
+  },
+  /* The title offers it too, so a knight coming back after days away is
+     asked first for what is slipping, with the purse said, and one press
+     starts the drill. Nothing fading, nothing shown. */
+  title(list){
+    const n=(list||[]).length; if(!n) return '';
+    const what = n===1 ? `${TOPIC_LABEL[list[0]]} is` : `${n} topics are`;
+    return `<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ ${what} fading · 🪙 ${this.EACH} each to bring back</button>`;
   }
 };
 
@@ -9933,6 +9942,12 @@ const NextFight = {
       +(low?`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
            +(low.afford?`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 ${low.cost}</button>`:''):'')
       +`<button class="btn gold" id="nextGo" onclick="Battle.begin(${nx.ri},${nx.fi})">⚔️ Fight ${f.nm}</button>`;
+  },
+  /* The title says where Continue leads: the next foe on the road and its
+     realm, so a knight coming back knows what waits before pressing on. */
+  title(nx){
+    const say = nx ? `Next on the road: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> in ${nx.r.nm}` : '👑 Every foe on the road has fallen.';
+    return `<div class="small" id="titleNext" style="margin-top:3px;color:var(--${nx?'dim':'gold'})">${say}</div>`;
   },
   // a night's camp from the victory screen: the warning and the offer go once it is paid
   rest(btn){
@@ -14810,7 +14825,7 @@ const BOONS = [
 ];
 
 const Arena = {
-  active:false, wave:0, earned:0, mods:null,
+  active:false, wave:0, earned:0, mods:null, ahead:null,
   realm:{nm:'The Arena', col:'#f2c14e', sky:['#4a2410','#0d0705'], pool:null,
     bg:{key:'arena', seed:97, sky:['#5a3616','#33200d','#120a04'],
         far:'towers', farCol:'#3c2612', near:'arcs', nearCol:'#22150a',
@@ -14824,7 +14839,7 @@ const Arena = {
   pool(){ return WaveEngine.pool(Game.s.topicStats); },
 
   start(){
-    this.active=true; this.wave=0; this.earned=0;
+    this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
     this.realm.pool = this.pool();
@@ -14862,9 +14877,23 @@ const Arena = {
     return {record:false, got, bar, short:bar-got};
   },
 
+  /* The next wave, rolled as this one falls and said on its card: the foe,
+     its health, about what one of its hits costs you (in red when two would
+     fell you) and whether a boon or the crowd's poultice follows it, so going
+     on or walking out is a choice made knowing what is behind the gate. The
+     foe said is the foe fought. Held for the run only; nothing is saved. */
+  roll(){ const w=this.wave+1; this.ahead={w, f:this.foeFor(w)}; return this.ahead; },
+  aheadHtml(a){
+    if(!a || !Game.s) return '';
+    const f=a.f, hit=Combat.foeHit(f.atk, Game.armor().def+(this.mods?this.mods.def:0)+Runes.def(), 1), hp=Math.max(1, Math.round(Game.s.hp));
+    const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':''].filter(Boolean).join(' and ');
+    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
+  },
+
   nextWave(){
     this.wave++;
-    Battle.beginArena(this.foeFor(this.wave), this.wave);
+    const a=this.ahead; this.ahead=null;
+    Battle.beginArena(a && a.w===this.wave ? a.f : this.foeFor(this.wave), this.wave);
   },
 
   // Called by Battle.win() when a wave falls.
@@ -14889,6 +14918,7 @@ const Arena = {
     if(drop) setTimeout(()=>Chest.open(drop), 700);
     const draft = this.wave%3===0 ? R.shuffle(BOONS).slice(0,3) : null;
     this.pending = draft;
+    const ahead=this.roll();
     UI.go('s-result');
     document.getElementById('resultBody').innerHTML=`
       <div class="center crest">${foe.boss?'👑':'⚔️'}</div>
@@ -14905,6 +14935,7 @@ const Arena = {
         </div>
         <hr>
         ${this.chase()}
+        ${this.aheadHtml(ahead)}
         <div class="small">❤️ ${Math.round(Game.s.hp)}/${Game.s.maxHp} · 🪙 ${this.earned} earned this run · best wave ${Game.s.arenaBest}</div>
       </div>
       ${draft?`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
@@ -17665,6 +17696,10 @@ const UI = {
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
     window.scrollTo(0,0);
     if(id!=='s-battle') Anim.stop();
+    /* The title was drawn when the game opened and when a knight was picked,
+       and not when it was come back to, so its level, gold, next foe and
+       fading drill could be an hour old. It is drawn each time it is shown. */
+    if(id==='s-title') this.refreshTitle();
     if(id==='s-map') this.renderMap();
     if(id==='s-shop') this.renderShop();
     if(id==='s-keep') Rooms.renderKeep();
@@ -17797,7 +17832,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${st.days>1?` · 🔥 ${st.days} day streak`:''}</div></div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${st.days>1?` · 🔥 ${st.days} day streak`:''}</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;
     }
   },
   glint(){
@@ -43515,7 +43550,7 @@ const Optim = {
 };
 
 const Train = {
-  pool:[], title:'', mode:null, c:0, w:0, cur:null, lesson:null,
+  pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -43549,9 +43584,10 @@ const Train = {
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         ${groups.map(([nm,keys])=>{
           const weak=keys.filter(k=>{const r=Game.s&&Game.s.topicStats[k]; return r&&r.seen&&Mastery.eff(k)<0.6;}).length;
+          const sol=Train.solidOf(keys);
           return `<details class="strand" ontoggle="Train.soleOpen(this)">
             <summary><span class="schev">▸</span><span class="sname">${nm}</span>
-              <span class="sbadge${weak?' warn':''}">${weak?Skillset.work(weak):keys.length+' topics'}</span></summary>
+              <span class="sbadge${weak?' warn':sol.done?' done':''}">${weak?Skillset.work(weak):sol.text}</span></summary>
             <div class="strandBody">${keys.map(k=>{
               const r=Game.s&&Game.s.topicStats[k];
               // what you know now, so a topic that has slipped says so here too
@@ -43561,6 +43597,14 @@ const Train = {
             }).join('')}</div></details>`;
         }).join('')}
       </div>`;
+  },
+  /* A strand with nothing needing work counts how much of it is solid, so
+     each one is a set to finish: "3 of 8 solid", and "✓ all solid" in green
+     once every topic is. Read off mastery as it stands, so a topic that has
+     slipped comes off the count. Nothing new is saved. */
+  solidOf(keys){
+    const n=keys.length, s=keys.filter(k=>{const r=Game.s&&Game.s.topicStats[k]; return r&&r.seen&&Mastery.eff(k)>=0.85;}).length;
+    return {done: n>0 && s===n, text: !s ? `${n} topic${n===1?'':'s'}` : s===n ? '✓ all solid' : `${s} of ${n} solid`};
   },
   /* One strand open at a time, pulled to the top of the screen. Without this
      the list grows under your thumb and the topic you wanted walks away. */
@@ -43583,7 +43627,7 @@ const Train = {
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0;
+    this.c=0; this.w=0; this.run=0; this.best=0;
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -43625,7 +43669,7 @@ const Train = {
       });
       Tiles.lay(box, offered);
     }
-    document.getElementById('tScore').textContent=`✅ ${this.c}   ❌ ${this.w}`;
+    document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){
     const st=this.step();
@@ -43641,7 +43685,7 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
-    if(ok){ this.c++; Sfx.good(); } else { this.w++; Sfx.bad(); }
+    if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }
     let was=null, now=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
@@ -43676,7 +43720,7 @@ const Train = {
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">Next riddle ▶</button>`}`;
-    document.getElementById('tScore').textContent=`✅ ${this.c}   ❌ ${this.w}`;
+    document.getElementById('tScore').textContent=this.score();
   },
   /* What a drill did, said as you leave it: how many were right, and the
      topic that moved most, as the fight's card says it. Read off where each
@@ -43689,15 +43733,20 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top};
+    return {c:this.c, n, top, best:this.best};
   },
   summaryHtml(s){
     if(!s) return '';
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
-      ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}</div>`;
+      ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
+  /* The score line counts the right answers running too, from two in a row,
+     and the drill's summary keeps the best run once it reaches three. Held
+     only for the drill, so nothing new is saved. */
+  score(){ return `✅ ${this.c}   ❌ ${this.w}`+(this.run>=2 ? `   🔥 ${this.run} in a row` : ''); },
   /* What this one answer did to the topic, said under the verdict, as the
      fight's card says a whole fight's: the mastery before and after, in green
      when it rose and red when it fell. Rounded to whole percents; a move too

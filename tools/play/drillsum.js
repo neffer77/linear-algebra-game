@@ -41,7 +41,7 @@ module.exports = {
     await drill([true, true, true, false, true]);
     await t.ev(() => Train.quit());
     const said = await last();
-    t.ok('leaving a drill says how many were right and where the topic went', said && new RegExp(`^🎯 That drill: 4 of 5 right · ${label} 41% → \\d+%$`).test(said.text), said && said.text);
+    t.ok('leaving a drill says how many were right and where the topic went', said && new RegExp(`^🎯 That drill: 4 of 5 right · ${label} 41% → \\d+% · 🔥 best run 3$`).test(said.text), said && said.text);
     t.ok('at the top of the yard, on a phone', said && said.first && said.wide, JSON.stringify(said));
 
     await t.ev(() => { UI.go('s-map'); UI.go('s-train'); });

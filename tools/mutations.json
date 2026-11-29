@@ -1,25 +1,25 @@
 {
-  "change": "New ground pays",
+  "change": "The Arena says what is behind the gate",
   "mutations": [
     {
-      "name": "the whole depth pays, not the new rooms",
+      "name": "the next wave is rolled afresh, not the one said",
       "file": "index.html",
-      "find": "    return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;",
-      "replace": "    return b>a ? this.GROUND*b*(b+1)/2 : 0;",
+      "find": "    Battle.beginArena(a && a.w===this.wave ? a.f : this.foeFor(this.wave), this.wave);",
+      "replace": "    Battle.beginArena(this.foeFor(this.wave), this.wave);",
       "run": "verify"
     },
     {
-      "name": "new ground pays on any bank",
+      "name": "the red comes at one hit, not two",
       "file": "index.html",
-      "find": "    const ground=newBest ? this.newGround(prior, proved) : 0;",
-      "replace": "    const ground=this.newGround(0, proved);",
+      "find": "<b${hit*2>=hp?' style=\"color:var(--red)\"':''}>",
+      "replace": "<b${hit>=hp?' style=\"color:var(--red)\"':''}>",
       "run": "verify"
     },
     {
-      "name": "new ground is said but not paid",
+      "name": "the poultice is not said",
       "file": "index.html",
-      "find": "    Game.s.gold += u.gold + freight + ground;",
-      "replace": "    Game.s.gold += u.gold + freight;",
+      "find": "const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':'']",
+      "replace": "const after=['', a.w%3===0?'🎁 a boon':'']",
       "run": "verify"
     }
   ]
