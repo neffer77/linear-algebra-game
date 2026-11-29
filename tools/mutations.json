@@ -1,25 +1,25 @@
 {
-  "change": "Scout a foe from the Bestiary",
+  "change": "Jump to a realm in the Bestiary",
   "mutations": [
     {
-      "name": "two cards open",
+      "name": "stop counts every foe beaten",
       "file": "index.html",
-      "find": "    document.querySelectorAll('#scoutBox').forEach(e=>e.remove());   // one card at a time, wherever it was\n",
+      "find": "seen=es.filter(e=>e.beaten).length;\n      return `<button type=\"button\" class=\"bjump",
+      "replace": "seen=es.length;\n      return `<button type=\"button\" class=\"bjump",
+      "run": "verify"
+    },
+    {
+      "name": "row not drawn",
+      "file": "index.html",
+      "find": "    document.getElementById('bestJump').innerHTML=this.jump();\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "scouted foe still offered",
+      "name": "realm pages lose their ids",
       "file": "index.html",
-      "find": "    return Scout.ready(ri, fi) ? Scout.readyLine(f)\n",
-      "replace": "    return false ? Scout.readyLine(f)\n",
-      "run": "verify"
-    },
-    {
-      "name": "page offers no scouting",
-      "file": "index.html",
-      "find": "\n             ${this.scoutHtml(f, ri, fi)}",
-      "replace": "",
+      "find": "<div class=\"panel\" id=\"bestR-${ri}\" style=\"padding:10px;scroll-margin-top:8px\">",
+      "replace": "<div class=\"panel\" style=\"padding:10px;scroll-margin-top:8px\">",
       "run": "verify"
     }
   ]

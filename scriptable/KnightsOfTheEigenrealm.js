@@ -631,6 +631,10 @@ details.realm>summary{list-style:none; cursor:pointer;}
 details.realm>summary::-webkit-details-marker{display:none}
 details.realm .realmhdr{min-height:44px;}
 details.realm .rcount{margin-left:auto; font-size:12px; color:var(--dim); font-weight:800;}
+.bestJump{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.bestJump:empty{display:none}
+.bjump{flex:0 0 auto; padding:4px 9px; border-radius:999px; border:1px solid var(--rc); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:800; cursor:pointer; min-height:30px}
+.bjump.done{background:var(--rc); color:#120d22}
 details.realm .schev{color:var(--dim); transition:transform .18s ease; margin-left:6px;}
 details.realm[open] .schev{transform:rotate(90deg)}
 /* a closed realm names its first few topics and counts the rest; opened, it names them all */
@@ -953,6 +957,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div id="bestCount" style="margin-top:8px;font-weight:800"></div>
       <div class="track" style="margin-top:6px;height:10px"><div class="fill" id="bestBar" style="background:var(--gold);height:100%"></div></div>
       <div id="bestS" class="small" style="margin-top:6px"></div>
+      <div id="bestJump" class="bestJump"></div>
     </div>
     <div id="bestList"></div>
     <button class="btn ghost" onclick="UI.back()">← Back</button>
@@ -9401,6 +9406,16 @@ const Bestiary = {
     Scout.open(ri, fi);
     return true;
   },
+  /* Eight realms make a long page on a phone, so under the count a row of
+     small numbered stops, one per realm in its colour with how much of it is
+     beaten, jumps straight to that realm's page. */
+  jump(){
+    return REALMS.map((r,ri)=>{
+      const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten).length;
+      return \`<button type="button" class="bjump\${seen===es.length?' done':''}" data-ri="\${ri}" style="--rc:\${r.col}" onclick="Bestiary.go(\${ri})" aria-label="\${r.nm}: \${seen} of \${es.length} beaten">\${ri+1} · \${seen}/\${es.length}</button>\`;
+    }).join('');
+  },
+  go(ri){ const p=document.getElementById('bestR-'+ri); if(!p) return false; p.scrollIntoView({block:'start', behavior:'smooth'}); return true; },
   /* Under that purse, one button goes for the S nearest to hand: the foe
      beaten short of S at the best grade, the richest of those first, so one
      tap starts the fight most likely to win the top grade. */
@@ -9434,7 +9449,7 @@ const Bestiary = {
     let html='';
     REALMS.forEach((r,ri)=>{
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);
-      html+=\`<div class="panel" style="padding:10px"><h2 style="font-size:15px;color:\${r.col}">\${r.nm} · \${seen.length}/\${es.length}</h2>\`;
+      html+=\`<div class="panel" id="bestR-\${ri}" style="padding:10px;scroll-margin-top:8px"><h2 style="font-size:15px;color:\${r.col}">\${r.nm} · \${seen.length}/\${es.length}</h2>\`;
       // what the realm tests, said once under its name rather than under every foe
       if(seen.length) html+=\`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: \${this.tests(r).join(', ')}</div>\`;
       seen.forEach(e=>{
@@ -9459,6 +9474,7 @@ const Bestiary = {
       html+='</div>';
     });
     list.innerHTML=html;
+    document.getElementById('bestJump').innerHTML=this.jump();
     list.querySelectorAll('canvas[data-ri]').forEach(c=>{
       const e=this.all().find(x=>x.ri==c.dataset.ri && x.fi==c.dataset.fi);
       this.shot(c, e.f, e.beaten);

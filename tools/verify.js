@@ -6211,6 +6211,37 @@ const bestScoutNotes = (() => {
   return checks;
 })();
 
+const bestJumpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best jump', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  jump(){', bs), b = html.indexOf('\n  go(ri){', a), c = html.indexOf('\n', b + 1);
+  want(a > bs && b > a, 'found', 'the Bestiary has no row of stops');
+  // a book of three realms, with every way their foes can be beaten
+  const REALMS = [{ nm: 'Vale', col: '#111', foes: [1, 2] }, { nm: 'Lattice', col: '#222', foes: [1, 2, 3] }, { nm: 'Deep', col: '#333', foes: [1] }];
+  let cleared = {};
+  const self = { all: () => REALMS.flatMap((r, ri) => r.foes.map((f, fi) => ({ ri, fi, beaten: !!cleared[ri + ':' + fi] }))) };
+  const B = new Function('REALMS', 'self', 'return Object.assign(self, {' + html.slice(a, c) + '});')(REALMS, self);
+  const keys = REALMS.flatMap((r, ri) => r.foes.map((f, fi) => ri + ':' + fi));
+  for (let m = 0; m < 1 << keys.length; m++) {
+    cleared = {}; keys.forEach((k, i) => { if (m >> i & 1) cleared[k] = 'A'; });
+    const row = B.jump(), stops = row.split('</button>').filter(x => x);
+    want(stops.length === 3, `count ${m}`, row);
+    REALMS.forEach((r, ri) => {
+      const seen = r.foes.filter((f, fi) => cleared[ri + ':' + fi]).length, s = stops[ri] || '';
+      want(s.replace(/<[^>]+>/g, '') === `${ri + 1} · ${seen}/${r.foes.length}` && s.includes(`onclick="Bestiary.go(${ri})"`) && s.includes(`--rc:${r.col}`)
+        && s.includes(`aria-label="${r.nm}: ${seen} of ${r.foes.length} beaten"`) && s.includes('class="bjump done"') === (seen === r.foes.length), `${m}/${ri}`, s);
+    });
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('<div class="panel" id="bestR-${ri}"'), 'ids', 'a realm\'s page cannot be jumped to');
+  want(r.includes("document.getElementById('bestJump').innerHTML=this.jump();"), 'drawn', 'the row is not drawn');
+  want(html.includes("go(ri){ const p=document.getElementById('bestR-'+ri);"), 'go', 'a stop does not go to its realm');
+  want(/\.bjump\{[^}]*min-height:30px/.test(html), 'tap', 'a stop is too small to tap');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30577,6 +30608,7 @@ console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(),
 console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
 console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
 console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
+console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 10)}  (a row of numbered stops under the Bestiary's count, one per realm with how much of it is beaten, each jumping to that realm's page)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
