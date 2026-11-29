@@ -21,7 +21,9 @@ module.exports = {
       Game.s.arenaBest = best; Arena.start();
       Arena.wave = w; const odds = R.chance; R.chance = () => false;
       const foe = Battle.foe, before = Game.s.gold, purse = Math.round(foe.gold * Arena.mods.gold);
-      Arena.cleared(foe); R.chance = odds;
+      // a win can also finish one of the knight's random bounties, which pays its own purse
+      const bump = Bounty.bump; Bounty.bump = () => {};
+      Arena.cleared(foe); R.chance = odds; Bounty.bump = bump;
       const f = document.getElementById('arenaFirst');
       return { text: f ? f.innerText.trim() : null, extra: Game.s.gold - before - purse, earned: Arena.earned - purse, best: Game.s.arenaBest,
         wide: document.documentElement.scrollWidth <= innerWidth + 1 };

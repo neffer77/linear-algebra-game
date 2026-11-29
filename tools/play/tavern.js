@@ -215,6 +215,9 @@ module.exports = {
                         wager: { staked: 50, won: 140, mult: 1.4 } });
       out.afterWin = Dungeon.run.unbanked.gold;
       out.forkNamesTheTable = /table pays 140/.test(document.getElementById('resultBody').innerText);
+      // a first bank this deep also pays for the new ground, which is its own suite's to check
+      const prior = (Game.s.bests && Game.s.bests.tavern) || 0, depth = Dungeon.run.depth;
+      out.ground = depth > prior ? Dungeon.newGround(prior, depth) : 0;
       Dungeon.leave();
       out.purseAfter = Game.s.gold;
       out.start = start;
@@ -229,7 +232,7 @@ module.exports = {
     });
     t.eq('a won hand grows the pot', pot.afterWin, pot.start + 140);
     t.ok('and the fork says what the table did', pot.forkNamesTheTable);
-    t.eq('walking out banks the pot', pot.purseAfter, 400 + pot.start + 140);
+    t.eq('walking out banks the pot', pot.purseAfter, 400 + pot.start + 140 + pot.ground);
     t.eq('and a bad night sends you home poorer than you came', pot.pooreThanBefore, 400);
 
     // --- Dice ---
