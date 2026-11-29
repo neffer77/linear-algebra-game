@@ -6141,6 +6141,76 @@ const bountyNearNotes = (() => {
   return checks;
 })();
 
+const wsTallyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('workshop tally', key, msg); };
+  const ws = html.indexOf('\nconst WorkshopIndex = {');
+  const a = html.indexOf('\n  tally(states){', ws), b = html.indexOf('\n  },\n', a);
+  want(a > ws, 'found', 'the workshop index does not count its chips');
+  const W = new Function('return {' + html.slice(a, b + 4) + '};')();
+  const text = h => h.replace(/<[^>]+>/g, '');
+  // every mix of plain, solid and weak chips over up to eight workshops
+  for (let n = 0; n <= 8; n++) for (let m = 0; m < 3 ** n; m++) {
+    const st = []; let x = m; for (let i = 0; i < n; i++) { st.push(['', 'solid', 'weak'][x % 3]); x = Math.floor(x / 3); }
+    const solid = st.filter(v => v === 'solid').length, weak = st.filter(v => v === 'weak').length, said = W.tally(st);
+    if (!solid && !weak) want(said === '', `quiet ${n}/${m}`, said);
+    else want(text(said) === `✓ ${solid} of ${n} solid` + (weak ? ` · ${weak} with a topic to work on` : '') && said.includes(`data-solid="${solid}" data-weak="${weak}"`), `${n}/${m}`, said);
+  }
+  want(html.slice(ws, html.indexOf('\n};\n', ws)).includes('${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}'), 'drawn', 'the index does not draw the count from its own chips');
+  return checks;
+})();
+
+const realmSNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('realm s', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  want(typeof G.sOf === 'function' && typeof G.sTag === 'function', 'found', 'a realm heading does not count its foes at S');
+  const kinds = [undefined, true, 'C', 'B', 'A', 'S'];
+  // every way a realm of up to five foes can stand
+  for (let n = 1; n <= 5; n++) for (let m = 0; m < 6 ** n; m++) {
+    const cleared = {}; let x = m, k = 0;
+    for (let fi = 0; fi < n; fi++) { const v = kinds[x % 6]; x = Math.floor(x / 6); if (v !== undefined) cleared['2:' + fi] = v; if (v === 'S') k++; }
+    cleared['1:0'] = 'S'; cleared['2:' + n] = 'S';   // another realm's S, and one past the realm's end, do not count
+    const got = G.sOf(cleared, 2, n), tag = G.sTag(got, n);
+    want(got === k, `of ${n}/${m}`, `${got} for ${JSON.stringify(cleared)}`);
+    if (k > 0 && k < n) want(tag.replace(/<[^>]+>/g, '') === `⭐${k}` && tag.includes(`data-s="${k}"`) && tag.includes(`aria-label="${k} of ${n} foes beaten at S"`) && !G.crowned(cleared, 2, n), `tag ${n}/${m}`, tag);
+    else want(tag === '' && (k === n) === G.crowned(cleared, 2, n), `none ${n}/${m}`, tag);
+  }
+  want(html.includes('${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}'), 'map', 'the realm heading does not show it beside its crown');
+  return checks;
+})();
+
+const bestScoutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best scout', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  scoutHtml(f, ri, fi){', bs), b = html.indexOf('\n  scout(ri, fi){', a);
+  want(a > bs && b > a, 'found', 'a Bestiary page offers no scouting');
+  let ready = null;
+  const Scout = { key: f => f.k || null, ready: (ri, fi) => !!(ready && ready.ri === ri && ready.fi === fi), readyLine: f => `READY ${f.nm}` };
+  const B = new Function('Scout', 'return {' + html.slice(a, b) + '};')(Scout);
+  // every page of a small book, with no foe scouted, then each foe scouted in turn
+  const foes = [{ nm: 'A', k: 'mag' }, { nm: 'B', k: null }, { nm: 'C', k: 'det2' }];
+  for (const at of [null, { ri: 0, fi: 0 }, { ri: 0, fi: 1 }, { ri: 1, fi: 2 }]) {
+    ready = at;
+    for (let ri = 0; ri < 2; ri++) foes.forEach((f, fi) => {
+      const said = B.scoutHtml(f, ri, fi);
+      if (!f.k) want(said === '', `none ${ri}${fi}`, 'a foe with no weak point offers scouting');
+      else if (at && at.ri === ri && at.fi === fi) want(said === `READY ${f.nm}`, `ready ${ri}${fi}`, said);
+      else want(said.includes(`onclick="Bestiary.scout(${ri},${fi})"`) && said.includes('class="btn sm ghost bestScout"') && said.replace(/<[^>]+>/g, '') === '🔍 Scout its weak point', `offer ${ri}${fi}`, said);
+    });
+  }
+  const sc = html.slice(b, html.indexOf('\n  },\n', b));
+  want(sc.includes("document.querySelectorAll('#scoutBox').forEach(e=>e.remove());") && sc.indexOf("forEach(e=>e.remove())") < sc.indexOf("box.id='scoutBox';") && sc.includes('Scout.open(ri, fi);'), 'one', 'more than one scouting card can be open');
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('${this.scoutHtml(f, ri, fi)}') && r.indexOf('⚔️ Fight again') < r.indexOf('${this.scoutHtml(f, ri, fi)}'), 'row', 'a beaten foe\'s page does not offer it after Fight again');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30504,6 +30574,9 @@ console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 
 console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 10)}  (under the Bestiary's purse, one button starts the fight for the S nearest to hand: the best grade short of S, the richest first)`);
 console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 10)}  (leaving a drill offers the same drill again in one tap, under its summary, for every way a drill begins)`);
 console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(), 10)}  (a bounty one short of paying says "1 to go" in gold beside its count on the map, and no other does)`);
+console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
+console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
+console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

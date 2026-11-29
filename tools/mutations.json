@@ -1,25 +1,25 @@
 {
-  "change": "A bounty one short of paying says so",
+  "change": "Scout a foe from the Bestiary",
   "mutations": [
     {
-      "name": "two to go counts as one",
+      "name": "two cards open",
       "file": "index.html",
-      "find": "b.n-b.p===1 ? ' <b class=\"bnear\"",
-      "replace": "b.n-b.p<=2 ? ' <b class=\"bnear\"",
+      "find": "    document.querySelectorAll('#scoutBox').forEach(e=>e.remove());   // one card at a time, wherever it was\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "untouched counts",
+      "name": "scouted foe still offered",
       "file": "index.html",
-      "find": "near(b){ return b && b.p>0 && b.p<b.n",
-      "replace": "near(b){ return b && b.p<b.n",
+      "find": "    return Scout.ready(ri, fi) ? Scout.readyLine(f)\n",
+      "replace": "    return false ? Scout.readyLine(f)\n",
       "run": "verify"
     },
     {
-      "name": "map silent",
+      "name": "page offers no scouting",
       "file": "index.html",
-      "find": "${b.p}/${b.n}${Bounty.near(b)}</span>",
-      "replace": "${b.p}/${b.n}</span>",
+      "find": "\n             ${this.scoutHtml(f, ri, fi)}",
+      "replace": "",
       "run": "verify"
     }
   ]
