@@ -6122,6 +6122,25 @@ const yardAgainNotes = (() => {
   return checks;
 })();
 
+const bountyNearNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty near', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const a = html.indexOf('\n  near(b){', bs), b = html.indexOf('\n', a + 1);
+  want(a > bs, 'found', 'a bounty one short of paying does not say so');
+  const B = new Function('return {' + html.slice(a, b) + '};')();
+  // every count a bounty can stand at
+  for (let n = 1; n <= 12; n++) for (let p = 0; p <= n; p++) {
+    const said = B.near({ id: 'wins', n, p, gold: 50 });
+    const one = p > 0 && p < n && n - p === 1;
+    want(one ? said.replace(/<[^>]+>/g, '') === ' · 1 to go' && said.includes('class="bnear"') : said === '', `${p}/${n}`, said);
+  }
+  want(B.near(null) === '' && B.near(undefined) === '', 'none', 'no bounty says it is near');
+  want(html.includes('<span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}${Bounty.near(b)}</span>'), 'map', 'the map does not say it');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30484,6 +30503,7 @@ console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 1
 console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 10)}  (under the Bestiary's count, what the first S still pays across every foe beaten short of S, or that every foe beaten is at S)`);
 console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 10)}  (under the Bestiary's purse, one button starts the fight for the S nearest to hand: the best grade short of S, the richest first)`);
 console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 10)}  (leaving a drill offers the same drill again in one tap, under its summary, for every way a drill begins)`);
+console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(), 10)}  (a bounty one short of paying says "1 to go" in gold beside its count on the map, and no other does)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

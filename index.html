@@ -14144,6 +14144,10 @@ const Bounty = {
     const last=b.p>=b.n-1;
     return ` <span class="rev bchip${last?' last':''}" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 ${last?`last one · 🪙 ${b.gold}`:`${b.p}/${b.n}`}</span>`;
   },
+  /* A bounty one short of paying says so on the map, in gold beside its
+     count, so the purse nearest to hand stands out from the list. A bounty
+     not yet begun, or of only one, has nothing to say. */
+  near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* Swapping a bounty the knight does not fancy, for a little gold. Gold buys
      convenience, never progress: only an untouched bounty can be swapped, the
      new one is always another kind, and the price is a share of the purse
@@ -18146,7 +18150,7 @@ const UI = {
         return `<div class="bounty${go?' go':''}" data-bounty="${b.id}"${go?` role="button" tabindex="0" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}"`:''}${w?` title="${w.tip.replace(/"/g,"&quot;")}"`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
             <span>${Bounty.txt(b)}${w?`<small class="bwhere">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}</span>
-            <span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}</span>${b.p?'':`<button class="breroll" data-reroll="${i}" onclick="event.stopPropagation();Bounty.reroll(${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 ${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 ${Bounty.rerollCost(b)}">🎲 ${Bounty.rerollCost(b)}</button>`}</span></div>
+            <span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}${Bounty.near(b)}</span>${b.p?'':`<button class="breroll" data-reroll="${i}" onclick="event.stopPropagation();Bounty.reroll(${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 ${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 ${Bounty.rerollCost(b)}">🎲 ${Bounty.rerollCost(b)}</button>`}</span></div>
           <div class="track thin"><div class="fill" style="width:${pct}%;background:var(--gold)"></div></div>
         </div>`;}).join('')}
       ${nx && g.gold>=nx.cost?`<hr><div class="node" id="unlockReady" onclick="UI.go('s-shop')">

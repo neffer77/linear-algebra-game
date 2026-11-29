@@ -1,25 +1,25 @@
 {
-  "change": "Drill it again",
+  "change": "A bounty one short of paying says so",
   "mutations": [
     {
-      "name": "offer not drawn",
+      "name": "two to go counts as one",
       "file": "index.html",
-      "find": "innerHTML = last + again + head +",
-      "replace": "innerHTML = last + head +",
+      "find": "b.n-b.p===1 ? ' <b class=\"bnear\"",
+      "replace": "b.n-b.p<=2 ? ' <b class=\"bnear\"",
       "run": "verify"
     },
     {
-      "name": "offer read after the summary is let go",
+      "name": "untouched counts",
       "file": "index.html",
-      "find": "    const again=this.againHtml(this.last);   // and the same drill one tap away\n    const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left\n",
-      "replace": "    const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left\n    const again=this.againHtml(this.last);   // and the same drill one tap away\n",
+      "find": "near(b){ return b && b.p>0 && b.p<b.n",
+      "replace": "near(b){ return b && b.p<b.n",
       "run": "verify"
     },
     {
-      "name": "again starts the weakest",
+      "name": "map silent",
       "file": "index.html",
-      "find": "onclick=\"Train.startPool('${s.mode}')\">⟳ Drill again",
-      "replace": "onclick=\"Train.startPool('weak')\">⟳ Drill again",
+      "find": "${b.p}/${b.n}${Bounty.near(b)}</span>",
+      "replace": "${b.p}/${b.n}</span>",
       "run": "verify"
     }
   ]
