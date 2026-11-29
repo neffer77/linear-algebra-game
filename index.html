@@ -43620,8 +43620,9 @@ const Train = {
     }
     head += '</div>';
 
+    const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
-    document.getElementById('trainPick').innerHTML = last + head +
+    document.getElementById('trainPick').innerHTML = last + again + head +
       `<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         ${groups.map(([nm,keys])=>{
@@ -43775,7 +43776,7 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title};
   },
   summaryHtml(s){
     if(!s) return '';
@@ -43785,6 +43786,13 @@ const Train = {
       ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
+  /* Under the drill's summary, the same drill again in one tap, so a run
+     that went well can be pushed on and one that went badly tried again,
+     without hunting for the topic in its strand. Kept only with the summary. */
+  againHtml(s){
+    if(!s || !s.mode || !s.title) return '';
+    return `<button class="btn sm ghost" id="trainAgain" style="margin:-6px 0 12px" onclick="Train.startPool('${s.mode}')">⟳ Drill again: ${s.title}</button>`;
+  },
   /* The score line counts the right answers running too, from two in a row,
      and the drill's summary keeps the best run once it reaches three. Held
      only for the drill, so nothing new is saved. */

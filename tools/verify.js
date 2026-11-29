@@ -6095,6 +6095,33 @@ const bestChaseNotes = (() => {
   return checks;
 })();
 
+const yardAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard again', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const sum = method('summary(){'), ag = method('againHtml(s){');
+  want(!!sum && !!ag, 'found', 'the yard offers no way to drill the same again');
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + '};')({ dot: 'Dot product' }, { eff: () => 0.5 });
+  // every way a drill can begin, and whether anything was answered
+  const starts = [['dot', 'Dot product'], ['weak', 'Weakest topics'], ['due', 'Due for review'], ['fading', 'Fading'], ['daily', "Today's misses"], ['fell', 'What slipped']];
+  for (const [mode, title] of starts) for (const [c, w] of [[0, 0], [1, 0], [0, 1], [4, 2]]) {
+    Object.assign(T, { mode, title, c, w, best: 0, from: {} });
+    const s = T.summary(), b = T.againHtml(s);
+    if (!c && !w) want(s === null && b === '', `none ${mode}`, 'a drill with nothing answered offers to drill it again');
+    else want(s.mode === mode && s.title === title && b.includes(`onclick="Train.startPool('${mode}')"`) && b.includes('id="trainAgain"')
+      && b.replace(/<[^>]+>/g, '') === `⟳ Drill again: ${title}`, `${mode} ${c}/${w}`, b);
+  }
+  want(T.againHtml(null) === '' && T.againHtml({ c: 1, n: 1 }) === '', 'bare', 'a summary with no drill to repeat offers one');
+  // read before the summary is let go, and drawn right under it
+  const rp = method('renderPick(){');
+  want(rp.includes("const again=this.againHtml(this.last);   // and the same drill one tap away\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
+  want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
+  want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30456,6 +30483,7 @@ console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(
 console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
 console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 10)}  (under the Bestiary's count, what the first S still pays across every foe beaten short of S, or that every foe beaten is at S)`);
 console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 10)}  (under the Bestiary's purse, one button starts the fight for the S nearest to hand: the best grade short of S, the richest first)`);
+console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 10)}  (leaving a drill offers the same drill again in one tap, under its summary, for every way a drill begins)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
