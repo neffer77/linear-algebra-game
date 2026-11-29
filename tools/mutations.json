@@ -1,25 +1,25 @@
 {
-  "change": "The knight card counts what is being learnt",
+  "change": "A Bestiary page says its best grade",
   "mutations": [
     {
-      "name": "the card says none solid again",
+      "name": "no grade line on the page",
       "file": "index.html",
-      "find": "    return solid>0 ? n(solid, 'solid') : met>0 ? n(met, 'learning') : 'no topics met yet';",
-      "replace": "    return n(solid, 'solid');",
+      "find": "             ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "topics with no name are counted",
+      "name": "S still promises gold",
       "file": "index.html",
-      "find": "filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0)",
-      "replace": "filter(key=>g0.topicStats[key].seen>0)",
+      "find": "return `<div class=\"bestGrade\" data-grade=\"${g}\" style=\"font-size:13px;margin-top:3px\">Best grade <b style=\"color:${Grade.COL[g]}\">${g}</b>${g==='S'",
+      "replace": "return `<div class=\"bestGrade\" data-grade=\"${g}\" style=\"font-size:13px;margin-top:3px\">Best grade <b style=\"color:${Grade.COL[g]}\">${g}</b>${g==='Z'",
       "run": "verify"
     },
     {
-      "name": "one topic reads as topics",
+      "name": "old clear claims a grade",
       "file": "index.html",
-      "find": "    const n=(k,w)=>`${k} topic${k===1?'':'s'} ${w}`;",
-      "replace": "    const n=(k,w)=>`${k} topics ${w}`;",
+      "find": "    if(!g) return `<div class=\"bestGrade\" data-grade=\"\"",
+      "replace": "    if(false) return `<div class=\"bestGrade\" data-grade=\"\"",
       "run": "verify"
     }
   ]

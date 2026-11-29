@@ -6009,6 +6009,29 @@ const knightLearntNotes = (() => {
   return checks;
 })();
 
+const bestPageNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best page', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  gradeLine(v, f){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'a Bestiary page does not say its best grade');
+  const B = new Function('Grade', 'return {' + html.slice(a, b + 4) + '};')(G);
+  const text = h => h.replace(/<[^>]+>/g, '');
+  for (const had of [true, undefined, 'x', 'C', 'B', 'A', 'S']) for (const gold of [0, 12, 52, 190]) {
+    const line = B.gradeLine(had, { gold }), g = G.best(had);
+    if (!g) want(text(line) === 'No grade kept yet · your next win sets one' && line.includes('data-grade=""'), `none ${had}/${gold}`, line);
+    else if (g === 'S') want(text(line) === 'Best grade S · the top grade' && !line.includes('🪙'), `s ${gold}`, line);
+    else want(text(line) === `Best grade ${g} · ⭐ an S pays 🪙 ${gold} more` && line.includes(`data-grade="${g}"`) && line.includes(G.COL[g]) && G.sBonus(had, 'S', { gold }) === gold,
+      `${had}/${gold}`, line);
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes("${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}"), 'row', 'a beaten foe\'s page does not show it');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30367,6 +30390,7 @@ console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString()
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
 console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
+console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

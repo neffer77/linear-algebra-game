@@ -9361,6 +9361,16 @@ const Bestiary = {
     if(!known){ o.globalCompositeOperation='source-in'; o.fillStyle='#2b2540'; o.fillRect(0,0,el.width,el.height); o.globalCompositeOperation='source-over'; }
     cv.width=w0; cv.height=h0; fitCanvas();
   },
+  /* A beaten foe's page says the best grade won on it, kept where its clear
+     is, and what the first S still pays, so the Fight again button under it
+     has a reason. A foe beaten before grades were kept says so. */
+  gradeLine(v, f){
+    const g=Grade.best(v);
+    if(!g) return \`<div class="bestGrade" data-grade="" style="font-size:13px;margin-top:3px;color:var(--dim)">No grade kept yet · your next win sets one</div>\`;
+    return \`<div class="bestGrade" data-grade="\${g}" style="font-size:13px;margin-top:3px">Best grade <b style="color:\${Grade.COL[g]}">\${g}</b>\${g==='S'
+      ? ' · the top grade'
+      : \` · <span style="color:var(--gold);font-weight:800">⭐ an S pays 🪙 \${f.gold} more</span>\`}</div>\`;
+  },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
     const {beaten, total}=this.count();
@@ -9382,6 +9392,7 @@ const Bestiary = {
              <div style="font-size:13px;font-style:italic;margin-top:3px">\${this.LORE[f.nm]||''}</div>
              \${f.boss&&Talk.BOSS[f.nm]?\`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“\${Talk.BOSS[f.nm].meet}”</div>\`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">\${Weak.line(f)}</div>
+             \${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(\${ri},\${fi})" aria-label="Fight \${f.nm} again">⚔️ Fight again</button>
           </div></div>\`;
       });

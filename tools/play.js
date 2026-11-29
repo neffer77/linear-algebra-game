@@ -118,6 +118,7 @@ const SUITES = [
   require('./play/arenaahead'),  // the Arena's cleared card names the next wave
   require('./play/spay'),  // a won fight below S says what its first S pays
   require('./play/knightlearnt'),  // the knight card counts topics being learnt
+  require('./play/bestpage'),      // a Bestiary page says its best grade and what an S pays
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
