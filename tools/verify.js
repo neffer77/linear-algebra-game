@@ -6865,6 +6865,51 @@ const letterSoonNotes = (() => {
   return checks;
 })();
 
+/* Try a fresh one by the fire. A miss at camp offers a fresh question on the
+   same slip, for practice: it is counted toward the topic, mends nothing,
+   and leaves the slip for the next camp, and a miss on it offers another. A
+   right answer at camp offers none. Driven through a small stand-in page. */
+const campAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Campfire = {'), html.indexOf('/* A rival. Sir Corvin'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('camp again', key, msg); };
+  const els = {}, made = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const node = () => ({ dataset: {}, classList: { add() {}, remove() {} }, onclick: null, innerHTML: '' });
+  const document = { getElementById: id => (id === 'campGo' ? null : el(id)), createElement: () => { const n = node(); made.push(n); return n; },
+    querySelectorAll: () => made };
+  let asked = 0; const counted = [];
+  const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null }; };
+  const Game = { s: null, recordAnswer: (k, ok) => counted.push(k + (ok ? '+' : '-')), save() {} };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
+    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const out = () => el('campOut').innerHTML;
+  const B = { mode: 'campaign' };
+  // a miss at camp, then fresh tries: missed, then right
+  let C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: 'a', diff: 2 }]; counted.length = 0;
+  C.again(); want(asked === 0, 'nothing to retry', 'a fresh try was asked before any camp');
+  want(C.html(B).includes('id="campGo"'), 'camp', 'no camp offered');
+  C.ask(); C.answer(node(), 'W' + asked);
+  want(out().includes('It stays for your next camp.') && out().includes('id="campAgain"') && out().includes('Campfire.again()'), 'offered', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && counted.join() === 'a-', 'miss', JSON.stringify([Game.s.hp, C.slips, counted]));
+  C.again(); const q2 = asked;
+  want(C.practice && C.cur && C.cur.key === 'a' && C.cur.diff === 2 && C.q && C.q.q === 'Q' + q2 && els.campAsk.innerHTML.includes('Q' + q2), 'fresh', els.campAsk && els.campAsk.innerHTML);
+  C.again(); want(asked === q2, 'one at a time', 'a second fresh question replaced one not yet answered');
+  C.answer(node(), 'W' + q2);
+  want(out().includes('The answer was <b>R' + q2 + '</b>') && out().includes('id="campAgain"') && !out().includes('It stays'), 'again offered', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && counted.join() === 'a-,a-', 'practice miss', JSON.stringify([Game.s.hp, C.slips, counted]));
+  C.again(); C.answer(node(), 'R' + asked);
+  want(out().includes('Right this time.') && out().includes('The slip still waits for your next camp') && !out().includes('campAgain'), 'practice right', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && C.slips[0].key === 'a' && counted.join() === 'a-,a-,a+', 'nothing mended', JSON.stringify([Game.s.hp, C.slips, counted]));
+  // the next camp still mends, and a right answer there offers no fresh try
+  want(C.html(B).includes('+300') && !C.practice && C.last === null, 'next camp', 'the next camp does not start afresh');
+  C.ask(); C.answer(node(), 'R' + asked);
+  want(Game.s.hp === 700 && C.slips.length === 0 && !out().includes('campAgain') && out().includes('Well gone over!'), 'mends', JSON.stringify([Game.s.hp, C.slips, out()]));
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31255,6 +31300,7 @@ console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 
 console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10)}  (the yard's review drill takes the five due topics that have slipped furthest, never one not due, and its button says so when more are due)`);
 console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10)}  (a campaign victory says how many more right answers hatch the egg or grow the familiar, worked from the count itself; a grown familiar, a rite or another mode says nothing)`);
 console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(), 10)}  (a victory a win or two short of the next letter from home says so, worked from the knight's own victories; one further off, the one that brings a letter, and a knight with every letter say nothing)`);
+console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 10)}  (a miss at camp offers a fresh question on the same slip for practice, counted toward the topic, mending nothing and leaving the slip for the next camp, which still mends)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

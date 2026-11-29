@@ -1,32 +1,32 @@
 {
-  "change": "The next letter is near",
+  "change": "Try a fresh one by the fire",
   "mutations": [
     {
-      "name": "the victory card drops the letter line",
+      "name": "a miss at camp offers no fresh try",
       "file": "index.html",
-      "find": "          ${Letters.soon(g)}\n",
-      "replace": "",
+      "find": "<div style=\"margin-top:4px\">It stays for your next camp.</div>${this.againBtn()}`;",
+      "replace": "<div style=\"margin-top:4px\">It stays for your next camp.</div>`;",
       "run": "verify"
     },
     {
-      "name": "the letter is counted one victory late",
+      "name": "a fresh try mends like a camp",
       "file": "index.html",
-      "find": "(n+1)*this.EVERY-this.wins(g) : 0; },",
-      "replace": "(n+1)*this.EVERY-this.wins(g)+1 : 0; },",
+      "find": "    if(practice){",
+      "replace": "    if(false){",
       "run": "verify"
     },
     {
-      "name": "every letter come still says one is near",
+      "name": "a fresh try is not counted",
       "file": "index.html",
-      "find": "return n<this.L.length ? (n+1)*this.EVERY-this.wins(g) : 0;",
-      "replace": "return (n+1)*this.EVERY-this.wins(g);",
+      "find": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way\n    let said;\n    if(practice){",
+      "replace": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    if(!practice) Game.recordAnswer(q.key, ok, 1);\n    let said;\n    if(practice){",
       "run": "verify"
     },
     {
-      "name": "the line speaks from further off",
+      "name": "the next camp stays in practice",
       "file": "index.html",
-      "find": "if(k<1 || k>2) return '';",
-      "replace": "if(k<1 || k>3) return '';",
+      "find": "this.cur=null; this.q=null; this.last=null; this.practice=false;",
+      "replace": "this.cur=null; this.q=null; this.last=null;",
       "run": "verify"
     }
   ]

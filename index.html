@@ -10589,13 +10589,14 @@ const Treasure = {
    is wounded and has a slip waiting, the victory card offers to make camp and
    go over the latest one by the fire: one fresh question on that topic at the
    difficulty it was missed at. A right answer mends half the knight's wounds
-   and puts the slip behind them; a miss shows the answer and keeps the slip
-   for the next camp. It turns the rest between fights into spaced review of
+   and puts the slip behind them; a miss shows the answer, keeps the slip
+   for the next camp, and offers a fresh question on it for practice, which
+   mends nothing. It turns the rest between fights into spaced review of
    exactly what went wrong, and it never costs gold. Answers count toward the
    topic. Nothing is saved: the slips are the sitting's. */
 const Campfire = {
   MEND: 0.5, MAX: 8,
-  slips:[], cur:null, q:null,
+  slips:[], cur:null, q:null, last:null, practice:false,
   // a miss in a campaign fight: the slip, latest last, one to a topic
   note(B){
     if(!B || B.mode!=='campaign' || B.rite || !B.cur || !GEN[B.cur.key]) return false;
@@ -10608,7 +10609,7 @@ const Campfire = {
   ready(){ const g=Game.s; return this.slips.length>0 && !!g && g.hp>0 && g.hp<g.maxHp; },
   mend(){ const g=Game.s; return Math.max(1, Math.round((g.maxHp-g.hp)*this.MEND)); },
   html(B){
-    this.cur=null; this.q=null;
+    this.cur=null; this.q=null; this.last=null; this.practice=false;
     if(!B || B.mode!=='campaign' || !this.ready()) return '';
     const s=this.cur=this.slips[this.slips.length-1], nm=TOPIC_LABEL[s.key]||s.key;
     return `<div class="panel" id="camp" style="text-align:left;margin:6px 0">
@@ -10636,7 +10637,8 @@ const Campfire = {
   answer(btn, c){
     const q=this.q, s=this.cur; if(!q || !s) return;
     this.cur=null;     // one question, one rest
-    const ok=(c===q.a), g=Game.s;
+    this.last=s;       // the slip, for a fresh try at it after a miss
+    const ok=(c===q.a), g=Game.s, practice=this.practice;
     document.querySelectorAll('#campChoices .choice').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1') b.classList.add('right');
@@ -10644,17 +10646,30 @@ const Campfire = {
     if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }
     Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way
     let said;
-    if(ok){
+    if(practice){
+      // a fresh try after a miss: practice by the fire, the rest already spent
+      if(ok){ Sfx.good(); Haptic.hit(); }
+      else Sfx.bad();
+      said=ok ? `<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.`
+        : `🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${this.againBtn()}`;
+    } else if(ok){
       const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
       Sfx.good(); Haptic.hit();
       said=`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +${n}, and that slip is behind you.</span>`;
     } else {
       Sfx.bad();
-      said=`🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}<div style="margin-top:4px">It stays for your next camp.</div>`;
+      said=`🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}<div style="margin-top:4px">It stays for your next camp.</div>${this.againBtn()}`;
     }
     Game.save();
     document.getElementById('campOut').innerHTML=`<div id="campDone" class="small" style="margin-top:6px">${said}</div>`;
+  },
+  // after a miss, a fresh question on the same slip, while the working is fresh
+  againBtn(){ return `<button class="btn sm" id="campAgain" style="margin-top:6px" onclick="Campfire.again()">🔁 Try a fresh one, for practice</button>`; },
+  again(){
+    const s=this.last; if(!s || this.cur) return;
+    this.cur=s; this.q=null; this.practice=true;
+    this.ask();
   }
 };
 
