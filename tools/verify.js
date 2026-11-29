@@ -5641,6 +5641,125 @@ const fellWaysNotes = (() => {
   return checks;
 })();
 
+const arenaChaseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena chase', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, as); return a > as && a < ae ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const chase = pick('chase(){'), verdict = pick('verdict(){');
+  want(!!chase && !!verdict, 'found', 'the arena does not say what it is chasing');
+  const A = new Function('return {' + chase + ',' + verdict + '};')();
+  const at = (bar, wave) => { A.bar = bar; A.wave = wave; return A; };
+  // after each wave: how many more, the last one said as one, and the moment it is a new best
+  want(at(0, 3).chase() === '' && at(undefined, 3).chase() === '', 'first', 'a first run is given a best to chase');
+  want(at(10, 7).chase().includes('4 more waves to beat your best of 10.'), 'more', 'the waves still to go are miscounted');
+  want(at(10, 10).chase().includes('One more wave and it is a new best.'), 'one', 'one wave from the best is not said as one');
+  want(at(10, 11).chase().includes('🏅 A new best: 11 waves, past your 10.') && at(10, 11).chase().includes('var(--green)'), 'past', 'passing the best is not said, or not in green');
+  for (let bar = 1; bar <= 30; bar++) for (let w = 1; w <= 32; w++) {
+    const c = at(bar, w).chase();
+    if (w > bar) want(c.includes('A new best'), `new ${bar}/${w}`, c);
+    else { const n = bar - w + 1; want(n === 1 ? c.includes('One more wave') : c.includes(`${n} more waves to beat your best of ${bar}.`), `left ${bar}/${w}`, c); }
+  }
+  // the end of a run: a record only when the waves survived beat the best it set out to
+  let v = at(10, 10).verdict();
+  want(!v.record && v.got === 9 && v.short === 1, 'fell one', 'a run one short of the best is called a record, or miscounted');
+  v = at(10, 11).verdict();
+  want(!v.record && v.got === 10 && v.short === 0, 'level', 'a run level with the best is called a record');
+  v = at(10, 12).verdict();
+  want(v.record && v.got === 11, 'record', 'a run past the best is not a record');
+  v = at(0, 1).verdict();
+  want(!v.record && v.got === 0 && v.short === 0, 'nothing', 'a first run that clears nothing is a record');
+  want(at(0, 4).verdict().record, 'first record', 'a first run that clears a wave is not a record');
+  // the best is read as the run begins, said after every wave and at the end
+  want(pick('start(){').includes('this.bar=Game.s.arenaBest||0;'), 'start', 'the best to beat is not read as the run begins');
+  want(pick('cleared(foe){').includes('        <hr>\n        ${this.chase()}\n'), 'cleared', 'a cleared wave does not say what is left to beat');
+  const en = pick('ended(foe){');
+  want(en.includes('const v=this.verdict();') && (en.match(/id="arenaVerdict"/g) || []).length === 1 && en.includes("${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}") && !/this\.wave >= \(Game\.s\.arenaBest/.test(en), 'ended', 'the end of a run does not judge it against the best it set out to');
+  return checks;
+})();
+
+const fallBestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fall best', key, msg); };
+  const ds = html.indexOf('\nconst Dungeon = {'), de = html.indexOf('\n};\n', ds);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const fb = pick('fallBest(key, reached, unit){');
+  want(!!fb, 'found', 'a fall is not measured against the best bank');
+  const D = new Function('Game', 'return {' + fb + '};');
+  const at = (bests) => D({ s: { bests } });
+  // every best and every depth reached, in every voice's unit
+  for (const unit of ['Depth', 'Height', 'Room', 'League', 'Shelf']) for (let best = 0; best <= 15; best++) for (let r = 0; r <= 18; r++) {
+    const out = at(best ? { deep: best } : {}).fallBest('deep', r, unit);
+    const n = (out.match(/id="fallBest"/g) || []).length;
+    if (r > best && r > 0) want(n === 1 && out.includes(`🧭 ${unit} ${r} is further than you have ever banked here${best ? ` (your best is ${best})` : ''}, but only a bank counts.`) && out.includes('var(--gold)'), `past ${unit} ${best}/${r}`, out);
+    else if (best) want(n === 1 && out.includes(`Your best bank here: ${unit} ${best}${r < best ? ` · ${best - r} short of it` : ' · level with it'}`) && !out.includes('var(--gold)'), `short ${unit} ${best}/${r}`, out);
+    else want(out === '', `none ${unit} ${r}`, out);
+  }
+  // another setting's best is not this one's, and a knight with no bests at all is fine
+  want(at({ summit: 9 }).fallBest('deep', 3, 'Depth').includes('further than you have ever banked here, but'), 'setting', 'another setting\'s best is read for this one');
+  want(D({ s: {} }).fallBest('deep', 2, 'Depth').includes('Depth 2 is further') && D({ s: null }).fallBest('deep', 0, 'Depth') === '', 'no bests', 'a knight with no bests breaks the fall card');
+  // the fall reads the best before the run is cleared and puts it under the haul; the bank toast says a new best
+  const died = pick('died(){');
+  want(died.includes('const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();'), 'read', 'the fall does not read the best before the run is cleared');
+  want(died.includes("        </div>\n        ${best}\n        <hr>"), 'placed', 'the comparison is not under the haul');
+  want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
+  want(!/recordBest/.test(died), 'no record', 'a fall records a best');
+  const leave = pick('leave(midFight){');
+  want(leave.includes('const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;') && leave.includes("${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}.`:''}"), 'bank', 'a bank that sets a new best does not say so');
+  want(leave.indexOf('prior=(Game.s.bests') < leave.indexOf('Passage.recordBest('), 'prior', 'the old best is read after it is overwritten');
+  return checks;
+})();
+
+const arenaRetireNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena retire', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, as); return a > as && a < ae ? html.slice(a, html.indexOf('\n  }', a + 3) + 4) : ''; };
+  const rn = pick('retireNote(){');
+  want(!!rn, 'found', 'walking out of the Arena says nothing of the best');
+  const A = new Function('return {' + rn + '};')();
+  // walking out keeps every wave cleared, so the whole run is set against the best it began with
+  for (let bar = 0; bar <= 30; bar++) for (let w = 0; w <= 32; w++) {
+    A.bar = bar; A.wave = w; const n = A.retireNote();
+    if (!bar || w < 1) want(n === '', `none ${bar}/${w}`, n);
+    else if (w > bar) want(n === ` 🏅 A new best, past your ${bar}.`, `best ${bar}/${w}`, n);
+    else if (w === bar) want(n === ' Level with your best.', `level ${bar}/${w}`, n);
+    else want(n === ` ${bar - w} short of your best of ${bar}.`, `short ${bar}/${w}`, n);
+  }
+  want(pick('retire(){').includes('with ${this.earned} gold.${this.retireNote()}`);'), 'toast', 'the walk-out toast does not carry the note');
+  return checks;
+})();
+
+const yardMoveNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard move', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },', a) + 5) : ''; };
+  const mv = pick('moveHtml(nm, was, now){');
+  want(!!mv, 'found', 'a yard answer does not say what it did to the topic');
+  const T = new Function('return {' + mv + '};')();
+  // every before and after on a 0.5% grid: rounded, coloured by the rounded move, never a change of nothing
+  for (let i = 0; i <= 200; i++) for (let j = 0; j <= 200; j += 3) {
+    const was = i / 200, now = j / 200, a = Math.round(was * 100), b = Math.round(now * 100);
+    const out = T.moveHtml('Dot Product', was, now);
+    if (b > a) want(out.includes(`📈 Dot Product ${a}% → ${b}%`) && out.includes('var(--green)'), `up ${i}/${j}`, out);
+    else if (b < a) want(out.includes(`📉 Dot Product ${a}% → ${b}%`) && out.includes('var(--red)'), `down ${i}/${j}`, out);
+    else want(out.includes(`Dot Product holds at ${b}%`) && !out.includes('→') && out.includes('var(--dim)'), `hold ${i}/${j}`, out);
+  }
+  want(T.moveHtml('Dot Product', null, 0.5) === '' && T.moveHtml('Dot Product', 0.5, null) === '' && T.moveHtml('', 0.2, 0.4) === '', 'none', 'a move is said with nothing to measure');
+  // read either side of the answer being recorded, and said under the verdict unless a topic was brought back
+  const an = pick('answer(btn,choice){');
+  const r = an.indexOf('Game.recordAnswer(this.cur.key');
+  want(r > 0 && an.lastIndexOf('was=Mastery.eff(this.cur.key);', r) > 0 && an.indexOf('now=Mastery.eff(this.cur.key);', r) > r, 'read', 'the move is not read either side of the answer');
+  want(an.includes("${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}"), 'placed', 'the move is not said, or doubles a topic brought back');
+  want(an.indexOf('this.moveHtml(') > an.indexOf("e.innerHTML=`<div style=\"font-weight:900"), 'under', 'the move is not under the verdict');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -29985,6 +30104,10 @@ console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(
 console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);
 console.log(`  smithy short              ${pad(shopShortNotes.toLocaleString(), 10)}  (a price in the Smithy is gold when the purse reaches it and plain, saying how far short, when it does not; a tap short says the same)`);
 console.log(`  fell ways                 ${pad(fellWaysNotes.toLocaleString(), 10)}  (a fall's Tome and map share one row at its foot, as the victory card's ways out do)`);
+console.log(`  arena chase               ${pad(arenaChaseNotes.toLocaleString(), 10)}  (after every arena wave, how many more beat the best the run began with, and the moment it does; a run ends a record only past that best, else says how far short or level)`);
+console.log(`  fall best                 ${pad(fallBestNotes.toLocaleString(), 10)}  (a fall in every voice, against every best bank and depth, says whether it went past the best, and that only a bank counts, or how far short; a fall records nothing, and a bank that sets a new best says so)`);
+console.log(`  arena retire              ${pad(arenaRetireNotes.toLocaleString(), 10)}  (walking out of the Arena after every wave, against every best the run began with: a new best said, level said, or how many short)`);
+console.log(`  yard move                 ${pad(yardMoveNotes.toLocaleString(), 10)}  (every yard answer says what it did to its topic, before and after in whole percents, green up, red down, holding when too small to show, read either side of the answer)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

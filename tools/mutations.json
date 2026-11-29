@@ -1,11 +1,25 @@
 {
-  "change": "The ways out of a fall, side by side",
+  "change": "Each yard answer says what it did",
   "mutations": [
     {
-      "name": "the map goes back on its own line",
+      "name": "the move is read after the answer on both sides",
       "file": "index.html",
-      "find": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button></div>`;",
-      "replace": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button></div><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button>`;",
+      "find": "      was=Mastery.eff(this.cur.key);\n      Game.recordAnswer(",
+      "replace": "      Game.recordAnswer(",
+      "run": "verify"
+    },
+    {
+      "name": "a fall is coloured as a rise",
+      "file": "index.html",
+      "find": "color:${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}",
+      "replace": "color:${b!==a?'var(--green)':'var(--dim)'}",
+      "run": "verify"
+    },
+    {
+      "name": "the move doubles a topic brought back",
+      "file": "index.html",
+      "find": "${backNote?'':this.moveHtml(",
+      "replace": "${this.moveHtml(",
       "run": "verify"
     }
   ]

@@ -14825,6 +14825,7 @@ const Arena = {
 
   start(){
     this.active=true; this.wave=0; this.earned=0;
+    this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
@@ -14834,6 +14835,24 @@ const Arena = {
   },
 
   foeFor(w){ return WaveEngine.foe(w, ARENA_WAVES); },
+
+  /* The best to beat, said after every wave: how many more until this run is
+     a new best, and the moment it is one. The best is the deepest wave
+     cleared, read as the run began, so a run is never measured against
+     itself. A first run has nothing to chase and says nothing. */
+  chase(){
+    const bar=this.bar||0, w=this.wave;
+    if(!bar || w<1) return '';
+    const past=w>bar, n=bar-w+1;
+    const say=past?`🏅 A new best: ${w} waves, past your ${bar}.`:n===1?'One more wave and it is a new best.':`${n} more waves to beat your best of ${bar}.`;
+    return `<div id="arenaChase" style="color:var(--${past?'green':'gold'});font-weight:800;margin-bottom:6px">${say}</div>`;
+  },
+  // a run that has ended: whether it beat the best it set out to, or by how many it fell short
+  verdict(){
+    const got=Math.max(0,this.wave-1), bar=this.bar||0;
+    if(got>bar) return {record:true, got, bar, short:0};
+    return {record:false, got, bar, short:bar-got};
+  },
 
   nextWave(){
     this.wave++;
@@ -14874,6 +14893,7 @@ const Arena = {
           ${healed?`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +${healed} health</div>`:''}
         </div>
         <hr>
+        ${this.chase()}
         <div class="small">❤️ ${Math.round(Game.s.hp)}/${Game.s.maxHp} · 🪙 ${this.earned} earned this run · best wave ${Game.s.arenaBest}</div>
       </div>
       ${draft?`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
@@ -14906,7 +14926,7 @@ const Arena = {
   // Called by Battle.lose().
   ended(foe){
     this.active=false;
-    const record = this.wave >= (Game.s.arenaBest||0);
+    const v=this.verdict();
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -14921,7 +14941,7 @@ const Arena = {
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>Waves survived: <span style="color:var(--gold)">${this.wave-1}</span></div>
           <div class="coin">${this.earned} gold carried out</div>
-          ${record?'<div style="color:var(--green)">🏅 A new record!</div>':`<div class="small">Best: wave ${Game.s.arenaBest}</div>`}
+          <div id="arenaVerdict"${v.record?' style="color:var(--green)"':' class="small"'}>${v.record?`🏅 A new record!${v.bar?` ${v.got} waves, past your ${v.bar}.`:''}`:`Best: wave ${Game.s.arenaBest}${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}`}</div>
         </div>
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
@@ -14938,7 +14958,15 @@ const Arena = {
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
     Game.save();
     UI.go('s-map');
-    UI.toast(`🚪 Retired on wave ${this.wave} with ${this.earned} gold.`);
+    UI.toast(`🚪 Retired on wave ${this.wave} with ${this.earned} gold.${this.retireNote()}`);
+  },
+  /* Walking out keeps every wave cleared, so the run is measured whole against
+     the best it set out to beat: a new best is said, and so is one wave short. */
+  retireNote(){
+    const bar=this.bar||0, w=this.wave;
+    if(!bar || w<1) return '';
+    if(w>bar) return ` 🏅 A new best, past your ${bar}.`;
+    return w===bar ? ` Level with your best.` : ` ${bar-w} short of your best of ${bar}.`;
   }
 };
 
@@ -17052,6 +17080,19 @@ const Dungeon = {
   },
   clearRun(){ Game.s.run = null; },
 
+  /* A fall measured against the furthest this knight has banked from in this
+     setting, because only a bank proves ground. A run that went further than
+     that says so, and says it does not count; one that fell short says by how
+     far. A knight with no bank here and nothing cleared is told nothing. */
+  fallBest(key, reached, unit){
+    const best=(Game.s && Game.s.bests && Game.s.bests[key]) || 0;
+    const past=reached>best && reached>0;
+    if(!past && !best) return '';
+    const say=past?`🧭 ${unit} ${reached} is further than you have ever banked here${best?` (your best is ${best})`:''}, but only a bank counts.`
+      :`Your best bank here: ${unit} ${best}${reached<best?` · ${best-reached} short of it`:' · level with it'}`;
+    return `<div id="fallBest" ${past?'style="color:var(--gold);font-weight:800;margin-top:6px"':'class="small" style="margin-top:6px"'}>${say}</div>`;
+  },
+
   // Is there a descent waiting to be picked back up?
   pending(){ const r=Game.s && Game.s.run; return (r && typeof r.seed==='number') ? r : null; },
 
@@ -17381,7 +17422,8 @@ const Dungeon = {
     // Banking is what proves a depth — reaching it and dying there proves
     // nothing, which is what keeps Climbing a record of achievement rather than
     // a record of ambition. `depth-1` because the room you fled is not cleared.
-    Passage.recordBest(this.run.setting, Math.max(0, this.run.depth - (midFight?1:0)));
+    const proved=Math.max(0, this.run.depth - (midFight?1:0)), prior=(Game.s.bests && Game.s.bests[this.run.setting]) || 0;
+    const newBest=Passage.recordBest(this.run.setting, proved) && proved>0;
     // Freight is sold the moment it reaches shore, at whatever it has grown to.
     const freight=Math.floor(this.run.cargo||0);
     Game.s.gold += u.gold + freight;
@@ -17397,7 +17439,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.`);
+    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}.`:''}`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
@@ -17429,6 +17471,7 @@ const Dungeon = {
     // you may convert, not a prize for surviving — and a knight who just lost a
     // pot is the last one who should also find the bench shut.
     Crucible.relight(depth);
+    const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
     UI.go('s-result');
@@ -17443,14 +17486,14 @@ const Dungeon = {
           <div style="color:var(--red)">🎒 ${lost} unbanked gold lost to the dark</div>
           ${kept?`<div style="color:var(--green)">🧭 ${kept} carried out by dead reckoning</div>`:''}
         </div>
+        ${best}
         <hr>
         <div class="sub">${kept
           ? 'You found your own way up in the dark. Most of a haul still dies with a run — bank it next time.'
           : 'Bank your haul next time — nothing you carry survives a fall.'}</div>
       </div>
       <button class="btn gold" onclick="Dungeon.descend('${this.run?this.run.setting:'deep'}')">↻ ${w.again}</button>
-      <button class="btn" onclick="UI.go('s-shop')">🏪 Spend what you banked</button>
-      <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
+      <div class="btnRow" id="fallWays"><button class="btn" onclick="UI.go('s-shop')">🏪 Spend it</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>
       <div style="height:20px"></div>`;
   }
 };
@@ -43576,8 +43619,11 @@ const Train = {
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
     if(ok){ this.c++; Sfx.good(); } else { this.w++; Sfx.bad(); }
+    let was=null, now=null;
     if(Game.s){
+      was=Mastery.eff(this.cur.key);
       Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
+      now=Mastery.eff(this.cur.key);
       Game.save();
     }
     const e=document.getElementById('tExplain');
@@ -43602,6 +43648,7 @@ const Train = {
     e.innerHTML=`<div style="font-weight:900;color:${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
+      ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}
       ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
@@ -43627,7 +43674,17 @@ const Train = {
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}</div>`;
   },
-  quit(){ this.last=this.summary(); this.renderPick(); }
+  quit(){ this.last=this.summary(); this.renderPick(); },
+  /* What this one answer did to the topic, said under the verdict, as the
+     fight's card says a whole fight's: the mastery before and after, in green
+     when it rose and red when it fell. Rounded to whole percents; a move too
+     small to show is said as holding, never as a change of nothing. */
+  moveHtml(nm, was, now){
+    if(was==null || now==null || !nm) return '';
+    const a=Math.round(was*100), b=Math.round(now*100);
+    const say= b>a ? `📈 ${nm} ${a}% → ${b}%` : b<a ? `📉 ${nm} ${a}% → ${b}%` : `${nm} holds at ${b}%`;
+    return `<div id="tMove" class="small" style="font-weight:800;margin-bottom:6px;color:${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}">${say}</div>`;
+  },
 };
 
 /* ---------- Turn It Round: every workshop's pick, mixed ----------
