@@ -6476,6 +6476,30 @@ const nextFadeNotes = (() => {
   return checks;
 })();
 
+const gearNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gear next', key, msg); };
+  const a = html.indexOf('\n  gearNext(){'), b = html.indexOf('\n  /* What the next fight pays.', a);
+  want(a > 0 && b > a, 'source', 'UI.gearNext is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const sword = { ic: '⚔️', nm: 'Iron Shortsword', cost: 60 };
+  let next = sword;
+  const Game = { s: null }, Bounty = { nextUnlock: () => next, gain: x => 'hits for 14 against your Rusted Trainer\'s 9' };
+  const U = new Function('Game', 'Bounty', 'return {' + html.slice(a, b) + '};')(Game, Bounty);
+  want(U.gearNext() === '', 'no knight', 'a line with no knight');
+  for (let gold = 0; gold <= 80; gold += 5) {
+    Game.s = { gold }; const h = U.gearNext(), key = gold + ' gold';
+    want(h.includes(`onclick="UI.go('s-shop')"`) && h.startsWith('<button type="button" class="gearNext'), key, 'the next upgrade is not a way to the Smithy');
+    if (gold >= 60) want(h.includes('class="gearNext ready"') && h.includes(">⚒️ ⚔️ Iron Shortsword is ready at the Smithy · hits for 14 against your Rusted Trainer's 9 ▸</button>"), key, h);
+    else want(!h.includes(' ready"') && h.includes(`>⚒️ Next at the Smithy: ⚔️ Iron Shortsword · 🪙 ${60 - gold} more ▸</button>`), key, h);
+  }
+  next = null; want(U.gearNext() === '', 'nothing better', 'a line with nothing better on sale');
+  want(/❤️ \+\$\{a\.hp\} health<\/div><\/div><\/div>\n\s*\$\{this\.gearNext\(\)\}\n\s*<hr>/.test(html), 'gear', 'the Gear screen does not show the next upgrade under what is worn');
+  want(html.includes('.gearNext{display:block;width:100%') && html.includes('.gearNext.ready{color:var(--gold)'), 'css', 'the next upgrade is not styled');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30851,6 +30875,7 @@ console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 
 console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString(), 10)}  (under the bar towards the next unlock, how much gold is still missing and what the next fight on the road pays towards it, at every purse from 0 to 70)`);
 console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 10)}  (the hero card says what a win over the next foe pays in gold and experience, and names the level when it is enough for one, at three levels and every few points of experience)`);
 console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 10)}  (with nothing fading, the map names the topic that will slip first and roughly when, worked out from the forgetting curve and checked against walking forward day by day)`);
+console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 10)}  (under the blade and plate worn, the Gear screen names the next upgrade, how much gold is missing or what it does once it can be paid for, and goes to the Smithy, at every purse from 0 to 80)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

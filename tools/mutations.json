@@ -1,25 +1,25 @@
 {
-  "change": "The next to fade",
+  "change": "The next upgrade, on the Gear screen",
   "mutations": [
     {
-      "name": "forgets the review day",
+      "name": "calls a piece ready a coin short",
       "file": "index.html",
-      "find": "const at=Math.max(this.dueDays(x.r), -this.strength(x.r)*Math.log(1-this.DROP/m));",
-      "replace": "const at=-this.strength(x.r)*Math.log(1-this.DROP/m);",
+      "find": "const ready=g.gold>=nx.cost;",
+      "replace": "const ready=g.gold>=nx.cost-5;",
       "run": "verify"
     },
     {
-      "name": "names the last to fade, not the first",
+      "name": "says the price, not what is missing",
       "file": "index.html",
-      "find": "if(days>0 && (!best || days<best.days)) best={k:x.k, days};",
-      "replace": "if(days>0 && (!best || days>best.days)) best={k:x.k, days};",
+      "find": "· 🪙 ${nx.cost-g.gold} more`",
+      "replace": "· 🪙 ${nx.cost} more`",
       "run": "verify"
     },
     {
-      "name": "the map says nothing with nothing fading",
+      "name": "the Gear screen leaves it out",
       "file": "index.html",
-      "find": "if(!f.length) return this.nextFadeLine();",
-      "replace": "if(!f.length) return '';",
+      "find": "</div></div></div>\n        ${this.gearNext()}\n        <hr>",
+      "replace": "</div></div></div>\n        <hr>",
       "run": "verify"
     }
   ]

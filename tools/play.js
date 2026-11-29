@@ -135,6 +135,7 @@ const SUITES = [
   require('./play/unlockreach'),   // the bar towards the next unlock says how much is missing and what the next fight pays
   require('./play/heroprize'),     // the hero card says what the next fight pays
   require('./play/nextfade'),      // with nothing fading, the map says which topic slips first and when
+  require('./play/gearnext'),      // the Gear screen names the next upgrade and goes to the Smithy
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

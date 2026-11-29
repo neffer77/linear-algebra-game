@@ -185,6 +185,8 @@ details.sealAll .sealSpan{display:block;margin-top:2px;font-size:12px;font-weigh
 details.skillRest[open]>summary{color:var(--dim)}
 .wareMore{margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 .pill{padding:6px 10px;border-radius:10px;background:#332957;border:1px solid var(--edge);font-size:12px;font-weight:800}
+.gearNext{display:block;width:100%;margin-top:8px;padding:8px 10px;min-height:36px;text-align:left;font:inherit;font-size:12px;color:var(--dim);background:none;border:1px dashed var(--edge);border-radius:10px;cursor:pointer}
+.gearNext.ready{color:var(--gold);border-style:solid;border-color:var(--gold-dk)}
 .satPill{color:var(--ink);font-family:inherit;cursor:pointer;min-height:32px}
 .satPill.none{opacity:.5}
 
@@ -18016,6 +18018,18 @@ const UI = {
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
+  /* The next upgrade, under what is worn. The Gear screen showed the blade
+     and plate in hand and nothing of what would beat them, so the reason to
+     go back to the Smithy lived only on the map. It is the same next unlock
+     the map points to: once it can be paid for it says what it does against
+     what is worn, and before that how much gold is still missing. Either way
+     a tap goes to the Smithy. Nothing better on sale, nothing shown. */
+  gearNext(){
+    const g=Game.s, nx=g && Bounty.nextUnlock(); if(!nx) return '';
+    const ready=g.gold>=nx.cost;
+    return `<button type="button" class="gearNext${ready?' ready':''}" id="gearNext" onclick="UI.go('s-shop')">⚒️ `
+      +(ready ? `${nx.ic} ${nx.nm} is ready at the Smithy · ${Bounty.gain(nx)}` : `Next at the Smithy: ${nx.ic} ${nx.nm} · 🪙 ${nx.cost-g.gold} more`)+` ▸</button>`;
+  },
   /* What the next fight pays. The hero card named the foe, its health and
      its blows, and nothing of what beating it was worth, so the reason to
      tap Fight was left for the victory card to say. A first win pays the
@@ -18583,6 +18597,7 @@ const UI = {
           <div style="flex:1"><div class="nm">${w.nm}</div><div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div></div></div>
         <div class="item equipped"><div class="ic">${a.ic}</div>
           <div style="flex:1"><div class="nm">${a.nm}</div><div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div></div></div>
+        ${this.gearNext()}
         <hr>
         <div class="row" style="flex-wrap:wrap">
           ${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}
