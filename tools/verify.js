@@ -6838,6 +6838,33 @@ const eggLineNotes = (() => {
   return checks;
 })();
 
+/* The next letter, on the victory card. A victory a win or two short of the
+   next letter from home says so, worked from the knight's own victories; one
+   further off, the one that brings a letter, and a knight with every letter
+   says nothing. */
+const letterSoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Letters = {'), html.indexOf('/* The Saga: the story'));
+  const L = new Function('Sitting', src + ';return Letters;')({ nth: n => n + 'th' });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('letter soon', key, msg); };
+  const N = L.L.length;
+  for (let w = 0; w <= N * 10 + 15; w++) {
+    const g = { stats: { wins: w } }, line = L.soon(g), had = Math.min(N, Math.floor(w / 10));
+    const left = had < N ? (had + 1) * 10 - w : 0;
+    want(L.left(g) === left, 'left ' + w, `${w} wins: ${L.left(g)} to the next letter, wanted ${left}`);
+    if (left === 1) want(line.includes('id="letterSoon"') && line.includes('✉️ A letter from home comes with your next victory, a draught tucked inside.'), 'next ' + w, line);
+    else if (left === 2) want(line.includes('✉️ A letter from home comes with your victory after next, a draught tucked inside.'), 'after next ' + w, line);
+    else want(line === '', 'quiet ' + w, `${w} wins: ${line}`);
+    if (L.arrived(g)) want(line === '', 'arrives ' + w, 'the victory that brings a letter also says one is coming');
+  }
+  want(L.soon({}) === L.soon({ stats: { wins: 0 } }) && L.left({}) === 10, 'no stats', 'a knight with no wins counted is not ten away');
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Letters.soon(g)}');
+  want(at > tpl.indexOf('${Familiar.line(this)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the letter line under the egg line');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31227,6 +31254,7 @@ console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 
 console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 10)}  (the title's streak card is drawn with the title for the knight shown, not once as the game opens, and is the one place on the title that counts the days)`);
 console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10)}  (the yard's review drill takes the five due topics that have slipped furthest, never one not due, and its button says so when more are due)`);
 console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10)}  (a campaign victory says how many more right answers hatch the egg or grow the familiar, worked from the count itself; a grown familiar, a rite or another mode says nothing)`);
+console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(), 10)}  (a victory a win or two short of the next letter from home says so, worked from the knight's own victories; one further off, the one that brings a letter, and a knight with every letter say nothing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

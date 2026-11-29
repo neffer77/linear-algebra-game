@@ -9786,6 +9786,13 @@ const Letters = {
   had(g){ return Math.min(this.L.length, Math.floor(this.wins(g)/this.EVERY)); },
   // the letter this victory brings, numbered from one, or none
   arrived(g){ const w=this.wins(g); return w>0 && w%this.EVERY===0 && w/this.EVERY<=this.L.length ? w/this.EVERY : 0; },
+  // how many victories until the next letter, or 0 when every letter has come
+  left(g){ const n=this.had(g); return n<this.L.length ? (n+1)*this.EVERY-this.wins(g) : 0; },
+  // on the victory card, when the next letter is a victory or two away
+  soon(g){
+    const k=this.left(g); if(k<1 || k>2) return '';
+    return `<div class="small" id="letterSoon" style="color:#e8d9b0;margin-top:4px">✉️ A letter from home comes with your ${k===1?'next victory':'victory after next'}, a draught tucked inside.</div>`;
+  },
   // and the draught tucked inside it
   gift(g, n){ if(!n || !g || !g.items) return false; g.items.potion=(g.items.potion||0)+1; return true; },
   letter(n, id, more){
@@ -12486,6 +12493,7 @@ const Battle = {
           ${Grade.card(marks, had)}
           ${Sitting.streakLine(this.runBest, sb0, counted)}
           ${Familiar.line(this)}
+          ${Letters.soon(g)}
           ${this.learnedHtml()}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}

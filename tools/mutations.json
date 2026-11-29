@@ -1,32 +1,32 @@
 {
-  "change": "The egg says how near it is",
+  "change": "The next letter is near",
   "mutations": [
     {
-      "name": "the victory card drops the egg line",
+      "name": "the victory card drops the letter line",
       "file": "index.html",
-      "find": "          ${Familiar.line(this)}\n",
+      "find": "          ${Letters.soon(g)}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "the egg counts to the wrong step",
+      "name": "the letter is counted one victory late",
       "file": "index.html",
-      "find": "const left=(this.hatched()?this.GROWN:this.HATCH)-this.n,",
-      "replace": "const left=(this.hatched()?this.GROWN:this.HATCH)-this.n+1,",
+      "find": "(n+1)*this.EVERY-this.wins(g) : 0; },",
+      "replace": "(n+1)*this.EVERY-this.wins(g)+1 : 0; },",
       "run": "verify"
     },
     {
-      "name": "a grown familiar keeps talking",
+      "name": "every letter come still says one is near",
       "file": "index.html",
-      "find": "if(!this.can(B) || this.grown()) return '';\n    const left",
-      "replace": "if(!this.can(B)) return '';\n    const left",
+      "find": "return n<this.L.length ? (n+1)*this.EVERY-this.wins(g) : 0;",
+      "replace": "return (n+1)*this.EVERY-this.wins(g);",
       "run": "verify"
     },
     {
-      "name": "a rite speaks of the egg",
+      "name": "the line speaks from further off",
       "file": "index.html",
-      "find": "if(!this.can(B) || this.grown()) return '';\n    const left",
-      "replace": "if((B && B.mode!=='campaign') || this.grown()) return '';\n    const left",
+      "find": "if(k<1 || k>2) return '';",
+      "replace": "if(k<1 || k>3) return '';",
       "run": "verify"
     }
   ]
