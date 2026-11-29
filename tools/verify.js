@@ -6931,6 +6931,29 @@ const rivalRoadNotes = (() => {
   return checks;
 })();
 
+/* The next milestone, on the victory card. A campaign victory one short of
+   the sitting's next fifth says that the next one brings a sure chest, worked
+   from the sitting's own count; any other, or one not counted, says nothing. */
+const sittingSoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting soon', key, msg); };
+  const nth = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+  for (let w = 0; w <= 60; w++) for (const counted of [true, false]) {
+    S.wins = w;
+    const line = S.soon(counted), on = counted && w % 5 === 4;
+    if (on) want(line.includes('id="sittingSoon"') && line.includes(`🎖️ Your next victory this sitting is your ${nth(w + 1)}: a sure chest, a rare find at the least.`), `${w} ${counted}`, line);
+    else want(line === '', `${w} ${counted}`, line);
+    if (S.mile()) want(line === '', 'mile ' + w, 'a milestone victory also says the next is one');
+  }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Sitting.soon(counted)}');
+  want(at > tpl.indexOf('${Letters.soon(g)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the milestone line under the letter line');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31323,6 +31346,7 @@ console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10
 console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(), 10)}  (a victory a win or two short of the next letter from home says so, worked from the knight's own victories; one further off, the one that brings a letter, and a knight with every letter say nothing)`);
 console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 10)}  (a miss at camp offers a fresh question on the same slip for practice, counted toward the topic, mending nothing and leaving the slip for the next camp, which still mends)`);
 console.log(`  rival road                ${pad(rivalRoadNotes.toLocaleString(), 10)}  (the victory card offers the duel first among the meetings on the road and nowhere else, below the way on, so it is never folded away)`);
+console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString(), 10)}  (a campaign victory one short of the sitting's next fifth says the next brings a sure chest, worked from the sitting's own count; any other says nothing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

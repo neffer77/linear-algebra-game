@@ -151,6 +151,7 @@ const SUITES = [
   require('./play/lettersoon'),   // a victory a win or two short of a letter from home says so
   require('./play/campagain'),   // a miss at camp offers a fresh question on the same slip
   require('./play/rivalroad'),   // the duel is offered first among the meetings on the road
+  require('./play/sittingsoon'),   // a victory one short of the sitting's next sure chest says so
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

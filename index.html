@@ -11119,6 +11119,11 @@ const Sitting = {
   fresh(){ return this.wins===1; },
   freshLine(n){ return n>0 ? `<div id="sittingFresh" style="color:#9fd0ff;font-weight:800;margin-top:6px">🌅 Your first victory this sitting: double experience, +${n}.</div>` : ''; },
   next(){ return (Math.floor(this.wins/this.EVERY)+1)*this.EVERY; },
+  // on the victory card, when the next victory of the sitting is a milestone
+  soon(counted){
+    if(!counted || this.next()-this.wins!==1) return '';
+    return `<div class="small" id="sittingSoon" style="color:#ffd36b;margin-top:4px">🎖️ Your next victory this sitting is your ${this.nth(this.next())}: a sure chest, a rare find at the least.</div>`;
+  },
   /* The fight's longest streak, against the sitting's. Past the first win of
      a sitting it says whether this fight set a new best or what the best is,
      so a run of right answers has something to beat in the next fight. */
@@ -12510,6 +12515,7 @@ const Battle = {
           ${Sitting.streakLine(this.runBest, sb0, counted)}
           ${Familiar.line(this)}
           ${Letters.soon(g)}
+          ${Sitting.soon(counted)}
           ${this.learnedHtml()}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}

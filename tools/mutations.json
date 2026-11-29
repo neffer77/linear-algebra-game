@@ -1,18 +1,25 @@
 {
-  "change": "Sir Corvin waits on the road",
+  "change": "The next sure chest is near",
   "mutations": [
     {
-      "name": "the duel goes last on the road",
+      "name": "the victory card drops the milestone line",
       "file": "index.html",
-      "find": "Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])",
-      "replace": "Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Rival.offer(this)])",
+      "find": "          ${Sitting.soon(counted)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the road folds everything past the first",
+      "name": "the milestone line speaks a victory early",
       "file": "index.html",
-      "find": "  SHOW:2, open:false,",
-      "replace": "  SHOW:0, open:false,",
+      "find": "if(!counted || this.next()-this.wins!==1) return '';",
+      "replace": "if(!counted || this.next()-this.wins>2) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "an arena win speaks of the sitting",
+      "file": "index.html",
+      "find": "if(!counted || this.next()-this.wins!==1) return '';",
+      "replace": "if(this.next()-this.wins!==1) return '';",
       "run": "verify"
     }
   ]
