@@ -1,25 +1,25 @@
 {
-  "change": "A bounty one short of paying says so",
+  "change": "The workshop index counts what is solid",
   "mutations": [
     {
-      "name": "two to go counts as one",
+      "name": "weak counted as solid",
       "file": "index.html",
-      "find": "b.n-b.p===1 ? ' <b class=\"bnear\"",
-      "replace": "b.n-b.p<=2 ? ' <b class=\"bnear\"",
+      "find": "solid=states.filter(x=>x==='solid').length,",
+      "replace": "solid=states.filter(x=>x).length,",
       "run": "verify"
     },
     {
-      "name": "untouched counts",
+      "name": "count not drawn",
       "file": "index.html",
-      "find": "near(b){ return b && b.p>0 && b.p<b.n",
-      "replace": "near(b){ return b && b.p<b.n",
+      "find": "         ${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "map silent",
+      "name": "quiet knight counted",
       "file": "index.html",
-      "find": "${b.p}/${b.n}${Bounty.near(b)}</span>",
-      "replace": "${b.p}/${b.n}</span>",
+      "find": "    if(!n || (!solid && !weak)) return '';\n    return `<div class=\"small\" id=\"wsTally\"",
+      "replace": "    if(!n) return '';\n    return `<div class=\"small\" id=\"wsTally\"",
       "run": "verify"
     }
   ]

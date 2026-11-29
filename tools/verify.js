@@ -6141,6 +6141,26 @@ const bountyNearNotes = (() => {
   return checks;
 })();
 
+const wsTallyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('workshop tally', key, msg); };
+  const ws = html.indexOf('\nconst WorkshopIndex = {');
+  const a = html.indexOf('\n  tally(states){', ws), b = html.indexOf('\n  },\n', a);
+  want(a > ws, 'found', 'the workshop index does not count its chips');
+  const W = new Function('return {' + html.slice(a, b + 4) + '};')();
+  const text = h => h.replace(/<[^>]+>/g, '');
+  // every mix of plain, solid and weak chips over up to eight workshops
+  for (let n = 0; n <= 8; n++) for (let m = 0; m < 3 ** n; m++) {
+    const st = []; let x = m; for (let i = 0; i < n; i++) { st.push(['', 'solid', 'weak'][x % 3]); x = Math.floor(x / 3); }
+    const solid = st.filter(v => v === 'solid').length, weak = st.filter(v => v === 'weak').length, said = W.tally(st);
+    if (!solid && !weak) want(said === '', `quiet ${n}/${m}`, said);
+    else want(text(said) === `✓ ${solid} of ${n} solid` + (weak ? ` · ${weak} with a topic to work on` : '') && said.includes(`data-solid="${solid}" data-weak="${weak}"`), `${n}/${m}`, said);
+  }
+  want(html.slice(ws, html.indexOf('\n};\n', ws)).includes('${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}'), 'drawn', 'the index does not draw the count from its own chips');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30504,6 +30524,7 @@ console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 
 console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 10)}  (under the Bestiary's purse, one button starts the fight for the S nearest to hand: the best grade short of S, the richest first)`);
 console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 10)}  (leaving a drill offers the same drill again in one tap, under its summary, for every way a drill begins)`);
 console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(), 10)}  (a bounty one short of paying says "1 to go" in gold beside its count on the map, and no other does)`);
+console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

@@ -5518,11 +5518,21 @@ const WorkshopIndex = {
     const note=st==='solid' ? ', every topic it covers solid' : st==='weak' ? ', a topic it covers needs work' : '';
     return `<button class="btn sm ghost wiChip${st?' '+st:''}" data-ws="${w.mod}" data-state="${st}" onclick="${w.mod}.open()" aria-label="Open ${w.title}${note}">${w.emoji} ${w.short}${st==='solid'?' ✓':''}</button>`;
   },
+  /* One line under the index counts what the chips show, so the set reads
+     as one thing to finish: how many workshops are solid of how many, and
+     how many have a topic that needs work. Said once a chip has a state. */
+  tally(states){
+    const n=states.length, solid=states.filter(x=>x==='solid').length, weak=states.filter(x=>x==='weak').length;
+    if(!n || (!solid && !weak)) return '';
+    return `<div class="small" id="wsTally" data-solid="${solid}" data-weak="${weak}" style="margin:6px 0 2px;font-weight:800"><span style="color:var(--green)">✓ ${solid} of ${n} solid</span>${weak
+      ? ` · <span style="color:var(--gold)">${weak} with a topic to work on</span>` : ''}</div>`;
+  },
   html(){
     const gs=this.groups(), n=gs.reduce((s,g)=>s+g.items.length,0);
     return `<div class="panel" id="wsIndex" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧭 Every workshop, by strand</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">${n} hands-on workshops. Tap one to open it. Green with a ✓ means every topic it covers is solid; a gold ring means one of its topics needs work, so a visit pays.</div>
+         ${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}
          ${gs.map(g=>`<div class="wiStrand">${g.strand}</div><div class="wiRow">${g.items.map(w=>this.chip(w)).join('')}</div>`).join('\n         ')}
        </div>`;
   }
