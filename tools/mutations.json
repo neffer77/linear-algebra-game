@@ -1,25 +1,25 @@
 {
-  "change": "What an S still pays",
+  "change": "The knight card counts what is being learnt",
   "mutations": [
     {
-      "name": "a foe at S still promises a bonus",
+      "name": "the card says none solid again",
       "file": "index.html",
-      "find": "  sPay(v, foe){ return this.best(v)==='S' || !foe ? '' :",
-      "replace": "  sPay(v, foe){ return !foe ? '' :",
+      "find": "    return solid>0 ? n(solid, 'solid') : met>0 ? n(met, 'learning') : 'no topics met yet';",
+      "replace": "    return n(solid, 'solid');",
       "run": "verify"
     },
     {
-      "name": "the row promises double",
+      "name": "topics with no name are counted",
       "file": "index.html",
-      "find": "⭐ S +${foe.gold}</span>`; },",
-      "replace": "⭐ S +${foe.gold*2}</span>`; },",
+      "find": "filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0)",
+      "replace": "filter(key=>g0.topicStats[key].seen>0)",
       "run": "verify"
     },
     {
-      "name": "the map row says nothing of S",
+      "name": "one topic reads as topics",
       "file": "index.html",
-      "find": "<div class=\"sgold\">🪙 ${f.gold}${Grade.sPay(g.cleared[ri+':'+fi], f)}</div>",
-      "replace": "<div class=\"sgold\">🪙 ${f.gold}</div>",
+      "find": "    const n=(k,w)=>`${k} topic${k===1?'':'s'} ${w}`;",
+      "replace": "    const n=(k,w)=>`${k} topics ${w}`;",
       "run": "verify"
     }
   ]

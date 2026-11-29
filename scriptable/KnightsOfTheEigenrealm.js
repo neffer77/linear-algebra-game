@@ -17807,12 +17807,13 @@ const UI = {
     const g0 = (k && Game.s) ? Game.s : null;
     const won0 = g0 ? REALMS.filter((r,ri)=>g0.cleared[ri+':'+(r.foes.length-1)]).length : 0;
     const solid0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>Mastery.eff(key)>=0.85).length : 0;
+    const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;
     row.innerHTML = k
       ? \`<div class="kcard" id="knightCard" style="--kc:\${col_(k)}">
            <div class="kbanner">\${k.crest}</div>
            <div style="flex:1;min-width:0">
              <div class="kname">\${Knights.esc(k.nm)}</div>
-             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${solid0} topic\${solid0===1?'':'s'} solid\` : 'Ready to begin'}</div>
+             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${Knights.learnt(solid0, met0)}\` : 'Ready to begin'}</div>
            </div>
            <button type="button" class="kbd" id="kcardSwitch" style="min-height:40px;padding:0 12px;color:var(--ink)" onclick="Knights.open()">\${n>1?'Switch':'Knights'}</button>
          </div>\`
@@ -44204,6 +44205,14 @@ const Keep = {
    comes prefilled — tap the die to rerol, or just accept it. */
 const Knights = {
   open(){ UI.go('s-knights'); this.render(); },
+  /* What the title's knight card says of the learning. "0 topics solid"
+     read as nothing done to a knight with twenty topics under way, so until
+     one is solid it counts the topics being learnt, and a knight who has met
+     none says so. */
+  learnt(solid, met){
+    const n=(k,w)=>\`\${k} topic\${k===1?'':'s'} \${w}\`;
+    return solid>0 ? n(solid, 'solid') : met>0 ? n(met, 'learning') : 'no topics met yet';
+  },
 
   /* The hall: a door for every knight, each hung with that knight's banner.
      The one being played is lit. What can be done to a knight — rename it,

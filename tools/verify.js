@@ -5990,6 +5990,25 @@ const sPayNotes = (() => {
   return checks;
 })();
 
+const knightLearntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('knight learnt', key, msg); };
+  const ks = html.indexOf('\nconst Knights = {');
+  const a = html.indexOf('\n  learnt(solid, met){', ks), b = html.indexOf('\n  },\n', a);
+  want(a > ks && a - ks < 400, 'found', 'the knight card does not say what is being learnt');
+  const K = new Function('return {' + html.slice(a, b + 4) + '};')();
+  for (let solid = 0; solid <= 12; solid++) for (let met = solid; met <= 30; met++) {
+    const said = K.learnt(solid, met);
+    const w = solid ? `${solid} topic${solid === 1 ? '' : 's'} solid` : met ? `${met} topic${met === 1 ? '' : 's'} learning` : 'no topics met yet';
+    want(said === w, `${solid}/${met}`, said);
+  }
+  const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
+  want(rt.includes("const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;"), 'met', 'the topics met are not counted');
+  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}` : 'Ready to begin'}"), 'card', 'the knight card does not use it');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30347,6 +30366,7 @@ console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(),
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
+console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
