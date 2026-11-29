@@ -27,7 +27,7 @@ const fall = async (t, learned) => {
     const b = document.getElementById('drillFell');
     return b ? { text: b.textContent.trim(), fits: b.getBoundingClientRect().right <= innerWidth + 1,
       wide: document.documentElement.scrollWidth <= innerWidth + 1,
-      beforeTome: !!(b.nextElementSibling && /Study the Tome/.test(b.nextElementSibling.textContent)) } : null;
+      beforeTome: !!(b.nextElementSibling && b.nextElementSibling.id === 'fellWays' && /📖 The Tome/.test(b.nextElementSibling.firstElementChild.textContent)) } : null;
   });
 };
 

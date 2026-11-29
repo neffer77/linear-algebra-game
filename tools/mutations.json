@@ -1,25 +1,11 @@
 {
-  "change": "A fall says how close it was",
+  "change": "The ways out of a fall, side by side",
   "mutations": [
     {
-      "name": "every fall is so close",
+      "name": "the map goes back on its own line",
       "file": "index.html",
-      "find": "return {hp, max, share:hp/max, near:hp/max<=this.NEAR};",
-      "replace": "return {hp, max, share:hp/max, near:true};",
-      "run": "verify"
-    },
-    {
-      "name": "a felled foe still stands",
-      "file": "index.html",
-      "find": "    if(!(max>0) || !hp) return null;",
-      "replace": "    if(!(max>0)) return null;",
-      "run": "verify"
-    },
-    {
-      "name": "the bar shows what was dealt",
-      "file": "index.html",
-      "find": "const w=Math.max(2, Math.round(c.share*100));",
-      "replace": "const w=Math.max(2, Math.round((1-c.share)*100));",
+      "find": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button></div>`;",
+      "replace": "<button class=\"btn\" onclick=\"UI.go('s-tome')\">📖 The Tome</button></div><button class=\"btn ghost\" onclick=\"UI.go('s-map')\">🗺️ The map</button>`;",
       "run": "verify"
     }
   ]
