@@ -1,32 +1,18 @@
 {
-  "change": "Try a fresh one by the fire",
+  "change": "Sir Corvin waits on the road",
   "mutations": [
     {
-      "name": "a miss at camp offers no fresh try",
+      "name": "the duel goes last on the road",
       "file": "index.html",
-      "find": "<div style=\"margin-top:4px\">It stays for your next camp.</div>${this.againBtn()}`;",
-      "replace": "<div style=\"margin-top:4px\">It stays for your next camp.</div>`;",
+      "find": "Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])",
+      "replace": "Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Rival.offer(this)])",
       "run": "verify"
     },
     {
-      "name": "a fresh try mends like a camp",
+      "name": "the road folds everything past the first",
       "file": "index.html",
-      "find": "    if(practice){",
-      "replace": "    if(false){",
-      "run": "verify"
-    },
-    {
-      "name": "a fresh try is not counted",
-      "file": "index.html",
-      "find": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way\n    let said;\n    if(practice){",
-      "replace": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    if(!practice) Game.recordAnswer(q.key, ok, 1);\n    let said;\n    if(practice){",
-      "run": "verify"
-    },
-    {
-      "name": "the next camp stays in practice",
-      "file": "index.html",
-      "find": "this.cur=null; this.q=null; this.last=null; this.practice=false;",
-      "replace": "this.cur=null; this.q=null; this.last=null;",
+      "find": "  SHOW:2, open:false,",
+      "replace": "  SHOW:0, open:false,",
       "run": "verify"
     }
   ]

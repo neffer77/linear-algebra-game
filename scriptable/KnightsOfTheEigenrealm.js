@@ -10695,7 +10695,8 @@ const Campfire = {
 /* A rival. Sir Corvin, a knight of the same order, rides the same roads and
    means to prove himself the better scholar. Once the strongest plain foe of
    a realm is beaten, every campaign victory there finds him waiting, and the
-   victory card offers the duel; it is asked for, never forced. He fights like
+   victory card offers the duel first among the meetings on the road; it is
+   asked for, never forced. He fights like
    that foe, a tenth harder, and pays twice its gold and half again its
    experience, as a rematch of it would. Beaten, he yields with a word and
    leaves that realm be for the rest of the sitting; lost to, he waits to be
@@ -12534,9 +12535,8 @@ const Battle = {
         \${Letters.card(letter)}
         \${Gauntlet.button(gnt)}
         \${NextFight.html(nx)}
-        \${Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        \${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
-        \${Rival.offer(this)}
         \${Heroic.button(this)}
         \${WinRow.html(this, nx)}\`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
