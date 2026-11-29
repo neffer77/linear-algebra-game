@@ -6438,6 +6438,44 @@ const heroPrizeNotes = (() => {
   return checks;
 })();
 
+const nextFadeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next fade', key, msg); };
+  const a = html.indexOf('\n  nextFade(){'), b = html.indexOf('\n  dueList(){', a);
+  const c = html.indexOf('\n  nextFadeLine(){'), d = html.indexOf('\n  /* What has slipped since you were last here', c);
+  want(a > 0 && b > a && c > 0 && d > c, 'source', 'Mastery.nextFade or UI.nextFadeLine is missing');
+  if (!(a > 0 && b > a && c > 0 && d > c)) return checks;
+  let rows = [];
+  const M = new Function('return {DROP:0.08,' +
+    'all(){ return this.rows; }, rows:[],' +
+    'dueDays(r){ return 1 + Math.round(r.m*r.m*6); },' +
+    'strength(r){ return 2*Math.max(1, r.seen||0); },' +
+    'daysSince(r){ return r.ago; },' + html.slice(a, b) + '};')();
+  // the day a topic is first fading, found by walking forward rather than solving
+  const walk = r => { for (let t = r.ago; t < r.ago + 400; t += 0.001) {
+    const ret = Math.exp(-t / (2 * Math.max(1, r.seen))); if (t >= 1 + Math.round(r.m * r.m * 6) && r.m - r.m * ret >= 0.08) return t - r.ago; } return Infinity; };
+  for (const m of [0.05, 0.08, 0.1, 0.3, 0.6, 0.85, 1]) for (const seen of [1, 3, 10, 40]) for (const ago of [0, 0.5, 2, 9]) {
+    const r = { m, seen, ago }, key = `m ${m} seen ${seen} ${ago} days ago`;
+    M.rows = [{ k: 'a', r }];
+    const x = M.nextFade(), w = walk(r);
+    if (m <= 0.08 || !(w > 0.0005)) { want(x === null || (m > 0.08 && w <= 0.0005 && x === null), key, 'a topic that cannot fade, or already has, is named next: ' + JSON.stringify(x)); continue; }
+    want(x && x.k === 'a' && Math.abs(x.days - w) < 0.01, key, `fades in ${JSON.stringify(x)}, walked ${w}`);
+  }
+  M.rows = [{ k: 'late', r: { m: 0.9, seen: 40, ago: 0 } }, { k: 'soon', r: { m: 0.5, seen: 1, ago: 1 } }, { k: 'never', r: { m: 0.05, seen: 1, ago: 0 } }];
+  want((M.nextFade() || {}).k === 'soon', 'soonest', 'the soonest to fade is not the one named');
+  M.rows = []; want(M.nextFade() === null, 'none', 'a knight who has met nothing is told something will fade');
+  let nf = null;
+  const U = new Function('Mastery', 'TOPIC_LABEL', 'return {' + html.slice(c, d) + '};')({ nextFade: () => nf }, { dot: 'Dot product' });
+  want(U.nextFadeLine() === '', 'empty', 'a line with nothing to fade');
+  for (const [days, say] of [[0.01, 'within a day'], [1, 'within a day'], [1.2, 'in about 2 days'], [6.9, 'in about 7 days']]) {
+    nf = { k: 'dot', days };
+    want(U.nextFadeLine().includes(`>⟳ Nothing fading · Dot product is next, ${say}</div>`), days + ' days', U.nextFadeLine());
+  }
+  want(html.includes('if(!f.length) return this.nextFadeLine();'), 'map', 'the map says nothing when nothing is fading');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30812,6 +30850,7 @@ console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString()
 console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 10)}  (the Bestiary and a new page's card say how many more pages until the Order's next purse, and what it pays, at every count from 0 to 32)`);
 console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString(), 10)}  (under the bar towards the next unlock, how much gold is still missing and what the next fight on the road pays towards it, at every purse from 0 to 70)`);
 console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 10)}  (the hero card says what a win over the next foe pays in gold and experience, and names the level when it is enough for one, at three levels and every few points of experience)`);
+console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 10)}  (with nothing fading, the map names the topic that will slip first and roughly when, worked out from the forgetting curve and checked against walking forward day by day)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

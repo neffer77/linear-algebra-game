@@ -1,25 +1,25 @@
 {
-  "change": "What the next fight pays",
+  "change": "The next to fade",
   "mutations": [
     {
-      "name": "says a level is reached when it is not",
+      "name": "forgets the review day",
       "file": "index.html",
-      "find": "up=f.xp>=left;",
-      "replace": "up=f.xp+10>=left;",
+      "find": "const at=Math.max(this.dueDays(x.r), -this.strength(x.r)*Math.log(1-this.DROP/m));",
+      "replace": "const at=-this.strength(x.r)*Math.log(1-this.DROP/m);",
       "run": "verify"
     },
     {
-      "name": "names the level already held",
+      "name": "names the last to fade, not the first",
       "file": "index.html",
-      "find": ", enough for level ${g.lvl+1}",
-      "replace": ", enough for level ${g.lvl}",
+      "find": "if(days>0 && (!best || days<best.days)) best={k:x.k, days};",
+      "replace": "if(days>0 && (!best || days>best.days)) best={k:x.k, days};",
       "run": "verify"
     },
     {
-      "name": "the hero card says nothing of the prize",
+      "name": "the map says nothing with nothing fading",
       "file": "index.html",
-      "find": "⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;",
-      "replace": "⚔️ ${nx.f.atk}</div>`;",
+      "find": "if(!f.length) return this.nextFadeLine();",
+      "replace": "if(!f.length) return '';",
       "run": "verify"
     }
   ]

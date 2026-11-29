@@ -5793,6 +5793,23 @@ const Mastery = {
       .sort((a,b)=>this.drop(b.k)-this.drop(a.k))
       .map(x=>x.k);
   },
+  /* The next to fade. With nothing fading, the map said nothing, and a
+     knight who had just emptied the list had no idea when there would be
+     something to bring back. A topic fades once its review day has passed
+     and it has slipped by DROP; the second is reached when exp(−d/S) falls to
+     1 − DROP/m, so the day it fades is the later of the two, worked out
+     rather than waited for. A topic held too weakly to slip that far never
+     fades, and is left out. Soonest first; null when none will. */
+  nextFade(){
+    let best=null;
+    for(const x of this.all()){
+      const m=x.r.m||0; if(m<=this.DROP) continue;
+      const at=Math.max(this.dueDays(x.r), -this.strength(x.r)*Math.log(1-this.DROP/m));
+      const days=at-this.daysSince(x.r);
+      if(days>0 && (!best || days<best.days)) best={k:x.k, days};
+    }
+    return best;
+  },
   dueList(){
     return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);
   }
@@ -18236,6 +18253,14 @@ const UI = {
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);
     return \`<div class="panel" id="heroCard">\${main}\${chips.length?\`<div class="hchips">\${chips.join('')}</div>\`:''}</div>\`;
   },
+  /* With nothing fading, one quiet line says which topic will be first to
+     slip and roughly when, so emptying the list ends on when to come back
+     rather than on nothing. It is not a doorway: there is nothing to do yet. */
+  nextFadeLine(){
+    const x=Mastery.nextFade(); if(!x) return '';
+    const n=Math.max(1, Math.ceil(x.days));
+    return \`<div class="small" id="nextFade" data-k="\${x.k}" style="margin:0 0 8px;color:var(--dim)">⟳ Nothing fading · \${TOPIC_LABEL[x.k]} is next, \${n===1?'within a day':'in about '+n+' days'}</div>\`;
+  },
   /* What has slipped since you were last here, right under the daily, where
      a returning player looks first. It names the topics and what each has
      fallen to and from, so nothing has to be remembered, and it is a doorway
@@ -18243,7 +18268,7 @@ const UI = {
      questions behind it are taught from whatever rung the fade has left. */
   fadingNode(){
     const f=Mastery.fading();
-    if(!f.length) return '';
+    if(!f.length) return this.nextFadeLine();
     /* The worst slip says what it fell from; the two after it give only where
        they stand now. Three "↓ from" clauses and an "and 11 more" ran this line
        to three on a phone. The count is already in the tag, and the line stops
