@@ -1,25 +1,25 @@
 {
-  "change": "Each yard answer says what it did",
+  "change": "New ground pays",
   "mutations": [
     {
-      "name": "the move is read after the answer on both sides",
+      "name": "the whole depth pays, not the new rooms",
       "file": "index.html",
-      "find": "      was=Mastery.eff(this.cur.key);\n      Game.recordAnswer(",
-      "replace": "      Game.recordAnswer(",
+      "find": "    return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;",
+      "replace": "    return b>a ? this.GROUND*b*(b+1)/2 : 0;",
       "run": "verify"
     },
     {
-      "name": "a fall is coloured as a rise",
+      "name": "new ground pays on any bank",
       "file": "index.html",
-      "find": "color:${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}",
-      "replace": "color:${b!==a?'var(--green)':'var(--dim)'}",
+      "find": "    const ground=newBest ? this.newGround(prior, proved) : 0;",
+      "replace": "    const ground=this.newGround(0, proved);",
       "run": "verify"
     },
     {
-      "name": "the move doubles a topic brought back",
+      "name": "new ground is said but not paid",
       "file": "index.html",
-      "find": "${backNote?'':this.moveHtml(",
-      "replace": "${this.moveHtml(",
+      "find": "    Game.s.gold += u.gold + freight + ground;",
+      "replace": "    Game.s.gold += u.gold + freight;",
       "run": "verify"
     }
   ]

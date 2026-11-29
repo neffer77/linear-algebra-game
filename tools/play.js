@@ -108,6 +108,8 @@ const SUITES = [
   require('./play/fallbest'),  // a fall and a bank measured against the best bank
   require('./play/arenaretire'),  // walking out of the Arena set against the best
   require('./play/yardmove'),  // each yard answer says what it did to the topic
+  require('./play/arenafirst'),  // a wave reached for the first time pays once
+  require('./play/newground'),  // a new best bank pays for the rooms past the old best
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

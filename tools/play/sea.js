@@ -507,9 +507,12 @@ module.exports = {
       Game.s.gold = 0;
       Dungeon.run.unbanked.gold = 60;
       const freight = Math.floor(Dungeon.run.cargo);
+      // a first bank this far out also pays for the new ground, which is its own suite's to check
+      const prior = Game.s.bests.sea || 0, depth = Dungeon.run.depth;
+      const ground = depth > prior ? Dungeon.newGround(prior, depth) : 0;
       Dungeon.leave();
       out.banked = Game.s.gold;
-      out.expected = 60 + freight;
+      out.expected = 60 + freight + ground;
 
       // a wreck takes it whole, and Dead reckoning does not save a gram of it
       clearIntegrals();
