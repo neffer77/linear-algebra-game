@@ -116,6 +116,7 @@ const SUITES = [
   require('./play/titlefresh'),   // the title is drawn again when it is come back to
   require('./play/strandsolid'),  // each yard strand counts what is solid
   require('./play/arenaahead'),  // the Arena's cleared card names the next wave
+  require('./play/spay'),  // a won fight below S says what its first S pays
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

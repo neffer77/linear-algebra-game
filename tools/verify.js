@@ -4960,7 +4960,7 @@ const slimRowNotes = (() => {
   const a = map.indexOf('        if(done){'), b = map.indexOf('          return;\n        }', a), slim = map.slice(a, b), full = map.slice(b);
   want(a > 0 && b > a && map.indexOf('const open = unlocked && prevDone;') < a, 'won', 'a won fight does not take its own row before the full card');
   want(slim.includes('<div class="node done slim ${open?\'\':\'locked\'}" onclick="Battle.begin(${ri},${fi})">'), 'fight', 'a short row does not begin its fight, or is never locked with its realm');
-  want(slim.includes("${f.nm} ${Grade.tag(g.cleared[ri+':'+fi])||'<span class=\"tag g\">✓</span>'}") && slim.includes('<div class="sgold">🪙 ${f.gold}</div>'), 'says', 'a short row does not name the foe, its best grade or its gold');
+  want(slim.includes("${f.nm} ${Grade.tag(g.cleared[ri+':'+fi])||'<span class=\"tag g\">✓</span>'}") && slim.includes("<div class=\"sgold\">🪙 ${f.gold}${Grade.sPay(g.cleared[ri+':'+fi], f)}</div>"), 'says', 'a short row does not name the foe, its best grade or its gold');
   want(slim.includes("${Quarry.tag(quarry===ri+':'+fi)}") && slim.includes("${Revenge.tag(Revenge.of(ri+':'+fi))}"), 'marks', 'a short row loses the quarry or the debt it is marked with');
   want(!/Reckon\.line|f\.hp|f\.atk/.test(slim), 'over', 'a short row still plans a fight that is over');
   want(full.includes('${open?Reckon.line(f, g):\'\'}') && !/done\?/.test(full.slice(0, full.indexOf('Gauntlet.node(ri)'))), 'full', 'the fight still to come loses its card, or the card still asks whether it was won');
@@ -5970,6 +5970,23 @@ const arenaAheadNotes = (() => {
   want(begun[begun.length - 1][0].nm !== 'stale', 'stale', 'a roll from another wave is fought');
   want(A.includes('this.active=true; this.wave=0; this.earned=0; this.ahead=null;'), 'start', 'a new run keeps the last run\'s roll');
   want(A.includes('    const ahead=this.roll();') && A.includes('        ${this.aheadHtml(ahead)}\n'), 'card', 'the cleared card does not say what is next');
+  return checks;
+})();
+
+const sPayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('s pay', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  want(typeof G.sPay === 'function', 'found', 'the map does not say what an S pays');
+  // every best a foe can hold, against what a win at S would pay the knight
+  for (const had of [true, 'C', 'B', 'A', 'S', undefined, 'x']) for (const gold of [0, 12, 52, 190]) {
+    const line = G.sPay(had, { gold }), pays = G.sBonus(had, 'S', { gold });
+    if (G.best(had) === 'S') want(line === '' && pays === 0, `s ${had}/${gold}`, 'a foe already at S still promises a bonus');
+    else want(line.includes(`data-spay="${gold}"`) && line.replace(/<[^>]+>/g, '') === `⭐ S +${gold}` && pays === gold, `pay ${had}/${gold}`, `said ${line}, pays ${pays}`);
+  }
+  want(G.sPay('A', null) === '', 'none', 'a row with no foe promises a bonus');
   return checks;
 })();
 
@@ -30329,6 +30346,7 @@ console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString()
 console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
+console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

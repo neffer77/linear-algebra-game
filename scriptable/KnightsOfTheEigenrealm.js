@@ -9854,6 +9854,10 @@ const Grade = {
   },
   // the first S on a foe pays its gold once more, so going back for the top grade is worth the trip
   sBonus(had, l, foe){ return l==='S' && this.best(had)!=='S' ? foe.gold : 0; },
+  /* A foe beaten but not yet at S says, under its gold on the map, what
+     its first S still pays, so the top grade is a reason to go back. Once
+     it is beaten at S the line goes, as the bonus has been paid. */
+  sPay(v, foe){ return this.best(v)==='S' || !foe ? '' : \`<br><span class="sPay" data-spay="\${foe.gold}" title="Your first S on this foe pays its gold again" style="color:var(--gold);font-weight:800">⭐ S +\${foe.gold}</span>\`; },
   sLine(n){ return n ? \`<div id="firstS" style="color:var(--gold);font-weight:800;margin-top:6px">⭐ Your first S on this foe: +\${n} bonus gold.</div>\` : ''; },
   tag(v){ const b=this.best(v); return b ? \`<span class="tag" data-best="\${b}" style="color:\${this.COL[b]}">best \${b}</span>\` : ''; },
   // every foe of a realm beaten at S: the realm wears a crown on the map
@@ -18178,7 +18182,7 @@ const UI = {
           realm+=\`<div class="node done slim \${open?'':'locked'}" onclick="Battle.begin(\${ri},\${fi})">
           <div class="ico">\${f.boss?'👑':'👾'}</div>
           <div class="nm">\${f.nm} \${Grade.tag(g.cleared[ri+':'+fi])||'<span class="tag g">✓</span>'}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}</div>
-          <div class="sgold">🪙 \${f.gold}</div>
+          <div class="sgold">🪙 \${f.gold}\${Grade.sPay(g.cleared[ri+':'+fi], f)}</div>
           <div style="font-size:16px;color:var(--dim)">\${open?'▶':'🔒'}</div>
         </div>\`;
           return;
