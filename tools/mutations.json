@@ -1,32 +1,32 @@
 {
-  "change": "The Smithy says when a piece is a step down",
+  "change": "The flame says it once",
   "mutations": [
     {
-      "name": "a weaker piece is not called a step down",
+      "name": "the card says the streak again",
       "file": "index.html",
-      "find": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },",
-      "replace": "  down(kind,it,worn){ return false; },",
+      "find": "    const chips=[];   // the day streak is in the bar above, not here\n",
+      "replace": "    const chips=[];   // the day streak is in the bar above, not here\n    if((g.streak&&g.streak.days)>1) chips.push(`<span class=\"hchip\" data-chip=\"streak\">🔥 ${g.streak.days} days running</span>`);\n",
       "run": "verify"
     },
     {
-      "name": "a piece that gains and loses is called a step down",
+      "name": "the flame says nothing when read aloud",
       "file": "index.html",
-      "find": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },",
-      "replace": "  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && !g.up); },",
+      "find": "onclick=\"UI.toast(UI.flameLine(${days}))\" aria-label=\"${this.flameLine(days)}\"",
+      "replace": "onclick=\"UI.toast(UI.flameLine(${days}))\"",
       "run": "verify"
     },
     {
-      "name": "a step down is still drawn gold",
+      "name": "the flame shows on the first day",
       "file": "index.html",
-      "find": "    if(down) return `<button class=\"btn sm\" data-down=\"1\"",
-      "replace": "    if(down) return `<button class=\"btn sm gold\" data-down=\"1\"",
+      "find": "            ${days>1?`<button type=\"button\" class=\"hudFlame\"",
+      "replace": "            ${days>0?`<button type=\"button\" class=\"hudFlame\"",
       "run": "verify"
     },
     {
-      "name": "the coats are not measured for a step down",
+      "name": "the flame line forgets tomorrow",
       "file": "index.html",
-      "find": "          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}",
-      "replace": "          buy('a',a.id,a.cost)}",
+      "find": "  flameLine(days){ return `🔥 ${days} days running · come back tomorrow to keep it lit`; },",
+      "replace": "  flameLine(days){ return `🔥 ${days} days running`; },",
       "run": "verify"
     }
   ]

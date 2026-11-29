@@ -6702,6 +6702,25 @@ const stepDownNotes = (() => {
        rsrc.includes("owned?`<button class=\"btn sm\" style=\"width:auto\" onclick=\"Shop.equip('a','${a.id}')\">Equip</button>`:\n          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}"), 'rows', 'a blade or coat is not measured against the one worn for its price');
   return checks;
 })();
+const flameBarNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('flame bar', key, msg); };
+  const fl = html.indexOf('\n  flameLine(days){'), fsrc = fl > 0 ? html.slice(fl + 1, html.indexOf('\n', fl + 1)) : '';
+  want(!!fsrc, 'found', 'the flame in the bar cannot say what it is');
+  const U = fsrc ? new Function('return {' + fsrc + '};')() : { flameLine: () => '' };
+  for (const d of [2, 5, 30]) want(U.flameLine(d) === `🔥 ${d} days running · come back tomorrow to keep it lit`, 'line ' + d, 'the flame reads ' + U.flameLine(d));
+  // the bar draws the flame as a button that says it, only from two days
+  const hs = html.indexOf('\n  hud(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  want(hsrc.includes('${days>1?`<button type="button" class="hudFlame" onclick="UI.toast(UI.flameLine(${days}))" aria-label="${this.flameLine(days)}" title="${this.flameLine(days)}">🔥 ${days}</button>`:\'\'}'), 'bar', 'the flame in the bar is not a button that says what it is');
+  want(!hsrc.includes('title="day streak"'), 'old', 'the bar still draws the old flame');
+  want(/\.hudFlame\{[^}]*background:none[^}]*cursor:pointer[^}]*white-space:nowrap\}/.test(html), 'css', 'the flame button is drawn as a button, not as the bar');
+  // and the card under it no longer says the streak again
+  const rs = html.indexOf('\n  hero(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rs > 0 && !rsrc.includes('days running') && !rsrc.includes('data-chip="streak"') && !html.includes('data-chip="streak"'), 'card', 'the map card says the day streak a second time');
+  want(rsrc.includes('const chips=[];   // the day streak is in the bar above, not here'), 'chips', 'the card\'s chips do not start empty');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31085,6 +31104,7 @@ console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(
 console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 10)}  (the Deep's map card names the best bank and what the next room past it pays, or the rule for a knight with no bank)`);
 console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString(), 10)}  (the quartermaster's cellar is first on the map for a new knight and below the open places once a foe is beaten, and gone once walked)`);
 console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 10)}  (a blade or coat weaker in every way than the one worn has a plain price that says it is a step down, and still buys on a tap)`);
+console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 10)}  (the day streak is a flame in the bar along the top that says what it is when tapped or read aloud, and the map card under it no longer says it again)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

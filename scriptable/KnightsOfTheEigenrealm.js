@@ -270,6 +270,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 #comboTxt.hot{color:var(--gold);font-weight:900;text-shadow:0 0 10px rgba(242,193,78,.6)}
 #comboTxt.blaze{color:#ff9c3d;font-weight:900;text-shadow:0 0 14px rgba(255,120,40,.8)}
+.hudFlame{flex:none;background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;color:inherit;font:inherit;white-space:nowrap}
 .xpwrap{flex:none;width:52px;background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;color:inherit}
 /* the victory card's spoils: the totals as a row of chips, the bonuses as a tidy list */
 .spoils{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
@@ -18098,12 +18099,17 @@ const UI = {
     const left=Math.max(0, Game.xpNeeded()-g.xp);
     return \`⭐ Level \${g.lvl+1} in \${left} XP · +18 health\`;
   },
+  /* The flame. The map said a day streak twice, one above the other: "🔥 5"
+     in the bar along the top and "🔥 5 days running" on the card under it.
+     The card no longer says it. The flame in the bar says what it is when
+     tapped or read aloud, as the level's bar beside it does. */
+  flameLine(days){ return \`🔥 \${days} days running · come back tomorrow to keep it lit\`; },
   hud(){
     const g=Game.s;
     const pct=clamp(Math.round(g.xp/Game.xpNeeded()*100),0,100);
     const days=(g.streak&&g.streak.days)||0;
     return \`<span>🛡️ \${g.lvl}</span><span>❤️ \${Math.round(g.hp)}/\${g.maxHp}</span>
-            \${days>1?\`<span title="day streak">🔥 \${days}</span>\`:''}
+            \${days>1?\`<button type="button" class="hudFlame" onclick="UI.toast(UI.flameLine(\${days}))" aria-label="\${this.flameLine(days)}" title="\${this.flameLine(days)}">🔥 \${days}</button>\`:''}
             <span class="sp"></span>
             <button type="button" class="xpwrap" onclick="UI.toast(UI.xpLine(Game.s))" aria-label="\${this.xpLine(g)}" title="\${this.xpLine(g)}"><div class="xptrack"><div style="width:\${pct}%"></div></div></button>
             <span class="coin">🪙 \${g.gold}</span>\`;
@@ -18300,9 +18306,7 @@ const UI = {
     }
     // The smaller things. Each is shown only when it is true, so an empty row
     // means there is genuinely nothing else pressing.
-    const chips=[];
-    const days=(g.streak&&g.streak.days)||0;
-    if(days>1) chips.push(\`<span class="hchip" data-chip="streak">🔥 \${days} days running</span>\`);
+    const chips=[];   // the day streak is in the bar above, not here
     // A shaky topic the next fight will ask comes first: practice that pays off
     // in the very next fight is the practice worth a tap. Otherwise the weakest
     // topic anywhere, as before.

@@ -297,7 +297,7 @@ module.exports = {
       hero.thirdFights.fi === 2 && hero.thirdFights.foe === hero.thirdFoe, JSON.stringify(hero.thirdFights));
     t.ok('a realm finished, it moves to the next', hero.nextRealm.text.includes(hero.nextRealmName) && /realm 2 of/i.test(hero.nextRealm.text));
     t.ok('and it says when the next foe is the champion', hero.boss.text.includes('👑') && hero.boss.text.includes(hero.bossName));
-    t.eq('a streak, a weak topic and a lit bench each get a line', hero.busy.chips, ['streak', 'weak', 'keep']);
+    t.eq('a weak topic and a lit bench each get a line, and the streak is left to the bar above', hero.busy.chips, ['weak', 'keep']);
     t.ok('the weak topic\'s line starts a drill on that topic',
       hero.weakGoes.screen === 's-train' && hero.weakGoes.topic === 'matVec', JSON.stringify(hero.weakGoes));
     t.ok('the bench\'s line opens that room', hero.keepGoes.screen === 's-room' && hero.keepGoes.room === 'apoth', JSON.stringify(hero.keepGoes));
