@@ -6627,6 +6627,35 @@ const deepLineNotes = (() => {
   return checks;
 })();
 
+const cellarPlaceNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('cellar place', key, msg); };
+  const a = html.indexOf('\n  cellarLate(){'), b = html.indexOf('\n  hero(){', a);
+  want(a > 0 && b > a, 'source', 'UI.cellarNode is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null }; let pend = null;
+  const Dungeon = { pending: () => pend };
+  const U = new Function('Game', 'Dungeon', 'return {' + html.slice(a, b) + '};')(Game, Dungeon);
+  want(U.cellarNode() === '', 'no knight', 'the cellar is offered with no knight');
+  for (const firstRun of [0, 1]) for (const n of [0, 1, 5]) for (const p of [null, { seed: 3 }]) {
+    Game.s = { firstRun, cleared: Object.fromEntries(Array.from({ length: n }, (_, i) => ['0:' + i, 1])) }; pend = p;
+    const h = U.cellarNode(), key = `walked ${firstRun} cleared ${n} pending ${!!p}`;
+    if (firstRun || p) { want(h === '', key, 'offered: ' + h); continue; }
+    want(h.includes('onclick="Quartermaster.open()"') && h.includes('>The quartermaster is waiting<'), key, h);
+    want(U.cellarLate() === (n > 0) && h.includes(`data-late="${n > 0 ? 1 : 0}"`), key, 'late is wrong: ' + h);
+    want(h.includes(n > 0 ? '>The three cellar rooms you skipped · nothing down there can finish you<' : '>Three rooms in the cellar: nothing down there can finish you<'), key, h);
+    want(!/—/.test(h), key, 'a dash in the cellar line');
+  }
+  Game.s = { firstRun: 0 }; pend = null;
+  want(U.cellarLate() === false && U.cellarNode().includes('data-late="0"'), 'no cleared', 'a knight with no cleared record is late');
+  const m = html.indexOf('    const cellar=this.cellarNode();\n    if(cellar && !this.cellarLate()) head+=cellar;');
+  const late = html.indexOf('    if(cellar && this.cellarLate()) out += cellar;\n');
+  const dests = html.indexOf('    const openDests = DESTINATIONS.filter(d=>d.open());'), shut = html.indexOf('    const shut = DESTINATIONS.filter(d=>!d.open());');
+  want(m > 0 && late > dests && late < shut && dests > m, 'map', 'the cellar is not placed by the map: first for a new knight, below the open places once a foe is beaten');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31008,6 +31037,7 @@ console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(),
 console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 10)}  (the title's streak card says to come back tomorrow once, not in both its lines)`);
 console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(), 10)}  (the Daily Skirmish card says what today's first run pays, a coin per 20 points and the sum at the knight's best, and no bare coin)`);
 console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 10)}  (the Deep's map card names the best bank and what the next room past it pays, or the rule for a knight with no bank)`);
+console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString(), 10)}  (the quartermaster's cellar is first on the map for a new knight and below the open places once a foe is beaten, and gone once walked)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

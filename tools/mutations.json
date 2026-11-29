@@ -1,25 +1,25 @@
 {
-  "change": "The Deep has a mark to beat",
+  "change": "The cellar steps aside",
   "mutations": [
     {
-      "name": "the line reads another setting's best",
+      "name": "the cellar stays first for every knight",
       "file": "index.html",
-      "find": "    const best=(Game.s && Game.s.bests && Game.s.bests.deep) || 0;\n    if(!best) return 'Each room harder",
-      "replace": "    const best=(Game.s && Game.s.bests && Game.s.bests.cellar) || 0;\n    if(!best) return 'Each room harder",
+      "find": "    if(cellar && !this.cellarLate()) head+=cellar;",
+      "replace": "    if(cellar) head+=cellar;",
       "run": "verify"
     },
     {
-      "name": "the line pays the best's own room",
+      "name": "a knight with a beaten foe loses the cellar",
       "file": "index.html",
-      "find": "new ground pays from 🪙 ${this.newGround(best, best+1)} a room",
-      "replace": "new ground pays from 🪙 ${this.newGround(best-1, best)} a room",
+      "find": "    if(cellar && this.cellarLate()) out += cellar;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the card keeps the old line",
+      "name": "the cellar is offered once walked",
       "file": "index.html",
-      "find": "                                : Dungeon.deepLine(),",
-      "replace": "                                : 'Scaling rooms · press-on / leave · your haul is at risk',",
+      "find": "    if(!g || g.firstRun || Dungeon.pending()) return '';\n    const late=this.cellarLate();",
+      "replace": "    if(!g || Dungeon.pending()) return '';\n    const late=this.cellarLate();",
       "run": "verify"
     }
   ]

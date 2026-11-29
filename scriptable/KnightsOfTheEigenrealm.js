@@ -18240,6 +18240,24 @@ const UI = {
     }
     return Mastery.weakest(1)[0];
   },
+  /* The quartermaster's cellar, offered until a knight has walked it. A new
+     knight finds it first on the map. One who skipped it and has beaten a foe
+     since finds it below the places they have opened instead, so a knight deep
+     in the campaign does not scroll past a beginner's errand to reach the day's
+     work. */
+  cellarLate(){ const g=Game.s; return !!(g && Object.keys(g.cleared||{}).length); },
+  cellarNode(){ const g=Game.s;
+    if(!g || g.firstRun || Dungeon.pending()) return '';
+    const late=this.cellarLate();
+    return \`
+      <div class="node" id="cellarNode" data-late="\${late?1:0}" style="border-color:var(--gold-dk)" onclick="Quartermaster.open()">
+        <div class="ico" style="font-size:24px">🗝️</div>
+        <div style="flex:1">
+          <div class="nm">The quartermaster is waiting</div>
+          <div class="dt">\${late ? 'The three cellar rooms you skipped · nothing down there can finish you' : 'Three rooms in the cellar: nothing down there can finish you'}</div>
+        </div>
+        <div style="font-size:20px;color:var(--dim)">▶</div>
+      </div>\`; },
   hero(){
     const g=Game.s;
     const pend=Dungeon.pending(), nx=this.nextFoe();
@@ -18433,15 +18451,8 @@ const UI = {
        else — but the map is not locked behind it. Someone who walked out early
        should be able to get on with the game. */
     let head='';
-    if(!g.firstRun && !Dungeon.pending()) head+=\`
-      <div class="node" style="border-color:var(--gold-dk)" onclick="Quartermaster.open()">
-        <div class="ico" style="font-size:24px">🗝️</div>
-        <div style="flex:1">
-          <div class="nm">The quartermaster is waiting</div>
-          <div class="dt">Three rooms in the cellar — nothing down there can finish you</div>
-        </div>
-        <div style="font-size:20px;color:var(--dim)">▶</div>
-      </div>\`;
+    const cellar=this.cellarNode();
+    if(cellar && !this.cellarLate()) head+=cellar;
 
     /* A descent left in progress goes above everything, including the daily —
        there is a pot riding on it, and every other thing on this page will
@@ -18478,6 +18489,9 @@ const UI = {
             <div style="font-size:20px;color:var(--dim)">▶</div>
           </div>\`;
     }
+
+    // a knight already fighting finds the cellar here, below the places it has opened
+    if(cellar && this.cellarLate()) out += cellar;
 
     /* And the ones still shut, as a single line rather than five dead nodes.
        What a sealed place needs to say is what to go and do about it, and that
