@@ -2724,7 +2724,7 @@ const gradeNotes = (() => {
   const mk = win.indexOf('const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);');
   want(mk > 0 && mk < win.indexOf('Game.gainXp(xp+fXp)'), 'win', 'the grade is not taken from the health left as the foe falls, before a level-up');
   want(win.indexOf('Grade.marks(') > win.indexOf("if(this.mode==='dungeon')"), 'win', 'the arena or a dungeon room is graded');
-  want(win.includes('${Grade.card(marks, had)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
+  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}"), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
   want(!win.includes('${g.stats.best}'), 'win', 'the streak line still shows the save\'s best');
   want(win.includes("else if(Grade.of(marks)==='S') Celebrate.banner('S GRADE'"), 'win', 'an S has no banner, or one on top of a level-up');
   want(!/(Game\.s|g|this\.s)\.(grade|grades|runBest)\b/.test(html), 'save', 'a grade is saved');
@@ -7021,6 +7021,29 @@ const fallScoutNotes = (() => {
   for (const B of [null, undefined, { mode: 'campaign', ri: 5, fi: 0 }, { mode: 'campaign', ri: 0, fi: 9 }]) want(S.fell(B) === '', JSON.stringify(B), 'a fall with no foe to scout offers one');
   const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){')), at = lose.indexOf('${Scout.fell(this)}');
   want(lose.split('Scout.fell(').length === 2 && at > lose.lastIndexOf('id="tryAgain"') && at < lose.indexOf('id="drillFell"'), 'fall screen', 'the fall screen does not offer the scouting under the retry');
+  return checks;
+})();
+
+/* What an S here still pays. A campaign win short of S says, under the
+   grade's next mark, what the foe's first S still pays, from the foe's own
+   purse; a win at S, a foe already at S, or a fight with no foe to pay it
+   says nothing. */
+const gradeSPayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const Grade = new Function(html.slice(html.indexOf('const Grade = {'), html.indexOf('const Battle = {')) + ';return Grade;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade S pay', key, msg); };
+  for (const missed of [0, 2]) for (const best of [1, 6]) for (const hp of [900, 100]) for (const had of [undefined, true, 'C', 'B', 'A', 'S']) for (const foe of [null, { gold: 37 }, { gold: 140 }]) {
+    const m = Grade.marks(missed, best, hp, 1000), l = Grade.of(m), c = Grade.card(m, had, foe), k = `${missed} ${best} ${hp} ${had} ${foe && foe.gold}`;
+    const on = !!foe && l !== 'S' && had !== 'S';
+    if (on) {
+      const line = `<div class="small" id="gradeSPay" data-spay="${foe.gold}" style="color:var(--gold);font-weight:800;margin-top:2px">⭐ Your first S on this foe still pays 🪙 ${foe.gold}.</div>`;
+      want(c.includes(line) && c.indexOf(line) > c.indexOf('id="gradeNext"'), k, c);
+    } else want(!c.includes('gradeSPay'), k, c);
+    want(Grade.sBonus(had, 'S', foe || { gold: 0 }) === (had === 'S' ? 0 : (foe ? foe.gold : 0)) || !foe, k, 'what the line says differs from what an S pays');
+  }
+  const win = html.slice(html.indexOf('\n  win(){'), html.indexOf('\n  lose(){'));
+  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}"), 'win', 'the victory card does not give the grade its foe in the campaign alone');
   return checks;
 })();
 
@@ -31419,6 +31442,7 @@ console.log(`  rival road                ${pad(rivalRoadNotes.toLocaleString(), 
 console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString(), 10)}  (a campaign victory one short of the sitting's next fifth says the next brings a sure chest, worked from the sitting's own count; any other says nothing)`);
 console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 10)}  (the topic that fell furthest keeps its rule and one worked instance on the fall screen, folded, the rule its own questions show or the card standing in for it; no rule, no line)`);
 console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 10)}  (a campaign fall offers to scout the foe it fell to, by its own realm and place, when it has a weak point; any other mode or foe offers nothing, and a prepared knight is told so)`);
+console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 10)}  (a campaign win short of S says under the grade's next mark what the foe's first S still pays, from its own purse; at S, on a foe at S, or with no foe to pay it, nothing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

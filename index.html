@@ -9999,14 +9999,14 @@ const Grade = {
     if(!open) return 'All three marks: the top grade.';
     return `Win with ${open.to} as well for ${this.AN[this.LET[m.filter(x=>x.ok).length+1]]}.`;
   },
-  card(m, had){
+  card(m, had, foe){
     const g=this.of(m);
     return `<div id="gradeCard" style="margin:8px 0 2px">
       <div class="small" style="color:var(--dim);letter-spacing:1px">BATTLE GRADE</div>
       <div id="gradeLet" data-grade="${g}" style="font-size:46px;font-weight:900;line-height:1.1;color:${this.COL[g]}">${g}</div>
       <div style="display:flex;flex-direction:column;gap:2px;font-size:13px;margin:4px 0">${m.map(x=>
         `<div data-mark="${x.id}" data-ok="${x.ok?1:0}" style="color:${x.ok?'var(--green)':'var(--dim)'}">${x.ok?'✓':'○'} ${x.ic} ${x.nm}</div>`).join('')}</div>
-      <div class="small" id="gradeNext">${this.next(m)}</div>${this.bestLine(had, g)}
+      <div class="small" id="gradeNext">${this.next(m)}</div>${this.sStill(had, g, foe)}${this.bestLine(had, g)}
     </div>`;
   },
   /* A foe's best grade is kept where its clear is: the map's cleared[key]
@@ -10021,6 +10021,15 @@ const Grade = {
     const up=this.RANK[l]>this.RANK[b];
     return `<div id="gradeBest" class="small" data-up="${up?1:0}" style="margin-top:4px${up?';color:var(--gold);font-weight:800':''}">${up
       ? `⬆️ A new best on this foe, up from ${b}.` : `Your best on this foe is still ${b}.`}</div>`;
+  },
+  /* A campaign win short of S said what mark the next grade wants and
+     nothing of what the top one pays here. Under that line the card now says
+     what this foe's first S still pays, until it is won; a win at S, or on a
+     foe already at S, says nothing, and the arena or a dungeon room is never
+     shown it, as neither pays it. */
+  sStill(had, l, foe){
+    if(!foe || l==='S' || this.best(had)==='S') return '';
+    return `<div class="small" id="gradeSPay" data-spay="${foe.gold}" style="color:var(--gold);font-weight:800;margin-top:2px">⭐ Your first S on this foe still pays 🪙 ${foe.gold}.</div>`;
   },
   // the first S on a foe pays its gold once more, so going back for the top grade is worth the trip
   sBonus(had, l, foe){ return l==='S' && this.best(had)!=='S' ? foe.gold : 0; },
@@ -12545,7 +12554,7 @@ const Battle = {
           ${Folio.line(folio)}
           ${this.mode==='campaign'?Boon.card():''}
           <hr>
-          ${Grade.card(marks, had)}
+          ${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           ${Sitting.streakLine(this.runBest, sb0, counted)}
           ${Familiar.line(this)}
           ${Letters.soon(g)}

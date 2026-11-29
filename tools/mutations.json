@@ -1,25 +1,25 @@
 {
-  "change": "Scout the foe that felled you",
+  "change": "What an S here still pays",
   "mutations": [
     {
-      "name": "the fall screen offers no scouting",
+      "name": "the grade card forgets what an S pays",
       "file": "index.html",
-      "find": "        ${Scout.fell(this)}\n",
+      "find": "${this.sStill(had, g, foe)}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "a daily fall offers the scouting",
+      "name": "a foe already at S is still offered it",
       "file": "index.html",
-      "find": "const r=B && B.mode==='campaign' && REALMS[B.ri], f=r && r.foes[B.fi];",
-      "replace": "const r=B && REALMS[B.ri], f=r && r.foes[B.fi];",
+      "find": "if(!foe || l==='S' || this.best(had)==='S') return '';",
+      "replace": "if(!foe || l==='S') return '';",
       "run": "verify"
     },
     {
-      "name": "the scouting names the realm's first foe",
+      "name": "the arena is offered an S it never pays",
       "file": "index.html",
-      "find": "return f ? this.html({f, ri:B.ri, fi:B.fi}) : '';",
-      "replace": "return f ? this.html({f:r.foes[0], ri:B.ri, fi:0}) : '';",
+      "find": "${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}",
+      "replace": "${Grade.card(marks, had, this.foe)}",
       "run": "verify"
     }
   ]
