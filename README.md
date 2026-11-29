@@ -999,6 +999,7 @@ The game is built so that losing teaches you as much as winning.
 - **🗝️ The cellar steps aside.** A knight who skipped the quartermaster's cellar found it first on the map for good, above the Daily Skirmish and everything else, however far into the campaign. Now a new knight still finds it first, and a knight who has beaten a foe finds it below the places they have opened, named as the rooms they skipped.
 - **⚖️ The Smithy says when a piece is a step down.** A blade or coat you do not own that is weaker in every way than the one you wear no longer has a gold "buy this" price. Its price is plain and says "a step down". It still buys on a tap.
 - **🔥 The flame says it once.** The map no longer says your day streak twice, in the bar and again on the card under it. The flame in the bar along the top says "5 days running · come back tomorrow to keep it lit" when you tap it or a screen reader reads it.
+- **📅 The Training Grounds tells its drills apart.** "Bring back what's fading" and "Review what's due" both wore ⟳, so two buttons in a row looked alike on a phone. The due drill is 📅 now. And a knight with only something fading is no longer told the game has yet to start tracking them.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3818,6 +3819,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `cellarplace` | a new knight finds the cellar first and is told nothing there can finish them; a knight who has beaten foes finds the day first and the cellar below the Deep, named as the rooms they skipped; it fits a 320px phone; once walked it is gone; nothing new is saved |
 | `stepdown` | Weaker gear than the piece worn has a plain price that says "a step down"; better gear stays gold; a tap still buys it |
 | `flamebar` | The day streak is a flame button in the bar that says what it is; the map card no longer repeats it |
+| `drillsigns` | Fading ⟳, weakest ⚠️ and due 📅 each wear their own sign; only something fading does not say "start tracking" |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |
 | `revenge` | a fall says the foe holds the gold lost, and a second fall adds to it; the map marks that foe only; a win over another foe pays none of it; beating the foe pays it back on top, said on the card and counted in; the mark goes; a second win pays nothing more; nothing is saved |

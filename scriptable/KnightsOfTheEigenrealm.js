@@ -43872,10 +43872,14 @@ const Train = {
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
     }
     if(due.length){
-      head += \`<button class="btn sm" onclick="Train.startPool('due')">⟳ Review what's due
+      head += \`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due
         <span class="small" style="font-weight:400"><br>\${due.length} topic\${due.length>1?'s':''} ready to come back</span></button>\`;
     }
-    if(!weak.length && !due.length){
+    /* Each drill has a sign of its own: ⟳ brings back what is fading, ⚠️ the
+       weakest, 📅 what is due. "Review what's due" wore the fading drill's ⟳,
+       so two buttons in a row looked alike. And a knight with only something
+       fading was told the game had yet to start tracking them. */
+    if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
     head += this.newHtml()+'</div>';

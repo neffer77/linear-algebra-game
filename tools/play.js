@@ -143,6 +143,7 @@ const SUITES = [
   require('./play/cellarplace'),   // the cellar is first for a new knight and below the open places once a foe is beaten
   require('./play/stepdown'),   // weaker gear than the piece worn has a plain price that says it is a step down
   require('./play/flamebar'),   // the day streak is a flame in the bar that says what it is, and the map card leaves it out
+  require('./play/drillsigns'),   // the Training Grounds' drills each wear a sign of their own
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

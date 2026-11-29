@@ -1,32 +1,25 @@
 {
-  "change": "The flame says it once",
+  "change": "The Training Grounds tells its drills apart",
   "mutations": [
     {
-      "name": "the card says the streak again",
+      "name": "the due drill wears the fading sign again",
       "file": "index.html",
-      "find": "    const chips=[];   // the day streak is in the bar above, not here\n",
-      "replace": "    const chips=[];   // the day streak is in the bar above, not here\n    if((g.streak&&g.streak.days)>1) chips.push(`<span class=\"hchip\" data-chip=\"streak\">🔥 ${g.streak.days} days running</span>`);\n",
+      "find": "onclick=\"Train.startPool('due')\">📅 Review what's due",
+      "replace": "onclick=\"Train.startPool('due')\">⟳ Review what's due",
       "run": "verify"
     },
     {
-      "name": "the flame says nothing when read aloud",
+      "name": "only something fading is told tracking has yet to start",
       "file": "index.html",
-      "find": "onclick=\"UI.toast(UI.flameLine(${days}))\" aria-label=\"${this.flameLine(days)}\"",
-      "replace": "onclick=\"UI.toast(UI.flameLine(${days}))\"",
+      "find": "    if(!fading.length && !weak.length && !due.length){",
+      "replace": "    if(!weak.length && !due.length){",
       "run": "verify"
     },
     {
-      "name": "the flame shows on the first day",
+      "name": "the weakest drill loses its sign",
       "file": "index.html",
-      "find": "            ${days>1?`<button type=\"button\" class=\"hudFlame\"",
-      "replace": "            ${days>0?`<button type=\"button\" class=\"hudFlame\"",
-      "run": "verify"
-    },
-    {
-      "name": "the flame line forgets tomorrow",
-      "file": "index.html",
-      "find": "  flameLine(days){ return `🔥 ${days} days running · come back tomorrow to keep it lit`; },",
-      "replace": "  flameLine(days){ return `🔥 ${days} days running`; },",
+      "find": "onclick=\"Train.startPool('weak')\">⚠️ Drill my weakest",
+      "replace": "onclick=\"Train.startPool('weak')\">📅 Drill my weakest",
       "run": "verify"
     }
   ]

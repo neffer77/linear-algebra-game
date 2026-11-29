@@ -6721,6 +6721,23 @@ const flameBarNotes = (() => {
   want(rsrc.includes('const chips=[];   // the day streak is in the bar above, not here'), 'chips', 'the card\'s chips do not start empty');
   return checks;
 })();
+const drillSignNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill signs', key, msg); };
+  const rs = html.indexOf('\n  renderPick(){'), rsrc = rs > 0 ? html.slice(rs, html.indexOf("    head += this.newHtml()+'</div>';", rs)) : '';
+  want(!!rsrc, 'found', 'the Training Grounds\' drills cannot be found');
+  // the three drills at the top, each with its own sign
+  const signs = [...rsrc.matchAll(/onclick="Train\.startPool\('(fading|weak|due)'\)">(\S+) /g)].map(m => [m[1], m[2]]);
+  want(JSON.stringify(signs) === JSON.stringify([['fading', '⟳'], ['weak', '⚠️'], ['due', '📅']]), 'signs', 'the drills do not each wear a sign of their own: ' + JSON.stringify(signs));
+  want(new Set(signs.map(s => s[1])).size === signs.length, 'apart', 'two drills at the top share a sign');
+  want(rsrc.includes(`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due`), 'due', 'the due drill is not marked as its own');
+  want(!rsrc.includes("⟳ Review what's due"), 'old', 'the due drill still wears the fading sign');
+  // a knight with only something fading is not told tracking has yet to start
+  want(rsrc.includes('    if(!fading.length && !weak.length && !due.length){\n      head += \'<div class="sub">Answer a few riddles anywhere'), 'empty', 'a knight with something fading is told the game is not tracking yet');
+  want((html.match(/start tracking which topics need work/g) || []).length === 1, 'once', 'the not-yet-tracking line is said in more than one place');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31105,6 +31122,7 @@ console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 1
 console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString(), 10)}  (the quartermaster's cellar is first on the map for a new knight and below the open places once a foe is beaten, and gone once walked)`);
 console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 10)}  (a blade or coat weaker in every way than the one worn has a plain price that says it is a step down, and still buys on a tap)`);
 console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 10)}  (the day streak is a flame in the bar along the top that says what it is when tapped or read aloud, and the map card under it no longer says it again)`);
+console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 10)}  (the Training Grounds' three drills each wear a sign of their own, fading ⟳, weakest ⚠️ and due 📅, and a knight with only something fading is not told tracking has yet to start)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
