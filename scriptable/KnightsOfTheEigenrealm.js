@@ -11318,6 +11318,16 @@ const Hearth = {
   sub(days){ const d=days|0;
     if(d>1 && this.tip(d)) return '';
     return \`<div class="small" id="hearthSub">\${d>1 ? 'Keep the fire lit: come back tomorrow.' : 'A streak begins.'}</div>\`; },
+  /* The welcome waiting. The first victory of a sitting pays its experience
+     twice, and a tenth more gold for each day in a row, and the knight heard
+     of it only on the victory card, after the fight had been chosen. Until
+     that first victory the map's hero card says what it will pay, under what
+     the fight pays; once it is won the card says nothing more of it. */
+  ahead(g){
+    if(!g || (typeof Sitting!=='undefined' && Sitting.wins>0)) return '';
+    const d=this.days(g), gold=d>0 && this.STEP>0 ? \` and +\${this.pct(d)}% gold, day \${g.streak.days} in a row\` : '';
+    return \`<div class="hd" id="heroWelcome" style="color:#9fd0ff;font-weight:800">🌅 Your first victory this sitting pays double experience\${gold}.</div>\`;
+  },
   // the title's word on what the streak pays now, and tomorrow
   tip(days){
     const d=days|0;
@@ -18428,7 +18438,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');

@@ -1,32 +1,25 @@
 {
-  "change": "One right answer from solid",
+  "change": "The welcome waiting",
   "mutations": [
     {
-      "name": "the yard names a topic one right answer leaves short",
+      "name": "the welcome is said after the first victory",
       "file": "index.html",
-      "find": "this.eff(k)<0.85 && this.afterRight(r)>=0.85;",
-      "replace": "this.eff(k)<0.85 && this.afterRight(r)>=0.8;",
+      "find": "if(!g || (typeof Sitting!=='undefined' && Sitting.wins>0)) return '';\n    const d=this.days(g)",
+      "replace": "if(!g) return '';\n    const d=this.days(g)",
       "run": "verify"
     },
     {
-      "name": "the step is worked from one answer later than the next one takes",
+      "name": "the card says the uncapped streak's gold",
       "file": "index.html",
-      "find": "clamp(1/(2+(r.seen||0)), 0, 1)",
-      "replace": "clamp(1/(3+(r.seen||0)), 0, 1)",
+      "find": "and +${this.pct(d)}% gold, day ${g.streak.days} in a row",
+      "replace": "and +${Math.round(this.STEP*g.streak.days*100)}% gold, day ${g.streak.days} in a row",
       "run": "verify"
     },
     {
-      "name": "a topic too new to earn the latch is named",
+      "name": "the hero card says nothing of the welcome",
       "file": "index.html",
-      "find": "r && (r.seen||0)>=4 && this.eff(k)<0.85",
-      "replace": "r && (r.seen||0)>=2 && this.eff(k)<0.85",
-      "run": "verify"
-    },
-    {
-      "name": "the yard does not offer it",
-      "file": "index.html",
-      "find": "head += this.shyHtml()+this.newHtml()+'</div>';",
-      "replace": "head += this.newHtml()+'</div>';",
+      "find": "${WarPath.ahead()}${Hearth.ahead(g)}`;",
+      "replace": "${WarPath.ahead()}`;",
       "run": "verify"
     }
   ]

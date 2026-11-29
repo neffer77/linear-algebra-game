@@ -7133,6 +7133,30 @@ const oneShyNotes = (() => {
   return checks;
 })();
 
+/* The welcome waiting. Before the first victory of a sitting the map's
+   hero card says it pays double experience and the day streak's gold, the
+   same share the victory then pays, and after it says nothing. */
+const heroWelcomeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = name => { const a = html.indexOf(`const ${name} = {`), b = html.indexOf('\n};\n', a); return a > 0 && b > a ? html.slice(a, b + 3) : ''; };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero welcome', key, msg); };
+  const [S, Hh] = new Function('clamp', cut('Sitting') + '\n' + cut('Hearth') + ';return [Sitting, Hearth];')((v, a, b) => Math.max(a, Math.min(b, v)));
+  for (let wins = 0; wins <= 3; wins++) for (let days = 0; days <= 11; days++) {
+    S.wins = wins;
+    const g = { streak: { days } }, s = Hh.ahead(g), key = wins + ':' + days;
+    if (wins) { want(s === '', 'after ' + key, 'the welcome is said after the first victory'); continue; }
+    const share = Math.round(Hh.gold({ mode: 'campaign' }, g, 1000) / 10);
+    want(share === Hh.pct(Math.min(days, Hh.CAP)), 'pays ' + key, `the card says ${Hh.pct(Math.min(days, Hh.CAP))}% and the victory pays ${share}%`);
+    want(s === `<div class="hd" id="heroWelcome" style="color:#9fd0ff;font-weight:800">🌅 Your first victory this sitting pays double experience${days ? ` and +${share}% gold, day ${days} in a row` : ''}.</div>`, 'line ' + key, s);
+  }
+  S.wins = 0; want(Hh.ahead(null) === '', 'none', 'a welcome with no knight');
+  want(html.split('${WarPath.ahead()}${Hearth.ahead(g)}').length === 2 && html.split('Hearth.ahead(').length === 2, 'place', 'the hero card does not say the welcome under what the fight pays');
+  const win = html.slice(html.indexOf('const counted=Sitting.won(this,'), html.indexOf('const counted=Sitting.won(this,') + 800);
+  want(win.indexOf('const fXp=counted && Sitting.fresh() ? xp : 0;') > 0, 'double', 'the first victory of a sitting no longer pays double experience');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31532,6 +31556,7 @@ console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 
 console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 10)}  (the Daily Skirmish folds the rule of the first topic missed under its list of misses, as a fall does; a clean run shows none)`);
 console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString(), 10)}  (the map's hero card says, under what the next fight pays, how many victories run unbroken and what this win adds, the same bonus the win then pays)`);
 console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)}  (the training yard names the topics one right answer would carry to solid, each checked with the mastery model's own update, closest first, and leaves out every one it would not)`);
+console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString(), 10)}  (before a sitting's first victory the map's hero card says it pays double experience and the day streak's gold, the share the victory then pays, and after it says nothing)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
