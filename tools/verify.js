@@ -5471,10 +5471,10 @@ const dailyPurseNotes = (() => {
   const fsrc = method('finish(){');
   want(fsrc.includes('const gold = st.runs ? 0 : this.purse(this.score);\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
   want(fsrc.indexOf('Game.s.gold+=gold') < fsrc.indexOf('Game.save();'), 'saved', 'the purse is paid after the save');
-  want((html.slice(ds, de).match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
+  want((html.slice(ds, de).replace(/\n  promise\(st\)\{[^\n]*\n[^\n]*\n[^\n]*\},\n/, '').match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
   // the result says what it paid; the map promises it until the day's first run is done
   want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
-  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
+  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}</div>`), 'map', 'the map card does not promise the purse');
   return checks;
 })();
 const practiseFirstNotes = (() => {
@@ -6583,6 +6583,25 @@ const hearthSubNotes = (() => {
   }
   H.STEP = step;
   want(html.includes('day${st.days===1?\'\':\'s\'} in a row</div>\n         ${Hearth.sub(st.days)}<div class="small" id="hearthTip"'), 'title', 'the title does not use the line');
+  return checks;
+})();
+
+const dailyPromiseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily promise', key, msg); };
+  const a = html.indexOf('\n  purse(score){'), b = html.indexOf('\n  /* What a run chases', a);
+  want(a > 0 && b > a && html.slice(a, b).includes('\n  promise(st){'), 'source', 'Daily.promise is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const D = new Function('return {PER:20,' + html.slice(a, b) + '};')();
+  want(D.promise(null) === '' && D.promise({ runs: 1, allTimeBest: 900 }) === '' && D.promise({ runs: 3 }) === '', 'taken', 'the card still promises the purse once the first run is done');
+  want(D.promise({ runs: 0, allTimeBest: 0 }) === " · today's first run pays 🪙 1 per 20 points", 'no best', D.promise({ runs: 0, allTimeBest: 0 }));
+  for (let best = 1; best <= 4000; best += 7) {
+    const p = D.promise({ runs: 0, allTimeBest: best }), n = Math.round(best / 20), key = 'best ' + best;
+    want(p.startsWith(" · today's first run pays 🪙 1 per 20 points"), key, p);
+    want(n > 0 ? p.endsWith(' · 🪙 ' + n + ' at your best') : !p.includes('at your best'), key, p);
+    want(!/🪙(?! \d)/.test(p), key, 'a bare coin with no number: ' + p);
+  }
   return checks;
 })();
 
@@ -30965,6 +30984,7 @@ console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 1
 console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 10)}  (the yard offers the first topic never met, in the order the realms ask them, with the realm that first asks it, and offers nothing once every topic is met)`);
 console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(), 10)}  (the victory card sets the fight's longest streak against the sitting's best, saying a new best only when it is beaten, and keeps fights outside the campaign out of it)`);
 console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 10)}  (the title's streak card says to come back tomorrow once, not in both its lines)`);
+console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(), 10)}  (the Daily Skirmish card says what today's first run pays, a coin per 20 points and the sum at the knight's best, and no bare coin)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

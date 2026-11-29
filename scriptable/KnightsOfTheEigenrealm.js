@@ -14400,6 +14400,11 @@ const Daily = {
      already keeps how many runs it has seen, so nothing new is saved. */
   PER:20,
   purse(score){ return Math.max(0, Math.round((score||0)/this.PER)); },
+  /* What the map card promises until the day's first run is done: the rate,
+     and what it would pay at the knight's best score, so the coin is a number. */
+  promise(st){ if(!st || st.runs) return '';
+    const best=this.purse(st.allTimeBest);
+    return \` · today's first run pays 🪙 1 per \${this.PER} points\${best>0 ? \` · 🪙 \${best} at your best\` : ''}\`; },
   /* What a run chases: today's best once there is one, else the best ever,
      else a par for a first run. Worked out as the run starts and kept only
      for it, so nothing new goes into the save. */
@@ -18328,7 +18333,7 @@ const UI = {
         <div class="ico" style="font-size:24px">🗡️</div>
         <div style="flex:1">
           <div class="nm">Daily Skirmish \${st.best?\`<span class="tag g">best \${st.best}</span>\`:'<span class="tag">new today</span>'}</div>
-          <div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>
+          <div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>

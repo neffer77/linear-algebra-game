@@ -1,25 +1,25 @@
 {
-  "change": "The streak card says it once",
+  "change": "The daily purse is a number",
   "mutations": [
     {
-      "name": "the line says it again under the tip",
+      "name": "the card keeps promising after the first run",
       "file": "index.html",
-      "find": "    if(d>1 && this.tip(d)) return '';\n",
-      "replace": "",
+      "find": "  promise(st){ if(!st || st.runs) return '';",
+      "replace": "  promise(st){ if(!st) return '';",
       "run": "verify"
     },
     {
-      "name": "a card with no tip stops saying to come back",
+      "name": "the best is paid at the wrong rate",
       "file": "index.html",
-      "find": "    if(d>1 && this.tip(d)) return '';\n",
-      "replace": "    if(d>1) return '';\n",
+      "find": "    const best=this.purse(st.allTimeBest);",
+      "replace": "    const best=Math.round((st.allTimeBest||0)/10);",
       "run": "verify"
     },
     {
-      "name": "the title keeps the old line",
+      "name": "the map card goes back to a bare coin",
       "file": "index.html",
-      "find": "         ${Hearth.sub(st.days)}<div class=\"small\" id=\"hearthTip\"",
-      "replace": "         <div class=\"small\">${st.days>1?'Keep the fire lit: come back tomorrow.':'A streak begins.'}</div><div class=\"small\" id=\"hearthTip\"",
+      "find": "the same for everyone${Daily.promise(st)}</div>",
+      "replace": "the same for everyone${st.runs?'':' · the first run today pays 🪙'}</div>",
       "run": "verify"
     }
   ]
