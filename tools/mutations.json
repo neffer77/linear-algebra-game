@@ -1,25 +1,25 @@
 {
-  "change": "The rule, after a fall",
+  "change": "Scout the foe that felled you",
   "mutations": [
     {
-      "name": "the fall screen forgets the rule",
+      "name": "the fall screen offers no scouting",
       "file": "index.html",
-      "find": "          ${FellRule.html(fell[0])}\n",
+      "find": "        ${Scout.fell(this)}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "the stand-in card is never reached",
+      "name": "a daily fall offers the scouting",
       "file": "index.html",
-      "find": "    if(!c || !c.rule) c=RULES[k];\n",
-      "replace": "",
+      "find": "const r=B && B.mode==='campaign' && REALMS[B.ri], f=r && r.foes[B.fi];",
+      "replace": "const r=B && REALMS[B.ri], f=r && r.foes[B.fi];",
       "run": "verify"
     },
     {
-      "name": "the worked instance is left off",
+      "name": "the scouting names the realm's first foe",
       "file": "index.html",
-      "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
-      "replace": "</details>`;",
+      "find": "return f ? this.html({f, ri:B.ri, fi:B.fi}) : '';",
+      "replace": "return f ? this.html({f:r.foes[0], ri:B.ri, fi:0}) : '';",
       "run": "verify"
     }
   ]

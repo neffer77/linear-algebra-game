@@ -6998,6 +6998,32 @@ const fellRuleNotes = (() => {
   return checks;
 })();
 
+/* Scout the foe that felled you. A campaign fall offers to scout the foe it
+   fell to, its own realm and place, when it has a weak point; a fall in any
+   other mode, or to a foe with none, offers nothing, and a knight already
+   prepared is told so. */
+const fallScoutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind.'));
+  const OF = { A: 'mag', B: 'det2', C: 'noSuch' };
+  const REALMS = [{ foes: [{ nm: 'A' }, { nm: 'B' }, { nm: 'Z' }] }, { foes: [{ nm: 'C' }, { nm: 'B' }, { nm: 'A' }] }];
+  const S = new Function('Weak', 'GEN', 'REALMS', src + ';return Scout;')({ OF, PREP: 2 }, { mag: 1, det2: 1 }, REALMS);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fall scout', key, msg); };
+  for (const mode of ['campaign', 'daily', 'arena', 'dungeon', undefined]) for (let ri = 0; ri < 2; ri++) for (let fi = 0; fi < 3; fi++) for (const ready of [false, true]) {
+    S.at = ready ? { ri, fi } : { ri: 1 - ri, fi };
+    const f = REALMS[ri].foes[fi], has = mode === 'campaign' && ['mag', 'det2'].includes(OF[f.nm]);
+    const out = S.fell({ mode, ri, fi, foe: { nm: 'someone else' } }), k = `${mode} ${ri}:${fi} ${ready}`;
+    if (!has) { want(out === '', k, out); continue; }
+    if (ready) want(out.includes('id="scoutReady"') && out.includes(`Prepared for ${f.nm}`) && !out.includes('scoutGo'), k, out);
+    else want(out.includes(`<button class="btn" id="scoutGo" onclick="Scout.open(${ri},${fi})">🔍 Scout ${f.nm}: study its weak point first</button>`), k, out);
+  }
+  for (const B of [null, undefined, { mode: 'campaign', ri: 5, fi: 0 }, { mode: 'campaign', ri: 0, fi: 9 }]) want(S.fell(B) === '', JSON.stringify(B), 'a fall with no foe to scout offers one');
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){')), at = lose.indexOf('${Scout.fell(this)}');
+  want(lose.split('Scout.fell(').length === 2 && at > lose.lastIndexOf('id="tryAgain"') && at < lose.indexOf('id="drillFell"'), 'fall screen', 'the fall screen does not offer the scouting under the retry');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31392,6 +31418,7 @@ console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 
 console.log(`  rival road                ${pad(rivalRoadNotes.toLocaleString(), 10)}  (the victory card offers the duel first among the meetings on the road and nowhere else, below the way on, so it is never folded away)`);
 console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString(), 10)}  (a campaign victory one short of the sitting's next fifth says the next brings a sure chest, worked from the sitting's own count; any other says nothing)`);
 console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 10)}  (the topic that fell furthest keeps its rule and one worked instance on the fall screen, folded, the rule its own questions show or the card standing in for it; no rule, no line)`);
+console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 10)}  (a campaign fall offers to scout the foe it fell to, by its own realm and place, when it has a weak point; any other mode or foe offers nothing, and a prepared knight is told so)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

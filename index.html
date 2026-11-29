@@ -10952,7 +10952,16 @@ const Scout = {
     this.at=null;
     return true;
   },
-  intro(f){ return `🔍 Prepared: you scouted ${f.nm}. Your strikes on its weak point land ×${Weak.PREP}.`; }
+  intro(f){ return `🔍 Prepared: you scouted ${f.nm}. Your strikes on its weak point land ×${Weak.PREP}.`; },
+  /* The foe that felled you can be scouted before you walk back in. A fall
+     offered a rest and a retry against the same foe, and the one way to meet
+     it prepared, its weak point studied, came only on a victory card. Now a
+     campaign fall offers it too, under the retry: the same rule, the same
+     question, and the retry is fought prepared. */
+  fell(B){
+    const r=B && B.mode==='campaign' && REALMS[B.ri], f=r && r.foes[B.fi];
+    return f ? this.html({f, ri:B.ri, fi:B.fi}) : '';
+  }
 };
 
 /* Second wind. Once a campaign fight, a blow that would fell the knight
@@ -12604,6 +12613,7 @@ const Battle = {
           ? `<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 ${Game.restCost()}</button>
              <button class="btn" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi})">⚔️ Try again at ❤️ ${g.hp}</button>`
           : `<button class="btn gold" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi})">⚔️ Try again</button>`}
+        ${Scout.fell(this)}
         ${fell.length?`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>`;
       Anim.stop();
