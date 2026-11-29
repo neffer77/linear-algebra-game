@@ -6343,6 +6343,31 @@ const hudXpNotes = (() => {
   return checks;
 })();
 
+/* The satchel names itself. On the Gear screen each item the knight carries
+   names itself and its count, one with none left is dimmed, and a tap says
+   what it does, read from the item's own description. */
+const gearSatchelNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gear satchel', key, msg); };
+  const ia = html.indexOf('const ITEMS = {'), ITEMS = new Function(html.slice(ia, html.indexOf('\n};', ia) + 3) + ';return ITEMS;')();
+  const a = html.indexOf('\n  satchelPill(k, n){'), b = html.indexOf('\n  renderGear(){', a);
+  want(a > 0, 'found', 'the satchel does not name itself');
+  const U = new Function('ITEMS', 'return {' + html.slice(a, b) + '};')(ITEMS);
+  want(Object.keys(ITEMS).length === 5, 'items', Object.keys(ITEMS).join());
+  for (const [k, it] of Object.entries(ITEMS)) for (const n of [0, 1, 3, 12, undefined]) {
+    const p = U.satchelPill(k, n), c = n || 0, key = `${k} ×${n}`;
+    want(p.includes(`>${it.ic} ${it.nm} ×${c}</button>`) && p.includes(`data-n="${c}"`), key, p);
+    want(p.includes('class="pill satPill none"') === !c, key, 'an empty one is not dimmed, or a full one is');
+    want(p.includes(`onclick="UI.toast(UI.satchelSays('${k}'))"`) && p.includes(`aria-label="${it.nm} ×${c}: ${it.ds}"`), key, p);
+    want(U.satchelSays(k) === `${it.ic} <b>${it.nm}</b> · ${it.ds}`, key, U.satchelSays(k));
+    want(!/carried|not yet|earned/.test(p.replace(/aria-label="[^"]*"/, '')), key, 'a word the Gear screen counts elsewhere');
+  }
+  const g = html.slice(b, html.indexOf('\n  },\n', b));
+  want(g.includes("${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}"), 'drawn', 'the Gear screen does not show every item named');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30713,6 +30738,7 @@ console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 1
 console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 10)}  (the next unread chapter carries the fight that leads to it: the boss once the road reaches it, or the next foe with how many stand between)`);
 console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 10)}  (the next foe on the road is ringed among the Bestiary's shadows, with a button under them that fights it, its name still hidden)`);
 console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}  (the thin bar along the top, tapped or read aloud, says how far the next level is and that it adds 18 health, at every level from 1 to 40)`);
+console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString(), 10)}  (each item on the Gear screen names itself and its count, an empty one dimmed, and a tap says what it does)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

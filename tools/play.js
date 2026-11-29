@@ -130,6 +130,7 @@ const SUITES = [
   require('./play/sagaroad'),      // the Saga's next chapter leads to the fight that tells it
   require('./play/bestnext'),      // the Bestiary's next shadow is ringed and a tap fights it
   require('./play/hudxp'),         // the level bar, tapped, says how far the next level is
+  require('./play/gearsatchel'),   // each item on the Gear screen names itself, and a tap says what it does
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

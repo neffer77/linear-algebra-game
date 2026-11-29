@@ -204,6 +204,8 @@ details.sealAll .sealSpan{display:block;margin-top:2px;font-size:12px;font-weigh
 details.skillRest[open]>summary{color:var(--dim)}
 .wareMore{margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 .pill{padding:6px 10px;border-radius:10px;background:#332957;border:1px solid var(--edge);font-size:12px;font-weight:800}
+.satPill{color:var(--ink);font-family:inherit;cursor:pointer;min-height:32px}
+.satPill.none{opacity:.5}
 
 #powerbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 #powerbar .pw{padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:#2b2247;
@@ -18513,6 +18515,14 @@ const UI = {
       \${rows}
     </div>\`;
   },
+  /* The satchel was a row of icons and counts, 🧪 3 🔮 1, with nothing to
+     say what each was. Each now names itself and its count, one with none
+     left is dimmed, and a tap says what it does. */
+  satchelPill(k, n){
+    const it=ITEMS[k]; n=n||0;
+    return \`<button type="button" class="pill satPill\${n?'':' none'}" data-item="\${k}" data-n="\${n}" onclick="UI.toast(UI.satchelSays('\${k}'))" aria-label="\${it.nm} ×\${n}: \${it.ds}">\${it.ic} \${it.nm} ×\${n}</button>\`;
+  },
+  satchelSays(k){ const it=ITEMS[k]; return \`\${it.ic} <b>\${it.nm}</b> · \${it.ds}\`; },
   renderGear(){
     const g=Game.s, w=Game.weapon(), a=Game.armor();
     const acc=g.stats.correct+g.stats.wrong;
@@ -18532,7 +18542,7 @@ const UI = {
           <div style="flex:1"><div class="nm">\${a.nm}</div><div class="ds">🛡️ \${a.def} defence · ❤️ +\${a.hp} health</div></div></div>
         <hr>
         <div class="row" style="flex-wrap:wrap">
-          \${Object.entries(ITEMS).map(([k,it])=>\`<span class="pill">\${it.ic} \${g.items[k]}</span>\`).join('')}
+          \${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}
         </div>
       </div>
       \${this.loadoutPanel()}

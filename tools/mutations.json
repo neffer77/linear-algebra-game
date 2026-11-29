@@ -1,18 +1,25 @@
 {
-  "change": "The Bestiary's stops mark the road",
+  "change": "The satchel names itself",
   "mutations": [
     {
-      "name": "every realm marked as the road",
+      "name": "an empty item is not dimmed",
       "file": "index.html",
-      "find": "here=ri===road;",
-      "replace": "here=true;",
+      "find": "class=\"pill satPill${n?'':' none'}\"",
+      "replace": "class=\"pill satPill\"",
       "run": "verify"
     },
     {
-      "name": "the row is not told the road",
+      "name": "the name is left off",
       "file": "index.html",
-      "find": "innerHTML=this.jump(nx?nx.ri:-1);",
-      "replace": "innerHTML=this.jump(-1);",
+      "find": ">${it.ic} ${it.nm} ×${n}</button>",
+      "replace": ">${it.ic} ×${n}</button>",
+      "run": "verify"
+    },
+    {
+      "name": "the tap says another item",
+      "file": "index.html",
+      "find": "satchelSays(k){ const it=ITEMS[k];",
+      "replace": "satchelSays(k){ const it=ITEMS.potion;",
       "run": "verify"
     }
   ]
