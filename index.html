@@ -14301,6 +14301,19 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
+  /* How far off the next unlock is, said in fights rather than a bare
+     fraction. The bar read "10/60" and left the knight to work out what that
+     meant; the line under it names what is missing and what the next fight on
+     the road pays, so the way to the Smithy is a foe with a name. A first win
+     is what the road pays, so that is the purse named. */
+  reach(x){
+    const g=Game.s; if(!g||!x||g.gold>=x.cost) return '';
+    const left=x.cost-g.gold, nf=UI.nextFoe(), f=nf&&nf.f;
+    const tail=!f ? '' : f.gold>=left
+      ? ` · beat ${f.nm} (🪙 ${f.gold}) and it is yours`
+      : ` · ${f.nm} pays 🪙 ${f.gold} of it`;
+    return `<div class="small" id="unlockReach" data-left="${left}">🪙 ${left} more${tail}</div>`;
+  },
   /* What the next unlock does for this knight, against what they wear now.
      A knight still in the Peasant Tunic read "against your Peasant Tunic's 0
      and +0", a sum of nothing; plate that gives nothing is said to. */
@@ -18257,7 +18270,7 @@ const UI = {
       : nx?`<hr><div style="display:flex;justify-content:space-between;font-size:12px">
           <span>Next unlock: <b>${nx.ic} ${nx.nm}</b></span>
           <span class="coin">${g.gold}/${nx.cost}</span></div>
-        <div class="track thin"><div class="fill" style="width:${clamp(g.gold/nx.cost*100,0,100)}%;background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>`
+        <div class="track thin"><div class="fill" style="width:${clamp(g.gold/nx.cost*100,0,100)}%;background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>${Bounty.reach(nx)}`
         :'<hr><div class="small">Nothing at the Smithy beats what you wear.</div>'}
     </div>`;
     /* The campaign, built into its own string so it can be placed last. It used

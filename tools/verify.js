@@ -6392,6 +6392,31 @@ const folioNextNotes = (() => {
   return checks;
 })();
 
+const unlockReachNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('unlock reach', key, msg); };
+  const a = html.indexOf('\n  reach(x){'), b = html.indexOf('\n  /* What the next unlock does', a);
+  want(a > 0 && b > a, 'source', 'Bounty.reach is missing');
+  const Game = { s: null }, UI = { nf: null, nextFoe() { return this.nf; } };
+  const B = new Function('Game', 'UI', 'return {' + html.slice(a, b) + '};')(Game, UI);
+  const sword = { nm: 'Iron Shortsword', cost: 60 }, slime = { nm: 'Meadow Slime', gold: 22 }, wyrm = { nm: 'The Vector Wyrm', gold: 110 };
+  for (let gold = 0; gold <= 70; gold++) {
+    Game.s = { gold }; const left = 60 - gold, key = gold + ' gold';
+    for (const f of [null, slime, wyrm]) {
+      UI.nf = f ? { f } : null;
+      const l = B.reach(sword);
+      if (left <= 0) { want(l === '', key, 'a piece already paid for still says how far off it is'); continue; }
+      const tail = !f ? '' : f.gold >= left ? ` · beat ${f.nm} (🪙 ${f.gold}) and it is yours` : ` · ${f.nm} pays 🪙 ${f.gold} of it`;
+      want(l === `<div class="small" id="unlockReach" data-left="${left}">🪙 ${left} more${tail}</div>`, key + (f ? ' ' + f.nm : ''), l);
+    }
+  }
+  Game.s = null; want(B.reach(sword) === '', 'no knight', 'a line with no knight');
+  Game.s = { gold: 0 }; want(B.reach(null) === '', 'nothing', 'a line with nothing to save for');
+  want(html.includes('background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>${Bounty.reach(nx)}`'), 'map', 'the bar towards the next unlock does not say how far off it is');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30764,6 +30789,7 @@ console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 1
 console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}  (the thin bar along the top, tapped or read aloud, says how far the next level is and that it adds 18 health, at every level from 1 to 40)`);
 console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString(), 10)}  (each item on the Gear screen names itself and its count, an empty one dimmed, and a tap says what it does)`);
 console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 10)}  (the Bestiary and a new page's card say how many more pages until the Order's next purse, and what it pays, at every count from 0 to 32)`);
+console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString(), 10)}  (under the bar towards the next unlock, how much gold is still missing and what the next fight on the road pays towards it, at every purse from 0 to 70)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

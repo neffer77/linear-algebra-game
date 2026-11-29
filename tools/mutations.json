@@ -1,25 +1,25 @@
 {
-  "change": "The next purse ahead",
+  "change": "How far off the next unlock is",
   "mutations": [
     {
-      "name": "points to a purse already paid",
+      "name": "one win is said to cover a purse it falls short of",
       "file": "index.html",
-      "find": ".find(m=>m>n);",
-      "replace": ".find(m=>m>=n);",
+      "find": "const tail=!f ? '' : f.gold>=left",
+      "replace": "const tail=!f ? '' : f.gold>=left-20",
       "run": "verify"
     },
     {
-      "name": "counts the pages filled, not those left",
+      "name": "says what is held, not what is missing",
       "file": "index.html",
-      "find": "return at ? {at, left:at-n, gold:this.MARKS[at]} : null;",
-      "replace": "return at ? {at, left:n, gold:this.MARKS[at]} : null;",
+      "find": "const left=x.cost-g.gold, nf",
+      "replace": "const left=g.gold, nf",
       "run": "verify"
     },
     {
-      "name": "the Bestiary says nothing",
+      "name": "the bar says nothing more",
       "file": "index.html",
-      "find": "    document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);\n",
-      "replace": "",
+      "find": "</div></div>${Bounty.reach(nx)}`",
+      "replace": "</div></div>`",
       "run": "verify"
     }
   ]
