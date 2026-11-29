@@ -1,25 +1,25 @@
 {
-  "change": "The workshop index counts what is solid",
+  "change": "A realm counts its foes at S",
   "mutations": [
     {
-      "name": "weak counted as solid",
+      "name": "tag kept beside the crown",
       "file": "index.html",
-      "find": "solid=states.filter(x=>x==='solid').length,",
-      "replace": "solid=states.filter(x=>x).length,",
+      "find": "sTag(k, n){ return k>0 && k<n ?",
+      "replace": "sTag(k, n){ return k>0 ?",
       "run": "verify"
     },
     {
-      "name": "count not drawn",
+      "name": "A counted as S",
       "file": "index.html",
-      "find": "         ${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}\n",
-      "replace": "",
+      "find": "if(this.best((cleared||{})[ri+':'+fi])==='S') k++; return k; },",
+      "replace": "if(this.best((cleared||{})[ri+':'+fi])) k++; return k; },",
       "run": "verify"
     },
     {
-      "name": "quiet knight counted",
+      "name": "heading silent",
       "file": "index.html",
-      "find": "    if(!n || (!solid && !weak)) return '';\n    return `<div class=\"small\" id=\"wsTally\"",
-      "replace": "    if(!n) return '';\n    return `<div class=\"small\" id=\"wsTally\"",
+      "find": "${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}",
+      "replace": "${Sky.tag(ri)}",
       "run": "verify"
     }
   ]

@@ -9910,6 +9910,11 @@ const Grade = {
   // every foe of a realm beaten at S: the realm wears a crown on the map
   crowned(cleared, ri, n){ for(let fi=0; fi<n; fi++) if(this.best((cleared||{})[ri+':'+fi])!=='S') return false; return n>0; },
   countS(cleared){ return Object.values(cleared||{}).filter(v=>v==='S').length; },
+  /* On the way to a realm's crown, its heading counts the foes already at S
+     ("⭐2", of four), so the crown is a set being filled and not a surprise.
+     None at S says nothing; all at S is the crown itself. */
+  sOf(cleared, ri, n){ let k=0; for(let fi=0; fi<n; fi++) if(this.best((cleared||{})[ri+':'+fi])==='S') k++; return k; },
+  sTag(k, n){ return k>0 && k<n ? \`<span class="rS" data-s="\${k}" title="\${k} of \${n} foes beaten at S" aria-label="\${k} of \${n} foes beaten at S" style="margin-left:6px;font-size:12px;color:var(--gold);font-weight:800">⭐\${k}</span>\` : ''; },
   crown(on){ return on ? \`<span class="crown" title="Every foe beaten at S" style="margin-left:6px;font-size:12px;color:var(--gold);font-weight:800">👑 all S</span>\` : ''; }
 };
 
@@ -18220,7 +18225,7 @@ const UI = {
       realm+=\`<details class="realm" id="realm-\${ri}"\${ri===cur?' open':''}>
           <summary><div class="realmhdr"><span class="dot" style="background:\${r.col}"></span>
             <h2 style="color:\${r.col}">\${r.nm}</h2>\${unlocked?'':'<span class="tag">🔒 sealed</span>'}
-            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}<span class="schev">▸</span></div>
+            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}<span class="schev">▸</span></div>
             \${Topics.line(r.pool)}</summary>\`;   // its first few topics, the rest when it is opened
       r.foes.forEach((f,fi)=>{
         const done=!!g.cleared[ri+':'+fi];

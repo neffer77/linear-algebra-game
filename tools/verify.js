@@ -6161,6 +6161,28 @@ const wsTallyNotes = (() => {
   return checks;
 })();
 
+const realmSNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('realm s', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  want(typeof G.sOf === 'function' && typeof G.sTag === 'function', 'found', 'a realm heading does not count its foes at S');
+  const kinds = [undefined, true, 'C', 'B', 'A', 'S'];
+  // every way a realm of up to five foes can stand
+  for (let n = 1; n <= 5; n++) for (let m = 0; m < 6 ** n; m++) {
+    const cleared = {}; let x = m, k = 0;
+    for (let fi = 0; fi < n; fi++) { const v = kinds[x % 6]; x = Math.floor(x / 6); if (v !== undefined) cleared['2:' + fi] = v; if (v === 'S') k++; }
+    cleared['1:0'] = 'S'; cleared['2:' + n] = 'S';   // another realm's S, and one past the realm's end, do not count
+    const got = G.sOf(cleared, 2, n), tag = G.sTag(got, n);
+    want(got === k, `of ${n}/${m}`, `${got} for ${JSON.stringify(cleared)}`);
+    if (k > 0 && k < n) want(tag.replace(/<[^>]+>/g, '') === `⭐${k}` && tag.includes(`data-s="${k}"`) && tag.includes(`aria-label="${k} of ${n} foes beaten at S"`) && !G.crowned(cleared, 2, n), `tag ${n}/${m}`, tag);
+    else want(tag === '' && (k === n) === G.crowned(cleared, 2, n), `none ${n}/${m}`, tag);
+  }
+  want(html.includes('${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}'), 'map', 'the realm heading does not show it beside its crown');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30525,6 +30547,7 @@ console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 
 console.log(`  yard again                ${pad(yardAgainNotes.toLocaleString(), 10)}  (leaving a drill offers the same drill again in one tap, under its summary, for every way a drill begins)`);
 console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(), 10)}  (a bounty one short of paying says "1 to go" in gold beside its count on the map, and no other does)`);
 console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
+console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
