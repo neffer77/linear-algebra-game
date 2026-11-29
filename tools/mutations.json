@@ -1,25 +1,18 @@
 {
-  "change": "What an S here still pays",
+  "change": "The rule of a daily miss",
   "mutations": [
     {
-      "name": "the grade card forgets what an S pays",
+      "name": "the daily result folds no rule",
       "file": "index.html",
-      "find": "${this.sStill(had, g, foe)}",
-      "replace": "",
+      "find": "${FellRule.html(miss[0])}</div>`",
+      "replace": "</div>`",
       "run": "verify"
     },
     {
-      "name": "a foe already at S is still offered it",
+      "name": "the rule sits above the list of misses",
       "file": "index.html",
-      "find": "if(!foe || l==='S' || this.best(had)==='S') return '';",
-      "replace": "if(!foe || l==='S') return '';",
-      "run": "verify"
-    },
-    {
-      "name": "the arena is offered an S it never pays",
-      "file": "index.html",
-      "find": "${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}",
-      "replace": "${Grade.card(marks, had, this.foe)}",
+      "find": "<div class=\"small\" style=\"margin-bottom:4px;font-weight:800;color:var(--gold)\">Missed this run</div>\n          <div class=\"small\" style=\"line-height:1.7\">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div>${FellRule.html(miss[0])}</div>`",
+      "replace": "<div class=\"small\" style=\"margin-bottom:4px;font-weight:800;color:var(--gold)\">Missed this run</div>${FellRule.html(miss[0])}\n          <div class=\"small\" style=\"line-height:1.7\">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div></div>`",
       "run": "verify"
     }
   ]

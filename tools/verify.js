@@ -7047,6 +7047,21 @@ const gradeSPayNotes = (() => {
   return checks;
 })();
 
+/* The rule of a daily miss. The Daily Skirmish's list of what was missed
+   folds the rule of the first topic missed under it, as a fall does, and a
+   clean run shows no rule. */
+const dailyRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const fin = html.slice(html.indexOf('const Daily = {'), html.indexOf('/* -------------------------------- arena'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily rule', key, msg); };
+  const at = fin.indexOf('${FellRule.html(miss[0])}');
+  want(fin.split('FellRule.html(').length === 2, 'once', 'the daily result does not fold one rule');
+  want(at > fin.indexOf('Missed this run') && at < fin.indexOf('A clean run: nothing missed.') && at > fin.indexOf("${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}"), 'place', 'the rule is not folded under the list of what was missed');
+  want(fin.indexOf("const miss=(this.missed||[]).filter(k=>TOPIC_LABEL[k]);") >= 0 && fin.indexOf("const miss=") < at, 'miss', 'the rule is not of a topic the list names');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31443,6 +31458,7 @@ console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString()
 console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 10)}  (the topic that fell furthest keeps its rule and one worked instance on the fall screen, folded, the rule its own questions show or the card standing in for it; no rule, no line)`);
 console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 10)}  (a campaign fall offers to scout the foe it fell to, by its own realm and place, when it has a weak point; any other mode or foe offers nothing, and a prepared knight is told so)`);
 console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 10)}  (a campaign win short of S says under the grade's next mark what the foe's first S still pays, from its own purse; at S, on a foe at S, or with no foe to pay it, nothing)`);
+console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 10)}  (the Daily Skirmish folds the rule of the first topic missed under its list of misses, as a fall does; a clean run shows none)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

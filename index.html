@@ -14537,7 +14537,10 @@ const Daily = {
     Anim.stop();
     UI.go('s-result');
     /* What went wrong is the most useful thing a run turns up, so it is named
-       here with a drill on just those topics. It lives for this run only. */
+       here with a drill on just those topics. It lives for this run only.
+       The first topic missed keeps its rule under the list, folded, as a
+       fall keeps the rule of what slipped, so it can be read before the run
+       is tried again. */
     const miss=(this.missed||[]).filter(k=>TOPIC_LABEL[k]);
     document.getElementById('resultBody').innerHTML=`
       <div class="center crest">🗡️</div>
@@ -14553,7 +14556,7 @@ const Daily = {
         <hr>
         <div class="small">All-time best: ${st.allTimeBest} · runs today: ${st.runs}</div>
         ${miss.length?`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>
-          <div class="small" style="line-height:1.7">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div></div>`
+          <div class="small" style="line-height:1.7">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div>${FellRule.html(miss[0])}</div>`
           :`<hr><div class="small" id="dClean" style="color:var(--green);font-weight:800">A clean run: nothing missed.</div>`}
         ${Battle.learnedHtml()}
       </div>
