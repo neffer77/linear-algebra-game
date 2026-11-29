@@ -1,25 +1,25 @@
 {
-  "change": "The road to the next chapter",
+  "change": "The next one into the light",
   "mutations": [
     {
-      "name": "road always points to the boss",
+      "name": "every realm offers the next shadow",
       "file": "index.html",
-      "find": "fi=r.foes.findIndex((f,i)=>!cl[ri+':'+i]);\n    if(fi<0) return '';",
-      "replace": "fi=r.foes.length-1;\n    if(fi<0) return '';",
+      "find": "    if(!nx || nx.ri!==ri) return '';",
+      "replace": "    if(!nx) return '';",
       "run": "verify"
     },
     {
-      "name": "count between is off by one",
+      "name": "the button names the foe",
       "file": "index.html",
-      "find": "left=r.foes.length-2-fi;",
-      "replace": "left=r.foes.length-1-fi;",
+      "find": ">⚔️ Bring the next one into the light</button>",
+      "replace": ">⚔️ Bring ${REALMS[ri].foes[nx.fi].nm} into the light</button>",
       "run": "verify"
     },
     {
-      "name": "road not drawn on the next chapter",
+      "name": "the next shadow is not ringed",
       "file": "index.html",
-      "find": "      ${this.road(ri)}\n",
-      "replace": "",
+      "find": "bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}",
+      "replace": "bestShade",
       "run": "verify"
     }
   ]

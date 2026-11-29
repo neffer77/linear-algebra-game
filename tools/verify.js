@@ -6283,6 +6283,35 @@ const sagaRoadNotes = (() => {
   return checks;
 })();
 
+/* The next one into the light. The next foe on the knight's road stands in
+   the Bestiary's shadows; its shadow is ringed and a button under them fights
+   it, its name still hidden. Every realm, with the road at every foe. */
+const bestNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best next', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  darkGo(ri, nx){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'the Bestiary does not lead to its next shadow');
+  const REALMS = [{ nm: 'Vale', foes: [{ nm: 'Slime' }, { nm: 'Imp' }, { nm: 'Wyrm', boss: true }] }, { nm: 'Marches', foes: [{ nm: 'Golem', boss: true }] }];
+  const B = new Function('REALMS', 'return {' + html.slice(a, b + 4) + '};')(REALMS);
+  want(B.darkGo(0, null) === '' && B.darkGo(1, null) === '', 'done', 'a road walked to its end still offers a shadow');
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => {
+    REALMS.forEach((x, rj) => {
+      const s = B.darkGo(rj, { ri, fi }), key = `road at ${r.nm} ${fi}, page ${x.nm}`;
+      if (rj !== ri) { want(s === '', key, 'a realm the road is not in offers its next shadow'); return; }
+      want(s.includes(`onclick="Battle.begin(${ri},${fi})"`) && s.includes(`data-fi="${fi}"`) && s.includes('>⚔️ Bring the next one into the light</button>')
+        && s.includes(`aria-label="Fight the next foe still in the dark in ${r.nm}"`), key, s);
+      want(REALMS.every(y => y.foes.every(g => !s.includes(g.nm))), key, 'the button gives away a foe\'s name');
+    });
+  }));
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('const nx=UI.nextFoe();') && r.includes('${this.darkGo(ri, nx)}'), 'drawn', 'the render does not ask for the next shadow');
+  want(r.includes("bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}"), 'ring', 'the next shadow is not marked');
+  want(/\.bestShade\.next canvas\{outline:2px solid var\(--gold\)/.test(html), 'ring css', 'the next shadow is not ringed');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -6342,7 +6371,7 @@ const bestShadeNotes = (() => {
     }
   const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
   want((r.match(/Tests: /g) || []).length === 1 && r.indexOf('if(seen.length) html+=`<div class="bestTests"') > 0 && r.indexOf('if(seen.length)') < r.indexOf('seen.forEach('), 'tests', 'a realm\'s topics are not said once under its name');
-  want(r.includes('dark.map(({f, fi})=>') && r.includes('<div class="bestRow bestShade" id="best-${ri}-${fi}">') && r.includes('${f.boss?\'👑 \':\'\'}???</div>'), 'shades', 'a foe in the dark has no shadow of its own, or gives away its name');
+  want(r.includes('dark.map(({f, fi})=>') && r.includes('<div class="bestRow bestShade${nx&&nx.ri===ri&&nx.fi===fi?\' next\':\'\'}" id="best-${ri}-${fi}">') && r.includes('${f.boss?\'👑 \':\'\'}???</div>'), 'shades', 'a foe in the dark has no shadow of its own, or gives away its name');
   want(r.includes('this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)') && r.indexOf('dark.map(') > r.indexOf('seen.forEach('), 'line', 'the line under the shadows is not counted from them, or the shadows come first');
   want(!/f\.nm/.test(r.slice(r.indexOf('dark.map('), r.indexOf('</div><div class="bestDark">'))), 'secret', 'a shadow names its foe');
   want(html.includes('.bestShades{display:flex;flex-wrap:wrap;') && html.includes('.bestShade{display:flex;flex-direction:column;'), 'css', 'the shadows do not stand side by side');
@@ -30651,6 +30680,7 @@ console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)
 console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
 console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 10)}  (a row of numbered stops under the Bestiary's count, one per realm with how much of it is beaten, each jumping to that realm's page)`);
 console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 10)}  (the next unread chapter carries the fight that leads to it: the boss once the road reaches it, or the next foe with how many stand between)`);
+console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 10)}  (the next foe on the road is ringed among the Bestiary's shadows, with a button under them that fights it, its name still hidden)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

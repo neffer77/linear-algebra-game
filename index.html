@@ -167,6 +167,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .bestShades{display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.08)}
 .bestShade{display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;font-size:12px;font-weight:800;opacity:.6}
 .bestDark{font-size:13px;opacity:.6}
+.bestShade.next{opacity:1;color:var(--gold)}
+.bestShade.next canvas{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
 .sagaFar{font-size:13px;padding:5px 0 0;margin-top:5px;border-top:1px solid rgba(255,255,255,.08)}
 details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
 details.tomeAll>summary::-webkit-details-marker{display:none}
@@ -9420,6 +9422,13 @@ const Bestiary = {
       ? ' · the top grade'
       : ` · <span style="color:var(--gold);font-weight:800">⭐ an S pays 🪙 ${f.gold} more</span>`}</div>`;
   },
+  /* The next foe on the knight's road is one of the shadows. Its shadow is
+     ringed, and under them a button fights it, so the book that shows what
+     is still unknown also leads to finding it out. Its name stays hidden. */
+  darkGo(ri, nx){
+    if(!nx || nx.ri!==ri) return '';
+    return `<button type="button" class="btn sm ghost bestDarkGo" style="width:auto;margin-top:6px" data-ri="${ri}" data-fi="${nx.fi}" onclick="Battle.begin(${ri},${nx.fi})" aria-label="Fight the next foe still in the dark in ${REALMS[ri].nm}">⚔️ Bring the next one into the light</button>`;
+  },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
     const {beaten, total}=this.count();
@@ -9428,6 +9437,7 @@ const Bestiary = {
     const cl=(Game.s&&Game.s.cleared)||{};
     document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));
     let html='';
+    const nx=UI.nextFoe();
     REALMS.forEach((r,ri)=>{
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);
       html+=`<div class="panel" id="bestR-${ri}" style="padding:10px;scroll-margin-top:8px"><h2 style="font-size:15px;color:${r.col}">${r.nm} · ${seen.length}/${es.length}</h2>`;
@@ -9450,8 +9460,8 @@ const Bestiary = {
       });
       // the foes still in the dark stand side by side as small shadows, with one line for them all
       if(dark.length) html+=`<div class="bestShades">`+dark.map(({f, fi})=>
-          `<div class="bestRow bestShade" id="best-${ri}-${fi}"><canvas width="96" height="96" style="width:56px;height:56px" aria-hidden="true" data-ri="${ri}" data-fi="${fi}"></canvas><div>${f.boss?'👑 ':''}???</div></div>`).join('')+
-        `</div><div class="bestDark">${this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)}</div>`;
+          `<div class="bestRow bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}" id="best-${ri}-${fi}"><canvas width="96" height="96" style="width:56px;height:56px" aria-hidden="true" data-ri="${ri}" data-fi="${fi}"></canvas><div>${f.boss?'👑 ':''}???</div></div>`).join('')+
+        `</div><div class="bestDark">${this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)}</div>${this.darkGo(ri, nx)}`;
       html+='</div>';
     });
     list.innerHTML=html;
