@@ -1,25 +1,18 @@
 {
-  "change": "The level bar says what it is",
+  "change": "The Bestiary's stops mark the road",
   "mutations": [
     {
-      "name": "counts the XP already earned",
+      "name": "every realm marked as the road",
       "file": "index.html",
-      "find": "const left=Math.max(0, Game.xpNeeded()-g.xp);",
-      "replace": "const left=Math.max(0, g.xp);",
+      "find": "here=ri===road;",
+      "replace": "here=true;",
       "run": "verify"
     },
     {
-      "name": "names the level already held",
+      "name": "the row is not told the road",
       "file": "index.html",
-      "find": "return `⭐ Level ${g.lvl+1} in ${left} XP · +18 health`;",
-      "replace": "return `⭐ Level ${g.lvl} in ${left} XP · +18 health`;",
-      "run": "verify"
-    },
-    {
-      "name": "bar is not a button",
-      "file": "index.html",
-      "find": "<button type=\"button\" class=\"xpwrap\" onclick=\"UI.toast(UI.xpLine(Game.s))\" aria-label=\"${this.xpLine(g)}\" title=\"${this.xpLine(g)}\">",
-      "replace": "<button type=\"button\" class=\"xpwrap\">",
+      "find": "innerHTML=this.jump(nx?nx.ri:-1);",
+      "replace": "innerHTML=this.jump(-1);",
       "run": "verify"
     }
   ]

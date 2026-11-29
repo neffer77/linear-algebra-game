@@ -2,7 +2,8 @@
  *
  * Eight realms make the Bestiary a long scroll on a phone. Now a row of small
  * numbered stops under its count, one per realm with how much of it is
- * beaten, jumps straight to that realm's page. These checks run on a phone.
+ * beaten, jumps straight to that realm's page; the realm the road is in is
+ * marked with a sword. These checks run on a phone.
  * Nothing new is saved.
  */
 'use strict';
@@ -24,10 +25,13 @@ module.exports = {
       return { n: s.length, realms: REALMS.length, texts: s.map(b => b.innerText.trim()), done: s.map(b => b.classList.contains('done')),
                h: Math.min(...s.map(b => b.getBoundingClientRect().height)), right: Math.max(...s.map(b => b.getBoundingClientRect().right)),
                rows: new Set(s.map(b => Math.round(b.getBoundingClientRect().top))).size, vw: innerWidth, w: document.documentElement.scrollWidth,
-               label: s[1] ? s[1].getAttribute('aria-label') : '', nm: REALMS[1].nm, f1: REALMS[1].foes.length };
+               label: s[1] ? s[1].getAttribute('aria-label') : '', nm: REALMS[1].nm, f1: REALMS[1].foes.length,
+               road: s.map(b => b.classList.contains('road')) };
     });
     t.ok('one stop per realm, numbered, with how much of it is beaten',
-      p.n === p.realms && p.texts[0] === '1 · 4/4' && p.texts[1] === `2 · 1/${p.f1}` && p.label === `${p.nm}: 1 of ${p.f1} beaten`, JSON.stringify(p));
+      p.n === p.realms && p.texts[0] === '1 · 4/4' && p.texts[2] === `3 · 0/${p.f1}`, JSON.stringify(p));
+    t.ok('the realm the road is in is marked with a sword, and said aloud', p.road.filter(x => x).length === 1 && p.road[1]
+      && p.texts[1] === `⚔️ 2 · 1/${p.f1}` && p.label === `${p.nm}: 1 of ${p.f1} beaten, the next fight is here`, JSON.stringify(p));
     t.ok('a realm beaten through is filled in', p.done[0] && !p.done[1], JSON.stringify(p.done));
     t.ok('the stops wrap on a phone and are big enough to tap', p.right <= p.vw && p.w <= p.vw && p.rows <= 3 && p.h >= 30, JSON.stringify(p));
     await t.ev(() => document.querySelector('#bestJump .bjump[data-ri="5"]').click());

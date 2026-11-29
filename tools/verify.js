@@ -6216,7 +6216,7 @@ const bestJumpNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('best jump', key, msg); };
   const bs = html.indexOf('\nconst Bestiary = {');
-  const a = html.indexOf('\n  jump(){', bs), b = html.indexOf('\n  go(ri){', a), c = html.indexOf('\n', b + 1);
+  const a = html.indexOf('\n  jump(road){', bs), b = html.indexOf('\n  go(ri){', a), c = html.indexOf('\n', b + 1);
   want(a > bs && b > a, 'found', 'the Bestiary has no row of stops');
   // a book of three realms, with every way their foes can be beaten
   const REALMS = [{ nm: 'Vale', col: '#111', foes: [1, 2] }, { nm: 'Lattice', col: '#222', foes: [1, 2, 3] }, { nm: 'Deep', col: '#333', foes: [1] }];
@@ -6236,7 +6236,16 @@ const bestJumpNotes = (() => {
   }
   const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
   want(r.includes('<div class="panel" id="bestR-${ri}"'), 'ids', 'a realm\'s page cannot be jumped to');
-  want(r.includes("document.getElementById('bestJump').innerHTML=this.jump();"), 'drawn', 'the row is not drawn');
+  want(r.includes("document.getElementById('bestJump').innerHTML=this.jump(nx?nx.ri:-1);"), 'drawn', 'the row is not drawn, or not told where the road is');
+  // the road's realm, wherever it is, is marked with a sword and said aloud; no other realm is
+  cleared = {};
+  for (let road = -1; road < 3; road++) {
+    const stops = B.jump(road).split('</button>').filter(x => x);
+    stops.forEach((s, ri) => {
+      const here = ri === road;
+      want(s.includes(' road"') === here && s.includes('>⚔️ ') === here && s.includes(', the next fight is here"') === here, `road ${road}/${ri}`, s);
+    });
+  }
   want(html.includes("go(ri){ const p=document.getElementById('bestR-'+ri);"), 'go', 'a stop does not go to its realm');
   want(/\.bjump\{[^}]*min-height:30px/.test(html), 'tap', 'a stop is too small to tap');
   return checks;

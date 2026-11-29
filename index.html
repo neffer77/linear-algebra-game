@@ -618,6 +618,7 @@ details.realm .rcount{margin-left:auto; font-size:12px; color:var(--dim); font-w
 .bestJump:empty{display:none}
 .bjump{flex:0 0 auto; padding:4px 9px; border-radius:999px; border:1px solid var(--rc); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:800; cursor:pointer; min-height:30px}
 .bjump.done{background:var(--rc); color:#120d22}
+.bjump.road{box-shadow:0 0 0 2px var(--gold)}
 details.realm .schev{color:var(--dim); transition:transform .18s ease; margin-left:6px;}
 details.realm[open] .schev{transform:rotate(90deg)}
 /* a closed realm names its first few topics and counts the rest; opened, it names them all */
@@ -9391,11 +9392,12 @@ const Bestiary = {
   },
   /* Eight realms make a long page on a phone, so under the count a row of
      small numbered stops, one per realm in its colour with how much of it is
-     beaten, jumps straight to that realm's page. */
-  jump(){
+     beaten, jumps straight to that realm's page. The realm the knight's road
+     is in, where the next fight waits, is marked with a sword. */
+  jump(road){
     return REALMS.map((r,ri)=>{
-      const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten).length;
-      return `<button type="button" class="bjump${seen===es.length?' done':''}" data-ri="${ri}" style="--rc:${r.col}" onclick="Bestiary.go(${ri})" aria-label="${r.nm}: ${seen} of ${es.length} beaten">${ri+1} · ${seen}/${es.length}</button>`;
+      const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten).length, here=ri===road;
+      return `<button type="button" class="bjump${seen===es.length?' done':''}${here?' road':''}" data-ri="${ri}" style="--rc:${r.col}" onclick="Bestiary.go(${ri})" aria-label="${r.nm}: ${seen} of ${es.length} beaten${here?', the next fight is here':''}">${here?'⚔️ ':''}${ri+1} · ${seen}/${es.length}</button>`;
     }).join('');
   },
   go(ri){ const p=document.getElementById('bestR-'+ri); if(!p) return false; p.scrollIntoView({block:'start', behavior:'smooth'}); return true; },
@@ -9465,7 +9467,7 @@ const Bestiary = {
       html+='</div>';
     });
     list.innerHTML=html;
-    document.getElementById('bestJump').innerHTML=this.jump();
+    document.getElementById('bestJump').innerHTML=this.jump(nx?nx.ri:-1);
     list.querySelectorAll('canvas[data-ri]').forEach(c=>{
       const e=this.all().find(x=>x.ri==c.dataset.ri && x.fi==c.dataset.fi);
       this.shot(c, e.f, e.beaten);
