@@ -1,25 +1,25 @@
 {
-  "change": "The Bestiary adds up what S still pays",
+  "change": "The Bestiary offers the S nearest to hand",
   "mutations": [
     {
-      "name": "S foes counted short",
+      "name": "richest first, grade ignored",
       "file": "index.html",
-      "find": "short=won.filter(e=>Grade.best(cleared[e.ri+':'+e.fi])!=='S');",
-      "replace": "short=won;",
+      "find": "short.sort((a,b)=>r(cleared[b.ri+':'+b.fi])-r(cleared[a.ri+':'+a.fi]) || b.f.gold-a.f.gold",
+      "replace": "short.sort((a,b)=>b.f.gold-a.f.gold",
       "run": "verify"
     },
     {
-      "name": "purse not shown",
+      "name": "S foes chased",
       "file": "index.html",
-      "find": "    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});\n",
-      "replace": "",
+      "find": "const short=es.filter(e=>e.beaten && Grade.best(cleared[e.ri+':'+e.fi])!=='S');\n    short.sort(",
+      "replace": "const short=es.filter(e=>e.beaten);\n    short.sort(",
       "run": "verify"
     },
     {
-      "name": "purse adds xp",
+      "name": "button starts the first foe",
       "file": "index.html",
-      "find": "short.reduce((n,e)=>n+e.f.gold, 0);",
-      "replace": "short.reduce((n,e)=>n+e.f.xp, 0);",
+      "find": "onclick=\"Battle.begin(${e.ri},${e.fi})\">⚔️ Go for an S",
+      "replace": "onclick=\"Battle.begin(0,0)\">⚔️ Go for an S",
       "run": "verify"
     }
   ]

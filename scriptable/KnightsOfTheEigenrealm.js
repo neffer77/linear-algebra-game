@@ -9372,6 +9372,19 @@ const Bestiary = {
     const gold=short.reduce((n,e)=>n+e.f.gold, 0);
     return \`<span data-sleft="\${short.length}">⭐ \${short.length} foe\${short.length===1?'':'s'} beaten short of S · \${short.length===1?'its':'their'} first S pays <b style="color:var(--gold)">🪙 \${gold}</b>\${short.length===1?'':' in all'}</span>\`;
   },
+  /* Under that purse, one button goes for the S nearest to hand: the foe
+     beaten short of S at the best grade, the richest of those first, so one
+     tap starts the fight most likely to win the top grade. */
+  chase(es, cleared){
+    const r=v=>{ const b=Grade.best(v); return b ? Grade.RANK[b] : -1; };
+    const short=es.filter(e=>e.beaten && Grade.best(cleared[e.ri+':'+e.fi])!=='S');
+    short.sort((a,b)=>r(cleared[b.ri+':'+b.fi])-r(cleared[a.ri+':'+a.fi]) || b.f.gold-a.f.gold || a.ri-b.ri || a.fi-b.fi);
+    return short[0]||null;
+  },
+  chaseBtn(e){
+    if(!e) return '';
+    return \`<button class="btn sm gold" id="bestChase" style="width:auto;margin-top:6px" onclick="Battle.begin(\${e.ri},\${e.fi})">⚔️ Go for an S on \${e.f.boss?'👑 ':''}\${e.f.nm} · 🪙 \${e.f.gold}</button>\`;
+  },
   /* A beaten foe's page says the best grade won on it, kept where its clear
      is, and what the first S still pays, so the Fight again button under it
      has a reason. A foe beaten before grades were kept says so. */
@@ -9387,7 +9400,8 @@ const Bestiary = {
     const {beaten, total}=this.count();
     document.getElementById('bestCount').textContent=\`\${beaten} of \${total} foes beaten\`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
-    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});
+    const cl=(Game.s&&Game.s.cleared)||{};
+    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));
     let html='';
     REALMS.forEach((r,ri)=>{
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);

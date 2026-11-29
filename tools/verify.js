@@ -6059,8 +6059,39 @@ const bestPurseNotes = (() => {
     if (won) want(es.reduce((s, e, i) => s + (e.beaten ? G.sBonus(cleared['0:' + i], 'S', e.f) : 0), 0) === gold, `pay${n}`, 'the purse is not what the S wins pay');
   }
   const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
-  want(r.includes("document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});"), 'render', 'the Bestiary does not show it');
+  want(r.includes("const cl=(Game.s&&Game.s.cleared)||{};") && r.includes("document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)"), 'render', 'the Bestiary does not show it');
   want(html.includes('<div id="bestS" class="small" style="margin-top:6px"></div>'), 'el', 'there is no line for it');
+  return checks;
+})();
+
+const bestChaseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best chase', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  chase(es, cleared){', bs), b = html.indexOf('\n  /* A beaten foe', a);
+  want(a > bs && b > a, 'found', 'the Bestiary does not offer a chase for an S');
+  const B = new Function('Grade', 'return {' + html.slice(a, b) + '};')(G);
+  const golds = [22, 30, 30, 190, 0];
+  const es = golds.map((gold, i) => ({ f: { gold, nm: 'Foe' + i, boss: i === 3 }, ri: i >> 1, fi: i & 1 }));
+  const kinds = [undefined, true, 'C', 'B', 'A', 'S'];
+  const rank = k => k === true || k === undefined ? -1 : G.RANK[k];
+  for (let n = 0; n < 6 ** 5; n++) {
+    const cleared = {}; let m = n;
+    es.forEach(e => { const k = kinds[m % 6]; m = Math.floor(m / 6); e.beaten = !!k; if (k !== undefined) cleared[e.ri + ':' + e.fi] = k; });
+    const short = es.filter(e => e.beaten && cleared[e.ri + ':' + e.fi] !== 'S');
+    const got = B.chase(es, cleared);
+    if (!short.length) { want(got === null && B.chaseBtn(got) === '', `none${n}`, 'a chase is offered with no foe short of S'); continue; }
+    // nothing short of S is a better pick: a higher grade, or the same grade and more gold
+    const k = e => cleared[e.ri + ':' + e.fi];
+    want(short.includes(got) && !short.some(e => rank(k(e)) > rank(k(got)) || (rank(k(e)) === rank(k(got)) && e.f.gold > got.f.gold)), `pick${n}`, JSON.stringify([cleared, got && got.f.nm]));
+    const btn = B.chaseBtn(got);
+    want(btn.includes(`onclick="Battle.begin(${got.ri},${got.fi})"`) && btn.replace(/<[^>]+>/g, '') === `⚔️ Go for an S on ${got.f.boss ? '👑 ' : ''}${got.f.nm} · 🪙 ${got.f.gold}` && G.sBonus(k(got), 'S', got.f) === got.f.gold, `btn${n}`, btn);
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes("this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));"), 'render', 'the Bestiary does not show the chase');
   return checks;
 })();
 
@@ -30424,6 +30455,7 @@ console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)} 
 console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
 console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
 console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 10)}  (under the Bestiary's count, what the first S still pays across every foe beaten short of S, or that every foe beaten is at S)`);
+console.log(`  best chase                ${pad(bestChaseNotes.toLocaleString(), 10)}  (under the Bestiary's purse, one button starts the fight for the S nearest to hand: the best grade short of S, the richest first)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

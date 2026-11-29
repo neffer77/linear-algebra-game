@@ -120,6 +120,7 @@ const SUITES = [
   require('./play/knightlearnt'),  // the knight card counts topics being learnt
   require('./play/bestpage'),      // a Bestiary page says its best grade and what an S pays
   require('./play/bestpurse'),     // the Bestiary adds up what S still pays
+  require('./play/bestchase'),     // the Bestiary offers the S nearest to hand
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

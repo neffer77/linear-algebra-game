@@ -21,7 +21,7 @@ module.exports = {
       await t.tap('btnBest');
       await sleep(100);
       return t.ev(() => { const e = document.getElementById('bestS');
-        return { text: e.innerText.trim(), n: (e.firstElementChild || { dataset: {} }).dataset.sleft, right: e.getBoundingClientRect().right,
+        return { text: (e.firstElementChild || { innerText: '' }).innerText.trim(), n: (e.firstElementChild || { dataset: {} }).dataset.sleft, right: e.getBoundingClientRect().right,
                  vw: innerWidth, w: document.documentElement.scrollWidth, gold: REALMS[0].foes.map(f => f.gold) }; });
     };
     let p = await look({});
