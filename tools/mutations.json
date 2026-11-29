@@ -1,25 +1,25 @@
 {
-  "change": "A Bestiary page says its best grade",
+  "change": "The Bestiary adds up what S still pays",
   "mutations": [
     {
-      "name": "no grade line on the page",
+      "name": "S foes counted short",
       "file": "index.html",
-      "find": "             ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}\n",
+      "find": "short=won.filter(e=>Grade.best(cleared[e.ri+':'+e.fi])!=='S');",
+      "replace": "short=won;",
+      "run": "verify"
+    },
+    {
+      "name": "purse not shown",
+      "file": "index.html",
+      "find": "    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "S still promises gold",
+      "name": "purse adds xp",
       "file": "index.html",
-      "find": "return `<div class=\"bestGrade\" data-grade=\"${g}\" style=\"font-size:13px;margin-top:3px\">Best grade <b style=\"color:${Grade.COL[g]}\">${g}</b>${g==='S'",
-      "replace": "return `<div class=\"bestGrade\" data-grade=\"${g}\" style=\"font-size:13px;margin-top:3px\">Best grade <b style=\"color:${Grade.COL[g]}\">${g}</b>${g==='Z'",
-      "run": "verify"
-    },
-    {
-      "name": "old clear claims a grade",
-      "file": "index.html",
-      "find": "    if(!g) return `<div class=\"bestGrade\" data-grade=\"\"",
-      "replace": "    if(false) return `<div class=\"bestGrade\" data-grade=\"\"",
+      "find": "short.reduce((n,e)=>n+e.f.gold, 0);",
+      "replace": "short.reduce((n,e)=>n+e.f.xp, 0);",
       "run": "verify"
     }
   ]

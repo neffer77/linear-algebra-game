@@ -933,6 +933,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="panel"><h2>👹 Bestiary</h2><div class="sub">Every foe in the Eigenrealm. A foe you have beaten steps out of the shadow with its tale, its numbers and the topics its realm tests, and you can fight it again: one time in four it comes back as an elite.</div>
       <div id="bestCount" style="margin-top:8px;font-weight:800"></div>
       <div class="track" style="margin-top:6px;height:10px"><div class="fill" id="bestBar" style="background:var(--gold);height:100%"></div></div>
+      <div id="bestS" class="small" style="margin-top:6px"></div>
     </div>
     <div id="bestList"></div>
     <button class="btn ghost" onclick="UI.back()">← Back</button>
@@ -9342,6 +9343,16 @@ const Bestiary = {
     if(!known){ o.globalCompositeOperation='source-in'; o.fillStyle='#2b2540'; o.fillRect(0,0,el.width,el.height); o.globalCompositeOperation='source-over'; }
     cv.width=w0; cv.height=h0; fitCanvas();
   },
+  /* Under the count, one line adds up what the top grade still pays across
+     every foe beaten short of S, the gold each first S pays again, so the
+     whole Bestiary reads as one purse waiting to be won. */
+  sLeft(es, cleared){
+    const won=es.filter(e=>e.beaten), short=won.filter(e=>Grade.best(cleared[e.ri+':'+e.fi])!=='S');
+    if(!won.length) return '';
+    if(!short.length) return `<span data-sleft="0" style="color:var(--gold);font-weight:800">⭐ Every foe you have beaten is at S.</span>`;
+    const gold=short.reduce((n,e)=>n+e.f.gold, 0);
+    return `<span data-sleft="${short.length}">⭐ ${short.length} foe${short.length===1?'':'s'} beaten short of S · ${short.length===1?'its':'their'} first S pays <b style="color:var(--gold)">🪙 ${gold}</b>${short.length===1?'':' in all'}</span>`;
+  },
   /* A beaten foe's page says the best grade won on it, kept where its clear
      is, and what the first S still pays, so the Fight again button under it
      has a reason. A foe beaten before grades were kept says so. */
@@ -9357,6 +9368,7 @@ const Bestiary = {
     const {beaten, total}=this.count();
     document.getElementById('bestCount').textContent=`${beaten} of ${total} foes beaten`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
+    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});
     let html='';
     REALMS.forEach((r,ri)=>{
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);

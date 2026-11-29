@@ -6032,6 +6032,38 @@ const bestPageNotes = (() => {
   return checks;
 })();
 
+const bestPurseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best purse', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  sLeft(es, cleared){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'the Bestiary does not add up what S still pays');
+  const B = new Function('Grade', 'return {' + html.slice(a, b + 4) + '};')(G);
+  const text = h => h.replace(/<[^>]+>/g, '');
+  const golds = [22, 30, 41, 190, 0, 75];
+  const es = golds.map((gold, i) => ({ f: { gold }, ri: 0, fi: i }));
+  const kinds = [undefined, true, 'C', 'B', 'A', 'S'];
+  // every way six foes can stand, each with one of the ways a clear is kept
+  for (let n = 0; n < 6 ** 6; n++) {
+    const cleared = {}; let m = n, won = 0, short = 0, gold = 0;
+    es.forEach((e, i) => { const k = kinds[m % 6]; m = Math.floor(m / 6); e.beaten = !!k; if (k !== undefined) cleared['0:' + i] = k;
+      if (k) { won++; if (k !== 'S') { short++; gold += e.f.gold; } } });
+    const line = B.sLeft(es, cleared);
+    const w = !won ? '' : !short ? '⭐ Every foe you have beaten is at S.'
+      : `⭐ ${short} foe${short === 1 ? '' : 's'} beaten short of S · ${short === 1 ? 'its' : 'their'} first S pays 🪙 ${gold}${short === 1 ? '' : ' in all'}`;
+    want(text(line) === w && (!won || line.includes(`data-sleft="${short}"`)), `n${n}`, `${line} for ${JSON.stringify(cleared)}`);
+    // what it promises is what the first S on each of those foes pays
+    if (won) want(es.reduce((s, e, i) => s + (e.beaten ? G.sBonus(cleared['0:' + i], 'S', e.f) : 0), 0) === gold, `pay${n}`, 'the purse is not what the S wins pay');
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes("document.getElementById('bestS').innerHTML=this.sLeft(this.all(), (Game.s&&Game.s.cleared)||{});"), 'render', 'the Bestiary does not show it');
+  want(html.includes('<div id="bestS" class="small" style="margin-top:6px"></div>'), 'el', 'there is no line for it');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -30391,6 +30423,7 @@ console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(),
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
 console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
 console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
+console.log(`  best purse                ${pad(bestPurseNotes.toLocaleString(), 10)}  (under the Bestiary's count, what the first S still pays across every foe beaten short of S, or that every foe beaten is at S)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
