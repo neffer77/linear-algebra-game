@@ -1,25 +1,25 @@
 {
-  "change": "One right from solid, in the fight",
+  "change": "The war path on the retreat",
   "mutations": [
     {
-      "name": "the question carries no chip",
+      "name": "the retreat button says nothing of the war path",
       "file": "index.html",
-      "find": "      Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +",
-      "replace": "",
+      "find": ": (WarPath.flee(this) || '🏃 Retreat');",
+      "replace": ": '🏃 Retreat';",
       "run": "verify"
     },
     {
-      "name": "a rung of a rite promises solid",
+      "name": "a path of one is said to be lost though the toast never names it",
       "file": "index.html",
-      "find": "  shyChip(k, full){ return full && this.shy(k) ?",
-      "replace": "  shyChip(k, full){ return this.shy(k) ?",
+      "find": "!B.over && this.n>=2 ? `🏃 Retreat, ending",
+      "replace": "!B.over && this.n>=1 ? `🏃 Retreat, ending",
       "run": "verify"
     },
     {
-      "name": "a topic two answers off is called one right from solid",
+      "name": "a finished fight still warns of a flight",
       "file": "index.html",
-      "find": "this.eff(k)<0.85 && this.afterRight(r)>=0.85);\n  },",
-      "replace": "this.eff(k)<0.85 && this.afterRight(r)>=0.8);\n  },",
+      "find": "B.mode==='campaign' && !B.over && this.n>=2",
+      "replace": "B.mode==='campaign' && this.n>=2",
       "run": "verify"
     }
   ]

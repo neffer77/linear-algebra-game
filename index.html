@@ -10134,6 +10134,11 @@ const WarPath = {
      so the stake was forgotten just when a careless answer could end it. In a
      campaign fight the line under the scene counts the victories behind it. */
   tag(B){ return B && B.mode==='campaign' && this.n>=1 ? `  ·  🔥 ${this.n} in a row` : ''; },
+  /* The war path on the retreat. A flight from a live campaign fight ends the
+     path, and the knight learned it from the toast after the tap. The retreat
+     button now says it before, as long as there is a path of two or more to
+     lose, the same as the toast. */
+  flee(B){ return B && B.mode==='campaign' && !B.over && this.n>=2 ? `🏃 Retreat, ending a war path of ${this.n}` : ''; },
   ended(n){
     return n>=2 ? `<div id="warPathEnd" class="sub" style="margin-top:8px;color:#ff9c3d">🔥 Your war path of ${n} victories ends here.</div>` : '';
   },
@@ -11581,7 +11586,7 @@ const Battle = {
     ct.classList.toggle('blaze', this.combo>=8);
     const fb=document.getElementById('fleeBtn');
     if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire with your winnings'
-      : this.mode==='dungeon' ? '🚪 Climb out with your haul' : '🏃 Retreat';
+      : this.mode==='dungeon' ? '🚪 Climb out with your haul' : (WarPath.flee(this) || '🏃 Retreat');
     this.renderPowers();
   },
 

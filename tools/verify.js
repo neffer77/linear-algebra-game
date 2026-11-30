@@ -7308,6 +7308,27 @@ const fightShyNotes = (() => {
   want(html.includes("Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1)") && html.split('Mastery.shyChip(').length === 2, 'place', 'the question does not carry the chip, or carries it at a light weight');
   return checks;
 })();
+/* The war path on the retreat. The button says a flight ends the path exactly
+   when the flight would, with a path long enough for the toast to name. */
+const fleeWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('flee war path', key, msg); };
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train']) for (const over of [false, 'win', 'lose', 'flee']) for (let n = 0; n <= 9; n++) {
+    W.n = n;
+    const s = W.flee({ mode, over });
+    // the flight breaks a campaign path from a live fight; the toast names one of two or more
+    const ends = mode === 'campaign' && !over && n >= 2;
+    want(s === (ends ? `🏃 Retreat, ending a war path of ${n}` : ''), [mode, over, n].join(' '), JSON.stringify(s));
+  }
+  W.n = 5; want(W.flee(null) === '', 'none', 'a button with no fight');
+  const fl = html.slice(html.indexOf('\n  flee(){', html.indexOf('const Battle = {')), html.indexOf('\n  }\n};', html.indexOf('\n  flee(){', html.indexOf('const Battle = {'))));
+  want(fl.includes("const path=live && this.mode==='campaign' ? WarPath.broke() : 0;") && fl.includes('path>=2 ?'), 'flight', 'the flight no longer ends the path the button warns of');
+  want(html.includes(": (WarPath.flee(this) || '🏃 Retreat');"), 'place', 'the retreat button does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31713,6 +31734,7 @@ console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(
 console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}  (under the foe's health, how many right answers at the next blow's streak still fell it, the count checked against the blows themselves, and nothing in the daily)`);
 console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
 console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
+console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
