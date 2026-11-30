@@ -18598,6 +18598,14 @@ const Competency = {
   },
   all(){ return Object.keys(TOPIC_LABEL); },
   practise(key){ UI.go('s-train'); Train.startPool(key); },
+  /* The strand you are on, practised mixed: every topic of it you have met,
+     shuffled together as the fights will ask them, so the map that shows where
+     you stand also offers the one drill that works the whole strand. */
+  mixBtn(nm){
+    const i=STRANDS.findIndex(x=>x[0]===nm), m=i<0 ? [] : Train.mixOf(STRANDS[i][1]);
+    return m.length>=2 ? \`<button class="btn sm compMix" id="compMix\${i}" style="margin-top:8px" onclick="Competency.mix(\${i})">🔀 Practise this strand mixed · the \${m.length} topics you have met</button>\` : '';
+  },
+  mix(i){ UI.go('s-train'); Train.startPool('strand:'+i); },
 
   pips(i, col){
     return \`<span class="cpips" style="color:\${col}" aria-hidden="true">\${
@@ -18625,6 +18633,7 @@ const Competency = {
           n.learning?\` · \${n.learning} learning\`:''}\${n.unmet?\` · \${n.unmet} not met\`:''}</div>
         <div class="track thin"><div class="fill" style="width:\${pct}%;background:\${Mastery.colour(sc)}"></div></div>
         <div class="cgrid">\${ks.map(k=>this.chip(k)).join('')}</div>
+        \${here?this.mixBtn(nm):''}
       </div>\`;
   },
   render(){

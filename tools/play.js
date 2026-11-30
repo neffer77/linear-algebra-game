@@ -217,6 +217,7 @@ const SUITES = [
   require('./play/arenablows'),    // the next wave says how many right answers its foe takes
   require('./play/bandcross'),     // what a fight taught says when a topic crosses a band
   require('./play/arenaout'),      // the Arena's retire button names the run's purse
+  require('./play/compmix'),       // the strand you are on offers its met topics as one mixed drill
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

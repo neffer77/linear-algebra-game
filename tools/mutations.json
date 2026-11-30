@@ -1,25 +1,25 @@
 {
-  "change": "The way out says what it carries",
+  "change": "A strand, practised mixed",
   "mutations": [
     {
-      "name": "way out: names gold at nothing",
+      "name": "strand mixed: offered for one topic",
       "file": "index.html",
-      "find": "return n>0 ? `🚪 Retire with ${n} gold` : '🚪 Retire'; },",
-      "replace": "return `🚪 Retire with ${n} gold`; },",
+      "find": "return m.length>=2 ? `<button class=\"btn sm compMix\"",
+      "replace": "return m.length>=1 ? `<button class=\"btn sm compMix\"",
       "run": "verify"
     },
     {
-      "name": "way out: the fight's button forgets the purse",
+      "name": "strand mixed: on every strand",
       "file": "index.html",
-      "find": "if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()",
-      "replace": "if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire'",
+      "find": "        ${here?this.mixBtn(nm):''}",
+      "replace": "        ${this.mixBtn(nm)}",
       "run": "verify"
     },
     {
-      "name": "way out: names the gold of the wave just won",
+      "name": "strand mixed: counts the whole strand",
       "file": "index.html",
-      "find": "retireLabel(){ const n=Math.round(this.earned||0);",
-      "replace": "retireLabel(){ const n=Math.round((this.earned||0)/2);",
+      "find": "· the ${m.length} topics you have met</button>` : '';",
+      "replace": "· the ${STRANDS[i][1].length} topics you have met</button>` : '';",
       "run": "verify"
     }
   ]

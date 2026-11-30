@@ -9067,6 +9067,40 @@ const arenaOutNotes = (() => {
   want(html.includes("if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()") && html.includes('<button class="btn ghost" id="arenaOut" onclick="Arena.retire()">${this.retireLabel()}</button>'), 'drawn', 'a way out does not name the purse');
   return checks;
 })();
+/* The strand you are on, practised mixed. On the competency map, the strand
+   marked "you are here" offers a mixed drill of the topics in it you have met,
+   once two or more are met, counted right and pointed at its own strand. */
+const compMixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('strand mixed', key, msg); };
+  const a0 = html.indexOf('\nconst STRANDS = [');
+  const STR = new Function('return ' + html.slice(a0 + 17, html.indexOf('\n];', a0) + 3))();
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Competency = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 4); };
+  const g = { topicStats: {} }, LBL = {};
+  STR.forEach(s => s[1].forEach(k => { LBL[k] = k; }));
+  const Train = { mixOf: keys => keys.filter(k => { const r = g.topicStats[k]; return !!(r && r.seen && LBL[k]); }) };
+  const C = new Function('STRANDS', 'Train', 'return {' + pick('mixBtn(nm){') + '};')(STR, Train);
+  STR.forEach(([nm, ks], i) => {
+    for (let m = 0; m <= ks.length; m++) for (const step of [1, 2, 3]) {
+      g.topicStats = {};
+      const met = ks.filter((k, j) => j % step === 0).slice(0, m);
+      met.forEach(k => { g.topicStats[k] = { seen: 3 }; });
+      ks.filter(k => !met.includes(k)).slice(0, 1).forEach(k => { g.topicStats[k] = { seen: 0 }; });
+      const h = C.mixBtn(nm), key = `${nm} ${m} ${step}`;
+      want(!!h === (met.length >= 2), key, h || 'no button');
+      if (h) {
+        want(h.includes(`onclick="Competency.mix(${i})"`) && h.includes(`id="compMix${i}"`), 'index ' + key, h);
+        want(h.includes(`the ${met.length} topics you have met`), 'count ' + key, h);
+      }
+    }
+  });
+  want(C.mixBtn('No such strand') === '', 'unknown', 'a button for a strand that is not there');
+  want(html.includes("  mix(i){ UI.go('s-train'); Train.startPool('strand:'+i); },"), 'mix', 'the button does not start the strand mixed');
+  want(html.includes("<div class=\"cgrid\">${ks.map(k=>this.chip(k)).join('')}</div>\n        ${here?this.mixBtn(nm):''}"), 'drawn', 'only the strand you are on offers it');
+  want(/else if\(\/\^strand:\\d\+\$\/\.test\(what\)\)\{ const s=STRANDS\[\+what\.slice\(7\)\]; this\.pool=s \? this\.mixOf\(s\[1\]\)/.test(html), 'pool', 'the strand pool is built another way');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33485,6 +33519,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a strand, practised mixed ${pad(compMixNotes.toLocaleString(), 10)}  (the strand you are on offers a mixed drill of its met topics once two are met, counted right and pointed at its own strand)`);
 console.log(`  the arena's way out       ${pad(arenaOutNotes.toLocaleString(), 10)}  (the Arena's retire button, in a fight and between waves, names the gold the run has earned)`);
 console.log(`  a band crossed            ${pad(bandCrossNotes.toLocaleString(), 10)}  (what a fight taught says the new word beside a topic's move when it crosses a line, nothing within one, a star for solid)`);
 console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(), 10)}  (the cleared card says how many right answers the next foe takes, struck as a fight strikes them; fewer never fell it, the count always does)`);
