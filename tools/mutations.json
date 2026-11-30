@@ -1,32 +1,25 @@
 {
-  "change": "The armour and the coup on the foe's bar",
+  "change": "The armour, counted",
   "mutations": [
     {
-      "name": "the armour is forgotten",
+      "name": "the count forgets the streak already landed",
       "file": "index.html",
-      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
-      "replace": "const half=false,",
+      "find": "Math.max(1, 3-(B.combo||0)) : 0; },",
+      "replace": "3 : 0; },",
       "run": "verify"
     },
     {
-      "name": "the armour never cracks",
+      "name": "the count leaves out the cracking answer",
       "file": "index.html",
-      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
-      "replace": "const half=!!B.armour,",
+      "find": "Math.max(1, 3-(B.combo||0)) : 0; },",
+      "replace": "Math.max(0, 2-(B.combo||0)) : 0; },",
       "run": "verify"
     },
     {
-      "name": "a foe on its last legs is drawn as a plain blow",
+      "name": "a cracked armour still shows a count",
       "file": "index.html",
-      "find": "hit=B.coup ? B.ehp : half ?",
-      "replace": "hit=half ?",
-      "run": "verify"
-    },
-    {
-      "name": "the count forgets the coup",
-      "file": "index.html",
-      "find": "    if(B.coup) return 1;   // a foe on its last legs falls to any right answer\n",
-      "replace": "",
+      "find": "crack(B){ return B && B.armour ?",
+      "replace": "crack(B){ return B ?",
       "run": "verify"
     }
   ]

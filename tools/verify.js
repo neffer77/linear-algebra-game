@@ -7875,6 +7875,34 @@ const windWaitNotes = (() => {
   want(html.includes('Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);') && html.includes('held=c>=hp && hp>1 && SecondWind.ready(B),'), 'same', 'the count and the stripe do not ask the same question');
   return checks;
 })();
+/* The armour, counted. An armoured elite's badge says how many right answers in a
+   row, the cracking one counted, are still to land before its armour breaks: a
+   streak of that length from here lets half through on every answer but the
+   last, which cracks it, and a miss puts the count back to three. */
+const armourCountNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Elite = {'), E = new Function('R', 'Anim', 'H', 'Sfx', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float() {} }, 600, { milestone() {} });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('armourcount', key, msg); };
+  for (let combo = 0; combo <= 12; combo++) {
+    const B = { armour: 1, combo }, n = E.crack(B);
+    want(n >= 1 && n <= 3, 'range ' + combo, String(n));
+    // play the streak out: half through on each answer before the last, which cracks the armour
+    for (let i = 1; i <= n; i++) {
+      B.combo++;
+      const got = E.through(B, 100);
+      if (i < n) want(got === 50 && B.armour === 1 && E.crack(B) === n - i, 'hold ' + combo + ' ' + i, JSON.stringify({ got, B, left: E.crack(B) }));
+      else want(got === 100 && B.armour === 0 && E.crack(B) === 0, 'crack ' + combo, JSON.stringify({ got, B }));
+    }
+    // a miss puts the streak, and the count, back to three
+    const M = { armour: 1, combo }; M.combo = 0;
+    want(E.crack(M) === 3, 'miss ' + combo, String(E.crack(M)));
+  }
+  want(E.crack(null) === 0 && E.crack({ armour: 0, combo: 0 }) === 0 && E.crack({ armour: 1 }) === 3, 'none', 'a foe with no armour has a count');
+  want(E.KINDS.armoured.say.includes('three answers in a row'), 'say', 'the elite\'s own line no longer says three in a row');
+  want(html.includes("id=\"eArmour\" title=\"Armoured: half of every blow gets through until this many right answers in a row crack it\">🛡️ '+Elite.crack(this)+' to crack</span>'"), 'place', 'the badge does not count the armour');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32288,6 +32316,7 @@ console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)} 
 console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}  (the stretch of the foe's health a plain right answer takes is striped in gold at the end of its bar, all of it when one blow fells it)`);
 console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 10)}  (the line under the scene says the multiplier the next right answer strikes at, and the most a blow can strike at once the streak is capped)`);
 console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 10)}  (beside the knight's name a wind shows exactly while the second wind would still hold a felling blow, and goes once spent)`);
+console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString(), 10)}  (an armoured elite's badge says how many right answers in a row still crack its armour, the last of them the one that cracks it, and a miss puts it back to three)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
