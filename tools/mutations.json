@@ -1,25 +1,25 @@
 {
-  "change": "Find the question",
+  "change": "The daily's best ever",
   "mutations": [
     {
-      "name": "find the question: shows another topic's rule",
+      "name": "daily best ever: read after the raise",
       "file": "index.html",
-      "find": "return {k, rule:NameRule.rule(k).rule, qs, done:false};",
-      "replace": "return {k, rule:NameRule.rule(opts[0].k).rule, qs, done:false};",
+      "find": "    const prior=st.allTimeBest||0;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "find the question: names the wrong topic",
+      "name": "daily best ever: short by the wrong amount",
       "file": "index.html",
-      "find": "The question you picked is ${was}.",
-      "replace": "The question you picked is ${nm}.",
+      "find": "${prior-score} short of it",
+      "replace": "${score-prior} short of it",
       "run": "verify"
     },
     {
-      "name": "find the question: not offered",
+      "name": "daily best ever: said on every run",
       "file": "index.html",
-      "find": "NameRule.btn()+FindQ.btn()+'</div>'",
-      "replace": "NameRule.btn()+'</div>'",
+      "find": "if(!(prior>0) || (score<=prior && !record)) return '';",
+      "replace": "if(!(prior>0)) return '';",
       "run": "verify"
     }
   ]

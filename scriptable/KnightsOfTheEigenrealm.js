@@ -15045,9 +15045,21 @@ const Daily = {
     this.score+=pts;
     return pts;
   },
+  /* The best ever, said on the result. A run past it says by how much; a
+     run that took the day's best but not the best ever says how far short it
+     stands, or that it is level. Read off the best as it stood before the
+     run, so nothing new is saved. */
+  everLine(score, prior, record){
+    if(!(prior>0) || (score<=prior && !record)) return '';
+    const past=score>prior;
+    const say=past ? \`Best ever: \${score-prior} over your old best of \${prior}\`
+      : score===prior ? \`Level with your best ever, \${prior}\` : \`Your best ever: \${prior} · \${prior-score} short of it\`;
+    return \`<div\${past?'':' class="small"'} id="dEver" style="\${past?'color:var(--gold);font-weight:800;margin-top:6px':'margin-top:4px'}">🏆 \${say}</div>\`;
+  },
   finish(){
     R.unseed();
     const st=this.state();
+    const prior=st.allTimeBest||0;
     const gold = st.runs ? 0 : this.purse(this.score);
     st.runs++;
     if(gold) Game.s.gold+=gold;
@@ -15075,6 +15087,7 @@ const Daily = {
         \${gold?\`<div id="dPurse" style="color:var(--gold);font-weight:800;margin-top:6px">🪙 +\${gold} for today's first run</div>\`:''}
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
+        \${this.everLine(this.score, prior, record)}
         <hr>
         <div class="small">All-time best: \${st.allTimeBest} · runs today: \${st.runs}</div>
         \${miss.length?\`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>
@@ -15087,7 +15100,7 @@ const Daily = {
       <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
       <div style="height:20px"></div>\`;
     countUp(document.getElementById('dScore'), this.score, 1100);
-    if(record){ Celebrate.banner('NEW BEST', this.score+' points', 'var(--gold)', ()=>{Sfx.mastered(); Haptic.win();}); }
+    if(record){ Celebrate.banner(prior>0 && this.score>prior ? 'BEST EVER' : 'NEW BEST', this.score+' points', 'var(--gold)', ()=>{Sfx.mastered(); Haptic.win();}); }
     else Sfx.win();
   }
 };

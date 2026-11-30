@@ -8697,6 +8697,28 @@ const findQNotes = (() => {
   want(html.includes("NameRule.btn()+FindQ.btn()+'</div>'"), 'offered', 'the training yard does not offer it');
   return checks;
 })();
+/* The best ever on the Daily Skirmish's result. Past it, by how much; the
+   day's best short of it, how far short or level; otherwise, or with no best
+   yet, nothing. The best is read before the run raises it. */
+const dailyEverNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily best ever', key, msg); };
+  const ds = html.indexOf('\nconst Daily = {'), a = html.indexOf('\n  everLine(score, prior, record){', ds);
+  const src = html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  const D = new Function('return {' + src + '};')();
+  const said = h => { const m = h.match(/id="dEver"[^>]*>([^<]*)</); return m ? m[1] : null; };
+  for (let prior = 0; prior <= 3000; prior += 50) for (let score = 0; score <= 3000; score += 50) for (const record of [true, false]) {
+    const w = !(prior > 0) ? null : score > prior ? `🏆 Best ever: ${score - prior} over your old best of ${prior}`
+      : !record ? null : score === prior ? `🏆 Level with your best ever, ${prior}` : `🏆 Your best ever: ${prior} · ${prior - score} short of it`;
+    want(said(D.everLine(score, prior, record)) === w, `${prior} ${score} ${record}`, String(said(D.everLine(score, prior, record))));
+  }
+  const f = html.slice(html.indexOf('\n  finish(){', ds), html.indexOf('\n};\n', ds));
+  want(f.indexOf('const prior=st.allTimeBest||0;') > -1 && f.indexOf('const prior=st.allTimeBest||0;') < f.indexOf('st.allTimeBest=this.score'), 'before', 'the best ever is read after the run raised it');
+  want(f.includes('${this.everLine(this.score, prior, record)}') && f.includes("prior>0 && this.score>prior ? 'BEST EVER' : 'NEW BEST'"), 'drawn', 'the result does not say it');
+  want(!/daily\.(ever|prior|oldBest)/.test(html), 'saved', 'something new is kept in the save');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33115,6 +33137,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the daily's best ever     ${pad(dailyEverNotes.toLocaleString(), 10)}  (a Daily Skirmish past the best ever says by how much; the day's best short of it says how far short or level; otherwise nothing)`);
 console.log(`  find the question         ${pad(findQNotes.toLocaleString(), 10)}  (a met topic's rule beside four real questions from different topics, its own among them, never a near twin or one the rule also solves; picking names both topics and records nothing)`);
 console.log(`  the mark to beat, deep    ${pad(bankMarkNotes.toLocaleString(), 10)}  (a cleared room short of the best bank says how far short, level with it says the next room banked is new ground, past it says nothing)`);
 console.log(`  new ground on the way out ${pad(bankGroundNotes.toLocaleString(), 10)}  (a cleared room's way out says what climbing out now adds for new ground, exactly what leaving pays, nothing at or short of the best)`);
