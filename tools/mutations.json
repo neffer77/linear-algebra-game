@@ -5,19 +5,22 @@
       "name": "bank mark: off by one",
       "file": "index.html",
       "find": "${best-r.depth} short of it",
-      "replace": "${best-r.depth+1} short of it"
+      "replace": "${best-r.depth+1} short of it",
+      "run": "verify"
     },
     {
       "name": "bank mark: said past the best",
       "file": "index.html",
       "find": "    if(!best || r.depth>best) return '';\n    const say=r.depth===best",
-      "replace": "    if(!best) return '';\n    const say=r.depth===best"
+      "replace": "    if(!best) return '';\n    const say=r.depth===best",
+      "run": "verify"
     },
     {
       "name": "bank mark: not drawn",
       "file": "index.html",
       "find": "        ${this.markLine(w.unit)}\n",
-      "replace": ""
+      "replace": "",
+      "run": "verify"
     }
   ]
 }
