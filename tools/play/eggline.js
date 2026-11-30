@@ -44,6 +44,7 @@ const win = async (t, n, kind) => {
 
 module.exports = {
   name: 'eggline',
+  familiar: true,
   title: "The egg's next step · the victory card says how many more right answers hatch the egg, or grow the familiar",
   viewport: { width: 360, height: 780 },
   async run(t) {

@@ -45,6 +45,7 @@ const win = async (t, w) => {
 
 module.exports = {
   name: 'lettersoon',
+  letters: true,
   title: 'The next letter · a victory a win or two short of a letter from home says so',
   viewport: { width: 360, height: 780 },
   async run(t) {
