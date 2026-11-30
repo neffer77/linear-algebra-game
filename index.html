@@ -17942,6 +17942,17 @@ const Dungeon = {
      pays once in a knight's life and nothing new is saved. A shallower bank,
      or a fall, pays nothing extra. */
   GROUND:4,
+  /* The mark to beat, said on each cleared room short of the best bank here:
+     how far short of it this room stands, or that it is level and the next
+     room banked is new ground. Past the best, the way out says what it pays. */
+  markLine(unit){
+    const r=this.run; if(!r || !(r.depth>0)) return '';
+    const best=(Game.s && Game.s.bests && Game.s.bests[r.setting]) || 0;
+    if(!best || r.depth>best) return '';
+    const say=r.depth===best ? 'Level with your best bank: one more room banked is new ground.'
+      : `Your best bank here: ${unit} ${best} · ${best-r.depth} short of it`;
+    return `<div class="small" id="bankMark" style="margin-top:4px">🧭 ${say}</div>`;
+  },
   /* What climbing out now would add for new ground: the cleared room is
      proved by a bank, so past the best bank here it pays what leave() will
      pay, said on the way out so the choice to press on is weighed against it. */
@@ -18221,6 +18232,7 @@ const Dungeon = {
         </div>
         <hr>
         <div class="small">❤️ ${Math.round(g.hp)}/${g.maxHp} · this haul is <b>at risk</b> ${w.risk}</div>
+        ${this.markLine(w.unit)}
       </div>
       ${this.foresightBlock()}
       <button class="btn gold" onclick="Dungeon.nextRoom()">${w.ic} ${w.on} — ${w.unit} ${this.run.depth+1} →</button>

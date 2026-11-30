@@ -8603,6 +8603,29 @@ const bankGroundNotes = (() => {
   want(html.includes('${this.bankGround()?` <span style="color:var(--gold)">+ 🪙 ${this.bankGround()} new ground</span>`:\'\'}</button>'), 'said', 'the way out does not say it');
   return checks;
 })();
+/* The mark to beat in a descent. A cleared room short of the best bank says
+   how far short, a room level with it says the next room banked is new
+   ground, and past it, or with no bank yet, nothing: the way out speaks then. */
+const bankMarkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bank mark', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Dungeon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { bests: {} };
+  const D = new Function('Game', 'return {GROUND:4,' + pick('markLine(unit){') + pick('bankGround(){') + pick('newGround(prior, proved){') + '};')({ s: g });
+  for (const [set, unit] of [['deep', 'Depth'], ['summit', 'Height'], ['wilds', 'Room'], ['sea', 'League'], ['library', 'Shelf']]) for (let best = 0; best <= 25; best++) for (let d = 0; d <= 28; d++) {
+    g.bests = best ? { [set]: best } : {};
+    D.run = { setting: set, depth: d };
+    const h = D.markLine(unit), said = (h.match(/id="bankMark"[^>]*>([^<]*)</) || [])[1] || null, key = `${set} ${best} ${d}`;
+    const w = !best || d < 1 || d > best ? null : d === best ? '🧭 Level with your best bank: one more room banked is new ground.' : `🧭 Your best bank here: ${unit} ${best} · ${best - d} short of it`;
+    want(said === w, key, String(said));
+    // one of the two speaks once a bank exists and a room is cleared: the mark, or the way out's new ground
+    if (d > 0) want(!!said !== (D.bankGround() > 0) || (!best && !said), 'one voice ' + key, `${said} / ${D.bankGround()}`);
+  }
+  D.run = null; want(D.markLine('Depth') === '', 'no run', 'a mark with no run');
+  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33021,6 +33044,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the mark to beat, deep    ${pad(bankMarkNotes.toLocaleString(), 10)}  (a cleared room short of the best bank says how far short, level with it says the next room banked is new ground, past it says nothing)`);
 console.log(`  new ground on the way out ${pad(bankGroundNotes.toLocaleString(), 10)}  (a cleared room's way out says what climbing out now adds for new ground, exactly what leaving pays, nothing at or short of the best)`);
 console.log(`  what ended the descent    ${pad(deepSlipNotes.toLocaleString(), 10)}  (a fall in a descent keeps the rule for the topic its last fight knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  what ended the run        ${pad(arenaSlipNotes.toLocaleString(), 10)}  (an Arena run's end card keeps the rule for the topic the last wave knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);

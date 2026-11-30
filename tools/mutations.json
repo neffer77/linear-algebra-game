@@ -1,22 +1,22 @@
 {
-  "change": "New ground on the way out",
+  "change": "The mark to beat, deep",
   "mutations": [
     {
-      "name": "bank ground: said at the best too",
+      "name": "bank mark: off by one",
       "file": "index.html",
-      "find": "    return r.depth>prior ? this.newGround(prior, r.depth) : 0;",
-      "replace": "    return r.depth>=prior ? this.newGround(prior-1, r.depth) : 0;"
+      "find": "${best-r.depth} short of it",
+      "replace": "${best-r.depth+1} short of it"
     },
     {
-      "name": "bank ground: from the start, not the best",
+      "name": "bank mark: said past the best",
       "file": "index.html",
-      "find": "    return r.depth>prior ? this.newGround(prior, r.depth) : 0;",
-      "replace": "    return r.depth>prior ? this.newGround(0, r.depth) : 0;"
+      "find": "    if(!best || r.depth>best) return '';\n    const say=r.depth===best",
+      "replace": "    if(!best) return '';\n    const say=r.depth===best"
     },
     {
-      "name": "bank ground: not said",
+      "name": "bank mark: not drawn",
       "file": "index.html",
-      "find": "${this.bankGround()?` <span style=\"color:var(--gold)\">+ 🪙 ${this.bankGround()} new ground</span>`:''}",
+      "find": "        ${this.markLine(w.unit)}\n",
       "replace": ""
     }
   ]

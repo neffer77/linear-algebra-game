@@ -202,6 +202,7 @@ const SUITES = [
   require('./play/arenaslip'),     // an Arena run's end keeps the rule for what slipped and a drill of it
   require('./play/deepslip'),      // a fall in a descent keeps the rule for what slipped and a drill of it
   require('./play/bankground'),    // a cleared room's way out says what new ground climbing out now adds
+  require('./play/bankmark'),      // a cleared room short of the best bank says how far short
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
