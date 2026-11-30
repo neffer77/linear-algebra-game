@@ -59,7 +59,8 @@ const look = (t) => t.ev(() => {
   const $ = id => document.getElementById(id), q = ChestRiddle.q || window.__lockQ, c = q && q.codex;
   return { out: $('criddleOut') ? $('criddleOut').innerText : null, rule: $('lockRule') ? $('lockRule').innerText : null, eg: $('lockEg') ? $('lockEg').innerText : null,
     want: c ? { rule: c.rule, eg: c.eg } : null,
-    under: !!$('lockRule') && $('criddleOut').innerText.indexOf('The answer was') < $('criddleOut').innerText.indexOf('The rule'),
+    // the label is drawn in capitals, and innerText reads it as drawn
+    under: !!$('lockRule') && $('criddleOut').innerText.toLowerCase().indexOf('the answer was') < $('criddleOut').innerText.toLowerCase().indexOf('the rule'),
     fits: $('chest').scrollWidth <= innerWidth + 1 && (!$('lockRule') || $('lockRule').getBoundingClientRect().right <= innerWidth + 1) };
 });
 // the riddle's question, kept before it is answered (answering clears it)
@@ -84,8 +85,8 @@ module.exports = {
     await sleep(500);
     let c = await look(t);
     t.ok('a miss shows the lock holding and the answer', !!c.out && c.out.includes('The lock holds') && c.out.includes('The answer was'), JSON.stringify(c));
-    t.ok('and the topic\'s rule under it', !!c.rule && c.rule.includes('The rule') && c.rule.includes(await plain(t, c.want.rule)) && c.under, JSON.stringify(c));
-    t.ok('with its worked example', !!c.eg && c.eg.includes('A worked example') && c.eg.includes(await plain(t, c.want.eg)), JSON.stringify(c));
+    t.ok('and the topic\'s rule under it', !!c.rule && c.rule.toLowerCase().includes('the rule') && c.rule.includes(await plain(t, c.want.rule)) && c.under, JSON.stringify(c));
+    t.ok('with its worked example', !!c.eg && c.eg.toLowerCase().includes('a worked example') && c.eg.includes(await plain(t, c.want.eg)), JSON.stringify(c));
     t.ok('inside a 360px phone', c.fits, JSON.stringify(c));
     await t.ev(() => document.getElementById('cbtn').click());
     await sleep(400);

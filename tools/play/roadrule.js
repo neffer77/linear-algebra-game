@@ -60,7 +60,8 @@ const meet = async (t, id, right) => {
     const $ = x => document.getElementById(x), out = $(id === 'dicer' ? 'dicerDone' : 'wayDone'), r = $(id + 'Rule'), e = $(id + 'Eg');
     const txt = out ? out.innerText : '';
     return { want, out: txt, rule: r ? r.innerText : null, eg: e ? e.innerText : null,
-      under: !!r && txt.indexOf('The answer was') >= 0 && txt.indexOf('The answer was') < txt.indexOf('The rule'),
+      // the label is drawn in capitals, and innerText reads it as drawn
+      under: !!r && txt.indexOf('The answer was') >= 0 && txt.indexOf('The answer was') < txt.toLowerCase().indexOf('the rule'),
       fits: $('resultBody').scrollWidth <= innerWidth + 1 && (!r || r.getBoundingClientRect().right <= innerWidth + 1) };
   }, [id, want]);
 };
@@ -83,8 +84,8 @@ module.exports = {
     for (const id of ['dicer', 'way']) {
       const r = await meet(t, id, false);
       t.ok(`a missed ${id} question shows the answer`, r.out.includes('The answer was'), JSON.stringify(r));
-      t.ok(`and the topic's rule under it`, !!r.rule && r.rule.includes('The rule') && !!r.want && r.rule.includes(r.want.rule) && r.under, JSON.stringify(r));
-      t.ok(`with its worked example`, !!r.eg && r.eg.includes('A worked example') && r.eg.includes(r.want.eg), JSON.stringify(r));
+      t.ok(`and the topic's rule under it`, !!r.rule && r.rule.toLowerCase().includes('the rule') && !!r.want && r.rule.includes(r.want.rule) && r.under, JSON.stringify(r));
+      t.ok(`with its worked example`, !!r.eg && r.eg.toLowerCase().includes('a worked example') && r.eg.includes(r.want.eg), JSON.stringify(r));
       t.ok(`inside a 360px phone`, r.fits, JSON.stringify(r));
     }
     // right answers
