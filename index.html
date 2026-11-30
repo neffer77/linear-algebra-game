@@ -10282,6 +10282,11 @@ const Riposte = {
   on(B){ return !!(B && B.slamNext); },
   bonus(B){ return this.on(B) ? this.MUL : 1; },
   tele(nm){ return `⚡ <b>${nm}</b> is winding up. Answer correctly to brace the blow and 🤺 <b>riposte</b> for ×1.5!`; },
+  /* What the slam will cost, at an even roll: braced by a right answer, and after
+     a plain miss, whose own blow lands first. A raised Ward, the beast or a second
+     wind can still soften either; the gap between the two is the point. */
+  slam(B, braced){ return Combat.slam(Phase.atk(B, B.foe.atk), B.defStat(), braced); },
+  stakes(B){ return `<span id="slamStakes" style="color:#9fd3ff">🛡️ Braced: about −${this.slam(B, true)}  ·  a miss: about −${this.slam(B, false)+B.foeBlow(1)}</span>`; },
   // a right answer as it winds up: said on the scene every time, and told once a fight
   hit(B){
     if(!this.on(B)) return false;
@@ -11994,6 +11999,7 @@ const Battle = {
     if(this.slamNext){
       tg.style.display='block';
       tg.innerHTML=Riposte.tele(this.foe.nm);
+      tg.innerHTML+='<br>'+Riposte.stakes(this);   // and what the slam costs braced, and on a miss
     } else tg.style.display='none';
     this.coup=Coup.ready(this);
     if(this.coup){

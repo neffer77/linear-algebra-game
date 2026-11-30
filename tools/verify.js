@@ -7947,6 +7947,34 @@ const drinkNotes = (() => {
   want(html.includes("const drink=Blows.drink(this), ed=document.getElementById('eDrink');") && html.includes("if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }"), 'place', 'the bar does not draw the drink');
   return checks;
 })();
+/* The slam, counted. A wind-up says what the slam will cost: braced by a right
+   answer, and on a plain miss, where the miss's own blow lands first. Both are the
+   formulas the turn itself lands, at an even roll, and a miss always costs more. */
+const slamStakesNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slamstakes', key, msg); };
+  const [Rp, C, Ph] = new Function('Anim', 'H', 'UI', 'Sfx', grab('Combat') + grab('Phase') + grab('Riposte') + ';return [Riposte, Combat, Phase];')({ float() {} }, 600, { toast() {} }, {});
+  let seed = 53, bossed = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 3000; run++) {
+    const atk = 5 + Math.floor(rnd() * 400), def = Math.floor(rnd() * 120), phase = rnd() < 0.2 ? 2 : 1;
+    if (phase === 2) bossed++;
+    const B = { phase, foe: { atk, nm: 'Imp' }, defStat: () => def, foeBlow: r => C.foeHit(Ph.atk(B, atk), def, r) };
+    const key = [atk, def, phase].join(' '), a = Ph.atk(B, atk);
+    const right = C.slam(a, def, true), wrong = C.slam(a, def, false) + C.foeHit(a, def, 1);
+    const t = Rp.stakes(B);
+    want(t.includes(`Braced: about −${right} `) && t.includes(`a miss: about −${wrong}<`), 'say ' + key, t);
+    want(wrong > right, 'gap ' + key, JSON.stringify({ right, wrong }));
+  }
+  want(bossed > 300, 'phase', 'too few second phases to test: ' + bossed);
+  // the turn lands the same formulas: the slam braced by a right answer, the miss's own blow first
+  want(html.includes('this.lastSlam=SecondWind.hold(this, Game.s.hp, this.spendWard(Combat.slam(Phase.atk(this, this.foe.atk), this.defStat(), ok)));'), 'slam', 'the slam that lands is not the slam the warning counts');
+  want(html.includes('dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));'), 'miss', 'the miss that lands is not the blow the warning counts');
+  want(html.includes("      tg.innerHTML=Riposte.tele(this.foe.nm);\n      tg.innerHTML+='<br>'+Riposte.stakes(this);"), 'place', 'the wind-up does not say what the slam costs');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32362,6 +32390,7 @@ console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 
 console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 10)}  (beside the knight's name a wind shows exactly while the second wind would still hold a felling blow, and goes once spent)`);
 console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString(), 10)}  (an armoured elite's badge says how many right answers in a row still crack its armour, the last of them the one that cracks it, and a miss puts it back to three)`);
 console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
+console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

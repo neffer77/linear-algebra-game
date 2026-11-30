@@ -1,32 +1,25 @@
 {
-  "change": "The vampire's drink",
+  "change": "The slam, counted",
   "mutations": [
     {
-      "name": "the drink forgets the second wind",
+      "name": "the braced slam is said as the full one",
       "file": "index.html",
-      "find": "took=b.held ? hp-1 : this.cost(B);",
-      "replace": "took=this.cost(B);",
+      "find": "about −${this.slam(B, true)}",
+      "replace": "about −${this.slam(B, false)}",
       "run": "verify"
     },
     {
-      "name": "every foe drinks",
+      "name": "a miss forgets its own blow",
       "file": "index.html",
-      "find": "if(!B || !B.foe || B.foe.elite!=='vampiric' || !(B.ehp>0)",
-      "replace": "if(!B || !B.foe || !(B.ehp>0)",
+      "find": "about −${this.slam(B, false)+B.foeBlow(1)}",
+      "replace": "about −${this.slam(B, false)}",
       "run": "verify"
     },
     {
-      "name": "the drink runs past full",
+      "name": "the stakes forget the second phase",
       "file": "index.html",
-      "find": "w=Math.min(took, B.emax-ehp);",
-      "replace": "w=took;",
-      "run": "verify"
-    },
-    {
-      "name": "a fall still shows a drink",
-      "file": "index.html",
-      "find": "if(!b || b.fatal) return null;\n    const g=Game.s",
-      "replace": "if(!b) return null;\n    const g=Game.s",
+      "find": "slam(B, braced){ return Combat.slam(Phase.atk(B, B.foe.atk),",
+      "replace": "slam(B, braced){ return Combat.slam(B.foe.atk,",
       "run": "verify"
     }
   ]
