@@ -7570,6 +7570,47 @@ const yardLadderNotes = (() => {
   want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
   return checks;
 })();
+/* The heaviest blow. The fight keeps its biggest strike, the victory card
+   names it, and past a sitting's first win sets it against the sitting's. */
+const heavyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('heaviest blow', key, msg); };
+  const a = html.indexOf('\nconst Heaviest = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no heaviest blow');
+  const Sitting = { wins: 0 };
+  const T = new Function('Sitting', 'TOPIC_LABEL', html.slice(a, b + 3) + '\nreturn Heaviest;')(Sitting, { dot: 'Dot Product' });
+  const strip = s => s.replace(/<[^>]+>/g, '');
+  for (let n = 1; n <= 40; n++) {
+    const B = {}, hits = [];
+    for (let i = 0; i < 1 + n % 5; i++) hits.push([(n * 7 + i * 13) % 50 + 0.4, (n + i) % 3 === 0, i % 2 ? 'dot' : 'zzz']);
+    for (const h of hits) T.note(B, h[0], h[1], h[2]);
+    const top = Math.max(...hits.map(h => Math.round(h[0]))), first = hits.find(h => Math.round(h[0]) === top);
+    want(B.heavy.hit === top, 'max ' + n, JSON.stringify(B.heavy));
+    want(B.heavy.crit === first[1] && B.heavy.key === first[2], 'first of the max ' + n, JSON.stringify([B.heavy, first]));
+  }
+  const B0 = {}; T.note(B0, 0, true, 'dot'); T.note(B0, NaN, true, 'dot'); T.note(null, 9, true, 'dot');
+  want(!B0.heavy, 'nothing', 'a blow of nothing is kept');
+  want(T.line(null, 0, true) === '', 'none', 'a line with no blow');
+  T.best = 0; Sitting.wins = 1;
+  let p = T.won({ heavy: { hit: 30 } }, true);
+  want(p === 0 && T.best === 30, 'first', [p, T.best].join());
+  want(strip(T.line({ hit: 30, crit: true, key: 'dot' }, p, true)) === '💥 Heaviest blow: 30, a crit, on Dot Product', 'first line', T.line({ hit: 30, crit: true, key: 'dot' }, p, true));
+  Sitting.wins = 2;
+  p = T.won({ heavy: { hit: 44 } }, true);
+  let s = T.line({ hit: 44, crit: false, key: 'zzz' }, p, true);
+  want(p === 30 && strip(s) === '💥 Heaviest blow: 44 · the heaviest this sitting' && s.includes('data-best="1"'), 'new best', s);
+  Sitting.wins = 3;
+  p = T.won({ heavy: { hit: 44 } }, true);
+  s = T.line({ hit: 44, crit: false, key: 'dot' }, p, true);
+  want(strip(s) === '💥 Heaviest blow: 44, on Dot Product · heaviest this sitting 44' && s.includes('data-best="0"'), 'tie', s);
+  p = T.won({ heavy: { hit: 90 } }, false);
+  want(T.best === 44 && strip(T.line({ hit: 90, crit: false, key: 'dot' }, p, false)) === '💥 Heaviest blow: 90, on Dot Product', 'uncounted', [T.best, T.line({ hit: 90, key: 'dot' }, p, false)].join());
+  want(html.includes("Heaviest.note(this, hit, crit, this.cur.key);\n      this.ehp=Math.max(0,this.ehp-hit);"), 'note place', 'the strike does not note its blow');
+  want(html.includes("this.heavy=null;   // nor any heaviest blow"), 'reset', 'a fight keeps the last one\'s blow');
+  want(html.includes("${Heaviest.line(this.heavy, hb0, counted)}") && html.indexOf('const hb0=Heaviest.won(this, counted);') > html.indexOf('const counted=Sitting.won('), 'card place', 'the victory card does not name the blow');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31984,6 +32025,7 @@ console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
 console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
 console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
+console.log(`  heaviest blow             ${pad(heavyNotes.toLocaleString(), 10)}  (the victory card names the fight's biggest strike, a crit or not and on what, and sets it against the sitting's heaviest)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

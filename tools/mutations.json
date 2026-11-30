@@ -1,25 +1,25 @@
 {
-  "change": "The ladder in the yard",
+  "change": "The heaviest blow",
   "mutations": [
     {
-      "name": "the yard's verdict says nothing of the ladder",
+      "name": "the strike never notes its blow",
       "file": "index.html",
-      "find": "was, now)}${this.ladderHtml(ok, res)}",
-      "replace": "was, now)}",
+      "find": "      Heaviest.note(this, hit, crit, this.cur.key);\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the yard says a climb on a miss",
+      "name": "a lighter blow replaces a heavier one",
       "file": "index.html",
-      "find": "(ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));",
-      "replace": "Lesson.climb(this.lesson, k, solid);",
+      "find": "if(!B.heavy || hit>B.heavy.hit) B.heavy=",
+      "replace": "B.heavy=",
       "run": "verify"
     },
     {
-      "name": "the yard never says a topic made solid",
+      "name": "an arena win raises the sitting's heaviest",
       "file": "index.html",
-      "find": "return (solid ? Mastery.solidLine(k) : '') + (ok ?",
-      "replace": "return (ok ?",
+      "find": "won(B, counted){ const prev=this.best; if(counted && B && B.heavy)",
+      "replace": "won(B, counted){ const prev=this.best; if(B && B.heavy)",
       "run": "verify"
     }
   ]

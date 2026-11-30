@@ -11115,6 +11115,29 @@ const Overkill = {
   line(over, n){ return n ? \`<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: \${over} past its last health, +\${n} gold.</div>\` : ''; }
 };
 
+/* The heaviest blow. A fight keeps its biggest single strike, whether it was
+   a crit and the topic whose answer landed it, and the victory card names it.
+   Past the first win of a sitting it says whether that blow is the heaviest
+   this sitting or what the heaviest is, so a big hit has something to beat.
+   Nothing is saved: the blow is the fight's and the best the sitting's. */
+const Heaviest = {
+  best: 0,
+  note(B, hit, crit, key){
+    if(!B || !(hit>0)) return;
+    hit=Math.round(hit);
+    if(!B.heavy || hit>B.heavy.hit) B.heavy={hit, crit:!!crit, key};
+  },
+  // the sitting's heaviest before this fight; a counted win may raise it
+  won(B, counted){ const prev=this.best; if(counted && B && B.heavy) this.best=Math.max(this.best, B.heavy.hit); return prev; },
+  line(h, prev, counted){
+    if(!h || !(h.hit>0)) return '';
+    const on=!!counted && Sitting.wins>1, top=on && h.hit>prev;
+    const tail=!on ? '' : top ? \` · <b style="color:var(--gold)">the heaviest this sitting</b>\` : \` · heaviest this sitting \${Math.max(prev, h.hit)}\`;
+    const nm=TOPIC_LABEL[h.key];
+    return \`<div class="small" id="heavyLine" data-best="\${top?1:0}">💥 Heaviest blow: \${h.hit}\${h.crit?', a crit':''}\${nm?', on '+nm:''}\${tail}</div>\`;
+  }
+};
+
 /* A greedy foe. Now and then a foe already beaten comes back greedy, with a
    purse three times as fat, and flees after six questions if it still
    stands. The scene says so as it arrives and counts the questions above
@@ -11581,6 +11604,7 @@ const Battle = {
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
+    this.heavy=null;   // nor any heaviest blow
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -12213,6 +12237,7 @@ const Battle = {
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
       const hit=Coup.through(this, Elite.through(this, dmg)), was=this.ehp;
+      Heaviest.note(this, hit, crit, this.cur.key);
       this.ehp=Math.max(0,this.ehp-hit);
       const rallied=Phase.check(this, was);
       if(this.ehp<=0){ this.overkill=Overkill.of(hit, was); if(this.overkill && this.mode==='campaign') Anim.float(610, H-370, 'OVERKILL +'+this.overkill, '#ff8a80', true); }
@@ -12629,6 +12654,7 @@ const Battle = {
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
     const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);   // a dicer: double or nothing on the purse
+    const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
     // the last foe of a realm beaten with no fall between is a realm march
@@ -12712,6 +12738,7 @@ const Battle = {
           <hr>
           \${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
+          \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
