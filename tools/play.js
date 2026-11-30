@@ -189,6 +189,7 @@ const SUITES = [
   require('./play/ruleagain'),     // a second miss on a topic brings a worked example under the rule
   require('./play/mend'),          // the knight's bar shows what a right answer mends
   require('./play/camprule'),      // a miss by the fire shows the topic's rule and its worked example
+  require('./play/lvlwins'),       // the level bar says how many more wins like this one the next level is
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

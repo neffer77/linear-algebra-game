@@ -4666,7 +4666,7 @@ const levelBarNotes = (() => {
   // read before the experience is gained and after, and shown under the experience paid
   const w = html.indexOf('  win(){\n    if(this.over) return;');
   const at0 = html.indexOf('    const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level\n    const ups=Game.gainXp(xp+fXp);\n', w);
-  const at1 = html.indexOf('    const lvl=LevelBar.of(lv0, LevelBar.read(g));   // and where they stand now\n    const folio=', w);
+  const at1 = html.indexOf('    const lvl=LevelBar.of(lv0, LevelBar.read(g), xp);   // and where they stand now, and how many wins like this to the next\n    const folio=', w);
   want(at0 > w && at1 > at0 && (html.match(/LevelBar\.read\(/g) || []).length === 2 && at1 < html.indexOf("      UI.go('s-result');", w), 'read either side', 'the bar is not read either side of the experience a win pays');
   want(html.includes("now lies open.</div>`:''}\n          </div>\n          ${LevelBar.html(lvl)}\n") && html.includes("      LevelBar.fill(lvl);   // and the way to the next level fills\n")
     && (html.match(/LevelBar\.(html|fill)\(/g) || []).length === 2, 'wired', 'the victory card shows no level bar, or it never fills');
@@ -8141,6 +8141,33 @@ const campRuleNotes = (() => {
   C.html(B); C.ask(); C.answer(node(), 'W' + asked);
   want(!out().includes('campRule') && out().includes('It stays for your next camp.'), 'no rule', out());
   want(C.rule(null) === '' && C.rule({}) === '', 'quiet', 'a rule with no question');
+  return checks;
+})();
+/* Wins to the next level. Under the victory card's level bar, how many more
+   wins like this one the next level is: what is left to it over the experience
+   this foe pays, rounded up, one said as one more win, and nothing said when the
+   win paid none. The first-win bonus of a sitting is left out, since it comes
+   once. */
+const lvlWinsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const LevelBar = {');
+  const L = new Function('document', 'setTimeout', html.slice(start, html.indexOf('\n};\n', start) + 3) + ';return LevelBar;')({ getElementById: () => null }, () => {});
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('level wins', key, msg); };
+  for (let lvl = 1; lvl <= 40; lvl++) for (const xp of [0, 7, 44, 59]) for (const per of [0, 1, 6, 13, 40, 61, 150, 5000]) {
+    const need = 60 + (lvl - 1) * 45, a = { lvl, xp, need }, b = { lvl, xp: xp + Math.min(per, need - xp - 1), need };
+    if (b.xp >= need) continue;
+    const p = L.of(a, b, per), left = need - b.xp, n = per > 0 ? Math.ceil(left / per) : 0, key = [lvl, xp, per].join(' ');
+    want(p.wins === n, 'count ' + key, JSON.stringify(p));
+    // that many wins reach the level and one fewer does not
+    want(n === 0 || (n * per >= left && (n - 1) * per < left), 'reach ' + key, JSON.stringify(p));
+    const h = L.html(p), said = (h.match(/id="lvlWins">([^<]*)</) || [])[1];
+    want(said === (n === 0 ? '' : n === 1 ? ', one more win like this' : `, about ${n} wins like this`), 'said ' + key, String(said));
+    want(h.includes(`🛡️ Level ${lvl} · ${left} more experience to level ${lvl + 1}`), 'left ' + key, h);
+  }
+  want(L.of({ lvl: 2, xp: 0, need: 105 }, { lvl: 2, xp: 30, need: 105 }).wins === 0, 'no pay', 'a count with no pay given');
+  // the count is by the foe's own pay, not the sitting's first-win bonus that comes once
+  want(html.includes('    const ups=Game.gainXp(xp+fXp);') && html.includes('LevelBar.of(lv0, LevelBar.read(g), xp);'), 'pay', 'the count is not by the foe\'s pay');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32561,6 +32588,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
 console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);
 console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);

@@ -9773,20 +9773,25 @@ const Folio = {
    level: it starts where the knight stood before the fight and fills to where
    they stand now, with how much more it takes. A level gained starts the new
    level's bar from empty. Read from the save before and after; nothing new
-   is kept. */
+   is kept.
+   It also says how many more wins like this one the next level is, by the
+   experience this foe pays, a sitting's first-win bonus left out since it
+   comes once: a near goal reads as a number of fights, not of points. */
 const LevelBar = {
   read(g){ return g ? {lvl:g.lvl, xp:g.xp, need:60+(g.lvl-1)*45} : null; },
   pct(x, n){ return n>0 ? Math.max(0, Math.min(100, Math.round(x/n*100))) : 0; },
-  of(a, b){
+  of(a, b, per){
     if(!a || !b) return null;
-    const from = b.lvl>a.lvl ? 0 : this.pct(a.xp, a.need);
-    return {from, to:this.pct(b.xp, b.need), lvl:b.lvl, left:Math.max(0, b.need-b.xp)};
+    const from = b.lvl>a.lvl ? 0 : this.pct(a.xp, a.need), left=Math.max(0, b.need-b.xp);
+    return {from, to:this.pct(b.xp, b.need), lvl:b.lvl, left, wins: per>0 && left>0 ? Math.ceil(left/per) : 0};
   },
+  // how many wins like this one the next level is
+  winsText(n){ return n>=1 ? \`, \${n===1 ? 'one more win' : 'about '+n+' wins'} like this\` : ''; },
   html(p){
     if(!p) return '';
     return \`<div id="lvlBar" style="margin-top:4px">
       <div class="xptrack" style="height:9px;border-radius:6px"><div id="lvlFill" style="width:\${p.from}%;transition:width 1s ease-out"></div></div>
-      <div class="small" style="margin-top:4px">🛡️ Level \${p.lvl} · \${p.left} more experience to level \${p.lvl+1}</div>
+      <div class="small" style="margin-top:4px">🛡️ Level \${p.lvl} · \${p.left} more experience to level \${p.lvl+1}<span id="lvlWins">\${this.winsText(p.wins)}</span></div>
     </div>\`;
   },
   // the bar fills once the card is up, so the gain is seen
@@ -12873,7 +12878,7 @@ const Battle = {
     // boss unlocks the next realm
     let unlocked=null;
     if(this.foe.boss && first && this.ri+1<REALMS.length) unlocked=REALMS[this.ri+1].nm;
-    const lvl=LevelBar.of(lv0, LevelBar.read(g));   // and where they stand now
+    const lvl=LevelBar.of(lv0, LevelBar.read(g), xp);   // and where they stand now, and how many wins like this to the next
     const folio=Folio.of(this, first);   // a first fall opens the foe's Bestiary page
     if(folio && folio.prize) g.gold+=folio.prize;   // and every eighth page filled pays a purse
     Game.save();

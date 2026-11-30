@@ -1,32 +1,32 @@
 {
-  "change": "The rule by the fire",
+  "change": "Wins to the next level",
   "mutations": [
     {
-      "name": "a miss by the fire shows no rule",
+      "name": "the count rounds down",
       "file": "index.html",
-      "find": "It stays for your next camp.</div>${this.rule(q)}${this.againBtn()}",
-      "replace": "It stays for your next camp.</div>${this.againBtn()}",
+      "find": "Math.ceil(left/per) : 0};",
+      "replace": "Math.floor(left/per) : 0};",
       "run": "verify"
     },
     {
-      "name": "a fresh try's miss shows no rule",
+      "name": "one more win is never said",
       "file": "index.html",
-      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}${this.againBtn()}`;",
-      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.againBtn()}`;",
+      "find": "${n===1 ? 'one more win' : 'about '+n+' wins'} like this",
+      "replace": "${'about '+n+' wins'} like this",
       "run": "verify"
     },
     {
-      "name": "the rule comes without its example",
+      "name": "the count takes the first-win bonus too",
       "file": "index.html",
-      "find": "${c.eg ? `<div class=\"cxeg\" id=\"campEg\">",
-      "replace": "${false ? `<div class=\"cxeg\" id=\"campEg\">",
+      "find": "LevelBar.of(lv0, LevelBar.read(g), xp);",
+      "replace": "LevelBar.of(lv0, LevelBar.read(g), xp+fXp);",
       "run": "verify"
     },
     {
-      "name": "a right answer shows the rule too",
+      "name": "the card never says it",
       "file": "index.html",
-      "find": "and that slip is behind you.</span>`;",
-      "replace": "and that slip is behind you.</span>${this.rule(q)}`;",
+      "find": "<span id=\"lvlWins\">${this.winsText(p.wins)}</span>",
+      "replace": "<span id=\"lvlWins\"></span>",
       "run": "verify"
     }
   ]
