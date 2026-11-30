@@ -7633,6 +7633,42 @@ const critOddsNotes = (() => {
   want(html.includes("toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
+/* The slip to watch for. A slip made twice on a topic, not walked past
+   since, is named above the next question on it, in its own words. */
+const slipWatchNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slip watch', key, msg); };
+  const a = html.indexOf('\nconst Slips = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no slips');
+  const fresh = () => new Function(html.slice(a, b + 3) + '\nreturn Slips;')();
+  const strip = s => s.replace(/<[^>]+>/g, '');
+  let S = fresh();
+  want(S.watch('dot', true) === '', 'none', 'a watch with no slip');
+  S.slip('dot', 'You added the components (3) instead of multiplying them');
+  want(S.watch('dot', true) === '', 'once', 'a slip made once is named');
+  S.slip('dot', 'You added the components (5) instead of multiplying them');
+  let w = S.watch('dot', true);
+  want(strip(w) === '🔁 Your slip here, 2 times: You added the components (5) instead of multiplying them. Check for it before you pick.', 'twice', w);
+  want(S.watch('dot', false) === '' && S.watch('cross', true) === '', 'off', 'a watch off, or on another topic');
+  S.slip('dot', 'You took the <b>length</b> of one arrow.'); S.slip('dot', 'You took the length of one arrow.'); S.slip('dot', 'You took the length of one arrow.');
+  w = S.watch('dot', true);
+  want(strip(w) === '🔁 Your slip here, 3 times: You took the length of one arrow. Check for it before you pick.', 'the most', w);
+  S.dodge('dot', { x: 'You took the length of one arrow.' }, ['x']);
+  w = S.watch('dot', true);
+  want(strip(w).startsWith('🔁 Your slip here, 2 times: You added'), 'dodged', w);
+  S.dodge('dot', { y: 'You added the components (9) instead of multiplying them' }, ['y']);
+  want(S.watch('dot', true) === '', 'all dodged', S.watch('dot', true));
+  for (let n = 2; n <= 12; n++) {
+    S = fresh();
+    for (let i = 0; i < n; i++) S.slip('det', `You swapped the diagonals: ${i}`);
+    for (let i = 0; i < n - 1; i++) S.slip('det', `You dropped the minus sign: ${i}`);
+    want(strip(S.watch('det', true)).startsWith(`🔁 Your slip here, ${n} times: You swapped the diagonals: ${n - 1}.`), 'count ' + n, S.watch('det', true));
+  }
+  want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite);"), 'fight', 'the fight does not name the slip to watch');
+  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);"), 'yard', 'the yard does not name the slip to watch');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32049,6 +32085,7 @@ console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)} 
 console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
 console.log(`  heaviest blow             ${pad(heavyNotes.toLocaleString(), 10)}  (the victory card names the fight's biggest strike, a crit or not and on what, and sets it against the sitting's heaviest)`);
 console.log(`  crit odds                 ${pad(critOddsNotes.toLocaleString(), 10)}  (the line under the scene shows the chance the next right answer crits, and the strike rolls exactly that chance)`);
+console.log(`  slip watch                ${pad(slipWatchNotes.toLocaleString(), 10)}  (a slip made twice on a topic and not walked past since is named above the next question on it, in its own words, in a fight and in the yard)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

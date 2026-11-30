@@ -1,25 +1,25 @@
 {
-  "change": "The odds of a crit",
+  "change": "The slip to watch for",
   "mutations": [
     {
-      "name": "the streak adds nothing to the odds shown",
+      "name": "a slip made once is named",
       "file": "index.html",
-      "find": "w.crit + (B.combo||0)*this.PER",
-      "replace": "w.crit",
+      "find": "for(const g in b) if(b[g]>=2 &&",
+      "replace": "for(const g in b) if(b[g]>=1 &&",
       "run": "verify"
     },
     {
-      "name": "the strike rolls odds other than those shown",
+      "name": "a slip walked past is still named",
       "file": "index.html",
-      "find": "const crit = R.chance(CritOdds.of(this));",
-      "replace": "const crit = R.chance(Battle.wStats().crit + this.combo*0.03);",
+      "find": "      if(b[g]>0){ b[g]=0; seen=true; }",
+      "replace": "      if(b[g]>0){ seen=true; }",
       "run": "verify"
     },
     {
-      "name": "odds of none are shown as a crit",
+      "name": "the yard never names the slip",
       "file": "index.html",
-      "find": "return p>0 ? `🎯 ${p}% crit  ·  ` : '';",
-      "replace": "return `🎯 ${p}% crit  ·  `;",
+      "find": "|| '') + Slips.watch(this.cur.key, true);",
+      "replace": "|| '');",
       "run": "verify"
     }
   ]

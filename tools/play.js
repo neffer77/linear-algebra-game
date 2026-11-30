@@ -175,6 +175,7 @@ const SUITES = [
   require('./play/yardladder'),    // the yard's verdict says the ladder too
   require('./play/heavy'),         // the victory card names the heaviest blow
   require('./play/critodds'),      // the line under the scene shows the odds of a crit
+  require('./play/slipwatch'),     // a slip made twice is named before the next pick
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

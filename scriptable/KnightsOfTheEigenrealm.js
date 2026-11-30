@@ -11982,7 +11982,8 @@ const Battle = {
     // The card belongs to the first sight of the topic: a ladder shows it over
     // its first rung only, not over every step.
     document.getElementById('lcard').innerHTML =
-      (this.lesson && this.lesson.card && !(this.rite && this.rite.i>0)) ? this.lesson.card : '';
+      ((this.lesson && this.lesson.card && !(this.rite && this.rite.i>0)) ? this.lesson.card : '')
+      + Slips.watch(this.cur.key, !this.rite);   // a slip made twice here is named before the pick
     document.getElementById('qbox').innerHTML = st.q;
     // A question figure must never reveal the answer; the payoff picture is
     // held back for the explanation.
@@ -13178,7 +13179,7 @@ const Working = {
    saved, because a slip from last week is not a pattern, and the game's
    memory of what the player knows already lives in mastery. */
 const Slips = {
-  log:{},
+  log:{}, said:{},
   sig(reason){
     return String(reason).replace(/<[^>]+>/g,' ').replace(/[−-]?\\d+(\\.\\d+)?/g,'#')
       .replace(/\\(#\\)/g,'#').replace(/\\s+/g,' ').trim().toLowerCase();
@@ -13192,7 +13193,25 @@ const Slips = {
   slip(key, reason){
     if(!key || !reason) return 0;
     const b=this.book(key), g=this.sig(reason);
+    this.said[this.who()+'|'+key+'|'+g]=reason;   // the words of its last time
     return (b[g]=(b[g]||0)+1);
+  },
+  who(){ return (typeof Profiles!=='undefined' && Profiles.activeKey && Profiles.activeKey()) || '_'; },
+  /* The slip to watch for. Once one slip has caught a player twice on a
+     topic, and they have not walked past it since, the next question on that
+     topic names it above the choices, in its own words from last time, so
+     the check comes before the pick rather than after the miss. */
+  pattern(key){
+    if(!key) return null;
+    const b=this.book(key); let top=null;
+    for(const g in b) if(b[g]>=2 && (!top || b[g]>top.n)) top={n:b[g], g};
+    return top ? {n:top.n, text:this.said[this.who()+'|'+key+'|'+top.g]||''} : null;
+  },
+  watch(key, on){
+    const p=on ? this.pattern(key) : null;
+    if(!p) return '';
+    const t=String(p.text).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();
+    return \`<div class="miss slip watch">🔁 <b>Your slip here, \${p.n} times:</b> \${t}\${/[.!?]$/.test(t)?'':'.'} Check for it before you pick.</div>\`;
   },
   /* Answered right with a trap on offer that caught this player before: the
      trap was seen and passed. Its count starts again, so a later repeat is
@@ -44290,7 +44309,7 @@ const Train = {
       (this.pool.length>1 ? this.title+' — ' : '') + this.cur.topic +
       Lesson.chip(this.lesson) +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
-    document.getElementById('tCard').innerHTML = (this.lesson && this.lesson.card) || '';
+    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
     box.classList.remove('tiles','grid2');
