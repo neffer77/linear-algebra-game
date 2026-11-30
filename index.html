@@ -44990,7 +44990,24 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy)};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};
+  },
+  /* What climbed a band. Every topic of the drill that left it in a higher
+     band than it came in at (weak, shaky, steady, solid), in the drill's
+     order, so leaving says what the sitting won and not only the one that
+     moved most. A topic that slipped a band is the slip line's to say. */
+  climbedOf(from){
+    const B=['weak','shaky','steady','solid'];
+    return Object.keys(from||{}).filter(k=>TOPIC_LABEL[k]).map(k=>{
+      const a=Mastery.label(from[k]), b=Mastery.label(Mastery.eff(k));
+      return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;
+    }).filter(Boolean);
+  },
+  climbHtml(s){
+    const c=(s && s.climbed) || [];
+    if(!c.length) return '';
+    const say=c.slice(0,3).map(x=>`${TOPIC_LABEL[x.k]} now <b>${x.band}</b>${x.band==='solid'?' ⭐':''}`).join(' · ');
+    return `<div class="small" id="trainClimb" data-n="${c.length}" style="margin-top:4px;color:var(--green)">⬆️ Climbed a band: ${say}${c.length>3?` · and ${c.length-3} more`:''}</div>`;
   },
   /* The one that slipped most. A drill of several topics that missed some
      names, as it is left, the topic it missed most, ties going to the one
@@ -45013,7 +45030,7 @@ const Train = {
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
-      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}</div>`;
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run

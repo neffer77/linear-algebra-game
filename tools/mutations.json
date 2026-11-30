@@ -1,25 +1,25 @@
 {
-  "change": "The champion ahead",
+  "change": "What climbed a band",
   "mutations": [
     {
-      "name": "champion ahead: counts foes already beaten",
+      "name": "band climbed: a fall counts as a climb",
       "file": "index.html",
-      "find": "let k=0; for(let i=nx.fi+1; i<bi; i++) if(!c[nx.ri+':'+i]) k++;",
-      "replace": "let k=0; for(let i=nx.fi+1; i<bi; i++) k++;",
+      "find": "return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;",
+      "replace": "return b!==a ? {k, band:b} : null;",
       "run": "verify"
     },
     {
-      "name": "champion ahead: counts the next fight too",
+      "name": "band climbed: names them all",
       "file": "index.html",
-      "find": "let k=0; for(let i=nx.fi+1; i<bi; i++)",
-      "replace": "let k=0; for(let i=nx.fi; i<bi; i++)",
+      "find": "const say=c.slice(0,3).map(x=>`${TOPIC_LABEL[x.k]} now",
+      "replace": "const say=c.map(x=>`${TOPIC_LABEL[x.k]} now",
       "run": "verify"
     },
     {
-      "name": "champion ahead: one fight said as many",
+      "name": "band climbed: names the band it left",
       "file": "index.html",
-      "find": "${b.k} ${b.k===1?'fight':'fights'} after it",
-      "replace": "${b.k} fights after it",
+      "find": "return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;",
+      "replace": "return B.indexOf(b)>B.indexOf(a) ? {k, band:a} : null;",
       "run": "verify"
     }
   ]

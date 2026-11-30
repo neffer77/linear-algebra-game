@@ -5546,8 +5546,8 @@ const drillSummaryNotes = (() => {
   want(!!sum && !!sh, 'found', 'leaving a drill says nothing of it');
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
-  const Mastery = { eff: k => now[k] };
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')(TOPIC_LABEL, Mastery);
+  const Mastery = { eff: k => now[k], label: () => 'steady' };   // no band crossed: what climbed a band is checked on its own
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -5856,7 +5856,7 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')({}, { eff: () => 0 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
   want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
@@ -6104,7 +6104,7 @@ const yardAgainNotes = (() => {
   const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
   const sum = method('summary(){'), ag = method('againHtml(s){');
   want(!!sum && !!ag, 'found', 'the yard offers no way to drill the same again');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + ',' + method('slipOf(pool, by){') + '};')({ dot: 'Dot product' }, { eff: () => 0.5 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')({ dot: 'Dot product' }, { eff: () => 0.5, label: () => 'shaky' });
   // every way a drill can begin, and whether anything was answered
   const starts = [['dot', 'Dot product'], ['weak', 'Weakest topics'], ['due', 'Due for review'], ['fading', 'Fading'], ['daily', "Today's misses"], ['fell', 'What slipped']];
   for (const [mode, title] of starts) for (const [c, w] of [[0, 0], [1, 0], [0, 1], [4, 2]]) {
@@ -9130,6 +9130,38 @@ const toBossNotes = (() => {
   const r2 = { foes: [{ nm: 'A' }, { nm: 'B' }] };
   want(N.toBoss({ ri: 0, fi: 0, r: r2, f: r2.foes[0] }) === null, 'no boss', 'a champion where there is none');
   want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
+  return checks;
+})();
+/* What climbed a band. Leaving a drill names every topic that left it in a
+   higher band than it came in at, in the drill's order, with a star for solid,
+   three at most and a count of the rest, and nothing for a topic that held or fell. */
+const bandClimbNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('band climbed', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Train = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const lab = html.match(/\n  label\(m\)\{ return [^\n]*\n/)[0];
+  const eff = {}, LBL = { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' };
+  const Mastery = new Function('return {' + lab + ' eff: k => 0};')();
+  Mastery.eff = k => eff[k];
+  const T = new Function('Mastery', 'TOPIC_LABEL', 'return {' + pick('climbedOf(from){') + pick('climbHtml(s){') + '};')(Mastery, LBL);
+  const band = m => m >= 0.85 ? 3 : m >= 0.6 ? 2 : m >= 0.35 ? 1 : 0, NM = ['weak', 'shaky', 'steady', 'solid'];
+  const V = [0, 0.2, 0.34, 0.35, 0.5, 0.59, 0.6, 0.7, 0.84, 0.85, 0.95, 1];
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let run = 0; run < 4000; run++) {
+    const ks = Object.keys(LBL).slice(0, 1 + Math.floor(rnd() * 5)), from = {};
+    ks.forEach(k => { from[k] = V[Math.floor(rnd() * V.length)]; eff[k] = V[Math.floor(rnd() * V.length)]; });
+    if (rnd() < 0.2) from.zz = 0.1, eff.zz = 0.9;   // not a topic
+    const got = T.climbedOf(from), exp = ks.filter(k => band(eff[k]) > band(from[k])).map(k => ({ k, band: NM[band(eff[k])] }));
+    want(JSON.stringify(got) === JSON.stringify(exp), 'run ' + run, JSON.stringify(got));
+    const h = T.climbHtml({ climbed: got });
+    if (!exp.length) { want(h === '', 'quiet ' + run, h); continue; }
+    want(h.includes(`data-n="${exp.length}"`) && exp.slice(0, 3).every(x => h.includes(`${LBL[x.k]} now <b>${x.band}</b>${x.band === 'solid' ? ' ⭐' : ''}`)), 'said ' + run, h);
+    want(exp.slice(3).every(x => !h.includes(LBL[x.k] + ' now')) && (exp.length > 3 ? h.includes(`· and ${exp.length - 3} more</div>`) : !h.includes('more</div>')), 'three ' + run, h);
+  }
+  want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
+  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};"), 'kept', 'the summary does not keep the climb');
+  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33550,6 +33582,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  what climbed a band       ${pad(bandClimbNotes.toLocaleString(), 10)}  (leaving a drill names each topic that left it a band higher, in order, three at most, a star for solid)`);
 console.log(`  the champion ahead        ${pad(toBossNotes.toLocaleString(), 10)}  (a victory's next fight says how many unbeaten foes of the realm stand before its boss, nothing when the boss is next)`);
 console.log(`  a strand, practised mixed ${pad(compMixNotes.toLocaleString(), 10)}  (the strand you are on offers a mixed drill of its met topics once two are met, counted right and pointed at its own strand)`);
 console.log(`  the arena's way out       ${pad(arenaOutNotes.toLocaleString(), 10)}  (the Arena's retire button, in a fight and between waves, names the gold the run has earned)`);
