@@ -7975,6 +7975,46 @@ const slamStakesNotes = (() => {
   want(html.includes("      tg.innerHTML=Riposte.tele(this.foe.nm);\n      tg.innerHTML+='<br>'+Riposte.stakes(this);"), 'place', 'the wind-up does not say what the slam costs');
   return checks;
 })();
+/* The bite counts the slam. On a wind-up turn a miss lets the slam land unbraced
+   after the miss's own blow, so the knight's bar stripes both and its line says
+   so; a vampire still drinks only the miss's own blow. */
+const biteSlamNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('biteslam', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, C, Ph] = new Function('Game', 'Anim', 'H', 'UI', 'Sfx', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Riposte') + grab('Blows') + ';return [Blows, Combat, Phase];')(Game, { float() {} }, 600, { toast() {} }, {}, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 61, slams = 0, vamps = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 4000; run++) {
+    const atk = 5 + Math.floor(rnd() * 200), def = Math.floor(rnd() * 60), phase = rnd() < 0.2 ? 2 : 1;
+    const slamNext = rnd() < 0.5, diceUp = rnd() < 0.2, elite = rnd() < 0.4 ? 'vampiric' : undefined;
+    const maxHp = 2000, hp = 1 + Math.floor(rnd() * maxHp), emax = 3000, ehp = Math.floor(rnd() * emax);
+    const B = { mode: 'campaign', rite: null, winded: true, phase, slamNext, diceUp, ehp, emax, foe: { atk, elite }, defStat: () => def };
+    B.foeBlow = r => C.foeHit(Ph.atk(B, atk), def, r);
+    Game.s = { hp, maxHp };
+    const key = [atk, def, phase, slamNext, diceUp, ehp].join(' ');
+    const miss = C.foeHit(Ph.atk(B, atk), def, 1) * (diceUp ? 2 : 1), slam = slamNext && ehp > 0 ? C.slam(Ph.atk(B, atk), def, false) : 0;
+    if (slam) slams++;
+    want(Bl.cost(B) === miss + slam && Bl.cost(B, true) === miss, 'cost ' + key, JSON.stringify([Bl.cost(B), Bl.cost(B, true), miss, slam]));
+    want(Bl.costText(B) === `💔 a miss: about −${miss + slam}${slam ? ' with the slam' : ''}`, 'say ' + key, Bl.costText(B));
+    const b = Bl.bite(B), w = Math.min(miss + slam, hp);
+    want(b && near(b.width, w / maxHp * 100) && b.fatal === (miss + slam >= hp), 'bite ' + key, JSON.stringify(b));
+    if (elite === 'vampiric' && ehp > 0 && miss + slam < hp) {
+      vamps++;
+      const d = Bl.drink(B);
+      want(d && near(d.width, Math.min(miss, emax - ehp) / emax * 100), 'drink ' + key, JSON.stringify(d));
+    }
+  }
+  want(slams > 1000 && vamps > 300, 'cases', 'too few wind-ups or vampires to test: ' + [slams, vamps]);
+  // the turn: the miss's own blow first, the vampire drinking it, then the slam, unbraced on a miss
+  const i = html.indexOf('dmg += this.takeHit(this.foeBlow('), j = html.indexOf("if(this.foe.elite==='vampiric' && dmg>0"), k = html.indexOf('this.spendWard(Combat.slam(Phase.atk(this, this.foe.atk), this.defStat(), ok))');
+  want(i > 0 && i < j && j < k, 'order', 'the miss, the drink and the slam no longer land in that order');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32391,6 +32431,7 @@ console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 1
 console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString(), 10)}  (an armoured elite's badge says how many right answers in a row still crack its armour, the last of them the one that cracks it, and a miss puts it back to three)`);
 console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
+console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

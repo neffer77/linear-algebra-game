@@ -9154,12 +9154,15 @@ const Blows = {
   /* What a miss costs. Until the knight is close to falling, the same line
      says what one wrong answer takes, the foe's blow at an even spread with a
      staked strike's second blow counted, so the stakes of a guess are plain
-     before it is made. A first meeting is taught, not tested, and says so. */
-  cost(B){
+     before it is made. A first meeting is taught, not tested, and says so.
+     On a wind-up turn a miss lets the slam land unbraced after it, so the slam
+     is counted too, unless only the miss's own blow is asked for. */
+  cost(B, plain){
     const g=typeof Game!=='undefined' && Game.s;
     if(!B || !g || B.mode==='daily' || !B.foe || !(g.hp>0)) return 0;
     // as the miss lands it, at an even roll
-    return B.foeBlow(1) * (B.diceUp ? 2 : 1);
+    const miss=B.foeBlow(1) * (B.diceUp ? 2 : 1);
+    return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);
   },
   /* Where the next miss's cost sits on the knight's health bar, in percent of the
      bar: the last stretch of the green it would take, all of it when the miss would
@@ -9181,7 +9184,8 @@ const Blows = {
   drink(B){
     if(!B || !B.foe || B.foe.elite!=='vampiric' || !(B.ehp>0) || !(B.emax>0)) return null;
     const b=this.bite(B); if(!b || b.fatal) return null;
-    const g=Game.s, hp=clamp(g.hp,0,g.maxHp), took=b.held ? hp-1 : this.cost(B);
+    // it drinks the miss's own blow, not the slam that may land after it
+    const g=Game.s, hp=clamp(g.hp,0,g.maxHp), m=this.cost(B, true), took=m>=hp && hp>1 ? hp-1 : m;
     const ehp=Math.min(B.ehp, B.emax), w=Math.min(took, B.emax-ehp);
     return w>0 ? { left:ehp/B.emax*100, width:w/B.emax*100 } : null;
   },
@@ -9189,7 +9193,7 @@ const Blows = {
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
     const c=this.cost(B);
-    return c>0 ? `💔 a miss: about −${c}` : '';
+    return c>0 ? `💔 a miss: about −${c}${B.slamNext && B.ehp>0 ? ' with the slam' : ''}` : '';
   }
 };
 

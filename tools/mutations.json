@@ -1,25 +1,32 @@
 {
-  "change": "The slam, counted",
+  "change": "The bite counts the slam",
   "mutations": [
     {
-      "name": "the braced slam is said as the full one",
+      "name": "the bite forgets the slam",
       "file": "index.html",
-      "find": "about −${this.slam(B, true)}",
-      "replace": "about −${this.slam(B, false)}",
+      "find": "return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);",
+      "replace": "return miss;",
       "run": "verify"
     },
     {
-      "name": "a miss forgets its own blow",
+      "name": "the bite counts the slam braced",
       "file": "index.html",
-      "find": "about −${this.slam(B, false)+B.foeBlow(1)}",
-      "replace": "about −${this.slam(B, false)}",
+      "find": "B.ehp>0 ? Riposte.slam(B, false) : 0);",
+      "replace": "B.ehp>0 ? Riposte.slam(B, true) : 0);",
       "run": "verify"
     },
     {
-      "name": "the stakes forget the second phase",
+      "name": "the vampire drinks the slam too",
       "file": "index.html",
-      "find": "slam(B, braced){ return Combat.slam(Phase.atk(B, B.foe.atk),",
-      "replace": "slam(B, braced){ return Combat.slam(B.foe.atk,",
+      "find": "m=this.cost(B, true), took=",
+      "replace": "m=this.cost(B), took=",
+      "run": "verify"
+    },
+    {
+      "name": "the line never names the slam",
+      "file": "index.html",
+      "find": "${B.slamNext && B.ehp>0 ? ' with the slam' : ''}",
+      "replace": "",
       "run": "verify"
     }
   ]
