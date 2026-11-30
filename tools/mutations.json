@@ -1,25 +1,25 @@
 {
-  "change": "Revenge in the fight",
+  "change": "A rung lost",
   "mutations": [
     {
-      "name": "the line under the scene says nothing of the revenge",
+      "name": "the verdict never says the drop",
       "file": "index.html",
-      "find": "+Boon.tag(this)+Revenge.fight(this);",
-      "replace": "+Boon.tag(this);",
+      "find": "(!inRite && !ok ? Lesson.drop(this.lesson,",
+      "replace": "(false ? Lesson.drop(this.lesson,",
       "run": "verify"
     },
     {
-      "name": "an arena fight names gold it will never claim",
+      "name": "a rung kept is said to be lost",
       "file": "index.html",
-      "find": "const n = B && B.mode==='campaign' && !B.over ? this.of(",
-      "replace": "const n = B && !B.over ? this.of(",
+      "find": "if(now==='free' || rank(now)>=rank(was) || !this.BACK[now]) return '';",
+      "replace": "if(now==='free' || rank(now)>rank(was) || !this.BACK[now]) return '';",
       "run": "verify"
     },
     {
-      "name": "every foe names the gold another holds",
+      "name": "a topic dropped to the bottom rung is named as a first meeting",
       "file": "index.html",
-      "find": "? this.of(B.ri+':'+B.fi) : 0; return n>0 ? `  ·  ⚔️",
-      "replace": "? Object.values(this.owed).reduce((a,b)=>a+b,0) : 0; return n>0 ? `  ·  ⚔️",
+      "find": "${this.LABEL[now==='meet' ? 'again' : now]}`;\n    return `<div class=\"miss drop\"",
+      "replace": "${this.LABEL[now]}`;\n    return `<div class=\"miss drop\"",
       "run": "verify"
     }
   ]

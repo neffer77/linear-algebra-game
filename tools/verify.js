@@ -7514,6 +7514,37 @@ const fightRevengeNotes = (() => {
   want(html.split('+Boon.tag(this)+Revenge.fight(this);').length === 2 && html.split('Revenge.fight(').length === 2, 'place', 'the line under the scene does not say the revenge');
   return checks;
 })();
+/* A rung lost. The verdict names the rung a miss dropped a topic to, exactly
+   when it dropped it, and never a climb or a standstill. */
+const dropNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Lesson = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drop', key, msg); };
+  let eff = 0;
+  const Game = { s: { topicStats: { dot: { seen: 3 } } } }, Prefs = { d: { lessons: true } }, Mastery = { eff: () => eff };
+  const L = new Function('Game', 'Prefs', 'Mastery', lab + '\n' + html.slice(a, b + 3) + ';return Lesson;')(Game, Prefs, Mastery);
+  const rank = s => s === 'free' ? 4 : L.ORDER.indexOf(s);
+  const effs = [0, 0.1, 0.149, 0.15, 0.3, 0.349, 0.35, 0.5, 0.599, 0.6, 0.7, 0.749, 0.75, 0.9, 1];
+  let said = 0;
+  for (const e0 of effs) for (const e1 of effs) {
+    eff = e0; const p = { stage: L.stage('dot') };
+    eff = e1; const now = L.stage('dot');
+    const s = L.drop(p, 'dot');
+    const down = rank(now) < rank(p.stage);
+    want((s !== '') === down, [e0, e1].join(' '), s);
+    if (s) {
+      said++;
+      const name = `${L.ICON[now]} ${L.LABEL[now === 'meet' ? 'again' : now]}`;
+      want(s.includes(`<b>Dot Product steps back to ${name}:</b> ${L.BACK[now]}.`), 'name ' + now, s);
+    }
+  }
+  want(said >= 10, 'said', 'too few drops to test: ' + said);
+  want(!L.drop({ stage: 'build' }, 'nope') && !L.drop(null, 'dot'), 'none', 'a drop with no plan or topic');
+  want(html.includes("(!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+"), 'place', 'the verdict does not say the drop');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31926,6 +31957,7 @@ console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
+console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

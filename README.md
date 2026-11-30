@@ -1027,6 +1027,7 @@ The game is built so that losing teaches you as much as winning.
 - **📖 What a peek costs.** The rule card said "Peeking costs your combo" whether the streak was nine or none, and even when Second Sight had opened it for free. Now it says what is lost: "Peeking costs your streak of 6", that there is no streak to lose just now, or that Second Sight makes this peek free.
 - **🪜 A rung climbed.** The pips beside a topic's name filled in silently, so the answer that moved it up the lesson ladder went by unseen. Now the verdict says so, and what the next question on it will ask: "🪜 Dot Product climbs to 🎯 choose: next, you pick the answer from four."
 - **⚔️ Revenge in the fight.** A foe that felled you holds the gold you lost, and the map marks it, but in the rematch itself nothing said what was at stake. Now the line under the scene does: "⚔️ 🪙 40 back on a win".
+- **↘️ A rung lost.** A miss can drop a topic down the lesson ladder, and the next question on it then came in an easier form with nothing to say why. Now the verdict says it: "↘️ Dot Product steps back to ⚖️ true or false: next, an easier form: a claim to judge true or false."
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3874,6 +3875,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `peekcost` | The rule card names the streak a peek takes and the peek takes it, says so when there is none, says Second Sight's peek is free and it is, and fits a phone; nothing new is saved |
 | `climb` | A right answer that lifts a topic a rung says so with what comes next, one that leaves it on its rung says nothing, and the line fits a phone; nothing new is saved |
 | `fightrevenge` | A rematch with the foe that holds your gold names it under the scene, another foe does not, the win claims it and the line falls quiet; it fits a phone; nothing new is saved |
+| `drop` | A miss that drops a topic a rung says so with what comes next, one that leaves it on its rung says nothing, and the line fits a phone; nothing new is saved |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |
 | `revenge` | a fall says the foe holds the gold lost, and a second fall adds to it; the map marks that foe only; a win over another foe pays none of it; beating the foe pays it back on top, said on the card and counted in; the mark goes; a second win pays nothing more; nothing is saved |
