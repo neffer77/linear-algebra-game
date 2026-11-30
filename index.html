@@ -10593,6 +10593,17 @@ const Peddler = {
   }
 };
 
+/* The rule off the road. A wayfarer's question or a dicer's throw missed shows
+   the topic's rule under the answer, with its worked example, as a miss by the
+   fire or on a chest's lock does: a meeting on the road is a pause, and the
+   rule is what turns the next question like it. Nothing is saved. */
+const RoadRule = {
+  html(q, id){
+    const c=q && q.codex; if(!c || !c.rule) return '';
+    return `<div class="cxinline" id="${id}Rule" style="margin-top:6px;text-align:left"><b>The rule</b><br>${c.rule}${c.eg ? `<div class="cxeg" id="${id}Eg"><b>A worked example</b><br>${c.eg}</div>` : ''}</div>`;
+  }
+};
+
 /* A dicer. On the fourth victory of a sitting, and every fifth after it, a
    dicer at the roadside rattles his cup and offers double or nothing on the
    fight's purse: one question on the topic the fight ended on, or another of
@@ -10667,7 +10678,7 @@ const Dicer = {
       said=`<span style="color:#d7b8ff;font-weight:800">🎲 Right! The dicer pays up with a grumble: +🪙 ${n}.</span>`;
     } else {
       Sfx.bad();
-      said=`🎲 The dice go his way, −🪙 ${n}. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}`;
+      said=`🎲 The dice go his way, −🪙 ${n}. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'dicer')}`;
     }
     Game.save();
     document.getElementById('dicerOut').innerHTML=`<div id="dicerDone" class="small" data-ok="${ok?1:0}" style="margin-top:6px">${said}</div>`;
@@ -11130,7 +11141,7 @@ const Wayfarer = {
     if(ok){ w.kind.give(w); Sfx.good(); Haptic.hit(); } else Sfx.bad();
     Game.save();
     const say = ok ? `<span style="color:#7ff0a8;font-weight:800">${w.kind.ic} Well answered! You are given ${w.kind.prize(w)}.</span>`
-      : `${w.kind.ic} Not this time, and it costs you nothing. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}`;
+      : `${w.kind.ic} Not this time, and it costs you nothing. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'way')}`;
     document.getElementById('wayOut').innerHTML=`<div id="wayDone" class="small" style="margin-top:6px">${say}</div>`;
   }
 };

@@ -4316,7 +4316,7 @@ const peddlerNotes = (() => {
    throw to a meeting, counted toward its topic either way. Then the wiring. */
 const dicerNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const src = html.slice(html.indexOf('const Dicer = {'), html.indexOf('/* A stance. Before the first answer'));
+  const src = html.slice(html.indexOf('const RoadRule = {'), html.indexOf('/* A stance. Before the first answer'));   // the dicer, and the rule its miss shows
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('dicer', key, msg); };
   const Game = { s: { gold: 0 }, saves: 0, save() { this.saves++; }, said: [], recordAnswer(k, ok, n) { this.said.push([k, ok, n]); } };
@@ -8300,6 +8300,33 @@ const sittingRoadNotes = (() => {
   for (let w = 0; w <= 40; w++) { S.wins = w; want(!!S.road(true).includes('peddler') === !!Ped.meet(w + 1), 'meet ' + w, S.road(true)); }
   const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
   want(tpl.includes('${Sitting.soon(counted)}\n          ${Sitting.road(counted)}\n'), 'victory card', 'the victory card does not say who waits on the road');
+  return checks;
+})();
+/* The rule off the road. A wayfarer's question or a dicer's throw missed shows
+   the topic's rule under the answer, with its worked example where it has
+   one; a right answer shows neither, and a topic with no rule shows none.
+   Every realm topic's own rule is drawn, closed and named for its meeting. */
+const roadRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road rule', key, msg); };
+  const src = html.slice(html.indexOf('const RoadRule = {'), html.indexOf('/* A dicer. On the fourth'));
+  const RR = new Function(src + ';return RoadRule;')();
+  for (const id of ['dicer', 'way']) for (const [codex, has, eg] of [[{ rule: 'R1', eg: 'E1' }, true, true], [{ rule: 'R2' }, true, false], [{ eg: 'E3' }, false, false], [null, false, false]]) {
+    const h = RR.html({ codex }, id), k = id + ' ' + JSON.stringify(codex);
+    want(h.includes(`id="${id}Rule"`) === has && (!has || h.includes(codex.rule)), 'rule ' + k, h);
+    want(h.includes(`id="${id}Eg"`) === eg && (!eg || (h.includes(codex.eg) && h.includes('A worked example'))), 'eg ' + k, h);
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(RR.html(null, 'way') === '' && RR.html({}, 'way') === '', 'quiet', 'a rule with no question');
+  // only a miss carries it, at the end of what the miss says
+  const dAns = html.slice(html.indexOf('  answer(', html.indexOf('const Dicer = {')));
+  const dLines = dAns.slice(0, dAns.indexOf('\n  }')).split('\n');
+  want(dLines.filter(l => l.includes("RoadRule.html(q, 'dicer')")).length === 1 && dLines.find(l => l.includes("RoadRule.html(q, 'dicer')")).includes('The dice go his way'), 'dicer miss', 'the dicer\'s miss does not carry the rule');
+  const wAns = html.slice(html.indexOf('  answer(', html.indexOf('const Wayfarer = {')));
+  const wSay = wAns.slice(wAns.indexOf('const say = ok'), wAns.indexOf("document.getElementById('wayOut')"));
+  const right = wSay.slice(0, wSay.indexOf('\n      :')), miss = wSay.slice(wSay.indexOf('\n      :'));
+  want(!right.includes('RoadRule') && miss.includes("${RoadRule.html(q, 'way')}`"), 'way miss', 'the wayfarer\'s miss does not carry the rule');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32720,6 +32747,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  rule off the road         ${pad(roadRuleNotes.toLocaleString(), 10)}  (a wayfarer's question or a dicer's throw missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  who waits on the road     ${pad(sittingRoadNotes.toLocaleString(), 10)}  (a campaign victory before the one that meets a peddler or a dicer says who waits after the next, by their own counts)`);
 console.log(`  rule on the lock          ${pad(lockRuleNotes.toLocaleString(), 10)}  (a chest riddle missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  a find beside your gear   ${pad(foundGearNotes.toLocaleString(), 10)}  (a chest's blade or coat says what it adds over the piece worn; one worse in every way is kept in the armoury and the better piece stays on)`);

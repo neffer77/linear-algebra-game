@@ -2,24 +2,24 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the road line one victory early",
+      "name": "the dicer's miss shows no rule",
       "file": "index.html",
-      "find": "    const n=this.wins+1;\n    const who = n%Peddler",
-      "replace": "    const n=this.wins+2;\n    const who = n%Peddler",
+      "find": "${RoadRule.html(q, 'dicer')}`;",
+      "replace": "`;",
       "run": "verify"
     },
     {
-      "name": "the road line gone from the card",
+      "name": "the wayfarer's miss shows no rule",
       "file": "index.html",
-      "find": "          ${Sitting.road(counted)}\n",
-      "replace": "",
+      "find": "${RoadRule.html(q, 'way')}`;",
+      "replace": "`;",
       "run": "verify"
     },
     {
-      "name": "the dicer never foretold",
+      "name": "the road's rule drops its example",
       "file": "index.html",
-      "find": "      : n%Dicer.EVERY===Dicer.AT ? '🎲",
-      "replace": "      : false ? '🎲",
+      "find": "${c.eg ? `<div class=\"cxeg\" id=\"${id}Eg\">",
+      "replace": "${false ? `<div class=\"cxeg\" id=\"${id}Eg\">",
       "run": "verify"
     }
   ]
