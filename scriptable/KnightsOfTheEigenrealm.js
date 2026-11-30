@@ -256,6 +256,10 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .track .drink{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(135deg,rgba(255,107,139,.55) 0 3px,rgba(255,107,139,.15) 3px 7px);
   box-shadow:inset -1px 0 0 rgba(255,140,165,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+/* and past the knight's, what the next right answer mends, in green */
+.track .mend{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(126,224,138,.6) 0 3px,rgba(126,224,138,.16) 3px 7px);
+  box-shadow:inset -1px 0 0 rgba(158,240,170,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
 .track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
@@ -1014,7 +1018,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="bars">
       <div class="bar">
         <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
+        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div><div class="mend" id="pMend" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
@@ -9208,6 +9212,17 @@ const Blows = {
     const ehp=Math.min(B.ehp, B.emax), w=Math.min(took, B.emax-ehp);
     return w>0 ? { left:ehp/B.emax*100, width:w/B.emax*100 } : null;
   },
+  /* The mend on the bar. What the next right answer gives back to the knight, as a
+     green stripe just past the end of their health: the familiar's mend once it has
+     hatched, and on the question asked after a miss, the half of that blow it wins
+     back. Never past full, and none when a right answer would mend nothing. */
+  mend(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || !(g.maxHp>0) || !(g.hp>0) || !(B.ehp>0)) return null;
+    const fam=Familiar.can(B) ? Familiar.next(g.maxHp) : 0, back=B.cur && B.cur.redo && B.recover>0 ? B.recover : 0;
+    const hp=Math.min(g.hp, g.maxHp), w=Math.min(fam+back, g.maxHp-hp);
+    return w>0 ? { left:hp/g.maxHp*100, width:w/g.maxHp*100, fam, back } : null;
+  },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
@@ -9758,20 +9773,25 @@ const Folio = {
    level: it starts where the knight stood before the fight and fills to where
    they stand now, with how much more it takes. A level gained starts the new
    level's bar from empty. Read from the save before and after; nothing new
-   is kept. */
+   is kept.
+   It also says how many more wins like this one the next level is, by the
+   experience this foe pays, a sitting's first-win bonus left out since it
+   comes once: a near goal reads as a number of fights, not of points. */
 const LevelBar = {
   read(g){ return g ? {lvl:g.lvl, xp:g.xp, need:60+(g.lvl-1)*45} : null; },
   pct(x, n){ return n>0 ? Math.max(0, Math.min(100, Math.round(x/n*100))) : 0; },
-  of(a, b){
+  of(a, b, per){
     if(!a || !b) return null;
-    const from = b.lvl>a.lvl ? 0 : this.pct(a.xp, a.need);
-    return {from, to:this.pct(b.xp, b.need), lvl:b.lvl, left:Math.max(0, b.need-b.xp)};
+    const from = b.lvl>a.lvl ? 0 : this.pct(a.xp, a.need), left=Math.max(0, b.need-b.xp);
+    return {from, to:this.pct(b.xp, b.need), lvl:b.lvl, left, wins: per>0 && left>0 ? Math.ceil(left/per) : 0};
   },
+  // how many wins like this one the next level is
+  winsText(n){ return n>=1 ? \`, \${n===1 ? 'one more win' : 'about '+n+' wins'} like this\` : ''; },
   html(p){
     if(!p) return '';
     return \`<div id="lvlBar" style="margin-top:4px">
       <div class="xptrack" style="height:9px;border-radius:6px"><div id="lvlFill" style="width:\${p.from}%;transition:width 1s ease-out"></div></div>
-      <div class="small" style="margin-top:4px">🛡️ Level \${p.lvl} · \${p.left} more experience to level \${p.lvl+1}</div>
+      <div class="small" style="margin-top:4px">🛡️ Level \${p.lvl} · \${p.left} more experience to level \${p.lvl+1}<span id="lvlWins">\${this.winsText(p.wins)}</span></div>
     </div>\`;
   },
   // the bar fills once the card is up, so the gain is seen
@@ -10292,6 +10312,19 @@ const Recover = {
   heal(n){ const g=Game.s, was=g.hp; g.hp=Math.min(g.maxHp, g.hp+n); return g.hp-was; },
   line(n){ return n>0 ? \`<div class="miss again" id="recoverLine">❤️ <b>Land it to win back \${n}</b> of that blow.</div>\` : ''; },
   back(n){ return n>0 ? \`, and won back <b id="recovered">❤️ \${n}</b> of the blow\` : ''; }
+};
+
+/* The rule, then an example. A wrong answer restates the topic's rule under
+   the working. The second wrong answer on the same topic in one fight brings a
+   worked example in with it: the rule alone was read once already and did not
+   land, so the next help is the rule at work on small numbers. The count is
+   the fight's and is never saved; a new fight starts every topic over. */
+const RuleAgain = {
+  eg(B, key, codex){
+    if(!B || !codex) return '';
+    const seen=B.ruleShown || (B.ruleShown={}), n=seen[key]=(seen[key]||0)+1;
+    return n>=2 && codex.eg ? \`<div class="cxeg" id="ruleEg"><b>A worked example</b><br>\${codex.eg}</div>\` : '';
+  }
 };
 
 /* Riposte. A foe that winds up says so a turn ahead, and a right answer on
@@ -10839,7 +10872,10 @@ const Treasure = {
    for the next camp, and offers a fresh question on it for practice, which
    mends nothing. It turns the rest between fights into spaced review of
    exactly what went wrong, and it never costs gold. Answers count toward the
-   topic. Nothing is saved: the slips are the sitting's. */
+   topic. Nothing is saved: the slips are the sitting's.
+   A miss by the fire shows the topic's rule under the answer, with its worked
+   example, since a rest between fights is the time to read one through before
+   the fresh try. */
 const Campfire = {
   MEND: 0.5, MAX: 8,
   slips:[], cur:null, q:null, last:null, practice:false,
@@ -10897,7 +10933,7 @@ const Campfire = {
       if(ok){ Sfx.good(); Haptic.hit(); }
       else Sfx.bad();
       said=ok ? \`<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.\`
-        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.againBtn()}\`;
+        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.rule(q)}\${this.againBtn()}\`;
     } else if(ok){
       const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
@@ -10905,10 +10941,15 @@ const Campfire = {
       said=\`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +\${n}, and that slip is behind you.</span>\`;
     } else {
       Sfx.bad();
-      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.againBtn()}\`;
+      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.rule(q)}\${this.againBtn()}\`;
     }
     Game.save();
     document.getElementById('campOut').innerHTML=\`<div id="campDone" class="small" style="margin-top:6px">\${said}</div>\`;
+  },
+  // after a miss, the topic's rule and its worked example, to read before the fresh try
+  rule(q){
+    const c=q && q.codex; if(!c || !c.rule) return '';
+    return \`<div class="cxinline" id="campRule" style="margin-top:6px"><b>The rule</b><br>\${c.rule}\${c.eg ? \`<div class="cxeg" id="campEg"><b>A worked example</b><br>\${c.eg}</div>\` : ''}</div>\`;
   },
   // after a miss, a fresh question on the same slip, while the working is fresh
   againBtn(){ return \`<button class="btn sm" id="campAgain" style="margin-top:6px" onclick="Campfire.again()">🔁 Try a fresh one, for practice</button>\`; },
@@ -10998,6 +11039,9 @@ const Familiar = {
     return this.mend();
   },
   amount(maxHp){ return Math.max(1, Math.round(maxHp*this.MEND*(this.grown()?2:1))); },
+  // what the next right answer mends: nothing on the answer that hatches the egg,
+  // twice as much from the answer that grows it
+  next(maxHp){ return this.hatched() ? Math.max(1, Math.round(maxHp*this.MEND*(this.n+1>=this.GROWN?2:1))) : 0; },
   mend(){
     const g=Game.s; if(!g || g.hp<=0) return 0;
     const was=g.hp; g.hp=Math.min(g.maxHp, g.hp+this.amount(g.maxHp));
@@ -11705,6 +11749,7 @@ const Battle = {
     this.honours  = Honours.of(Game.s);   // and what they have done, worn where it shows
     this.learned={};                 // what moved in the mastery model, this fight
     this.redo=null;                  // a miss's second go does not follow it out
+    this.ruleShown={};               // and every topic's rule starts over, without its example
     // Skill abilities recharge every fight — they are what you know, not what
     // you own, so they cannot be hoarded or run out for good.
     this.skillLeft={};
@@ -11780,6 +11825,9 @@ const Battle = {
     const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
     pb.style.display = bite ? '' : 'none';
     if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
+    const mend=Blows.mend(this), pm=document.getElementById('pMend');   // and past it, what a right answer gives back
+    pm.style.display = mend ? '' : 'none';
+    if(mend){ pm.style.left=mend.left+'%'; pm.style.width=mend.width+'%'; }
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
     if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }
@@ -12568,7 +12616,7 @@ const Battle = {
                   : '🩸 The blow lands on you.');
     // A wrong answer is exactly when the rule is worth restating.
     const rule = (!ok && this.cur.codex)
-      ? \`<div class="cxinline"><b>The rule</b><br>\${this.cur.codex.rule}</div>\` : '';
+      ? \`<div class="cxinline"><b>The rule</b><br>\${this.cur.codex.rule}\${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>\` : '';
     e.style.display='block';
     e.innerHTML =
       \`<div class="head" style="color:\${ok?'var(--green)':'var(--red)'}">\${head}</div>\`+
@@ -12693,20 +12741,26 @@ const Battle = {
      fight that showed up a weakness has told you something worth having. */
   /* How close a fall came: what the foe had left, as its bar showed it. A
      quarter or less is a near thing and is said as one, because a knight who
-     sees the foe was nearly down walks back in. */
+     sees the foe was nearly down walks back in. Under the bar, the fight's own
+     count of blows left says how many more right answers would have felled it,
+     a near goal for the next go. */
   NEAR:0.25,
   closeCall(){
     const hp=Math.max(0,Math.round(this.ehp||0)), max=Math.round(this.emax||0);
     if(!(max>0) || !hp) return null;
     return {hp, max, share:hp/max, near:hp/max<=this.NEAR};
   },
-  closeHtml(c, nm){
+  closeHtml(c, nm, blows){
     if(!c) return '';
     const w=Math.max(2, Math.round(c.share*100));
     return \`<div id="fellClose" style="margin-top:8px">
         <div style="font-weight:800;\${c.near?'color:var(--gold)':'color:var(--dim)'}">\${c.near?\`So close: \${nm} had only ❤️ \${c.hp} of \${c.max} left.\`:\`\${nm} still had ❤️ \${c.hp} of \${c.max}.\`}</div>
-        <div class="track thin" style="margin:5px auto 0;max-width:240px"><div class="fill foe" style="width:\${w}%"></div></div>
+        <div class="track thin" style="margin:5px auto 0;max-width:240px"><div class="fill foe" style="width:\${w}%"></div></div>\${this.blowsHtml(blows)}
       </div>\`;
+  },
+  // how many more right answers would have felled it, by the count the fight showed
+  blowsHtml(n){
+    return n>=1 ? \`<div class="small" id="fellBlows" style="margin-top:5px">🗡️ \${n===1 ? 'One more right answer' : \`About \${n} more right answers\`} would have felled it.</div>\` : '';
   },
   /* The topics this fight knocked down, the biggest fall first: what a fall
      is worth drilling before walking back in. Read off the fight's own record
@@ -12830,7 +12884,7 @@ const Battle = {
     // boss unlocks the next realm
     let unlocked=null;
     if(this.foe.boss && first && this.ri+1<REALMS.length) unlocked=REALMS[this.ri+1].nm;
-    const lvl=LevelBar.of(lv0, LevelBar.read(g));   // and where they stand now
+    const lvl=LevelBar.of(lv0, LevelBar.read(g), xp);   // and where they stand now, and how many wins like this to the next
     const folio=Folio.of(this, first);   // a first fall opens the foe's Bestiary page
     if(folio && folio.prize) g.gold+=folio.prize;   // and every eighth page filled pays a purse
     Game.save();
@@ -12928,6 +12982,7 @@ const Battle = {
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
     Game.save();
     const fell=this.fell(), close=this.closeCall();
+    const blows=Blows.left(this);   // and how many right answers it was from falling
     setTimeout(()=>{
       UI.go('s-result');
       document.getElementById('resultBody').innerHTML=\`
@@ -12935,7 +12990,7 @@ const Battle = {
         <div class="panel center">
           <h1 style="font-size:22px;color:var(--red)">You have fallen</h1>
           <div class="sub" style="margin-top:6px">\${this.foe.nm} stands over your shield. You are dragged back to camp.</div>
-          \${this.closeHtml(close, this.foe.nm)}
+          \${this.closeHtml(close, this.foe.nm, blows)}
           <hr>
           <div style="font-weight:800">−\${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>

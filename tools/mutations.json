@@ -1,32 +1,32 @@
 {
-  "change": "The bite counts the slam",
+  "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the bite forgets the slam",
+      "name": "one is said as about one",
       "file": "index.html",
-      "find": "return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);",
-      "replace": "return miss;",
+      "find": "${n===1 ? 'One more right answer' : `About ${n} more right answers`}",
+      "replace": "${`About ${n} more right answers`}",
       "run": "verify"
     },
     {
-      "name": "the bite counts the slam braced",
+      "name": "the count is one short",
       "file": "index.html",
-      "find": "B.ehp>0 ? Riposte.slam(B, false) : 0);",
-      "replace": "B.ehp>0 ? Riposte.slam(B, true) : 0);",
+      "find": "    const blows=Blows.left(this);   // and how many right answers it was from falling\n",
+      "replace": "    const blows=Blows.left(this)-1;   // and how many right answers it was from falling\n",
       "run": "verify"
     },
     {
-      "name": "the vampire drinks the slam too",
+      "name": "the fall never says it",
       "file": "index.html",
-      "find": "m=this.cost(B, true), took=",
-      "replace": "m=this.cost(B), took=",
+      "find": "${this.closeHtml(close, this.foe.nm, blows)}",
+      "replace": "${this.closeHtml(close, this.foe.nm)}",
       "run": "verify"
     },
     {
-      "name": "the line never names the slam",
+      "name": "no count still says one",
       "file": "index.html",
-      "find": "${B.slamNext && B.ehp>0 ? ' with the slam' : ''}",
-      "replace": "",
+      "find": "    return n>=1 ? `<div class=\"small\" id=\"fellBlows\"",
+      "replace": "    return n>=0 ? `<div class=\"small\" id=\"fellBlows\"",
       "run": "verify"
     }
   ]

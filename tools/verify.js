@@ -4666,7 +4666,7 @@ const levelBarNotes = (() => {
   // read before the experience is gained and after, and shown under the experience paid
   const w = html.indexOf('  win(){\n    if(this.over) return;');
   const at0 = html.indexOf('    const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level\n    const ups=Game.gainXp(xp+fXp);\n', w);
-  const at1 = html.indexOf('    const lvl=LevelBar.of(lv0, LevelBar.read(g));   // and where they stand now\n    const folio=', w);
+  const at1 = html.indexOf('    const lvl=LevelBar.of(lv0, LevelBar.read(g), xp);   // and where they stand now, and how many wins like this to the next\n    const folio=', w);
   want(at0 > w && at1 > at0 && (html.match(/LevelBar\.read\(/g) || []).length === 2 && at1 < html.indexOf("      UI.go('s-result');", w), 'read either side', 'the bar is not read either side of the experience a win pays');
   want(html.includes("now lies open.</div>`:''}\n          </div>\n          ${LevelBar.html(lvl)}\n") && html.includes("      LevelBar.fill(lvl);   // and the way to the next level fills\n")
     && (html.match(/LevelBar\.(html|fill)\(/g) || []).length === 2, 'wired', 'the victory card shows no level bar, or it never fills');
@@ -5595,7 +5595,7 @@ const closeCallNotes = (() => {
   // read as the knight falls, before the foe is set up again; drawn under the words of the fall
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
   want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
-  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
   return checks;
 })();
 
@@ -7777,7 +7777,7 @@ const biteNotes = (() => {
   Game.s = null;
   want(Bl.bite(null) === null, 'quiet', 'a bite with no knight');
   // the wiring
-  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>'), 'markup', 'the bar has no bite');
+  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div>'), 'markup', 'the bar has no bite');
   want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }"), 'place', 'the bar does not draw the bite');
   want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
   return checks;
@@ -8013,6 +8013,189 @@ const biteSlamNotes = (() => {
   // the turn: the miss's own blow first, the vampire drinking it, then the slam, unbraced on a miss
   const i = html.indexOf('dmg += this.takeHit(this.foeBlow('), j = html.indexOf("if(this.foe.elite==='vampiric' && dmg>0"), k = html.indexOf('this.spendWard(Combat.slam(Phase.atk(this, this.foe.atk), this.defStat(), ok))');
   want(i > 0 && i < j && j < k, 'order', 'the miss, the drink and the slam no longer land in that order');
+  return checks;
+})();
+/* The rule, then an example. The first wrong answer on a topic in a fight
+   restates its rule; the second and later bring its worked example too, topic by
+   topic, and a new fight starts every topic over. */
+const ruleAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const RuleAgain = {'), RA = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleAgain;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('ruleagain', key, msg); };
+  let seed = 71;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const keys = ['dot', 'det2', 'chainRule', 'uSub'];
+  for (let fight = 0; fight < 300; fight++) {
+    const B = {}, count = {};
+    for (let miss = 0; miss < 12; miss++) {
+      const k = keys[Math.floor(rnd() * keys.length)], hasEg = rnd() < 0.85;
+      const codex = { rule: 'r', eg: hasEg ? 'An example for ' + k + '.' : undefined };
+      count[k] = (count[k] || 0) + 1;
+      const t = RA.eg(B, k, codex);
+      if (count[k] >= 2 && hasEg) want(t.includes('id="ruleEg"') && t.includes('An example for ' + k + '.') && t.includes('A worked example'), 'again ' + [fight, miss, k].join(' '), t);
+      else want(t === '', 'first ' + [fight, miss, k, count[k], hasEg].join(' '), t);
+    }
+  }
+  want(RA.eg(null, 'dot', { eg: 'x' }) === '' && RA.eg({}, 'dot', null) === '', 'quiet', 'an example with no fight or no rule');
+  // the wiring: under the rule on a wrong answer, and a new fight starts over
+  want(html.includes("`<div class=\"cxinline\"><b>The rule</b><br>${this.cur.codex.rule}${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>`"), 'place', 'the rule does not bring its example');
+  const b = html.indexOf('  _start(f){'), r = html.indexOf('    this.ruleShown={};', b);
+  want(b > 0 && r > b && r < html.indexOf('\n  },\n', b), 'start', 'a new fight does not start the rules over');
+  return checks;
+})();
+/* The mend on the bar. Past the end of the knight's health a green stripe shows
+   what the next right answer gives back: the familiar's mend once it has hatched,
+   nothing on the answer that hatches it and twice as much from the one that grows
+   it, and on the question after a miss the half of that blow it wins back; never
+   past full, and none when nothing would be mended. */
+const mendNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('mend', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, Fam] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', 'R', 'Celebrate', 'Sfx',
+    grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Familiar') + grab('Blows') + ';return [Blows, Familiar];')(
+    Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d }, { pick: a => a[0] }, { banner() {} }, { milestone() {} });
+  let seed = 67, shown = 0, fams = 0, backs = 0, both = 0, capped = 0, hatching = 0, growing = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 5000; run++) {
+    const mode = ['campaign', 'campaign', 'campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 6)];
+    const rite = rnd() < 0.1 ? {} : null;
+    const n = rnd() < 0.2 ? Fam.HATCH - 1 : rnd() < 0.2 ? Fam.GROWN - 1 : Math.floor(rnd() * 90);
+    const maxHp = 50 + Math.floor(rnd() * 400), hp = rnd() < 0.1 ? maxHp : rnd() < 0.05 ? 0 : 1 + Math.floor(rnd() * maxHp);
+    const redo = rnd() < 0.5, recover = rnd() < 0.6 ? 1 + Math.floor(rnd() * 80) : 0, ehp = rnd() < 0.05 ? 0 : 1 + Math.floor(rnd() * 500);
+    const B = { mode, rite, ehp, cur: { redo }, recover };
+    Fam.n = n; Fam.kind = n >= Fam.HATCH ? Fam.KINDS[0] : null;
+    Game.s = { hp, maxHp };
+    const m = Bl.mend(B);
+    const key = [mode, !!rite, n, hp, maxHp, redo, recover, ehp].join(' ');
+    // play the right answer as the fight does: the familiar first, then the blow won back
+    let got = 0;
+    if (hp > 0 && ehp > 0) {
+      const was = hp;
+      if (mode === 'campaign' && !rite) Fam.add(B);
+      let h = Game.s.hp;
+      if (redo && recover > 0) h = Math.min(maxHp, h + recover);
+      got = h - was;
+    }
+    Fam.n = n; Fam.kind = n >= Fam.HATCH ? Fam.KINDS[0] : null;
+    if (got <= 0) { want(m === null, 'none ' + key, JSON.stringify(m)); continue; }
+    shown++;
+    if (m && m.fam > 0) fams++; if (m && m.back > 0) backs++; if (m && m.fam > 0 && m.back > 0) both++;
+    if (n === Fam.HATCH - 1) hatching++; if (n === Fam.GROWN - 1) growing++;
+    if (m && got < m.fam + m.back) capped++;
+    want(m && near(m.left, hp / maxHp * 100), 'left ' + key, JSON.stringify(m));
+    want(m && near(m.width, got / maxHp * 100) && m.left + m.width <= 100 + 1e-9, 'width ' + key, JSON.stringify({ m, got }));
+  }
+  want(shown > 800 && fams > 300 && backs > 300 && both > 100 && capped > 50 && hatching > 20 && growing > 20, 'cases', 'too few mends to test: ' + [shown, fams, backs, both, capped, hatching, growing]);
+  Game.s = null;
+  want(Bl.mend(null) === null && Bl.mend({ ehp: 5 }) === null, 'quiet', 'a mend with no fight');
+  // the right answer mends in that order, and the bar draws it
+  const ok = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending"), back = html.indexOf('        this.recovered=Recover.heal(owed);');
+  want(ok > 0 && back > ok, 'order', 'the right answer no longer mends as the stripe says');
+  want(html.includes('<div class="mend" id="pMend" style="display:none"></div></div>'), 'markup', 'the knight\'s bar has no mend');
+  want(html.includes("const mend=Blows.mend(this), pm=document.getElementById('pMend');   // and past it, what a right answer gives back\n    pm.style.display = mend ? '' : 'none';") && html.includes("if(mend){ pm.style.left=mend.left+'%'; pm.style.width=mend.width+'%'; }"), 'place', 'the bar does not draw the mend');
+  return checks;
+})();
+/* The rule by the fire. A miss at camp, first or on a fresh try, shows the
+   topic's rule under the answer with its worked example where it has one, ahead
+   of the fresh try; a right answer shows neither, and a topic with no rule shows
+   none. Driven through a small stand-in page. */
+const campRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Campfire = {'), html.indexOf('/* A rival. Sir Corvin'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('camp rule', key, msg); };
+  const els = {}, made = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const node = () => ({ dataset: {}, classList: { add() {}, remove() {} }, onclick: null, innerHTML: '' });
+  const document = { getElementById: id => (id === 'campGo' ? null : el(id)), createElement: () => { const n = node(); made.push(n); return n; },
+    querySelectorAll: () => made };
+  let asked = 0;
+  const CODEX = { a: { rule: 'RULE-A', eg: 'EG-A' }, b: { rule: 'RULE-B' }, c: null };
+  const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null, codex: CODEX[key] }; };
+  const Game = { s: null, recordAnswer() {}, save() {} };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
+    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const out = () => el('campOut').innerHTML;
+  const B = { mode: 'campaign' };
+  const rule = (o, r, eg) => o.includes('id="campRule"') && o.includes(r) && (eg ? o.includes('id="campEg"') && o.includes(eg) && o.includes('A worked example') : !o.includes('campEg'));
+  const before = o => o.indexOf('id="campRule"') > o.indexOf('The answer was') && o.indexOf('id="campRule"') < o.indexOf('id="campAgain"');
+  for (const [k, r, eg] of [['a', 'RULE-A', 'EG-A'], ['b', 'RULE-B', null]]) {
+    const C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: k, diff: 1 }];
+    C.html(B); C.ask(); C.answer(node(), 'W' + asked);
+    want(rule(out(), r, eg) && before(out()), 'miss ' + k, out());
+    C.again(); C.answer(node(), 'W' + asked);
+    want(rule(out(), r, eg) && before(out()), 'practice miss ' + k, out());
+    C.again(); C.answer(node(), 'R' + asked);
+    want(!out().includes('campRule'), 'practice right ' + k, out());
+    C.html(B); C.ask(); C.answer(node(), 'R' + asked);
+    want(!out().includes('campRule') && out().includes('Well gone over!'), 'right ' + k, out());
+  }
+  const C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: 'c', diff: 1 }];
+  C.html(B); C.ask(); C.answer(node(), 'W' + asked);
+  want(!out().includes('campRule') && out().includes('It stays for your next camp.'), 'no rule', out());
+  want(C.rule(null) === '' && C.rule({}) === '', 'quiet', 'a rule with no question');
+  return checks;
+})();
+/* Wins to the next level. Under the victory card's level bar, how many more
+   wins like this one the next level is: what is left to it over the experience
+   this foe pays, rounded up, one said as one more win, and nothing said when the
+   win paid none. The first-win bonus of a sitting is left out, since it comes
+   once. */
+const lvlWinsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const LevelBar = {');
+  const L = new Function('document', 'setTimeout', html.slice(start, html.indexOf('\n};\n', start) + 3) + ';return LevelBar;')({ getElementById: () => null }, () => {});
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('level wins', key, msg); };
+  for (let lvl = 1; lvl <= 40; lvl++) for (const xp of [0, 7, 44, 59]) for (const per of [0, 1, 6, 13, 40, 61, 150, 5000]) {
+    const need = 60 + (lvl - 1) * 45, a = { lvl, xp, need }, b = { lvl, xp: xp + Math.min(per, need - xp - 1), need };
+    if (b.xp >= need) continue;
+    const p = L.of(a, b, per), left = need - b.xp, n = per > 0 ? Math.ceil(left / per) : 0, key = [lvl, xp, per].join(' ');
+    want(p.wins === n, 'count ' + key, JSON.stringify(p));
+    // that many wins reach the level and one fewer does not
+    want(n === 0 || (n * per >= left && (n - 1) * per < left), 'reach ' + key, JSON.stringify(p));
+    const h = L.html(p), said = (h.match(/id="lvlWins">([^<]*)</) || [])[1];
+    want(said === (n === 0 ? '' : n === 1 ? ', one more win like this' : `, about ${n} wins like this`), 'said ' + key, String(said));
+    want(h.includes(`🛡️ Level ${lvl} · ${left} more experience to level ${lvl + 1}`), 'left ' + key, h);
+  }
+  want(L.of({ lvl: 2, xp: 0, need: 105 }, { lvl: 2, xp: 30, need: 105 }).wins === 0, 'no pay', 'a count with no pay given');
+  // the count is by the foe's own pay, not the sitting's first-win bonus that comes once
+  want(html.includes('    const ups=Game.gainXp(xp+fXp);') && html.includes('LevelBar.of(lv0, LevelBar.read(g), xp);'), 'pay', 'the count is not by the foe\'s pay');
+  return checks;
+})();
+/* Blows from felling it. Under a fall's close call, how many more right answers
+   would have felled the foe: the count the fight's line under the foe showed,
+   one said as one, none when it had no count, and read as the knight falls. */
+const fellBlowsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fell blows', key, msg); };
+  const a = html.indexOf('\n  NEAR:'), b = html.indexOf('\n  /* The topics this fight knocked down', a);
+  const src = html.slice(a, b).replace(/\n  \/\*[\s\S]*?\*\//g, '').replace(/\n  \/\/[^\n]*/g, '');
+  const B = new Function('return {' + src.replace(/,\s*$/, '') + '};')();
+  B.ehp = 30; B.emax = 120;
+  const c = B.closeCall();
+  for (let n = -1; n <= 40; n++) {
+    const h = B.closeHtml(c, 'Foe', n), said = (h.match(/id="fellBlows"[^>]*>([^<]*)</) || [])[1];
+    const w = n < 1 ? undefined : n === 1 ? '🗡️ One more right answer would have felled it.' : `🗡️ About ${n} more right answers would have felled it.`;
+    want(said === w, 'said ' + n, String(said));
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + n, h);
+    if (n >= 1) want(h.indexOf('id="fellBlows"') > h.indexOf('class="fill foe"'), 'under ' + n, 'the count is not under the bar');
+  }
+  want(B.closeHtml(c, 'Foe') === B.closeHtml(c, 'Foe', 0) && !B.closeHtml(c, 'Foe').includes('fellBlows'), 'none', 'no count said as one');
+  want(B.closeHtml(null, 'Foe', 3) === '', 'no close', 'a count with no close call');
+  // read as the knight falls, by the same count the fight showed, and drawn with the close call
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('    const blows=Blows.left(this);') && lsrc.indexOf('const blows=Blows.left(this);') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the count is not read as the knight falls');
+  want(lsrc.includes('${this.closeHtml(close, this.foe.nm, blows)}'), 'drawn', 'the fall does not carry the count');
+  want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'same count', 'the fight shows a different count');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32432,6 +32615,11 @@ console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString()
 console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
+console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);
+console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
+console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);
+console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
