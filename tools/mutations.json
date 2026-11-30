@@ -1,25 +1,32 @@
 {
-  "change": "The ladder in the yard",
+  "change": "What a miss costs",
   "mutations": [
     {
-      "name": "the yard's verdict says nothing of the ladder",
+      "name": "a staked strike's second blow is not counted",
       "file": "index.html",
-      "find": "was, now)}${this.ladderHtml(ok, res)}",
-      "replace": "was, now)}",
+      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
+      "replace": "return B.foeBlow(1);",
       "run": "verify"
     },
     {
-      "name": "the yard says a climb on a miss",
+      "name": "a first meeting is said to cost health",
       "file": "index.html",
-      "find": "(ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));",
-      "replace": "Lesson.climb(this.lesson, k, solid);",
+      "find": "    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the yard never says a topic made solid",
+      "name": "the bar never says the cost",
       "file": "index.html",
-      "find": "return (solid ? Mastery.solidLine(k) : '') + (ok ?",
-      "replace": "return (ok ?",
+      "find": "Blows.fallText(Blows.falls(this)) || Blows.costText(this);",
+      "replace": "Blows.fallText(Blows.falls(this));",
+      "run": "verify"
+    },
+    {
+      "name": "the cost is said at the top of the spread, not its middle",
+      "file": "index.html",
+      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
+      "replace": "return B.foeBlow(1.15) * (B.diceUp ? 2 : 1);",
       "run": "verify"
     }
   ]

@@ -9113,7 +9113,23 @@ const Blows = {
     const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
     return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
   },
-  fallText(n){ return n>=1 && n<=this.SHORT ? `💔 ${n===1?'one miss':n+' misses'} from falling` : ''; }
+  fallText(n){ return n>=1 && n<=this.SHORT ? `💔 ${n===1?'one miss':n+' misses'} from falling` : ''; },
+  /* What a miss costs. Until the knight is close to falling, the same line
+     says what one wrong answer takes, the foe's blow at an even spread with a
+     staked strike's second blow counted, so the stakes of a guess are plain
+     before it is made. A first meeting is taught, not tested, and says so. */
+  cost(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || B.mode==='daily' || !B.foe || !(g.hp>0)) return 0;
+    // as the miss lands it, at an even roll
+    return B.foeBlow(1) * (B.diceUp ? 2 : 1);
+  },
+  costText(B){
+    if(!B || B.mode==='daily' || !B.foe) return '';
+    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
+    const c=this.cost(B);
+    return c>0 ? `💔 a miss: about −${c}` : '';
+  }
 };
 
 /* --------------------------------- talk ---------------------------------- */
@@ -11096,6 +11112,62 @@ const Overkill = {
   line(over, n){ return n ? `<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: ${over} past its last health, +${n} gold.</div>` : ''; }
 };
 
+/* The odds of a crit. A right answer crits at the blade's chance plus two in
+   a hundred for every answer in the streak, so a long streak is worth more
+   than its multiplier says. The line under the scene shows the chance the
+   next right answer has, counting the streak that answer would make, and the
+   strike rolls that same number once it lands. Nothing is saved. */
+const CritOdds = {
+  PER: 0.02,
+  // the odds at this streak; ahead, at the streak the next right answer makes
+  of(B, ahead){ const w=B && B.wStats ? B.wStats() : null; return w ? Math.min(1, Math.max(0, w.crit + ((B.combo||0)+(ahead?1:0))*this.PER)) : 0; },
+  tag(B){ const p=Math.round(this.of(B, true)*100); return p>0 ? `🎯 ${p}% crit  ·  ` : ''; }
+};
+
+/* Crit after crit. A crit flashed on the scene and the verdict under it said
+   nothing, so the odds shown beside the streak never met the blow they made.
+   Now a right answer that crits says so in the verdict, with the odds it beat,
+   and a crit landed straight after another in the same streak counts the run.
+   A miss, or a right answer that does not crit, starts the run again.
+   Nothing is saved. */
+const CritRun = {
+  note(B, crit, p){
+    if(!B) return;
+    B.critRun = crit ? (B.combo>1 ? B.critRun||0 : 0)+1 : 0;
+    B.critP = p; B.critAt = B.asked;
+  },
+  line(B){
+    if(!B || !B.critRun || B.critAt!==B.asked) return '';
+    const n=B.critRun, p=Math.round((B.critP||0)*100);
+    return `<div class="miss dodge" id="critLine">⚡ <b>${n>=2 ? `Crit after crit, ${n} in a row` : 'A crit'}</b>, at ${p}% odds.</div>`;
+  }
+};
+
+/* The heaviest blow. A fight keeps its biggest single strike, whether it was
+   a crit and the topic whose answer landed it, and the victory card names it.
+   Past the first win of a sitting it says whether that blow is the heaviest
+   this sitting or what the heaviest is, so a big hit has something to beat.
+   Nothing is saved: the blow is the fight's and the best the sitting's. */
+const Heaviest = {
+  best: 0,
+  note(B, hit, crit, key){
+    if(!B || !(hit>0)) return;
+    hit=Math.round(hit);
+    if(!B.heavy || hit>B.heavy.hit) B.heavy={hit, crit:!!crit, key};
+  },
+  // on the map's tally of the sitting, once a counted win has landed one
+  tally(){ return this.best>0 ? ` · 💥 heaviest blow <b>${this.best}</b>` : ''; },
+  // the sitting's heaviest before this fight; a counted win may raise it
+  won(B, counted){ const prev=this.best; if(counted && B && B.heavy) this.best=Math.max(this.best, B.heavy.hit); return prev; },
+  line(h, prev, counted){
+    if(!h || !(h.hit>0)) return '';
+    const on=!!counted && Sitting.wins>1, top=on && h.hit>prev;
+    const tail=!on ? '' : top ? ` · <b style="color:var(--gold)">the heaviest this sitting</b>` : ` · heaviest this sitting ${Math.max(prev, h.hit)}`;
+    const nm=TOPIC_LABEL[h.key];
+    return `<div class="small" id="heavyLine" data-best="${top?1:0}">💥 Heaviest blow: ${h.hit}${h.crit?', a crit':''}${nm?', on '+nm:''}${tail}</div>`;
+  }
+};
+
 /* A greedy foe. Now and then a foe already beaten comes back greedy, with a
    purse three times as fat, and flees after six questions if it still
    stands. The scene says so as it arrives and counts the questions above
@@ -11288,7 +11360,7 @@ const Sitting = {
   line(on){ return on ? `<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your ${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>` : ''; },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b> · 🎖️ a sure chest at <b>${this.next()}</b></div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️ a sure chest at <b>${this.next()}</b></div>`;
   }
 };
 
@@ -11562,6 +11634,8 @@ const Battle = {
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
+    this.heavy=null;   // nor any heaviest blow
+    this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -11605,7 +11679,7 @@ const Battle = {
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
-    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));   // how few wrong ones fell the knight
+    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
@@ -11617,7 +11691,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -11696,6 +11770,8 @@ const Battle = {
     return cut;
   },
 
+  // the foe's blow as it lands: the omen in the sky and the stance taken soften it
+  foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), roll))); },
   /* A blow the foe throws for missing an answer, run past everything that might
      stop it. Three things can, and the order they are tried in is the whole of
      the design: the beast first, because it costs nothing and is simply true of
@@ -11928,7 +12004,8 @@ const Battle = {
     // The card belongs to the first sight of the topic: a ladder shows it over
     // its first rung only, not over every step.
     document.getElementById('lcard').innerHTML =
-      (this.lesson && this.lesson.card && !(this.rite && this.rite.i>0)) ? this.lesson.card : '';
+      ((this.lesson && this.lesson.card && !(this.rite && this.rite.i>0)) ? this.lesson.card : '')
+      + Slips.watch(this.cur.key, !this.rite);   // a slip made twice here is named before the pick
     document.getElementById('qbox').innerHTML = st.q;
     // A question figure must never reveal the answer; the payoff picture is
     // held back for the explanation.
@@ -12180,7 +12257,8 @@ const Battle = {
       }
       const w=this.wStats();
       const speed = this.speedMult(el);
-      const crit = R.chance(w.crit + this.combo*0.02);
+      const critP = CritOdds.of(this), crit = R.chance(critP);   // the odds the line under the scene shows
+      CritRun.note(this, crit, critP);   // and the verdict says when they came up
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
@@ -12194,6 +12272,7 @@ const Battle = {
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
       const hit=Coup.through(this, Elite.through(this, dmg)), was=this.ehp;
+      Heaviest.note(this, hit, crit, this.cur.key);
       this.ehp=Math.max(0,this.ehp-hit);
       const rallied=Phase.check(this, was);
       if(this.ehp<=0){ this.overkill=Overkill.of(hit, was); if(this.overkill && this.mode==='campaign') Anim.float(610, H-370, 'OVERKILL +'+this.overkill, '#ff8a80', true); }
@@ -12270,7 +12349,7 @@ const Battle = {
       this.diceUp=false;
       let dmg=0;
       for(let i=0;i<blows;i++)
-        dmg += this.takeHit(Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), 0.85+Math.random()*0.3))));
+        dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));
       dmg=SecondWind.hold(this, Game.s.hp, dmg);
       Game.s.hp=Math.max(0,Game.s.hp-dmg);
       Comeback.note(this);
@@ -12348,7 +12427,7 @@ const Battle = {
     const miss = !ok && why[picked];
     const label = TOPIC_LABEL[this.cur.key]||this.cur.topic;
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), label)
-      : (ok && Slips.dodge(this.cur.key, why, st._choices || this.cur.choices) ? Slips.dodgeNote() : '');
+      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
     const e=document.getElementById('explain');
 
     /* Shown rather than answered: the derivation replaces the verdict. No
@@ -12393,6 +12472,7 @@ const Battle = {
       (miss?`<div class="miss">You chose <b>${picked}</b>: ${miss}.</div>`:'')+ slipNote +
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
+      (!inRite && ok ? CritRun.line(this) : '')+
       (!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+
       (ok && this.nudged && !inRite ? `<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward ${label}.</div>` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? `<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>`+Recover.line(this.recover) : '')+
@@ -12610,6 +12690,7 @@ const Battle = {
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
     const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);   // a dicer: double or nothing on the purse
+    const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
     // the last foe of a realm beaten with no fall between is a realm march
@@ -12693,6 +12774,7 @@ const Battle = {
           <hr>
           ${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           ${Sitting.streakLine(this.runBest, sb0, counted)}
+          ${Heaviest.line(this.heavy, hb0, counted)}
           ${Familiar.line(this)}
           ${Letters.soon(g)}
           ${Sitting.soon(counted)}
@@ -13121,7 +13203,7 @@ const Working = {
    saved, because a slip from last week is not a pattern, and the game's
    memory of what the player knows already lives in mastery. */
 const Slips = {
-  log:{},
+  log:{}, said:{},
   sig(reason){
     return String(reason).replace(/<[^>]+>/g,' ').replace(/[−-]?\d+(\.\d+)?/g,'#')
       .replace(/\(#\)/g,'#').replace(/\s+/g,' ').trim().toLowerCase();
@@ -13135,19 +13217,38 @@ const Slips = {
   slip(key, reason){
     if(!key || !reason) return 0;
     const b=this.book(key), g=this.sig(reason);
+    this.said[this.who()+'|'+key+'|'+g]=reason;   // the words of its last time
     return (b[g]=(b[g]||0)+1);
+  },
+  who(){ return (typeof Profiles!=='undefined' && Profiles.activeKey && Profiles.activeKey()) || '_'; },
+  /* The slip to watch for. Once one slip has caught a player twice on a
+     topic, and they have not walked past it since, the next question on that
+     topic names it above the choices, in its own words from last time, so
+     the check comes before the pick rather than after the miss. */
+  pattern(key){
+    if(!key) return null;
+    const b=this.book(key); let top=null;
+    for(const g in b) if(b[g]>=2 && (!top || b[g]>top.n)) top={n:b[g], g};
+    return top ? {n:top.n, text:this.said[this.who()+'|'+key+'|'+top.g]||''} : null;
+  },
+  watch(key, on){
+    const p=on ? this.pattern(key) : null;
+    if(!p) return '';
+    const t=String(p.text).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    return `<div class="miss slip watch">🔁 <b>Your slip here, ${p.n} times:</b> ${t}${/[.!?]$/.test(t)?'':'.'} Check for it before you pick.</div>`;
   },
   /* Answered right with a trap on offer that caught this player before: the
      trap was seen and passed. Its count starts again, so a later repeat is
-     news again rather than "the fourth time". */
+     news again rather than "the fourth time". Returns the words of the trap
+     passed, as it caught them last, so the note can name it; '' if none. */
   dodge(key, why, offered){
-    if(!key || !why || !offered) return false;
+    if(!key || !why || !offered) return '';
     const b=this.book(key);
-    let seen=false;
+    let seen='';
     for(const c of offered){
       const r=why[c]; if(!r) continue;
       const g=this.sig(r);
-      if(b[g]>0){ b[g]=0; seen=true; }
+      if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
     return seen;
   },
@@ -13157,8 +13258,10 @@ const Slips = {
       ? `<div class="miss slip">🔁 <b>The same slip as last time</b> in ${label}. Before you pick the next one, check for exactly this.</div>`
       : `<div class="miss slip">🔁 <b>That slip again</b>, ${n} times now in ${label}. It is the one thing to watch for here.</div>`;
   },
-  dodgeNote(){
-    return `<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there, and you walked past it.</div>`;
+  dodgeNote(said){
+    if(!said) return '';
+    const t=String(said).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    return `<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there: ${t}${/[.!?]$/.test(t)?'':'.'} You walked past it.</div>`;
   },
 };
 
@@ -44233,7 +44336,7 @@ const Train = {
       (this.pool.length>1 ? this.title+' — ' : '') + this.cur.topic +
       Lesson.chip(this.lesson) +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
-    document.getElementById('tCard').innerHTML = (this.lesson && this.lesson.card) || '';
+    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
     box.classList.remove('tiles','grid2');
@@ -44278,7 +44381,7 @@ const Train = {
     const why = st!==this.cur ? (st._why||{}) : this.cur.why;
     const miss = !ok && why[choice];
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), TOPIC_LABEL[this.cur.key]||this.cur.topic)
-      : (ok && Slips.dodge(this.cur.key, why, st._choices || this.cur.choices) ? Slips.dodgeNote() : '');
+      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
     /* Reviewing what was fading has an end. One right answer brings a topic
        back — the answer itself restores it, and it leaves the queue — so the
        round is a list getting shorter rather than a yard with no gate. A wrong

@@ -4248,7 +4248,7 @@ const stanceNotes = (() => {
   // the wiring
   want(html.includes("    this.flourish=false;   // nor any flourish\n    this.stance='even';"), 'start', 'a fight starts in the last one\'s stance');
   want(html.includes('const bonus = Stance.deal(this) * (this.perfect?3:1)') && html.split('Stance.deal(').length === 2, 'blow', 'the stance is not on the knight\'s blow');
-  want(html.includes('this.takeHit(Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk)') && html.split('Stance.take(').length === 2, 'guard', 'the stance is not on the foe\'s blow');
+  want(html.includes('foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk)') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Stance.take(').length === 2, 'guard', 'the stance is not on the foe\'s blow');
   want(html.includes("if(this.mode==='campaign') add('stance', Stance.label(this), Stance.can(this), ()=>Stance.turn(Battle));"), 'bar', 'the bar does not offer the stance');
   return checks;
 })();
@@ -7403,7 +7403,9 @@ const fallsNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('falls', key, msg); };
   const Game = { s: null };
-  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  let takeM = 1;   // what the sky and stance leave of a blow, as the miss lands it
+  const soften = { take: (B, d) => takeM === 1 || d <= 0 ? d : Math.max(1, Math.round(d * takeM)) };
+  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)), { take: (B, d) => d }, soften);
   let seed = 5, said = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let run = 0; run < 4000; run++) {
@@ -7424,7 +7426,29 @@ const fallsNotes = (() => {
   }
   want(said > 100, 'said', 'too few short counts to test: ' + said);
   want(Bl.falls(null) === 0 && Bl.fallText(0) === '' && Bl.fallText(4) === '', 'quiet', 'a count with no fight, or a long one, is said');
-  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  // what a miss costs: the blow the miss lands, at an even spread, doubled by a stake
+  const fbSrc = (html.match(/\n  foeBlow\(roll\)\{ (return [^\n]*?) \},\n/) || [])[1];
+  want(!!fbSrc, 'foeblow', 'the foe\'s blow is not one method the miss and its cost share');
+  const foeBlow = new Function('Stance', 'Sky', 'Combat', 'Phase', 'return function(roll){ ' + (fbSrc || 'return 0;') + ' };')({ take: (B, d) => d }, soften, C, P);
+  seed = 11;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const atk = 5 + Math.floor(rnd() * 120), def = Math.floor(rnd() * 40), hp = Math.floor(rnd() * 300) - 5;
+    const meet = rnd() < 0.1, diceUp = rnd() < 0.2;
+    takeM = rnd() < 0.3 ? 0.8 : 1;
+    const B = { mode, foe: { atk }, phase: rnd() < 0.2 ? 2 : 1, rite: null, diceUp, defStat: () => def, lessonIs: f => meet && f === 'meet', foeBlow };
+    Game.s = { hp, maxHp: 300 };
+    const s = Bl.costText(B);
+    const hit = soften.take(B, C.foeHit(P.atk(B, atk), def, 1)) * (diceUp ? 2 : 1);
+    // the miss itself lands between the spread's ends, each blow on its own
+    const lo = soften.take(B, C.foeHit(P.atk(B, atk), def, 0.85)) * (diceUp ? 2 : 1), hi = soften.take(B, C.foeHit(P.atk(B, atk), def, 1.15)) * (diceUp ? 2 : 1);
+    want(lo <= hit && hit <= hi, 'spread ' + [atk, def].join(' '), [lo, hit, hi].join(' '));
+    const expect = mode === 'daily' ? '' : meet ? '🌱 a miss costs nothing' : hp > 0 ? `💔 a miss: about −${hit}` : '';
+    want(s === expect, 'cost ' + [mode, hp, atk, def, meet, diceUp].join(' '), s);
+  }
+  takeM = 1;
+  want(Bl.costText(null) === '' && Bl.cost(null) === 0, 'cost quiet', 'a cost with no fight');
   return checks;
 })();
 /* What a peek costs. The rule card says the streak it takes, by its length,
@@ -7568,6 +7592,151 @@ const yardLadderNotes = (() => {
   }
   want(T.ladderHtml(true, null) === '', 'none', 'lines with no answer recorded');
   want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
+  return checks;
+})();
+/* The heaviest blow. The fight keeps its biggest strike, the victory card
+   names it, and past a sitting's first win sets it against the sitting's. */
+const heavyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('heaviest blow', key, msg); };
+  const a = html.indexOf('\nconst Heaviest = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no heaviest blow');
+  const Sitting = { wins: 0 };
+  const T = new Function('Sitting', 'TOPIC_LABEL', html.slice(a, b + 3) + '\nreturn Heaviest;')(Sitting, { dot: 'Dot Product' });
+  const strip = s => s.replace(/<[^>]+>/g, '');
+  for (let n = 1; n <= 40; n++) {
+    const B = {}, hits = [];
+    for (let i = 0; i < 1 + n % 5; i++) hits.push([(n * 7 + i * 13) % 50 + 0.4, (n + i) % 3 === 0, i % 2 ? 'dot' : 'zzz']);
+    for (const h of hits) T.note(B, h[0], h[1], h[2]);
+    const top = Math.max(...hits.map(h => Math.round(h[0]))), first = hits.find(h => Math.round(h[0]) === top);
+    want(B.heavy.hit === top, 'max ' + n, JSON.stringify(B.heavy));
+    want(B.heavy.crit === first[1] && B.heavy.key === first[2], 'first of the max ' + n, JSON.stringify([B.heavy, first]));
+  }
+  const B0 = {}; T.note(B0, 0, true, 'dot'); T.note(B0, NaN, true, 'dot'); T.note(null, 9, true, 'dot');
+  want(!B0.heavy, 'nothing', 'a blow of nothing is kept');
+  want(T.line(null, 0, true) === '', 'none', 'a line with no blow');
+  T.best = 0; Sitting.wins = 1;
+  let p = T.won({ heavy: { hit: 30 } }, true);
+  want(p === 0 && T.best === 30, 'first', [p, T.best].join());
+  want(strip(T.line({ hit: 30, crit: true, key: 'dot' }, p, true)) === '💥 Heaviest blow: 30, a crit, on Dot Product', 'first line', T.line({ hit: 30, crit: true, key: 'dot' }, p, true));
+  Sitting.wins = 2;
+  p = T.won({ heavy: { hit: 44 } }, true);
+  let s = T.line({ hit: 44, crit: false, key: 'zzz' }, p, true);
+  want(p === 30 && strip(s) === '💥 Heaviest blow: 44 · the heaviest this sitting' && s.includes('data-best="1"'), 'new best', s);
+  Sitting.wins = 3;
+  p = T.won({ heavy: { hit: 44 } }, true);
+  s = T.line({ hit: 44, crit: false, key: 'dot' }, p, true);
+  want(strip(s) === '💥 Heaviest blow: 44, on Dot Product · heaviest this sitting 44' && s.includes('data-best="0"'), 'tie', s);
+  p = T.won({ heavy: { hit: 90 } }, false);
+  want(T.best === 44 && strip(T.line({ hit: 90, crit: false, key: 'dot' }, p, false)) === '💥 Heaviest blow: 90, on Dot Product', 'uncounted', [T.best, T.line({ hit: 90, key: 'dot' }, p, false)].join());
+  T.best = 0;
+  want(T.tally() === '', 'tally none', T.tally());
+  for (const n of [1, 9, 44, 230]) { T.best = n; want(strip(T.tally()) === ` · 💥 heaviest blow ${n}`, 'tally ' + n, T.tally()); }
+  want(html.includes("best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️"), 'tally place', 'the map\'s tally does not name the heaviest blow');
+  want(html.includes("Heaviest.note(this, hit, crit, this.cur.key);\n      this.ehp=Math.max(0,this.ehp-hit);"), 'note place', 'the strike does not note its blow');
+  want(html.includes("this.heavy=null;   // nor any heaviest blow"), 'reset', 'a fight keeps the last one\'s blow');
+  want(html.includes("${Heaviest.line(this.heavy, hb0, counted)}") && html.indexOf('const hb0=Heaviest.won(this, counted);') > html.indexOf('const counted=Sitting.won('), 'card place', 'the victory card does not name the blow');
+  return checks;
+})();
+/* The odds of a crit. The line under the scene shows the chance the next
+   right answer crits, and the strike rolls exactly that chance. */
+const critOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('crit odds', key, msg); };
+  const a = html.indexOf('\nconst CritOdds = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no crit odds');
+  const C = new Function(html.slice(a, b + 3) + '\nreturn CritOdds;')();
+  for (const crit of [0, 0.05, 0.1, 0.24, 0.36, 0.6, 0.9]) for (let combo = 0; combo <= 40; combo++) {
+    const B = { combo, wStats: () => ({ dmg: 10, crit }) };
+    const p = Math.min(1, crit + combo * 0.02), ahead = Math.min(1, crit + (combo + 1) * 0.02);
+    want(Math.abs(C.of(B) - p) < 1e-9 && Math.abs(C.of(B, true) - ahead) < 1e-9, [crit, combo].join(), [C.of(B), C.of(B, true)].join());
+    // the line before an answer shows what the roll after it uses, the streak one longer
+    want(Math.abs(C.of(B, true) - C.of({ combo: combo + 1, wStats: B.wStats })) < 1e-9, 'ahead ' + [crit, combo].join(), C.of(B, true));
+    const tag = C.tag(B), n = Math.round(ahead * 100);
+    want(tag === (n > 0 ? `🎯 ${n}% crit  ·  ` : ''), 'tag ' + [crit, combo].join(), tag);
+    want(n <= 100, 'cap ' + [crit, combo].join(), n);
+  }
+  want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
+  want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
+  want(html.includes("toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  return checks;
+})();
+/* The slip to watch for. A slip made twice on a topic, not walked past
+   since, is named above the next question on it, in its own words. */
+const slipWatchNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slip watch', key, msg); };
+  const a = html.indexOf('\nconst Slips = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no slips');
+  const fresh = () => new Function(html.slice(a, b + 3) + '\nreturn Slips;')();
+  const strip = s => s.replace(/<[^>]+>/g, '');
+  let S = fresh();
+  want(S.watch('dot', true) === '', 'none', 'a watch with no slip');
+  S.slip('dot', 'You added the components (3) instead of multiplying them');
+  want(S.watch('dot', true) === '', 'once', 'a slip made once is named');
+  S.slip('dot', 'You added the components (5) instead of multiplying them');
+  let w = S.watch('dot', true);
+  want(strip(w) === '🔁 Your slip here, 2 times: You added the components (5) instead of multiplying them. Check for it before you pick.', 'twice', w);
+  want(S.watch('dot', false) === '' && S.watch('cross', true) === '', 'off', 'a watch off, or on another topic');
+  S.slip('dot', 'You took the <b>length</b> of one arrow.'); S.slip('dot', 'You took the length of one arrow.'); S.slip('dot', 'You took the length of one arrow.');
+  w = S.watch('dot', true);
+  want(strip(w) === '🔁 Your slip here, 3 times: You took the length of one arrow. Check for it before you pick.', 'the most', w);
+  S.dodge('dot', { x: 'You took the length of one arrow.' }, ['x']);
+  w = S.watch('dot', true);
+  want(strip(w).startsWith('🔁 Your slip here, 2 times: You added'), 'dodged', w);
+  const passed = S.dodge('dot', { y: 'You added the components (9) instead of multiplying them' }, ['y']);
+  want(S.watch('dot', true) === '', 'all dodged', S.watch('dot', true));
+  // the trap passed is named, in its words from the last time it caught them
+  want(passed === 'You added the components (5) instead of multiplying them', 'dodge words', passed);
+  want(strip(S.dodgeNote(passed)) === '🎯 Not caught this time. The trap that got you before was right there: You added the components (5) instead of multiplying them. You walked past it.', 'dodge note', S.dodgeNote(passed));
+  want(S.dodge('dot', { y: 'You added the components (2) instead of multiplying them' }, ['y']) === '' && S.dodgeNote('') === '', 'dodge twice', 'a trap passed once is told as passed again');
+  want(S.dodge('dot', { z: 'A slip never made' }, ['z']) === '' && S.dodge('dot', null, ['z']) === '', 'dodge none', 'a trap never fallen into is told as passed');
+  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 3, 'dodge place', 'a verdict does not name the trap passed');
+  for (let n = 2; n <= 12; n++) {
+    S = fresh();
+    for (let i = 0; i < n; i++) S.slip('det', `You swapped the diagonals: ${i}`);
+    for (let i = 0; i < n - 1; i++) S.slip('det', `You dropped the minus sign: ${i}`);
+    want(strip(S.watch('det', true)).startsWith(`🔁 Your slip here, ${n} times: You swapped the diagonals: ${n - 1}.`), 'count ' + n, S.watch('det', true));
+  }
+  want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite);"), 'fight', 'the fight does not name the slip to watch');
+  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);"), 'yard', 'the yard does not name the slip to watch');
+  return checks;
+})();
+/* Crit after crit. A right answer that crits says so in the verdict, with
+   the odds it beat; crits straight after one another in a streak count. */
+const critRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('crit run', key, msg); };
+  const a = html.indexOf('\nconst CritRun = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no crit run');
+  const C = new Function(html.slice(a, b + 3) + '\nreturn CritRun;')();
+  const strip = s => s.replace(/<[^>]+>/g, '');
+  // a fight: each answer right or wrong, a crit or not; the run is the crits since the last miss or plain blow
+  for (let seed = 1; seed <= 300; seed++) {
+    const B = { combo: 0, asked: 0, critRun: 0, critAt: -1 };
+    let x = seed, run = 0;
+    for (let q = 0; q < 14; q++) {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      B.asked++;
+      const right = x % 5 !== 0, crit = right && (x >> 4) % 3 === 0, p = ((x >> 8) % 60) / 100;
+      if (!right) { B.combo = 0; run = 0; want(C.line(B) === '', `miss ${seed}.${q}`, C.line(B)); continue; }
+      B.combo++;
+      C.note(B, crit, p);
+      run = crit ? run + 1 : 0;
+      const l = strip(C.line(B)), n = Math.round(p * 100);
+      want(l === (!crit ? '' : run >= 2 ? `⚡ Crit after crit, ${run} in a row, at ${n}% odds.` : `⚡ A crit, at ${n}% odds.`), `line ${seed}.${q}`, [run, l].join(' '));
+    }
+  }
+  const B = { combo: 3, asked: 7 };
+  C.note(B, true, 0.2); B.asked++;
+  want(C.line(B) === '', 'stale', 'a crit from an earlier question is told again');
+  want(C.line(null) === '', 'none', 'a line with no fight');
+  want(html.includes("CritRun.note(this, crit, critP);") && html.includes("(!inRite && ok ? CritRun.line(this) : '')+"), 'place', 'the verdict does not say the crit');
+  want(html.includes("this.critRun=0; this.critAt=-1;   // nor any run of crits"), 'reset', 'a run of crits outlives its fight');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -7961,7 +8130,7 @@ const skyNotes = (() => {
   want(html.includes("      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));\n    Sky.greet(this);"), 'begin', 'a fight under an omen does not say so');
   want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));'), 'goldwire', 'a gold moon does not pay');
   want(html.includes('(this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)') && html.split('Sky.deal(').length === 2, 'blow', 'a fair wind does not carry the blow');
-  want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
+  want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
   want(html.includes('${Treasure.tag(ri)}${Sky.tag(ri)}'), 'map', 'the map does not show the sky');
   want(html.includes('          ${Gauntlet.line(gnt)}\n          ${Sky.line(this)}\n'), 'card', 'the card does not say what the moon paid');
   return checks;
@@ -31984,6 +32153,10 @@ console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
 console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
 console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
+console.log(`  heaviest blow             ${pad(heavyNotes.toLocaleString(), 10)}  (the victory card names the fight's biggest strike, a crit or not and on what, and sets it against the sitting's heaviest)`);
+console.log(`  crit odds                 ${pad(critOddsNotes.toLocaleString(), 10)}  (the line under the scene shows the chance the next right answer crits, and the strike rolls exactly that chance)`);
+console.log(`  slip watch                ${pad(slipWatchNotes.toLocaleString(), 10)}  (a slip made twice on a topic and not walked past since is named above the next question on it, in its own words, in a fight and in the yard)`);
+console.log(`  crit run                  ${pad(critRunNotes.toLocaleString(), 10)}  (a right answer that crits says so in the verdict with the odds it beat, and crits straight after one another in a streak are counted)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

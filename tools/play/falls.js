@@ -31,7 +31,8 @@ module.exports = {
       Game.s.maxHp = 1000; Game.s.hp = 1000;
     });
     let p = await read(t);
-    t.eq('in good health the knight\'s bar says nothing', p.text, '');
+    // far from falling it counts no misses; it says what one costs instead
+    t.ok('in good health the knight\'s bar counts no misses, only what one costs', !p.text.includes('from falling') && p.text.startsWith('💔 a miss: about −'), p.text);
     p = await t.ev(() => { const hit = Combat.foeHit(Phase.atk(Battle, Battle.foe.atk), Battle.defStat(), 1); Game.s.hp = hit * 2; return hit; });
     p = await read(t);
     t.eq('two plain blows from falling, it says two misses', p.text, '💔 2 misses from falling');
