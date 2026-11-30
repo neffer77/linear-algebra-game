@@ -15786,10 +15786,14 @@ const Arena = {
     this.nextWave();
   },
 
-  // Called by Battle.lose().
+  /* Called by Battle.lose(). A run ends on a wave lost to questions, so its
+     card keeps the rule for the topic that wave knocked down furthest, folded
+     as on a fall, and a drill of what slipped: read off the last wave's own
+     record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
     const v=this.verdict();
+    const fell=Battle.fell();   // what the last wave knocked down
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -15808,11 +15812,19 @@ const Arena = {
         </div>
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
+        \${FellRule.html(fell[0])}
       </div>
       <button class="btn gold" onclick="Arena.start()">↻ Enter again</button>
+      \${this.drillHtml(fell)}
       <button class="btn" onclick="UI.go('s-shop')">🏪 Spend it at the Smithy</button>
       <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
       <div style="height:20px"></div>\`;
+  },
+
+  // a drill of what the last wave knocked down, named when it is one topic; a descent's fall shares it under its own id
+  drillHtml(fell, id='arenaDrill'){
+    const f=(fell||[]).filter(k=>TOPIC_LABEL[k]);
+    return f.length ? \`<button class="btn" id="\${id}" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${f.length===1?TOPIC_LABEL[f[0]]:\`\${f.length} topics\`}</button>\` : '';
   },
 
   retire(){
@@ -17949,6 +17961,25 @@ const Dungeon = {
      pays once in a knight's life and nothing new is saved. A shallower bank,
      or a fall, pays nothing extra. */
   GROUND:4,
+  /* The mark to beat, said on each cleared room short of the best bank here:
+     how far short of it this room stands, or that it is level and the next
+     room banked is new ground. Past the best, the way out says what it pays. */
+  markLine(unit){
+    const r=this.run; if(!r || !(r.depth>0)) return '';
+    const best=(Game.s && Game.s.bests && Game.s.bests[r.setting]) || 0;
+    if(!best || r.depth>best) return '';
+    const say=r.depth===best ? 'Level with your best bank: one more room banked is new ground.'
+      : \`Your best bank here: \${unit} \${best} · \${best-r.depth} short of it\`;
+    return \`<div class="small" id="bankMark" style="margin-top:4px">🧭 \${say}</div>\`;
+  },
+  /* What climbing out now would add for new ground: the cleared room is
+     proved by a bank, so past the best bank here it pays what leave() will
+     pay, said on the way out so the choice to press on is weighed against it. */
+  bankGround(){
+    const r=this.run; if(!r || !(r.depth>0)) return 0;
+    const prior=(Game.s && Game.s.bests && Game.s.bests[r.setting]) || 0;
+    return r.depth>prior ? this.newGround(prior, r.depth) : 0;
+  },
   newGround(prior, proved){
     const a=Math.max(0,prior|0), b=Math.max(0,proved|0);
     return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;
@@ -18220,10 +18251,11 @@ const Dungeon = {
         </div>
         <hr>
         <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp} · this haul is <b>at risk</b> \${w.risk}</div>
+        \${this.markLine(w.unit)}
       </div>
       \${this.foresightBlock()}
       <button class="btn gold" onclick="Dungeon.nextRoom()">\${w.ic} \${w.on} — \${w.unit} \${this.run.depth+1} →</button>
-      <button class="btn ghost" onclick="Dungeon.leave()">🚪 \${w.out} with \${u.gold} gold</button>
+      <button class="btn ghost" id="bankOut" onclick="Dungeon.leave()">🚪 \${w.out} with \${u.gold} gold\${this.bankGround()?\` <span style="color:var(--gold)">+ 🪙 \${this.bankGround()} new ground</span>\`:''}</button>
       <div style="height:20px"></div>\`;
     Haptic.win();
   },
@@ -18355,6 +18387,11 @@ const Dungeon = {
     // you may convert, not a prize for surviving — and a knight who just lost a
     // pot is the last one who should also find the bench shut.
     Crucible.relight(depth);
+    /* What ended the descent: the fight that ended it keeps the rule for the
+       topic it knocked down furthest, and a drill of what slipped, as a fall
+       on the road and the end of an Arena run do. Read off that fight's own
+       record; nothing new is saved. */
+    const fell=Battle.fell();
     const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
@@ -18375,8 +18412,10 @@ const Dungeon = {
         <div class="sub">\${kept
           ? 'You found your own way up in the dark. Most of a haul still dies with a run — bank it next time.'
           : 'Bank your haul next time — nothing you carry survives a fall.'}</div>
+        \${FellRule.html(fell[0])}
       </div>
       <button class="btn gold" onclick="Dungeon.descend('\${this.run?this.run.setting:'deep'}')">↻ \${w.again}</button>
+      \${Arena.drillHtml(fell, 'deepDrill')}
       <div class="btnRow" id="fallWays"><button class="btn" onclick="UI.go('s-shop')">🏪 Spend it</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>
       <div style="height:20px"></div>\`;
   }
@@ -44455,7 +44494,9 @@ const Optim = {
    knight names the rule that solves it. Then the topic is named, its worked
    example shown with this question's answer, and the next question waits.
    Nothing is recorded and nothing saved: naming a rule is not solving the
-   question, and the tally is the sitting's. */
+   question, and the tally is the sitting's.
+   A miss also says what the rule picked is for, since two rules mixed up are
+   the lesson: telling them apart is the skill the drill trains. */
 const NameRule = {
   n:0, right:0, cur:null,
   // a topic's rule and worked example, as the fall screen reads them
@@ -44527,13 +44568,16 @@ const NameRule = {
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('ruleOut').innerHTML=\`<div style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`📜 Named: this is \${nm}.\` : \`Not that one. This is \${nm}, and its rule is the one in green.\`}</div>
+      \${ok ? '' : this.mixHtml(c.opts[i].k)}
       \${c.eg ? \`<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>\${c.eg}</div>\` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>\${c.st.a}</b></div>
       <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="NameRule.ask()">Next question</button>
       \${ok ? '' : \`<button class="btn sm" id="ruleDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('ruleTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; Train.renderPick(); },
+  // what the rule picked by mistake is for
+  mixHtml(j){ return TOPIC_LABEL[j] ? \`<div class="small" id="nameMix" style="margin-top:4px">The rule you picked is for \${TOPIC_LABEL[j]}.</div>\` : ''; }
 };
 
 const Train = {

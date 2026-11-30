@@ -8467,15 +8467,163 @@ const nameRuleNotes = (() => {
   NP.pick(wrong);
   want(el('ruleOut').innerHTML.includes(`Not that one. This is ${TOPIC_LABEL[c.k]}`) && opts[right].classList.s.has('right') && opts[wrong].classList.s.has('wrong'), 'miss', el('ruleOut').innerHTML);
   want(el('ruleOut').innerHTML.includes(`Train.startPool('${c.k}')`) && el('ruleTally').textContent === 'Named 0 of 1 this sitting', 'miss tally', el('ruleTally').textContent);
+  want(el('ruleOut').innerHTML.includes(`The rule you picked is for ${TOPIC_LABEL[c.opts[wrong].k]}.`), 'miss mix', el('ruleOut').innerHTML);
   NP.pick(right);
   want(NP.n === 1, 'once', 'a second tap on one question counted');
   NP.ask();
   const d = NP.cur, r2 = d.opts.findIndex(o => o.k === d.k);
   opts.length = 0; d.opts.forEach((o, i) => opts.push(opt(i)));
   NP.pick(r2);
-  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
+  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
   want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
+  return checks;
+})();
+/* The rule you picked. A miss in Name the rule also says which topic the rule
+   picked by mistake is for, by that topic's own name, for every topic with a
+   name; a rule with no named topic says nothing, and a right pick says none. */
+const nameMixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule you picked', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const n0 = html.indexOf('const NameRule = {');
+  const NR = new Function('TOPIC_LABEL', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(TOPIC_LABEL);
+  const keys = Object.keys(TOPIC_LABEL);
+  want(keys.length >= 40, 'many', String(keys.length));
+  for (const k of keys) {
+    const h = NR.mixHtml(k), said = (h.match(/id="nameMix"[^>]*>([^<]*)</) || [])[1];
+    want(said === `The rule you picked is for ${TOPIC_LABEL[k]}.`, 'said ' + k, String(said));
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(NR.mixHtml('no such topic') === '' && NR.mixHtml(undefined) === '', 'unnamed', 'a rule with no named topic says something');
+  // only a miss says it, by the rule picked
+  want(html.includes("${ok ? '' : this.mixHtml(c.opts[i].k)}"), 'miss only', 'the line is not a miss\'s, by the pick');
+  return checks;
+})();
+/* What ended the run. An Arena run's end card keeps the rule for the topic the
+   last wave knocked down furthest, and offers a drill of what slipped, named
+   when it is one topic and counted when more; a run where nothing slipped
+   offers neither. Driven through a stand-in page. */
+const arenaSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena slip', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const a0 = html.indexOf('const Arena = {');
+  const body = { innerHTML: '' };
+  const document = { getElementById: id => (id === 'resultBody' ? body : null) };
+  let fell = [];
+  const Battle = { fell: () => fell.slice() };
+  const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
+  const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} });
+  const keys = Object.keys(TOPIC_LABEL);
+  const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
+  for (let i = 0; i < keys.length; i++) {
+    const one = run([keys[i]]), two = run([keys[i], keys[(i + 1) % keys.length]]);
+    const said = h => ((h.match(/id="arenaDrill"[^>]*>([^<]*)</) || [])[1] || null);
+    want(one.includes(`RULE ${keys[i]}`) && said(one) === `🎯 Drill what slipped · ${TOPIC_LABEL[keys[i]]}`, 'one ' + keys[i], String(said(one)));
+    want(two.includes(`RULE ${keys[i]}`) && !two.includes(`RULE ${keys[(i + 1) % keys.length]}`) && said(two) === '🎯 Drill what slipped · 2 topics', 'two ' + keys[i], String(said(two)));
+    // the rule sits in the card, the drill under the way back in
+    want(one.indexOf('id="fellRule"') < one.indexOf('Arena.start()') && one.indexOf('id="arenaDrill"') > one.indexOf('Arena.start()'), 'order ' + keys[i], 'out of place');
+    want(one.includes(`Train.startPool('fell')`), 'pool ' + keys[i], 'the drill is not of what slipped');
+  }
+  const none = run([]);
+  want(!none.includes('fellRule') && !none.includes('arenaDrill') && none.includes('The Arena claims you'), 'none', 'a run where nothing slipped offers a drill');
+  want(A.drillHtml(['no such topic']) === '' && A.drillHtml(null) === '', 'unnamed', 'a drill of nothing named');
+  // the drill reads the same record the card read
+  want(html.includes("else if(what==='fell'){ this.pool=Battle.fell();"), 'same record', 'the drill reads another record');
+  return checks;
+})();
+/* What ended the descent. A fall in a descent keeps the rule for the topic
+   the last fight knocked down furthest, inside the card, and offers a drill of
+   what slipped under the way back down, by its own id; nothing slipped,
+   neither. Driven through the fall's own source with a stand-in page. */
+const deepSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deep slip', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const a0 = html.indexOf('const Arena = {');
+  const Arena = new Function('TOPIC_LABEL', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(TOPIC_LABEL);
+  const ds = html.indexOf('\nconst Dungeon = {'), d0 = html.indexOf('\n  died(){', ds), d1 = html.indexOf('\n  }\n};\n', d0);
+  const src = html.slice(d0, d1 + 4);
+  const body = { innerHTML: '' };
+  let fell = [];
+  const g = { gold: 0, hp: 5, maxHp: 100 };
+  const D = new Function('Arena', 'Battle', 'FellRule', 'Game', 'Passage', 'Crucible', 'UI', 'document', 'return {' + src + '};')(
+    Arena, { fell: () => fell.slice() }, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
+    { s: g, maxHp: () => 100, save() {} }, { salvage: () => 0 }, { relight() {} }, { go() {} }, { getElementById: () => body });
+  D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
+  D.fallBest = () => '';
+  D.clearRun = () => {};
+  const end = f => { fell = f; D.run = { unbanked: { gold: 30 }, depth: 4, setting: 'deep', cargo: 0 }; D.cur = { spec: { foe: { nm: 'Foe' } } }; D.died(); return body.innerHTML; };
+  const said = h => ((h.match(/id="deepDrill"[^>]*>([^<]*)</) || [])[1] || null);
+  const keys = Object.keys(TOPIC_LABEL);
+  want(keys.length >= 40, 'many', String(keys.length));
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i], j = keys[(i + 1) % keys.length], one = end([k]), two = end([k, j]);
+    want(one.includes(`RULE ${k}`) && said(one) === `🎯 Drill what slipped · ${TOPIC_LABEL[k]}`, 'one ' + k, String(said(one)));
+    want(two.includes(`RULE ${k}`) && !two.includes(`RULE ${j}`) && said(two) === '🎯 Drill what slipped · 2 topics', 'two ' + k, String(said(two)));
+    // the rule inside the card, the drill under the way back down, both once
+    const again = one.indexOf("Dungeon.descend('deep')");
+    want(one.indexOf('id="fellRule"') < again && one.indexOf('id="deepDrill"') > again && one.indexOf('id="deepDrill"') < one.indexOf('id="fallWays"'), 'order ' + k, 'out of place');
+    want((one.match(/id="deepDrill"/g) || []).length === 1 && !one.includes('arenaDrill') && one.includes(`Train.startPool('fell')`), 'own id ' + k, 'the drill is not its own or not of what slipped');
+  }
+  const none = end([]);
+  want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
+  // read before the run is cleared, and the Arena keeps its own id
+  want(src.indexOf('const fell=Battle.fell();') > -1 && src.indexOf('const fell=Battle.fell();') < src.indexOf('this.clearRun();'), 'read', 'what slipped is read after the run is gone');
+  want(Arena.drillHtml(['dot']).includes('id="arenaDrill"'), 'arena id', 'the Arena lost its own id');
+  return checks;
+})();
+/* New ground on the way out. A cleared room's way out says what climbing out
+   now adds for new ground: for every best bank and depth, exactly what leave()
+   pays, nothing at or short of the best, and nothing before a room is cleared. */
+const bankGroundNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bank ground', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Dungeon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { bests: {}, gold: 0 };
+  const D = new Function('Game', 'return {GROUND:4,' + pick('bankGround(){') + pick('newGround(prior, proved){') + '};')({ s: g });
+  for (const set of ['deep', 'summit', 'wilds']) for (let best = 0; best <= 30; best++) for (let d = 0; d <= 34; d++) {
+    g.bests = best ? { [set]: best } : {};
+    D.run = { setting: set, depth: d };
+    // what leave() pays: a new best, proved by the bank, over the old one
+    const pays = d > best && d > 0 ? D.newGround(best, d) : 0;
+    want(D.bankGround() === pays, `${set} ${best} ${d}`, String(D.bankGround()));
+    want(pays === 0 || pays === 4 * (d * (d + 1) - best * (best + 1)) / 2, `sum ${best} ${d}`, String(pays));
+  }
+  D.run = null; want(D.bankGround() === 0, 'no run', 'a way out with no run');
+  // leave() pays it by the same rule, and the way out says it
+  const lv = pick('leave(midFight){');
+  want(lv.includes('const ground=newBest ? this.newGround(prior, proved) : 0;') && lv.includes('Game.s.gold += u.gold + freight + ground;'), 'paid', 'leaving pays by another rule');
+  want(html.includes('${this.bankGround()?` <span style="color:var(--gold)">+ 🪙 ${this.bankGround()} new ground</span>`:\'\'}</button>'), 'said', 'the way out does not say it');
+  return checks;
+})();
+/* The mark to beat in a descent. A cleared room short of the best bank says
+   how far short, a room level with it says the next room banked is new
+   ground, and past it, or with no bank yet, nothing: the way out speaks then. */
+const bankMarkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bank mark', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Dungeon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { bests: {} };
+  const D = new Function('Game', 'return {GROUND:4,' + pick('markLine(unit){') + pick('bankGround(){') + pick('newGround(prior, proved){') + '};')({ s: g });
+  for (const [set, unit] of [['deep', 'Depth'], ['summit', 'Height'], ['wilds', 'Room'], ['sea', 'League'], ['library', 'Shelf']]) for (let best = 0; best <= 25; best++) for (let d = 0; d <= 28; d++) {
+    g.bests = best ? { [set]: best } : {};
+    D.run = { setting: set, depth: d };
+    const h = D.markLine(unit), said = (h.match(/id="bankMark"[^>]*>([^<]*)</) || [])[1] || null, key = `${set} ${best} ${d}`;
+    const w = !best || d < 1 || d > best ? null : d === best ? '🧭 Level with your best bank: one more room banked is new ground.' : `🧭 Your best bank here: ${unit} ${best} · ${best - d} short of it`;
+    want(said === w, key, String(said));
+    // one of the two speaks once a bank exists and a room is cleared: the mark, or the way out's new ground
+    if (d > 0) want(!!said !== (D.bankGround() > 0) || (!best && !said), 'one voice ' + key, `${said} / ${D.bankGround()}`);
+  }
+  D.run = null; want(D.markLine('Depth') === '', 'no run', 'a mark with no run');
+  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32896,6 +33044,11 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the mark to beat, deep    ${pad(bankMarkNotes.toLocaleString(), 10)}  (a cleared room short of the best bank says how far short, level with it says the next room banked is new ground, past it says nothing)`);
+console.log(`  new ground on the way out ${pad(bankGroundNotes.toLocaleString(), 10)}  (a cleared room's way out says what climbing out now adds for new ground, exactly what leaving pays, nothing at or short of the best)`);
+console.log(`  what ended the descent    ${pad(deepSlipNotes.toLocaleString(), 10)}  (a fall in a descent keeps the rule for the topic its last fight knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
+console.log(`  what ended the run        ${pad(arenaSlipNotes.toLocaleString(), 10)}  (an Arena run's end card keeps the rule for the topic the last wave knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
+console.log(`  the rule you picked       ${pad(nameMixNotes.toLocaleString(), 10)}  (a miss in Name the rule says which topic the rule picked by mistake is for, by its own name; a right pick says none)`);
 console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);
 console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);
 console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);
