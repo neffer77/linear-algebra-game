@@ -208,6 +208,7 @@ const SUITES = [
   require('./play/arenafirstnext'), // a cleared wave says what the next pays the first time it falls
   require('./play/dailypass'),     // a daily past today's best says the best ever is next, then that it fell
   require('./play/mixstrand'),     // an open strand offers its met topics mixed
+  require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

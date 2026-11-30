@@ -1,25 +1,25 @@
 {
-  "change": "Mix this strand",
+  "change": "The crown within reach",
   "mutations": [
     {
-      "name": "mix strand: counts unmet topics",
+      "name": "crown left: counts the foes at S",
       "file": "index.html",
-      "find": "return !!(r && r.seen && TOPIC_LABEL[k]);",
-      "replace": "return !!(r && TOPIC_LABEL[k]);",
+      "find": "this.best((cleared||{})[ri+':'+fi])==='S' ? null : f.nm",
+      "replace": "this.best((cleared||{})[ri+':'+fi])!=='S' ? null : f.nm",
       "run": "verify"
     },
     {
-      "name": "mix strand: offered with one met",
+      "name": "crown left: said on any S",
       "file": "index.html",
-      "find": "return m.length>=2 ? `<button class=\"btn sm\" id=\"mixStrand${i}\"",
-      "replace": "return m.length>=1 ? `<button class=\"btn sm\" id=\"mixStrand${i}\"",
+      "find": "Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}",
+      "replace": "Grade.of(marks)==='S') : ''}",
       "run": "verify"
     },
     {
-      "name": "mix strand: drills the next strand",
+      "name": "crown left: names only the first of two",
       "file": "index.html",
-      "find": "const s=STRANDS[+what.slice(7)];",
-      "replace": "const s=STRANDS[+what.slice(7)+1];",
+      "find": ": ${left[0]} and ${left[1]}.`",
+      "replace": ": ${left[0]} and ${left[0]}.`",
       "run": "verify"
     }
   ]

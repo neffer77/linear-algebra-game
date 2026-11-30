@@ -10284,6 +10284,21 @@ const Grade = {
   /* On the way to a realm's crown, its heading counts the foes already at S
      ("⭐2", of four), so the crown is a set being filled and not a surprise.
      None at S says nothing; all at S is the crown itself. */
+  /* The crown within reach. A first S on a foe says, under the grade, how
+     many of the realm's foes still want one for its crown, naming them when
+     one or two are left, so the next fight to go back for is a name and not
+     a count on the map. A win that is not a first S, or that crowns the
+     realm, says nothing here: the banner says that. Read off the clears. */
+  crownLeft(cleared, ri, realm){ return realm.foes.map((f,fi)=>this.best((cleared||{})[ri+':'+fi])==='S' ? null : f.nm).filter(x=>x!==null); },
+  crownLine(cleared, ri, realm, newS){
+    if(!newS || !realm || !realm.foes.length) return '';
+    const left=this.crownLeft(cleared, ri, realm), n=left.length;
+    if(!n) return '';
+    const say = n===1 ? \`One more S for the crown of \${realm.nm}: \${left[0]}.\`
+      : n===2 ? \`Two more S for the crown of \${realm.nm}: \${left[0]} and \${left[1]}.\`
+      : \`\${n} more foes to beat at S for the crown of \${realm.nm}.\`;
+    return \`<div class="small" id="crownLeft" style="color:var(--gold);margin-top:2px">👑 \${say}</div>\`;
+  },
   sOf(cleared, ri, n){ let k=0; for(let fi=0; fi<n; fi++) if(this.best((cleared||{})[ri+':'+fi])==='S') k++; return k; },
   sTag(k, n){ return k>0 && k<n ? \`<span class="rS" data-s="\${k}" title="\${k} of \${n} foes beaten at S" aria-label="\${k} of \${n} foes beaten at S" style="margin-left:6px;font-size:12px;color:var(--gold);font-weight:800">⭐\${k}</span>\` : ''; },
   crown(on){ return on ? \`<span class="crown" title="Every foe beaten at S" style="margin-left:6px;font-size:12px;color:var(--gold);font-weight:800">👑 all S</span>\` : ''; }
@@ -12986,6 +13001,7 @@ const Battle = {
           \${this.mode==='campaign'?Boon.card():''}
           <hr>
           \${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
+          \${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}

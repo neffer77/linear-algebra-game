@@ -2724,7 +2724,7 @@ const gradeNotes = (() => {
   const mk = win.indexOf('const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);');
   want(mk > 0 && mk < win.indexOf('Game.gainXp(xp+fXp)'), 'win', 'the grade is not taken from the health left as the foe falls, before a level-up');
   want(win.indexOf('Grade.marks(') > win.indexOf("if(this.mode==='dungeon')"), 'win', 'the arena or a dungeon room is graded');
-  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}"), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
+  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}\n          ${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}"), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
   want(!win.includes('${g.stats.best}'), 'win', 'the streak line still shows the save\'s best');
   want(win.includes("else if(Grade.of(marks)==='S') Celebrate.banner('S GRADE'"), 'win', 'an S has no banner, or one on top of a level-up');
   want(!/(Game\.s|g|this\.s)\.(grade|grades|runBest)\b/.test(html), 'save', 'a grade is saved');
@@ -8816,6 +8816,35 @@ const mixStrandNotes = (() => {
   // offered in each open strand, above its topics
   want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>{'), 'drawn', 'an open strand does not offer it');
   want(!/topicStats\[[^\]]*\]\.mix|Game\.s\.mix/.test(html), 'saved', 'something new is kept in the save');
+  return checks;
+})();
+/* The crown within reach. A first S says how many of the realm's foes still
+   want one, naming one or two, and nothing once the realm is crowned or the
+   win was no first S. Every realm size to six, every set of foes at S. */
+const crownLeftNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('crown within reach', key, msg); };
+  const gs = html.indexOf('\nconst Grade = {'), ge = html.indexOf('\n};\n', gs);
+  const G = new Function('return ' + html.slice(gs + 15, ge + 2) + ';')();
+  const names = ['Grimvex', 'Orbis', 'the Pale Warden', 'Kettle', 'Sere', 'Old Moth'];
+  const said = h => { const m = h.match(/id="crownLeft"[^>]*>([^<]*)</); return m ? m[1] : null; };
+  for (let n = 0; n <= 6; n++) for (let mask = 0; mask < (1 << n); mask++) for (const ri of [0, 3]) for (const newS of [true, false]) for (const other of ['A', true, null]) {
+    const realm = { nm: 'the Vale ' + n, foes: names.slice(0, n).map(nm => ({ nm })) }, cleared = {};
+    for (let fi = 0; fi < n; fi++) { const v = mask & (1 << fi) ? 'S' : other; if (v !== null) cleared[ri + ':' + fi] = v; }
+    cleared[(ri + 1) + ':0'] = 'A';   // another realm's clears count for nothing here
+    const left = names.slice(0, n).filter((x, fi) => !(mask & (1 << fi))), k = left.length;
+    const w = !newS || !n || !k ? null : '👑 ' + (k === 1 ? `One more S for the crown of ${realm.nm}: ${left[0]}.`
+      : k === 2 ? `Two more S for the crown of ${realm.nm}: ${left[0]} and ${left[1]}.` : `${k} more foes to beat at S for the crown of ${realm.nm}.`);
+    const h = G.crownLine(cleared, ri, realm, newS);
+    want(said(h) === w && (w !== null || h === ''), `${n} ${mask} ${ri} ${newS} ${other}`, String(said(h)));
+    // nothing said exactly when the realm is crowned, on a first S
+    if (newS && n) want((h === '') === G.crowned(cleared, ri, n), 'crowned ' + n + ' ' + mask, h);
+  }
+  want(html.includes("${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}"), 'drawn', 'a first S does not say it');
+  // read after the win's own grade is kept in its clear
+  const v = html.indexOf('g.cleared[key]=Grade.keep(had, Grade.of(marks));');
+  want(v > -1 && v < html.indexOf("Grade.crownLine(g.cleared, this.ri"), 'after', 'the line is read before the win is kept');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33236,6 +33265,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the crown within reach    ${pad(crownLeftNotes.toLocaleString(), 10)}  (a first S on a foe says how many of the realm's foes still want one for its crown, naming one or two; crowned, nothing)`);
 console.log(`  mix this strand           ${pad(mixStrandNotes.toLocaleString(), 10)}  (an open strand offers its met topics mixed once two are met, and the drill asks exactly those, under the strand's name)`);
 console.log(`  daily past the mark       ${pad(dailyPassNotes.toLocaleString(), 10)}  (a Daily Skirmish passing today's best under a higher best ever says how far off it is, and says again when it falls)`);
 console.log(`  arena new ground ahead    ${pad(arenaFirstNextNotes.toLocaleString(), 10)}  (a cleared wave's card says what the next wave pays the first time it falls, exactly what clearing it pays; at or short of the best, nothing)`);
