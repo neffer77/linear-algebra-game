@@ -227,6 +227,7 @@ const SUITES = [
   require('./play/besttopic'),     // a Bestiary realm's topics are chips that open a drill
   require('./play/bestreckon'),    // a beaten foe in the Bestiary is reckoned against the knight
   require('./play/learngo'),       // a topic under what a fight taught opens a drill of it
+  require('./play/brag'),          // a boss felled offers a line to share
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -9329,6 +9329,37 @@ const learnedGoNotes = (() => {
   want(html.includes('.lrnGo{background:none;border:0;padding:0;') && html.includes('text-decoration:underline dotted;'), 'css', 'a topic to drill does not read as a link in its line');
   return checks;
 })();
+const bragNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('share a win', key, msg); };
+  const a = html.indexOf('\nconst Brag = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  let toast = null; const UI = { toast: m => { toast = m; } };
+  const nav = {}, doc = { createElement: () => ({ setAttribute() {}, select() {}, remove() {}, style: {} }), body: { appendChild() {} }, execCommand: () => false };
+  const B = new Function('UI', 'navigator', 'document', src + ';return Brag;')(UI, nav, doc);
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];\n', rs) + 4, REALMS = new Function(html.slice(rs, re) + 'return REALMS;')();
+  const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const r of REALMS) for (const f of r.foes) for (const grade of ['S', 'A', 'C', 'D']) for (const lvl of [1, 7, 30]) {
+    const h = B.button(f, grade, lvl), key = `${f.nm} ${grade} ${lvl}`;
+    if (!f.boss) { want(h === '', key, 'a foe that is not a boss offers a share'); continue; }
+    const m = h.match(/^<button class="btn sm ghost" id="bragBtn" style="width:auto;margin-top:6px" data-say="([^"]*)" onclick="Brag\.share\(this\)">📣 Share this win<\/button>$/);
+    want(m && un(m[1]) === `⚔️ I felled ${f.nm} in Knights of the Eigenrealm · grade ${grade} · level ${lvl}`, key, h);
+  }
+  const odd = B.button({ boss: 1, nm: 'A "Q" <b>&' }, 'S', 2);
+  want(!/<b>/.test(odd) && /data-say="[^"]*A &quot;Q&quot; &lt;b>&amp;/.test(odd), 'escaped', 'a name with marks breaks the button: ' + odd);
+  want(B.button(null, 'S', 1) === '', 'none', 'no foe, yet a share');
+  // the phone's share sheet when it has one, else copied, else shown
+  let sent = null; nav.share = o => { sent = o; return Promise.resolve(); };
+  want(B.share({ dataset: { say: 'hi' } }) === 'shared' && sent && sent.text === 'hi', 'sheet', 'the share sheet is not used');
+  delete nav.share; toast = null;
+  want(B.share({ dataset: { say: 'hi' } }) === 'shown' && toast === 'hi', 'shown', 'with no way to copy, the line is not shown');
+  doc.execCommand = () => true; toast = null;
+  want(B.share({ dataset: { say: 'hi' } }) === 'copied' && toast === 'Copied: paste it anywhere.', 'copied', 'a copy is not said');
+  let clip = null; doc.execCommand = () => false; nav.clipboard = { writeText: t => { clip = t; return Promise.resolve(); } };
+  want(B.share({ dataset: { say: 'yo' } }) === 'copied' && clip === 'yo', 'clipboard', 'the clipboard is not used');
+  want(html.includes("${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}"), 'drawn', 'the victory card does not offer a boss win to share');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33747,6 +33778,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  share a boss win          ${pad(bragNotes.toLocaleString(), 10)}  (a campaign boss felled offers its name, grade and the knight's level to share, by the share sheet, a copy, or shown; no other foe does)`);
 console.log(`  taught, to drill          ${pad(learnedGoNotes.toLocaleString(), 10)}  (each topic named under what a fight taught opens a drill of it; a key with no name stays plain)`);
 console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);
 console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);

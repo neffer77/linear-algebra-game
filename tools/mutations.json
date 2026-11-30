@@ -1,25 +1,25 @@
 {
-  "change": "Taught, to drill",
+  "change": "Share a boss win",
   "mutations": [
     {
-      "name": "taught to drill: an unnamed key offered",
+      "name": "share a win: any foe offers it",
       "file": "index.html",
-      "find": "    if(!TOPIC_LABEL[k]) return k;\n",
+      "find": "    if(!f || !f.boss) return '';\n    return `<button class=\"btn sm ghost\" id=\"bragBtn\"",
+      "replace": "    if(!f) return '';\n    return `<button class=\"btn sm ghost\" id=\"bragBtn\"",
+      "run": "verify"
+    },
+    {
+      "name": "share a win: names left raw",
+      "file": "index.html",
+      "find": "data-say=\"${this.esc(this.text(f, grade, lvl))}\"",
+      "replace": "data-say=\"${this.text(f, grade, lvl)}\"",
+      "run": "verify"
+    },
+    {
+      "name": "share a win: the sheet skipped",
+      "file": "index.html",
+      "find": "    if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return 'shared'; }\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "taught to drill: drills the slipped instead",
-      "file": "index.html",
-      "find": "class=\"lrnGo\" data-k=\"${k}\" onclick=\"UI.go('s-train');Train.startPool('${k}')\"",
-      "replace": "class=\"lrnGo\" data-k=\"${k}\" onclick=\"UI.go('s-train');Train.startPool('fell')\"",
-      "run": "verify"
-    },
-    {
-      "name": "taught to drill: plain names again",
-      "file": "index.html",
-      "find": "          <span>${this.learnedName(k)}${st!=='free'?",
-      "replace": "          <span>${TOPIC_LABEL[k]||k}${st!=='free'?",
       "run": "verify"
     }
   ]
