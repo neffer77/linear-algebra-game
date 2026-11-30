@@ -7225,6 +7225,31 @@ const fightWarPathNotes = (() => {
   return checks;
 })();
 
+/* Blows left. Under the foe's health, the right answers still needed at the
+   next blow's streak with no bonus; nothing in the daily or once the foe is
+   down, and the screen fills it each time the bars are drawn. */
+const blowsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ca = html.indexOf('const Combat = {'), cb = html.indexOf('\n};\n', ca);
+  const a = html.indexOf('const Blows = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('blows', key, msg); };
+  const [C, Bl] = new Function(html.slice(ca, cb + 3) + html.slice(a, b + 3) + ';return [Combat, Blows];')();
+  const mul = c => 1 + Math.min(c, 7) * .15;
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily']) for (const dmg of [6, 11, 25, 40]) for (const combo of [0, 1, 3, 6, 7, 12]) for (const ehp of [-3, 0, 1, 9, 33, 120, 480]) {
+    const B = { mode, ehp, combo, wStats: () => ({ dmg, crit: 0.1 }) };
+    const per = Math.round(dmg * mul(combo + 1)), n = Bl.left(B);
+    const expect = mode === 'daily' || ehp <= 0 ? 0 : Math.ceil(ehp / per);
+    want(n === expect, [mode, dmg, combo, ehp].join(' '), `${n} not ${expect}`);
+    // that many blows at that size fell it, and one fewer does not
+    if (expect) want(per * n >= ehp && per * (n - 1) < ehp, 'enough ' + [dmg, combo, ehp].join(' '), `${n} blows of ${per} against ${ehp}`);
+  }
+  want(Bl.left(null) === 0 && Bl.left({ mode: 'campaign', ehp: NaN, combo: 0, wStats: () => ({ dmg: 5 }) }) === 0, 'none', 'blows with no foe');
+  want(Bl.text(0) === '' && Bl.text(1) === '🗡️ about 1 blow left' && Bl.text(4) === '🗡️ about 4 blows left', 'text', [Bl.text(1), Bl.text(4)].join(' | '));
+  want(/<div class="barNote" id="eBlows"><\/div>/.test(html) && html.split('class="barNote"').length === 3, 'markup', 'the foe bar has no line for blows left, or the bars are not level');
+  want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'drawn', 'the bars do not fill the blows left');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31627,6 +31652,7 @@ console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)
 console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString(), 10)}  (before a sitting's first victory the map's hero card says it pays double experience and the day streak's gold, the share the victory then pays, and after it says nothing)`);
 console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10)}  (with nothing due, the training yard names the topic that comes back soonest, after how many riddles or within how many days, and those riddles or days bring it back)`);
 console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(), 10)}  (in a campaign fight the line under the scene counts the victories in a row behind it, and in no other fight)`);
+console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}  (under the foe's health, how many right answers at the next blow's streak still fell it, the count checked against the blows themselves, and nothing in the daily)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

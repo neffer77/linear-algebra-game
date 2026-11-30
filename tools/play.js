@@ -161,6 +161,7 @@ const SUITES = [
   require('./play/herowelcome'),   // the map's hero card says what a sitting's first victory pays
   require('./play/nextdue'),       // with nothing due, the training yard says when the next review comes
   require('./play/fightwarpath'),  // a campaign fight counts the war path under the scene
+  require('./play/blowsleft'),     // under the foe's health, how many more right answers fell it
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

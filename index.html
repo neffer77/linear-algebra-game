@@ -581,6 +581,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 /* a long foe name wraps within its own half of the bars, never pushing its health off the screen */
 .bars>.bar{min-width:0}
 .bar .lbl{gap:6px}
+/* a line under each bar, the same height on both so they stay level: blows left under the foe's */
+.barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
 #comboTxt{display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; background:#1d1633;
@@ -977,10 +979,12 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="bar">
         <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
+        <div class="barNote" aria-hidden="true"></div>
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div></div>
+        <div class="barNote" id="eBlows"></div>
       </div>
     </div>
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
@@ -9065,6 +9069,21 @@ const Combat = {
   }
 };
 
+/* Blows left. Under the foe's health, how many more right answers fell it:
+   the next blow at the streak it will be struck at, with no speed, critical
+   or other bonus and an even spread, divided into what is left of the foe.
+   A near end is a reason to keep going, and a long one says the fight needs a
+   streak or a better blade. The daily's bar is a mark to beat, not a foe, so
+   it says nothing there. Nothing is saved. */
+const Blows = {
+  left(B){
+    if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;
+    const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
+    return per>0 ? Math.ceil(B.ehp/per) : 0;
+  },
+  text(n){ return n>=1 ? `🗡️ about ${n} ${n===1?'blow':'blows'} left` : ''; }
+};
+
 /* --------------------------------- talk ---------------------------------- */
 /* Foes are people, of a sort. Each one says a line as the fight opens, a word
    when it lands a blow or takes a hard one, worries when the knight's streak
@@ -11532,6 +11551,7 @@ const Battle = {
     document.getElementById('eHpTxt').textContent = this.mode==='daily'
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
+    document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));

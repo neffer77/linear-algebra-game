@@ -1,18 +1,32 @@
 {
-  "change": "The war path in the fight",
+  "change": "Blows left",
   "mutations": [
     {
-      "name": "the line under the scene says nothing of the war path",
+      "name": "the daily counts blows against its mark",
       "file": "index.html",
-      "find": "+Satchel.tag(this)+WarPath.tag(this);",
-      "replace": "+Satchel.tag(this);",
+      "find": "if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;",
+      "replace": "if(!B || !(B.ehp>0)) return 0;",
       "run": "verify"
     },
     {
-      "name": "the arena counts a war path it never pays",
+      "name": "the count ignores the streak the next blow lands at",
       "file": "index.html",
-      "find": "tag(B){ return B && B.mode==='campaign' && this.n>=1 ?",
-      "replace": "tag(B){ return B && this.n>=1 ?",
+      "find": "1, (B.combo||0)+1, false, false, 1, 1);",
+      "replace": "1, 0, false, false, 1, 1);",
+      "run": "verify"
+    },
+    {
+      "name": "the count rounds down and promises one blow too few",
+      "file": "index.html",
+      "find": "return per>0 ? Math.ceil(B.ehp/per) : 0;",
+      "replace": "return per>0 ? Math.max(1, Math.floor(B.ehp/per)) : 0;",
+      "run": "verify"
+    },
+    {
+      "name": "the bars never fill the line",
+      "file": "index.html",
+      "find": "document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));",
+      "replace": "",
       "run": "verify"
     }
   ]
