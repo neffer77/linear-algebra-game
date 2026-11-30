@@ -558,6 +558,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border-radius:9px; padding:8px 10px; margin:8px 0; font-size:14px; line-height:1.55;}
 .cxinline b{color:var(--gold); font-size:11px; letter-spacing:.14em; text-transform:uppercase;}
 /* ---- lessons: the ladder a topic is taught up ---- */
+.lrnGo{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .lsn{display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:999px;
   background:#1f3350; border:1px solid #3d6a9c; color:#bfe0ff; font-size:10px; font-weight:800;
   letter-spacing:.06em; margin-left:6px; white-space:nowrap; font-family:var(--serif);}
@@ -12899,9 +12900,17 @@ const Battle = {
       \${rows.map(({k,d})=>{
         const up=d.to>d.from, st=Lesson.stage(k);
         return \`<div class="small" data-learned="\${k}" style="display:flex;justify-content:space-between;gap:8px;line-height:1.9">
-          <span>\${TOPIC_LABEL[k]||k}\${st!=='free'?\` <span class="lsn">\${Lesson.ICON[st]} \${Lesson.LABEL[st]} next</span>\`:''}</span>
+          <span>\${this.learnedName(k)}\${st!=='free'?\` <span class="lsn">\${Lesson.ICON[st]} \${Lesson.LABEL[st]} next</span>\`:''}</span>
           <b style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${Math.round(d.from*100)}% → \${Math.round(d.to*100)}%\${this.bandText(d)}</b></div>\`;
       }).join('')}\${this.handsOnHtml(rows)}</div>\`;
+  },
+  /* A topic the fight moved is a way into practising it: its name on the
+     card opens a drill of just that topic, risen or fallen, so the one that
+     nearly went solid can be pushed over while it is fresh. A key with no
+     name in the Tome stays plain text. */
+  learnedName(k){
+    if(!TOPIC_LABEL[k]) return k;
+    return \`<button class="lrnGo" data-k="\${k}" onclick="UI.go('s-train');Train.startPool('\${k}')" aria-label="Practise \${TOPIC_LABEL[k]}">\${TOPIC_LABEL[k]}</button>\`;
   },
   /* A band crossed. A topic's percent moved on the card, but the word the
      rest of the game reads it by (weak, shaky, steady, solid) is what changes

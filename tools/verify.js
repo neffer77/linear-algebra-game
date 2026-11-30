@@ -9311,6 +9311,24 @@ const bestReckonNotes = (() => {
   }
   return checks;
 })();
+const learnedGoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('taught, to drill', key, msg); };
+  const a = html.indexOf('\n  learnedName(k){', html.indexOf('\nconst Battle = {')), src = html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  const ls = html.indexOf('const TOPIC_LABEL = {'), TOPIC_LABEL = new Function(html.slice(ls, html.indexOf('\n};', ls) + 3) + 'return TOPIC_LABEL;')();
+  want(Object.keys(TOPIC_LABEL).length >= 20, 'labels', 'the topic names could not be read');
+  const B = new Function('TOPIC_LABEL', 'return {' + src + '};')(TOPIC_LABEL);
+  for (const [k, nm] of Object.entries(TOPIC_LABEL)) {
+    const h = B.learnedName(k);
+    want(h === `<button class="lrnGo" data-k="${k}" onclick="UI.go('s-train');Train.startPool('${k}')" aria-label="Practise ${nm}">${nm}</button>`, k, h);
+  }
+  for (const k of ['oddKey', 'x1', '']) want(B.learnedName(k) === k, 'plain ' + k, 'a key with no name is offered as a drill: ' + B.learnedName(k));
+  const l = html.indexOf('\n  learnedHtml(){'), tpl = html.slice(l, html.indexOf('\n  },\n', l));
+  want(tpl.includes('<span>${this.learnedName(k)}${st!==\'free\'?') && !tpl.includes('<span>${TOPIC_LABEL[k]||k}'), 'drawn', 'what a fight taught does not offer its topics to drill');
+  want(html.includes('.lrnGo{background:none;border:0;padding:0;') && html.includes('text-decoration:underline dotted;'), 'css', 'a topic to drill does not read as a link in its line');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33729,6 +33747,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  taught, to drill          ${pad(learnedGoNotes.toLocaleString(), 10)}  (each topic named under what a fight taught opens a drill of it; a key with no name stays plain)`);
 console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);
 console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);
 console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);
