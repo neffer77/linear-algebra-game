@@ -1,25 +1,25 @@
 {
-  "change": "A rung climbed",
+  "change": "Revenge in the fight",
   "mutations": [
     {
-      "name": "the verdict never says the climb",
+      "name": "the line under the scene says nothing of the revenge",
       "file": "index.html",
-      "find": "(!inRite && ok ? Lesson.climb(this.lesson,",
-      "replace": "(false ? Lesson.climb(this.lesson,",
+      "find": "+Boon.tag(this)+Revenge.fight(this);",
+      "replace": "+Boon.tag(this);",
       "run": "verify"
     },
     {
-      "name": "a rung kept is said to be climbed",
+      "name": "an arena fight names gold it will never claim",
       "file": "index.html",
-      "find": "if(was==='free' || rank(now)<=rank(was) || !this.NEXT[now]) return '';",
-      "replace": "if(was==='free' || rank(now)<rank(was) || !this.NEXT[now]) return '';",
+      "find": "const n = B && B.mode==='campaign' && !B.over ? this.of(",
+      "replace": "const n = B && !B.over ? this.of(",
       "run": "verify"
     },
     {
-      "name": "a topic made solid says the climb as well",
+      "name": "every foe names the gold another holds",
       "file": "index.html",
-      "find": "if(!p || solid || !TOPIC_LABEL[key]) return '';",
-      "replace": "if(!p || !TOPIC_LABEL[key]) return '';",
+      "find": "? this.of(B.ri+':'+B.fi) : 0; return n>0 ? `  ·  ⚔️",
+      "replace": "? Object.values(this.owed).reduce((a,b)=>a+b,0) : 0; return n>0 ? `  ·  ⚔️",
       "run": "verify"
     }
   ]

@@ -7351,7 +7351,7 @@ const fightBoonNotes = (() => {
   want(Bn.tag(null) === '', 'none', 'a tag with no fight');
   Bn.open = true; Bn.held = null;
   want(Bn.tag({ mode: 'campaign' }) === '', 'offered', 'a boon still being chosen is named');
-  want(html.split('+Comeback.tag(this)+Boon.tag(this);').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
+  want(html.split('+Comeback.tag(this)+Boon.tag(this)').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
   return checks;
 })();
 /* Solid, and when it comes back. The line names the riddles and days after
@@ -7487,6 +7487,31 @@ const climbNotes = (() => {
   want(L.climb({ stage: L.stage('dot') }, 'dot', false) === '', 'off', 'a climb said with the lessons off');
   want(L.climb(null, 'dot') === '' && L.climb({ stage: 'meet' }, 'nope') === '', 'none', 'a climb with no plan or topic');
   want(html.includes("(!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+"), 'place', 'the verdict does not say the climb');
+  return checks;
+})();
+/* Revenge in the fight. The line under the scene names the gold a win claims
+   back exactly when the win would claim it, from the foe that holds it. */
+const fightRevengeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Revenge = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight revenge', key, msg); };
+  const mk = () => new Function(html.slice(a, b + 3) + ';return Revenge;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', undefined]) for (const over of [false, 'win', 'lose', 'flee']) for (const owed of [0, 7, 40]) for (const same of [true, false]) {
+    const R = mk(); R.mark('2:3', owed); R.mark('0:1', 5);
+    const B = { mode, over, ri: same ? 2 : 1, fi: 3 };
+    const s = R.fight(B);
+    const n = same ? owed : 0;
+    want(s === (mode === 'campaign' && !over && n > 0 ? `  ·  ⚔️ 🪙 ${n} back on a win` : ''), [mode, over, owed, same].join(' '), JSON.stringify(s));
+    // the victory claims what the line named, and only in the campaign
+    if (!over && mode === 'campaign') { const k = R.claim(B.ri + ':' + B.fi); want(s === (k > 0 ? `  ·  ⚔️ 🪙 ${k} back on a win` : ''), 'claim ' + [owed, same].join(' '), s + ' / ' + k); }
+  }
+  // falls to one foe add up
+  const R = mk(); R.mark('2:3', 10); R.mark('2:3', 15);
+  want(R.fight({ mode: 'campaign', ri: 2, fi: 3 }) === '  ·  ⚔️ 🪙 25 back on a win', 'adds', R.fight({ mode: 'campaign', ri: 2, fi: 3 }));
+  want(R.fight(null) === '', 'none', 'a tag with no fight');
+  want(html.includes("const rGold=this.mode==='campaign' ? Revenge.claim(key) : 0;") && html.includes("const key=this.ri+':'+this.fi;"), 'claim place', 'the victory claims revenge some other way');
+  want(html.split('+Boon.tag(this)+Revenge.fight(this);').length === 2 && html.split('Revenge.fight(').length === 2, 'place', 'the line under the scene does not say the revenge');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31900,6 +31925,7 @@ console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
+console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

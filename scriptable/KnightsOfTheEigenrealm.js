@@ -11254,6 +11254,11 @@ const Revenge = {
   mark(key, gold){ if(gold>0) this.owed[key]=(this.owed[key]||0)+gold; return this.owed[key]||0; },
   of(key){ return this.owed[key]||0; },
   claim(key){ const n=this.owed[key]||0; delete this.owed[key]; return n; },
+  /* Revenge in the fight. The map marked the foe and the victory card said
+     the gold came back, but in the rematch itself nothing said what was at
+     stake. The line under the scene now does, exactly when a win would claim
+     it: a campaign fight still running against the foe that holds the gold. */
+  fight(B){ const n = B && B.mode==='campaign' && !B.over ? this.of(B.ri+':'+B.fi) : 0; return n>0 ? \`  ·  ⚔️ 🪙 \${n} back on a win\` : ''; },
   fell(nm, n){ return n>0 ? \`<div id="revengeOwed" style="color:#ff8a80;font-weight:800;margin-top:10px">⚔️ \${nm} holds your \${n} gold. Beat it and you win it back.</div>\` : ''; },
   tag(n){ return n>0 ? \`<span class="tag" id="revengeTag" style="color:#ff8a80;border-color:#a33">⚔️ holds 🪙 \${n}</span>\` : ''; },
   line(nm, n){ return n>0 ? \`<div id="revengeWon" style="color:#ff8a80;font-weight:800;margin-top:6px">⚔️ Revenge on \${nm}: the \${n} gold lost in the retreat is won back.</div>\` : ''; }
@@ -11631,7 +11636,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
