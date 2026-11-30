@@ -11785,6 +11785,7 @@ const Battle = {
     this.learned={};                 // what moved in the mastery model, this fight
     this.redo=null;                  // a miss's second go does not follow it out
     this.ruleShown={};               // and every topic's rule starts over, without its example
+    this.bounty0=Bounty.snap();      // the board's counts as the fight begins
     // Skill abilities recharge every fight — they are what you know, not what
     // you own, so they cannot be hoarded or run out for good.
     this.skillLeft={};
@@ -12975,6 +12976,7 @@ const Battle = {
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
           \${Sitting.road(counted)}
+          \${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           \${this.learnedHtml()}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}
@@ -14866,6 +14868,21 @@ const Bounty = {
      count, so the purse nearest to hand stands out from the list. A bounty
      not yet begun, or of only one, has nothing to say. */
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
+  /* What a fight did for the board. A bounty moved in a fight was seen only
+     on the map, so a win said nothing of the goals it carried forward. The
+     victory card now names each bounty still on the board that the fight
+     moved, with its count, and says when it is one short of paying. One the
+     fight finished pays with its own banner, as before. Nothing is saved: the
+     count before the fight is held by the fight. */
+  snap(){ const g=Game.s; return g && g.bounties ? g.bounties.map(b=>[b, b.p]) : []; },
+  moved(before){
+    const g=Game.s; if(!g || !g.bounties || !before) return [];
+    return before.filter(([b,p])=>g.bounties.includes(b) && b.p>p && b.p<b.n).map(([b])=>b);
+  },
+  movedLine(list){
+    if(!list || !list.length) return '';
+    return \`<div class="small" id="bountyMoved" style="color:var(--gold);margin-top:4px">📜 \${list.map(b=>\`\${this.txt(b)}: \${b.p}/\${b.n}\${b.n-b.p===1?', one to go':''}\`).join(' · ')}</div>\`;
+  },
   /* Swapping a bounty the knight does not fancy, for a little gold. Gold buys
      convenience, never progress: only an untouched bounty can be swapped, the
      new one is always another kind, and the price is a share of the purse

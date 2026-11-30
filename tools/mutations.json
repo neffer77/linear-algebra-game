@@ -2,24 +2,24 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the dicer's miss shows no rule",
+      "name": "the card names a bounty the fight never moved",
       "file": "index.html",
-      "find": "${RoadRule.html(q, 'dicer')}`;",
-      "replace": "`;",
+      "find": "g.bounties.includes(b) && b.p>p && b.p<b.n",
+      "replace": "g.bounties.includes(b) && b.p<b.n",
       "run": "verify"
     },
     {
-      "name": "the wayfarer's miss shows no rule",
+      "name": "the card never says one to go",
       "file": "index.html",
-      "find": "${RoadRule.html(q, 'way')}`;",
-      "replace": "`;",
+      "find": "${b.n-b.p===1?', one to go':''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the road's rule drops its example",
+      "name": "the victory card names no bounty",
       "file": "index.html",
-      "find": "${c.eg ? `<div class=\"cxeg\" id=\"${id}Eg\">",
-      "replace": "${false ? `<div class=\"cxeg\" id=\"${id}Eg\">",
+      "find": "${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}",
+      "replace": "",
       "run": "verify"
     }
   ]

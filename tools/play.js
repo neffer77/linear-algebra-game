@@ -195,6 +195,7 @@ const SUITES = [
   require('./play/lockrule'),      // a missed chest riddle shows the topic's rule and its worked example
   require('./play/sittingroad'),   // a victory before a peddler or a dicer says who waits on the road
   require('./play/roadrule'),      // a missed wayfarer's question or dicer's throw shows the topic's rule
+  require('./play/bountymoved'),   // a victory names the bounties the fight moved, with their counts
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

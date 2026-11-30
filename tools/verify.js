@@ -8329,6 +8329,47 @@ const roadRuleNotes = (() => {
   want(!right.includes('RoadRule') && miss.includes("${RoadRule.html(q, 'way')}`"), 'way miss', 'the wayfarer\'s miss does not carry the rule');
   return checks;
 })();
+/* Bounties on the victory card. Thousands of boards are moved by random
+   bumps, some finishing a bounty and so claiming it and rolling a new one; the
+   card names exactly the bounties on the board before the fight that it moved
+   and did not finish, with their counts and one to go where one is left. */
+const bountyMovedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty moved', key, msg); };
+  let seed = 7;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rnd = n => Math.floor(rand() * n);
+  const R = { pick: a => a[rnd(a.length)], i: (a, b) => a + rnd(b - a + 1) };
+  const game = { s: null, save() {} };
+  const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const B = new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} }, {}, {});
+  const ids = ['wins', 'streak', 'crit', 'flaw', 'solve', 'topic'];
+  let moved = 0, finished = 0;
+  for (let step = 0; step < 3000; step++) {
+    game.s = { gold: 0, bounties: [], topicStats: {}, cleared: {} };
+    B.ensure();
+    game.s.bounties.forEach(b => { b.p = rnd(b.n); });
+    const before = B.snap(), was = before.map(([b, p]) => [b, p]);
+    for (let k = rnd(6); k > 0; k--) B.bump(R.pick(ids), 1 + rnd(4), R.pick(['vec', 'dot']));
+    const got = B.moved(before);
+    const expect = was.filter(([b, p]) => game.s.bounties.includes(b) && b.p > p && b.p < b.n).map(([b]) => b);
+    want(got.length === expect.length && got.every((b, i) => b === expect[i]), 'moved ' + step, JSON.stringify([got, expect]));
+    was.forEach(([b, p]) => { if (!game.s.bounties.includes(b)) { finished++; want(b.p >= b.n, 'gone ' + step, 'a bounty left the board unfinished'); } });
+    moved += got.length;
+    const h = B.movedLine(got), said = (h.match(/id="bountyMoved"[^>]*>([^<]*)</) || [])[1];
+    if (!got.length) want(h === '', 'quiet ' + step, h);
+    else want(said === '📜 ' + got.map(b => `${B.txt(b)}: ${b.p}/${b.n}${b.n - b.p === 1 ? ', one to go' : ''}`).join(' · '), 'said ' + step, String(said));
+  }
+  want(moved > 500 && finished > 100, 'spread', `${moved} moved, ${finished} finished`);
+  want(B.moved(null).length === 0 && B.movedLine([]) === '', 'none', 'a fight with no board says something');
+  // held by the fight from its start, and drawn on a campaign win's card
+  want(html.includes("    this.bounty0=Bounty.snap();      // the board's counts as the fight begins\n"), 'start', 'the fight does not hold the board as it began');
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  want(tpl.includes("${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}"), 'card', 'the victory card does not name the bounties moved');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32747,6 +32788,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);
 console.log(`  rule off the road         ${pad(roadRuleNotes.toLocaleString(), 10)}  (a wayfarer's question or a dicer's throw missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  who waits on the road     ${pad(sittingRoadNotes.toLocaleString(), 10)}  (a campaign victory before the one that meets a peddler or a dicer says who waits after the next, by their own counts)`);
 console.log(`  rule on the lock          ${pad(lockRuleNotes.toLocaleString(), 10)}  (a chest riddle missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
