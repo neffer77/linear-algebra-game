@@ -1,25 +1,25 @@
 {
-  "change": "Fights to the next trophy",
+  "change": "Share today's score",
   "mutations": [
     {
-      "name": "to a trophy: the champion not counted",
+      "name": "daily share: clean read the wrong way",
       "file": "index.html",
-      "find": "REALMS[ri].foes.filter((f,fi)=>!g.cleared[ri+':'+fi]).length;",
-      "replace": "REALMS[ri].foes.filter((f,fi)=>fi<REALMS[ri].foes.length-1 && !g.cleared[ri+':'+fi]).length;",
+      "find": "${Brag.dailyButton(this.score, !miss.length, this.LEN)}",
+      "replace": "${Brag.dailyButton(this.score, miss.length, this.LEN)}",
       "run": "verify"
     },
     {
-      "name": "to a trophy: the first unfinished realm, not the first champion up",
+      "name": "daily share: a score of nothing offered",
       "file": "index.html",
-      "find": "const ri=REALMS.findIndex((r,i)=>!g.cleared[i+':'+(r.foes.length-1)]);\n    return ri<0",
-      "replace": "const ri=REALMS.findIndex((r,i)=>r.foes.some((f,fi)=>!g.cleared[i+':'+fi]));\n    return ri<0",
+      "find": "    if(!(score>0)) return '';\n    return `<button class=\"btn sm ghost\" id=\"dBrag\"",
+      "replace": "    if(score<0) return '';\n    return `<button class=\"btn sm ghost\" id=\"dBrag\"",
       "run": "verify"
     },
     {
-      "name": "to a trophy: one fight said as many",
+      "name": "daily share: a clean run not said",
       "file": "index.html",
-      "find": "${n===1?'One fight to it: the champion.'",
-      "replace": "${n<1?'One fight to it: the champion.'",
+      "find": "Knights of the Eigenrealm${clean?', a clean run':''}",
+      "replace": "Knights of the Eigenrealm${clean?'':''}",
       "run": "verify"
     }
   ]

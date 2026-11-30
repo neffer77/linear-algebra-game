@@ -9854,6 +9854,14 @@ const Brag = {
     if(!f || !f.boss) return '';
     return \`<button class="btn sm ghost" id="bragBtn" style="width:auto;margin-top:6px" data-say="\${this.esc(this.text(f, grade, lvl))}" onclick="Brag.share(this)">📣 Share this win</button>\`;
   },
+  /* The Daily Skirmish asks everyone the same riddles on the same day, so its
+     score is the one worth comparing: a run that scored offers it to share,
+     with a clean run said as one. */
+  dailyText(score, clean, len){ return \`🗡️ I scored \${score} in today's Daily Skirmish in Knights of the Eigenrealm\${clean?', a clean run':''} · the same \${len} riddles for everyone\`; },
+  dailyButton(score, clean, len){
+    if(!(score>0)) return '';
+    return \`<button class="btn sm ghost" id="dBrag" style="width:auto;margin-top:8px" data-say="\${this.esc(this.dailyText(score, clean, len))}" onclick="Brag.share(this)">📣 Share today's score</button>\`;
+  },
   share(btn){
     const t=btn.dataset.say;
     if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return 'shared'; }
@@ -15264,6 +15272,7 @@ const Daily = {
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
         \${this.everLine(this.score, prior, record)}
+        \${Brag.dailyButton(this.score, !miss.length, this.LEN)}
         <hr>
         <div class="small">All-time best: \${st.allTimeBest} · runs today: \${st.runs}</div>
         \${miss.length?\`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>

@@ -9467,6 +9467,28 @@ const toTrophyNotes = (() => {
   want(html.includes("in ${next.realm}.${this.trophyLine(g)}` : 'the shelf is full.'}"), 'drawn', 'the shelf does not count its fights');
   return checks;
 })();
+/* Share today's score. A Daily Skirmish run that scored offers its score to
+   share on the result, with a clean run said as one; a run that scored
+   nothing offers none. */
+const dailyBragNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('share a daily score', key, msg); };
+  const a = html.indexOf('\nconst Brag = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const B = new Function('UI', 'navigator', 'document', src + ';return Brag;')({ toast() {} }, {}, {});
+  const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const score of [-5, 0, 1, 20, 159, 1840, 99999, NaN, undefined]) for (const clean of [true, false]) for (const len of [12, 5]) {
+    const h = B.dailyButton(score, clean, len), key = `${score} ${clean} ${len}`;
+    if (!(score > 0)) { want(h === '', key, 'a run that scored nothing offers a share: ' + h); continue; }
+    const m = h.match(/^<button class="btn sm ghost" id="dBrag" style="width:auto;margin-top:8px" data-say="([^"]*)" onclick="Brag\.share\(this\)">📣 Share today's score<\/button>$/);
+    want(m && un(m[1]) === `🗡️ I scored ${score} in today's Daily Skirmish in Knights of the Eigenrealm${clean ? ', a clean run' : ''} · the same ${len} riddles for everyone`, key, h);
+  }
+  want(!/'/.test(B.dailyButton(10, true, 12).match(/data-say="([^"]*)"/)[1].replace(/today's/, '')), 'quote', 'a stray quote in the line');
+  const at = html.indexOf('\nconst Daily = {'), fin = html.slice(html.indexOf('\n  finish(){', at), html.indexOf('\n  }\n};', html.indexOf('\n  finish(){', at)));
+  want(fin.includes("${this.everLine(this.score, prior, record)}\n        ${Brag.dailyButton(this.score, !miss.length, this.LEN)}"), 'drawn', 'the Daily result does not offer its score to share');
+  want(fin.indexOf('const miss=') < fin.indexOf('Brag.dailyButton'), 'missed first', 'the clean run is read before the misses are');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33885,6 +33907,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);
 console.log(`  fights to the next trophy ${pad(toTrophyNotes.toLocaleString(), 10)}  (the shelf says how many fights stand between the knight and the empty place, the champion counted, along every road)`);
 console.log(`  a rune against the road   ${pad(vsRuneNotes.toLocaleString(), 10)}  (a rune not yet worn says how many of the next foe's blows fell the knight at full health with it on, beside now, only when more, and is taken off again)`);
 console.log(`  right answers to solid    ${pad(toSolidNotes.toLocaleString(), 10)}  (a drill question asked plainly says how many right in a row make its topic solid, the count the mastery model itself takes)`);
