@@ -13171,6 +13171,16 @@ const TitleWay = {
         REALMS.forEach((r,ri)=>{ const of=r.foes.length, k=Grade.sOf(g.cleared, ri, of); if(of && (!w || k/of > w.n/w.of)) w={n:k, of}; });
         return w;
       }
+      /* The two road titles count the foes of the realm they end in. The last
+         foe is the title itself, so short of it the count stops one shy: it
+         reads full exactly when the title is earned, whatever order the rest
+         fell in. */
+      case 'dragon': case 'ascend': {
+        const ri=t.id==='dragon' ? REALMS.findIndex(r=>r.bg && r.bg.key==='citadel') : REALMS.length-1, r=REALMS[ri];
+        if(!r || !r.foes.length) return null;
+        const of=r.foes.length, c=g.cleared||{}, k=r.foes.filter((f,fi)=>c[ri+':'+fi]).length;
+        return {n:c[ri+':'+(of-1)] ? of : Math.min(k, of-1), of};
+      }
       case 'paragon': return n(REALMS.reduce((a,r,ri)=>a+Grade.sOf(g.cleared, ri, r.foes.length),0), REALMS.reduce((a,r)=>a+r.foes.length,0));
       case 'realm': {
         const best=Math.max(0,...REALMS.map((r,ri)=>r.foes.filter((f,fi)=>g.cleared&&g.cleared[ri+':'+fi]).length/r.foes.length));

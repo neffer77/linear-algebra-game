@@ -213,6 +213,7 @@ const SUITES = [
   require('./play/dailysince'),    // after today's first run the map card says how far today's best is from the best ever
   require('./play/arenagate'),     // the Arena entry on the map says what the first unbeaten wave pays
   require('./play/crownway'),      // the crown titles say how near they are
+  require('./play/roadway'),       // the road titles say how far along the realm they end in you are
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

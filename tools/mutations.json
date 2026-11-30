@@ -1,25 +1,25 @@
 {
-  "change": "The crown titles count",
+  "change": "The road titles count",
   "mutations": [
     {
-      "name": "crown way: the first realm, not the nearest",
+      "name": "road way: full before the last foe falls",
       "file": "index.html",
-      "find": "if(of && (!w || k/of > w.n/w.of)) w={n:k, of};",
-      "replace": "if(of && !w) w={n:k, of};",
+      "find": "return {n:c[ri+':'+(of-1)] ? of : Math.min(k, of-1), of};",
+      "replace": "return {n:k, of};",
       "run": "verify"
     },
     {
-      "name": "crown way: the most S, not the largest share",
+      "name": "road way: the Dragon counts the final realm",
       "file": "index.html",
-      "find": "if(of && (!w || k/of > w.n/w.of)) w={n:k, of};",
-      "replace": "if(of && (!w || k > w.n)) w={n:k, of};",
+      "find": "const ri=t.id==='dragon' ? REALMS.findIndex(r=>r.bg && r.bg.key==='citadel') : REALMS.length-1, r=REALMS[ri];",
+      "replace": "const ri=REALMS.length-1, r=REALMS[ri];",
       "run": "verify"
     },
     {
-      "name": "crown way: paragon counts grades off the map",
+      "name": "road way: two shy, not one",
       "file": "index.html",
-      "find": "case 'paragon': return n(REALMS.reduce((a,r,ri)=>a+Grade.sOf(g.cleared, ri, r.foes.length),0),",
-      "replace": "case 'paragon': return n(Grade.countS(g.cleared),",
+      "find": "? of : Math.min(k, of-1), of};",
+      "replace": "? of : Math.min(k, of-2), of};",
       "run": "verify"
     }
   ]

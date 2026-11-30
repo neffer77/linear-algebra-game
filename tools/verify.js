@@ -8929,6 +8929,40 @@ const arenaGateNotes = (() => {
 /* The crown titles count. "Crowned" says how near the realm nearest its crown
    stands, by its share of foes at S, and "Paragon" how many foes of every realm
    are beaten at S; each reads full exactly when its own rule is earned. */
+/* The road titles count. Dragonslayer counts the Citadel's foes beaten and
+   Ascendant the final realm's; short of the last foe each stops one shy, so it
+   reads full exactly when its title's own rule is earned. */
+const roadWayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
+  const s = html.indexOf('const TitleWay = {'), src = html.slice(s, html.indexOf('\n};\n', s) + 3);
+  const gs = html.indexOf('\nconst Grade = {'), gsrc = html.slice(gs, html.indexOf('\n};\n', gs) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road way', key, msg); };
+  for (const shape of [[4, 6, 3], [5, 7], [3], [2, 8, 5, 4]]) for (const cit of [0, shape.length - 1, Math.floor(shape.length / 2)]) {
+    const REALMS = shape.map((n, i) => ({ foes: Array.from({ length: n }, (_, k) => k), bg: { key: i === cit ? 'citadel' : 'r' + i } }));
+    const [TITLES, W] = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', gsrc + html.slice(ts, te) + src + ';return [TITLES, TitleWay];')(REALMS, { all: () => [] }, {});
+    const by = id => TITLES.find(t => t.id === id);
+    const last = shape.length - 1;
+    let seed = 11 + cit; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    for (let trial = 0; trial < 1500; trial++) {
+      const cleared = {}, p = rnd(4) / 4;
+      REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { if (rnd(100) < p * 100) cleared[ri + ':' + fi] = ['S', 'A', 'B', 1][rnd(4)]; }));
+      const g = { cleared, stats: {}, titles: {} };
+      for (const [id, ri] of [['dragon', cit], ['ascend', last]]) {
+        const w = W.of(by(id), g), of = shape[ri], k = REALMS[ri].foes.filter((f, fi) => cleared[ri + ':' + fi]).length, top = !!cleared[ri + ':' + (of - 1)];
+        want(w && w.of === of && w.n === (top ? of : Math.min(k, of - 1)), `${id} ${shape} ${cit} ${trial}`, JSON.stringify([w, k, top]));
+        want((w.n === w.of) === !!by(id).t(g), `${id} rule ${shape} ${trial}`, JSON.stringify(w));
+        want(W.text(w) === w.n + '/' + w.of, `${id} text ${trial}`, W.text(w));
+        want(!W.medal(by(id), Object.assign({}, g, { titles: { [id]: 1 } })).includes('tway'), `${id} earned ${trial}`, 'an earned road title shows a count');
+      }
+    }
+  }
+  // a game with no Citadel has no road to the Dragon to count
+  const [T2, W2] = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', gsrc + html.slice(ts, te) + src + ';return [TITLES, TitleWay];')([{ foes: [1, 2], bg: { key: 'vale' } }], { all: () => [] }, {});
+  want(W2.of(T2.find(t => t.id === 'dragon'), { cleared: {} }) === null, 'no citadel', 'a missing Citadel is counted');
+  return checks;
+})();
 const crownWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -8992,10 +9026,10 @@ const titleWayNotes = (() => {
       if (id !== 'poly' && id !== 'magister' && id !== 'exemplar') want((w.n >= of) === !!by(id).t(Object.assign({ arenaBest: v }, g)), 'agree ' + id + ' ' + v, id + "'s count and its rule disagree at " + v);
     }
     const near = W.near(g);
-    const fr = [...Object.keys(counted), 'crowned', 'paragon'].map(id => { const w = W.of(by(id), g); return [id, w.n / w.of]; }).filter(x => x[1] < 1);
+    const fr = [...Object.keys(counted), 'crowned', 'paragon', 'dragon', 'ascend'].map(id => { const w = W.of(by(id), g); return [id, w.n / w.of]; }).filter(x => x[1] < 1);
     const top = fr.length ? Math.max(...fr.map(x => x[1])) : 0;
     want(top > 0 ? fr.some(x => x[0] === near && x[1] === top) || (near === 'realm') : near === null || near === 'realm', 'near ' + v, 'the nearest title is not the one marked at ' + v);
-    for (const id of ['dragon', 'ascend']) want(W.of(by(id), g) === null, 'none ' + id + v, id + ' claims a count it cannot have');
+    for (const id of ['first']) want(W.of(by(id), g) === null, 'none ' + id + v, id + ' claims a count it cannot have');
   }
   // an earned title is never the nearest, and shows no count
   const g = { stats: { correct: 40, best: 2 }, titles: { squire: 1 }, cleared: {}, streak: { days: 0 } };
@@ -33384,6 +33418,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
