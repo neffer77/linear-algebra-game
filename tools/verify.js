@@ -8578,6 +8578,31 @@ const deepSlipNotes = (() => {
   want(Arena.drillHtml(['dot']).includes('id="arenaDrill"'), 'arena id', 'the Arena lost its own id');
   return checks;
 })();
+/* New ground on the way out. A cleared room's way out says what climbing out
+   now adds for new ground: for every best bank and depth, exactly what leave()
+   pays, nothing at or short of the best, and nothing before a room is cleared. */
+const bankGroundNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bank ground', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Dungeon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { bests: {}, gold: 0 };
+  const D = new Function('Game', 'return {GROUND:4,' + pick('bankGround(){') + pick('newGround(prior, proved){') + '};')({ s: g });
+  for (const set of ['deep', 'summit', 'wilds']) for (let best = 0; best <= 30; best++) for (let d = 0; d <= 34; d++) {
+    g.bests = best ? { [set]: best } : {};
+    D.run = { setting: set, depth: d };
+    // what leave() pays: a new best, proved by the bank, over the old one
+    const pays = d > best && d > 0 ? D.newGround(best, d) : 0;
+    want(D.bankGround() === pays, `${set} ${best} ${d}`, String(D.bankGround()));
+    want(pays === 0 || pays === 4 * (d * (d + 1) - best * (best + 1)) / 2, `sum ${best} ${d}`, String(pays));
+  }
+  D.run = null; want(D.bankGround() === 0, 'no run', 'a way out with no run');
+  // leave() pays it by the same rule, and the way out says it
+  const lv = pick('leave(midFight){');
+  want(lv.includes('const ground=newBest ? this.newGround(prior, proved) : 0;') && lv.includes('Game.s.gold += u.gold + freight + ground;'), 'paid', 'leaving pays by another rule');
+  want(html.includes('${this.bankGround()?` <span style="color:var(--gold)">+ 🪙 ${this.bankGround()} new ground</span>`:\'\'}</button>'), 'said', 'the way out does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32996,6 +33021,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  new ground on the way out ${pad(bankGroundNotes.toLocaleString(), 10)}  (a cleared room's way out says what climbing out now adds for new ground, exactly what leaving pays, nothing at or short of the best)`);
 console.log(`  what ended the descent    ${pad(deepSlipNotes.toLocaleString(), 10)}  (a fall in a descent keeps the rule for the topic its last fight knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  what ended the run        ${pad(arenaSlipNotes.toLocaleString(), 10)}  (an Arena run's end card keeps the rule for the topic the last wave knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  the rule you picked       ${pad(nameMixNotes.toLocaleString(), 10)}  (a miss in Name the rule says which topic the rule picked by mistake is for, by its own name; a right pick says none)`);

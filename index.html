@@ -17942,6 +17942,14 @@ const Dungeon = {
      pays once in a knight's life and nothing new is saved. A shallower bank,
      or a fall, pays nothing extra. */
   GROUND:4,
+  /* What climbing out now would add for new ground: the cleared room is
+     proved by a bank, so past the best bank here it pays what leave() will
+     pay, said on the way out so the choice to press on is weighed against it. */
+  bankGround(){
+    const r=this.run; if(!r || !(r.depth>0)) return 0;
+    const prior=(Game.s && Game.s.bests && Game.s.bests[r.setting]) || 0;
+    return r.depth>prior ? this.newGround(prior, r.depth) : 0;
+  },
   newGround(prior, proved){
     const a=Math.max(0,prior|0), b=Math.max(0,proved|0);
     return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;
@@ -18216,7 +18224,7 @@ const Dungeon = {
       </div>
       ${this.foresightBlock()}
       <button class="btn gold" onclick="Dungeon.nextRoom()">${w.ic} ${w.on} — ${w.unit} ${this.run.depth+1} →</button>
-      <button class="btn ghost" onclick="Dungeon.leave()">🚪 ${w.out} with ${u.gold} gold</button>
+      <button class="btn ghost" id="bankOut" onclick="Dungeon.leave()">🚪 ${w.out} with ${u.gold} gold${this.bankGround()?` <span style="color:var(--gold)">+ 🪙 ${this.bankGround()} new ground</span>`:''}</button>
       <div style="height:20px"></div>`;
     Haptic.win();
   },

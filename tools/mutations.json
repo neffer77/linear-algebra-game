@@ -1,23 +1,23 @@
 {
-  "change": "What ended the descent",
+  "change": "New ground on the way out",
   "mutations": [
     {
-      "name": "deep slip: no rule kept",
+      "name": "bank ground: said at the best too",
       "file": "index.html",
-      "find": "        ${FellRule.html(fell[0])}\n      </div>\n      <button class=\"btn gold\" onclick=\"Dungeon.descend(",
-      "replace": "      </div>\n      <button class=\"btn gold\" onclick=\"Dungeon.descend("
+      "find": "    return r.depth>prior ? this.newGround(prior, r.depth) : 0;",
+      "replace": "    return r.depth>=prior ? this.newGround(prior-1, r.depth) : 0;"
     },
     {
-      "name": "deep slip: no drill offered",
+      "name": "bank ground: from the start, not the best",
       "file": "index.html",
-      "find": "      ${Arena.drillHtml(fell, 'deepDrill')}",
+      "find": "    return r.depth>prior ? this.newGround(prior, r.depth) : 0;",
+      "replace": "    return r.depth>prior ? this.newGround(0, r.depth) : 0;"
+    },
+    {
+      "name": "bank ground: not said",
+      "file": "index.html",
+      "find": "${this.bankGround()?` <span style=\"color:var(--gold)\">+ 🪙 ${this.bankGround()} new ground</span>`:''}",
       "replace": ""
-    },
-    {
-      "name": "deep slip: read after the run is gone",
-      "file": "index.html",
-      "find": "    const fell=Battle.fell();\n    const best=",
-      "replace": "    const fell=[];\n    const best="
     }
   ]
 }
