@@ -1,25 +1,25 @@
 {
-  "change": "A rune against the road",
+  "change": "Fights to the next trophy",
   "mutations": [
     {
-      "name": "rune vs road: the rune left on",
+      "name": "to a trophy: the champion not counted",
       "file": "index.html",
-      "find": "finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }",
-      "replace": "finally { }",
+      "find": "REALMS[ri].foes.filter((f,fi)=>!g.cleared[ri+':'+fi]).length;",
+      "replace": "REALMS[ri].foes.filter((f,fi)=>fi<REALMS[ri].foes.length-1 && !g.cleared[ri+':'+fi]).length;",
       "run": "verify"
     },
     {
-      "name": "rune vs road: a nought in the save lost",
+      "name": "to a trophy: the first unfinished realm, not the first champion up",
       "file": "index.html",
-      "find": "finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }",
-      "replace": "finally { delete g.runes[r.id]; }",
+      "find": "const ri=REALMS.findIndex((r,i)=>!g.cleared[i+':'+(r.foes.length-1)]);\n    return ri<0",
+      "replace": "const ri=REALMS.findIndex((r,i)=>r.foes.some((f,fi)=>!g.cleared[i+':'+fi]));\n    return ri<0",
       "run": "verify"
     },
     {
-      "name": "rune vs road: said when no more",
+      "name": "to a trophy: one fight said as many",
       "file": "index.html",
-      "find": "    if(then<=now) return '';\n    return `<div class=\"ds vsfoe vsrune\"",
-      "replace": "    if(then<now) return '';\n    return `<div class=\"ds vsfoe vsrune\"",
+      "find": "${n===1?'One fight to it: the champion.'",
+      "replace": "${n<1?'One fight to it: the champion.'",
       "run": "verify"
     }
   ]

@@ -230,6 +230,7 @@ const SUITES = [
   require('./play/brag'),          // a boss felled offers a line to share
   require('./play/tosolid'),       // a drill says how many right in a row make its topic solid
   require('./play/vsrune'),        // a rune says how many blows the next foe needs to fell you with it on
+  require('./play/totrophy'),      // the trophy shelf says how many fights to the next trophy
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

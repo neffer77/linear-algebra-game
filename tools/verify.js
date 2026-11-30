@@ -9435,6 +9435,38 @@ const vsRuneNotes = (() => {
   want(html.includes('<div class="ds">${r.ds}</div>${Reckon.vsRune(r)}</div>'), 'drawn', 'the Rune Bench does not reckon its runes');
   return checks;
 })();
+/* Fights to the next trophy. The shelf in the knight's quarters says how many
+   fights stand between them and the trophy whose place is empty: the unbeaten
+   foes of the first realm whose champion is still up, the champion counted. */
+const toTrophyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fights to a trophy', key, msg); };
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];', rs) + 3;
+  const REALMS = new Function(html.slice(rs, re) + 'return REALMS;')();
+  const at = html.indexOf('\nconst Quarters = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const Q = new Function('REALMS', 'return {' + pick('trophies(g){') + pick('fightsToTrophy(g){') + pick('trophyLine(g){') + '};')(REALMS);
+  const keys = []; REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => keys.push(ri + ':' + fi)));
+  let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const road = n => { const c = {}; keys.slice(0, n).forEach(k => { c[k] = 1; }); return c; };
+  const worlds = [];
+  for (let n = 0; n <= keys.length; n++) worlds.push(road(n));
+  for (let i = 0; i < 400; i++) { const c = {}; keys.forEach(k => { if (rnd() < i / 400) c[k] = rnd() < 0.5 ? 1 : true; }); worlds.push(c); }
+  worlds.forEach((cleared, i) => {
+    const g = { cleared }, tr = Q.trophies(g), next = tr.find(t => !t.won), ri = tr.indexOf(next);
+    const n = ri < 0 ? 0 : REALMS[ri].foes.filter((f, fi) => !cleared[ri + ':' + fi]).length;
+    want(Q.fightsToTrophy(g) === n, 'count ' + i, `${Q.fightsToTrophy(g)} for ${n}`);
+    want(!next || n >= 1, 'a champion counted ' + i, 'an empty place with no fight to it');
+    const h = Q.trophyLine(g);
+    if (!n) { want(h === '', 'full ' + i, h); return; }
+    want(h === ` <span class="toTrophy" data-n="${n}">🏆 ${n === 1 ? 'One fight to it: the champion.' : n + ' fights to it, the champion last.'}</span>`, 'line ' + i, h);
+  });
+  want(Q.fightsToTrophy({ cleared: {} }) === REALMS[0].foes.length, 'fresh', 'a fresh knight is not the whole first realm from a trophy');
+  want(Q.fightsToTrophy({ cleared: road(keys.length) }) === 0, 'all', 'a full shelf still counts fights');
+  want(html.includes("in ${next.realm}.${this.trophyLine(g)}` : 'the shelf is full.'}"), 'drawn', 'the shelf does not count its fights');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33853,6 +33885,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  fights to the next trophy ${pad(toTrophyNotes.toLocaleString(), 10)}  (the shelf says how many fights stand between the knight and the empty place, the champion counted, along every road)`);
 console.log(`  a rune against the road   ${pad(vsRuneNotes.toLocaleString(), 10)}  (a rune not yet worn says how many of the next foe's blows fell the knight at full health with it on, beside now, only when more, and is taken off again)`);
 console.log(`  right answers to solid    ${pad(toSolidNotes.toLocaleString(), 10)}  (a drill question asked plainly says how many right in a row make its topic solid, the count the mastery model itself takes)`);
 console.log(`  share a boss win          ${pad(bragNotes.toLocaleString(), 10)}  (a campaign boss felled offers its name, grade and the knight's level to share, by the share sheet, a copy, or shown; no other foe does)`);

@@ -20536,6 +20536,19 @@ const Quarters = {
 
   open(){ UI.go('s-quarters'); },
 
+  /* How many fights stand between the knight and the next trophy: the foes of
+     the first realm whose champion is still up that have not fallen yet, the
+     champion counted. Nought once the shelf is full. */
+  fightsToTrophy(g){
+    const ri=REALMS.findIndex((r,i)=>!g.cleared[i+':'+(r.foes.length-1)]);
+    return ri<0 ? 0 : REALMS[ri].foes.filter((f,fi)=>!g.cleared[ri+':'+fi]).length;
+  },
+  trophyLine(g){
+    const n=this.fightsToTrophy(g);
+    if(!n) return '';
+    return ` <span class="toTrophy" data-n="${n}">🏆 ${n===1?'One fight to it: the champion.':n+' fights to it, the champion last.'}</span>`;
+  },
+
   /* The knight, standing. The same figure the battle draws, in the same
      colours it will be drawn in there — which is the point of showing it. */
   figure(col){
@@ -20612,7 +20625,7 @@ const Quarters = {
       </div>
       <div class="panel" id="qTrophies"><h2>🏆 The shelf</h2>
         <div class="sub"><b>${won.length}</b> of ${tr.length} champions put down. Each leaves a trophy;
-          ${next ? `the empty place is for <b>${next.boss}</b>, in ${next.realm}.` : 'the shelf is full.'}</div>
+          ${next ? `the empty place is for <b>${next.boss}</b>, in ${next.realm}.${this.trophyLine(g)}` : 'the shelf is full.'}</div>
         ${won.map(t=>`<div class="item"><div class="ic" style="color:${t.col}">🏆</div>
           <div style="flex:1"><div class="nm">${t.boss}</div><div class="ds" style="color:${t.col}">${t.realm}</div></div></div>`).join('')}
       </div>
