@@ -1,32 +1,32 @@
 {
-  "change": "The blow on the foe's bar",
+  "change": "The bite knows the second wind",
   "mutations": [
     {
-      "name": "the stripe is the blow of the streak before this answer",
+      "name": "the second wind is forgotten",
       "file": "index.html",
-      "find": "const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1); if(!(per>0)) return null;",
-      "replace": "const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0), false, false, 1, 1); if(!(per>0)) return null;",
+      "find": "held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded,",
+      "replace": "held=false,",
       "run": "verify"
     },
     {
-      "name": "the stripe starts at the left of the foe's bar",
+      "name": "a spent second wind still holds",
       "file": "index.html",
-      "find": "return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:per>=hp };",
-      "replace": "return { left:0, width:w/B.emax*100, fell:per>=hp };",
+      "find": "held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded,",
+      "replace": "held=c>=hp && hp>1 && SecondWind.can(B),",
       "run": "verify"
     },
     {
-      "name": "the last blow is never marked",
+      "name": "a held miss is still the red of a fall",
       "file": "index.html",
-      "find": "return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:per>=hp };",
-      "replace": "return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:per>hp };",
+      "find": "fatal:c>=hp && !held, held };",
+      "replace": "fatal:c>=hp, held };",
       "run": "verify"
     },
     {
-      "name": "the daily trial shows a stripe",
+      "name": "the held stripe takes the whole of the health",
       "file": "index.html",
-      "find": "    if(!B || B.mode==='daily' || !(B.ehp>0) || !(B.emax>0)) return null;\n    const per=",
-      "replace": "    if(!B || !(B.ehp>0) || !(B.emax>0)) return null;\n    const per=",
+      "find": "w=held ? hp-1 : Math.min(c,hp);",
+      "replace": "w=Math.min(c,hp);",
       "run": "verify"
     }
   ]

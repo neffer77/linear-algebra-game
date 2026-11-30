@@ -7750,29 +7750,34 @@ const biteNotes = (() => {
   const Game = { s: null };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')(Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
-  let seed = 23;
+  let seed = 23, helds = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   for (let run = 0; run < 3000; run++) {
     const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
     const cost = Math.floor(rnd() * 90), maxHp = 50 + Math.floor(rnd() * 400), hp = Math.floor(rnd() * (maxHp + 20)) - 10, meet = rnd() < 0.1;
-    const B = { mode, foe: { atk: 1 }, lessonIs: f => meet && f === 'meet' };
+    const rite = rnd() < 0.2 ? {} : null, winded = rnd() < 0.4;
+    const B = { mode, rite, winded, foe: { atk: 1 }, lessonIs: f => meet && f === 'meet' };
     Game.s = { hp, maxHp };
     const real = Bl.cost; Bl.cost = () => (mode === 'daily' || hp <= 0 ? 0 : cost);
     const b = Bl.bite(B);
     Bl.cost = real;
     const key = [mode, cost, hp, maxHp, meet].join(' ');
     if (mode === 'daily' || meet || hp <= 0 || cost <= 0) { want(b === null, 'none ' + key, JSON.stringify(b)); continue; }
-    const h = Math.min(hp, maxHp), w = Math.min(cost, h);
+    const h = Math.min(hp, maxHp);
+    // the second wind, still to come in a campaign fight outside a rite, leaves a felling miss on 1
+    const held = cost >= h && h > 1 && mode === 'campaign' && !rite && !winded, w = held ? h - 1 : Math.min(cost, h);
+    if (held) helds++;
     want(b && near(b.width, w / maxHp * 100), 'width ' + key, JSON.stringify(b));
     want(b && near(b.left + b.width, h / maxHp * 100), 'end ' + key, JSON.stringify(b));
-    want(b && b.left >= -1e-9 && b.fatal === (cost >= h), 'fatal ' + key, JSON.stringify(b));
+    want(b && b.left >= -1e-9 && b.fatal === (cost >= h && !held) && b.held === held, 'fatal ' + key, JSON.stringify(b));
   }
+  want(helds > 50, 'helds', 'too few second winds to test: ' + helds);
   Game.s = null;
   want(Bl.bite(null) === null, 'quiet', 'a bite with no knight');
   // the wiring
   want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>'), 'markup', 'the bar has no bite');
-  want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); }"), 'place', 'the bar does not draw the bite');
+  want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }"), 'place', 'the bar does not draw the bite');
   want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
   return checks;
 })();

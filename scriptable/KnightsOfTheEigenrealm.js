@@ -252,6 +252,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
   background:repeating-linear-gradient(135deg,rgba(242,193,78,.7) 0 4px,rgba(242,193,78,.2) 4px 8px);
   box-shadow:inset 1px 0 0 rgba(255,224,140,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
+.track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
 #sceneWrap{position:relative}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
@@ -9166,13 +9167,15 @@ const Blows = {
   },
   /* Where the next miss's cost sits on the knight's health bar, in percent of the
      bar: the last stretch of the green it would take, all of it when the miss would
-     fell them. None where a miss costs nothing: the daily trial, a first meeting. */
+     fell them. With the second wind still to come a felling miss leaves them on 1,
+     so the stripe stops a sliver short and is not the red of a fall. None where a
+     miss costs nothing: the daily trial, a first meeting. */
   bite(B){
     const g=typeof Game!=='undefined' && Game.s;
     if(!g || !(g.maxHp>0) || (B && B.lessonIs && B.lessonIs('meet'))) return null;
     const c=this.cost(B); if(!(c>0)) return null;
-    const hp=clamp(g.hp,0,g.maxHp), w=Math.min(c,hp);
-    return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp };
+    const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded, w=held ? hp-1 : Math.min(c,hp);
+    return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp && !held, held };
   },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
@@ -11732,7 +11735,7 @@ const Battle = {
     document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
     const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
     pb.style.display = bite ? '' : 'none';
-    if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); }
+    if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
     if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); }

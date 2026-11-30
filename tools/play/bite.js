@@ -2,7 +2,7 @@
  *
  * The stretch of the knight's health the next miss takes is striped at the end
  * of the green. These checks read it off a real fight on a 320px phone, miss for
- * real, and bring the knight to the edge. Nothing new is saved.
+ * real, and bring the knight to the edge with the second wind to come and spent. Nothing new is saved.
  */
 'use strict';
 
@@ -25,7 +25,7 @@ module.exports = {
     const look = () => t.ev(() => {
       const tr = document.getElementById('pBite').parentElement.getBoundingClientRect();
       const b = document.getElementById('pBite'), r = b.getBoundingClientRect(), hp = document.getElementById('pHp').getBoundingClientRect();
-      return { shown: getComputedStyle(b).display !== 'none', fatal: b.classList.contains('fatal'),
+      return { shown: getComputedStyle(b).display !== 'none', fatal: b.classList.contains('fatal'), held: b.classList.contains('held'),
         left: (r.left - tr.left) / tr.width * 100, width: r.width / tr.width * 100, end: (hp.right - tr.left) / tr.width * 100,
         cost: Blows.cost(Battle), hp: Game.s.hp, max: Game.s.maxHp, vw: innerWidth, sw: document.documentElement.scrollWidth };
     });
@@ -45,10 +45,14 @@ module.exports = {
     const lo = Math.floor(a.cost * 0.8), hi = Math.ceil(a.cost * 1.2) + 1;
     t.ok('a real miss takes about the stripe', lost >= lo && lost <= hi, JSON.stringify({ lost, cost: a.cost }));
     await sleep(1300);
-    const edge = await t.ev(() => { Game.s.hp = Math.max(1, Math.floor(Blows.cost(Battle) / 2)); Battle.updateBars(); return Game.s.hp; });
+    const edge = await t.ev(() => { Game.s.hp = Math.max(3, Math.floor(Blows.cost(Battle) / 2)); Battle.updateBars(); return Game.s.hp; });
+    await sleep(500);
+    const h = await look();
+    t.ok('with the second wind to come a felling miss leaves a sliver, edged in gold', h.shown && !h.fatal && h.held && close(h.left, 1 / h.max * 100) && close(h.width, (edge - 1) / h.max * 100), JSON.stringify(h));
+    await t.ev(() => { Battle.winded = true; Battle.updateBars(); });
     await sleep(500);
     const e = await look();
-    t.ok('when a miss would fell the knight the stripe is all that is left, deepened', e.shown && e.fatal && e.left < 1 && close(e.width, edge / e.max * 100), JSON.stringify(e));
+    t.ok('once it is spent the stripe is all that is left, deepened', e.shown && e.fatal && !e.held && e.left < 1 && close(e.width, edge / e.max * 100), JSON.stringify(e));
     const meet = await t.ev(() => {
       Battle.lesson = { format: 'meet' }; Battle.updateBars();
       const s = getComputedStyle(document.getElementById('pBite')).display; Battle.lesson = null; Battle.updateBars(); return s;
