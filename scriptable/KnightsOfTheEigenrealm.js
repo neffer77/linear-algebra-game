@@ -15724,6 +15724,15 @@ const Arena = {
     return \`<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave \${a.w}: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · a hit costs about <b\${hit*2>=hp?' style="color:var(--red)"':''}>\${hit}</b>\${after?\` · \${after} after it\`:''}</div>\`;
   },
 
+  /* What the next wave pays the first time it falls, said under it while it
+     is past the deepest wave ever cleared, so the gate is weighed against the
+     gold that waits behind it. Read off the best as it stands; nothing new is
+     saved. */
+  firstNextHtml(a){
+    const pay=a && Game.s ? this.firstPay(a.w) : 0;
+    return pay ? \`<div id="arenaFirstNext" class="small" style="color:var(--gold);margin-bottom:6px">🏅 Wave \${a.w} is new ground: +\${pay} gold the first time it falls</div>\` : '';
+  },
+
   nextWave(){
     this.wave++;
     const a=this.ahead; this.ahead=null;
@@ -15770,6 +15779,7 @@ const Arena = {
         <hr>
         \${this.chase()}
         \${this.aheadHtml(ahead)}
+        \${this.firstNextHtml(ahead)}
         <div class="small">❤️ \${Math.round(Game.s.hp)}/\${Game.s.maxHp} · 🪙 \${this.earned} earned this run · best wave \${Game.s.arenaBest}</div>
       </div>
       \${draft?\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>

@@ -205,6 +205,7 @@ const SUITES = [
   require('./play/bankmark'),      // a cleared room short of the best bank says how far short
   require('./play/findq'),         // a drill that shows a rule and asks which question it solves
   require('./play/dailyever'),     // a Daily Skirmish past the best ever says by how much
+  require('./play/arenafirstnext'), // a cleared wave says what the next pays the first time it falls
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

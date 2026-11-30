@@ -1,25 +1,25 @@
 {
-  "change": "The daily's best ever",
+  "change": "New ground ahead in the Arena",
   "mutations": [
     {
-      "name": "daily best ever: read after the raise",
+      "name": "arena ahead: pays another wave",
       "file": "index.html",
-      "find": "    const prior=st.allTimeBest||0;\n",
+      "find": "const pay=a && Game.s ? this.firstPay(a.w) : 0;",
+      "replace": "const pay=a && Game.s ? this.firstPay(a.w-1) : 0;",
+      "run": "verify"
+    },
+    {
+      "name": "arena ahead: wrong sum said",
+      "file": "index.html",
+      "find": "is new ground: +${pay} gold",
+      "replace": "is new ground: +${pay+a.w} gold",
+      "run": "verify"
+    },
+    {
+      "name": "arena ahead: not drawn",
+      "file": "index.html",
+      "find": "        ${this.firstNextHtml(ahead)}\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "daily best ever: short by the wrong amount",
-      "file": "index.html",
-      "find": "${prior-score} short of it",
-      "replace": "${score-prior} short of it",
-      "run": "verify"
-    },
-    {
-      "name": "daily best ever: said on every run",
-      "file": "index.html",
-      "find": "if(!(prior>0) || (score<=prior && !record)) return '';",
-      "replace": "if(!(prior>0)) return '';",
       "run": "verify"
     }
   ]

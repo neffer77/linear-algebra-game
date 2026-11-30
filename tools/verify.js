@@ -8719,6 +8719,30 @@ const dailyEverNotes = (() => {
   want(!/daily\.(ever|prior|oldBest)/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
+/* New ground ahead in the Arena. A cleared wave's card says what the next
+   wave pays the first time it falls, exactly what clearing it then pays, for
+   every best and wave; at or short of the best, nothing. */
+const arenaFirstNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena new ground ahead', key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, as); return a > as && a < ae ? html.slice(a, html.indexOf('\n  },\n', a) + 5) : ''; };
+  const fp = html.slice(html.indexOf('\n  firstPay(w){', as), html.indexOf('\n', html.indexOf('\n  firstPay(w){', as) + 1));
+  const Game = { s: { arenaBest: 0 } };
+  const Ar = new Function('Game', 'return {FIRST:' + (/\n  FIRST:(\d+),/.exec(html.slice(as, ae)) || [])[1] + ',' + fp.replace(/,\s*$/, '') + ',' + pick('firstNextHtml(a){') + '};')(Game);
+  for (let best = 0; best <= 40; best++) for (let w = 1; w <= 45; w++) {
+    Game.s.arenaBest = best;
+    const h = Ar.firstNextHtml({ w, f: {} }), said = (h.match(/id="arenaFirstNext"[^>]*>([^<]*)</) || [])[1] || null;
+    want(said === (w > best ? `🏅 Wave ${w} is new ground: +${5 * w} gold the first time it falls` : null), `${best} ${w}`, String(said));
+    want(Ar.firstPay(w) === (w > best ? 5 * w : 0), `pays ${best} ${w}`, String(Ar.firstPay(w)));
+  }
+  want(Ar.firstNextHtml(null) === '', 'none', 'said with no wave ahead');
+  // the card says it under the next foe, for the wave rolled
+  const cl = pick('cleared(foe){');
+  want(cl.includes('        ${this.aheadHtml(ahead)}\n        ${this.firstNextHtml(ahead)}\n') && cl.indexOf('Game.s.arenaBest=this.wave') < cl.indexOf('const ahead=this.roll();'), 'card', 'the card does not say it, or says it before the best is raised');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33137,6 +33161,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  arena new ground ahead    ${pad(arenaFirstNextNotes.toLocaleString(), 10)}  (a cleared wave's card says what the next wave pays the first time it falls, exactly what clearing it pays; at or short of the best, nothing)`);
 console.log(`  the daily's best ever     ${pad(dailyEverNotes.toLocaleString(), 10)}  (a Daily Skirmish past the best ever says by how much; the day's best short of it says how far short or level; otherwise nothing)`);
 console.log(`  find the question         ${pad(findQNotes.toLocaleString(), 10)}  (a met topic's rule beside four real questions from different topics, its own among them, never a near twin or one the rule also solves; picking names both topics and records nothing)`);
 console.log(`  the mark to beat, deep    ${pad(bankMarkNotes.toLocaleString(), 10)}  (a cleared room short of the best bank says how far short, level with it says the next room banked is new ground, past it says nothing)`);
