@@ -11460,6 +11460,8 @@ const Revenge = {
    Every fifth victory of a sitting is a milestone that drops a sure chest,
    a rare find at the least, and the tally says where the next one falls.
    The first victory of a sitting pays its experience twice, a welcome back.
+   A victory before the one that meets a peddler or a dicer on the road says
+   who waits there, so the next fight has a meeting to reach as well as a foe.
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, EVERY: 5,
@@ -11478,6 +11480,14 @@ const Sitting = {
   soon(counted){
     if(!counted || this.next()-this.wins!==1) return '';
     return `<div class="small" id="sittingSoon" style="color:#ffd36b;margin-top:4px">🎖️ Your next victory this sitting is your ${this.nth(this.next())}: a sure chest, a rare find at the least.</div>`;
+  },
+  // on the victory card, when the next victory of the sitting meets a peddler or a dicer
+  road(counted){
+    if(!counted) return '';
+    const n=this.wins+1;
+    const who = n%Peddler.EVERY===Peddler.AT ? '🧳 After your next victory, a peddler waits on the road with one thing at half the shop\'s price.'
+      : n%Dicer.EVERY===Dicer.AT ? '🎲 After your next victory, a dicer waits at the roadside: double or nothing on its purse.' : '';
+    return who ? `<div class="small" id="sittingRoad" style="color:#e6c48a;margin-top:4px">${who}</div>` : '';
   },
   /* The fight's longest streak, against the sitting's. Past the first win of
      a sitting it says whether this fight set a new best or what the best is,
@@ -12934,6 +12944,7 @@ const Battle = {
           ${Familiar.line(this)}
           ${Letters.soon(g)}
           ${Sitting.soon(counted)}
+          ${Sitting.road(counted)}
           ${this.learnedHtml()}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}

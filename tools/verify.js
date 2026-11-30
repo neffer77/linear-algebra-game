@@ -8268,6 +8268,40 @@ const lockRuleNotes = (() => {
   want(!right.includes('this.rule(q)') && miss.includes("${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}`"), 'miss', 'the rule is not under a missed riddle\'s answer');
   return checks;
 })();
+/* Who waits on the road. A campaign victory before the one that meets a
+   peddler says a peddler waits after the next, one before a dicer says a dicer
+   does, and any other says nothing; both worked from the peddler's and the
+   dicer's own counts. */
+const sittingRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const num = (obj, k) => +html.slice(html.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
+  const P = { AT: num('Peddler', 'AT'), EVERY: num('Peddler', 'EVERY') }, D = { AT: num('Dicer', 'AT'), EVERY: num('Dicer', 'EVERY') };
+  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting road', key, msg); };
+  want(P.AT === 3 && D.AT === 4 && P.EVERY === 5 && D.EVERY === 5, 'counts', JSON.stringify([P, D]));
+  let seenP = 0, seenD = 0;
+  for (let w = 0; w <= 80; w++) for (const counted of [true, false]) {
+    S.wins = w;
+    const line = S.road(counted), said = (line.match(/id="sittingRoad"[^>]*>([^<]*)</) || [])[1], n = w + 1;
+    const p = counted && n % P.EVERY === P.AT, d = counted && !p && n % D.EVERY === D.AT;
+    if (p) { seenP++; want(said === "🧳 After your next victory, a peddler waits on the road with one thing at half the shop's price.", 'peddler ' + w, String(said)); }
+    else if (d) { seenD++; want(said === '🎲 After your next victory, a dicer waits at the roadside: double or nothing on its purse.', 'dicer ' + w, String(said)); }
+    else want(line === '', `quiet ${w} ${counted}`, line);
+    // never on the same card as the meeting it foretells, nor with the milestone's own line
+    if (counted && w % P.EVERY === P.AT) want(!said || !said.includes('peddler'), 'same ' + w, said);
+    if (S.soon(counted)) want(line === '', 'soon ' + w, 'a milestone line and a road line together');
+  }
+  want(seenP === 16 && seenD === 16, 'seen', `${seenP} ${seenD}`);
+  // the peddler's own meeting falls on the next victory it foretells
+  const psrc = html.slice(html.indexOf('const Peddler = {'), html.indexOf('/* A dicer.'));
+  const Ped = new Function('Game', 'ITEMS', psrc + ';return Peddler;')({ s: { items: {} } }, { potion: { cost: 40 }, insight: { cost: 55 }, rage: { cost: 70 } });
+  for (let w = 0; w <= 40; w++) { S.wins = w; want(!!S.road(true).includes('peddler') === !!Ped.meet(w + 1), 'meet ' + w, S.road(true)); }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  want(tpl.includes('${Sitting.soon(counted)}\n          ${Sitting.road(counted)}\n'), 'victory card', 'the victory card does not say who waits on the road');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32686,6 +32720,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  who waits on the road     ${pad(sittingRoadNotes.toLocaleString(), 10)}  (a campaign victory before the one that meets a peddler or a dicer says who waits after the next, by their own counts)`);
 console.log(`  rule on the lock          ${pad(lockRuleNotes.toLocaleString(), 10)}  (a chest riddle missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  a find beside your gear   ${pad(foundGearNotes.toLocaleString(), 10)}  (a chest's blade or coat says what it adds over the piece worn; one worse in every way is kept in the armoury and the better piece stays on)`);
 console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);

@@ -2,17 +2,24 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "a missed riddle shows no rule",
+      "name": "the road line one victory early",
       "file": "index.html",
-      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}`;",
-      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}`;",
+      "find": "    const n=this.wins+1;\n    const who = n%Peddler",
+      "replace": "    const n=this.wins+2;\n    const who = n%Peddler",
       "run": "verify"
     },
     {
-      "name": "the lock's rule drops its example",
+      "name": "the road line gone from the card",
       "file": "index.html",
-      "find": "${c.eg ? `<div class=\"cxeg\" id=\"lockEg\">",
-      "replace": "${false ? `<div class=\"cxeg\" id=\"lockEg\">",
+      "find": "          ${Sitting.road(counted)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "the dicer never foretold",
+      "file": "index.html",
+      "find": "      : n%Dicer.EVERY===Dicer.AT ? '🎲",
+      "replace": "      : false ? '🎲",
       "run": "verify"
     }
   ]
