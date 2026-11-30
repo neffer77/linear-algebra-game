@@ -9049,6 +9049,24 @@ const bandCrossNotes = (() => {
   want(html.includes('${Math.round(d.from*100)}% → ${Math.round(d.to*100)}%${this.bandText(d)}</b></div>`;'), 'drawn', 'what a fight taught does not say a band crossed');
   return checks;
 })();
+/* The way out says what it carries. The Arena's retire button, in a fight
+   and between waves, names the gold this run has earned, and says only
+   "Retire" before anything is earned. */
+const arenaOutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the way out', key, msg); };
+  const a = html.indexOf('\n  retireLabel(){', html.indexOf('\nconst Arena = {'));
+  const A = new Function('return {' + html.slice(a, html.indexOf('\n', a + 2)) + '};')();
+  for (let e = -3; e <= 5000; e++) {
+    A.earned = e; const s = A.retireLabel();
+    want(s === (e > 0 ? `🚪 Retire with ${e} gold` : '🚪 Retire'), 'earned ' + e, s);
+  }
+  for (const e of [undefined, null, NaN, 12.4, 12.6]) { A.earned = e; want(/^🚪 Retire( with \d+ gold)?$/.test(A.retireLabel()), 'odd ' + e, A.retireLabel()); }
+  want(!html.includes('Retire with your winnings'), 'gone', 'a way out still says only "your winnings"');
+  want(html.includes("if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()") && html.includes('<button class="btn ghost" id="arenaOut" onclick="Arena.retire()">${this.retireLabel()}</button>'), 'drawn', 'a way out does not name the purse');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33467,6 +33485,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the arena's way out       ${pad(arenaOutNotes.toLocaleString(), 10)}  (the Arena's retire button, in a fight and between waves, names the gold the run has earned)`);
 console.log(`  a band crossed            ${pad(bandCrossNotes.toLocaleString(), 10)}  (what a fight taught says the new word beside a topic's move when it crosses a line, nothing within one, a star for solid)`);
 console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(), 10)}  (the cleared card says how many right answers the next foe takes, struck as a fight strikes them; fewer never fell it, the count always does)`);
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);

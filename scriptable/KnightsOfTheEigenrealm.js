@@ -11920,7 +11920,7 @@ const Battle = {
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
     ct.classList.toggle('blaze', this.combo>=8);
     const fb=document.getElementById('fleeBtn');
-    if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire with your winnings'
+    if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()
       : this.mode==='dungeon' ? '🚪 Climb out with your haul' : (WarPath.flee(this) || '🏃 Retreat');
     this.renderPowers();
   },
@@ -15875,7 +15875,7 @@ const Arena = {
           <span class="small" style="font-weight:400"><br>\${b.ds}</span></button>\`).join('')}
       </div>\`
       :\`<button class="btn gold" onclick="Arena.nextWave()">⚔️ Wave \${this.wave+1} →</button>
-        <button class="btn ghost" onclick="Arena.retire()">🚪 Retire with your winnings</button>\`}
+        <button class="btn ghost" id="arenaOut" onclick="Arena.retire()">\${this.retireLabel()}</button>\`}
       <div style="height:20px"></div>\`;
     countUp(document.getElementById('aGold'), gold, 800);
     countUp(document.getElementById('aXp'), foe.xp, 800);
@@ -15944,6 +15944,12 @@ const Arena = {
     UI.go('s-map');
     UI.toast(\`🚪 Retired on wave \${this.wave} with \${this.earned} gold.\${this.retireNote()}\`);
   },
+  /* The way out says what it carries. The retire button said only "your winnings" and read the
+     same at 12 gold as at 900, and the purse earned this run was a line of
+     small print above it. Now the button names it, in the fight as between
+     waves, so walking out is weighed against the sum it keeps. A run with
+     nothing earned yet just retires. */
+  retireLabel(){ const n=Math.round(this.earned||0); return n>0 ? \`🚪 Retire with \${n} gold\` : '🚪 Retire'; },
   /* Walking out keeps every wave cleared, so the run is measured whole against
      the best it set out to beat: a new best is said, and so is one wave short. */
   retireNote(){

@@ -1,25 +1,25 @@
 {
-  "change": "A band crossed",
+  "change": "The way out says what it carries",
   "mutations": [
     {
-      "name": "band crossed: said on every move",
+      "name": "way out: names gold at nothing",
       "file": "index.html",
-      "find": "return a===b ? '' : ` <span class=\"band\"",
-      "replace": "return false ? '' : ` <span class=\"band\"",
+      "find": "return n>0 ? `🚪 Retire with ${n} gold` : '🚪 Retire'; },",
+      "replace": "return `🚪 Retire with ${n} gold`; },",
       "run": "verify"
     },
     {
-      "name": "band crossed: names the old word",
+      "name": "way out: the fight's button forgets the purse",
       "file": "index.html",
-      "find": "data-band=\"${b}\">· now ${b}${b==='solid'",
-      "replace": "data-band=\"${b}\">· now ${a}${b==='solid'",
+      "find": "if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()",
+      "replace": "if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire'",
       "run": "verify"
     },
     {
-      "name": "band crossed: not drawn",
+      "name": "way out: names the gold of the wave just won",
       "file": "index.html",
-      "find": "${Math.round(d.to*100)}%${this.bandText(d)}</b></div>`;",
-      "replace": "${Math.round(d.to*100)}%</b></div>`;",
+      "find": "retireLabel(){ const n=Math.round(this.earned||0);",
+      "replace": "retireLabel(){ const n=Math.round((this.earned||0)/2);",
       "run": "verify"
     }
   ]
