@@ -10867,7 +10867,10 @@ const Treasure = {
    for the next camp, and offers a fresh question on it for practice, which
    mends nothing. It turns the rest between fights into spaced review of
    exactly what went wrong, and it never costs gold. Answers count toward the
-   topic. Nothing is saved: the slips are the sitting's. */
+   topic. Nothing is saved: the slips are the sitting's.
+   A miss by the fire shows the topic's rule under the answer, with its worked
+   example, since a rest between fights is the time to read one through before
+   the fresh try. */
 const Campfire = {
   MEND: 0.5, MAX: 8,
   slips:[], cur:null, q:null, last:null, practice:false,
@@ -10925,7 +10928,7 @@ const Campfire = {
       if(ok){ Sfx.good(); Haptic.hit(); }
       else Sfx.bad();
       said=ok ? \`<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.\`
-        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.againBtn()}\`;
+        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.rule(q)}\${this.againBtn()}\`;
     } else if(ok){
       const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
@@ -10933,10 +10936,15 @@ const Campfire = {
       said=\`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +\${n}, and that slip is behind you.</span>\`;
     } else {
       Sfx.bad();
-      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.againBtn()}\`;
+      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.rule(q)}\${this.againBtn()}\`;
     }
     Game.save();
     document.getElementById('campOut').innerHTML=\`<div id="campDone" class="small" style="margin-top:6px">\${said}</div>\`;
+  },
+  // after a miss, the topic's rule and its worked example, to read before the fresh try
+  rule(q){
+    const c=q && q.codex; if(!c || !c.rule) return '';
+    return \`<div class="cxinline" id="campRule" style="margin-top:6px"><b>The rule</b><br>\${c.rule}\${c.eg ? \`<div class="cxeg" id="campEg"><b>A worked example</b><br>\${c.eg}</div>\` : ''}</div>\`;
   },
   // after a miss, a fresh question on the same slip, while the working is fresh
   againBtn(){ return \`<button class="btn sm" id="campAgain" style="margin-top:6px" onclick="Campfire.again()">🔁 Try a fresh one, for practice</button>\`; },

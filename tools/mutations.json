@@ -1,39 +1,32 @@
 {
-  "change": "The mend on the bar",
+  "change": "The rule by the fire",
   "mutations": [
     {
-      "name": "the hatching answer mends too",
+      "name": "a miss by the fire shows no rule",
       "file": "index.html",
-      "find": "next(maxHp){ return this.hatched() ?",
-      "replace": "next(maxHp){ return this.n+1>=this.HATCH ?",
+      "find": "It stays for your next camp.</div>${this.rule(q)}${this.againBtn()}",
+      "replace": "It stays for your next camp.</div>${this.againBtn()}",
       "run": "verify"
     },
     {
-      "name": "the growing answer mends the old amount",
+      "name": "a fresh try's miss shows no rule",
       "file": "index.html",
-      "find": "(this.n+1>=this.GROWN?2:1)",
-      "replace": "(this.n>=this.GROWN?2:1)",
+      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}${this.againBtn()}`;",
+      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.againBtn()}`;",
       "run": "verify"
     },
     {
-      "name": "the blow won back is left out",
+      "name": "the rule comes without its example",
       "file": "index.html",
-      "find": "back=B.cur && B.cur.redo && B.recover>0 ? B.recover : 0;",
-      "replace": "back=0;",
+      "find": "${c.eg ? `<div class=\"cxeg\" id=\"campEg\">",
+      "replace": "${false ? `<div class=\"cxeg\" id=\"campEg\">",
       "run": "verify"
     },
     {
-      "name": "the mend runs past full",
+      "name": "a right answer shows the rule too",
       "file": "index.html",
-      "find": "w=Math.min(fam+back, g.maxHp-hp);",
-      "replace": "w=fam+back;",
-      "run": "verify"
-    },
-    {
-      "name": "the bar never draws it",
-      "file": "index.html",
-      "find": "    pm.style.display = mend ? '' : 'none';\n",
-      "replace": "    pm.style.display = 'none';\n",
+      "find": "and that slip is behind you.</span>`;",
+      "replace": "and that slip is behind you.</span>${this.rule(q)}`;",
       "run": "verify"
     }
   ]

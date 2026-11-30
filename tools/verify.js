@@ -8101,6 +8101,48 @@ const mendNotes = (() => {
   want(html.includes("const mend=Blows.mend(this), pm=document.getElementById('pMend');   // and past it, what a right answer gives back\n    pm.style.display = mend ? '' : 'none';") && html.includes("if(mend){ pm.style.left=mend.left+'%'; pm.style.width=mend.width+'%'; }"), 'place', 'the bar does not draw the mend');
   return checks;
 })();
+/* The rule by the fire. A miss at camp, first or on a fresh try, shows the
+   topic's rule under the answer with its worked example where it has one, ahead
+   of the fresh try; a right answer shows neither, and a topic with no rule shows
+   none. Driven through a small stand-in page. */
+const campRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Campfire = {'), html.indexOf('/* A rival. Sir Corvin'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('camp rule', key, msg); };
+  const els = {}, made = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const node = () => ({ dataset: {}, classList: { add() {}, remove() {} }, onclick: null, innerHTML: '' });
+  const document = { getElementById: id => (id === 'campGo' ? null : el(id)), createElement: () => { const n = node(); made.push(n); return n; },
+    querySelectorAll: () => made };
+  let asked = 0;
+  const CODEX = { a: { rule: 'RULE-A', eg: 'EG-A' }, b: { rule: 'RULE-B' }, c: null };
+  const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null, codex: CODEX[key] }; };
+  const Game = { s: null, recordAnswer() {}, save() {} };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
+    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const out = () => el('campOut').innerHTML;
+  const B = { mode: 'campaign' };
+  const rule = (o, r, eg) => o.includes('id="campRule"') && o.includes(r) && (eg ? o.includes('id="campEg"') && o.includes(eg) && o.includes('A worked example') : !o.includes('campEg'));
+  const before = o => o.indexOf('id="campRule"') > o.indexOf('The answer was') && o.indexOf('id="campRule"') < o.indexOf('id="campAgain"');
+  for (const [k, r, eg] of [['a', 'RULE-A', 'EG-A'], ['b', 'RULE-B', null]]) {
+    const C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: k, diff: 1 }];
+    C.html(B); C.ask(); C.answer(node(), 'W' + asked);
+    want(rule(out(), r, eg) && before(out()), 'miss ' + k, out());
+    C.again(); C.answer(node(), 'W' + asked);
+    want(rule(out(), r, eg) && before(out()), 'practice miss ' + k, out());
+    C.again(); C.answer(node(), 'R' + asked);
+    want(!out().includes('campRule'), 'practice right ' + k, out());
+    C.html(B); C.ask(); C.answer(node(), 'R' + asked);
+    want(!out().includes('campRule') && out().includes('Well gone over!'), 'right ' + k, out());
+  }
+  const C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: 'c', diff: 1 }];
+  C.html(B); C.ask(); C.answer(node(), 'W' + asked);
+  want(!out().includes('campRule') && out().includes('It stays for your next camp.'), 'no rule', out());
+  want(C.rule(null) === '' && C.rule({}) === '', 'quiet', 'a rule with no question');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32519,6 +32561,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);
 console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
