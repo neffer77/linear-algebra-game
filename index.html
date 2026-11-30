@@ -11397,6 +11397,12 @@ const Boon = {
     return true;
   },
   take(B){ if(!B || B.mode!=='campaign' || !this.held) return null; const k=this.held; this.held=null; return k; },
+  /* The boon in the fight. A boon chosen at a level-up waits for the next
+     campaign win, and the knight saw it only on the victory card. The line
+     under the scene now says what this win will bring, exactly when the win
+     would spend it. */
+  SHORT: { purse: '💰 a fat purse', find: '🎁 a lucky find' },
+  tag(B){ return B && B.mode==='campaign' && !B.over && this.held in this.SHORT ? `  ·  ${this.SHORT[this.held]} on a win` : ''; },
   gold(k, gold){ return k==='purse' ? Math.round(gold*this.PURSE) : 0; },
   card(){
     const body = this.open ? `<div style="font-weight:800;color:var(--gold)">✨ A boon for your new level</div>
@@ -11579,7 +11585,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);

@@ -7273,7 +7273,7 @@ const fightComebackNotes = (() => {
   Game.s = { hp: 10, maxHp: 100 }; const B = { mode: 'campaign' }; C.note(B); Game.s.hp = 90; C.note(B);
   want(C.tag(B) === '  ·  💪 comeback +25%' && C.gold(B, 100) === 25, 'kept', C.tag(B));
   want(C.tag(null) === '', 'none', 'a tag with no fight');
-  want(html.split('+WarPath.tag(this)+Comeback.tag(this);').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
+  want(html.split('+WarPath.tag(this)+Comeback.tag(this)').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
   return checks;
 })();
 /* One right from solid, in the fight. The question's chip appears exactly when
@@ -7327,6 +7327,31 @@ const fleeWarPathNotes = (() => {
   const fl = html.slice(html.indexOf('\n  flee(){', html.indexOf('const Battle = {')), html.indexOf('\n  }\n};', html.indexOf('\n  flee(){', html.indexOf('const Battle = {'))));
   want(fl.includes("const path=live && this.mode==='campaign' ? WarPath.broke() : 0;") && fl.includes('path>=2 ?'), 'flight', 'the flight no longer ends the path the button warns of');
   want(html.includes(": (WarPath.flee(this) || '🏃 Retreat');"), 'place', 'the retreat button does not say it');
+  return checks;
+})();
+/* The boon in the fight. The line under the scene names the boon a win will
+   bring exactly when the win would spend it: a campaign fight still running,
+   with a boon held. */
+const fightBoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Boon = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight boon', key, msg); };
+  const mk = () => new Function('document', html.slice(a, b + 3) + ';return Boon;')(undefined);
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (const over of [false, 'win', 'flee']) for (const held of [null, 'purse', 'find']) {
+    const Bn = mk(); Bn.held = held;
+    const B = { mode, over };
+    const s = Bn.tag(B);
+    const said = held === 'purse' ? '  ·  💰 a fat purse on a win' : held === 'find' ? '  ·  🎁 a lucky find on a win' : '';
+    want(s === (mode === 'campaign' && !over ? said : ''), [mode, over, held].join(' '), JSON.stringify(s));
+    // it names the boon the win then spends, and never one the win would leave
+    if (!over) { const k = Bn.take(B); want((s !== '') === (k !== null) && (k === null || s.includes(Bn.SHORT[k])), 'spent ' + [mode, held].join(' '), s + ' / ' + k); }
+  }
+  const Bn = mk(); Bn.held = 'purse';
+  want(Bn.tag(null) === '', 'none', 'a tag with no fight');
+  Bn.open = true; Bn.held = null;
+  want(Bn.tag({ mode: 'campaign' }) === '', 'offered', 'a boon still being chosen is named');
+  want(html.split('+Comeback.tag(this)+Boon.tag(this);').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31735,6 +31760,7 @@ console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}
 console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
 console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
 console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
+console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

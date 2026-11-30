@@ -1,25 +1,25 @@
 {
-  "change": "The war path on the retreat",
+  "change": "The boon in the fight",
   "mutations": [
     {
-      "name": "the retreat button says nothing of the war path",
+      "name": "the line under the scene says nothing of the boon",
       "file": "index.html",
-      "find": ": (WarPath.flee(this) || '🏃 Retreat');",
-      "replace": ": '🏃 Retreat';",
+      "find": "+Comeback.tag(this)+Boon.tag(this);",
+      "replace": "+Comeback.tag(this);",
       "run": "verify"
     },
     {
-      "name": "a path of one is said to be lost though the toast never names it",
+      "name": "an arena fight names a boon it will never spend",
       "file": "index.html",
-      "find": "!B.over && this.n>=2 ? `🏃 Retreat, ending",
-      "replace": "!B.over && this.n>=1 ? `🏃 Retreat, ending",
+      "find": "tag(B){ return B && B.mode==='campaign' && !B.over && this.held in this.SHORT",
+      "replace": "tag(B){ return B && !B.over && this.held in this.SHORT",
       "run": "verify"
     },
     {
-      "name": "a finished fight still warns of a flight",
+      "name": "a finished fight still names the boon",
       "file": "index.html",
-      "find": "B.mode==='campaign' && !B.over && this.n>=2",
-      "replace": "B.mode==='campaign' && this.n>=2",
+      "find": "B.mode==='campaign' && !B.over && this.held in this.SHORT",
+      "replace": "B.mode==='campaign' && this.held in this.SHORT",
       "run": "verify"
     }
   ]
