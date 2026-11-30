@@ -15,6 +15,7 @@ module.exports = {
   name: 'mend',
   title: "The mend on the bar · the knight's bar shows what a right answer gives back",
   viewport: { width: 320, height: 700 },
+  familiar: true,   // other suites fight with the familiar switched off; this one reads its mend
   async run(t) {
     await t.newKnight('Ada');
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());

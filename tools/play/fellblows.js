@@ -28,6 +28,9 @@ const fall = async (t, ehp) => {
     if (b) b.click(); else Battle.answer(null, '__wrong__');
     return m ? +m[1] : null;
   }, ehp);
+  // the fall comes when the knight reads on past the miss
+  await sleep(300);
+  await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(400);
   const c = await t.ev(() => {
