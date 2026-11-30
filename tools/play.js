@@ -191,6 +191,13 @@ const SUITES = [
   require('./play/camprule'),      // a miss by the fire shows the topic's rule and its worked example
   require('./play/lvlwins'),       // the level bar says how many more wins like this one the next level is
   require('./play/fellblows'),     // a fall says how many more right answers would have felled the foe
+  require('./play/foundgear'),     // a chest's gear says what it adds, and a lesser piece waits in the armoury
+  require('./play/lockrule'),      // a missed chest riddle shows the topic's rule and its worked example
+  require('./play/sittingroad'),   // a victory before a peddler or a dicer says who waits on the road
+  require('./play/roadrule'),      // a missed wayfarer's question or dicer's throw shows the topic's rule
+  require('./play/bountymoved'),   // a victory names the bounties the fight moved, with their counts
+  require('./play/rematch'),       // a fall with gold to spare names the next piece the purse buys
+  require('./play/namerule'),      // a drill that asks only which rule solves a question
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -4316,7 +4316,7 @@ const peddlerNotes = (() => {
    throw to a meeting, counted toward its topic either way. Then the wiring. */
 const dicerNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const src = html.slice(html.indexOf('const Dicer = {'), html.indexOf('/* A stance. Before the first answer'));
+  const src = html.slice(html.indexOf('const RoadRule = {'), html.indexOf('/* A stance. Before the first answer'));   // the dicer, and the rule its miss shows
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('dicer', key, msg); };
   const Game = { s: { gold: 0 }, saves: 0, save() { this.saves++; }, said: [], recordAnswer(k, ok, n) { this.said.push([k, ok, n]); } };
@@ -6522,7 +6522,7 @@ const trainNewNotes = (() => {
   }
   Game.s = { topicStats: { a: { seen: 0 } } };
   want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
-  want(html.includes("this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  want(html.includes("this.shyHtml()+this.newHtml()+"), 'yard', 'the yard does not offer something new');
   return checks;
 })();
 
@@ -8196,6 +8196,286 @@ const fellBlowsNotes = (() => {
   want(lsrc.includes('    const blows=Blows.left(this);') && lsrc.indexOf('const blows=Blows.left(this);') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the count is not read as the knight falls');
   want(lsrc.includes('${this.closeHtml(close, this.foe.nm, blows)}'), 'drawn', 'the fall does not carry the count');
   want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'same count', 'the fight shows a different count');
+  return checks;
+})();
+/* A find beside your gear. A chest's blade or coat says on its card what it
+   adds over the piece worn, and one worse in every way is kept in the armoury
+   while the better piece stays on; any other find is put on as before. Every
+   piece of gear is found against every piece worn. */
+const foundGearNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('found gear', key, msg); };
+  const arr = nm => new Function('return ' + html.slice(html.indexOf('const ' + nm + ' = [') + ('const ' + nm + ' = ').length, html.indexOf('];', html.indexOf('const ' + nm + ' = [')) + 1))();
+  const W = arr('WEAPONS'), A = arr('ARMORS');
+  const game = { s: null, weapon() { return W.find(w => w.id === this.s.weapon); }, armor() { return A.find(a => a.id === this.s.armor); }, maxHp() { return 100 + this.armor().hp; } };
+  const wsrc = html.slice(html.indexOf('const Ware = {'), html.indexOf('/* Skillset.'));
+  const Ware = new Function('Game', 'UI', wsrc + ';return Ware;')(game, {});
+  const lsrc = html.slice(html.indexOf('const Loot = {'), html.indexOf('/* The reveal.'));
+  const Loot = new Function('WEAPONS', 'ARMORS', 'Game', 'Ware', 'R', 'Sweep', lsrc + ';return Loot;')(W, A, game, Ware, { pick: a => a[0], chance: () => true }, {});
+  for (const [kind, list] of [['w', W], ['a', A]]) for (const worn of list) for (const find of list) {
+    if (find === worn || find === list[0]) continue;
+    game.s = { owned: { [worn.id]: 1 }, weapon: kind === 'w' ? worn.id : 'w0', armor: kind === 'a' ? worn.id : 'a0', hp: 50, maxHp: 100 + (kind === 'a' ? worn.hp : 0), gold: 0, items: {} };
+    if (find.forge) continue;   // never in a chest: the realms' tier stops short of it
+    // the find itself, as the pool would hand it over: everything else owned
+    game.s.owned = Object.fromEntries(W.concat(A).filter(x => x !== find).map(x => [x.id, 1]));
+    const f = Loot.make('legendary', { tier: list.indexOf(find) });
+    const key = worn.id + '<' + find.id;
+    want(f.gear === find && f.kind === kind, 'gear ' + key, JSON.stringify([f.nm, f.kind]));
+    const better = kind === 'w' ? [find.dmg - worn.dmg, Math.round(find.crit * 100) - Math.round(worn.crit * 100)] : [find.def - worn.def, find.hp - worn.hp];
+    const down = better.every(x => x <= 0) && better.some(x => x < 0), up = better.every(x => x >= 0) && better.some(x => x > 0);
+    const h = Ware.found(f), said = (h.match(/id="cVs">([^<]*)</) || [])[1] || '';
+    want(said.startsWith(Ware.gain(kind, find, worn).text + '. '), 'text ' + key, said);
+    want(down ? said.endsWith(`Kept in your armoury: your ${worn.nm} stays ${kind === 'w' ? 'in hand' : 'on'}.`) : said.endsWith('. Equipped.'), 'says ' + key, said);
+    want(h.includes('class="cvs up"') === up, 'green ' + key, h);
+    const hp0 = game.s.hp;
+    f.apply();
+    want(game.s.owned[find.id] === 1, 'owned ' + key, 'a find was not kept');
+    const on = kind === 'w' ? game.s.weapon : game.s.armor;
+    want(on === (down ? worn.id : find.id), 'worn ' + key, `${on} worn after finding ${find.id} over ${worn.id}`);
+    if (kind === 'a') want(game.s.hp === (down ? hp0 : Math.min(game.s.maxHp, hp0 + find.hp)), 'hp ' + key, String(game.s.hp));
+  }
+  want(Ware.found(null) === '' && Ware.found({ nm: 'Purse' }) === '', 'quiet', 'a find with no gear says something');
+  game.s.owned = Object.fromEntries(W.concat(A).map(x => [x.id, 1]));
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) want(Ware.found(Loot.make(r, { tier: 6 })) === '', 'no gear ' + r, 'a find with no gear compares');
+  // a chest's tier never reaches the forged pieces
+  want(html.includes('tier:Math.min(6, this.ri+2)') && W.findIndex(w => w.forge) > 6 && A.findIndex(a => a.forge) > 6, 'forge', 'a forged piece can drop');
+  // drawn on the chest's card, and again when a riddle raises the find
+  want(html.includes('<div class="cds">${item.ds}</div>${Ware.found(item)}') && html.includes('<div class="cds">${find.ds}</div>${Ware.found(find)}'), 'drawn', 'the card does not say how the find compares');
+  return checks;
+})();
+/* The rule on the lock. A chest riddle missed shows the topic's rule under the
+   answer, with its worked example where it has one; a right answer shows
+   neither, and a topic with no rule shows none. Every topic's own rule is
+   built and drawn. */
+const lockRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('lock rule', key, msg); };
+  const csrc = html.slice(html.indexOf('const ChestRiddle = {'), html.indexOf('/* ------------------------------- bounties'));
+  const C = new Function('RARITY', 'GEN', csrc + ';return ChestRiddle;')({}, {});
+  for (const [codex, has, eg] of [[{ rule: 'R1', eg: 'E1' }, true, true], [{ rule: 'R2' }, true, false], [{ eg: 'E3' }, false, false], [null, false, false]]) {
+    const h = C.rule({ codex }), k = JSON.stringify(codex);
+    want(h.includes('id="lockRule"') === has && (!has || h.includes(codex.rule)), 'rule ' + k, h);
+    want(h.includes('id="lockEg"') === eg && (!eg || (h.includes(codex.eg) && h.includes('A worked example'))), 'eg ' + k, h);
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(C.rule(null) === '' && C.rule({}) === '', 'quiet', 'a rule with no question');
+  // only a miss carries it, after the answer and its reason
+  const ans = csrc.slice(csrc.indexOf('  answer('));
+  const say = ans.slice(ans.indexOf('const say = ok'), ans.indexOf("document.getElementById('criddleBox').innerHTML"));
+  const right = say.slice(0, say.indexOf('\n      :')), miss = say.slice(say.indexOf('\n      :'));
+  want(!right.includes('this.rule(q)') && miss.includes("${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}`"), 'miss', 'the rule is not under a missed riddle\'s answer');
+  return checks;
+})();
+/* Who waits on the road. A campaign victory before the one that meets a
+   peddler says a peddler waits after the next, one before a dicer says a dicer
+   does, and any other says nothing; both worked from the peddler's and the
+   dicer's own counts. */
+const sittingRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const num = (obj, k) => +html.slice(html.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
+  const P = { AT: num('Peddler', 'AT'), EVERY: num('Peddler', 'EVERY') }, D = { AT: num('Dicer', 'AT'), EVERY: num('Dicer', 'EVERY') };
+  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting road', key, msg); };
+  want(P.AT === 3 && D.AT === 4 && P.EVERY === 5 && D.EVERY === 5, 'counts', JSON.stringify([P, D]));
+  let seenP = 0, seenD = 0;
+  for (let w = 0; w <= 80; w++) for (const counted of [true, false]) {
+    S.wins = w;
+    const line = S.road(counted), said = (line.match(/id="sittingRoad"[^>]*>([^<]*)</) || [])[1], n = w + 1;
+    const p = counted && n % P.EVERY === P.AT, d = counted && !p && n % D.EVERY === D.AT;
+    if (p) { seenP++; want(said === "🧳 After your next victory, a peddler waits on the road with one thing at half the shop's price.", 'peddler ' + w, String(said)); }
+    else if (d) { seenD++; want(said === '🎲 After your next victory, a dicer waits at the roadside: double or nothing on its purse.', 'dicer ' + w, String(said)); }
+    else want(line === '', `quiet ${w} ${counted}`, line);
+    // never on the same card as the meeting it foretells, nor with the milestone's own line
+    if (counted && w % P.EVERY === P.AT) want(!said || !said.includes('peddler'), 'same ' + w, said);
+    if (S.soon(counted)) want(line === '', 'soon ' + w, 'a milestone line and a road line together');
+  }
+  want(seenP === 16 && seenD === 16, 'seen', `${seenP} ${seenD}`);
+  // the peddler's own meeting falls on the next victory it foretells
+  const psrc = html.slice(html.indexOf('const Peddler = {'), html.indexOf('/* A dicer.'));
+  const Ped = new Function('Game', 'ITEMS', psrc + ';return Peddler;')({ s: { items: {} } }, { potion: { cost: 40 }, insight: { cost: 55 }, rage: { cost: 70 } });
+  for (let w = 0; w <= 40; w++) { S.wins = w; want(!!S.road(true).includes('peddler') === !!Ped.meet(w + 1), 'meet ' + w, S.road(true)); }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  want(tpl.includes('${Sitting.soon(counted)}\n          ${Sitting.road(counted)}\n'), 'victory card', 'the victory card does not say who waits on the road');
+  return checks;
+})();
+/* The rule off the road. A wayfarer's question or a dicer's throw missed shows
+   the topic's rule under the answer, with its worked example where it has
+   one; a right answer shows neither, and a topic with no rule shows none.
+   Every realm topic's own rule is drawn, closed and named for its meeting. */
+const roadRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road rule', key, msg); };
+  const src = html.slice(html.indexOf('const RoadRule = {'), html.indexOf('/* A dicer. On the fourth'));
+  const RR = new Function(src + ';return RoadRule;')();
+  for (const id of ['dicer', 'way']) for (const [codex, has, eg] of [[{ rule: 'R1', eg: 'E1' }, true, true], [{ rule: 'R2' }, true, false], [{ eg: 'E3' }, false, false], [null, false, false]]) {
+    const h = RR.html({ codex }, id), k = id + ' ' + JSON.stringify(codex);
+    want(h.includes(`id="${id}Rule"`) === has && (!has || h.includes(codex.rule)), 'rule ' + k, h);
+    want(h.includes(`id="${id}Eg"`) === eg && (!eg || (h.includes(codex.eg) && h.includes('A worked example'))), 'eg ' + k, h);
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(RR.html(null, 'way') === '' && RR.html({}, 'way') === '', 'quiet', 'a rule with no question');
+  // only a miss carries it, at the end of what the miss says
+  const dAns = html.slice(html.indexOf('  answer(', html.indexOf('const Dicer = {')));
+  const dLines = dAns.slice(0, dAns.indexOf('\n  }')).split('\n');
+  want(dLines.filter(l => l.includes("RoadRule.html(q, 'dicer')")).length === 1 && dLines.find(l => l.includes("RoadRule.html(q, 'dicer')")).includes('The dice go his way'), 'dicer miss', 'the dicer\'s miss does not carry the rule');
+  const wAns = html.slice(html.indexOf('  answer(', html.indexOf('const Wayfarer = {')));
+  const wSay = wAns.slice(wAns.indexOf('const say = ok'), wAns.indexOf("document.getElementById('wayOut')"));
+  const right = wSay.slice(0, wSay.indexOf('\n      :')), miss = wSay.slice(wSay.indexOf('\n      :'));
+  want(!right.includes('RoadRule') && miss.includes("${RoadRule.html(q, 'way')}`"), 'way miss', 'the wayfarer\'s miss does not carry the rule');
+  return checks;
+})();
+/* Bounties on the victory card. Thousands of boards are moved by random
+   bumps, some finishing a bounty and so claiming it and rolling a new one; the
+   card names exactly the bounties on the board before the fight that it moved
+   and did not finish, with their counts and one to go where one is left. */
+const bountyMovedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty moved', key, msg); };
+  let seed = 7;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rnd = n => Math.floor(rand() * n);
+  const R = { pick: a => a[rnd(a.length)], i: (a, b) => a + rnd(b - a + 1) };
+  const game = { s: null, save() {} };
+  const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const B = new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} }, {}, {});
+  const ids = ['wins', 'streak', 'crit', 'flaw', 'solve', 'topic'];
+  let moved = 0, finished = 0;
+  for (let step = 0; step < 3000; step++) {
+    game.s = { gold: 0, bounties: [], topicStats: {}, cleared: {} };
+    B.ensure();
+    game.s.bounties.forEach(b => { b.p = rnd(b.n); });
+    const before = B.snap(), was = before.map(([b, p]) => [b, p]);
+    for (let k = rnd(6); k > 0; k--) B.bump(R.pick(ids), 1 + rnd(4), R.pick(['vec', 'dot']));
+    const got = B.moved(before);
+    const expect = was.filter(([b, p]) => game.s.bounties.includes(b) && b.p > p && b.p < b.n).map(([b]) => b);
+    want(got.length === expect.length && got.every((b, i) => b === expect[i]), 'moved ' + step, JSON.stringify([got, expect]));
+    was.forEach(([b, p]) => { if (!game.s.bounties.includes(b)) { finished++; want(b.p >= b.n, 'gone ' + step, 'a bounty left the board unfinished'); } });
+    moved += got.length;
+    const h = B.movedLine(got), said = (h.match(/id="bountyMoved"[^>]*>([^<]*)</) || [])[1];
+    if (!got.length) want(h === '', 'quiet ' + step, h);
+    else want(said === '📜 ' + got.map(b => `${B.txt(b)}: ${b.p}/${b.n}${b.n - b.p === 1 ? ', one to go' : ''}`).join(' · '), 'said ' + step, String(said));
+  }
+  want(moved > 500 && finished > 100, 'spread', `${moved} moved, ${finished} finished`);
+  want(B.moved(null).length === 0 && B.movedLine([]) === '', 'none', 'a fight with no board says something');
+  // held by the fight from its start, and drawn on a campaign win's card
+  want(html.includes("    this.bounty0=Bounty.snap();      // the board's counts as the fight begins\n"), 'start', 'the fight does not hold the board as it began');
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  want(tpl.includes("${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}"), 'card', 'the victory card does not name the bounties moved');
+  return checks;
+})();
+/* Gear for the rematch. A fall names the next piece worth saving for when the
+   purse left after the retreat buys it: its name, its price and what it adds
+   over the piece worn, with a way to the Smithy; a purse a coin short says
+   nothing, and so does a knight with nothing left to buy. Every worn blade and
+   coat is run against the real lists. */
+const rematchNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rematch', key, msg); };
+  const arr = nm => new Function('return ' + html.slice(html.indexOf('const ' + nm + ' = [') + ('const ' + nm + ' = ').length, html.indexOf('];', html.indexOf('const ' + nm + ' = [')) + 1))();
+  const W = arr('WEAPONS'), A = arr('ARMORS');
+  const game = { s: null, weapon() { return W.find(w => w.id === this.s.weapon); }, armor() { return A.find(a => a.id === this.s.armor); } };
+  const Ware = new Function('Game', 'UI', html.slice(html.indexOf('const Ware = {'), html.indexOf('/* Skillset.')) + ';return Ware;')(game, {});
+  const n0 = html.indexOf('  nextUnlock(){'), nsrc = html.slice(n0, html.indexOf('\n  },\n', n0) + 4);
+  const Bounty = new Function('Game', 'WEAPONS', 'ARMORS', 'return {' + nsrc + '};')(game, W, A);
+  const r0 = html.indexOf('const Rematch = {');
+  const Rm = new Function('Game', 'Bounty', 'Ware', 'WEAPONS', html.slice(r0, html.indexOf('\n};\n', r0) + 3) + ';return Rematch;')(game, Bounty, Ware, W);
+  for (const w of W) for (const a of A) for (const extra of [-1, 0, 1, 900]) {
+    game.s = { owned: { [w.id]: 1, [a.id]: 1 }, weapon: w.id, armor: a.id, gold: 0 };
+    const x = Bounty.nextUnlock(), key = [w.id, a.id, extra].join(' ');
+    game.s.gold = x ? Math.max(0, x.cost + extra) : 1e6;
+    const h = Rm.html(Rm.of()), said = (h.match(/id="rematchGear"[^>]*>([^<]*)</) || [])[1];
+    if (!x || game.s.gold < x.cost) { want(h === '', 'quiet ' + key, h); continue; }
+    const kind = W.includes(x) ? 'w' : 'a', worn = kind === 'w' ? game.weapon() : game.armor(), g = Ware.gain(kind, x, worn);
+    want(said === `⚒️ For the rematch, your purse buys the ${x.nm} for 🪙 ${x.cost}: ${g.text}.`, 'said ' + key, String(said));
+    // it beats what is worn at the thing that piece is for
+    want(kind === 'w' ? x.dmg > worn.dmg : x.def > worn.def, 'better ' + key, x.id + ' over ' + worn.id);
+    want(!x.forge && !game.s.owned[x.id], 'on sale ' + key, x.id);
+    want(h.includes('id="rematchShop"') && h.includes(`onclick="UI.go('s-shop')"`), 'way ' + key, h);
+  }
+  want(Rm.html(null) === '', 'none', 'nothing to buy says something');
+  // read after the retreat's loss, before the fall screen is drawn, and drawn on it
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.indexOf('g.gold-=lost;') > -1 && lsrc.indexOf('const kit=Rematch.of();') > lsrc.indexOf('g.gold-=lost;') && lsrc.indexOf('const kit=Rematch.of();') < lsrc.indexOf("UI.go('s-result');"), 'read', 'the piece is not read from the purse the retreat left');
+  want(lsrc.includes('${Rematch.html(kit)}'), 'drawn', 'the fall does not name the piece');
+  return checks;
+})();
+/* Name the rule. For every topic with a rule, many draws: four rules, all
+   different, its own among them and marked, the others never a near twin by
+   name, drawn from its own strand while the strand has three to give, and a
+   real question built for it. Answering counts a tally and records nothing. */
+const nameRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('name the rule', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)],
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  // the rules are written with the page's own matrix drawing
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const n0 = html.indexOf('const NameRule = {');
+  const Game = { s: { topicStats: {} } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  want(keys.length >= 40, 'many', String(keys.length));
+  const words = k => String(TOPIC_LABEL[k]).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3);
+  for (const k of keys) {
+    const strand = (STRANDS.find(s => s[1].includes(k)) || [0, []])[1];
+    const own = FellRule.of(k).rule;
+    const kin = new Set(strand.filter(j => j !== k && TOPIC_LABEL[j] && GEN[j] && FellRule.of(j) && !words(j).some(w => words(k).includes(w)) && FellRule.of(j).rule !== own).map(j => FellRule.of(j).rule));
+    for (let r = 0; r < 12; r++) {
+      const c = NR.make(k);
+      want(!!c && !!c.st && !!String(c.st.q).trim(), 'made ' + k, 'no question');
+      if (!c) continue;
+      const rules = c.opts.map(o => o.rule);
+      want(c.opts.length === 4 && new Set(rules).size === 4, 'four ' + k, JSON.stringify(rules));
+      want(c.opts.filter(o => o.k === k).length === 1 && rules.includes(own), 'own ' + k, JSON.stringify(c.opts.map(o => o.k)));
+      for (const o of c.opts) if (o.k !== k) {
+        want(!words(o.k).some(w => words(k).includes(w)), 'twin ' + k + ' ' + o.k, TOPIC_LABEL[o.k]);
+        want(FellRule.of(o.k).rule === o.rule, 'theirs ' + o.k, o.rule);
+        // from the strand while it has three to give
+        if (kin.size >= 3) want(strand.includes(o.k), 'strand ' + k + ' ' + o.k, 'a distractor from outside the strand');
+      }
+    }
+  }
+  // only topics the knight has met are asked, and answering records nothing
+  want(NR.met().length === 0 && NR.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  Game.s.topicStats = { [keys[0]]: { seen: 1, c: 1, w: 0 }, [keys[1]]: { c: 3, w: 0 } };
+  want(JSON.stringify(NR.met()) === JSON.stringify([keys[0]]) && NR.btn().includes('id="trainRule"'), 'met', JSON.stringify(NR.met()));
+  // drawn through a stand-in page: a miss, then a right answer
+  const els = {}, opts = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const opt = i => ({ dataset: { i: String(i) }, classList: { s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } }, onclick: 1 });
+  const doc = { getElementById: el, querySelectorAll: () => opts };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const NP = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', 'document', 'Sfx', 'Haptic', 'Figure', 'Train', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(
+    GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game, doc, quiet, quiet, { render() {} }, { renderPick() {} });
+  const stats = JSON.stringify(Game.s.topicStats);
+  NP.ask();
+  const c = NP.cur, right = c.opts.findIndex(o => o.k === c.k), wrong = (right + 1) % 4;
+  opts.length = 0; c.opts.forEach((o, i) => { const b = opt(i); if (o.k === c.k) b.dataset.correct = '1'; opts.push(b); });
+  want(el('trainPick').innerHTML.includes('id="ruleQ"') && (el('trainPick').innerHTML.match(/class="btn choice ruleOpt"/g) || []).length === 4, 'drawn', el('trainPick').innerHTML.slice(0, 200));
+  NP.pick(wrong);
+  want(el('ruleOut').innerHTML.includes(`Not that one. This is ${TOPIC_LABEL[c.k]}`) && opts[right].classList.s.has('right') && opts[wrong].classList.s.has('wrong'), 'miss', el('ruleOut').innerHTML);
+  want(el('ruleOut').innerHTML.includes(`Train.startPool('${c.k}')`) && el('ruleTally').textContent === 'Named 0 of 1 this sitting', 'miss tally', el('ruleTally').textContent);
+  NP.pick(right);
+  want(NP.n === 1, 'once', 'a second tap on one question counted');
+  NP.ask();
+  const d = NP.cur, r2 = d.opts.findIndex(o => o.k === d.k);
+  opts.length = 0; d.opts.forEach((o, i) => opts.push(opt(i)));
+  NP.pick(r2);
+  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32616,6 +32896,13 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);
+console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);
+console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);
+console.log(`  rule off the road         ${pad(roadRuleNotes.toLocaleString(), 10)}  (a wayfarer's question or a dicer's throw missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
+console.log(`  who waits on the road     ${pad(sittingRoadNotes.toLocaleString(), 10)}  (a campaign victory before the one that meets a peddler or a dicer says who waits after the next, by their own counts)`);
+console.log(`  rule on the lock          ${pad(lockRuleNotes.toLocaleString(), 10)}  (a chest riddle missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
+console.log(`  a find beside your gear   ${pad(foundGearNotes.toLocaleString(), 10)}  (a chest's blade or coat says what it adds over the piece worn; one worse in every way is kept in the armoury and the better piece stays on)`);
 console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);
 console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
 console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);

@@ -2,31 +2,31 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "one is said as about one",
+      "name": "the rules are drawn from anywhere, not the strand first",
       "file": "index.html",
-      "find": "${n===1 ? 'One more right answer' : `About ${n} more right answers`}",
-      "replace": "${`About ${n} more right answers`}",
+      "find": "    add(this.strand(k)); add(Object.keys(GEN));",
+      "replace": "    add(Object.keys(GEN));",
       "run": "verify"
     },
     {
-      "name": "the count is one short",
+      "name": "a near twin is set beside the rule",
       "file": "index.html",
-      "find": "    const blows=Blows.left(this);   // and how many right answers it was from falling\n",
-      "replace": "    const blows=Blows.left(this)-1;   // and how many right answers it was from falling\n",
+      "find": "if(j===k || !TOPIC_LABEL[j] || !GEN[j] || this.twin(j, k)) continue;",
+      "replace": "if(j===k || !TOPIC_LABEL[j] || !GEN[j]) continue;",
       "run": "verify"
     },
     {
-      "name": "the fall never says it",
+      "name": "one question counts twice",
       "file": "index.html",
-      "find": "${this.closeHtml(close, this.foe.nm, blows)}",
-      "replace": "${this.closeHtml(close, this.foe.nm)}",
+      "find": "const c=this.cur; if(!c || c.done || !c.opts[i]) return;",
+      "replace": "const c=this.cur; if(!c || !c.opts[i]) return;",
       "run": "verify"
     },
     {
-      "name": "no count still says one",
+      "name": "the training grounds never offer the drill",
       "file": "index.html",
-      "find": "    return n>=1 ? `<div class=\"small\" id=\"fellBlows\"",
-      "replace": "    return n>=0 ? `<div class=\"small\" id=\"fellBlows\"",
+      "find": "this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';",
+      "replace": "this.shyHtml()+this.newHtml()+'</div>';",
       "run": "verify"
     }
   ]
