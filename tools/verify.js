@@ -6522,7 +6522,7 @@ const trainNewNotes = (() => {
   }
   Game.s = { topicStats: { a: { seen: 0 } } };
   want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
-  want(html.includes("this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  want(html.includes("this.shyHtml()+this.newHtml()+"), 'yard', 'the yard does not offer something new');
   return checks;
 })();
 
@@ -8405,6 +8405,77 @@ const rematchNotes = (() => {
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
   want(lsrc.indexOf('g.gold-=lost;') > -1 && lsrc.indexOf('const kit=Rematch.of();') > lsrc.indexOf('g.gold-=lost;') && lsrc.indexOf('const kit=Rematch.of();') < lsrc.indexOf("UI.go('s-result');"), 'read', 'the piece is not read from the purse the retreat left');
   want(lsrc.includes('${Rematch.html(kit)}'), 'drawn', 'the fall does not name the piece');
+  return checks;
+})();
+/* Name the rule. For every topic with a rule, many draws: four rules, all
+   different, its own among them and marked, the others never a near twin by
+   name, drawn from its own strand while the strand has three to give, and a
+   real question built for it. Answering counts a tally and records nothing. */
+const nameRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('name the rule', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)],
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  // the rules are written with the page's own matrix drawing
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const n0 = html.indexOf('const NameRule = {');
+  const Game = { s: { topicStats: {} } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  want(keys.length >= 40, 'many', String(keys.length));
+  const words = k => String(TOPIC_LABEL[k]).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3);
+  for (const k of keys) {
+    const strand = (STRANDS.find(s => s[1].includes(k)) || [0, []])[1];
+    const own = FellRule.of(k).rule;
+    const kin = new Set(strand.filter(j => j !== k && TOPIC_LABEL[j] && GEN[j] && FellRule.of(j) && !words(j).some(w => words(k).includes(w)) && FellRule.of(j).rule !== own).map(j => FellRule.of(j).rule));
+    for (let r = 0; r < 12; r++) {
+      const c = NR.make(k);
+      want(!!c && !!c.st && !!String(c.st.q).trim(), 'made ' + k, 'no question');
+      if (!c) continue;
+      const rules = c.opts.map(o => o.rule);
+      want(c.opts.length === 4 && new Set(rules).size === 4, 'four ' + k, JSON.stringify(rules));
+      want(c.opts.filter(o => o.k === k).length === 1 && rules.includes(own), 'own ' + k, JSON.stringify(c.opts.map(o => o.k)));
+      for (const o of c.opts) if (o.k !== k) {
+        want(!words(o.k).some(w => words(k).includes(w)), 'twin ' + k + ' ' + o.k, TOPIC_LABEL[o.k]);
+        want(FellRule.of(o.k).rule === o.rule, 'theirs ' + o.k, o.rule);
+        // from the strand while it has three to give
+        if (kin.size >= 3) want(strand.includes(o.k), 'strand ' + k + ' ' + o.k, 'a distractor from outside the strand');
+      }
+    }
+  }
+  // only topics the knight has met are asked, and answering records nothing
+  want(NR.met().length === 0 && NR.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  Game.s.topicStats = { [keys[0]]: { seen: 1, c: 1, w: 0 }, [keys[1]]: { c: 3, w: 0 } };
+  want(JSON.stringify(NR.met()) === JSON.stringify([keys[0]]) && NR.btn().includes('id="trainRule"'), 'met', JSON.stringify(NR.met()));
+  // drawn through a stand-in page: a miss, then a right answer
+  const els = {}, opts = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const opt = i => ({ dataset: { i: String(i) }, classList: { s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } }, onclick: 1 });
+  const doc = { getElementById: el, querySelectorAll: () => opts };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const NP = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', 'document', 'Sfx', 'Haptic', 'Figure', 'Train', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(
+    GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game, doc, quiet, quiet, { render() {} }, { renderPick() {} });
+  const stats = JSON.stringify(Game.s.topicStats);
+  NP.ask();
+  const c = NP.cur, right = c.opts.findIndex(o => o.k === c.k), wrong = (right + 1) % 4;
+  opts.length = 0; c.opts.forEach((o, i) => { const b = opt(i); if (o.k === c.k) b.dataset.correct = '1'; opts.push(b); });
+  want(el('trainPick').innerHTML.includes('id="ruleQ"') && (el('trainPick').innerHTML.match(/class="btn choice ruleOpt"/g) || []).length === 4, 'drawn', el('trainPick').innerHTML.slice(0, 200));
+  NP.pick(wrong);
+  want(el('ruleOut').innerHTML.includes(`Not that one. This is ${TOPIC_LABEL[c.k]}`) && opts[right].classList.s.has('right') && opts[wrong].classList.s.has('wrong'), 'miss', el('ruleOut').innerHTML);
+  want(el('ruleOut').innerHTML.includes(`Train.startPool('${c.k}')`) && el('ruleTally').textContent === 'Named 0 of 1 this sitting', 'miss tally', el('ruleTally').textContent);
+  NP.pick(right);
+  want(NP.n === 1, 'once', 'a second tap on one question counted');
+  NP.ask();
+  const d = NP.cur, r2 = d.opts.findIndex(o => o.k === d.k);
+  opts.length = 0; d.opts.forEach((o, i) => opts.push(opt(i)));
+  NP.pick(r2);
+  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32825,6 +32896,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);
 console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);
 console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);
 console.log(`  rule off the road         ${pad(roadRuleNotes.toLocaleString(), 10)}  (a wayfarer's question or a dicer's throw missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);

@@ -197,6 +197,7 @@ const SUITES = [
   require('./play/roadrule'),      // a missed wayfarer's question or dicer's throw shows the topic's rule
   require('./play/bountymoved'),   // a victory names the bounties the fight moved, with their counts
   require('./play/rematch'),       // a fall with gold to spare names the next piece the purse buys
+  require('./play/namerule'),      // a drill that asks only which rule solves a question
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

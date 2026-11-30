@@ -2,24 +2,31 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the fall names a piece the purse cannot buy",
+      "name": "the rules are drawn from anywhere, not the strand first",
       "file": "index.html",
-      "find": "if(!x || g.gold<x.cost) return null;",
-      "replace": "if(!x) return null;",
+      "find": "    add(this.strand(k)); add(Object.keys(GEN));",
+      "replace": "    add(Object.keys(GEN));",
       "run": "verify"
     },
     {
-      "name": "the fall names the piece before the retreat's loss",
+      "name": "a near twin is set beside the rule",
       "file": "index.html",
-      "find": "    const kit=Rematch.of();   // and a piece the purse left after the retreat can buy\n",
-      "replace": "",
+      "find": "if(j===k || !TOPIC_LABEL[j] || !GEN[j] || this.twin(j, k)) continue;",
+      "replace": "if(j===k || !TOPIC_LABEL[j] || !GEN[j]) continue;",
       "run": "verify"
     },
     {
-      "name": "the fall never names the piece",
+      "name": "one question counts twice",
       "file": "index.html",
-      "find": "          ${Rematch.html(kit)}\n",
-      "replace": "",
+      "find": "const c=this.cur; if(!c || c.done || !c.opts[i]) return;",
+      "replace": "const c=this.cur; if(!c || !c.opts[i]) return;",
+      "run": "verify"
+    },
+    {
+      "name": "the training grounds never offer the drill",
+      "file": "index.html",
+      "find": "this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';",
+      "replace": "this.shyHtml()+this.newHtml()+'</div>';",
       "run": "verify"
     }
   ]

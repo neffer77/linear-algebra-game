@@ -44428,6 +44428,95 @@ const Optim = {
   }
 };
 
+/* Name the rule. Every drill asks for an answer, and a knight can learn each
+   topic's sum one drill at a time and still freeze in a fight, where a
+   question arrives without its name. This drill asks only the first step: a
+   question from a topic the knight has met, and four rules, its own and three
+   from the same strand where it has them, never a near twin by name; the
+   knight names the rule that solves it. Then the topic is named, its worked
+   example shown with this question's answer, and the next question waits.
+   Nothing is recorded and nothing saved: naming a rule is not solving the
+   question, and the tally is the sitting's. */
+const NameRule = {
+  n:0, right:0, cur:null,
+  // a topic's rule and worked example, as the fall screen reads them
+  rule(k){ const c=FellRule.of(k); return c && c.rule ? c : null; },
+  strand(k){ const s=STRANDS.find(x=>x[1].includes(k)); return s ? s[1] : []; },
+  // two topics whose names share a word are too near to be told apart by their rules
+  words(k){ return String(TOPIC_LABEL[k]||'').toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3); },
+  twin(a, b){ const w=this.words(b); return this.words(a).some(x=>w.includes(x)); },
+  met(){
+    const ts=(Game.s&&Game.s.topicStats)||{};
+    return Object.keys(GEN).filter(k=>TOPIC_LABEL[k] && ts[k] && ts[k].seen && this.rule(k));
+  },
+  // the four rules for a topic: its own, and three others, the strand's first
+  options(k){
+    const own=this.rule(k); if(!own) return null;
+    const seen=new Set([own.rule]), out=[{k, rule:own.rule}];
+    const add=list=>{
+      for(const j of R.shuffle(list)){
+        if(out.length>=4) return;
+        if(j===k || !TOPIC_LABEL[j] || !GEN[j] || this.twin(j, k)) continue;
+        const c=this.rule(j); if(!c || seen.has(c.rule)) continue;
+        seen.add(c.rule); out.push({k:j, rule:c.rule});
+      }
+    };
+    add(this.strand(k)); add(Object.keys(GEN));
+    return out.length===4 ? R.shuffle(out) : null;
+  },
+  make(k){
+    const opts=this.options(k); if(!opts) return null;
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    return st && st.q ? {k, st, opts, eg:this.rule(k).eg||'', done:false} : null;
+  },
+  btn(){
+    if(!Game.s || !this.met().length) return '';
+    return `<button class="btn sm" id="trainRule" onclick="NameRule.open()">📜 Name the rule
+        <span class="small" style="font-weight:400"><br>See a question and pick the rule that solves it, before any sum</span></button>`;
+  },
+  tally(){ return this.n ? `Named ${this.right} of ${this.n} this sitting` : ''; },
+  open(){ this.ask(); },
+  ask(){
+    const met=this.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="ruleDrill"><h2 style="font-size:15px;color:var(--gold)">📜 Name the rule</h2>
+        <div class="sub" style="margin-top:4px">Which rule solves this? Name it; there is no sum to do yet.</div>
+        <div id="ruleQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">${c.st.q}</div><div id="ruleFig"></div>
+        <div id="ruleOpts" style="margin-top:8px">${c.opts.map((o,i)=>`<button class="btn choice ruleOpt" data-i="${i}"${o.k===c.k?' data-correct="1"':''} style="text-align:left;font-size:14px" onclick="NameRule.pick(${i})">${o.rule}</button>`).join('')}</div>
+        <div id="ruleOut"></div>
+        <div class="small" id="ruleTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="ruleBack" onclick="NameRule.close()">← Other drills</button>`;
+    if(c.st.fig) Figure.render(c.st.fig, document.getElementById('ruleFig'));
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !c.opts[i]) return;
+    c.done=true;
+    const ok=c.opts[i].k===c.k;
+    this.n++; if(ok) this.right++;
+    document.querySelectorAll('#ruleOpts .ruleOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>
+      ${c.eg ? `<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>${c.eg}</div>` : ''}
+      <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>${c.st.a}</b></div>
+      <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="NameRule.ask()">Next question</button>
+      ${ok ? '' : `<button class="btn sm" id="ruleDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('ruleTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   /* Something new, met here first. Every drill on offer was for ground
@@ -44484,7 +44573,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+'</div>';
+    head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
