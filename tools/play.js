@@ -203,6 +203,20 @@ const SUITES = [
   require('./play/deepslip'),      // a fall in a descent keeps the rule for what slipped and a drill of it
   require('./play/bankground'),    // a cleared room's way out says what new ground climbing out now adds
   require('./play/bankmark'),      // a cleared room short of the best bank says how far short
+  require('./play/findq'),         // a drill that shows a rule and asks which question it solves
+  require('./play/dailyever'),     // a Daily Skirmish past the best ever says by how much
+  require('./play/arenafirstnext'), // a cleared wave says what the next pays the first time it falls
+  require('./play/dailypass'),     // a daily past today's best says the best ever is next, then that it fell
+  require('./play/mixstrand'),     // an open strand offers its met topics mixed
+  require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown
+  require('./play/drillslip'),     // leaving a drill of several topics offers the one it missed most
+  require('./play/dailysince'),    // after today's first run the map card says how far today's best is from the best ever
+  require('./play/arenagate'),     // the Arena entry on the map says what the first unbeaten wave pays
+  require('./play/crownway'),      // the crown titles say how near they are
+  require('./play/roadway'),       // the road titles say how far along the realm they end in you are
+  require('./play/arenablows'),    // the next wave says how many right answers its foe takes
+  require('./play/bandcross'),     // what a fight taught says when a topic crosses a band
+  require('./play/arenaout'),      // the Arena's retire button names the run's purse
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

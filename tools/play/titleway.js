@@ -35,7 +35,7 @@ module.exports = {
     t.ok('a title already earned shows no count', r.m.first && r.m.first.got && r.m.first.way === null, JSON.stringify(r.m.first));
     t.ok('riddles solved count toward three titles', r.m.squire.way === '40/50' && r.m.errant.way === '40/250' && r.m.scholar.way === '40/1000', JSON.stringify([r.m.squire, r.m.errant, r.m.scholar]));
     t.ok('the best streak and the arena count too', r.m.form.way === '9/15' && r.m.arena10.way === '3/10' && r.m.arena20.way === '3/20', JSON.stringify([r.m.form, r.m.arena10]));
-    t.ok('a title that cannot be counted says nothing', r.m.dragon.way === null && r.m.paragon.way === null, JSON.stringify([r.m.dragon, r.m.paragon]));
+    t.ok('an earned title says nothing, and the road titles count from nothing', r.m.first.way === null && /^0\/\d+$/.test(r.m.dragon.way || ''), JSON.stringify([r.m.first, r.m.dragon]));
     t.ok('the nearest one is marked, and only it', r.near === 1 && r.m.squire.near, JSON.stringify(r.m.squire));
 
     // more riddles: the mark moves on when another gets nearer

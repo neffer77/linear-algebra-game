@@ -1,25 +1,25 @@
 {
-  "change": "The mark to beat, deep",
+  "change": "The way out says what it carries",
   "mutations": [
     {
-      "name": "bank mark: off by one",
+      "name": "way out: names gold at nothing",
       "file": "index.html",
-      "find": "${best-r.depth} short of it",
-      "replace": "${best-r.depth+1} short of it",
+      "find": "return n>0 ? `🚪 Retire with ${n} gold` : '🚪 Retire'; },",
+      "replace": "return `🚪 Retire with ${n} gold`; },",
       "run": "verify"
     },
     {
-      "name": "bank mark: said past the best",
+      "name": "way out: the fight's button forgets the purse",
       "file": "index.html",
-      "find": "    if(!best || r.depth>best) return '';\n    const say=r.depth===best",
-      "replace": "    if(!best) return '';\n    const say=r.depth===best",
+      "find": "if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()",
+      "replace": "if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire'",
       "run": "verify"
     },
     {
-      "name": "bank mark: not drawn",
+      "name": "way out: names the gold of the wave just won",
       "file": "index.html",
-      "find": "        ${this.markLine(w.unit)}\n",
-      "replace": "",
+      "find": "retireLabel(){ const n=Math.round(this.earned||0);",
+      "replace": "retireLabel(){ const n=Math.round((this.earned||0)/2);",
       "run": "verify"
     }
   ]

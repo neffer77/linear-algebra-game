@@ -27,7 +27,7 @@ module.exports = {
       return out;
     }, arg);
     let c = await clear([1, 999]);
-    t.ok('a cleared wave names the next foe and its health', c.aw === 2 && c.text && c.text.startsWith(`Next, wave 2: ${c.nm} · ❤️ ${c.hp} · a hit costs about `) && c.fits && c.wide, JSON.stringify(c));
+    t.ok('a cleared wave names the next foe and its health', c.aw === 2 && c.text && c.text.startsWith(`Next, wave 2: ${c.nm} · ❤️ ${c.hp} · 🗡️ about `) && c.text.includes(' · a hit costs about ') && c.fits && c.wide, JSON.stringify(c));
     t.ok('and the foe said is the foe fought', c.fought === c.nm && c.foughtHp === c.hp && c.wave === 2, JSON.stringify(c));
     t.ok('with plenty of health its hit is not in red', !c.red, JSON.stringify(c));
     c = await clear([2, 5]);
