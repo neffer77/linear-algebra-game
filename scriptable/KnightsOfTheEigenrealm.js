@@ -134,6 +134,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
 .pips{font-size:11px;color:var(--red);letter-spacing:1px}
 .mtag{float:right;font-size:11px;font-weight:800;opacity:.85}
+.bestTopic{width:auto;display:inline-block;padding:3px 8px;margin:3px 4px 0 0;font-size:12px}
+.bestTopic .mtag{float:none;margin-left:6px}
 .rev.bchip{border-color:#8a6d2a;color:#e9c46a}
 .rev.bchip.last{background:#5a4512;border-color:var(--gold);color:var(--gold);font-weight:700}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
@@ -9615,6 +9617,15 @@ const Bestiary = {
   },
   // what a realm tests, by the names the Tome uses
   tests(r){ return [...new Set(r.pool.map(k=>TOPIC_LABEL[k]||k))]; },
+  /* The same topics as chips the knight can press: each says how far along it
+     is, with the band the Training Grounds give it, and opens a drill of just
+     that topic, so a realm's page is a way in to practise what it asks. One
+     chip a name, as the line had one name a topic. */
+  testsHtml(r){
+    const seen=new Set();
+    return r.pool.filter(k=>{ const l=TOPIC_LABEL[k]||k; if(seen.has(l)) return false; seen.add(l); return true; })
+      .map(k=>\`<button class="btn sm bestTopic" data-k="\${k}" onclick="UI.go('s-train');Train.startPool('\${k}')">\${TOPIC_LABEL[k]||k}\${Train.topicTag(k)}</button>\`).join('');
+  },
   // a foe's portrait into a small canvas: its own colours, or a shadow
   shot(el, f, known){
     const S=2, w0=cv.width, h0=cv.height, t=Anim.t;
@@ -9713,7 +9724,7 @@ const Bestiary = {
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);
       html+=\`<div class="panel" id="bestR-\${ri}" style="padding:10px;scroll-margin-top:8px"><h2 style="font-size:15px;color:\${r.col}">\${r.nm} · \${seen.length}/\${es.length}</h2>\`;
       // what the realm tests, said once under its name rather than under every foe
-      if(seen.length) html+=\`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: \${this.tests(r).join(', ')}</div>\`;
+      if(seen.length) html+=\`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: \${this.testsHtml(r)}</div>\`;
       seen.forEach(e=>{
         const {f, fi}=e, id=\`best-\${ri}-\${fi}\`;
         html+=\`<div class="bestRow" id="\${id}" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)">

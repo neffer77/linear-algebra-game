@@ -1,25 +1,25 @@
 {
-  "change": "A plate against the road",
+  "change": "A realm's topics, to drill",
   "mutations": [
     {
-      "name": "plate vs foe: said when no better",
+      "name": "realm topics: a name twice",
       "file": "index.html",
-      "find": "    if(then<=now) return '';\n    return `<div class=\"ds vsfoe vsplate\"",
-      "replace": "    if(then<now) return '';\n    return `<div class=\"ds vsfoe vsplate\"",
+      "find": "if(seen.has(l)) return false; seen.add(l); return true;",
+      "replace": "seen.add(l); return true;",
       "run": "verify"
     },
     {
-      "name": "plate vs foe: the plate stays on",
+      "name": "realm topics: a chip drills the wrong thing",
       "file": "index.html",
-      "find": "try { hp=Game.maxHp(); } finally { Game.s.armor=was; }",
-      "replace": "try { hp=Game.maxHp(); } finally { }",
+      "find": "onclick=\"UI.go('s-train');Train.startPool('${k}')\">${TOPIC_LABEL[k]||k}${Train.topicTag(k)}</button>",
+      "replace": "onclick=\"UI.go('s-train');Train.startPool('weak')\">${TOPIC_LABEL[k]||k}${Train.topicTag(k)}</button>",
       "run": "verify"
     },
     {
-      "name": "plate vs foe: the worn plate reckons itself",
+      "name": "realm topics: no band",
       "file": "index.html",
-      "find": "${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>",
-      "replace": "${Ware.line('a',a,aWorn)}${Reckon.vsPlate(eq?ARMORS[0]:a)}</div>",
+      "find": "${TOPIC_LABEL[k]||k}${Train.topicTag(k)}</button>`).join('');\n  },",
+      "replace": "${TOPIC_LABEL[k]||k}</button>`).join('');\n  },",
       "run": "verify"
     }
   ]

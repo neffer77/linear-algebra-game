@@ -9264,6 +9264,28 @@ const vsPlateNotes = (() => {
   want(html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>"), 'drawn', 'the Smithy does not reckon its plates');
   return checks;
 })();
+const bestTopicNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('realm topics', key, msg); };
+  const b0 = html.indexOf('\nconst Bestiary = {'), a = html.indexOf('\n  testsHtml(r){', b0), src = html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  const TOPIC_LABEL = { v1: 'Adding', v2: 'Scaling', v3: 'Length', v2b: 'Scaling', m1: 'Det' };
+  const Train = { topicTag: k => `<i>${k}</i>` };
+  const B = new Function('TOPIC_LABEL', 'Train', 'return {' + src + '};')(TOPIC_LABEL, Train);
+  const pools = [['v1'], ['v1', 'v1', 'v2'], ['v2', 'v1', 'v2b', 'v3', 'v1'], ['m1', 'zz', 'zz'], ['v2b', 'v2', 'm1'], []];
+  for (const pool of pools) {
+    const h = B.testsHtml({ pool }), key = pool.join(' ');
+    const chips = [...h.matchAll(/<button class="btn sm bestTopic" data-k="([^"]+)" onclick="UI\.go\('s-train'\);Train\.startPool\('([^']+)'\)">([^<]*)<i>([^<]+)<\/i><\/button>/g)];
+    const labels = []; const keys = [];
+    for (const k of pool) { const l = TOPIC_LABEL[k] || k; if (!labels.includes(l)) { labels.push(l); keys.push(k); } }
+    want(chips.length === keys.length && chips.map(c => c[0]).join('') === h, 'count ' + key, 'chips ' + chips.length + ' for ' + keys.length + ' names: ' + h);
+    chips.forEach((c, i) => want(c[1] === keys[i] && c[2] === keys[i] && c[3] === labels[i] && c[4] === keys[i], key + ' ' + i, 'a chip drills or names the wrong topic: ' + c[0]));
+  }
+  const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
+  want(r.includes('Tests: ${this.testsHtml(r)}</div>'), 'drawn', 'the Bestiary does not offer its topics to drill');
+  want(html.includes('.bestTopic{width:auto;display:inline-block;') && html.includes('.bestTopic .mtag{float:none;'), 'css', 'the topic chips do not sit in a row');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33682,6 +33704,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);
 console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);
 console.log(`  a blade against the road  ${pad(vsBladeNotes.toLocaleString(), 10)}  (a Smithy blade not worn says how many plain blows it fells the next foe in, beside the worn blade's, only when fewer)`);
 console.log(`  a topic's tag in its strand ${pad(topicTagNotes.toLocaleString(), 8)}  (each topic in a strand says its band now, ↓ exactly when it has slipped as far as the map calls fading, new when never met)`);

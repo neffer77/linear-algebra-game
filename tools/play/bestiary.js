@@ -24,6 +24,7 @@ const page = t => t.ev(() => {
   // each realm's panel: its one line of tests, rows that still name them, its shadows and the line under them
   const panels = [...document.querySelectorAll('#bestList > .panel')].map(p => ({
     tests: [...p.querySelectorAll('.bestTests')].map(x => x.innerText),
+    chips: p.querySelectorAll('.bestTests .bestTopic').length,
     rowTests: [...p.querySelectorAll('.bestRow')].filter(r => /Tests:/.test(r.innerText)).length,
     shades: p.querySelectorAll('.bestShade').length,
     tops: [...p.querySelectorAll('.bestShade')].map(x => Math.round(x.getBoundingClientRect().top)),
@@ -65,7 +66,7 @@ module.exports = {
     const slime = p.rows.find(r => r.id === 'best-0-0'), wyrm = p.rows.find(r => r.id === 'best-0-3');
     const want = await t.ev(() => ({ s: REALMS[0].foes[0], tale: Bestiary.LORE[REALMS[0].foes[0].nm], meet: Talk.BOSS['The Vector Wyrm'].meet }));
     t.ok('a beaten foe shows its name, numbers and tale', slime.text.includes(want.s.nm) && slime.text.includes(`❤️ ${want.s.hp} · ⚔️ ${want.s.atk} · 💰 ${want.s.gold}`) && slime.text.includes(want.tale), slime.text);
-    t.ok('the topics a realm tests are said once, under its name', p.panels[0].tests.length === 1 && /^Tests: .+, .+/.test(p.panels[0].tests[0]) && p.panels[1].tests.length === 1 && p.panels.slice(2).every(q => !q.tests.length), JSON.stringify(p.panels.map(q => q.tests.length)));
+    t.ok('the topics a realm tests are said once, under its name', p.panels[0].tests.length === 1 && /^Tests: \S/.test(p.panels[0].tests[0]) && p.panels[0].chips >= 2 && p.panels[1].tests.length === 1 && p.panels.slice(2).every(q => !q.tests.length), JSON.stringify(p.panels.map(q => q.tests.length)));
     t.ok('and no longer under every foe', p.panels.every(q => q.rowTests === 0), JSON.stringify(p.panels.map(q => q.rowTests)));
     t.ok('a realm beaten through has no shadows left', p.panels[0].shades === 0 && p.panels[0].dark === '', JSON.stringify(p.panels[0]));
     t.eq('a realm part beaten counts what is left in the dark', [p.panels[1].shades, p.panels[1].dark], [3, `Not yet beaten: three foes wait in ${names[1]}, the boss among them.`]);
