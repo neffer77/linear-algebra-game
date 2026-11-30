@@ -7354,6 +7354,46 @@ const fightBoonNotes = (() => {
   want(html.split('+Comeback.tag(this)+Boon.tag(this);').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
   return checks;
 })();
+/* Solid, and when it comes back. The line names the riddles and days after
+   which the topic is due again, and they are the ones that bring it back. */
+const solidLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('solid line', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 7, made = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 600; run++) {
+    const k = keys[Math.floor(rnd() * keys.length)];
+    Game.s = { qCount: 40 + Math.floor(rnd() * 200), topicStats: {} };
+    Game.s.topicStats[k] = { c: 4, w: 1, m: 0.8 + rnd() * 0.1, seen: 4 + Math.floor(rnd() * 3), last: 0, t: Date.now(), mastered: 0 };
+    // the right answer that may make it solid
+    const res = M.update(k, true, 1, 1);
+    Game.s.qCount++;
+    if (!res.mastered) continue;
+    made++;
+    const s = M.solidLine(k), m = s.match(/comes back after (\d+) riddles? or within (\d+) days?/);
+    want(!!m && s.includes(`<b>${TL[k]} is solid now.</b>`), 'said ' + k, s);
+    if (!m) continue;
+    const q = +m[1], d = +m[2], r = Game.s.topicStats[k];
+    want(d === M.dueDays(r), 'days ' + k, d + ' / ' + M.dueDays(r));
+    // the riddle clock: due after q more, not one before
+    const q0 = Game.s.qCount;
+    Game.s.qCount = q0 + q - 1; want(!M.overdue(k), 'early ' + k, 'due before the line says');
+    Game.s.qCount = q0 + q; want(M.overdue(k), 'late ' + k, 'not due when the line says');
+    want(/riddles? /.test(s) && (q === 1) === / 1 riddle /.test(s), 'plural ' + q, s);
+  }
+  want(made > 50, 'made', 'too few topics became solid to test: ' + made);
+  Game.s = { qCount: 5, topicStats: {} };
+  want(M.solidLine('nope') === '' && M.solidLine(keys[0]) === '', 'none', 'a line for a topic never met');
+  want(html.includes("(!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+"), 'place', 'the verdict does not say the topic is solid');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31761,6 +31801,7 @@ console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString
 console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
 console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
 console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
+console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

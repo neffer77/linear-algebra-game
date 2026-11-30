@@ -1,25 +1,25 @@
 {
-  "change": "The boon in the fight",
+  "change": "Solid, and when it comes back",
   "mutations": [
     {
-      "name": "the line under the scene says nothing of the boon",
+      "name": "the verdict says nothing when a topic turns solid",
       "file": "index.html",
-      "find": "+Comeback.tag(this)+Boon.tag(this);",
-      "replace": "+Comeback.tag(this);",
+      "find": "this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+",
+      "replace": "false ? Mastery.solidLine(this.cur.key) : '')+",
       "run": "verify"
     },
     {
-      "name": "an arena fight names a boon it will never spend",
+      "name": "the riddles are counted from when the topic was last met, not from now",
       "file": "index.html",
-      "find": "tag(B){ return B && B.mode==='campaign' && !B.over && this.held in this.SHORT",
-      "replace": "tag(B){ return B && !B.over && this.held in this.SHORT",
+      "find": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);",
+      "replace": "const q=Math.max(1, this.dueIn(r)), d=this.dueDays(r);",
       "run": "verify"
     },
     {
-      "name": "a finished fight still names the boon",
+      "name": "the days are the riddle count's",
       "file": "index.html",
-      "find": "B.mode==='campaign' && !B.over && this.held in this.SHORT",
-      "replace": "B.mode==='campaign' && this.held in this.SHORT",
+      "find": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);",
+      "replace": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=q;",
       "run": "verify"
     }
   ]

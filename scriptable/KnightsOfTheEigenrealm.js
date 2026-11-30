@@ -5871,6 +5871,16 @@ const Mastery = {
     }
     return best;
   },
+  /* Solid, and when it comes back. A banner flashed MASTERED and was gone,
+     and nothing said that solid is kept by coming back to it. The answer that
+     makes a topic solid now says so under the verdict, with when it returns,
+     by the same two clocks overdue() reads. */
+  solidLine(key){
+    const g=Game.s, r=g && g.topicStats[key];
+    if(!r || !TOPIC_LABEL[key]) return '';
+    const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);
+    return \`<div class="miss solid" id="solidLine">⭐ <b>\${TOPIC_LABEL[key]} is solid now.</b> To keep it so, it comes back after \${q} riddle\${q===1?'':'s'} or within \${d} day\${d===1?'':'s'}, whichever comes first.</div>\`;
+  },
   nextDueLine(){
     const n=this.nextDue(); if(!n) return '';
     const days=Math.max(1, Math.ceil(n.d));
@@ -12378,6 +12388,7 @@ const Battle = {
       (Talk.turn && !inRite ? \`<div class="foesay" aria-hidden="true"><b>\${this.foe.nm}:</b> “\${Talk.turn.text}”</div>\` : '')+
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
+      (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (ok && this.nudged && !inRite ? \`<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward \${label}.</div>\` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
       (!inRite && ok && this.cur.redo ? \`<div class="miss again">↺ <b>Got it this time.</b> The second go landed\${Recover.back(this.recovered)}.</div>\` : '')+
