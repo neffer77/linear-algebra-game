@@ -1,25 +1,25 @@
 {
-  "change": "A topic's tag in its strand",
+  "change": "A blade against the road",
   "mutations": [
     {
-      "name": "topic tag: any slip gets the arrow",
+      "name": "blade vs foe: said when no better",
       "file": "index.html",
-      "find": "down=Mastery.drop(k)>=Mastery.DROP;",
-      "replace": "down=Mastery.drop(k)>0;",
+      "find": "    if(then>=now) return '';\n    return `<div class=\"ds vsfoe\"",
+      "replace": "    if(then>now) return '';\n    return `<div class=\"ds vsfoe\"",
       "run": "verify"
     },
     {
-      "name": "topic tag: unmet topics say nothing",
+      "name": "blade vs foe: rounded down",
       "file": "index.html",
-      "find": "if(!r || !r.seen) return `<span class=\"mtag\" data-tag=\"new\" style=\"color:var(--dim)\">new</span>`;",
-      "replace": "if(!r || !r.seen) return '';",
+      "find": "then=Math.ceil(f.hp/Math.max(1, w.dmg));",
+      "replace": "then=Math.floor(f.hp/Math.max(1, w.dmg));",
       "run": "verify"
     },
     {
-      "name": "topic tag: band read as stored",
+      "name": "blade vs foe: the worn blade reckons itself",
       "file": "index.html",
-      "find": "const m=Mastery.eff(k), down=",
-      "replace": "const m=r.m, down=",
+      "find": "${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>",
+      "replace": "${Ware.line('w',w,wWorn)}${Reckon.vsBlade(eq?WEAPONS[0]:w)}</div>",
       "run": "verify"
     }
   ]

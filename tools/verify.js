@@ -4765,7 +4765,7 @@ const wareNotes = (() => {
   const m = Ware.more('w', W.slice(7, 10));
   want(m.includes('＋ 3 dearer blades, up to 🪙 5200') && m.includes("Ware.open['w']=1;UI.renderShop()") && m.includes('role="button"') && m.includes('tabindex="0"') && Ware.more('a', A.slice(7, 9)).includes('dearer coats, up to 🪙 4000') && Ware.more('w', []) === '', 'more', 'the fold does not say how many are behind it and how dear');
   // wired into the Smithy, and the save untouched
-  want(html.includes("${Ware.line('w',w,wWorn)}</div>") && html.includes("${Ware.line('a',a,aWorn)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>") && html.includes("${Ware.line('a',a,aWorn)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
     && html.includes("out.push(Ware.more('w',ws.slice(wn)));") && html.includes("out.push(Ware.more('a',as.slice(an)));"), 'wired', 'the Smithy does not use the comparison or the fold');
   want(html.includes('.item .vs.up{color:var(--green)}') && !/Game\.s\.ware|g\.ware/.test(html), 'css', 'a better piece is not green, or the fold is saved');
   return checks;
@@ -9215,6 +9215,29 @@ const topicTagNotes = (() => {
   }
   g.topicStats = {}; want(/>new<\/span>$/.test(T.topicTag('zz')), 'unmet', 'a topic never met is not new');
   want(html.includes("onclick=\"Train.startPool('${k}')\">${TOPIC_LABEL[k]}${this.topicTag(k)}</button>`).join('')}</div></details>`;"), 'drawn', 'the strand does not tag its topics');
+  return checks;
+})();
+/* A blade against the next fight. A weapon at the Smithy that is not worn
+   says how many plain blows it would take to fell the next foe on the road,
+   beside the worn blade's count, exactly when it would take fewer. */
+const vsBladeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('blade vs foe', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Reckon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const bl = html.slice(html.indexOf('\n  blow(){', html.indexOf('\nconst Reckon = {')), html.indexOf('\n', html.indexOf('\n  blow(){', html.indexOf('\nconst Reckon = {')) + 1) + 1);
+  let worn = 1, next = null;
+  const Game = { s: {}, weapon: () => ({ dmg: worn }) }, UI = { nextFoe: () => next };
+  const R = new Function('Game', 'UI', 'return {' + bl + pick('vsBlade(w){') + '};')(Game, UI);
+  for (const hp of [1, 7, 52, 90, 165, 400, 1200]) for (worn = 0; worn <= 60; worn += 3) for (let dmg = 0; dmg <= 80; dmg += 4) {
+    next = { f: { nm: 'Foe', hp } };
+    const h = R.vsBlade({ dmg }), now = Math.ceil(hp / Math.max(1, worn)), then = Math.ceil(hp / Math.max(1, dmg)), key = `${hp} ${worn} ${dmg}`;
+    if (then >= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🗡️ ${then} plain ${then === 1 ? 'blow fells' : 'blows fell'} Foe, next on your road · ${now} now</div>`), key, h);
+  }
+  next = null; want(R.vsBlade({ dmg: 99 }) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', hp: 50 } }; want(R.vsBlade({ dmg: 99 }) === '', 'no knight', 'a count with no knight');
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>"), 'drawn', 'the Smithy does not reckon its blades');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33635,6 +33658,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a blade against the road  ${pad(vsBladeNotes.toLocaleString(), 10)}  (a Smithy blade not worn says how many plain blows it fells the next foe in, beside the worn blade's, only when fewer)`);
 console.log(`  a topic's tag in its strand ${pad(topicTagNotes.toLocaleString(), 8)}  (each topic in a strand says its band now, ↓ exactly when it has slipped as far as the map calls fading, new when never met)`);
 console.log(`  what a level adds         ${pad(lvlGainNotes.toLocaleString(), 10)}  (a victory that brings a level says how much more health the knight can hold, exactly what the levels added)`);
 console.log(`  what climbed a band       ${pad(bandClimbNotes.toLocaleString(), 10)}  (leaving a drill names each topic that left it a band higher, in order, three at most, a star for solid)`);

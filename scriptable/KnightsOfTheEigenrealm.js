@@ -9339,6 +9339,17 @@ const Reckon = {
     const blow=this.blow(), hit=Combat.foeHit(f.atk, this.def(), 1), hp=Math.max(1, Math.round(g.hp));
     return { blow, hit, hp, blows:Math.ceil(f.hp/blow), falls:Math.ceil(hp/hit) };
   },
+  /* A blade at the Smithy, reckoned against the next fight on the road: how
+     many plain blows it would take to fell that foe, beside how many the blade
+     worn takes now. Said only when it would take fewer, so a price is weighed
+     against the fight it is for. */
+  vsBlade(w){
+    const nx=Game.s && UI.nextFoe();
+    if(!nx || !w) return '';
+    const f=nx.f, now=Math.ceil(f.hp/this.blow()), then=Math.ceil(f.hp/Math.max(1, w.dmg));
+    if(then>=now) return '';
+    return \`<div class="ds vsfoe" data-then="\${then}" data-now="\${now}">🗡️ \${then} plain \${then===1?'blow fells':'blows fell'} \${f.nm}, next on your road · \${now} now</div>\`;
+  },
   line(f, g){
     const s=this.of(f, g);
     if(!s) return '';
@@ -19321,7 +19332,7 @@ const UI = {
       out.push(\`<div class="item \${eq?'equipped':''}">
         <div class="ic">\${Arms.bladeSvg(w.id)||w.ic}</div>
         <div style="flex:1"><div class="nm">\${w.nm}</div><div class="ds">\${w.ds}</div>
-          <div class="ds">⚔️ \${w.dmg} damage · \${Math.round(w.crit*100)}% crit</div>\${Ware.line('w',w,wWorn)}</div>
+          <div class="ds">⚔️ \${w.dmg} damage · \${Math.round(w.crit*100)}% crit</div>\${Ware.line('w',w,wWorn)}\${eq?'':Reckon.vsBlade(w)}</div>
         \${eq?'<span class="pill">equipped</span>':
           owned?\`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','\${w.id}')">Equip</button>\`:
           buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}
