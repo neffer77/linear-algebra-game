@@ -2,52 +2,17 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "one is said as about one",
+      "name": "a missed riddle shows no rule",
       "file": "index.html",
-      "find": "${n===1 ? 'One more right answer' : `About ${n} more right answers`}",
-      "replace": "${`About ${n} more right answers`}",
+      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}`;",
+      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}`;",
       "run": "verify"
     },
     {
-      "name": "the count is one short",
+      "name": "the lock's rule drops its example",
       "file": "index.html",
-      "find": "    const blows=Blows.left(this);   // and how many right answers it was from falling\n",
-      "replace": "    const blows=Blows.left(this)-1;   // and how many right answers it was from falling\n",
-      "run": "verify"
-    },
-    {
-      "name": "the fall never says it",
-      "file": "index.html",
-      "find": "${this.closeHtml(close, this.foe.nm, blows)}",
-      "replace": "${this.closeHtml(close, this.foe.nm)}",
-      "run": "verify"
-    },
-    {
-      "name": "no count still says one",
-      "file": "index.html",
-      "find": "    return n>=1 ? `<div class=\"small\" id=\"fellBlows\"",
-      "replace": "    return n>=0 ? `<div class=\"small\" id=\"fellBlows\"",
-      "run": "verify"
-    },
-    {
-      "name": "a chest puts on a lesser find",
-      "file": "index.html",
-      "find": "          if(Ware.down(kind, g, isWeapon ? Game.weapon() : Game.armor())) return;   // a step down waits in the armoury\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "the find's card says nothing of the worn piece",
-      "file": "index.html",
-      "find": "          <div class=\"cds\">${item.ds}</div>${Ware.found(item)}",
-      "replace": "          <div class=\"cds\">${item.ds}</div>",
-      "run": "verify"
-    },
-    {
-      "name": "a lesser find says it is equipped",
-      "file": "index.html",
-      "find": "${g.down ? `Kept in your armoury",
-      "replace": "${false ? `Kept in your armoury",
+      "find": "${c.eg ? `<div class=\"cxeg\" id=\"lockEg\">",
+      "replace": "${false ? `<div class=\"cxeg\" id=\"lockEg\">",
       "run": "verify"
     }
   ]

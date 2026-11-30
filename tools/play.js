@@ -192,6 +192,7 @@ const SUITES = [
   require('./play/lvlwins'),       // the level bar says how many more wins like this one the next level is
   require('./play/fellblows'),     // a fall says how many more right answers would have felled the foe
   require('./play/foundgear'),     // a chest's gear says what it adds, and a lesser piece waits in the armoury
+  require('./play/lockrule'),      // a missed chest riddle shows the topic's rule and its worked example
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

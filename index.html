@@ -14651,11 +14651,19 @@ const Chest = {
    find stays as it was, with the right answer and its working shown. Once a
    chest, never forced, and the answer counts toward the topic like any
    other. It pays for knowing the work and costs nothing, so a knight can
-   always just collect. Nothing new is saved. */
+   always just collect. Nothing new is saved.
+   A miss on the lock shows the topic's rule under the answer, with its worked
+   example, as a miss by the fire does: the chest is a pause, and the rule is
+   what makes the next riddle on it a right one. */
 const ChestRiddle = {
   ORDER:['common','uncommon','rare','epic','legendary'],
   q:null, done:false,
   next(rar){ const i=this.ORDER.indexOf(rar); return i>=0 && i<this.ORDER.length-1 ? this.ORDER[i+1] : null; },
+  // after a miss, the topic's rule and its worked example
+  rule(q){
+    const c=q && q.codex; if(!c || !c.rule) return '';
+    return `<div class="cxinline" id="lockRule" style="margin-top:6px;text-align:left"><b>The rule</b><br>${c.rule}${c.eg ? `<div class="cxeg" id="lockEg"><b>A worked example</b><br>${c.eg}</div>` : ''}</div>`;
+  },
   can(it){ return !!(it && it.ctx && it.ctx.key && GEN[it.ctx.key] && this.next(it.rar)); },
   button(it){ return `<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it ${RARITY[this.next(it.rar)].nm}</button>`; },
   ask(){
@@ -14712,7 +14720,7 @@ const ChestRiddle = {
     card.style.display='';
     const say = ok
       ? `<span style="color:${RARITY[find.rar].col};font-weight:800">🗝️ The lock gives! Your find rises to ${RARITY[find.rar].nm}.</span>`
-      : `🗝️ The lock holds, and your find stays as it was. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}`;
+      : `🗝️ The lock holds, and your find stays as it was. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${this.rule(q)}`;
     document.getElementById('criddleBox').innerHTML=`<div id="criddleOut" class="small" style="margin-top:6px">${say}</div>`;
     document.getElementById('cbtn').style.display='';
   }

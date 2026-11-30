@@ -8244,6 +8244,30 @@ const foundGearNotes = (() => {
   want(html.includes('<div class="cds">${item.ds}</div>${Ware.found(item)}') && html.includes('<div class="cds">${find.ds}</div>${Ware.found(find)}'), 'drawn', 'the card does not say how the find compares');
   return checks;
 })();
+/* The rule on the lock. A chest riddle missed shows the topic's rule under the
+   answer, with its worked example where it has one; a right answer shows
+   neither, and a topic with no rule shows none. Every topic's own rule is
+   built and drawn. */
+const lockRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('lock rule', key, msg); };
+  const csrc = html.slice(html.indexOf('const ChestRiddle = {'), html.indexOf('/* ------------------------------- bounties'));
+  const C = new Function('RARITY', 'GEN', csrc + ';return ChestRiddle;')({}, {});
+  for (const [codex, has, eg] of [[{ rule: 'R1', eg: 'E1' }, true, true], [{ rule: 'R2' }, true, false], [{ eg: 'E3' }, false, false], [null, false, false]]) {
+    const h = C.rule({ codex }), k = JSON.stringify(codex);
+    want(h.includes('id="lockRule"') === has && (!has || h.includes(codex.rule)), 'rule ' + k, h);
+    want(h.includes('id="lockEg"') === eg && (!eg || (h.includes(codex.eg) && h.includes('A worked example'))), 'eg ' + k, h);
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(C.rule(null) === '' && C.rule({}) === '', 'quiet', 'a rule with no question');
+  // only a miss carries it, after the answer and its reason
+  const ans = csrc.slice(csrc.indexOf('  answer('));
+  const say = ans.slice(ans.indexOf('const say = ok'), ans.indexOf("document.getElementById('criddleBox').innerHTML"));
+  const right = say.slice(0, say.indexOf('\n      :')), miss = say.slice(say.indexOf('\n      :'));
+  want(!right.includes('this.rule(q)') && miss.includes("${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${this.rule(q)}`"), 'miss', 'the rule is not under a missed riddle\'s answer');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32662,6 +32686,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  rule on the lock          ${pad(lockRuleNotes.toLocaleString(), 10)}  (a chest riddle missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  a find beside your gear   ${pad(foundGearNotes.toLocaleString(), 10)}  (a chest's blade or coat says what it adds over the piece worn; one worse in every way is kept in the armoury and the better piece stays on)`);
 console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);
 console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
