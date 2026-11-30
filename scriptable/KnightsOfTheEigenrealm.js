@@ -197,6 +197,11 @@ details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
 details.skillRest>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.skillRest>summary::-webkit-details-marker{display:none}
+details.fellRule>summary{list-style:none;margin:10px 0 2px;padding:10px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
+details.fellRule>summary::-webkit-details-marker{display:none}
+details.fellRule[open]>summary{color:var(--dim)}
+details.fellRule .cxrule{font-size:15px;margin-top:8px;text-align:left}
+details.fellRule .cxeg{text-align:left}
 details.sealAll>summary{list-style:none;margin:8px 0 2px;padding:10px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.sealAll>summary::-webkit-details-marker{display:none}
 details.sealAll[open]>summary{color:var(--dim)}
@@ -595,6 +600,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 /* a long foe name wraps within its own half of the bars, never pushing its health off the screen */
 .bars>.bar{min-width:0}
 .bar .lbl{gap:6px}
+/* a line under each bar, the same height on both so they stay level: blows left under the foe's */
+.barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
 #comboTxt{display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; background:#1d1633;
@@ -991,10 +998,12 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="bar">
         <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
+        <div class="barNote" aria-hidden="true"></div>
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div></div>
+        <div class="barNote" id="eBlows"></div>
       </div>
     </div>
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
@@ -5766,6 +5775,26 @@ const Mastery = {
     return !!(r && r.seen>=3 && this.eff(key)<0.6);
   },
   label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },
+  /* One right answer from solid. A topic short of solid that one right
+     answer would carry over the line is the quickest win the yard has, and
+     nothing pointed to it: the drills offered were for what was weak, fading
+     or due. These are worked with the same step the next answer takes, from
+     at least four answers in, so the answer that lands also earns the latch.
+     Closest first. */
+  afterRight(r){ const m=r.m||0; return clamp(m + clamp(1/(2+(r.seen||0)), 0, 1)*(1-m), 0, 1); },
+  // a topic seen enough to judge, not yet solid, that one right answer makes solid
+  shy(k){
+    const r=((Game.s&&Game.s.topicStats)||{})[k];
+    return !!(TOPIC_LABEL[k] && r && (r.seen||0)>=4 && this.eff(k)<0.85 && this.afterRight(r)>=0.85);
+  },
+  /* And in a fight, on the question itself: a chip that says this answer, got
+     right, makes the topic solid. Only for a whole question at full weight, as
+     a rung of a rite or a lesson's lighter format moves mastery by less. */
+  shyChip(k, full){ return full && this.shy(k) ? ' <span class="rev" id="shyChip" style="border-color:var(--green);color:var(--green)">⭐ one right from solid</span>' : ''; },
+  oneShy(){
+    const ts=(Game.s&&Game.s.topicStats)||{};
+    return Object.keys(ts).filter(k=>this.shy(k)).sort((a,b)=>this.afterRight(ts[b])-this.afterRight(ts[a]) || TOPIC_LABEL[a].localeCompare(TOPIC_LABEL[b]));
+  },
   colour(m){ return m>=0.85?'var(--green)' : m>=0.6?'var(--gold)' : 'var(--red)'; },
   all(){
     return Object.keys(TOPIC_LABEL)
@@ -5826,6 +5855,26 @@ const Mastery = {
     return this.all().filter(x=>this.overdue(x.k))
       .sort((a,b)=>this.retention(a.r)-this.retention(b.r))
       .slice(0, this.DRILL).map(x=>x.k);
+  },
+  /* When the next review comes. With nothing due the yard's review button
+     was simply gone, and the spacing that decides when a topic comes back
+     was nowhere to be seen. This is the topic that comes due soonest, by the
+     same two clocks overdue() reads: riddles answered anywhere since it was
+     last met, and days. Whichever runs out first brings it back. */
+  nextDue(){
+    const g=Game.s; if(!g) return null;
+    let best=null;
+    for(const x of this.all()){
+      if(this.overdue(x.k)) return null;
+      const q=this.dueIn(x.r)-(g.qCount-x.r.last), d=this.dueDays(x.r)-this.daysSince(x.r);
+      if(!best || q<best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};
+    }
+    return best;
+  },
+  nextDueLine(){
+    const n=this.nextDue(); if(!n) return '';
+    const days=Math.max(1, Math.ceil(n.d));
+    return \`<div class="small" id="trainNextDue" style="margin:6px 0 2px;color:var(--dim)">📅 Nothing is due yet. <b>\${TOPIC_LABEL[n.k]}</b> comes back after \${n.q} more riddle\${n.q===1?'':'s'} or within \${days} day\${days===1?'':'s'}, whichever comes first.</div>\`;
   }
 };
 
@@ -9045,6 +9094,21 @@ const Combat = {
   }
 };
 
+/* Blows left. Under the foe's health, how many more right answers fell it:
+   the next blow at the streak it will be struck at, with no speed, critical
+   or other bonus and an even spread, divided into what is left of the foe.
+   A near end is a reason to keep going, and a long one says the fight needs a
+   streak or a better blade. The daily's bar is a mark to beat, not a foe, so
+   it says nothing there. Nothing is saved. */
+const Blows = {
+  left(B){
+    if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;
+    const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
+    return per>0 ? Math.ceil(B.ehp/per) : 0;
+  },
+  text(n){ return n>=1 ? \`🗡️ about \${n} \${n===1?'blow':'blows'} left\` : ''; }
+};
+
 /* --------------------------------- talk ---------------------------------- */
 /* Foes are people, of a sort. Each one says a line as the fight opens, a word
    when it lands a blow or takes a hard one, worries when the knight's streak
@@ -9759,6 +9823,26 @@ const SealFold = {
   }
 };
 
+/* The rule, after a fall. A fall offered a drill of what slipped and the
+   Tome's front door, and the rule itself waited a workshop away. The topic
+   that fell furthest now keeps its rule and one worked instance on the fall
+   screen, folded under one line, so it can be read before walking back in.
+   The rule is the one its questions show, or the card that stands in for
+   it; read off the fight's own record, and nothing new is saved. */
+const FellRule = {
+  of(k){
+    if(!k || !GEN[k]) return null;
+    let c=null;
+    try{ c=buildQuestion(k, 1).codex; }catch(e){ c=null; }
+    if(!c || !c.rule) c=RULES[k];
+    return c && c.rule ? c : null;
+  },
+  html(k){
+    const c=this.of(k); if(!c) return '';
+    return \`<details class="fellRule" id="fellRule"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
+  }
+};
+
 /* The victory card's ways home. With a next fight waiting, the gold button is
    that fight, and the map, a rematch and the Smithy are the quiet ways out: they
    share one row of three, under the offers, instead of three full-width rows.
@@ -9993,14 +10077,14 @@ const Grade = {
     if(!open) return 'All three marks: the top grade.';
     return \`Win with \${open.to} as well for \${this.AN[this.LET[m.filter(x=>x.ok).length+1]]}.\`;
   },
-  card(m, had){
+  card(m, had, foe){
     const g=this.of(m);
     return \`<div id="gradeCard" style="margin:8px 0 2px">
       <div class="small" style="color:var(--dim);letter-spacing:1px">BATTLE GRADE</div>
       <div id="gradeLet" data-grade="\${g}" style="font-size:46px;font-weight:900;line-height:1.1;color:\${this.COL[g]}">\${g}</div>
       <div style="display:flex;flex-direction:column;gap:2px;font-size:13px;margin:4px 0">\${m.map(x=>
         \`<div data-mark="\${x.id}" data-ok="\${x.ok?1:0}" style="color:\${x.ok?'var(--green)':'var(--dim)'}">\${x.ok?'✓':'○'} \${x.ic} \${x.nm}</div>\`).join('')}</div>
-      <div class="small" id="gradeNext">\${this.next(m)}</div>\${this.bestLine(had, g)}
+      <div class="small" id="gradeNext">\${this.next(m)}</div>\${this.sStill(had, g, foe)}\${this.bestLine(had, g)}
     </div>\`;
   },
   /* A foe's best grade is kept where its clear is: the map's cleared[key]
@@ -10015,6 +10099,15 @@ const Grade = {
     const up=this.RANK[l]>this.RANK[b];
     return \`<div id="gradeBest" class="small" data-up="\${up?1:0}" style="margin-top:4px\${up?';color:var(--gold);font-weight:800':''}">\${up
       ? \`⬆️ A new best on this foe, up from \${b}.\` : \`Your best on this foe is still \${b}.\`}</div>\`;
+  },
+  /* A campaign win short of S said what mark the next grade wants and
+     nothing of what the top one pays here. Under that line the card now says
+     what this foe's first S still pays, until it is won; a win at S, or on a
+     foe already at S, says nothing, and the arena or a dungeon room is never
+     shown it, as neither pays it. */
+  sStill(had, l, foe){
+    if(!foe || l==='S' || this.best(had)==='S') return '';
+    return \`<div class="small" id="gradeSPay" data-spay="\${foe.gold}" style="color:var(--gold);font-weight:800;margin-top:2px">⭐ Your first S on this foe still pays 🪙 \${foe.gold}.</div>\`;
   },
   // the first S on a foe pays its gold once more, so going back for the top grade is worth the trip
   sBonus(had, l, foe){ return l==='S' && this.best(had)!=='S' ? foe.gold : 0; },
@@ -10055,8 +10148,28 @@ const WarPath = {
     const next=n-1<this.CAP ? \` Win the next for +\${this.pct(n+1)}%.\` : ' The most it pays.';
     return \`<div id="warPath" style="color:#ff9c3d;font-weight:800;margin-top:6px">🔥 War path: \${n} victories in a row, +\${this.pct(n)}% gold.\${next}</div>\`;
   },
+  /* The war path in the fight. The map says what the next win adds and the
+     victory card counts it, but once a fight began the path was out of sight,
+     so the stake was forgotten just when a careless answer could end it. In a
+     campaign fight the line under the scene counts the victories behind it. */
+  tag(B){ return B && B.mode==='campaign' && this.n>=1 ? \`  ·  🔥 \${this.n} in a row\` : ''; },
+  /* The war path on the retreat. A flight from a live campaign fight ends the
+     path, and the knight learned it from the toast after the tap. The retreat
+     button now says it before, as long as there is a path of two or more to
+     lose, the same as the toast. */
+  flee(B){ return B && B.mode==='campaign' && !B.over && this.n>=2 ? \`🏃 Retreat, ending a war path of \${this.n}\` : ''; },
   ended(n){
     return n>=2 ? \`<div id="warPathEnd" class="sub" style="margin-top:8px;color:#ff9c3d">🔥 Your war path of \${n} victories ends here.</div>\` : '';
+  },
+  /* The war path at stake. The victory card said how long the path was and
+     the fall said it ended, but the map, where the next fight is chosen, said
+     nothing of it, so the gold riding on the next tap was never in view.
+     Under what the fight pays, the hero card now says how many victories run
+     unbroken, what this win adds to the gold, and that a fall ends it. */
+  ahead(){
+    const n=this.n;
+    if(n<1) return '';
+    return \`<div class="hd" id="heroWarPath" style="color:#ff9c3d;font-weight:800">🔥 \${n} \${n===1?'victory':'victories'} in a row: this win pays +\${this.pct(n+1)}% gold. A fall ends it.</div>\`;
   }
 };
 
@@ -10695,7 +10808,8 @@ const Campfire = {
 /* A rival. Sir Corvin, a knight of the same order, rides the same roads and
    means to prove himself the better scholar. Once the strongest plain foe of
    a realm is beaten, every campaign victory there finds him waiting, and the
-   victory card offers the duel; it is asked for, never forced. He fights like
+   victory card offers the duel first among the meetings on the road; it is
+   asked for, never forced. He fights like
    that foe, a tenth harder, and pays twice its gold and half again its
    experience, as a rematch of it would. Beaten, he yields with a word and
    leaves that realm be for the rest of the sitting; lost to, he waits to be
@@ -10945,7 +11059,16 @@ const Scout = {
     this.at=null;
     return true;
   },
-  intro(f){ return \`🔍 Prepared: you scouted \${f.nm}. Your strikes on its weak point land ×\${Weak.PREP}.\`; }
+  intro(f){ return \`🔍 Prepared: you scouted \${f.nm}. Your strikes on its weak point land ×\${Weak.PREP}.\`; },
+  /* The foe that felled you can be scouted before you walk back in. A fall
+     offered a rest and a retry against the same foe, and the one way to meet
+     it prepared, its weak point studied, came only on a victory card. Now a
+     campaign fall offers it too, under the retry: the same rule, the same
+     question, and the retry is fought prepared. */
+  fell(B){
+    const r=B && B.mode==='campaign' && REALMS[B.ri], f=r && r.foes[B.fi];
+    return f ? this.html({f, ri:B.ri, fi:B.fi}) : '';
+  }
 };
 
 /* Second wind. Once a campaign fight, a blow that would fell the knight
@@ -11137,6 +11260,11 @@ const Sitting = {
   fresh(){ return this.wins===1; },
   freshLine(n){ return n>0 ? \`<div id="sittingFresh" style="color:#9fd0ff;font-weight:800;margin-top:6px">🌅 Your first victory this sitting: double experience, +\${n}.</div>\` : ''; },
   next(){ return (Math.floor(this.wins/this.EVERY)+1)*this.EVERY; },
+  // on the victory card, when the next victory of the sitting is a milestone
+  soon(counted){
+    if(!counted || this.next()-this.wins!==1) return '';
+    return \`<div class="small" id="sittingSoon" style="color:#ffd36b;margin-top:4px">🎖️ Your next victory this sitting is your \${this.nth(this.next())}: a sure chest, a rare find at the least.</div>\`;
+  },
   /* The fight's longest streak, against the sitting's. Past the first win of
      a sitting it says whether this fight set a new best or what the best is,
      so a run of right answers has something to beat in the next fight. */
@@ -11186,6 +11314,11 @@ const Comeback = {
   note(B){ const g=Game.s; if(B && g && g.hp>0 && g.hp <= g.maxHp*this.AT) B.low=true; return !!(B && B.low); },
   on(B){ return !!(B && B.mode==='campaign' && B.low); },
   gold(B, gold){ return this.on(B) ? Math.round(gold*this.MUL) : 0; },
+  /* The comeback in the fight. Once a campaign fight has brought the knight
+     to a quarter of their health, a win is worth a quarter more gold, but the
+     knight heard of it only on the victory card. The line under the scene
+     says it the moment it is earned, when it is a reason not to retreat. */
+  tag(B){ return this.on(B) ? '  ·  💪 comeback +'+Math.round(this.MUL*100)+'%' : ''; },
   line(n){ return n>0 ? \`<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +\${n} gold.</div>\` : ''; }
 };
 
@@ -11245,6 +11378,16 @@ const Hearth = {
   sub(days){ const d=days|0;
     if(d>1 && this.tip(d)) return '';
     return \`<div class="small" id="hearthSub">\${d>1 ? 'Keep the fire lit: come back tomorrow.' : 'A streak begins.'}</div>\`; },
+  /* The welcome waiting. The first victory of a sitting pays its experience
+     twice, and a tenth more gold for each day in a row, and the knight heard
+     of it only on the victory card, after the fight had been chosen. Until
+     that first victory the map's hero card says what it will pay, under what
+     the fight pays; once it is won the card says nothing more of it. */
+  ahead(g){
+    if(!g || (typeof Sitting!=='undefined' && Sitting.wins>0)) return '';
+    const d=this.days(g), gold=d>0 && this.STEP>0 ? \` and +\${this.pct(d)}% gold, day \${g.streak.days} in a row\` : '';
+    return \`<div class="hd" id="heroWelcome" style="color:#9fd0ff;font-weight:800">🌅 Your first victory this sitting pays double experience\${gold}.</div>\`;
+  },
   // the title's word on what the streak pays now, and tomorrow
   tip(days){
     const d=days|0;
@@ -11443,6 +11586,7 @@ const Battle = {
     document.getElementById('eHpTxt').textContent = this.mode==='daily'
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
+    document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
@@ -11454,14 +11598,14 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
     ct.classList.toggle('blaze', this.combo>=8);
     const fb=document.getElementById('fleeBtn');
     if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire with your winnings'
-      : this.mode==='dungeon' ? '🚪 Climb out with your haul' : '🏃 Retreat';
+      : this.mode==='dungeon' ? '🚪 Climb out with your haul' : (WarPath.flee(this) || '🏃 Retreat');
     this.renderPowers();
   },
 
@@ -11747,6 +11891,7 @@ const Battle = {
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
+      Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key));
 
@@ -12524,19 +12669,19 @@ const Battle = {
           \${Folio.line(folio)}
           \${this.mode==='campaign'?Boon.card():''}
           <hr>
-          \${Grade.card(marks, had)}
+          \${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
           \${Familiar.line(this)}
           \${Letters.soon(g)}
+          \${Sitting.soon(counted)}
           \${this.learnedHtml()}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}
         \${Letters.card(letter)}
         \${Gauntlet.button(gnt)}
         \${NextFight.html(nx)}
-        \${Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        \${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
-        \${Rival.offer(this)}
         \${Heroic.button(this)}
         \${WinRow.html(this, nx)}\`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
@@ -12586,11 +12731,13 @@ const Battle = {
           \${Revenge.fell(this.foe.nm, held)}
           \${WarPath.ended(path)}
           \${this.learnedHtml()}
+          \${FellRule.html(fell[0])}
         </div>
         \${g.gold>=Game.restCost()
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
              <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again at ❤️ \${g.hp}</button>\`
           : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again</button>\`}
+        \${Scout.fell(this)}
         \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;
       Anim.stop();
@@ -14505,7 +14652,10 @@ const Daily = {
     Anim.stop();
     UI.go('s-result');
     /* What went wrong is the most useful thing a run turns up, so it is named
-       here with a drill on just those topics. It lives for this run only. */
+       here with a drill on just those topics. It lives for this run only.
+       The first topic missed keeps its rule under the list, folded, as a
+       fall keeps the rule of what slipped, so it can be read before the run
+       is tried again. */
     const miss=(this.missed||[]).filter(k=>TOPIC_LABEL[k]);
     document.getElementById('resultBody').innerHTML=\`
       <div class="center crest">🗡️</div>
@@ -14521,7 +14671,7 @@ const Daily = {
         <hr>
         <div class="small">All-time best: \${st.allTimeBest} · runs today: \${st.runs}</div>
         \${miss.length?\`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>
-          <div class="small" style="line-height:1.7">\${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div></div>\`
+          <div class="small" style="line-height:1.7">\${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div>\${FellRule.html(miss[0])}</div>\`
           :\`<hr><div class="small" id="dClean" style="color:var(--green);font-weight:800">A clean run: nothing missed.</div>\`}
         \${Battle.learnedHtml()}
       </div>
@@ -18350,7 +18500,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
@@ -43905,6 +44055,12 @@ const Train = {
         if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};
     return null;
   },
+  /* The topic one right answer from solid, with how many more are as close. */
+  shyHtml(){
+    const s=Game.s ? Mastery.oneShy() : []; if(!s.length) return '';
+    return \`<button class="btn sm" id="trainShy" data-k="\${s[0]}" onclick="Train.startPool('\${s[0]}')">⭐ One right answer from solid
+        <span class="small" style="font-weight:400"><br>\${TOPIC_LABEL[s[0]]}\${s.length>1?\` · \${s.length-1} more as close\`:''}</span></button>\`;
+  },
   newHtml(){
     const x=Game.s && this.nextNew(); if(!x) return '';
     return \`<button class="btn sm" id="trainNew" data-k="\${x.k}" onclick="Train.startPool('\${x.k}')">🌱 Meet something new
@@ -43928,6 +44084,7 @@ const Train = {
       head += \`<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
     }
+    if(!due.length && weak.length) head += Mastery.nextDueLine();
     if(due.length){
       head += \`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due
         <span class="small" style="font-weight:400"><br>\${due.length} topic\${due.length>1?'s':''} ready to come back\${due.length>Mastery.DRILL?\` · the \${Mastery.DRILL} most slipped first\`:''}</span></button>\`;
@@ -43939,7 +44096,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.newHtml()+'</div>';
+    head += this.shyHtml()+this.newHtml()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

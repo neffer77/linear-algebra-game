@@ -150,6 +150,21 @@ const SUITES = [
   require('./play/eggline'),   // the victory card says how many more right answers hatch the egg
   require('./play/lettersoon'),   // a victory a win or two short of a letter from home says so
   require('./play/campagain'),   // a miss at camp offers a fresh question on the same slip
+  require('./play/rivalroad'),   // the duel is offered first among the meetings on the road
+  require('./play/sittingsoon'),   // a victory one short of the sitting's next sure chest says so
+  require('./play/fellrule'),      // a fall folds the rule of the topic that fell furthest under what the fight taught
+  require('./play/fallscout'),     // a fall offers to scout the foe that felled you, and the retry is fought prepared
+  require('./play/gradespay'),     // a campaign win short of S says what the foe's first S still pays
+  require('./play/dailyrule'),     // the Daily Skirmish folds the rule of the first topic missed under its list
+  require('./play/herowarpath'),   // the map's hero card says the war path at stake on the next fight
+  require('./play/oneshy'),        // the training yard offers the topic one right answer from solid
+  require('./play/herowelcome'),   // the map's hero card says what a sitting's first victory pays
+  require('./play/nextdue'),       // with nothing due, the training yard says when the next review comes
+  require('./play/fightwarpath'),  // a campaign fight counts the war path under the scene
+  require('./play/blowsleft'),     // under the foe's health, how many more right answers fell it
+  require('./play/fightcomeback'), // a campaign fight at a quarter's health says a win is a comeback
+  require('./play/fightshy'),      // a question one right answer from solid says so
+  require('./play/fleewarpath'),   // the retreat button says a flight ends the war path
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

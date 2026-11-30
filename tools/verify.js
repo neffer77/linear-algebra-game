@@ -2724,7 +2724,7 @@ const gradeNotes = (() => {
   const mk = win.indexOf('const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);');
   want(mk > 0 && mk < win.indexOf('Game.gainXp(xp+fXp)'), 'win', 'the grade is not taken from the health left as the foe falls, before a level-up');
   want(win.indexOf('Grade.marks(') > win.indexOf("if(this.mode==='dungeon')"), 'win', 'the arena or a dungeon room is graded');
-  want(win.includes('${Grade.card(marks, had)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
+  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}"), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
   want(!win.includes('${g.stats.best}'), 'win', 'the streak line still shows the save\'s best');
   want(win.includes("else if(Grade.of(marks)==='S') Celebrate.banner('S GRADE'"), 'win', 'an S has no banner, or one on top of a level-up');
   want(!/(Game\.s|g|this\.s)\.(grade|grades|runBest)\b/.test(html), 'save', 'a grade is saved');
@@ -3515,7 +3515,7 @@ const satchelNotes = (() => {
   want(html.includes('      Parry.earn(this);\n      Satchel.add(this);'), 'added', 'a right answer does not fill the satchel');
   want(html.includes("satchel=this.mode==='campaign' && Satchel.spend();") && html.includes("this.foe.elite || satchel || boon==='find' || march || mile || vow ? 1 :") && html.includes('sweep, satchel, march, mile, vow, tier:'), 'drop', 'a full satchel does not open for a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a full satchel can find something plain');
-  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this);'), 'said', 'the satchel is not shown beside the streak or on the card');
+  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this)'), 'said', 'the satchel is not shown beside the streak or on the card');
   return checks;
 })();
 
@@ -3973,7 +3973,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4304,7 +4304,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4386,7 +4386,7 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
@@ -4825,7 +4825,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -6434,7 +6434,7 @@ const heroPrizeNotes = (() => {
   }
   Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
   Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
-  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;"), 'hero', 'the hero card does not say what the next fight pays');
+  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}"), 'hero', 'the hero card does not say what the next fight pays');
   return checks;
 })();
 
@@ -6522,7 +6522,7 @@ const trainNewNotes = (() => {
   }
   Game.s = { topicStats: { a: { seen: 0 } } };
   want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
-  want(html.includes("head += this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  want(html.includes("this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
   return checks;
 })();
 
@@ -6910,6 +6910,425 @@ const campAgainNotes = (() => {
   return checks;
 })();
 
+/* Sir Corvin waits on the road. The victory card offers the duel first among
+   the meetings on the road and nowhere else, so however many meet the knight
+   there, his offer is never folded away. */
+const rivalRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Letters from home.'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rival road', key, msg); };
+  const Road = new Function(src + ';return Road;')();
+  const R = '<div class="panel" id="rival">duel</div>', others = ['<div id="scoutBox">s</div>', '<div id="wayfarer">w</div>', '<div id="camp">c</div>', '<div id="peddler">p</div>', '<div id="dicer">d</div>'];
+  for (let mask = 0; mask < 32; mask++) for (const open of [false, true]) {
+    Road.open = open;
+    const parts = [R, ...others.map((o, i) => (mask >> i) & 1 ? o : '')];
+    const out = Road.group(parts), at = out.indexOf(R), det = out.indexOf('<details');
+    want(at === 0 && (det < 0 || det > at), `mask ${mask} ${open}`, out);
+  }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  want(tpl.split('Rival.offer(').length === 2 && tpl.includes('${Road.group([Rival.offer(this), Scout.html(nx),') && tpl.indexOf('${NextFight.html(nx)}') < tpl.indexOf('Rival.offer('), 'card', 'the duel is not offered first on the road, once, below the way on');
+  return checks;
+})();
+
+/* The next milestone, on the victory card. A campaign victory one short of
+   the sitting's next fifth says that the next one brings a sure chest, worked
+   from the sitting's own count; any other, or one not counted, says nothing. */
+const sittingSoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting soon', key, msg); };
+  const nth = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+  for (let w = 0; w <= 60; w++) for (const counted of [true, false]) {
+    S.wins = w;
+    const line = S.soon(counted), on = counted && w % 5 === 4;
+    if (on) want(line.includes('id="sittingSoon"') && line.includes(`🎖️ Your next victory this sitting is your ${nth(w + 1)}: a sure chest, a rare find at the least.`), `${w} ${counted}`, line);
+    else want(line === '', `${w} ${counted}`, line);
+    if (S.mile()) want(line === '', 'mile ' + w, 'a milestone victory also says the next is one');
+  }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Sitting.soon(counted)}');
+  want(at > tpl.indexOf('${Letters.soon(g)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the milestone line under the letter line');
+  return checks;
+})();
+
+/* The rule, after a fall. The topic that fell furthest keeps its rule and one
+   worked instance on the fall screen, folded under one line: the rule its own
+   questions show, or the card that stands in for it, and nothing for a topic
+   with no rule or no topic at all. */
+const fellRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const FellRule = {'), html.indexOf("/* The victory card's ways home."));
+  const rules = new Function('mat', html.slice(html.indexOf('const vec = a =>'), html.indexOf('\n', html.indexOf('const vec = a =>'))) + '\n' + html.slice(html.indexOf('const RULES = {'), html.indexOf('\n};', html.indexOf('const RULES = {')) + 3) + ';return RULES;')(mat);
+  const labels = new Function(html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};', html.indexOf('const TOPIC_LABEL = {')) + 3) + ';return TOPIC_LABEL;')();
+  const make = bq => new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', src + ';return FellRule;')(GEN, bq, rules, labels);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fell rule', key, msg); };
+  const text = s => String(s).replace(/<[^>]+>/g, '');
+  let last = null;
+  const real = make((k, d) => (last = buildQuestion(k, d)));
+  for (const k of Object.keys(labels).filter(k => GEN[k])) for (let i = 0; i < 3; i++) {
+    last = null;
+    const out = real.html(k), own = last && last.codex, c = own && own.rule ? own : (rules[k] && rules[k].rule ? rules[k] : null);
+    if (!c) { want(out === '' && !rules[k], k, 'a topic with a rule says nothing after a fall'); continue; }
+    want(out.startsWith('<details class="fellRule" id="fellRule"><summary>📜 The rule for ' + labels[k] + ', before you go back in</summary>'), k, out);
+    want(out.includes('<div class="cxrule">' + c.rule + '</div>') && text(c.rule).trim().length > 10, k, 'the rule is not shown whole');
+    want(c.eg ? out.includes('<div class="cxeg">' + c.eg + '</div>') : !out.includes('cxeg'), k, 'the worked instance is not shown as it is');
+    want(!/ open[ >]/.test(out.slice(0, out.indexOf('<summary>'))), k, 'the rule is not folded');
+  }
+  const k0 = Object.keys(rules).find(k => GEN[k] && labels[k]);
+  for (const [nm, bq, want_] of [
+    ['own', () => ({ codex: { rule: 'OWN RULE', eg: 'OWN EG' } }), ['OWN RULE', 'OWN EG']],
+    ['none', () => ({}), [rules[k0].rule]],
+    ['blank', () => ({ codex: { rule: '' } }), [rules[k0].rule]],
+    ['throws', () => { throw new Error('x'); }, [rules[k0].rule]],
+  ]) {
+    const out = make(bq).html(k0);
+    want(want_.every(w => out.includes(w)), nm, out);
+    if (nm === 'own') want(!out.includes(rules[k0].rule), nm, 'the stand-in card is shown over the rule the questions carry');
+  }
+  const bare = Object.keys(labels).find(k => GEN[k] && !rules[k]);
+  if (bare) want(make(() => ({})).html(bare) === '', 'bare', 'a topic with no rule at all says something');
+  for (const k of [undefined, null, '', 'noSuchTopic']) want(real.html(k) === '', String(k), 'no topic says something');
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){'));
+  const at = lose.indexOf('${FellRule.html(fell[0])}');
+  want(lose.split('FellRule.html(').length === 2 && at > lose.indexOf('${this.learnedHtml()}') && at < lose.indexOf('restAgain') && lose.indexOf('const fell=this.fell()') < at, 'fall screen', 'the fall screen does not fold the rule of what fell furthest under what the fight taught');
+  return checks;
+})();
+
+/* Scout the foe that felled you. A campaign fall offers to scout the foe it
+   fell to, its own realm and place, when it has a weak point; a fall in any
+   other mode, or to a foe with none, offers nothing, and a knight already
+   prepared is told so. */
+const fallScoutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind.'));
+  const OF = { A: 'mag', B: 'det2', C: 'noSuch' };
+  const REALMS = [{ foes: [{ nm: 'A' }, { nm: 'B' }, { nm: 'Z' }] }, { foes: [{ nm: 'C' }, { nm: 'B' }, { nm: 'A' }] }];
+  const S = new Function('Weak', 'GEN', 'REALMS', src + ';return Scout;')({ OF, PREP: 2 }, { mag: 1, det2: 1 }, REALMS);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fall scout', key, msg); };
+  for (const mode of ['campaign', 'daily', 'arena', 'dungeon', undefined]) for (let ri = 0; ri < 2; ri++) for (let fi = 0; fi < 3; fi++) for (const ready of [false, true]) {
+    S.at = ready ? { ri, fi } : { ri: 1 - ri, fi };
+    const f = REALMS[ri].foes[fi], has = mode === 'campaign' && ['mag', 'det2'].includes(OF[f.nm]);
+    const out = S.fell({ mode, ri, fi, foe: { nm: 'someone else' } }), k = `${mode} ${ri}:${fi} ${ready}`;
+    if (!has) { want(out === '', k, out); continue; }
+    if (ready) want(out.includes('id="scoutReady"') && out.includes(`Prepared for ${f.nm}`) && !out.includes('scoutGo'), k, out);
+    else want(out.includes(`<button class="btn" id="scoutGo" onclick="Scout.open(${ri},${fi})">🔍 Scout ${f.nm}: study its weak point first</button>`), k, out);
+  }
+  for (const B of [null, undefined, { mode: 'campaign', ri: 5, fi: 0 }, { mode: 'campaign', ri: 0, fi: 9 }]) want(S.fell(B) === '', JSON.stringify(B), 'a fall with no foe to scout offers one');
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){')), at = lose.indexOf('${Scout.fell(this)}');
+  want(lose.split('Scout.fell(').length === 2 && at > lose.lastIndexOf('id="tryAgain"') && at < lose.indexOf('id="drillFell"'), 'fall screen', 'the fall screen does not offer the scouting under the retry');
+  return checks;
+})();
+
+/* What an S here still pays. A campaign win short of S says, under the
+   grade's next mark, what the foe's first S still pays, from the foe's own
+   purse; a win at S, a foe already at S, or a fight with no foe to pay it
+   says nothing. */
+const gradeSPayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const Grade = new Function(html.slice(html.indexOf('const Grade = {'), html.indexOf('const Battle = {')) + ';return Grade;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade S pay', key, msg); };
+  for (const missed of [0, 2]) for (const best of [1, 6]) for (const hp of [900, 100]) for (const had of [undefined, true, 'C', 'B', 'A', 'S']) for (const foe of [null, { gold: 37 }, { gold: 140 }]) {
+    const m = Grade.marks(missed, best, hp, 1000), l = Grade.of(m), c = Grade.card(m, had, foe), k = `${missed} ${best} ${hp} ${had} ${foe && foe.gold}`;
+    const on = !!foe && l !== 'S' && had !== 'S';
+    if (on) {
+      const line = `<div class="small" id="gradeSPay" data-spay="${foe.gold}" style="color:var(--gold);font-weight:800;margin-top:2px">⭐ Your first S on this foe still pays 🪙 ${foe.gold}.</div>`;
+      want(c.includes(line) && c.indexOf(line) > c.indexOf('id="gradeNext"'), k, c);
+    } else want(!c.includes('gradeSPay'), k, c);
+    want(Grade.sBonus(had, 'S', foe || { gold: 0 }) === (had === 'S' ? 0 : (foe ? foe.gold : 0)) || !foe, k, 'what the line says differs from what an S pays');
+  }
+  const win = html.slice(html.indexOf('\n  win(){'), html.indexOf('\n  lose(){'));
+  want(win.includes("${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}"), 'win', 'the victory card does not give the grade its foe in the campaign alone');
+  return checks;
+})();
+
+/* The rule of a daily miss. The Daily Skirmish's list of what was missed
+   folds the rule of the first topic missed under it, as a fall does, and a
+   clean run shows no rule. */
+const dailyRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const fin = html.slice(html.indexOf('const Daily = {'), html.indexOf('/* -------------------------------- arena'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily rule', key, msg); };
+  const at = fin.indexOf('${FellRule.html(miss[0])}');
+  want(fin.split('FellRule.html(').length === 2, 'once', 'the daily result does not fold one rule');
+  want(at > fin.indexOf('Missed this run') && at < fin.indexOf('A clean run: nothing missed.') && at > fin.indexOf("${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}"), 'place', 'the rule is not folded under the list of what was missed');
+  want(fin.indexOf("const miss=(this.missed||[]).filter(k=>TOPIC_LABEL[k]);") >= 0 && fin.indexOf("const miss=") < at, 'miss', 'the rule is not of a topic the list names');
+  return checks;
+})();
+
+/* The war path at stake. The map's hero card says, under what the next
+   fight pays, how many victories run unbroken and what this win adds, the
+   same bonus the win then pays, and says nothing before the first. */
+const heroWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero war path', key, msg); };
+  want(a > 0 && b > a, 'source', 'WarPath is missing');
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  want(W.ahead() === '', 'none', 'a knight with no victory yet is told of a war path');
+  for (let n = 1; n <= 12; n++) {
+    W.n = n;
+    const s = W.ahead(), pay = Math.round(W.STEP * Math.min(W.CAP, n) * 100);
+    want(s === `<div class="hd" id="heroWarPath" style="color:#ff9c3d;font-weight:800">🔥 ${n} ${n === 1 ? 'victory' : 'victories'} in a row: this win pays +${pay}% gold. A fall ends it.</div>`, 'line ' + n, s);
+    want(Math.round((W.won() - 1) * 100) === pay, 'pays ' + n, 'the win does not pay what the hero card says');
+    W.n = n;
+  }
+  W.n = 0;
+  const hero = html.slice(html.indexOf('\n  hero(){'), html.indexOf('\n  hero(){') + 6000);
+  want(hero.split('${this.prize(nx.f)}${WarPath.ahead()}').length === 2, 'place', 'the hero card does not say the war path under what the fight pays');
+  want(html.split('WarPath.ahead()').length === 2, 'once', 'the war path is said in more than one place');
+  return checks;
+})();
+
+/* One right answer from solid. Every topic the training yard names as one
+   right answer from solid is carried to solid by the mastery model's own
+   update on one right answer, and every topic short of solid it leaves out
+   is not; closest first, and the button names the first. */
+const oneShyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('one shy', key, msg); };
+  want(a > 0 && b > a, 'source', 'Mastery is missing');
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let named = 0, left = 0;
+  for (let run = 0; run < 300; run++) {
+    const ts = {};
+    for (const k of keys) {
+      if (rnd() < 0.4) continue;
+      const seen = Math.floor(rnd() * 12), m = rnd() < 0.5 ? 0.6 + rnd() * 0.3 : rnd();
+      ts[k] = { c: seen, w: 0, m, seen, last: 0, t: Date.now() - (rnd() < 0.3 ? rnd() * 20 * 864e5 : 0) };
+    }
+    Game.s = { topicStats: ts, qCount: 50 };
+    const shy = M.oneShy();
+    for (let i = 1; i < shy.length; i++) want(M.afterRight(ts[shy[i - 1]]) >= M.afterRight(ts[shy[i]]), 'order ' + run, 'not closest first');
+    for (const k of Object.keys(ts)) {
+      if (M.eff(k) >= 0.85) { want(!shy.includes(k), 'solid ' + k, 'a solid topic is named'); continue; }
+      const copy = JSON.parse(JSON.stringify(ts)), real = Game.s;
+      Game.s = { topicStats: copy, qCount: 50 };
+      const res = M.update(k, true);
+      const after = M.eff(k), latched = !!copy[k].mastered;
+      Game.s = real;
+      if (shy.includes(k)) { named++; want(after >= 0.85 && latched && res.mastered, 'named ' + k, `one right answer leaves ${k} at ${after}`); }
+      else if (ts[k].seen >= 4) { left++; want(after < 0.85, 'left ' + k, `${k} is one right answer from solid and not named`); }
+    }
+  }
+  want(named > 50 && left > 50, 'spread', `only ${named} named and ${left} left out`);
+  const tr = html.slice(html.indexOf('  shyHtml(){'), html.indexOf('  newHtml(){'));
+  want(tr.indexOf("data-k=\"${s[0]}\" onclick=\"Train.startPool('${s[0]}')\"") > 0 && tr.indexOf('${TOPIC_LABEL[s[0]]}') > 0, 'button', 'the button does not drill the topic it names');
+  want(html.split('this.shyHtml()').length === 2, 'place', 'the yard does not offer it');
+  return checks;
+})();
+
+/* The welcome waiting. Before the first victory of a sitting the map's
+   hero card says it pays double experience and the day streak's gold, the
+   same share the victory then pays, and after it says nothing. */
+const heroWelcomeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = name => { const a = html.indexOf(`const ${name} = {`), b = html.indexOf('\n};\n', a); return a > 0 && b > a ? html.slice(a, b + 3) : ''; };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero welcome', key, msg); };
+  const [S, Hh] = new Function('clamp', cut('Sitting') + '\n' + cut('Hearth') + ';return [Sitting, Hearth];')((v, a, b) => Math.max(a, Math.min(b, v)));
+  for (let wins = 0; wins <= 3; wins++) for (let days = 0; days <= 11; days++) {
+    S.wins = wins;
+    const g = { streak: { days } }, s = Hh.ahead(g), key = wins + ':' + days;
+    if (wins) { want(s === '', 'after ' + key, 'the welcome is said after the first victory'); continue; }
+    const share = Math.round(Hh.gold({ mode: 'campaign' }, g, 1000) / 10);
+    want(share === Hh.pct(Math.min(days, Hh.CAP)), 'pays ' + key, `the card says ${Hh.pct(Math.min(days, Hh.CAP))}% and the victory pays ${share}%`);
+    want(s === `<div class="hd" id="heroWelcome" style="color:#9fd0ff;font-weight:800">🌅 Your first victory this sitting pays double experience${days ? ` and +${share}% gold, day ${days} in a row` : ''}.</div>`, 'line ' + key, s);
+  }
+  S.wins = 0; want(Hh.ahead(null) === '', 'none', 'a welcome with no knight');
+  want(html.split('${WarPath.ahead()}${Hearth.ahead(g)}').length === 2 && html.split('Hearth.ahead(').length === 2, 'place', 'the hero card does not say the welcome under what the fight pays');
+  const win = html.slice(html.indexOf('const counted=Sitting.won(this,'), html.indexOf('const counted=Sitting.won(this,') + 800);
+  want(win.indexOf('const fXp=counted && Sitting.fresh() ? xp : 0;') > 0, 'double', 'the first victory of a sitting no longer pays double experience');
+  return checks;
+})();
+
+/* When the next review comes. With nothing due, the yard names the topic
+   that comes due soonest and how many riddles and days are left, and once
+   those riddles are answered, or those days pass, the topic is overdue. */
+const nextDueNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next due', key, msg); };
+  const Game = { s: null };
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  const keys = Object.keys(TL);
+  let seed = 11, named = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 400; run++) {
+    const ts = {}, now = Date.now(), qCount = 40 + Math.floor(rnd() * 40);
+    for (const k of keys) {
+      if (rnd() < 0.7) continue;
+      ts[k] = { c: 3, w: 0, m: 0.3 + 0.7 * rnd(), seen: 3, last: qCount - Math.floor(rnd() * 3), t: now - rnd() * 0.3 * 864e5 };
+    }
+    Game.s = { topicStats: ts, qCount };
+    const due = M.dueList(), n = M.nextDue(), line = M.nextDueLine();
+    if (due.length || !Object.keys(ts).length) { want(n === null && line === '', 'due ' + run, 'a next review is named while something is due'); continue; }
+    named++;
+    want(n && ts[n.k] && n.q >= 1 && n.d > 0, 'soon ' + run, JSON.stringify(n));
+    for (const k of Object.keys(ts)) {
+      const q = M.dueIn(ts[k]) - (qCount - ts[k].last);
+      want(k === n.k || q > n.q || (q === n.q && M.dueDays(ts[k]) - M.daysSince(ts[k]) >= n.d - 1e-6), 'first ' + run + k, `${k} comes due before ${n.k}`);
+    }
+    // the riddles run out: n.q more answers anywhere bring it back, one fewer does not
+    Game.s.qCount = qCount + n.q - 1; want(!M.overdue(n.k), 'early ' + run, 'it is due a riddle early');
+    Game.s.qCount = qCount + n.q; want(M.overdue(n.k), 'riddles ' + run, 'it is not due after the riddles named');
+    Game.s.qCount = qCount;
+    const days = Math.max(1, Math.ceil(n.d));
+    want(line === `<div class="small" id="trainNextDue" style="margin:6px 0 2px;color:var(--dim)">📅 Nothing is due yet. <b>${TL[n.k]}</b> comes back after ${n.q} more riddle${n.q === 1 ? '' : 's'} or within ${days} day${days === 1 ? '' : 's'}, whichever comes first.</div>`, 'line ' + run, line);
+    // and the days run out: past them it is due with no riddle answered
+    const keepT = ts[n.k].t; ts[n.k].t = Date.now() - (M.dueDays(ts[n.k]) + 0.01) * 864e5;
+    want(M.overdue(n.k), 'days ' + run, 'it is not due after the days named'); ts[n.k].t = keepT;
+  }
+  want(named > 40, 'spread', `only ${named} runs named a next review`);
+  Game.s = { topicStats: {}, qCount: 0 }; want(M.nextDue() === null, 'none', 'a knight who has met nothing is told of a review');
+  // with one topic due and one not, the button is the answer and nothing else is named
+  { const now = Date.now(), [k1, k2] = keys;
+    Game.s = { qCount: 100, topicStats: { [k1]: { c: 3, w: 0, m: 0.5, seen: 3, last: 80, t: now }, [k2]: { c: 3, w: 0, m: 0.9, seen: 3, last: 100, t: now } } };
+    want(M.dueList().length === 1 && M.nextDue() === null && M.nextDueLine() === '', 'due one', 'a next review is named while something is due'); }
+  want(html.split("if(!due.length && weak.length) head += Mastery.nextDueLine();").length === 2, 'place', 'the yard does not say when the next review comes');
+  return checks;
+})();
+
+/* The war path in the fight. In a campaign fight the line under the scene
+   counts the victories in a row behind it; nowhere else, and not before the
+   first. */
+const fightWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight war path', key, msg); };
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (let n = 0; n <= 8; n++) {
+    W.n = n;
+    const s = W.tag({ mode });
+    want(s === (mode === 'campaign' && n >= 1 ? `  ·  🔥 ${n} in a row` : ''), mode + ' ' + n, JSON.stringify(s));
+  }
+  W.n = 3; want(W.tag(null) === '', 'none', 'a tag with no fight');
+  want(html.split('+Satchel.tag(this)+WarPath.tag(this)').length === 2 && html.split('WarPath.tag(').length === 2, 'place', 'the line under the scene does not count the war path');
+  return checks;
+})();
+
+/* Blows left. Under the foe's health, the right answers still needed at the
+   next blow's streak with no bonus; nothing in the daily or once the foe is
+   down, and the screen fills it each time the bars are drawn. */
+const blowsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ca = html.indexOf('const Combat = {'), cb = html.indexOf('\n};\n', ca);
+  const a = html.indexOf('const Blows = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('blows', key, msg); };
+  const [C, Bl] = new Function(html.slice(ca, cb + 3) + html.slice(a, b + 3) + ';return [Combat, Blows];')();
+  const mul = c => 1 + Math.min(c, 7) * .15;
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily']) for (const dmg of [6, 11, 25, 40]) for (const combo of [0, 1, 3, 6, 7, 12]) for (const ehp of [-3, 0, 1, 9, 33, 120, 480]) {
+    const B = { mode, ehp, combo, wStats: () => ({ dmg, crit: 0.1 }) };
+    const per = Math.round(dmg * mul(combo + 1)), n = Bl.left(B);
+    const expect = mode === 'daily' || ehp <= 0 ? 0 : Math.ceil(ehp / per);
+    want(n === expect, [mode, dmg, combo, ehp].join(' '), `${n} not ${expect}`);
+    // that many blows at that size fell it, and one fewer does not
+    if (expect) want(per * n >= ehp && per * (n - 1) < ehp, 'enough ' + [dmg, combo, ehp].join(' '), `${n} blows of ${per} against ${ehp}`);
+  }
+  want(Bl.left(null) === 0 && Bl.left({ mode: 'campaign', ehp: NaN, combo: 0, wStats: () => ({ dmg: 5 }) }) === 0, 'none', 'blows with no foe');
+  want(Bl.text(0) === '' && Bl.text(1) === '🗡️ about 1 blow left' && Bl.text(4) === '🗡️ about 4 blows left', 'text', [Bl.text(1), Bl.text(4)].join(' | '));
+  want(/<div class="barNote" id="eBlows"><\/div>/.test(html) && html.split('class="barNote"').length === 3, 'markup', 'the foe bar has no line for blows left, or the bars are not level');
+  want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'drawn', 'the bars do not fill the blows left');
+  return checks;
+})();
+/* The comeback in the fight. Once a campaign fight has brought the knight to
+   a quarter of their health, the line under the scene says a win pays the
+   comeback's share more; in no other fight, and not before. */
+const fightComebackNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Comeback = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight comeback', key, msg); };
+  const Game = { s: null };
+  const C = new Function('Game', html.slice(a, b + 3) + ';return Comeback;')(Game);
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (const hp of [0, 1, 20, 25, 26, 60, 100]) {
+    Game.s = { hp, maxHp: 100 };
+    const B = { mode };
+    C.note(B);
+    const s = C.tag(B), low = hp > 0 && hp <= 25;
+    want(s === (mode === 'campaign' && low ? '  ·  💪 comeback +25%' : ''), mode + ' ' + hp, JSON.stringify(s));
+    // and it says so exactly when the victory would pay it
+    if (mode === 'campaign') want((s !== '') === (C.gold(B, 100) > 0), 'pays ' + hp, s + ' / ' + C.gold(B, 100));
+  }
+  // once earned, healing back up does not take it away, as the win still pays it
+  Game.s = { hp: 10, maxHp: 100 }; const B = { mode: 'campaign' }; C.note(B); Game.s.hp = 90; C.note(B);
+  want(C.tag(B) === '  ·  💪 comeback +25%' && C.gold(B, 100) === 25, 'kept', C.tag(B));
+  want(C.tag(null) === '', 'none', 'a tag with no fight');
+  want(html.split('+WarPath.tag(this)+Comeback.tag(this);').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
+  return checks;
+})();
+/* One right from solid, in the fight. The question's chip appears exactly when
+   one right answer at full weight makes the topic solid, and never for a rung
+   of a rite or a lighter lesson format. */
+const fightShyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight shy', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 11, chips = 0, quiet = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 1500; run++) {
+    const k = keys[Math.floor(rnd() * keys.length)], seen = Math.floor(rnd() * 12), m = rnd() < 0.6 ? 0.7 + rnd() * 0.2 : rnd();
+    const ts = { [k]: { c: seen, w: 0, m, seen, last: 0, t: Date.now() - (rnd() < 0.3 ? rnd() * 20 * 864e5 : 0) } };
+    Game.s = { topicStats: ts, qCount: 50 };
+    const chip = M.shyChip(k, true);
+    want(M.shyChip(k, false) === '', 'light ' + run, 'a rung or a light format promises solid');
+    const copy = JSON.parse(JSON.stringify(ts)), real = Game.s;
+    Game.s = { topicStats: copy, qCount: 50 };
+    const before = M.eff(k); M.update(k, true); const after = M.eff(k);
+    Game.s = real;
+    if (chip) { chips++; want(chip.includes('⭐ one right from solid') && before < 0.85 && after >= 0.85 && copy[k].mastered, 'chip ' + run, `${k} at ${before} goes to ${after}`); }
+    else if (seen >= 4 && before < 0.85) { quiet++; want(after < 0.85, 'quiet ' + run, `${k} is one right from solid with no chip`); }
+  }
+  want(chips > 40 && quiet > 40, 'spread', `${chips} chips, ${quiet} quiet`);
+  want(html.includes("Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1)") && html.split('Mastery.shyChip(').length === 2, 'place', 'the question does not carry the chip, or carries it at a light weight');
+  return checks;
+})();
+/* The war path on the retreat. The button says a flight ends the path exactly
+   when the flight would, with a path long enough for the toast to name. */
+const fleeWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('flee war path', key, msg); };
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train']) for (const over of [false, 'win', 'lose', 'flee']) for (let n = 0; n <= 9; n++) {
+    W.n = n;
+    const s = W.flee({ mode, over });
+    // the flight breaks a campaign path from a live fight; the toast names one of two or more
+    const ends = mode === 'campaign' && !over && n >= 2;
+    want(s === (ends ? `🏃 Retreat, ending a war path of ${n}` : ''), [mode, over, n].join(' '), JSON.stringify(s));
+  }
+  W.n = 5; want(W.flee(null) === '', 'none', 'a button with no fight');
+  const fl = html.slice(html.indexOf('\n  flee(){', html.indexOf('const Battle = {')), html.indexOf('\n  }\n};', html.indexOf('\n  flee(){', html.indexOf('const Battle = {'))));
+  want(fl.includes("const path=live && this.mode==='campaign' ? WarPath.broke() : 0;") && fl.includes('path>=2 ?'), 'flight', 'the flight no longer ends the path the button warns of');
+  want(html.includes(": (WarPath.flee(this) || '🏃 Retreat');"), 'place', 'the retreat button does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -7542,7 +7961,7 @@ const rivalNotes = (() => {
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
   want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"'), 'asked', 'a duel is started from somewhere other than the offer');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
-  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Rival.offer(this)}'), 'card', 'the card does not offer or tell the duel');
+  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
 })();
 
@@ -7662,7 +8081,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -7725,7 +8144,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -31301,6 +31720,21 @@ console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10
 console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10)}  (a campaign victory says how many more right answers hatch the egg or grow the familiar, worked from the count itself; a grown familiar, a rite or another mode says nothing)`);
 console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(), 10)}  (a victory a win or two short of the next letter from home says so, worked from the knight's own victories; one further off, the one that brings a letter, and a knight with every letter say nothing)`);
 console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 10)}  (a miss at camp offers a fresh question on the same slip for practice, counted toward the topic, mending nothing and leaving the slip for the next camp, which still mends)`);
+console.log(`  rival road                ${pad(rivalRoadNotes.toLocaleString(), 10)}  (the victory card offers the duel first among the meetings on the road and nowhere else, below the way on, so it is never folded away)`);
+console.log(`  sitting soon              ${pad(sittingSoonNotes.toLocaleString(), 10)}  (a campaign victory one short of the sitting's next fifth says the next brings a sure chest, worked from the sitting's own count; any other says nothing)`);
+console.log(`  fell rule                 ${pad(fellRuleNotes.toLocaleString(), 10)}  (the topic that fell furthest keeps its rule and one worked instance on the fall screen, folded, the rule its own questions show or the card standing in for it; no rule, no line)`);
+console.log(`  fall scout                ${pad(fallScoutNotes.toLocaleString(), 10)}  (a campaign fall offers to scout the foe it fell to, by its own realm and place, when it has a weak point; any other mode or foe offers nothing, and a prepared knight is told so)`);
+console.log(`  grade S pay               ${pad(gradeSPayNotes.toLocaleString(), 10)}  (a campaign win short of S says under the grade's next mark what the foe's first S still pays, from its own purse; at S, on a foe at S, or with no foe to pay it, nothing)`);
+console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 10)}  (the Daily Skirmish folds the rule of the first topic missed under its list of misses, as a fall does; a clean run shows none)`);
+console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString(), 10)}  (the map's hero card says, under what the next fight pays, how many victories run unbroken and what this win adds, the same bonus the win then pays)`);
+console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)}  (the training yard names the topics one right answer would carry to solid, each checked with the mastery model's own update, closest first, and leaves out every one it would not)`);
+console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString(), 10)}  (before a sitting's first victory the map's hero card says it pays double experience and the day streak's gold, the share the victory then pays, and after it says nothing)`);
+console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10)}  (with nothing due, the training yard names the topic that comes back soonest, after how many riddles or within how many days, and those riddles or days bring it back)`);
+console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(), 10)}  (in a campaign fight the line under the scene counts the victories in a row behind it, and in no other fight)`);
+console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}  (under the foe's health, how many right answers at the next blow's streak still fell it, the count checked against the blows themselves, and nothing in the daily)`);
+console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
+console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
+console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

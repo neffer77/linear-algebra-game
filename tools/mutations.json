@@ -1,32 +1,25 @@
 {
-  "change": "Try a fresh one by the fire",
+  "change": "The war path on the retreat",
   "mutations": [
     {
-      "name": "a miss at camp offers no fresh try",
+      "name": "the retreat button says nothing of the war path",
       "file": "index.html",
-      "find": "<div style=\"margin-top:4px\">It stays for your next camp.</div>${this.againBtn()}`;",
-      "replace": "<div style=\"margin-top:4px\">It stays for your next camp.</div>`;",
+      "find": ": (WarPath.flee(this) || '🏃 Retreat');",
+      "replace": ": '🏃 Retreat';",
       "run": "verify"
     },
     {
-      "name": "a fresh try mends like a camp",
+      "name": "a path of one is said to be lost though the toast never names it",
       "file": "index.html",
-      "find": "    if(practice){",
-      "replace": "    if(false){",
+      "find": "!B.over && this.n>=2 ? `🏃 Retreat, ending",
+      "replace": "!B.over && this.n>=1 ? `🏃 Retreat, ending",
       "run": "verify"
     },
     {
-      "name": "a fresh try is not counted",
+      "name": "a finished fight still warns of a flight",
       "file": "index.html",
-      "find": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way\n    let said;\n    if(practice){",
-      "replace": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    if(!practice) Game.recordAnswer(q.key, ok, 1);\n    let said;\n    if(practice){",
-      "run": "verify"
-    },
-    {
-      "name": "the next camp stays in practice",
-      "file": "index.html",
-      "find": "this.cur=null; this.q=null; this.last=null; this.practice=false;",
-      "replace": "this.cur=null; this.q=null; this.last=null;",
+      "find": "B.mode==='campaign' && !B.over && this.n>=2",
+      "replace": "B.mode==='campaign' && this.n>=2",
       "run": "verify"
     }
   ]
