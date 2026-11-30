@@ -40,7 +40,7 @@ module.exports = {
       Battle.answer(null, '✗');
       Combat.foeHit = fh;
     });
-    await sleep(300);
+    await sleep(900);   // the bars redraw once the blow has landed
     p = await look();
     t.ok('a felling blow is held at 1 health, and the wind goes', p.hp === 1 && !p.shown, JSON.stringify(p));
     t.ok('the last stand shows in its place', p.stand && p.standTitle.startsWith('Last stand'), JSON.stringify(p));
@@ -50,6 +50,7 @@ module.exports = {
       Battle.answer(null, Battle.cur.a);
       return { last: Battle.lastStand, bonus: SecondWind.bonus(Battle) };
     });
+    await sleep(900);   // and again once the blow is struck
     p = await look();
     t.ok('the next right answer is the last stand, and the flame goes with it', struck.last && struck.bonus === 2 && !p.stand, JSON.stringify({ struck, p }));
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });

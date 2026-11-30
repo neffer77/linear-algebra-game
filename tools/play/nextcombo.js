@@ -25,7 +25,7 @@ module.exports = {
       const el = document.getElementById('comboTxt'), b = el.getBoundingClientRect();
       const m = el.textContent.match(/Combo ×([\d.]+)(?: → ×([\d.]+))?( max)?/);
       return { text: el.textContent, now: m ? +m[1] : null, next: m && m[2] ? +m[2] : null, max: !!(m && m[3]), combo: Battle.combo,
-        want: +Combat.comboMul(Battle.combo + 1).toFixed(2), right: b.right, vw: innerWidth, w: document.documentElement.scrollWidth };
+        want: +Combat.comboMul(Battle.combo + 1).toFixed(2), nowWant: +Combat.comboMul(Battle.combo).toFixed(2), right: b.right, vw: innerWidth, w: document.documentElement.scrollWidth };
     });
     const answer = (right) => t.ev((right) => {
       Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.diceUp = false;
@@ -42,7 +42,7 @@ module.exports = {
       p = await read(); seen.push(p);
     }
     t.ok('each right answer moves it up a step, to the very multiplier the next blow is made with',
-      seen.every((s, i) => s.combo === i + 1 && s.next === s.want && s.now === +Combat.comboMul(s.combo).toFixed(2)), JSON.stringify(seen));
+      seen.every((s, i) => s.combo === i + 1 && s.next === s.want && s.now === s.nowWant), JSON.stringify(seen));
     await t.ev(() => { Battle.combo = 6; Battle.updateBars(); });
     p = await read();
     t.ok('the step that reaches the cap says max', p.next === 2.05 && p.max, JSON.stringify(p));
