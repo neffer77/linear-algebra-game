@@ -9570,6 +9570,27 @@ const reachBestNotes = (() => {
   want(html.includes('${Bounty.gain(nx)}</div>${Bounty.reachLine(nx)}</div>'), 'card', 'the ready card does not carry the line');
   return checks;
 })();
+/* The odds on the map card. The card the map opens on names the next foe and
+   its Fight button, and now the reckoning the foe's own row carries: how many
+   plain blows fell it, and how many of its blows fell the knight as they
+   stand. Only on the card that offers that fight. */
+const heroReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('odds on the map card', key, msg); };
+  const hs = html.indexOf('\n  hero(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  const at = hsrc.indexOf('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>');
+  want(at > 0 && hsrc.split('id="heroReckon"').length === 2, 'wired', 'the map card does not reckon its next fight, or does so twice');
+  const fightBranch = hsrc.indexOf('} else if(nx){'), after = hsrc.indexOf('} else {', fightBranch);
+  want(fightBranch > 0 && at > fightBranch && at < after, 'branch', 'the reckoning sits outside the card that offers the fight');
+  want(at > hsrc.indexOf('${Hearth.ahead(g)}') && at < hsrc.indexOf('id="heroGo" data-hero="fight"'), 'place', 'the reckoning is not under what the fight pays, above the Fight button');
+  want(html.split('id="heroReckon"').length === 2, 'once', 'the id is used elsewhere');
+  // the line it carries is the one each open fight's row carries, so its sums are checked there
+  const rs = html.indexOf('\n  line(f, g){'), rsrc = html.slice(rs, html.indexOf('\n  }\n', rs));
+  want(/class="dt reckon" data-blows=/.test(rsrc) && !/ id=/.test(rsrc), 'line', 'the reckoning line changed shape');
+  want(/#heroCard \.hd\{font-size:13px; color:var\(--dim\)/.test(html), 'style', 'the card\'s lines lost their size');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33988,6 +34009,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  odds on the map card      ${pad(heroReckonNotes.toLocaleString(), 10)}  (the card the map opens on says how many blows fell the next foe, and how many of its fell you)`);
 console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);
 console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
 console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);

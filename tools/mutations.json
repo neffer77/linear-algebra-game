@@ -1,25 +1,25 @@
 {
-  "change": "The best your gold reaches",
+  "change": "The odds on the map card",
   "mutations": [
     {
-      "name": "gold reaches: the cheapest named again",
+      "name": "map card odds: dropped",
       "file": "index.html",
-      "find": ".sort((a,b)=>f(b)-f(a))[0];\n    return best||null;",
-      "replace": ".sort((a,b)=>f(a)-f(b))[0];\n    return best||null;",
+      "find": "${Hearth.ahead(g)}<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>",
+      "replace": "${Hearth.ahead(g)}",
       "run": "verify"
     },
     {
-      "name": "gold reaches: past the purse",
+      "name": "map card odds: the first foe reckoned",
       "file": "index.html",
-      "find": "!has(v) && v.cost<=g.gold && f(v)>f(x))",
-      "replace": "!has(v) && v.cost<=g.gold+200 && f(v)>f(x))",
+      "find": "id=\"heroReckon\">${Reckon.line(nx.f, g)}",
+      "replace": "id=\"heroReckon\">${Reckon.line(REALMS[0].foes[0], g)}",
       "run": "verify"
     },
     {
-      "name": "gold reaches: what is owned offered",
+      "name": "map card odds: the line given an id",
       "file": "index.html",
-      "find": "v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))",
-      "replace": "v.cost>0 && !v.forge && v.cost<=g.gold && f(v)>f(x))",
+      "find": "return `<div class=\"dt reckon\" data-blows=",
+      "replace": "return `<div class=\"dt reckon\" id=\"rk\" data-blows=",
       "run": "verify"
     }
   ]
