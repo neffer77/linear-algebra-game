@@ -9360,6 +9360,44 @@ const bragNotes = (() => {
   want(html.includes("${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}"), 'drawn', 'the victory card does not offer a boss win to share');
   return checks;
 })();
+const toSolidNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('right to solid', key, msg); };
+  const ms = html.indexOf('\nconst Mastery = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const Game = { s: { topicStats: {}, qCount: 0 } };
+  const M = new Function('Game', 'clamp', 'return {' + pick('rec(key){') + pick('update(key, ok, weight, quality){') + pick('toSolid(r){') + '};')(Game, clamp);
+  // run the real update forward and count the hits it takes to latch mastered
+  const real = (m, seen, mastered) => {
+    Game.s.topicStats = { k: { c: 0, w: 0, m, seen, last: 0, mastered } };
+    if (mastered) return 0;
+    for (let n = 1; n <= 60; n++) if (M.update('k', true, 1, 1).mastered) return n;
+    return 0;
+  };
+  for (let m = 0; m <= 1.0001; m += 0.05) for (const seen of [0, 1, 2, 3, 4, 5, 8, 12, 20, 40, 90]) for (const mastered of [0, 1]) {
+    const mm = Math.min(1, m), r = { m: mm, seen, mastered }, n = M.toSolid(r), key = `${mm.toFixed(2)} ${seen} ${mastered}`;
+    want(n === real(mm, seen, mastered), key, 'says ' + n + ' right, the model takes ' + real(mm, seen, mastered));
+    want(r.m === mm && r.seen === seen, 'pure ' + key, 'counting changed the topic');
+  }
+  want(M.toSolid(null) === 0 && M.toSolid({ m: 0, seen: 0 }) === 6, 'fresh', 'a topic never met is not six right from solid');
+  // the drill says it only for a full answer
+  const ts = html.indexOf('\n  toSolidLine(key){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 4);
+  let fmt = null;
+  const Lesson = { weight: f => ({ meet: 0.25, tf: 0.5 })[f] || 1 };
+  const T = new Function('Game', 'Mastery', 'Lesson', 'return {' + src + '};')(Game, M, Lesson);
+  for (const [f, says] of [[null, true], ['meet', false], ['tf', false], ['pick', true]]) {
+    T.lesson = f ? { format: f } : null; Game.s.topicStats = { k: { m: 0.5, seen: 3, c: 0, w: 0 } };
+    const n = M.toSolid(Game.s.topicStats.k), h = T.toSolidLine('k');
+    want(says ? h === ` <span class="toSolid" data-n="${n}">⭐ ${n === 1 ? 'one more right' : n + ' right'} to solid</span>` : h === '', 'fmt ' + f, h);
+  }
+  T.lesson = null; Game.s.topicStats = { k: { m: 0.84, seen: 9, c: 0, w: 0 } };
+  want(T.toSolidLine('k') === ' <span class="toSolid" data-n="1">⭐ one more right to solid</span>', 'one', T.toSolidLine('k'));
+  Game.s.topicStats.k.mastered = 1; want(T.toSolidLine('k') === '', 'done', 'a mastered topic still counts');
+  want(html.includes('Lesson.chip(this.lesson) + this.toSolidLine(key) +'), 'drawn', 'the drill does not say how far to solid');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33778,6 +33816,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  right answers to solid    ${pad(toSolidNotes.toLocaleString(), 10)}  (a drill question asked plainly says how many right in a row make its topic solid, the count the mastery model itself takes)`);
 console.log(`  share a boss win          ${pad(bragNotes.toLocaleString(), 10)}  (a campaign boss felled offers its name, grade and the knight's level to share, by the share sheet, a copy, or shown; no other foe does)`);
 console.log(`  taught, to drill          ${pad(learnedGoNotes.toLocaleString(), 10)}  (each topic named under what a fight taught opens a drill of it; a key with no name stays plain)`);
 console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);

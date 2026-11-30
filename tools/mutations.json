@@ -1,25 +1,25 @@
 {
-  "change": "Share a boss win",
+  "change": "Right answers to solid",
   "mutations": [
     {
-      "name": "share a win: any foe offers it",
+      "name": "to solid: the five-answer gate forgotten",
       "file": "index.html",
-      "find": "    if(!f || !f.boss) return '';\n    return `<button class=\"btn sm ghost\" id=\"bragBtn\"",
-      "replace": "    if(!f) return '';\n    return `<button class=\"btn sm ghost\" id=\"bragBtn\"",
+      "find": "if(m>=0.85 && s>=5) return n; }",
+      "replace": "if(m>=0.85) return n; }",
       "run": "verify"
     },
     {
-      "name": "share a win: names left raw",
+      "name": "to solid: a lesson rung counted",
       "file": "index.html",
-      "find": "data-say=\"${this.esc(this.text(f, grade, lvl))}\"",
-      "replace": "data-say=\"${this.text(f, grade, lvl)}\"",
+      "find": "    if(!Game.s || Lesson.weight(this.lesson && this.lesson.format)!==1) return '';\n",
+      "replace": "    if(!Game.s) return '';\n",
       "run": "verify"
     },
     {
-      "name": "share a win: the sheet skipped",
+      "name": "to solid: learning rate off by one",
       "file": "index.html",
-      "find": "    if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return 'shared'; }\n",
-      "replace": "",
+      "find": "m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1); s+=1;",
+      "replace": "s+=1; m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1);",
       "run": "verify"
     }
   ]
