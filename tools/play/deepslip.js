@@ -1,0 +1,55 @@
+/* What ended the descent.
+ *
+ * A fall on the road keeps the rule for the topic that slipped furthest and
+ * offers a drill of what slipped. A fall in a descent ends the same way, on a
+ * fight lost to questions, and now its card does both too. These checks fall
+ * in the Deep on a phone and tap the drill. Nothing new is saved.
+ */
+'use strict';
+
+const { sleep } = require('./harness');
+
+const fall = (t, learned) => t.ev(learned => {
+  Prefs.d.motion = false; Prefs.d.lessons = false;
+  Game.s.metRoom = { monster: 1, lock: 1, seam: 1, wager: 1 };
+  Dungeon.descend('deep');
+  Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+  Battle.learned = learned;
+  Dungeon.died({ status: 'failed' });
+  const b = document.getElementById('deepDrill'), r = document.getElementById('fellRule');
+  return { screen: document.querySelector('.screen.on').id, drill: b ? b.textContent.trim() : null, rule: r ? r.querySelector('summary').textContent.trim() : null,
+    fits: b ? b.getBoundingClientRect().right <= innerWidth + 1 : true, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+}, learned);
+
+module.exports = {
+  name: 'deepslip',
+  title: 'What ended the descent · a fall in a descent keeps the rule for what slipped and a drill of it',
+  viewport: { width: 390, height: 844 },
+  async run(t) {
+    await t.newKnight('Ada');
+    const keys = await t.ev(() => { UI.go('s-map'); return Object.keys(Game.s).sort().join(); });
+    const label = await t.ev(() => ({ dot: TOPIC_LABEL.dot, vecAdd: TOPIC_LABEL.vecAdd }));
+
+    const one = await fall(t, { dot: { from: 0.6, to: 0.42 }, mag: { from: 0.3, to: 0.5 } });
+    t.ok('a fall with a topic down keeps its rule', one.screen === 's-result' && one.rule === `📜 The rule for ${label.dot}, before you go back in`, JSON.stringify(one));
+    t.eq('and offers to drill it, by name', one.drill, `🎯 Drill what slipped · ${label.dot}`);
+    t.ok('it fits a phone', one.fits && one.wide, JSON.stringify(one));
+    await t.ev(() => document.getElementById('deepDrill').click());
+    await sleep(200);
+    const yard = await t.ev(() => ({ screen: document.querySelector('.screen.on').id, pool: Train.pool.join(), mode: Train.mode }));
+    t.ok('tapping it drills that topic in the yard', yard.screen === 's-train' && yard.pool === 'dot' && yard.mode === 'fell', JSON.stringify(yard));
+
+    const two = await fall(t, { dot: { from: 0.6, to: 0.5 }, vecAdd: { from: 0.7, to: 0.3 } });
+    t.ok('two topics down: the rule is the furthest fall\'s, and both are counted', two.rule === `📜 The rule for ${label.vecAdd}, before you go back in` && two.drill === '🎯 Drill what slipped · 2 topics', JSON.stringify(two));
+    await t.ev(() => document.getElementById('deepDrill').click());
+    await sleep(200);
+    t.eq('and drilled together, the biggest fall first', await t.ev(() => Train.pool.join()), 'vecAdd,dot');
+
+    const none = await fall(t, { dot: { from: 0.4, to: 0.6 } });
+    t.ok('a fall where nothing slipped offers neither', none.screen === 's-result' && none.drill === null && none.rule === null, JSON.stringify(none));
+
+    await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
+    await sleep(100);
+    t.ok('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()) === keys, 'a key was added to the save');
+  }
+};

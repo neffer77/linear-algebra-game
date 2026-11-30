@@ -8536,6 +8536,48 @@ const arenaSlipNotes = (() => {
   want(html.includes("else if(what==='fell'){ this.pool=Battle.fell();"), 'same record', 'the drill reads another record');
   return checks;
 })();
+/* What ended the descent. A fall in a descent keeps the rule for the topic
+   the last fight knocked down furthest, inside the card, and offers a drill of
+   what slipped under the way back down, by its own id; nothing slipped,
+   neither. Driven through the fall's own source with a stand-in page. */
+const deepSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deep slip', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const a0 = html.indexOf('const Arena = {');
+  const Arena = new Function('TOPIC_LABEL', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(TOPIC_LABEL);
+  const ds = html.indexOf('\nconst Dungeon = {'), d0 = html.indexOf('\n  died(){', ds), d1 = html.indexOf('\n  }\n};\n', d0);
+  const src = html.slice(d0, d1 + 4);
+  const body = { innerHTML: '' };
+  let fell = [];
+  const g = { gold: 0, hp: 5, maxHp: 100 };
+  const D = new Function('Arena', 'Battle', 'FellRule', 'Game', 'Passage', 'Crucible', 'UI', 'document', 'return {' + src + '};')(
+    Arena, { fell: () => fell.slice() }, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
+    { s: g, maxHp: () => 100, save() {} }, { salvage: () => 0 }, { relight() {} }, { go() {} }, { getElementById: () => body });
+  D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
+  D.fallBest = () => '';
+  D.clearRun = () => {};
+  const end = f => { fell = f; D.run = { unbanked: { gold: 30 }, depth: 4, setting: 'deep', cargo: 0 }; D.cur = { spec: { foe: { nm: 'Foe' } } }; D.died(); return body.innerHTML; };
+  const said = h => ((h.match(/id="deepDrill"[^>]*>([^<]*)</) || [])[1] || null);
+  const keys = Object.keys(TOPIC_LABEL);
+  want(keys.length >= 40, 'many', String(keys.length));
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i], j = keys[(i + 1) % keys.length], one = end([k]), two = end([k, j]);
+    want(one.includes(`RULE ${k}`) && said(one) === `🎯 Drill what slipped · ${TOPIC_LABEL[k]}`, 'one ' + k, String(said(one)));
+    want(two.includes(`RULE ${k}`) && !two.includes(`RULE ${j}`) && said(two) === '🎯 Drill what slipped · 2 topics', 'two ' + k, String(said(two)));
+    // the rule inside the card, the drill under the way back down, both once
+    const again = one.indexOf("Dungeon.descend('deep')");
+    want(one.indexOf('id="fellRule"') < again && one.indexOf('id="deepDrill"') > again && one.indexOf('id="deepDrill"') < one.indexOf('id="fallWays"'), 'order ' + k, 'out of place');
+    want((one.match(/id="deepDrill"/g) || []).length === 1 && !one.includes('arenaDrill') && one.includes(`Train.startPool('fell')`), 'own id ' + k, 'the drill is not its own or not of what slipped');
+  }
+  const none = end([]);
+  want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
+  // read before the run is cleared, and the Arena keeps its own id
+  want(src.indexOf('const fell=Battle.fell();') > -1 && src.indexOf('const fell=Battle.fell();') < src.indexOf('this.clearRun();'), 'read', 'what slipped is read after the run is gone');
+  want(Arena.drillHtml(['dot']).includes('id="arenaDrill"'), 'arena id', 'the Arena lost its own id');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32954,6 +32996,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  what ended the descent    ${pad(deepSlipNotes.toLocaleString(), 10)}  (a fall in a descent keeps the rule for the topic its last fight knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  what ended the run        ${pad(arenaSlipNotes.toLocaleString(), 10)}  (an Arena run's end card keeps the rule for the topic the last wave knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  the rule you picked       ${pad(nameMixNotes.toLocaleString(), 10)}  (a miss in Name the rule says which topic the rule picked by mistake is for, by its own name; a right pick says none)`);
 console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);

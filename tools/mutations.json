@@ -1,23 +1,23 @@
 {
-  "change": "What ended the run",
+  "change": "What ended the descent",
   "mutations": [
     {
-      "name": "arena slip: no rule kept",
+      "name": "deep slip: no rule kept",
       "file": "index.html",
-      "find": "        ${FellRule.html(fell[0])}\n      </div>\n      <button class=\"btn gold\" onclick=\"Arena.start()\">",
-      "replace": "      </div>\n      <button class=\"btn gold\" onclick=\"Arena.start()\">"
+      "find": "        ${FellRule.html(fell[0])}\n      </div>\n      <button class=\"btn gold\" onclick=\"Dungeon.descend(",
+      "replace": "      </div>\n      <button class=\"btn gold\" onclick=\"Dungeon.descend("
     },
     {
-      "name": "arena slip: drill always counts",
+      "name": "deep slip: no drill offered",
       "file": "index.html",
-      "find": "${f.length===1?TOPIC_LABEL[f[0]]:`${f.length} topics`}</button>` : '';",
-      "replace": "${`${f.length} topics`}</button>` : '';"
+      "find": "      ${Arena.drillHtml(fell, 'deepDrill')}",
+      "replace": ""
     },
     {
-      "name": "arena slip: drill offered with nothing slipped",
+      "name": "deep slip: read after the run is gone",
       "file": "index.html",
-      "find": "    return f.length ? `<button class=\"btn\" id=\"arenaDrill\"",
-      "replace": "    return true ? `<button class=\"btn\" id=\"arenaDrill\""
+      "find": "    const fell=Battle.fell();\n    const best=",
+      "replace": "    const fell=[];\n    const best="
     }
   ]
 }

@@ -15802,10 +15802,10 @@ const Arena = {
       <div style="height:20px"></div>`;
   },
 
-  // a drill of what the last wave knocked down, named when it is one topic
-  drillHtml(fell){
+  // a drill of what the last wave knocked down, named when it is one topic; a descent's fall shares it under its own id
+  drillHtml(fell, id='arenaDrill'){
     const f=(fell||[]).filter(k=>TOPIC_LABEL[k]);
-    return f.length ? `<button class="btn" id="arenaDrill" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${f.length===1?TOPIC_LABEL[f[0]]:`${f.length} topics`}</button>` : '';
+    return f.length ? `<button class="btn" id="${id}" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${f.length===1?TOPIC_LABEL[f[0]]:`${f.length} topics`}</button>` : '';
   },
 
   retire(){
@@ -18348,6 +18348,11 @@ const Dungeon = {
     // you may convert, not a prize for surviving — and a knight who just lost a
     // pot is the last one who should also find the bench shut.
     Crucible.relight(depth);
+    /* What ended the descent: the fight that ended it keeps the rule for the
+       topic it knocked down furthest, and a drill of what slipped, as a fall
+       on the road and the end of an Arena run do. Read off that fight's own
+       record; nothing new is saved. */
+    const fell=Battle.fell();
     const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
@@ -18368,8 +18373,10 @@ const Dungeon = {
         <div class="sub">${kept
           ? 'You found your own way up in the dark. Most of a haul still dies with a run — bank it next time.'
           : 'Bank your haul next time — nothing you carry survives a fall.'}</div>
+        ${FellRule.html(fell[0])}
       </div>
       <button class="btn gold" onclick="Dungeon.descend('${this.run?this.run.setting:'deep'}')">↻ ${w.again}</button>
+      ${Arena.drillHtml(fell, 'deepDrill')}
       <div class="btnRow" id="fallWays"><button class="btn" onclick="UI.go('s-shop')">🏪 Spend it</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>
       <div style="height:20px"></div>`;
   }
