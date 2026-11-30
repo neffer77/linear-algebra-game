@@ -24,6 +24,9 @@ const fall = async (t, gold) => {
     const b = [...document.querySelectorAll('#choices .choice')].find(x => x.dataset.correct !== '1');
     if (b) b.click(); else Battle.answer(null, '__wrong__');
   }, gold);
+  // the fall comes when the knight reads on past the miss
+  await sleep(300);
+  await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(400);
   return t.ev(() => {
