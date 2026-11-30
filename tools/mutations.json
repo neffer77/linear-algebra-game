@@ -2,23 +2,23 @@
   "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the card names a bounty the fight never moved",
+      "name": "the fall names a piece the purse cannot buy",
       "file": "index.html",
-      "find": "g.bounties.includes(b) && b.p>p && b.p<b.n",
-      "replace": "g.bounties.includes(b) && b.p<b.n",
+      "find": "if(!x || g.gold<x.cost) return null;",
+      "replace": "if(!x) return null;",
       "run": "verify"
     },
     {
-      "name": "the card never says one to go",
+      "name": "the fall names the piece before the retreat's loss",
       "file": "index.html",
-      "find": "${b.n-b.p===1?', one to go':''}",
+      "find": "    const kit=Rematch.of();   // and a piece the purse left after the retreat can buy\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "the victory card names no bounty",
+      "name": "the fall never names the piece",
       "file": "index.html",
-      "find": "${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}",
+      "find": "          ${Rematch.html(kit)}\n",
       "replace": "",
       "run": "verify"
     }

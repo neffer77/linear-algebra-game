@@ -9966,6 +9966,24 @@ const SealFold = {
   }
 };
 
+/* Gear for the rematch. A fall said to study, buy a draught and return, and a
+   knight with a full purse walked back in wearing the same blade. When what is
+   left after the retreat buys the next piece worth saving for, the cheapest
+   blade or coat that beats the best of its kind already owned, the fall names
+   it, its price and what it adds over the piece worn, with a way to the
+   Smithy. A purse too light for it says nothing. Nothing new is saved. */
+const Rematch = {
+  of(){
+    const g=Game.s, x=g && Bounty.nextUnlock();
+    if(!x || g.gold<x.cost) return null;
+    const kind=WEAPONS.includes(x) ? 'w' : 'a', gn=Ware.gain(kind, x, kind==='w' ? Game.weapon() : Game.armor());
+    return gn && !gn.down ? {x, text:gn.text} : null;
+  },
+  html(r){
+    return r ? \`<div class="small" id="rematchGear" style="margin-top:8px;color:var(--gold)">⚒️ For the rematch, your purse buys the \${r.x.nm} for 🪙 \${r.x.cost}: \${r.text}.</div><button class="btn sm" id="rematchShop" style="margin-top:6px" onclick="UI.go('s-shop')">🏪 To the Smithy</button>\` : '';
+  }
+};
+
 /* The rule, after a fall. A fall offered a drill of what slipped and the
    Tome's front door, and the rule itself waited a workshop away. The topic
    that fell furthest now keeps its rule and one worked instance on the fall
@@ -13021,6 +13039,7 @@ const Battle = {
     Game.save();
     const fell=this.fell(), close=this.closeCall();
     const blows=Blows.left(this);   // and how many right answers it was from falling
+    const kit=Rematch.of();   // and a piece the purse left after the retreat can buy
     setTimeout(()=>{
       UI.go('s-result');
       document.getElementById('resultBody').innerHTML=\`
@@ -13034,6 +13053,7 @@ const Battle = {
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           \${Revenge.fell(this.foe.nm, held)}
           \${WarPath.ended(path)}
+          \${Rematch.html(kit)}
           \${this.learnedHtml()}
           \${FellRule.html(fell[0])}
         </div>

@@ -8370,6 +8370,43 @@ const bountyMovedNotes = (() => {
   want(tpl.includes("${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}"), 'card', 'the victory card does not name the bounties moved');
   return checks;
 })();
+/* Gear for the rematch. A fall names the next piece worth saving for when the
+   purse left after the retreat buys it: its name, its price and what it adds
+   over the piece worn, with a way to the Smithy; a purse a coin short says
+   nothing, and so does a knight with nothing left to buy. Every worn blade and
+   coat is run against the real lists. */
+const rematchNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rematch', key, msg); };
+  const arr = nm => new Function('return ' + html.slice(html.indexOf('const ' + nm + ' = [') + ('const ' + nm + ' = ').length, html.indexOf('];', html.indexOf('const ' + nm + ' = [')) + 1))();
+  const W = arr('WEAPONS'), A = arr('ARMORS');
+  const game = { s: null, weapon() { return W.find(w => w.id === this.s.weapon); }, armor() { return A.find(a => a.id === this.s.armor); } };
+  const Ware = new Function('Game', 'UI', html.slice(html.indexOf('const Ware = {'), html.indexOf('/* Skillset.')) + ';return Ware;')(game, {});
+  const n0 = html.indexOf('  nextUnlock(){'), nsrc = html.slice(n0, html.indexOf('\n  },\n', n0) + 4);
+  const Bounty = new Function('Game', 'WEAPONS', 'ARMORS', 'return {' + nsrc + '};')(game, W, A);
+  const r0 = html.indexOf('const Rematch = {');
+  const Rm = new Function('Game', 'Bounty', 'Ware', 'WEAPONS', html.slice(r0, html.indexOf('\n};\n', r0) + 3) + ';return Rematch;')(game, Bounty, Ware, W);
+  for (const w of W) for (const a of A) for (const extra of [-1, 0, 1, 900]) {
+    game.s = { owned: { [w.id]: 1, [a.id]: 1 }, weapon: w.id, armor: a.id, gold: 0 };
+    const x = Bounty.nextUnlock(), key = [w.id, a.id, extra].join(' ');
+    game.s.gold = x ? Math.max(0, x.cost + extra) : 1e6;
+    const h = Rm.html(Rm.of()), said = (h.match(/id="rematchGear"[^>]*>([^<]*)</) || [])[1];
+    if (!x || game.s.gold < x.cost) { want(h === '', 'quiet ' + key, h); continue; }
+    const kind = W.includes(x) ? 'w' : 'a', worn = kind === 'w' ? game.weapon() : game.armor(), g = Ware.gain(kind, x, worn);
+    want(said === `⚒️ For the rematch, your purse buys the ${x.nm} for 🪙 ${x.cost}: ${g.text}.`, 'said ' + key, String(said));
+    // it beats what is worn at the thing that piece is for
+    want(kind === 'w' ? x.dmg > worn.dmg : x.def > worn.def, 'better ' + key, x.id + ' over ' + worn.id);
+    want(!x.forge && !game.s.owned[x.id], 'on sale ' + key, x.id);
+    want(h.includes('id="rematchShop"') && h.includes(`onclick="UI.go('s-shop')"`), 'way ' + key, h);
+  }
+  want(Rm.html(null) === '', 'none', 'nothing to buy says something');
+  // read after the retreat's loss, before the fall screen is drawn, and drawn on it
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.indexOf('g.gold-=lost;') > -1 && lsrc.indexOf('const kit=Rematch.of();') > lsrc.indexOf('g.gold-=lost;') && lsrc.indexOf('const kit=Rematch.of();') < lsrc.indexOf("UI.go('s-result');"), 'read', 'the piece is not read from the purse the retreat left');
+  want(lsrc.includes('${Rematch.html(kit)}'), 'drawn', 'the fall does not name the piece');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32788,6 +32825,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);
 console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);
 console.log(`  rule off the road         ${pad(roadRuleNotes.toLocaleString(), 10)}  (a wayfarer's question or a dicer's throw missed shows the topic's rule and its worked example under the answer; a right answer shows neither)`);
 console.log(`  who waits on the road     ${pad(sittingRoadNotes.toLocaleString(), 10)}  (a campaign victory before the one that meets a peddler or a dicer says who waits after the next, by their own counts)`);
