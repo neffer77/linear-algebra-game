@@ -9029,6 +9029,26 @@ const arenaBlowsNotes = (() => {
   want(html.includes('· ❤️ ${f.hp}${this.blowsText(f)} · a hit costs about'), 'drawn', 'the next wave does not say its blows');
   return checks;
 })();
+/* A band crossed. What a fight taught says the new word (weak, shaky, steady,
+   solid) beside a topic's move whenever the move carries it over a line, and
+   nothing when it stays within one; a topic made solid wears a star. */
+const bandCrossNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('band crossed', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Battle = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const ms = html.indexOf('  label(m){ return m>=0.85'), label = new Function('return function ' + html.slice(ms + 2, html.indexOf('\n', ms)).replace(/,$/, ''))();
+  const B = new Function('Mastery', 'return {' + pick('bandText(d){') + '};')({ label });
+  const word = m => m >= 0.85 ? 'solid' : m >= 0.6 ? 'steady' : m >= 0.35 ? 'shaky' : 'weak';
+  for (let f = 0; f <= 100; f++) for (let t = 0; t <= 100; t++) {
+    const d = { from: f / 100, to: t / 100 }, s = B.bandText(d), was = word(d.from), now = word(d.to);
+    const w = was === now ? '' : ` <span class="band" data-band="${now}">· now ${now}${now === 'solid' ? ' ⭐' : ''}</span>`;
+    want(s === w, `${f} ${t}`, s);
+  }
+  want(B.bandText({ from: 0.849, to: 0.85 }).includes('now solid ⭐') && B.bandText({ from: 0.85, to: 0.849 }).includes('now steady') && B.bandText({ from: 0.6, to: 0.6 }) === '', 'edges', 'the lines are drawn in the wrong place');
+  want(html.includes('${Math.round(d.from*100)}% → ${Math.round(d.to*100)}%${this.bandText(d)}</b></div>`;'), 'drawn', 'what a fight taught does not say a band crossed');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33447,6 +33467,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a band crossed            ${pad(bandCrossNotes.toLocaleString(), 10)}  (what a fight taught says the new word beside a topic's move when it crosses a line, nothing within one, a star for solid)`);
 console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(), 10)}  (the cleared card says how many right answers the next foe takes, struck as a fight strikes them; fewer never fell it, the count always does)`);
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);

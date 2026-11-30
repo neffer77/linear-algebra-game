@@ -1,25 +1,25 @@
 {
-  "change": "The next wave, in blows",
+  "change": "A band crossed",
   "mutations": [
     {
-      "name": "arena blows: the streak never climbs",
+      "name": "band crossed: said on every move",
       "file": "index.html",
-      "find": "const per=Combat.strike(dmg, 1, n, false, false, 1, 1);\n      if(!(per>0)) return 0;",
-      "replace": "const per=Combat.strike(dmg, 1, 1, false, false, 1, 1);\n      if(!(per>0)) return 0;",
+      "find": "return a===b ? '' : ` <span class=\"band\"",
+      "replace": "return false ? '' : ` <span class=\"band\"",
       "run": "verify"
     },
     {
-      "name": "arena blows: the boon of damage is left out",
+      "name": "band crossed: names the old word",
       "file": "index.html",
-      "find": "const dmg=Game.weapon().dmg*((this.mods && this.mods.dmg) || 1);\n    let left=f.hp, n=0;",
-      "replace": "const dmg=Game.weapon().dmg;\n    let left=f.hp, n=0;",
+      "find": "data-band=\"${b}\">· now ${b}${b==='solid'",
+      "replace": "data-band=\"${b}\">· now ${a}${b==='solid'",
       "run": "verify"
     },
     {
-      "name": "arena blows: armour halves nothing",
+      "name": "band crossed: not drawn",
       "file": "index.html",
-      "find": "left-=f.elite==='armoured' && n<3 ? Math.max(1, Math.round(per/2)) : per;",
-      "replace": "left-=per;",
+      "find": "${Math.round(d.to*100)}%${this.bandText(d)}</b></div>`;",
+      "replace": "${Math.round(d.to*100)}%</b></div>`;",
       "run": "verify"
     }
   ]

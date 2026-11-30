@@ -12847,8 +12847,16 @@ const Battle = {
         const up=d.to>d.from, st=Lesson.stage(k);
         return \`<div class="small" data-learned="\${k}" style="display:flex;justify-content:space-between;gap:8px;line-height:1.9">
           <span>\${TOPIC_LABEL[k]||k}\${st!=='free'?\` <span class="lsn">\${Lesson.ICON[st]} \${Lesson.LABEL[st]} next</span>\`:''}</span>
-          <b style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${Math.round(d.from*100)}% → \${Math.round(d.to*100)}%</b></div>\`;
+          <b style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${Math.round(d.from*100)}% → \${Math.round(d.to*100)}%\${this.bandText(d)}</b></div>\`;
       }).join('')}\${this.handsOnHtml(rows)}</div>\`;
+  },
+  /* A band crossed. A topic's percent moved on the card, but the word the
+     rest of the game reads it by (weak, shaky, steady, solid) is what changes
+     what the yard offers and whether it counts as mastered, so a fight that
+     carries a topic over a line says the new word beside the move. */
+  bandText(d){
+    const a=Mastery.label(d.from), b=Mastery.label(d.to);
+    return a===b ? '' : \` <span class="band" data-band="\${b}">· now \${b}\${b==='solid'?' ⭐':''}</span>\`;
   },
   /* For the topics that fell, the workshop that shows each one working: the
      biggest fall first, one button per workshop, two at most. The workshop's
