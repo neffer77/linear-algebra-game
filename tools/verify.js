@@ -7611,6 +7611,28 @@ const heavyNotes = (() => {
   want(html.includes("${Heaviest.line(this.heavy, hb0, counted)}") && html.indexOf('const hb0=Heaviest.won(this, counted);') > html.indexOf('const counted=Sitting.won('), 'card place', 'the victory card does not name the blow');
   return checks;
 })();
+/* The odds of a crit. The line under the scene shows the chance the next
+   right answer crits, and the strike rolls exactly that chance. */
+const critOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('crit odds', key, msg); };
+  const a = html.indexOf('\nconst CritOdds = {'), b = html.indexOf('\n};', a);
+  want(a > 0, 'found', 'no crit odds');
+  const C = new Function(html.slice(a, b + 3) + '\nreturn CritOdds;')();
+  for (const crit of [0, 0.05, 0.1, 0.24, 0.36, 0.6, 0.9]) for (let combo = 0; combo <= 40; combo++) {
+    const B = { combo, wStats: () => ({ dmg: 10, crit }) };
+    const p = Math.min(1, crit + combo * 0.02);
+    want(Math.abs(C.of(B) - p) < 1e-9, [crit, combo].join(), C.of(B));
+    const tag = C.tag(B), n = Math.round(p * 100);
+    want(tag === (n > 0 ? `🎯 ${n}% crit  ·  ` : ''), 'tag ' + [crit, combo].join(), tag);
+    want(n <= 100, 'cap ' + [crit, combo].join(), n);
+  }
+  want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
+  want(html.includes('const crit = R.chance(CritOdds.of(this));') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
+  want(html.includes("toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32026,6 +32048,7 @@ console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(
 console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
 console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
 console.log(`  heaviest blow             ${pad(heavyNotes.toLocaleString(), 10)}  (the victory card names the fight's biggest strike, a crit or not and on what, and sets it against the sitting's heaviest)`);
+console.log(`  crit odds                 ${pad(critOddsNotes.toLocaleString(), 10)}  (the line under the scene shows the chance the next right answer crits, and the strike rolls exactly that chance)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

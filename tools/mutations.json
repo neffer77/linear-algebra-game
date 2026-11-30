@@ -1,25 +1,25 @@
 {
-  "change": "The heaviest blow",
+  "change": "The odds of a crit",
   "mutations": [
     {
-      "name": "the strike never notes its blow",
+      "name": "the streak adds nothing to the odds shown",
       "file": "index.html",
-      "find": "      Heaviest.note(this, hit, crit, this.cur.key);\n",
-      "replace": "",
+      "find": "w.crit + (B.combo||0)*this.PER",
+      "replace": "w.crit",
       "run": "verify"
     },
     {
-      "name": "a lighter blow replaces a heavier one",
+      "name": "the strike rolls odds other than those shown",
       "file": "index.html",
-      "find": "if(!B.heavy || hit>B.heavy.hit) B.heavy=",
-      "replace": "B.heavy=",
+      "find": "const crit = R.chance(CritOdds.of(this));",
+      "replace": "const crit = R.chance(Battle.wStats().crit + this.combo*0.03);",
       "run": "verify"
     },
     {
-      "name": "an arena win raises the sitting's heaviest",
+      "name": "odds of none are shown as a crit",
       "file": "index.html",
-      "find": "won(B, counted){ const prev=this.best; if(counted && B && B.heavy)",
-      "replace": "won(B, counted){ const prev=this.best; if(B && B.heavy)",
+      "find": "return p>0 ? `🎯 ${p}% crit  ·  ` : '';",
+      "replace": "return `🎯 ${p}% crit  ·  `;",
       "run": "verify"
     }
   ]

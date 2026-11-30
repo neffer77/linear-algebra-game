@@ -11096,6 +11096,17 @@ const Overkill = {
   line(over, n){ return n ? `<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: ${over} past its last health, +${n} gold.</div>` : ''; }
 };
 
+/* The odds of a crit. A right answer crits at the blade's chance plus two in
+   a hundred for every answer in the streak, so a long streak is worth more
+   than its multiplier says. The line under the scene shows the chance the
+   next right answer has, and the strike rolls that same number. Nothing is
+   saved. */
+const CritOdds = {
+  PER: 0.02,
+  of(B){ const w=B && B.wStats ? B.wStats() : null; return w ? Math.min(1, Math.max(0, w.crit + (B.combo||0)*this.PER)) : 0; },
+  tag(B){ const p=Math.round(this.of(B)*100); return p>0 ? `🎯 ${p}% crit  ·  ` : ''; }
+};
+
 /* The heaviest blow. A fight keeps its biggest single strike, whether it was
    a crit and the topic whose answer landed it, and the victory card names it.
    Past the first win of a sitting it says whether that blow is the heaviest
@@ -11641,7 +11652,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -12204,7 +12215,7 @@ const Battle = {
       }
       const w=this.wStats();
       const speed = this.speedMult(el);
-      const crit = R.chance(w.crit + this.combo*0.02);
+      const crit = R.chance(CritOdds.of(this));   // the odds the line under the scene shows
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
