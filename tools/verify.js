@@ -4681,7 +4681,7 @@ const nameplateNotes = (() => {
   want(html.includes('#foeName{min-width:0; overflow-wrap:anywhere}'), 'wrap', 'a long foe name does not wrap');
   want(html.includes('#pHpTxt,#eHpTxt{flex:none; white-space:nowrap}') && html.includes('.bar .lbl{gap:6px}'), 'health whole', 'the health is squeezed or broken across lines');
   // the labels are where the CSS expects them
-  want(html.includes('<div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
+  want(html.includes('<div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span></span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
   return checks;
 })();
 const topicsNotes = (() => {
@@ -7834,6 +7834,32 @@ const nextComboNotes = (() => {
   want(capped > 10 && C.comboMul(C.CAP) > C.comboMul(C.CAP - 1) && C.comboMul(C.CAP + 1) === C.comboMul(C.CAP), 'cap', 'the cap is not where the multiplier stops: ' + C.CAP);
   want(C.nextTag(undefined) === C.nextTag(0), 'none', 'no streak at all is not a streak of none');
   want(html.includes("`Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  "), 'place', 'the line under the scene does not say the next step');
+  return checks;
+})();
+/* The second wind, waiting. Beside the knight's name a wind shows while the second
+   wind is still to come in the fight, exactly when a felling blow would be held, and
+   goes once it is spent; a rite and the other modes never show it. */
+const windWaitNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const SecondWind = {'), SW = new Function('Anim', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return SecondWind;')({ float() {} }, 600);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('windwait', key, msg); };
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'boss'])
+    for (const rite of [null, {}])
+      for (const winded of [false, true]) {
+        const B = { mode, rite, winded }, key = [mode, !!rite, winded].join(' ');
+        const shown = SW.ready(B);
+        want(shown === (mode === 'campaign' && !rite && !winded), 'shown ' + key, String(shown));
+        // shown exactly when a felling blow is held
+        const held = SW.hold(Object.assign({}, B), 10, 50) === 9;
+        want(shown === held, 'held ' + key, JSON.stringify({ shown, held }));
+      }
+  want(SW.ready(null) === false, 'none', 'no fight shows a second wind');
+  const B = { mode: 'campaign', rite: null, winded: false };
+  SW.hold(B, 10, 50);
+  want(!SW.ready(B), 'spent', 'a spent second wind still shows');
+  want(html.includes("document.getElementById('pWind').hidden = !SecondWind.ready(this);"), 'place', 'the bar does not show the second wind');
+  want(html.includes('Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);') && html.includes('held=c>=hp && hp>1 && SecondWind.ready(B),'), 'same', 'the count and the stripe do not ask the same question');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32248,6 +32274,7 @@ console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}
 console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)}  (the stretch of health the next miss takes is striped at the end of the knight's bar, exactly its cost, all of it when it would fell them)`);
 console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}  (the stretch of the foe's health a plain right answer takes is striped in gold at the end of its bar, all of it when one blow fells it)`);
 console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 10)}  (the line under the scene says the multiplier the next right answer strikes at, and the most a blow can strike at once the streak is capped)`);
+console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 10)}  (beside the knight's name a wind shows exactly while the second wind would still hold a felling blow, and goes once spent)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

@@ -1,32 +1,25 @@
 {
-  "change": "The next step of the combo",
+  "change": "The second wind, waiting",
   "mutations": [
     {
-      "name": "the line says the multiplier the last blow struck at",
+      "name": "a spent second wind still shows",
       "file": "index.html",
-      "find": "return c+1<this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)}`",
-      "replace": "return c+1<this.CAP ? ` → ×${this.comboMul(c).toFixed(2)}`",
+      "find": "  ready(B){ return this.can(B) && !B.winded; },",
+      "replace": "  ready(B){ return this.can(B); },",
       "run": "verify"
     },
     {
-      "name": "the cap is never reached",
+      "name": "the bar never shows the wind",
       "file": "index.html",
-      "find": "  CAP: 7,\n",
-      "replace": "  CAP: 99,\n",
+      "find": "    document.getElementById('pWind').hidden = !SecondWind.ready(this);",
+      "replace": "    document.getElementById('pWind').hidden = true;",
       "run": "verify"
     },
     {
-      "name": "the line never says the next step",
+      "name": "every mode shows the wind",
       "file": "index.html",
-      "find": "toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}",
-      "replace": "toFixed(2)}  ·  ${CritOdds.tag(this)}",
-      "run": "verify"
-    },
-    {
-      "name": "the step that reaches the cap is not marked",
-      "file": "index.html",
-      "find": ": c+1===this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)} max` : ' max'; },",
-      "replace": ": c+1===this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)}` : ' max'; },",
+      "find": "  ready(B){ return this.can(B) && !B.winded; },",
+      "replace": "  ready(B){ return !!B && !B.winded; },",
       "run": "verify"
     }
   ]

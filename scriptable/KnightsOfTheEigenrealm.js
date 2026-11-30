@@ -1008,7 +1008,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <div class="screen" id="s-battle">
     <div class="bars">
       <div class="bar">
-        <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
+        <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span></span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
@@ -9157,7 +9157,7 @@ const Blows = {
     if(!B || !g || B.mode==='daily' || !B.foe) return 0;
     const hp=Math.round(g.hp); if(!(hp>0)) return 0;
     const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
-    return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
+    return Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);
   },
   fallText(n){ return n>=1 && n<=this.SHORT ? \`💔 \${n===1?'one miss':n+' misses'} from falling\` : ''; },
   /* What a miss costs. Until the knight is close to falling, the same line
@@ -9179,7 +9179,7 @@ const Blows = {
     const g=typeof Game!=='undefined' && Game.s;
     if(!g || !(g.maxHp>0) || (B && B.lessonIs && B.lessonIs('meet'))) return null;
     const c=this.cost(B); if(!(c>0)) return null;
-    const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded, w=held ? hp-1 : Math.min(c,hp);
+    const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.ready(B), w=held ? hp-1 : Math.min(c,hp);
     return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp && !held, held };
   },
   costText(B){
@@ -11597,6 +11597,8 @@ const Satchel = {
 const SecondWind = {
   MUL: 2,
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
+  // still to come in this fight: shown beside the knight's name, gone once spent
+  ready(B){ return this.can(B) && !B.winded; },
   // a blow about to land on a knight at hp: what is left of it
   hold(B, hp, dmg){
     if(!this.can(B) || hp<=0 || dmg<hp) return dmg;
@@ -11738,6 +11740,7 @@ const Battle = {
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
+    document.getElementById('pWind').hidden = !SecondWind.ready(this);   // the second wind, while it is still to come
     const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
     pb.style.display = bite ? '' : 'none';
     if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
