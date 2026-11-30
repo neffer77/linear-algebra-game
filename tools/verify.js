@@ -7394,6 +7394,39 @@ const solidLineNotes = (() => {
   want(html.includes("(!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+"), 'place', 'the verdict does not say the topic is solid');
   return checks;
 })();
+/* Misses from falling. The count under the knight's health is the number of
+   plain wrong answers that fell them, played out blow by blow through the
+   second wind, and it is said only at three or fewer. */
+const fallsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('falls', key, msg); };
+  const Game = { s: null };
+  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  let seed = 5, said = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 4000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const atk = 5 + Math.floor(rnd() * 120), def = Math.floor(rnd() * 40), hp = Math.floor(rnd() * 300) - 5;
+    const B = { mode, foe: { atk }, phase: rnd() < 0.2 ? 2 : 1, rite: null, winded: rnd() < 0.3, defStat: () => def };
+    Game.s = { hp, maxHp: 300 };
+    const n = Bl.falls(B);
+    if (mode === 'daily' || hp <= 0) { want(n === 0, 'none ' + [mode, hp].join(' '), n); continue; }
+    // play the misses out, as the fight lands them
+    let h = hp, k = 0;
+    const hit = C.foeHit(P.atk(B, atk), def, 1);
+    while (h > 0 && k < 1000) { SW.take(B); h -= SW.hold(B, h, hit); k++; }
+    want(n === k, 'count ' + [mode, hp, atk, def, B.phase].join(' '), n + ' / ' + k);
+    const s = Bl.fallText(n);
+    if (s) said++;
+    want(s === (n >= 1 && n <= 3 ? `💔 ${n === 1 ? 'one miss' : n + ' misses'} from falling` : ''), 'text ' + n, s);
+  }
+  want(said > 100, 'said', 'too few short counts to test: ' + said);
+  want(Bl.falls(null) === 0 && Bl.fallText(0) === '' && Bl.fallText(4) === '', 'quiet', 'a count with no fight, or a long one, is said');
+  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31802,6 +31835,7 @@ console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 
 console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
 console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
+console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

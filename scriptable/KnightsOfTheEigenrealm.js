@@ -601,6 +601,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .bars>.bar{min-width:0}
 .bar .lbl{gap:6px}
 /* a line under each bar, the same height on both so they stay level: blows left under the foe's */
+#pFalls{color:#ff8f6b; text-align:left}
 .barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
@@ -998,7 +999,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="bar">
         <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
-        <div class="barNote" aria-hidden="true"></div>
+        <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
@@ -9116,7 +9117,22 @@ const Blows = {
     const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
     return per>0 ? Math.ceil(B.ehp/per) : 0;
   },
-  text(n){ return n>=1 ? \`🗡️ about \${n} \${n===1?'blow':'blows'} left\` : ''; }
+  text(n){ return n>=1 ? \`🗡️ about \${n} \${n===1?'blow':'blows'} left\` : ''; },
+  /* Misses from falling. Under the knight's own health, once it is short:
+     how many wrong answers the foe's plain blow, through their armour, needs
+     to fell them, with the second wind counted while it is still to come.
+     The slam and a lesson's spared blow are left out, as the foe's count
+     leaves out a critical. Only three or fewer are said, when it is a
+     reason to slow down and think. Nothing is saved. */
+  SHORT: 3,
+  falls(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || B.mode==='daily' || !B.foe) return 0;
+    const hp=Math.round(g.hp); if(!(hp>0)) return 0;
+    const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
+    return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
+  },
+  fallText(n){ return n>=1 && n<=this.SHORT ? \`💔 \${n===1?'one miss':n+' misses'} from falling\` : ''; }
 };
 
 /* --------------------------------- talk ---------------------------------- */
@@ -11603,6 +11619,7 @@ const Battle = {
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
+    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));   // how few wrong ones fell the knight
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));

@@ -1,25 +1,32 @@
 {
-  "change": "Solid, and when it comes back",
+  "change": "Misses from falling",
   "mutations": [
     {
-      "name": "the verdict says nothing when a topic turns solid",
+      "name": "the knight's bar never says the misses",
       "file": "index.html",
-      "find": "this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+",
-      "replace": "false ? Mastery.solidLine(this.cur.key) : '')+",
+      "find": "document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));",
+      "replace": "document.getElementById('pFalls').textContent = '';",
       "run": "verify"
     },
     {
-      "name": "the riddles are counted from when the topic was last met, not from now",
+      "name": "the second wind is left out of the count",
       "file": "index.html",
-      "find": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);",
-      "replace": "const q=Math.max(1, this.dueIn(r)), d=this.dueDays(r);",
+      "find": "return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);",
+      "replace": "return Math.ceil(hp/hit);",
       "run": "verify"
     },
     {
-      "name": "the days are the riddle count's",
+      "name": "the count rounds down and promises one miss too few",
       "file": "index.html",
-      "find": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);",
-      "replace": "const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=q;",
+      "find": "return Math.ceil(hp/hit) + (SecondWind",
+      "replace": "return Math.floor(hp/hit) + (SecondWind",
+      "run": "verify"
+    },
+    {
+      "name": "a long count is said too",
+      "file": "index.html",
+      "find": "n>=1 && n<=this.SHORT ? `💔",
+      "replace": "n>=1 ? `💔",
       "run": "verify"
     }
   ]
