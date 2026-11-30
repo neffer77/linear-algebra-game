@@ -9398,6 +9398,43 @@ const toSolidNotes = (() => {
   want(html.includes('Lesson.chip(this.lesson) + this.toSolidLine(key) +'), 'drawn', 'the drill does not say how far to solid');
   return checks;
 })();
+/* A rune against the next fight. A rune at the Rune Bench not yet worn says
+   how many of the next foe's blows would fell the knight at full health with
+   it on, beside the count now, exactly when it would take more; and the rune
+   is off again afterwards, the save as it was. */
+const vsRuneNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rune vs foe', key, msg); };
+  const at = html.indexOf('\nconst Reckon = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const line = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n', a + 1) + 1); };
+  const RS = new Function(html.slice(html.indexOf('const RUNES = ['), html.indexOf('];', html.indexOf('const RUNES = [')) + 2) + 'return RUNES;')();
+  const ru = html.slice(html.indexOf('\nconst Runes = {'), html.indexOf('\n  // Bought once', html.indexOf('\nconst Runes = {')));
+  let next = null, lvl = 1, plate = 0;
+  const Game = { s: { runes: {} }, armor: () => ({ def: plate }), maxHp: () => 100 + (lvl - 1) * 18 + plate * 5 };
+  const UI = { nextFoe: () => next }, Combat = { foeHit: (atk, def, j) => Math.max(4, Math.round(atk * j - def)) };
+  const Runes = new Function('Game', 'RUNES', ru.replace('const Runes = ', 'return ') + '};')(Game, RS);
+  const R = new Function('Game', 'UI', 'Runes', 'Combat', 'return {' + line('def(){') + pick('vsRune(r){') + '};')(Game, UI, Runes, Combat);
+  const hide = id => (id === 'r_hide' ? 3 : 0);
+  want(RS.length >= 3 && RS.some(r => r.id === 'r_hide'), 'runes', 'the runes did not load');
+  for (const atk of [1, 6, 9, 12, 20, 35, 60, 110]) for (lvl of [1, 4, 12]) for (plate of [0, 2, 8, 24]) for (const on of [[], ['r_edge'], ['r_hide'], ['r_edge', 'r_depth'], ['r_hide', 'r_depth']]) for (const r of RS) {
+    Game.s = { runes: {} }; on.forEach(id => { Game.s.runes[id] = 1; }); next = { f: { nm: 'Foe', atk } };
+    const before = JSON.stringify(Game.s.runes), h = R.vsRune(r), key = `${atk} ${lvl} ${plate} ${on} ${r.id}`;
+    want(JSON.stringify(Game.s.runes) === before, 'kept ' + key, 'reckoning a rune left it worn');
+    const hp = 100 + (lvl - 1) * 18 + plate * 5, d0 = plate + on.reduce((s, id) => s + hide(id), 0);
+    const now = Math.ceil(hp / Math.max(4, Math.round(atk - d0))), then = Math.ceil(hp / Math.max(4, Math.round(atk - d0 - hide(r.id))));
+    if (on.includes(r.id) || then <= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🛡️ Foe, next on your road, needs ${then} ${then === 1 ? 'blow' : 'blows'} to fell you with this · ${now} now</div>`), key, h);
+  }
+  Game.s = { runes: { r_hide: 0 } }; next = { f: { nm: 'F', atk: 30 } };
+  const was = R.vsRune(RS.find(r => r.id === 'r_hide'));
+  want(was.includes('data-then') && Game.s.runes.r_hide === 0, 'a nought kept', 'a nought left in the save was lost');
+  Game.s = { runes: {} }; next = null; want(R.vsRune(RS[1]) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', atk: 30 } }; want(R.vsRune(RS[1]) === '', 'no knight', 'a count with no knight');
+  want(html.includes('<div class="ds">${r.ds}</div>${Reckon.vsRune(r)}</div>'), 'drawn', 'the Rune Bench does not reckon its runes');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33816,6 +33853,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a rune against the road   ${pad(vsRuneNotes.toLocaleString(), 10)}  (a rune not yet worn says how many of the next foe's blows fell the knight at full health with it on, beside now, only when more, and is taken off again)`);
 console.log(`  right answers to solid    ${pad(toSolidNotes.toLocaleString(), 10)}  (a drill question asked plainly says how many right in a row make its topic solid, the count the mastery model itself takes)`);
 console.log(`  share a boss win          ${pad(bragNotes.toLocaleString(), 10)}  (a campaign boss felled offers its name, grade and the knight's level to share, by the share sheet, a copy, or shown; no other foe does)`);
 console.log(`  taught, to drill          ${pad(learnedGoNotes.toLocaleString(), 10)}  (each topic named under what a fight taught opens a drill of it; a key with no name stays plain)`);

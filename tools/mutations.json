@@ -1,25 +1,25 @@
 {
-  "change": "Right answers to solid",
+  "change": "A rune against the road",
   "mutations": [
     {
-      "name": "to solid: the five-answer gate forgotten",
+      "name": "rune vs road: the rune left on",
       "file": "index.html",
-      "find": "if(m>=0.85 && s>=5) return n; }",
-      "replace": "if(m>=0.85) return n; }",
+      "find": "finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }",
+      "replace": "finally { }",
       "run": "verify"
     },
     {
-      "name": "to solid: a lesson rung counted",
+      "name": "rune vs road: a nought in the save lost",
       "file": "index.html",
-      "find": "    if(!Game.s || Lesson.weight(this.lesson && this.lesson.format)!==1) return '';\n",
-      "replace": "    if(!Game.s) return '';\n",
+      "find": "finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }",
+      "replace": "finally { delete g.runes[r.id]; }",
       "run": "verify"
     },
     {
-      "name": "to solid: learning rate off by one",
+      "name": "rune vs road: said when no more",
       "file": "index.html",
-      "find": "m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1); s+=1;",
-      "replace": "s+=1; m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1);",
+      "find": "    if(then<=now) return '';\n    return `<div class=\"ds vsfoe vsrune\"",
+      "replace": "    if(then<now) return '';\n    return `<div class=\"ds vsfoe vsrune\"",
       "run": "verify"
     }
   ]

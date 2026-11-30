@@ -9359,6 +9359,21 @@ const Reckon = {
     if(then<=now) return '';
     return `<div class="ds vsfoe vsplate" data-then="${then}" data-now="${now}">🛡️ ${f.nm}, next on your road, needs ${then} ${then===1?'blow':'blows'} to fell you in this · ${now} now</div>`;
   },
+  /* A rune at the Rune Bench, reckoned against the same next fight: how many
+     of that foe's blows it would take to fell the knight at full health with
+     it worn, beside how many now. Said only when it would take more, so the
+     runes that sharpen or deepen say nothing they cannot promise. The rune is
+     worn for the sum alone and taken off again. */
+  vsRune(r){
+    const g=Game.s, nx=g && g.runes && UI.nextFoe();
+    if(!nx || !r || Runes.worn(r.id)) return '';
+    const f=nx.f, falls=()=>Math.ceil(Math.max(1, Game.maxHp())/Combat.foeHit(f.atk, this.def(), 1));
+    const now=falls(), had=Object.prototype.hasOwnProperty.call(g.runes, r.id), was=g.runes[r.id];
+    let then; g.runes[r.id]=1;
+    try { then=falls(); } finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }
+    if(then<=now) return '';
+    return `<div class="ds vsfoe vsrune" data-then="${then}" data-now="${now}">🛡️ ${f.nm}, next on your road, needs ${then} ${then===1?'blow':'blows'} to fell you with this · ${now} now</div>`;
+  },
   line(f, g){
     const s=this.of(f, g);
     if(!s) return '';
@@ -20231,7 +20246,7 @@ const Rooms = {
           const worn=Runes.worn(r.id), can=!worn && g.mats.essence>=r.cost;
           return `<div class="item ${worn?'equipped':''}">
             <div class="ic">${r.ic}</div>
-            <div style="flex:1"><div class="nm">${r.nm}</div><div class="ds">${r.ds}</div></div>
+            <div style="flex:1"><div class="nm">${r.nm}</div><div class="ds">${r.ds}</div>${Reckon.vsRune(r)}</div>
             ${worn ? '<span class="pill">worn</span>'
                    : `<button class="btn sm ${can?'gold':''}" style="width:auto"
                         onclick="Runes.buy('${r.id}')">🜄 ${r.cost}</button>`}
