@@ -7221,7 +7221,7 @@ const fightWarPathNotes = (() => {
     want(s === (mode === 'campaign' && n >= 1 ? `  ·  🔥 ${n} in a row` : ''), mode + ' ' + n, JSON.stringify(s));
   }
   W.n = 3; want(W.tag(null) === '', 'none', 'a tag with no fight');
-  want(html.split('+Satchel.tag(this)+WarPath.tag(this);').length === 2 && html.split('WarPath.tag(').length === 2, 'place', 'the line under the scene does not count the war path');
+  want(html.split('+Satchel.tag(this)+WarPath.tag(this)').length === 2 && html.split('WarPath.tag(').length === 2, 'place', 'the line under the scene does not count the war path');
   return checks;
 })();
 
@@ -7248,6 +7248,32 @@ const blowsNotes = (() => {
   want(Bl.text(0) === '' && Bl.text(1) === '🗡️ about 1 blow left' && Bl.text(4) === '🗡️ about 4 blows left', 'text', [Bl.text(1), Bl.text(4)].join(' | '));
   want(/<div class="barNote" id="eBlows"><\/div>/.test(html) && html.split('class="barNote"').length === 3, 'markup', 'the foe bar has no line for blows left, or the bars are not level');
   want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'drawn', 'the bars do not fill the blows left');
+  return checks;
+})();
+/* The comeback in the fight. Once a campaign fight has brought the knight to
+   a quarter of their health, the line under the scene says a win pays the
+   comeback's share more; in no other fight, and not before. */
+const fightComebackNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Comeback = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight comeback', key, msg); };
+  const Game = { s: null };
+  const C = new Function('Game', html.slice(a, b + 3) + ';return Comeback;')(Game);
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (const hp of [0, 1, 20, 25, 26, 60, 100]) {
+    Game.s = { hp, maxHp: 100 };
+    const B = { mode };
+    C.note(B);
+    const s = C.tag(B), low = hp > 0 && hp <= 25;
+    want(s === (mode === 'campaign' && low ? '  ·  💪 comeback +25%' : ''), mode + ' ' + hp, JSON.stringify(s));
+    // and it says so exactly when the victory would pay it
+    if (mode === 'campaign') want((s !== '') === (C.gold(B, 100) > 0), 'pays ' + hp, s + ' / ' + C.gold(B, 100));
+  }
+  // once earned, healing back up does not take it away, as the win still pays it
+  Game.s = { hp: 10, maxHp: 100 }; const B = { mode: 'campaign' }; C.note(B); Game.s.hp = 90; C.note(B);
+  want(C.tag(B) === '  ·  💪 comeback +25%' && C.gold(B, 100) === 25, 'kept', C.tag(B));
+  want(C.tag(null) === '', 'none', 'a tag with no fight');
+  want(html.split('+WarPath.tag(this)+Comeback.tag(this);').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31653,6 +31679,7 @@ console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString()
 console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10)}  (with nothing due, the training yard names the topic that comes back soonest, after how many riddles or within how many days, and those riddles or days bring it back)`);
 console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(), 10)}  (in a campaign fight the line under the scene counts the victories in a row behind it, and in no other fight)`);
 console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}  (under the foe's health, how many right answers at the next blow's streak still fell it, the count checked against the blows themselves, and nothing in the daily)`);
+console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

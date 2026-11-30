@@ -11303,6 +11303,11 @@ const Comeback = {
   note(B){ const g=Game.s; if(B && g && g.hp>0 && g.hp <= g.maxHp*this.AT) B.low=true; return !!(B && B.low); },
   on(B){ return !!(B && B.mode==='campaign' && B.low); },
   gold(B, gold){ return this.on(B) ? Math.round(gold*this.MUL) : 0; },
+  /* The comeback in the fight. Once a campaign fight has brought the knight
+     to a quarter of their health, a win is worth a quarter more gold, but the
+     knight heard of it only on the victory card. The line under the scene
+     says it the moment it is earned, when it is a reason not to retreat. */
+  tag(B){ return this.on(B) ? '  ·  💪 comeback +'+Math.round(this.MUL*100)+'%' : ''; },
   line(n){ return n>0 ? \`<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +\${n} gold.</div>\` : ''; }
 };
 
@@ -11582,7 +11587,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);

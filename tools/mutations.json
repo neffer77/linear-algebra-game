@@ -1,32 +1,18 @@
 {
-  "change": "Blows left",
+  "change": "The comeback in the fight",
   "mutations": [
     {
-      "name": "the daily counts blows against its mark",
+      "name": "the line under the scene says nothing of the comeback",
       "file": "index.html",
-      "find": "if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;",
-      "replace": "if(!B || !(B.ehp>0)) return 0;",
+      "find": "+WarPath.tag(this)+Comeback.tag(this);",
+      "replace": "+WarPath.tag(this);",
       "run": "verify"
     },
     {
-      "name": "the count ignores the streak the next blow lands at",
+      "name": "the line promises a comeback the arena never pays",
       "file": "index.html",
-      "find": "1, (B.combo||0)+1, false, false, 1, 1);",
-      "replace": "1, 0, false, false, 1, 1);",
-      "run": "verify"
-    },
-    {
-      "name": "the count rounds down and promises one blow too few",
-      "file": "index.html",
-      "find": "return per>0 ? Math.ceil(B.ehp/per) : 0;",
-      "replace": "return per>0 ? Math.max(1, Math.floor(B.ehp/per)) : 0;",
-      "run": "verify"
-    },
-    {
-      "name": "the bars never fill the line",
-      "file": "index.html",
-      "find": "document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));",
-      "replace": "",
+      "find": "tag(B){ return this.on(B) ? '  ·  💪 comeback +'",
+      "replace": "tag(B){ return B && B.low ? '  ·  💪 comeback +'",
       "run": "verify"
     }
   ]
