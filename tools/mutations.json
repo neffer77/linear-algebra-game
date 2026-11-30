@@ -1,25 +1,25 @@
 {
-  "change": "What a peek costs",
+  "change": "A rung climbed",
   "mutations": [
     {
-      "name": "the card names a streak of one too many",
+      "name": "the verdict never says the climb",
       "file": "index.html",
-      "find": "n>0 ? `Peeking costs your streak of ${n}.`",
-      "replace": "n>0 ? `Peeking costs your streak of ${n+1}.`",
+      "find": "(!inRite && ok ? Lesson.climb(this.lesson,",
+      "replace": "(false ? Lesson.climb(this.lesson,",
       "run": "verify"
     },
     {
-      "name": "Second Sight's free peek is said to cost",
+      "name": "a rung kept is said to be climbed",
       "file": "index.html",
-      "find": "go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }",
-      "replace": "go(){ Codex.open(Battle.cur, ()=>{}); }",
+      "find": "if(was==='free' || rank(now)<=rank(was) || !this.NEXT[now]) return '';",
+      "replace": "if(was==='free' || rank(now)<rank(was) || !this.NEXT[now]) return '';",
       "run": "verify"
     },
     {
-      "name": "a peek with no streak is said to cost one",
+      "name": "a topic made solid says the climb as well",
       "file": "index.html",
-      "find": "const n = how.combo|0;",
-      "replace": "const n = (how.combo|0) || 1;",
+      "find": "if(!p || solid || !TOPIC_LABEL[key]) return '';",
+      "replace": "if(!p || !TOPIC_LABEL[key]) return '';",
       "run": "verify"
     }
   ]

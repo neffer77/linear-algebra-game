@@ -12406,6 +12406,7 @@ const Battle = {
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
+      (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
       (ok && this.nudged && !inRite ? \`<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward \${label}.</div>\` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
       (!inRite && ok && this.cur.redo ? \`<div class="miss again">↺ <b>Got it this time.</b> The second go landed\${Recover.back(this.recovered)}.</div>\` : '')+
@@ -13500,6 +13501,21 @@ const Lesson = {
   roomCard(q){
     if(!q || this.stage(q.key)!=='meet') return '';
     return this.card(q, 'This room asks it the plain way — read the rule first.', true);
+  },
+
+  /* A rung climbed. The pips beside the topic's name filled in silently, so
+     the moment a right answer moved a topic up the ladder went by unseen, and
+     with it what the next question on it will ask. The verdict now says it.
+     A topic that turned solid on the same answer says that instead. */
+  NEXT:{tf:'next, it asks you to judge a claim true or false', choose:'next, you pick the answer from four',
+        build:'next, you build the answer yourself where it can be built', free:'off the ladder: any form of question is fair now'},
+  climb(p, key, solid){
+    if(!p || solid || !TOPIC_LABEL[key]) return '';
+    const rank=s=>s==='free' ? this.ORDER.length : this.ORDER.indexOf(s);
+    const was=p.stage, now=this.stage(key);
+    if(was==='free' || rank(now)<=rank(was) || !this.NEXT[now]) return '';
+    const name = now==='free' ? '✦ fluent' : \`\${this.ICON[now]} \${this.LABEL[now]}\`;
+    return \`<div class="miss climb" id="climbLine">🪜 <b>\${TOPIC_LABEL[key]} climbs to \${name}:</b> \${this.NEXT[now]}.</div>\`;
   },
 
   /* The tag beside the topic's name: which rung, and how far up the ladder.

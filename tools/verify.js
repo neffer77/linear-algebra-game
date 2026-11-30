@@ -7456,6 +7456,39 @@ const peekCostNotes = (() => {
   want(!html.includes("'Peeking costs your combo.'"), 'old', 'the card still says only that it costs the combo');
   return checks;
 })();
+/* A rung climbed. The verdict names the rung a right answer lifted the topic
+   to, exactly when it lifted it, and never a fall or a standstill. */
+const climbNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Lesson = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('climb', key, msg); };
+  let eff = 0;
+  const Game = { s: { topicStats: { dot: { seen: 3 } } } }, Prefs = { d: { lessons: true } }, Mastery = { eff: () => eff };
+  const L = new Function('Game', 'Prefs', 'Mastery', lab + '\n' + html.slice(a, b + 3) + ';return Lesson;')(Game, Prefs, Mastery);
+  const rank = s => s === 'free' ? 4 : L.ORDER.indexOf(s);
+  const effs = [0, 0.1, 0.149, 0.15, 0.3, 0.349, 0.35, 0.5, 0.599, 0.6, 0.7, 0.749, 0.75, 0.9, 1];
+  let said = 0;
+  for (const e0 of effs) for (const e1 of effs) for (const solid of [false, true]) {
+    eff = e0; const p = { stage: L.stage('dot') };
+    eff = e1; const now = L.stage('dot');
+    const s = L.climb(p, 'dot', solid);
+    const up = !solid && p.stage !== 'free' && rank(now) > rank(p.stage);
+    want((s !== '') === up, [e0, e1, solid].join(' '), s);
+    if (s) {
+      said++;
+      const name = now === 'free' ? '✦ fluent' : `${L.ICON[now]} ${L.LABEL[now]}`;
+      want(s.includes(`<b>Dot Product climbs to ${name}:</b> ${L.NEXT[now]}.`), 'name ' + now, s);
+    }
+  }
+  want(said >= 10, 'said', 'too few climbs to test: ' + said);
+  Prefs.d.lessons = false; eff = 0.1;
+  want(L.climb({ stage: L.stage('dot') }, 'dot', false) === '', 'off', 'a climb said with the lessons off');
+  want(L.climb(null, 'dot') === '' && L.climb({ stage: 'meet' }, 'nope') === '', 'none', 'a climb with no plan or topic');
+  want(html.includes("(!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+"), 'place', 'the verdict does not say the climb');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31866,6 +31899,7 @@ console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
+console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
