@@ -1,25 +1,32 @@
 {
-  "change": "The welcome waiting",
+  "change": "When the next review comes",
   "mutations": [
     {
-      "name": "the welcome is said after the first victory",
+      "name": "the riddles are counted from one answer too late",
       "file": "index.html",
-      "find": "if(!g || (typeof Sitting!=='undefined' && Sitting.wins>0)) return '';\n    const d=this.days(g)",
-      "replace": "if(!g) return '';\n    const d=this.days(g)",
+      "find": "const q=this.dueIn(x.r)-(g.qCount-x.r.last), d=",
+      "replace": "const q=this.dueIn(x.r)-(g.qCount-x.r.last)+1, d=",
       "run": "verify"
     },
     {
-      "name": "the card says the uncapped streak's gold",
+      "name": "the latest topic is named, not the soonest",
       "file": "index.html",
-      "find": "and +${this.pct(d)}% gold, day ${g.streak.days} in a row",
-      "replace": "and +${Math.round(this.STEP*g.streak.days*100)}% gold, day ${g.streak.days} in a row",
+      "find": "if(!best || q<best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};",
+      "replace": "if(!best || q>best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};",
       "run": "verify"
     },
     {
-      "name": "the hero card says nothing of the welcome",
+      "name": "a next review is named while something is due",
       "file": "index.html",
-      "find": "${WarPath.ahead()}${Hearth.ahead(g)}`;",
-      "replace": "${WarPath.ahead()}`;",
+      "find": "      if(this.overdue(x.k)) return null;\n      const q=",
+      "replace": "      if(this.overdue(x.k)) continue;\n      const q=",
+      "run": "verify"
+    },
+    {
+      "name": "the yard does not say when the next review comes",
+      "file": "index.html",
+      "find": "    if(!due.length && weak.length) head += Mastery.nextDueLine();\n",
+      "replace": "",
       "run": "verify"
     }
   ]

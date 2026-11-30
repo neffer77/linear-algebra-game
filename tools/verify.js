@@ -7157,6 +7157,55 @@ const heroWelcomeNotes = (() => {
   return checks;
 })();
 
+/* When the next review comes. With nothing due, the yard names the topic
+   that comes due soonest and how many riddles and days are left, and once
+   those riddles are answered, or those days pass, the topic is overdue. */
+const nextDueNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next due', key, msg); };
+  const Game = { s: null };
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  const keys = Object.keys(TL);
+  let seed = 11, named = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 400; run++) {
+    const ts = {}, now = Date.now(), qCount = 40 + Math.floor(rnd() * 40);
+    for (const k of keys) {
+      if (rnd() < 0.7) continue;
+      ts[k] = { c: 3, w: 0, m: 0.3 + 0.7 * rnd(), seen: 3, last: qCount - Math.floor(rnd() * 3), t: now - rnd() * 0.3 * 864e5 };
+    }
+    Game.s = { topicStats: ts, qCount };
+    const due = M.dueList(), n = M.nextDue(), line = M.nextDueLine();
+    if (due.length || !Object.keys(ts).length) { want(n === null && line === '', 'due ' + run, 'a next review is named while something is due'); continue; }
+    named++;
+    want(n && ts[n.k] && n.q >= 1 && n.d > 0, 'soon ' + run, JSON.stringify(n));
+    for (const k of Object.keys(ts)) {
+      const q = M.dueIn(ts[k]) - (qCount - ts[k].last);
+      want(k === n.k || q > n.q || (q === n.q && M.dueDays(ts[k]) - M.daysSince(ts[k]) >= n.d - 1e-6), 'first ' + run + k, `${k} comes due before ${n.k}`);
+    }
+    // the riddles run out: n.q more answers anywhere bring it back, one fewer does not
+    Game.s.qCount = qCount + n.q - 1; want(!M.overdue(n.k), 'early ' + run, 'it is due a riddle early');
+    Game.s.qCount = qCount + n.q; want(M.overdue(n.k), 'riddles ' + run, 'it is not due after the riddles named');
+    Game.s.qCount = qCount;
+    const days = Math.max(1, Math.ceil(n.d));
+    want(line === `<div class="small" id="trainNextDue" style="margin:6px 0 2px;color:var(--dim)">📅 Nothing is due yet. <b>${TL[n.k]}</b> comes back after ${n.q} more riddle${n.q === 1 ? '' : 's'} or within ${days} day${days === 1 ? '' : 's'}, whichever comes first.</div>`, 'line ' + run, line);
+    // and the days run out: past them it is due with no riddle answered
+    const keepT = ts[n.k].t; ts[n.k].t = Date.now() - (M.dueDays(ts[n.k]) + 0.01) * 864e5;
+    want(M.overdue(n.k), 'days ' + run, 'it is not due after the days named'); ts[n.k].t = keepT;
+  }
+  want(named > 40, 'spread', `only ${named} runs named a next review`);
+  Game.s = { topicStats: {}, qCount: 0 }; want(M.nextDue() === null, 'none', 'a knight who has met nothing is told of a review');
+  // with one topic due and one not, the button is the answer and nothing else is named
+  { const now = Date.now(), [k1, k2] = keys;
+    Game.s = { qCount: 100, topicStats: { [k1]: { c: 3, w: 0, m: 0.5, seen: 3, last: 80, t: now }, [k2]: { c: 3, w: 0, m: 0.9, seen: 3, last: 100, t: now } } };
+    want(M.dueList().length === 1 && M.nextDue() === null && M.nextDueLine() === '', 'due one', 'a next review is named while something is due'); }
+  want(html.split("if(!due.length && weak.length) head += Mastery.nextDueLine();").length === 2, 'place', 'the yard does not say when the next review comes');
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31557,6 +31606,7 @@ console.log(`  daily rule                ${pad(dailyRuleNotes.toLocaleString(), 
 console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString(), 10)}  (the map's hero card says, under what the next fight pays, how many victories run unbroken and what this win adds, the same bonus the win then pays)`);
 console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)}  (the training yard names the topics one right answer would carry to solid, each checked with the mastery model's own update, closest first, and leaves out every one it would not)`);
 console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString(), 10)}  (before a sitting's first victory the map's hero card says it pays double experience and the day streak's gold, the share the victory then pays, and after it says nothing)`);
+console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10)}  (with nothing due, the training yard names the topic that comes back soonest, after how many riddles or within how many days, and those riddles or days bring it back)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

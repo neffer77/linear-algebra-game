@@ -5845,6 +5845,26 @@ const Mastery = {
     return this.all().filter(x=>this.overdue(x.k))
       .sort((a,b)=>this.retention(a.r)-this.retention(b.r))
       .slice(0, this.DRILL).map(x=>x.k);
+  },
+  /* When the next review comes. With nothing due the yard's review button
+     was simply gone, and the spacing that decides when a topic comes back
+     was nowhere to be seen. This is the topic that comes due soonest, by the
+     same two clocks overdue() reads: riddles answered anywhere since it was
+     last met, and days. Whichever runs out first brings it back. */
+  nextDue(){
+    const g=Game.s; if(!g) return null;
+    let best=null;
+    for(const x of this.all()){
+      if(this.overdue(x.k)) return null;
+      const q=this.dueIn(x.r)-(g.qCount-x.r.last), d=this.dueDays(x.r)-this.daysSince(x.r);
+      if(!best || q<best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};
+    }
+    return best;
+  },
+  nextDueLine(){
+    const n=this.nextDue(); if(!n) return '';
+    const days=Math.max(1, Math.ceil(n.d));
+    return \`<div class="small" id="trainNextDue" style="margin:6px 0 2px;color:var(--dim)">📅 Nothing is due yet. <b>\${TOPIC_LABEL[n.k]}</b> comes back after \${n.q} more riddle\${n.q===1?'':'s'} or within \${days} day\${days===1?'':'s'}, whichever comes first.</div>\`;
   }
 };
 
@@ -44022,6 +44042,7 @@ const Train = {
       head += \`<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
     }
+    if(!due.length && weak.length) head += Mastery.nextDueLine();
     if(due.length){
       head += \`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due
         <span class="small" style="font-weight:400"><br>\${due.length} topic\${due.length>1?'s':''} ready to come back\${due.length>Mastery.DRILL?\` · the \${Mastery.DRILL} most slipped first\`:''}</span></button>\`;
