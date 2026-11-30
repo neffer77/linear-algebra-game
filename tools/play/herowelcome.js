@@ -9,6 +9,7 @@
 
 module.exports = {
   name: 'herowelcome',
+  hearth: true,
   title: 'The welcome waiting · the hero card says what a first victory pays',
   viewport: { width: 320, height: 700 },
   async run(t) {
