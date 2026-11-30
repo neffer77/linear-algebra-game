@@ -7663,8 +7663,14 @@ const slipWatchNotes = (() => {
   S.dodge('dot', { x: 'You took the length of one arrow.' }, ['x']);
   w = S.watch('dot', true);
   want(strip(w).startsWith('🔁 Your slip here, 2 times: You added'), 'dodged', w);
-  S.dodge('dot', { y: 'You added the components (9) instead of multiplying them' }, ['y']);
+  const passed = S.dodge('dot', { y: 'You added the components (9) instead of multiplying them' }, ['y']);
   want(S.watch('dot', true) === '', 'all dodged', S.watch('dot', true));
+  // the trap passed is named, in its words from the last time it caught them
+  want(passed === 'You added the components (5) instead of multiplying them', 'dodge words', passed);
+  want(strip(S.dodgeNote(passed)) === '🎯 Not caught this time. The trap that got you before was right there: You added the components (5) instead of multiplying them. You walked past it.', 'dodge note', S.dodgeNote(passed));
+  want(S.dodge('dot', { y: 'You added the components (2) instead of multiplying them' }, ['y']) === '' && S.dodgeNote('') === '', 'dodge twice', 'a trap passed once is told as passed again');
+  want(S.dodge('dot', { z: 'A slip never made' }, ['z']) === '' && S.dodge('dot', null, ['z']) === '', 'dodge none', 'a trap never fallen into is told as passed');
+  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 3, 'dodge place', 'a verdict does not name the trap passed');
   for (let n = 2; n <= 12; n++) {
     S = fresh();
     for (let i = 0; i < n; i++) S.slip('det', `You swapped the diagonals: ${i}`);

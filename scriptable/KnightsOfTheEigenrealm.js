@@ -12428,7 +12428,7 @@ const Battle = {
     const miss = !ok && why[picked];
     const label = TOPIC_LABEL[this.cur.key]||this.cur.topic;
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), label)
-      : (ok && Slips.dodge(this.cur.key, why, st._choices || this.cur.choices) ? Slips.dodgeNote() : '');
+      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
     const e=document.getElementById('explain');
 
     /* Shown rather than answered: the derivation replaces the verdict. No
@@ -13240,15 +13240,16 @@ const Slips = {
   },
   /* Answered right with a trap on offer that caught this player before: the
      trap was seen and passed. Its count starts again, so a later repeat is
-     news again rather than "the fourth time". */
+     news again rather than "the fourth time". Returns the words of the trap
+     passed, as it caught them last, so the note can name it; '' if none. */
   dodge(key, why, offered){
-    if(!key || !why || !offered) return false;
+    if(!key || !why || !offered) return '';
     const b=this.book(key);
-    let seen=false;
+    let seen='';
     for(const c of offered){
       const r=why[c]; if(!r) continue;
       const g=this.sig(r);
-      if(b[g]>0){ b[g]=0; seen=true; }
+      if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
     return seen;
   },
@@ -13258,8 +13259,10 @@ const Slips = {
       ? \`<div class="miss slip">🔁 <b>The same slip as last time</b> in \${label}. Before you pick the next one, check for exactly this.</div>\`
       : \`<div class="miss slip">🔁 <b>That slip again</b>, \${n} times now in \${label}. It is the one thing to watch for here.</div>\`;
   },
-  dodgeNote(){
-    return \`<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there, and you walked past it.</div>\`;
+  dodgeNote(said){
+    if(!said) return '';
+    const t=String(said).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();
+    return \`<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there: \${t}\${/[.!?]$/.test(t)?'':'.'} You walked past it.</div>\`;
   },
 };
 
@@ -44379,7 +44382,7 @@ const Train = {
     const why = st!==this.cur ? (st._why||{}) : this.cur.why;
     const miss = !ok && why[choice];
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), TOPIC_LABEL[this.cur.key]||this.cur.topic)
-      : (ok && Slips.dodge(this.cur.key, why, st._choices || this.cur.choices) ? Slips.dodgeNote() : '');
+      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
     /* Reviewing what was fading has an end. One right answer brings a topic
        back — the answer itself restores it, and it leaves the queue — so the
        round is a list getting shorter rather than a yard with no gate. A wrong
