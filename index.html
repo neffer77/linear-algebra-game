@@ -167,6 +167,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .bestShades{display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.08)}
 .bestShade{display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;font-size:12px;font-weight:800;opacity:.6}
 .bestDark{font-size:13px;opacity:.6}
+.bestShade.next{opacity:1;color:var(--gold)}
+.bestShade.next canvas{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
 .sagaFar{font-size:13px;padding:5px 0 0;margin-top:5px;border-top:1px solid rgba(255,255,255,.08)}
 details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
 details.tomeAll>summary::-webkit-details-marker{display:none}
@@ -183,6 +185,10 @@ details.sealAll .sealSpan{display:block;margin-top:2px;font-size:12px;font-weigh
 details.skillRest[open]>summary{color:var(--dim)}
 .wareMore{margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 .pill{padding:6px 10px;border-radius:10px;background:#332957;border:1px solid var(--edge);font-size:12px;font-weight:800}
+.gearNext{display:block;width:100%;margin-top:8px;padding:8px 10px;min-height:36px;text-align:left;font:inherit;font-size:12px;color:var(--dim);background:none;border:1px dashed var(--edge);border-radius:10px;cursor:pointer}
+.gearNext.ready{color:var(--gold);border-style:solid;border-color:var(--gold-dk)}
+.satPill{color:var(--ink);font-family:inherit;cursor:pointer;min-height:32px}
+.satPill.none{opacity:.5}
 
 #powerbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 #powerbar .pw{padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:#2b2247;
@@ -245,7 +251,8 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 #comboTxt.hot{color:var(--gold);font-weight:900;text-shadow:0 0 10px rgba(242,193,78,.6)}
 #comboTxt.blaze{color:#ff9c3d;font-weight:900;text-shadow:0 0 14px rgba(255,120,40,.8)}
-.xpwrap{flex:none;width:52px}
+.hudFlame{flex:none;background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;color:inherit;font:inherit;white-space:nowrap}
+.xpwrap{flex:none;width:52px;background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;color:inherit}
 /* the victory card's spoils: the totals as a row of chips, the bonuses as a tidy list */
 .spoils{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
 .spoils>div{flex:1 1 0;min-width:96px;background:#1a1430;border:1px solid var(--edge);border-radius:12px;padding:8px 6px;line-height:1.25;font-weight:800}
@@ -612,6 +619,11 @@ details.realm>summary{list-style:none; cursor:pointer;}
 details.realm>summary::-webkit-details-marker{display:none}
 details.realm .realmhdr{min-height:44px;}
 details.realm .rcount{margin-left:auto; font-size:12px; color:var(--dim); font-weight:800;}
+.bestJump{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.bestJump:empty{display:none}
+.bjump{flex:0 0 auto; padding:4px 9px; border-radius:999px; border:1px solid var(--rc); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:800; cursor:pointer; min-height:34px}
+.bjump.done{background:var(--rc); color:#120d22}
+.bjump.road{box-shadow:0 0 0 2px var(--gold)}
 details.realm .schev{color:var(--dim); transition:transform .18s ease; margin-left:6px;}
 details.realm[open] .schev{transform:rotate(90deg)}
 /* a closed realm names its first few topics and counts the rest; opened, it names them all */
@@ -932,8 +944,10 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <div class="screen" id="s-bestiary">
     <div class="panel"><h2>👹 Bestiary</h2><div class="sub">Every foe in the Eigenrealm. A foe you have beaten steps out of the shadow with its tale, its numbers and the topics its realm tests, and you can fight it again: one time in four it comes back as an elite.</div>
       <div id="bestCount" style="margin-top:8px;font-weight:800"></div>
+      <div id="bestOrder"></div>
       <div class="track" style="margin-top:6px;height:10px"><div class="fill" id="bestBar" style="background:var(--gold);height:100%"></div></div>
       <div id="bestS" class="small" style="margin-top:6px"></div>
+      <div id="bestJump" class="bestJump"></div>
     </div>
     <div id="bestList"></div>
     <button class="btn ghost" onclick="UI.back()">← Back</button>
@@ -5763,8 +5777,36 @@ const Mastery = {
       .sort((a,b)=>this.drop(b.k)-this.drop(a.k))
       .map(x=>x.k);
   },
+  /* The next to fade. With nothing fading, the map said nothing, and a
+     knight who had just emptied the list had no idea when there would be
+     something to bring back. A topic fades once its review day has passed
+     and it has slipped by DROP; the second is reached when exp(−d/S) falls to
+     1 − DROP/m, so the day it fades is the later of the two, worked out
+     rather than waited for. A topic held too weakly to slip that far never
+     fades, and is left out. Soonest first; null when none will. */
+  nextFade(){
+    let best=null;
+    for(const x of this.all()){
+      const m=x.r.m||0; if(m<=this.DROP) continue;
+      const at=Math.max(this.dueDays(x.r), -this.strength(x.r)*Math.log(1-this.DROP/m));
+      const days=at-this.daysSince(x.r);
+      if(days>0 && (!best || days<best.days)) best={k:x.k, days};
+    }
+    return best;
+  },
   dueList(){
     return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);
+  },
+  /* A review is a short set. After days away the due list can run past
+     twenty topics, and a drill of all of them spreads a sitting so thin that
+     each is met once, if that, and none comes back. The review drill takes
+     the few that have slipped furthest, by what is left of each in memory;
+     once they are brought back the next few are due. */
+  DRILL:5,
+  dueFirst(){
+    return this.all().filter(x=>this.overdue(x.k))
+      .sort((a,b)=>this.retention(a.r)-this.retention(b.r))
+      .slice(0, this.DRILL).map(x=>x.k);
   }
 };
 
@@ -9382,6 +9424,17 @@ const Bestiary = {
     Scout.open(ri, fi);
     return true;
   },
+  /* Eight realms make a long page on a phone, so under the count a row of
+     small numbered stops, one per realm in its colour with how much of it is
+     beaten, jumps straight to that realm's page. The realm the knight's road
+     is in, where the next fight waits, is marked with a sword. */
+  jump(road){
+    return REALMS.map((r,ri)=>{
+      const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten).length, here=ri===road;
+      return `<button type="button" class="bjump${seen===es.length?' done':''}${here?' road':''}" data-ri="${ri}" style="--rc:${r.col}" onclick="Bestiary.go(${ri})" aria-label="${r.nm}: ${seen} of ${es.length} beaten${here?', the next fight is here':''}">${here?'⚔️ ':''}${ri+1} · ${seen}/${es.length}</button>`;
+    }).join('');
+  },
+  go(ri){ const p=document.getElementById('bestR-'+ri); if(!p) return false; p.scrollIntoView({block:'start', behavior:'smooth'}); return true; },
   /* Under that purse, one button goes for the S nearest to hand: the foe
      beaten short of S at the best grade, the richest of those first, so one
      tap starts the fight most likely to win the top grade. */
@@ -9405,17 +9458,26 @@ const Bestiary = {
       ? ' · the top grade'
       : ` · <span style="color:var(--gold);font-weight:800">⭐ an S pays 🪙 ${f.gold} more</span>`}</div>`;
   },
+  /* The next foe on the knight's road is one of the shadows. Its shadow is
+     ringed, and under them a button fights it, so the book that shows what
+     is still unknown also leads to finding it out. Its name stays hidden. */
+  darkGo(ri, nx){
+    if(!nx || nx.ri!==ri) return '';
+    return `<button type="button" class="btn sm ghost bestDarkGo" style="width:auto;margin-top:6px" data-ri="${ri}" data-fi="${nx.fi}" onclick="Battle.begin(${ri},${nx.fi})" aria-label="Fight the next foe still in the dark in ${REALMS[ri].nm}">⚔️ Bring the next one into the light</button>`;
+  },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
     const {beaten, total}=this.count();
     document.getElementById('bestCount').textContent=`${beaten} of ${total} foes beaten`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
+    document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);
     const cl=(Game.s&&Game.s.cleared)||{};
     document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));
     let html='';
+    const nx=UI.nextFoe();
     REALMS.forEach((r,ri)=>{
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);
-      html+=`<div class="panel" style="padding:10px"><h2 style="font-size:15px;color:${r.col}">${r.nm} · ${seen.length}/${es.length}</h2>`;
+      html+=`<div class="panel" id="bestR-${ri}" style="padding:10px;scroll-margin-top:8px"><h2 style="font-size:15px;color:${r.col}">${r.nm} · ${seen.length}/${es.length}</h2>`;
       // what the realm tests, said once under its name rather than under every foe
       if(seen.length) html+=`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: ${this.tests(r).join(', ')}</div>`;
       seen.forEach(e=>{
@@ -9435,11 +9497,12 @@ const Bestiary = {
       });
       // the foes still in the dark stand side by side as small shadows, with one line for them all
       if(dark.length) html+=`<div class="bestShades">`+dark.map(({f, fi})=>
-          `<div class="bestRow bestShade" id="best-${ri}-${fi}"><canvas width="96" height="96" style="width:56px;height:56px" aria-hidden="true" data-ri="${ri}" data-fi="${fi}"></canvas><div>${f.boss?'👑 ':''}???</div></div>`).join('')+
-        `</div><div class="bestDark">${this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)}</div>`;
+          `<div class="bestRow bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}" id="best-${ri}-${fi}"><canvas width="96" height="96" style="width:56px;height:56px" aria-hidden="true" data-ri="${ri}" data-fi="${fi}"></canvas><div>${f.boss?'👑 ':''}???</div></div>`).join('')+
+        `</div><div class="bestDark">${this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)}</div>${this.darkGo(ri, nx)}`;
       html+='</div>';
     });
     list.innerHTML=html;
+    document.getElementById('bestJump').innerHTML=this.jump(nx?nx.ri:-1);
     list.querySelectorAll('canvas[data-ri]').forEach(c=>{
       const e=this.all().find(x=>x.ri==c.dataset.ri && x.fi==c.dataset.fi);
       this.shot(c, e.f, e.beaten);
@@ -9455,6 +9518,18 @@ const Bestiary = {
 const Folio = {
   // every eighth page filled, the Order pays a purse; the whole book, the most
   MARKS:{8:60, 16:150, 24:250, 32:500},
+  /* The next purse ahead: how many more pages until it, and what it pays,
+     or null once the book is full. Said in the Bestiary under its count and
+     on a new page's card, so the purse is something to reach for rather than
+     a surprise. */
+  toNext(n){
+    const at=Object.keys(this.MARKS).map(Number).sort((a,b)=>a-b).find(m=>m>n);
+    return at ? {at, left:at-n, gold:this.MARKS[at]} : null;
+  },
+  nextLine(n){
+    const x=this.toNext(n); if(!x) return '';
+    return `<div class="folioNext" data-at="${x.at}" style="color:var(--gold);font-size:13px;font-weight:800;margin-top:4px">📖 ${x.left} more page${x.left===1?'':'s'} and the Order pays 🪙 ${x.gold}</div>`;
+  },
   of(B, first){
     if(!B || B.mode!=='campaign' || !first || !B.foe) return null;
     const lore=Bestiary.LORE[B.foe.nm]; if(!lore) return null;
@@ -9469,7 +9544,7 @@ const Folio = {
       <div style="color:var(--gold);font-weight:800">📖 A new page in the Bestiary · ${p.n} of ${p.of}</div>
       <div style="font-size:13px;font-style:italic;margin-top:3px">${p.lore}</div>
       ${p.weak?`<div style="font-size:13px;margin-top:3px;color:#7ff0a8">${p.weak}</div>`:''}
-      ${p.prize?`<div id="folioPrize" style="color:var(--gold);font-weight:800;margin-top:4px">🏅 ${p.n>=p.of?'The Bestiary complete':p.n+' pages filled'}: the Order pays 🪙 ${p.prize}.</div>`:''}
+      ${p.prize?`<div id="folioPrize" style="color:var(--gold);font-weight:800;margin-top:4px">🏅 ${p.n>=p.of?'The Bestiary complete':p.n+' pages filled'}: the Order pays 🪙 ${p.prize}.</div>`:Folio.nextLine(p.n)}
       </div>
     </div>`;
   },
@@ -9587,10 +9662,15 @@ const Ware = {
     const up=f.filter(x=>x[0]>0), down=f.filter(x=>x[0]<0);
     if(!up.length&&!down.length) return {up:false, text:'The same as your '+worn.nm};
     if(!down.length) return {up:true, text:up.map(x=>'+'+x[0]+x[1]).join(', ')+' over your '+worn.nm};
-    if(!up.length) return {up:false, text:down.map(x=>(-x[0])+x[2]).join(', ')+' than your '+worn.nm};
+    if(!up.length) return {up:false, down:true, text:down.map(x=>(-x[0])+x[2]).join(', ')+' than your '+worn.nm};
     return {up:false, text:f.filter(x=>x[0]).map(x=>(x[0]>0?'+':'−')+Math.abs(x[0])+x[1]).join(', ')+' against your '+worn.nm};
   },
   line(kind,it,worn){ const g=this.gain(kind,it,worn); return g?`<div class="vs${g.up?' up':''}">${g.text}</div>`:''; },
+  /* A step down: a piece not owned that is worse than the one worn in every
+     way and better in none. Its price is no longer a gold button, the colour
+     that says "buy this", but a plain one that says what it is. It still buys
+     on a tap, for a knight who wants it anyway. */
+  down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },
   // how many rows to show: up to the next AHEAD pieces not owned and out of reach
   shown(kind,list,owned,gold){
     if(this.open[kind]) return list.length;
@@ -9706,6 +9786,13 @@ const Letters = {
   had(g){ return Math.min(this.L.length, Math.floor(this.wins(g)/this.EVERY)); },
   // the letter this victory brings, numbered from one, or none
   arrived(g){ const w=this.wins(g); return w>0 && w%this.EVERY===0 && w/this.EVERY<=this.L.length ? w/this.EVERY : 0; },
+  // how many victories until the next letter, or 0 when every letter has come
+  left(g){ const n=this.had(g); return n<this.L.length ? (n+1)*this.EVERY-this.wins(g) : 0; },
+  // on the victory card, when the next letter is a victory or two away
+  soon(g){
+    const k=this.left(g); if(k<1 || k>2) return '';
+    return `<div class="small" id="letterSoon" style="color:#e8d9b0;margin-top:4px">✉️ A letter from home comes with your ${k===1?'next victory':'victory after next'}, a draught tucked inside.</div>`;
+  },
   // and the draught tucked inside it
   gift(g, n){ if(!n || !g || !g.items) return false; g.items.potion=(g.items.potion||0)+1; return true; },
   letter(n, id, more){
@@ -9782,7 +9869,17 @@ const Saga = {
     return `<div class="panel sagaCh" id="saga-${ri}" style="text-align:left;opacity:.65">
       <div style="font-size:12px;font-weight:800;letter-spacing:.08em">📜 CHAPTER ${ri+1} OF ${this.CH.length} · ???</div>
       <div class="sub" style="margin-top:6px;font-size:14px">Beat the boss of ${r.nm} to read it.</div>
+      ${this.road(ri)}
     </div>`;
+  },
+  /* The fight that leads to that chapter, a tap away: the boss once the road
+     reaches it, or else the next foe before it, with how many stand between.
+     The next chapter's realm is always open, since the one before is read. */
+  road(ri){
+    const r=REALMS[ri], cl=(Game.s&&Game.s.cleared)||{}, fi=r.foes.findIndex((f,i)=>!cl[ri+':'+i]);
+    if(fi<0) return '';
+    const f=r.foes[fi], left=r.foes.length-2-fi;
+    return `<button type="button" class="btn sm sagaGo" id="sagaGo" data-ri="${ri}" data-fi="${fi}" onclick="Battle.begin(${ri},${fi})" style="margin-top:8px;border-color:${r.col}">⚔️ ${f.boss ? 'Face '+f.nm : 'Fight '+f.nm+' · '+(left>0 ? left+' more before the boss' : 'then the boss')}</button>`;
   },
   // the first chapter not yet read, which keeps its card; -1 once all are read
   next(){ return REALMS.findIndex((r,ri)=>!this.read(ri)); },
@@ -10492,13 +10589,14 @@ const Treasure = {
    is wounded and has a slip waiting, the victory card offers to make camp and
    go over the latest one by the fire: one fresh question on that topic at the
    difficulty it was missed at. A right answer mends half the knight's wounds
-   and puts the slip behind them; a miss shows the answer and keeps the slip
-   for the next camp. It turns the rest between fights into spaced review of
+   and puts the slip behind them; a miss shows the answer, keeps the slip
+   for the next camp, and offers a fresh question on it for practice, which
+   mends nothing. It turns the rest between fights into spaced review of
    exactly what went wrong, and it never costs gold. Answers count toward the
    topic. Nothing is saved: the slips are the sitting's. */
 const Campfire = {
   MEND: 0.5, MAX: 8,
-  slips:[], cur:null, q:null,
+  slips:[], cur:null, q:null, last:null, practice:false,
   // a miss in a campaign fight: the slip, latest last, one to a topic
   note(B){
     if(!B || B.mode!=='campaign' || B.rite || !B.cur || !GEN[B.cur.key]) return false;
@@ -10511,7 +10609,7 @@ const Campfire = {
   ready(){ const g=Game.s; return this.slips.length>0 && !!g && g.hp>0 && g.hp<g.maxHp; },
   mend(){ const g=Game.s; return Math.max(1, Math.round((g.maxHp-g.hp)*this.MEND)); },
   html(B){
-    this.cur=null; this.q=null;
+    this.cur=null; this.q=null; this.last=null; this.practice=false;
     if(!B || B.mode!=='campaign' || !this.ready()) return '';
     const s=this.cur=this.slips[this.slips.length-1], nm=TOPIC_LABEL[s.key]||s.key;
     return `<div class="panel" id="camp" style="text-align:left;margin:6px 0">
@@ -10539,7 +10637,8 @@ const Campfire = {
   answer(btn, c){
     const q=this.q, s=this.cur; if(!q || !s) return;
     this.cur=null;     // one question, one rest
-    const ok=(c===q.a), g=Game.s;
+    this.last=s;       // the slip, for a fresh try at it after a miss
+    const ok=(c===q.a), g=Game.s, practice=this.practice;
     document.querySelectorAll('#campChoices .choice').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1') b.classList.add('right');
@@ -10547,17 +10646,30 @@ const Campfire = {
     if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }
     Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way
     let said;
-    if(ok){
+    if(practice){
+      // a fresh try after a miss: practice by the fire, the rest already spent
+      if(ok){ Sfx.good(); Haptic.hit(); }
+      else Sfx.bad();
+      said=ok ? `<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.`
+        : `🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${this.againBtn()}`;
+    } else if(ok){
       const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
       Sfx.good(); Haptic.hit();
       said=`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +${n}, and that slip is behind you.</span>`;
     } else {
       Sfx.bad();
-      said=`🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}<div style="margin-top:4px">It stays for your next camp.</div>`;
+      said=`🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}<div style="margin-top:4px">It stays for your next camp.</div>${this.againBtn()}`;
     }
     Game.save();
     document.getElementById('campOut').innerHTML=`<div id="campDone" class="small" style="margin-top:6px">${said}</div>`;
+  },
+  // after a miss, a fresh question on the same slip, while the working is fresh
+  againBtn(){ return `<button class="btn sm" id="campAgain" style="margin-top:6px" onclick="Campfire.again()">🔁 Try a fresh one, for practice</button>`; },
+  again(){
+    const s=this.last; if(!s || this.cur) return;
+    this.cur=s; this.q=null; this.practice=true;
+    this.ask();
   }
 };
 
@@ -10615,7 +10727,8 @@ const Rival = {
    right answers it is grown and mends twice as much. It never strikes the
    foe, so a fight lasts as long as ever and every question is still asked:
    it pays for practice with staying power. The streak line shows the egg's
-   count or the familiar. Nothing is saved: a new sitting finds a new egg. */
+   count or the familiar, and the victory card says how many more right
+   answers hatch it, or grow it. Nothing is saved: a new sitting finds a new egg. */
 const Familiar = {
   HATCH: 20, GROWN: 60, MEND: 0.03,
   KINDS: [{ic:'🦉', nm:'owl'}, {ic:'🦊', nm:'fox kit'}, {ic:'🐉', nm:'drakeling'}, {ic:'✨', nm:'wisp'}],
@@ -10648,6 +10761,16 @@ const Familiar = {
   tag(B){
     if(!this.can(B)) return '';
     return this.hatched() ? `  ·  ${this.kind.ic} ${this.grown()?'grown':'mending'}` : `  ·  🥚 ${this.n}/${this.HATCH}`;
+  },
+  // on the victory card: how many more right answers to the next step, the
+  // egg hatching or the familiar grown, so the next fight has a near goal
+  line(B){
+    if(!this.can(B) || this.grown()) return '';
+    const left=(this.hatched()?this.GROWN:this.HATCH)-this.n, ans=`${left} more right ${left===1?'answer':'answers'}`;
+    const t=this.hatched()
+      ? `${this.kind.ic} Your ${this.kind.nm} is growing: ${ans} and it mends twice as much.`
+      : `🥚 The egg stirs: ${ans} in a fight ${left===1?'hatches':'hatch'} a companion for this sitting.`;
+    return `<div class="small" id="eggLine" style="color:#9fe6b8;margin-top:4px">${t}</div>`;
   }
 };
 
@@ -10995,6 +11118,13 @@ const Sitting = {
   fresh(){ return this.wins===1; },
   freshLine(n){ return n>0 ? `<div id="sittingFresh" style="color:#9fd0ff;font-weight:800;margin-top:6px">🌅 Your first victory this sitting: double experience, +${n}.</div>` : ''; },
   next(){ return (Math.floor(this.wins/this.EVERY)+1)*this.EVERY; },
+  /* The fight's longest streak, against the sitting's. Past the first win of
+     a sitting it says whether this fight set a new best or what the best is,
+     so a run of right answers has something to beat in the next fight. */
+  streakLine(n, prev, counted){ n=Math.max(0, n|0); prev=Math.max(0, prev|0);
+    const on=!!counted && this.wins>1, top=on && n>prev;
+    const tail=!on ? '' : top ? ` · <b style="color:var(--gold)">a new best this sitting</b>` : ` · best this sitting ${Math.max(prev, n)}`;
+    return `<div class="small" id="streakLine" data-best="${top?1:0}">Longest streak this battle: ${n}${tail}</div>`; },
   nth(n){ const t=n%100, e=n%10; return n+((t>10&&t<14)?'th':e===1?'st':e===2?'nd':e===3?'rd':'th'); },
   line(on){ return on ? `<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your ${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>` : ''; },
   html(){
@@ -11082,6 +11212,20 @@ const Hearth = {
   line(n, g){
     return n>0 ? `<div id="hearthLine" style="color:#ff9c3d;font-weight:800;margin-top:6px">🔥 Day ${g.streak.days} in a row: your first victory this sitting pays ${this.pct(this.days(g))}% more gold, +${n}.</div>` : '';
   },
+  /* The title's streak card. It was drawn once, as the game opened, so a
+     knight picked from the hall wore the last knight's streak, and the panel
+     above it said the streak again ("🔥 2 day streak" over "2 days in a
+     row"). It is drawn with the title now, for the knight shown, and is the
+     one place on the title that counts the days. */
+  box(st){ const d=(st&&st.days)|0;
+    return d>0 ? `<div class="streakbox"><div class="n">${d}</div>
+         <div><div style="font-weight:800;font-size:14px">day${d===1?'':'s'} in a row</div>
+         ${this.sub(d)}<div class="small" id="hearthTip" style="color:#ff9c3d">${this.tip(d)}</div></div></div>` : ''; },
+  /* The title's line under the streak's count. Where the tip below it already
+     says to come back tomorrow, it says nothing, so the card does not say it twice. */
+  sub(days){ const d=days|0;
+    if(d>1 && this.tip(d)) return '';
+    return `<div class="small" id="hearthSub">${d>1 ? 'Keep the fire lit: come back tomorrow.' : 'A streak begins.'}</div>`; },
   // the title's word on what the streak pays now, and tomorrow
   tip(days){
     const d=days|0;
@@ -12266,6 +12410,7 @@ const Battle = {
     // a boon chosen at the last level-up is spent on this win
     const boon=Boon.take(this), bGold=Boon.gold(boon, gold);
     g.gold+=bGold;
+    const sb0=Sitting.best;   // the sitting's longest streak before this fight
     const cGold=Comeback.gold(this, gold);
     g.gold+=cGold;
     // a kept oath pays half again; a broken one costs a quarter
@@ -12361,7 +12506,9 @@ const Battle = {
           ${this.mode==='campaign'?Boon.card():''}
           <hr>
           ${Grade.card(marks, had)}
-          <div class="small">Longest streak this battle: ${this.runBest||0}</div>
+          ${Sitting.streakLine(this.runBest, sb0, counted)}
+          ${Familiar.line(this)}
+          ${Letters.soon(g)}
           ${this.learnedHtml()}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}
@@ -14247,6 +14394,19 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
+  /* How far off the next unlock is, said in fights rather than a bare
+     fraction. The bar read "10/60" and left the knight to work out what that
+     meant; the line under it names what is missing and what the next fight on
+     the road pays, so the way to the Smithy is a foe with a name. A first win
+     is what the road pays, so that is the purse named. */
+  reach(x){
+    const g=Game.s; if(!g||!x||g.gold>=x.cost) return '';
+    const left=x.cost-g.gold, nf=UI.nextFoe(), f=nf&&nf.f;
+    const tail=!f ? '' : f.gold>=left
+      ? ` · beat ${f.nm} (🪙 ${f.gold}) and it is yours`
+      : ` · ${f.nm} pays 🪙 ${f.gold} of it`;
+    return `<div class="small" id="unlockReach" data-left="${left}">🪙 ${left} more${tail}</div>`;
+  },
   /* What the next unlock does for this knight, against what they wear now.
      A knight still in the Peasant Tunic read "against your Peasant Tunic's 0
      and +0", a sum of nothing; plate that gives nothing is said to. */
@@ -14282,6 +14442,11 @@ const Daily = {
      already keeps how many runs it has seen, so nothing new is saved. */
   PER:20,
   purse(score){ return Math.max(0, Math.round((score||0)/this.PER)); },
+  /* What the map card promises until the day's first run is done: the rate,
+     and what it would pay at the knight's best score, so the coin is a number. */
+  promise(st){ if(!st || st.runs) return '';
+    const best=this.purse(st.allTimeBest);
+    return ` · today's first run pays 🪙 1 per ${this.PER} points${best>0 ? ` · 🪙 ${best} at your best` : ''}`; },
   /* What a run chases: today's best once there is one, else the best ever,
      else a par for a first run. Worked out as the run starts and kept only
      for it, so nothing new goes into the save. */
@@ -14808,12 +14973,12 @@ const SETTINGS = {
  */
 const DESTINATIONS = [
   {id:'deep', nm:'The Deep', col:'#b48bec', ic:'\u26cf\ufe0f',
-   blurb:'A seeded descent. Every haul rides unbanked until you climb out — press deeper for more, but a fall loses it all.',
+   blurb:'A seeded descent. Every haul rides unbanked until you climb out: press deeper for more, but a fall loses it all.',
    open:()=>Dungeon.unlocked(),
    act:"Dungeon.descend()",
    label:()=>Dungeon.pending()?'Start a new descent':'Descend the Deep',
    detail:()=>Dungeon.pending() ? 'Abandons the descent you left behind'
-                                : 'Scaling rooms · press-on / leave · your haul is at risk',
+                                : Dungeon.deepLine(),
    sealed:'Clear the first realm to find the shaft'},
 
   {id:'sanctum', nm:'The Sanctum', col:'#8ad4ff', ic:'\ud83d\udd2e',
@@ -15453,7 +15618,7 @@ const Seam = {
          <div class="sub">${this.want} clean cut${this.want===1?'':'s'}, and the rock opens.</div>
          <hr>
          <div style="font-weight:800;line-height:1.9">🪨 +${ore} ore</div>
-         <div class="small" style="margin-top:6px">Ore is smithed at the Keep — into picks, and into gear gold cannot buy.</div>
+         <div class="small" style="margin-top:6px">Ore is smithed at the Keep, into picks and into gear gold cannot buy.</div>
          ${Rooms.nearLine('ore')}
        </div>`);
   },
@@ -15627,8 +15792,8 @@ const Scribe = {
            : `${this.slips} slip${this.slips===1?'':'s'}, and everything after them written at
               ${Math.round(this.precision*100)}%.`}</div>
          ${pages?`<hr><div style="font-weight:800;line-height:1.9">📄 +${pages} pages</div>
-           <div class="small" style="margin-top:6px">Pages are bound at the Keep — into the one
-             thing gold cannot buy back, which is what you used to know.</div>
+           <div class="small" style="margin-top:6px">Pages are bound at the Keep, into the one
+             thing gold cannot buy back: what you used to know.</div>
            ${Rooms.nearLine('page')}`:''}
        </div>`);
   },
@@ -15940,8 +16105,8 @@ const Forage = {
          <h2 style="color:var(--green)">${took?'You pack up and move on':'You leave it standing'}</h2>
          <div class="sub">${took} plant${took===1?'':'s'} in ${this.held()} of ${this.space} squares.</div>
          ${herbs?`<hr><div style="font-weight:800;line-height:1.9">🌿 +${herbs} herbs</div>
-           <div class="small" style="margin-top:6px">Herbs are made up at the Keep — into
-             draughts, and into one thing gold cannot buy.</div>
+           <div class="small" style="margin-top:6px">Herbs are made up at the Keep, into
+             draughts and into one thing gold cannot buy.</div>
            ${Rooms.nearLine('herb')}`:''}
        </div>`);
   },
@@ -17213,6 +17378,15 @@ const Dungeon = {
     return b>a ? this.GROUND*(b*(b+1)-a*(a+1))/2 : 0;
   },
 
+  /* The Deep's line on the map: where this knight's best bank stands and what
+     the next room past it pays once banked, so the descent has a mark to beat.
+     A knight with no bank yet is told the rule instead. */
+  deepLine(){
+    const best=(Game.s && Game.s.bests && Game.s.bests.deep) || 0;
+    if(!best) return 'Each room harder · climb out to keep the haul, a fall loses it';
+    return `Your best bank: depth ${best} · new ground pays from 🪙 ${this.newGround(best, best+1)} a room`;
+  },
+
   /* A fall measured against the furthest this knight has banked from in this
      setting, because only a bank proves ground. A run that went further than
      that says so, and says it does not count; one that fell short says by how
@@ -17893,6 +18067,8 @@ const UI = {
     if(sw) sw.style.display = k ? 'none' : '';
     const begin=document.getElementById('btnBegin'), cont=document.getElementById('btnContinue');
     const line=document.getElementById('titleState');
+    const sr=document.getElementById('streakRow');   // the streak card, for the knight shown
+    if(sr) sr.innerHTML = has ? Hearth.box(Game.s.streak) : '';
     cont.style.display = has ? '' : 'none';
     document.getElementById('resetRow').style.display = has ? '' : 'none';
     begin.textContent = has ? '⚔️ Start a new quest' : '⚔️ Begin the Quest';
@@ -17913,7 +18089,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold${st.days>1?` · 🔥 ${st.days} day streak`:''}</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;
     }
   },
   glint(){
@@ -17932,14 +18108,48 @@ const UI = {
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
   },
+  /* The next upgrade, under what is worn. The Gear screen showed the blade
+     and plate in hand and nothing of what would beat them, so the reason to
+     go back to the Smithy lived only on the map. It is the same next unlock
+     the map points to: once it can be paid for it says what it does against
+     what is worn, and before that how much gold is still missing. Either way
+     a tap goes to the Smithy. Nothing better on sale, nothing shown. */
+  gearNext(){
+    const g=Game.s, nx=g && Bounty.nextUnlock(); if(!nx) return '';
+    const ready=g.gold>=nx.cost;
+    return `<button type="button" class="gearNext${ready?' ready':''}" id="gearNext" onclick="UI.go('s-shop')">⚒️ `
+      +(ready ? `${nx.ic} ${nx.nm} is ready at the Smithy · ${Bounty.gain(nx)}` : `Next at the Smithy: ${nx.ic} ${nx.nm} · 🪙 ${nx.cost-g.gold} more`)+` ▸</button>`;
+  },
+  /* What the next fight pays. The hero card named the foe, its health and
+     its blows, and nothing of what beating it was worth, so the reason to
+     tap Fight was left for the victory card to say. A first win pays the
+     foe's whole purse and its experience; when that experience is enough
+     for the next level, the line says which. */
+  prize(f){
+    const g=Game.s; if(!g||!f) return '';
+    const left=Math.max(0, Game.xpNeeded()-g.xp), up=f.xp>=left;
+    return `<div class="hd" id="heroPrize" data-up="${up?1:0}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up?`, enough for level ${g.lvl+1}`:''}</div>`;
+  },
+  /* The thin bar in the bar along the top was a level's progress with
+     nothing to say so. Tapped, or read aloud, it says how far the next level
+     is and what it brings: each level adds 18 to the knight's health. */
+  xpLine(g){
+    const left=Math.max(0, Game.xpNeeded()-g.xp);
+    return `⭐ Level ${g.lvl+1} in ${left} XP · +18 health`;
+  },
+  /* The flame. The map said a day streak twice, one above the other: "🔥 5"
+     in the bar along the top and "🔥 5 days running" on the card under it.
+     The card no longer says it. The flame in the bar says what it is when
+     tapped or read aloud, as the level's bar beside it does. */
+  flameLine(days){ return `🔥 ${days} days running · come back tomorrow to keep it lit`; },
   hud(){
     const g=Game.s;
     const pct=clamp(Math.round(g.xp/Game.xpNeeded()*100),0,100);
     const days=(g.streak&&g.streak.days)||0;
     return `<span>🛡️ ${g.lvl}</span><span>❤️ ${Math.round(g.hp)}/${g.maxHp}</span>
-            ${days>1?`<span title="day streak">🔥 ${days}</span>`:''}
+            ${days>1?`<button type="button" class="hudFlame" onclick="UI.toast(UI.flameLine(${days}))" aria-label="${this.flameLine(days)}" title="${this.flameLine(days)}">🔥 ${days}</button>`:''}
             <span class="sp"></span>
-            <span class="xpwrap"><div class="xptrack"><div style="width:${pct}%"></div></div></span>
+            <button type="button" class="xpwrap" onclick="UI.toast(UI.xpLine(Game.s))" aria-label="${this.xpLine(g)}" title="${this.xpLine(g)}"><div class="xptrack"><div style="width:${pct}%"></div></div></button>
             <span class="coin">🪙 ${g.gold}</span>`;
   },
   renderPrefs(){
@@ -18079,6 +18289,24 @@ const UI = {
     }
     return Mastery.weakest(1)[0];
   },
+  /* The quartermaster's cellar, offered until a knight has walked it. A new
+     knight finds it first on the map. One who skipped it and has beaten a foe
+     since finds it below the places they have opened instead, so a knight deep
+     in the campaign does not scroll past a beginner's errand to reach the day's
+     work. */
+  cellarLate(){ const g=Game.s; return !!(g && Object.keys(g.cleared||{}).length); },
+  cellarNode(){ const g=Game.s;
+    if(!g || g.firstRun || Dungeon.pending()) return '';
+    const late=this.cellarLate();
+    return `
+      <div class="node" id="cellarNode" data-late="${late?1:0}" style="border-color:var(--gold-dk)" onclick="Quartermaster.open()">
+        <div class="ico" style="font-size:24px">🗝️</div>
+        <div style="flex:1">
+          <div class="nm">The quartermaster is waiting</div>
+          <div class="dt">${late ? 'The three cellar rooms you skipped · nothing down there can finish you' : 'Three rooms in the cellar: nothing down there can finish you'}</div>
+        </div>
+        <div style="font-size:20px;color:var(--dim)">▶</div>
+      </div>`; },
   hero(){
     const g=Game.s;
     const pend=Dungeon.pending(), nx=this.nextFoe();
@@ -18103,7 +18331,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');
@@ -18116,9 +18344,7 @@ const UI = {
     }
     // The smaller things. Each is shown only when it is true, so an empty row
     // means there is genuinely nothing else pressing.
-    const chips=[];
-    const days=(g.streak&&g.streak.days)||0;
-    if(days>1) chips.push(`<span class="hchip" data-chip="streak">🔥 ${days} days running</span>`);
+    const chips=[];   // the day streak is in the bar above, not here
     // A shaky topic the next fight will ask comes first: practice that pays off
     // in the very next fight is the practice worth a tap. Otherwise the weakest
     // topic anywhere, as before.
@@ -18133,6 +18359,14 @@ const UI = {
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);
     return `<div class="panel" id="heroCard">${main}${chips.length?`<div class="hchips">${chips.join('')}</div>`:''}</div>`;
   },
+  /* With nothing fading, one quiet line says which topic will be first to
+     slip and roughly when, so emptying the list ends on when to come back
+     rather than on nothing. It is not a doorway: there is nothing to do yet. */
+  nextFadeLine(){
+    const x=Mastery.nextFade(); if(!x) return '';
+    const n=Math.max(1, Math.ceil(x.days));
+    return `<div class="small" id="nextFade" data-k="${x.k}" style="margin:0 0 8px;color:var(--dim)">⟳ Nothing fading · ${TOPIC_LABEL[x.k]} is next, ${n===1?'within a day':'in about '+n+' days'}</div>`;
+  },
   /* What has slipped since you were last here, right under the daily, where
      a returning player looks first. It names the topics and what each has
      fallen to and from, so nothing has to be remembered, and it is a doorway
@@ -18140,7 +18374,7 @@ const UI = {
      questions behind it are taught from whatever rung the fade has left. */
   fadingNode(){
     const f=Mastery.fading();
-    if(!f.length) return '';
+    if(!f.length) return this.nextFadeLine();
     /* The worst slip says what it fell from; the two after it give only where
        they stand now. Three "↓ from" clauses and an "and 11 more" ran this line
        to three on a phone. The count is already in the tag, and the line stops
@@ -18173,7 +18407,7 @@ const UI = {
         <div class="ico" style="font-size:24px">🗡️</div>
         <div style="flex:1">
           <div class="nm">Daily Skirmish ${st.best?`<span class="tag g">best ${st.best}</span>`:'<span class="tag">new today</span>'}</div>
-          <div class="dt" id="dailyLine">${Daily.LEN} riddles, the same for everyone${st.runs?'':' · the first run today pays 🪙'}</div>
+          <div class="dt" id="dailyLine">${Daily.LEN} riddles, the same for everyone${Daily.promise(st)}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>
@@ -18196,7 +18430,7 @@ const UI = {
       : nx?`<hr><div style="display:flex;justify-content:space-between;font-size:12px">
           <span>Next unlock: <b>${nx.ic} ${nx.nm}</b></span>
           <span class="coin">${g.gold}/${nx.cost}</span></div>
-        <div class="track thin"><div class="fill" style="width:${clamp(g.gold/nx.cost*100,0,100)}%;background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>`
+        <div class="track thin"><div class="fill" style="width:${clamp(g.gold/nx.cost*100,0,100)}%;background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>${Bounty.reach(nx)}`
         :'<hr><div class="small">Nothing at the Smithy beats what you wear.</div>'}
     </div>`;
     /* The campaign, built into its own string so it can be placed last. It used
@@ -18264,15 +18498,8 @@ const UI = {
        else — but the map is not locked behind it. Someone who walked out early
        should be able to get on with the game. */
     let head='';
-    if(!g.firstRun && !Dungeon.pending()) head+=`
-      <div class="node" style="border-color:var(--gold-dk)" onclick="Quartermaster.open()">
-        <div class="ico" style="font-size:24px">🗝️</div>
-        <div style="flex:1">
-          <div class="nm">The quartermaster is waiting</div>
-          <div class="dt">Three rooms in the cellar — nothing down there can finish you</div>
-        </div>
-        <div style="font-size:20px;color:var(--dim)">▶</div>
-      </div>`;
+    const cellar=this.cellarNode();
+    if(cellar && !this.cellarLate()) head+=cellar;
 
     /* A descent left in progress goes above everything, including the daily —
        there is a pot riding on it, and every other thing on this page will
@@ -18310,6 +18537,9 @@ const UI = {
           </div>`;
     }
 
+    // a knight already fighting finds the cellar here, below the places it has opened
+    if(cellar && this.cellarLate()) out += cellar;
+
     /* And the ones still shut, as a single line rather than five dead nodes.
        What a sealed place needs to say is what to go and do about it, and that
        is one sentence — spending a screenful of locked buttons on it is how the
@@ -18327,7 +18557,7 @@ const UI = {
   },
   renderShop(){
     const g=Game.s, out=[];
-    const buy=(kind,id,cost)=>Shop.price(`Shop.buy('${kind}','${id}',${cost})`, cost);
+    const buy=(kind,id,cost,down)=>Shop.price(`Shop.buy('${kind}','${id}',${cost})`, cost, down);
     out.push('<div class="panel"><h2>⚔️ Weapons</h2>');
     const own=x=>!!g.owned[x.id], ws=WEAPONS.filter(w=>!w.forge), wn=Ware.shown('w',ws,own,g.gold), wWorn=Game.weapon();
     ws.slice(0,wn).forEach(w=>{
@@ -18338,7 +18568,7 @@ const UI = {
           <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','${w.id}')">Equip</button>`:
-          buy('w',w.id,w.cost)}
+          buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}
       </div>`);
     });
     out.push(Ware.more('w',ws.slice(wn)));   // the dearer blades, behind a fold
@@ -18352,7 +18582,7 @@ const UI = {
           <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','${a.id}')">Equip</button>`:
-          buy('a',a.id,a.cost)}
+          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}
       </div>`);
     });
     out.push(Ware.more('a',as.slice(an)));   // and the dearer coats
@@ -18362,7 +18592,7 @@ const UI = {
     out.push(`</div><div class="node" id="shopToKeep" onclick="UI.go('s-keep')">
         <div class="ico" style="font-size:24px">🏰</div>
         <div style="flex:1"><div class="nm">The Keep's workrooms</div>
-          <div class="dt">Forge · Rune Bench · Apothecary · Scriptorium · Crucible — they take ore,
+          <div class="dt">Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore,
             essence, herbs and pages, not gold</div></div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div><div class="panel"><h2>🧪 Relics &amp; Draughts</h2>`);
@@ -18449,6 +18679,14 @@ const UI = {
       ${rows}
     </div>`;
   },
+  /* The satchel was a row of icons and counts, 🧪 3 🔮 1, with nothing to
+     say what each was. Each now names itself and its count, one with none
+     left is dimmed, and a tap says what it does. */
+  satchelPill(k, n){
+    const it=ITEMS[k]; n=n||0;
+    return `<button type="button" class="pill satPill${n?'':' none'}" data-item="${k}" data-n="${n}" onclick="UI.toast(UI.satchelSays('${k}'))" aria-label="${it.nm} ×${n}: ${it.ds}">${it.ic} ${it.nm} ×${n}</button>`;
+  },
+  satchelSays(k){ const it=ITEMS[k]; return `${it.ic} <b>${it.nm}</b> · ${it.ds}`; },
   renderGear(){
     const g=Game.s, w=Game.weapon(), a=Game.armor();
     const acc=g.stats.correct+g.stats.wrong;
@@ -18466,9 +18704,10 @@ const UI = {
           <div style="flex:1"><div class="nm">${w.nm}</div><div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div></div></div>
         <div class="item equipped"><div class="ic">${a.ic}</div>
           <div style="flex:1"><div class="nm">${a.nm}</div><div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div></div></div>
+        ${this.gearNext()}
         <hr>
         <div class="row" style="flex-wrap:wrap">
-          ${Object.entries(ITEMS).map(([k,it])=>`<span class="pill">${it.ic} ${g.items[k]}</span>`).join('')}
+          ${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}
         </div>
       </div>
       ${this.loadoutPanel()}
@@ -18838,10 +19077,12 @@ const Shop = {
   /* A price button says whether the purse reaches it. In reach it is gold, as
      it always was; out of reach it is plain and says how far short, on a line
      of its own so a narrow phone row keeps its width. It still answers a tap,
-     with the same words. */
+     with the same words. A piece weaker in every way than the one worn is
+     plain too, and says it is a step down. */
   short(cost){ return Math.max(0, cost-((Game.s&&Game.s.gold)||0)); },
-  price(onclick, cost){
+  price(onclick, cost, down){
     const n=this.short(cost);
+    if(down) return `<button class="btn sm" data-down="1" style="width:auto;text-align:center;line-height:1.25" onclick="${onclick}">🪙 ${cost}<br><span class="small" style="font-weight:600;color:var(--dim)">a step down</span></button>`;
     return n ? `<button class="btn sm" data-short="${n}" style="width:auto;text-align:center;line-height:1.25" onclick="${onclick}">🪙 ${cost}<br><span class="small" style="font-weight:600;color:var(--dim)">${n} short</span></button>`
              : `<button class="btn sm gold" style="width:auto" onclick="${onclick}">🪙 ${cost}</button>`;
   },
@@ -43632,6 +43873,24 @@ const Optim = {
 
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
+  /* Something new, met here first. Every drill on offer was for ground
+     already walked, so a knight who wanted to get ahead of the campaign had
+     to know which strand the next realm opens. This is the first topic, in
+     the order the realms ask them, that the knight has never met, with the
+     realm that first asks it; the drill walks it up the same ladder a fight
+     would, rule first. With every topic met, nothing is offered. */
+  nextNew(){
+    const ts=(Game.s&&Game.s.topicStats)||{};
+    for(let ri=0; ri<REALMS.length; ri++)
+      for(const k of REALMS[ri].pool||[])
+        if(TOPIC_LABEL[k] && !(ts[k]&&ts[k].seen)) return {k, ri};
+    return null;
+  },
+  newHtml(){
+    const x=Game.s && this.nextNew(); if(!x) return '';
+    return `<button class="btn sm" id="trainNew" data-k="${x.k}" onclick="Train.startPool('${x.k}')">🌱 Meet something new
+        <span class="small" style="font-weight:400"><br>${TOPIC_LABEL[x.k]} · first asked in ${REALMS[x.ri].nm}</span></button>`;
+  },
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -43651,13 +43910,17 @@ const Train = {
         <span class="small" style="font-weight:400"><br>${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}${weak.length>4?' …':''}</span></button>`;
     }
     if(due.length){
-      head += `<button class="btn sm" onclick="Train.startPool('due')">⟳ Review what's due
-        <span class="small" style="font-weight:400"><br>${due.length} topic${due.length>1?'s':''} ready to come back</span></button>`;
+      head += `<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due
+        <span class="small" style="font-weight:400"><br>${due.length} topic${due.length>1?'s':''} ready to come back${due.length>Mastery.DRILL?` · the ${Mastery.DRILL} most slipped first`:''}</span></button>`;
     }
-    if(!weak.length && !due.length){
+    /* Each drill has a sign of its own: ⟳ brings back what is fading, ⚠️ the
+       weakest, 📅 what is due. "Review what's due" wore the fading drill's ⟳,
+       so two buttons in a row looked alike. And a knight with only something
+       fading was told the game had yet to start tracking them. */
+    if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += '</div>';
+    head += this.newHtml()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
@@ -43703,7 +43966,7 @@ const Train = {
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
-    else if(what==='due'){ this.pool=Mastery.dueList(); this.title='Due for review'; }
+    else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
@@ -44640,11 +44903,7 @@ const Cheats = {
   if(Game.load()){
     const days=Game.touchStreak();
     const st=Game.s.streak||{days:0};
-    document.getElementById('streakRow').innerHTML = st.days>0
-      ? `<div class="streakbox"><div class="n">${st.days}</div>
-         <div><div style="font-weight:800;font-size:14px">day${st.days===1?'':'s'} in a row</div>
-         <div class="small">${st.days>1?'Keep the fire lit — come back tomorrow.':'A streak begins.'}</div><div class="small" id="hearthTip" style="color:#ff9c3d">${Hearth.tip(st.days)}</div></div></div>`
-      : '';
+    document.getElementById('streakRow').innerHTML = Hearth.box(st);
     if(days && days>1) setTimeout(()=>Celebrate.banner('🔥 '+days+' DAY STREAK','welcome back','#ff9c3d',
       ()=>{Sfx.milestone(); Haptic.win();}), 400);
     Titles.check();

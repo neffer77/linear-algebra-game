@@ -30,12 +30,18 @@ module.exports = {
 
     await t.ev(() => { window.__daily = JSON.stringify(Game.s.daily || null); Game.s.daily = { day: null, best: 0, runs: 0, allTimeBest: 0 }; });
     const fresh = await line();
-    t.ok('before a run the map card says the first run today pays gold', /12 riddles, the same for everyone · the first run today pays 🪙/.test(fresh.text), fresh.text);
+    t.ok('before a run the map card says the first run today pays gold', fresh.text === "12 riddles, the same for everyone · today's first run pays 🪙 1 per 20 points", fresh.text);
     t.ok('and fits a phone', fresh.wide, 'the map scrolls sideways');
 
     const first = await run(1234);
     t.eq("the day's first run pays a coin for every 20 points", first.gold, 62);
     t.eq('and says so on the result', first.purse, "🪙 +62 for today's first run");
+
+    await t.ev(() => { Game.s.daily.runs = 0; Game.s.daily.allTimeBest = 1234; });
+    const best = await line();
+    t.eq('with a best on record it says what that best would pay', best.text, "12 riddles, the same for everyone · today's first run pays 🪙 1 per 20 points · 🪙 62 at your best");
+    t.ok('and still fits a phone', best.wide, 'the map scrolls sideways');
+    await t.ev(() => { Game.s.daily.runs = 1; });
 
     const second = await run(2400);
     t.ok('a second run that day pays nothing, however well it went', second.gold === 0 && second.purse === null && second.runs === 2, JSON.stringify(second));

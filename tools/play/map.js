@@ -152,11 +152,14 @@ module.exports = {
       Game.s.run = null;
       Game.s.firstRun = 0;
       UI.renderMap();
-      const nodes = [...document.querySelectorAll('#mapList .node')];
-      return { first: nodes[0].getAttribute('onclick') || '' };
+      const nodes = [...document.querySelectorAll('#mapList .node')], c = document.getElementById('cellarNode');
+      return { first: nodes[0].getAttribute('onclick') || '', at: nodes.indexOf(c), late: c ? c.dataset.late : null,
+               beaten: Object.keys(Game.s.cleared || {}).length };
     });
-    t.ok('a knight who never finished the cellar is offered it back, first',
-      quarter.first.indexOf('Quartermaster.open') >= 0, quarter.first);
+    // first for a knight who has beaten nothing, below the places opened for one who has
+    t.ok('a knight who never finished the cellar is offered it back, first until a foe is beaten',
+      quarter.at >= 0 && (quarter.beaten ? quarter.late === '1' && quarter.at > 0 : quarter.at === 0 && quarter.first.indexOf('Quartermaster.open') >= 0),
+      JSON.stringify(quarter));
 
     // --- the table is the single source of truth for all of it ---
     const table = await t.ev(() => {
@@ -225,6 +228,8 @@ module.exports = {
       out.walkedOutNext = REALMS[0].foes[1].nm;
       const firstNode = document.querySelector('#mapList .node');
       out.walkedOutFirstNode = firstNode ? firstNode.getAttribute('onclick') || '' : '';
+      const cn = document.getElementById('cellarNode');
+      out.walkedOutCellar = cn ? { late: cn.dataset.late, at: [...document.querySelectorAll('#mapList .node')].indexOf(cn) } : null;
       Game.s.cleared = {};
       Game.s.firstRun = 1;
 
@@ -280,8 +285,9 @@ module.exports = {
     t.eq('a knight who has not seen the cellar is sent there first', hero.cellar.go, 'cellar');
     t.ok('but one who has beaten a foe since walking out is pointed at the next foe',
       hero.walkedOut.go === 'fight' && hero.walkedOut.text.includes(hero.walkedOutNext), hero.walkedOut.text.slice(0, 100));
-    t.ok('and the cellar is still offered first among the nodes',
-      hero.walkedOutFirstNode.indexOf('Quartermaster.open') >= 0, hero.walkedOutFirstNode);
+    t.ok('and the cellar is still offered, below the places opened',
+      !!hero.walkedOutCellar && hero.walkedOutCellar.late === '1' && hero.walkedOutCellar.at > 0
+      && hero.walkedOutFirstNode.indexOf('Quartermaster.open') < 0, JSON.stringify(hero.walkedOutCellar) + ' ' + hero.walkedOutFirstNode);
     t.ok('a new campaign is pointed at its first foe',
       hero.start.go === 'fight' && hero.start.text.includes(hero.startNames.realm) && hero.start.text.includes(hero.startNames.foe),
       hero.start.text.slice(0, 100));
@@ -297,7 +303,7 @@ module.exports = {
       hero.thirdFights.fi === 2 && hero.thirdFights.foe === hero.thirdFoe, JSON.stringify(hero.thirdFights));
     t.ok('a realm finished, it moves to the next', hero.nextRealm.text.includes(hero.nextRealmName) && /realm 2 of/i.test(hero.nextRealm.text));
     t.ok('and it says when the next foe is the champion', hero.boss.text.includes('👑') && hero.boss.text.includes(hero.bossName));
-    t.eq('a streak, a weak topic and a lit bench each get a line', hero.busy.chips, ['streak', 'weak', 'keep']);
+    t.eq('a weak topic and a lit bench each get a line, and the streak is left to the bar above', hero.busy.chips, ['weak', 'keep']);
     t.ok('the weak topic\'s line starts a drill on that topic',
       hero.weakGoes.screen === 's-train' && hero.weakGoes.topic === 'matVec', JSON.stringify(hero.weakGoes));
     t.ok('the bench\'s line opens that room', hero.keepGoes.screen === 's-room' && hero.keepGoes.room === 'apoth', JSON.stringify(hero.keepGoes));

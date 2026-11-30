@@ -1,25 +1,32 @@
 {
-  "change": "Scout a foe from the Bestiary",
+  "change": "Try a fresh one by the fire",
   "mutations": [
     {
-      "name": "two cards open",
+      "name": "a miss at camp offers no fresh try",
       "file": "index.html",
-      "find": "    document.querySelectorAll('#scoutBox').forEach(e=>e.remove());   // one card at a time, wherever it was\n",
-      "replace": "",
+      "find": "<div style=\"margin-top:4px\">It stays for your next camp.</div>${this.againBtn()}`;",
+      "replace": "<div style=\"margin-top:4px\">It stays for your next camp.</div>`;",
       "run": "verify"
     },
     {
-      "name": "scouted foe still offered",
+      "name": "a fresh try mends like a camp",
       "file": "index.html",
-      "find": "    return Scout.ready(ri, fi) ? Scout.readyLine(f)\n",
-      "replace": "    return false ? Scout.readyLine(f)\n",
+      "find": "    if(practice){",
+      "replace": "    if(false){",
       "run": "verify"
     },
     {
-      "name": "page offers no scouting",
+      "name": "a fresh try is not counted",
       "file": "index.html",
-      "find": "\n             ${this.scoutHtml(f, ri, fi)}",
-      "replace": "",
+      "find": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    Game.recordAnswer(q.key, ok, 1);      // counted toward the topic either way\n    let said;\n    if(practice){",
+      "replace": "    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }\n    if(!practice) Game.recordAnswer(q.key, ok, 1);\n    let said;\n    if(practice){",
+      "run": "verify"
+    },
+    {
+      "name": "the next camp stays in practice",
+      "file": "index.html",
+      "find": "this.cur=null; this.q=null; this.last=null; this.practice=false;",
+      "replace": "this.cur=null; this.q=null; this.last=null;",
       "run": "verify"
     }
   ]

@@ -126,6 +126,30 @@ const SUITES = [
   require('./play/wstally'),       // the workshop index counts how many are solid
   require('./play/realms'),        // a realm's heading counts its foes at S
   require('./play/bestscout'),     // a beaten foe can be scouted from its Bestiary page
+  require('./play/bestjump'),      // the Bestiary's row of stops jumps to a realm
+  require('./play/sagaroad'),      // the Saga's next chapter leads to the fight that tells it
+  require('./play/bestnext'),      // the Bestiary's next shadow is ringed and a tap fights it
+  require('./play/hudxp'),         // the level bar, tapped, says how far the next level is
+  require('./play/gearsatchel'),   // each item on the Gear screen names itself, and a tap says what it does
+  require('./play/folionext'),     // the Bestiary says how many pages until the Order's next purse
+  require('./play/unlockreach'),   // the bar towards the next unlock says how much is missing and what the next fight pays
+  require('./play/heroprize'),     // the hero card says what the next fight pays
+  require('./play/nextfade'),      // with nothing fading, the map says which topic slips first and when
+  require('./play/gearnext'),      // the Gear screen names the next upgrade and goes to the Smithy
+  require('./play/trainnew'),      // the yard offers the first topic never met, before the campaign asks it
+  require('./play/sitstreak'),     // the victory card sets the fight's longest streak against the sitting's best
+  require('./play/hearthsub'),     // the title's streak card says come back tomorrow once
+  require('./play/deepline'),      // the Deep's map card names the best bank and what new ground pays
+  require('./play/cellarplace'),   // the cellar is first for a new knight and below the open places once a foe is beaten
+  require('./play/stepdown'),   // weaker gear than the piece worn has a plain price that says it is a step down
+  require('./play/flamebar'),   // the day streak is a flame in the bar that says what it is, and the map card leaves it out
+  require('./play/drillsigns'),   // the Training Grounds' drills each wear a sign of their own
+  require('./play/keepwords'),   // the Smithy's door to the Keep reads in plain words
+  require('./play/streakbox'),   // the title's streak card belongs to the knight shown, and is said once
+  require('./play/duefive'),   // the review drill takes the five most slipped, and says so
+  require('./play/eggline'),   // the victory card says how many more right answers hatch the egg
+  require('./play/lettersoon'),   // a victory a win or two short of a letter from home says so
+  require('./play/campagain'),   // a miss at camp offers a fresh question on the same slip
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -2724,7 +2724,7 @@ const gradeNotes = (() => {
   const mk = win.indexOf('const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);');
   want(mk > 0 && mk < win.indexOf('Game.gainXp(xp+fXp)'), 'win', 'the grade is not taken from the health left as the foe falls, before a level-up');
   want(win.indexOf('Grade.marks(') > win.indexOf("if(this.mode==='dungeon')"), 'win', 'the arena or a dungeon room is graded');
-  want(win.includes('${Grade.card(marks, had)}\n          <div class="small">Longest streak this battle: ${this.runBest||0}</div>'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
+  want(win.includes('${Grade.card(marks, had)}\n          ${Sitting.streakLine(this.runBest, sb0, counted)}'), 'win', 'the victory panel does not show the grade above the battle\'s own streak');
   want(!win.includes('${g.stats.best}'), 'win', 'the streak line still shows the save\'s best');
   want(win.includes("else if(Grade.of(marks)==='S') Celebrate.banner('S GRADE'"), 'win', 'an S has no banner, or one on top of a level-up');
   want(!/(Game\.s|g|this\.s)\.(grade|grades|runBest)\b/.test(html), 'save', 'a grade is saved');
@@ -4426,7 +4426,7 @@ const hearthNotes = (() => {
   want(html.includes("    g.gold=Math.max(0, g.gold+vGold);\n    // the first victory of a sitting pays a tenth more gold for each day in a row, up to seven\n    const eGold=Hearth.gold(this, g, gold);\n    g.gold+=eGold;\n    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold);"), 'read', 'the hearth is not read before the sitting counts the win, or not paid');
   want(html.includes("countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900);"), 'counted', 'the card does not count the hearth in');
   want(html.includes('          ${Sitting.freshLine(fXp)}\n          ${Hearth.line(eGold, g)}\n'), 'card', 'the card does not say what the hearth paid');
-  want(html.includes('id="hearthTip" style="color:#ff9c3d">${Hearth.tip(st.days)}</div>'), 'title', 'the title does not say what the streak pays');
+  want(html.includes('id="hearthTip" style="color:#ff9c3d">${this.tip(d)}</div>'), 'title', 'the title does not say what the streak pays');
   return checks;
 })();
 
@@ -5471,10 +5471,10 @@ const dailyPurseNotes = (() => {
   const fsrc = method('finish(){');
   want(fsrc.includes('const gold = st.runs ? 0 : this.purse(this.score);\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
   want(fsrc.indexOf('Game.s.gold+=gold') < fsrc.indexOf('Game.save();'), 'saved', 'the purse is paid after the save');
-  want((html.slice(ds, de).match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
+  want((html.slice(ds, de).replace(/\n  promise\(st\)\{[^\n]*\n[^\n]*\n[^\n]*\},\n/, '').match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
   // the result says what it paid; the map promises it until the day's first run is done
   want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
-  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${st.runs?'':' · the first run today pays 🪙'}</div>`), 'map', 'the map card does not promise the purse, or still promises it after the first run');
+  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}</div>`), 'map', 'the map card does not promise the purse');
   return checks;
 })();
 const practiseFirstNotes = (() => {
@@ -5606,7 +5606,7 @@ const shopShortNotes = (() => {
   const ss = html.indexOf('\nconst Shop = {'), se = html.indexOf('\n};\n', ss);
   const pick = sig => { const a = html.indexOf('\n  ' + sig, ss); return a > ss && a < se ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
   const sl = html.indexOf('\n  short(cost){', ss), short = html.slice(sl, html.indexOf('\n', sl + 1));
-  const price = pick('price(onclick, cost){');
+  const price = pick('price(onclick, cost, down){');
   want(!!price && short.includes('short(cost)'), 'found', 'a price does not say whether the purse reaches it');
   const Game = { s: { gold: 0 } };
   const S = new Function('Game', 'return {' + short + price.replace(/\n  },?\n?$/, '\n  }') + '};')(Game);
@@ -5623,7 +5623,7 @@ const shopShortNotes = (() => {
   want(S.short(40) === 40, 'nobody', 'with no knight the price is not out of reach');
   // every price in the Smithy is drawn this way, and a tap short says how far
   const rs = html.indexOf('\n  renderShop(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(!/<button class="btn sm gold"[^>]*>🪙/.test(rsrc) && (rsrc.match(/Shop\.price\(/g) || []).length === 2 && rsrc.includes("buy('w',w.id,w.cost)}") && rsrc.includes("buy('a',a.id,a.cost)}"), 'all', 'a price in the Smithy is still drawn gold whatever the purse');
+  want(!/<button class="btn sm gold"[^>]*>🪙/.test(rsrc) && (rsrc.match(/Shop\.price\(/g) || []).length === 2 && rsrc.includes("buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}") && rsrc.includes("buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}"), 'all', 'a price in the Smithy is still drawn gold whatever the purse');
   want((html.match(/UI\.toast\(`Not enough gold, knight: \$\{cost-g\.gold\} short\.`\)/g) || []).length === 2 && !html.includes("'Not enough gold, knight.'"), 'toast', 'a tap short of gold does not say how far');
   return checks;
 })();
@@ -5842,7 +5842,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes("day streak`:''}</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -6211,6 +6211,705 @@ const bestScoutNotes = (() => {
   return checks;
 })();
 
+const bestJumpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best jump', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  jump(road){', bs), b = html.indexOf('\n  go(ri){', a), c = html.indexOf('\n', b + 1);
+  want(a > bs && b > a, 'found', 'the Bestiary has no row of stops');
+  // a book of three realms, with every way their foes can be beaten
+  const REALMS = [{ nm: 'Vale', col: '#111', foes: [1, 2] }, { nm: 'Lattice', col: '#222', foes: [1, 2, 3] }, { nm: 'Deep', col: '#333', foes: [1] }];
+  let cleared = {};
+  const self = { all: () => REALMS.flatMap((r, ri) => r.foes.map((f, fi) => ({ ri, fi, beaten: !!cleared[ri + ':' + fi] }))) };
+  const B = new Function('REALMS', 'self', 'return Object.assign(self, {' + html.slice(a, c) + '});')(REALMS, self);
+  const keys = REALMS.flatMap((r, ri) => r.foes.map((f, fi) => ri + ':' + fi));
+  for (let m = 0; m < 1 << keys.length; m++) {
+    cleared = {}; keys.forEach((k, i) => { if (m >> i & 1) cleared[k] = 'A'; });
+    const row = B.jump(), stops = row.split('</button>').filter(x => x);
+    want(stops.length === 3, `count ${m}`, row);
+    REALMS.forEach((r, ri) => {
+      const seen = r.foes.filter((f, fi) => cleared[ri + ':' + fi]).length, s = stops[ri] || '';
+      want(s.replace(/<[^>]+>/g, '') === `${ri + 1} · ${seen}/${r.foes.length}` && s.includes(`onclick="Bestiary.go(${ri})"`) && s.includes(`--rc:${r.col}`)
+        && s.includes(`aria-label="${r.nm}: ${seen} of ${r.foes.length} beaten"`) && s.includes('class="bjump done"') === (seen === r.foes.length), `${m}/${ri}`, s);
+    });
+  }
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('<div class="panel" id="bestR-${ri}"'), 'ids', 'a realm\'s page cannot be jumped to');
+  want(r.includes("document.getElementById('bestJump').innerHTML=this.jump(nx?nx.ri:-1);"), 'drawn', 'the row is not drawn, or not told where the road is');
+  // the road's realm, wherever it is, is marked with a sword and said aloud; no other realm is
+  cleared = {};
+  for (let road = -1; road < 3; road++) {
+    const stops = B.jump(road).split('</button>').filter(x => x);
+    stops.forEach((s, ri) => {
+      const here = ri === road;
+      want(s.includes(' road"') === here && s.includes('>⚔️ ') === here && s.includes(', the next fight is here"') === here, `road ${road}/${ri}`, s);
+    });
+  }
+  want(html.includes("go(ri){ const p=document.getElementById('bestR-'+ri);"), 'go', 'a stop does not go to its realm');
+  want(/\.bjump\{[^}]*min-height:34px/.test(html), 'tap', 'a stop is too small to tap');
+  return checks;
+})();
+
+/* The road to the next chapter. The Saga's next unread chapter carries the
+   fight that leads to it: the realm's boss once every foe before it is
+   beaten, or else the first foe still standing there, with how many stand
+   between it and the boss. Every way a realm can be partly beaten is tried. */
+const sagaRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Saga = {'), html.indexOf('const Battle = {'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const opening = html.slice(html.indexOf('const OPENING = ['), html.indexOf('\n];', html.indexOf('const OPENING = [')) + 3);
+  const G = { s: { cleared: {} } }, els = {};
+  const el = id => (els[id] = els[id] || { id, textContent: '', innerHTML: '', style: {}, querySelectorAll: () => [] });
+  const { Saga, REALMS } = new Function('Game', 'document', 'Bestiary', src + realms + opening + ';return {Saga, REALMS};')(
+    G, { getElementById: el, querySelectorAll: () => [] }, { shot: () => {} });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('saga road', key, msg); };
+  REALMS.forEach((r, ri) => {
+    const n = r.foes.length;
+    // the realms before it read through, and the ones after untouched
+    for (let k = 0; k < n; k++) {
+      G.s.cleared = {};
+      for (let a = 0; a < ri; a++) REALMS[a].foes.forEach((f, fi) => { G.s.cleared[a + ':' + fi] = true; });
+      for (let fi = 0; fi < k; fi++) G.s.cleared[ri + ':' + fi] = true;
+      const key = `${r.nm} with ${k} of ${n} beaten`;
+      want(Saga.next() === ri, key, `the next chapter is ${Saga.next()}`);
+      Saga.render();
+      const list = els.sagaList.innerHTML, card = list.slice(list.indexOf(`id="saga-${ri}"`), list.indexOf('</div>\n    </div>', list.indexOf(`id="saga-${ri}"`)));
+      const go = (list.match(/<button type="button" class="btn sm sagaGo"[^>]*>[^<]*<\/button>/g) || []);
+      want(go.length === 1 && card.includes(go[0]), key, `the page carries ${go.length} roads, or not on the next chapter`);
+      const f = r.foes[k], b = go[0] || '', between = n - 2 - k;
+      const text = f.boss ? `⚔️ Face ${f.nm}` : `⚔️ Fight ${f.nm} · ${between > 0 ? between + ' more before the boss' : 'then the boss'}`;
+      want(b.includes(`onclick="Battle.begin(${ri},${k})"`) && b.includes(`>${text}</button>`) && b.includes(`border-color:${r.col}`), key, b);
+      want(!!f.boss === (k === n - 1), key, 'the boss is not the last foe');
+    }
+  });
+  // read through: no chapter is next, and no road is drawn
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { G.s.cleared[ri + ':' + fi] = true; }));
+  Saga.render();
+  want(!els.sagaList.innerHTML.includes('sagaGo') && Saga.road(0) === '', 'read through', 'a saga read through still offers a road');
+  return checks;
+})();
+
+/* The next one into the light. The next foe on the knight's road stands in
+   the Bestiary's shadows; its shadow is ringed and a button under them fights
+   it, its name still hidden. Every realm, with the road at every foe. */
+const bestNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best next', key, msg); };
+  const bs = html.indexOf('\nconst Bestiary = {');
+  const a = html.indexOf('\n  darkGo(ri, nx){', bs), b = html.indexOf('\n  },\n', a);
+  want(a > bs, 'found', 'the Bestiary does not lead to its next shadow');
+  const REALMS = [{ nm: 'Vale', foes: [{ nm: 'Slime' }, { nm: 'Imp' }, { nm: 'Wyrm', boss: true }] }, { nm: 'Marches', foes: [{ nm: 'Golem', boss: true }] }];
+  const B = new Function('REALMS', 'return {' + html.slice(a, b + 4) + '};')(REALMS);
+  want(B.darkGo(0, null) === '' && B.darkGo(1, null) === '', 'done', 'a road walked to its end still offers a shadow');
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => {
+    REALMS.forEach((x, rj) => {
+      const s = B.darkGo(rj, { ri, fi }), key = `road at ${r.nm} ${fi}, page ${x.nm}`;
+      if (rj !== ri) { want(s === '', key, 'a realm the road is not in offers its next shadow'); return; }
+      want(s.includes(`onclick="Battle.begin(${ri},${fi})"`) && s.includes(`data-fi="${fi}"`) && s.includes('>⚔️ Bring the next one into the light</button>')
+        && s.includes(`aria-label="Fight the next foe still in the dark in ${r.nm}"`), key, s);
+      want(REALMS.every(y => y.foes.every(g => !s.includes(g.nm))), key, 'the button gives away a foe\'s name');
+    });
+  }));
+  const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
+  want(r.includes('const nx=UI.nextFoe();') && r.includes('${this.darkGo(ri, nx)}'), 'drawn', 'the render does not ask for the next shadow');
+  want(r.includes("bestShade${nx&&nx.ri===ri&&nx.fi===fi?' next':''}"), 'ring', 'the next shadow is not marked');
+  want(/\.bestShade\.next canvas\{outline:2px solid var\(--gold\)/.test(html), 'ring css', 'the next shadow is not ringed');
+  return checks;
+})();
+
+/* The level bar says what it is. The thin bar along the top is a level's
+   progress; tapped or read aloud it says how far the next level is and what
+   it adds, worked here from the game's own level rules at every level. */
+const hudXpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hud xp', key, msg); };
+  const a = html.indexOf('\n  xpLine(g){'), b = html.indexOf('\n  },\n', a);
+  want(a > 0, 'found', 'the level bar says nothing');
+  const need = lvl => 60 + (lvl - 1) * 45;
+  want(html.includes('xpNeeded(){ return 60 + (this.s.lvl-1)*45; },') && html.includes('const base = 100 + (this.s.lvl-1)*18 + this.armor().hp;'), 'rules', 'the level rules this checks against have changed');
+  const g = { lvl: 1, xp: 0 }, Game = { xpNeeded: () => need(g.lvl) };
+  const U = new Function('Game', 'return {' + html.slice(a, b + 4) + '};')(Game);
+  for (let lvl = 1; lvl <= 40; lvl++) for (const xp of [0, 1, Math.floor(need(lvl) / 2), need(lvl) - 1]) {
+    g.lvl = lvl; g.xp = xp;
+    want(U.xpLine(g) === `⭐ Level ${lvl + 1} in ${need(lvl) - xp} XP · +18 health`, `level ${lvl} at ${xp}`, U.xpLine(g));
+  }
+  const h = html.slice(html.indexOf('\n  hud(){'), html.indexOf('\n  },\n', html.indexOf('\n  hud(){')));
+  want(h.includes('<button type="button" class="xpwrap" onclick="UI.toast(UI.xpLine(Game.s))" aria-label="${this.xpLine(g)}" title="${this.xpLine(g)}">'), 'tap', 'the level bar is not a button that says it');
+  return checks;
+})();
+
+/* The satchel names itself. On the Gear screen each item the knight carries
+   names itself and its count, one with none left is dimmed, and a tap says
+   what it does, read from the item's own description. */
+const gearSatchelNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gear satchel', key, msg); };
+  const ia = html.indexOf('const ITEMS = {'), ITEMS = new Function(html.slice(ia, html.indexOf('\n};', ia) + 3) + ';return ITEMS;')();
+  const a = html.indexOf('\n  satchelPill(k, n){'), b = html.indexOf('\n  renderGear(){', a);
+  want(a > 0, 'found', 'the satchel does not name itself');
+  const U = new Function('ITEMS', 'return {' + html.slice(a, b) + '};')(ITEMS);
+  want(Object.keys(ITEMS).length === 5, 'items', Object.keys(ITEMS).join());
+  for (const [k, it] of Object.entries(ITEMS)) for (const n of [0, 1, 3, 12, undefined]) {
+    const p = U.satchelPill(k, n), c = n || 0, key = `${k} ×${n}`;
+    want(p.includes(`>${it.ic} ${it.nm} ×${c}</button>`) && p.includes(`data-n="${c}"`), key, p);
+    want(p.includes('class="pill satPill none"') === !c, key, 'an empty one is not dimmed, or a full one is');
+    want(p.includes(`onclick="UI.toast(UI.satchelSays('${k}'))"`) && p.includes(`aria-label="${it.nm} ×${c}: ${it.ds}"`), key, p);
+    want(U.satchelSays(k) === `${it.ic} <b>${it.nm}</b> · ${it.ds}`, key, U.satchelSays(k));
+    want(!/carried|not yet|earned/.test(p.replace(/aria-label="[^"]*"/, '')), key, 'a word the Gear screen counts elsewhere');
+  }
+  const g = html.slice(b, html.indexOf('\n  },\n', b));
+  want(g.includes("${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}"), 'drawn', 'the Gear screen does not show every item named');
+  return checks;
+})();
+
+/* The next purse ahead. The Bestiary says, under its count, how many more
+   pages until the Order's next purse and what it pays, and a new page's card
+   says the same when it pays none itself. Every count of pages is tried. */
+const folioNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('folio next', key, msg); };
+  const a = html.indexOf('\nconst Folio = {'), b = html.indexOf('\n  of(B, first){', a);
+  const F = new Function('return {' + html.slice(a + '\nconst Folio = {'.length, b) + '};')();
+  const MARKS = { 8: 60, 16: 150, 24: 250, 32: 500 };
+  want(JSON.stringify(F.MARKS) === JSON.stringify(MARKS), 'marks', JSON.stringify(F.MARKS));
+  for (let n = 0; n <= 32; n++) {
+    const at = [8, 16, 24, 32].find(m => m > n), x = F.toNext(n), l = F.nextLine(n), key = `${n} pages`;
+    if (!at) { want(x === null && l === '', key, 'a full book still points to a purse'); continue; }
+    const left = at - n;
+    want(x && x.at === at && x.left === left && x.gold === MARKS[at], key, JSON.stringify(x));
+    want(l.includes(`>📖 ${left} more page${left === 1 ? '' : 's'} and the Order pays 🪙 ${MARKS[at]}</div>`) && l.includes(`data-at="${at}"`), key, l);
+  }
+  const line = html.slice(html.indexOf('\n  line(p){', a), html.indexOf('\n  },\n', html.indexOf('\n  line(p){', a)));
+  want(line.includes("the Order pays 🪙 ${p.prize}.</div>`:Folio.nextLine(p.n)}"), 'card', 'a new page that pays nothing does not point to the next purse');
+  want(html.includes('<div id="bestOrder"></div>') && html.includes("document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);"), 'bestiary', 'the Bestiary does not point to the next purse');
+  return checks;
+})();
+
+const unlockReachNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('unlock reach', key, msg); };
+  const a = html.indexOf('\n  reach(x){'), b = html.indexOf('\n  /* What the next unlock does', a);
+  want(a > 0 && b > a, 'source', 'Bounty.reach is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null }, UI = { nf: null, nextFoe() { return this.nf; } };
+  const B = new Function('Game', 'UI', 'return {' + html.slice(a, b) + '};')(Game, UI);
+  const sword = { nm: 'Iron Shortsword', cost: 60 }, slime = { nm: 'Meadow Slime', gold: 22 }, wyrm = { nm: 'The Vector Wyrm', gold: 110 };
+  for (let gold = 0; gold <= 70; gold++) {
+    Game.s = { gold }; const left = 60 - gold, key = gold + ' gold';
+    for (const f of [null, slime, wyrm]) {
+      UI.nf = f ? { f } : null;
+      const l = B.reach(sword);
+      if (left <= 0) { want(l === '', key, 'a piece already paid for still says how far off it is'); continue; }
+      const tail = !f ? '' : f.gold >= left ? ` · beat ${f.nm} (🪙 ${f.gold}) and it is yours` : ` · ${f.nm} pays 🪙 ${f.gold} of it`;
+      want(l === `<div class="small" id="unlockReach" data-left="${left}">🪙 ${left} more${tail}</div>`, key + (f ? ' ' + f.nm : ''), l);
+    }
+  }
+  Game.s = null; want(B.reach(sword) === '', 'no knight', 'a line with no knight');
+  Game.s = { gold: 0 }; want(B.reach(null) === '', 'nothing', 'a line with nothing to save for');
+  want(html.includes('background:linear-gradient(90deg,#5aa9e6,#a06bd6)"></div></div>${Bounty.reach(nx)}`'), 'map', 'the bar towards the next unlock does not say how far off it is');
+  return checks;
+})();
+
+const heroPrizeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hero prize', key, msg); };
+  const a = html.indexOf('\n  prize(f){'), b = html.indexOf('\n  /* The thin bar in the bar along the top', a);
+  want(a > 0 && b > a, 'source', 'UI.prize is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null, xpNeeded() { return 60 + (this.s.lvl - 1) * 45; } };
+  const U = new Function('Game', 'return {' + html.slice(a, b) + '};')(Game);
+  const foes = [{ nm: 'Meadow Slime', gold: 22, xp: 12 }, { nm: 'The Vector Wyrm', gold: 110, xp: 70 }];
+  for (const lvl of [1, 2, 5]) for (let xp = 0; xp <= 60 + (lvl - 1) * 45; xp += 3) for (const f of foes) {
+    Game.s = { lvl, xp }; const left = 60 + (lvl - 1) * 45 - xp, up = f.xp >= left, key = `level ${lvl} at ${xp} XP, ${f.nm}`;
+    want(U.prize(f) === `<div class="hd" id="heroPrize" data-up="${up ? 1 : 0}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up ? `, enough for level ${lvl + 1}` : ''}</div>`, key, U.prize(f));
+  }
+  Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
+  Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
+  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}`;"), 'hero', 'the hero card does not say what the next fight pays');
+  return checks;
+})();
+
+const nextFadeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next fade', key, msg); };
+  const a = html.indexOf('\n  nextFade(){'), b = html.indexOf('\n  dueList(){', a);
+  const c = html.indexOf('\n  nextFadeLine(){'), d = html.indexOf('\n  /* What has slipped since you were last here', c);
+  want(a > 0 && b > a && c > 0 && d > c, 'source', 'Mastery.nextFade or UI.nextFadeLine is missing');
+  if (!(a > 0 && b > a && c > 0 && d > c)) return checks;
+  let rows = [];
+  const M = new Function('return {DROP:0.08,' +
+    'all(){ return this.rows; }, rows:[],' +
+    'dueDays(r){ return 1 + Math.round(r.m*r.m*6); },' +
+    'strength(r){ return 2*Math.max(1, r.seen||0); },' +
+    'daysSince(r){ return r.ago; },' + html.slice(a, b) + '};')();
+  // the day a topic is first fading, found by walking forward rather than solving
+  const walk = r => { for (let t = r.ago; t < r.ago + 400; t += 0.001) {
+    const ret = Math.exp(-t / (2 * Math.max(1, r.seen))); if (t >= 1 + Math.round(r.m * r.m * 6) && r.m - r.m * ret >= 0.08) return t - r.ago; } return Infinity; };
+  for (const m of [0.05, 0.08, 0.1, 0.3, 0.6, 0.85, 1]) for (const seen of [1, 3, 10, 40]) for (const ago of [0, 0.5, 2, 9]) {
+    const r = { m, seen, ago }, key = `m ${m} seen ${seen} ${ago} days ago`;
+    M.rows = [{ k: 'a', r }];
+    const x = M.nextFade(), w = walk(r);
+    if (m <= 0.08 || !(w > 0.0005)) { want(x === null || (m > 0.08 && w <= 0.0005 && x === null), key, 'a topic that cannot fade, or already has, is named next: ' + JSON.stringify(x)); continue; }
+    want(x && x.k === 'a' && Math.abs(x.days - w) < 0.01, key, `fades in ${JSON.stringify(x)}, walked ${w}`);
+  }
+  M.rows = [{ k: 'late', r: { m: 0.9, seen: 40, ago: 0 } }, { k: 'soon', r: { m: 0.5, seen: 1, ago: 1 } }, { k: 'never', r: { m: 0.05, seen: 1, ago: 0 } }];
+  want((M.nextFade() || {}).k === 'soon', 'soonest', 'the soonest to fade is not the one named');
+  M.rows = []; want(M.nextFade() === null, 'none', 'a knight who has met nothing is told something will fade');
+  let nf = null;
+  const U = new Function('Mastery', 'TOPIC_LABEL', 'return {' + html.slice(c, d) + '};')({ nextFade: () => nf }, { dot: 'Dot product' });
+  want(U.nextFadeLine() === '', 'empty', 'a line with nothing to fade');
+  for (const [days, say] of [[0.01, 'within a day'], [1, 'within a day'], [1.2, 'in about 2 days'], [6.9, 'in about 7 days']]) {
+    nf = { k: 'dot', days };
+    want(U.nextFadeLine().includes(`>⟳ Nothing fading · Dot product is next, ${say}</div>`), days + ' days', U.nextFadeLine());
+  }
+  want(html.includes('if(!f.length) return this.nextFadeLine();'), 'map', 'the map says nothing when nothing is fading');
+  return checks;
+})();
+
+const gearNextNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gear next', key, msg); };
+  const a = html.indexOf('\n  gearNext(){'), b = html.indexOf('\n  /* What the next fight pays.', a);
+  want(a > 0 && b > a, 'source', 'UI.gearNext is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const sword = { ic: '⚔️', nm: 'Iron Shortsword', cost: 60 };
+  let next = sword;
+  const Game = { s: null }, Bounty = { nextUnlock: () => next, gain: x => 'hits for 14 against your Rusted Trainer\'s 9' };
+  const U = new Function('Game', 'Bounty', 'return {' + html.slice(a, b) + '};')(Game, Bounty);
+  want(U.gearNext() === '', 'no knight', 'a line with no knight');
+  for (let gold = 0; gold <= 80; gold += 5) {
+    Game.s = { gold }; const h = U.gearNext(), key = gold + ' gold';
+    want(h.includes(`onclick="UI.go('s-shop')"`) && h.startsWith('<button type="button" class="gearNext'), key, 'the next upgrade is not a way to the Smithy');
+    if (gold >= 60) want(h.includes('class="gearNext ready"') && h.includes(">⚒️ ⚔️ Iron Shortsword is ready at the Smithy · hits for 14 against your Rusted Trainer's 9 ▸</button>"), key, h);
+    else want(!h.includes(' ready"') && h.includes(`>⚒️ Next at the Smithy: ⚔️ Iron Shortsword · 🪙 ${60 - gold} more ▸</button>`), key, h);
+  }
+  next = null; want(U.gearNext() === '', 'nothing better', 'a line with nothing better on sale');
+  want(/❤️ \+\$\{a\.hp\} health<\/div><\/div><\/div>\n\s*\$\{this\.gearNext\(\)\}\n\s*<hr>/.test(html), 'gear', 'the Gear screen does not show the next upgrade under what is worn');
+  want(html.includes('.gearNext{display:block;width:100%') && html.includes('.gearNext.ready{color:var(--gold)'), 'css', 'the next upgrade is not styled');
+  return checks;
+})();
+
+const trainNewNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('train new', key, msg); };
+  const a = html.indexOf('\n  nextNew(){'), b = html.indexOf('\n  renderPick(){', a);
+  want(a > 0 && b > a, 'source', 'Train.nextNew is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const REALMS = [{ nm: 'Vale', pool: ['a', 'b', 'gone'] }, { nm: 'Marches', pool: ['b', 'c'] }, { nm: 'Deep' }];
+  const TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' };
+  const Game = { s: null };
+  const T = new Function('Game', 'REALMS', 'TOPIC_LABEL', 'return {' + html.slice(a, b) + '};')(Game, REALMS, TOPIC_LABEL);
+  want(T.newHtml() === '', 'no knight', 'something new offered with no knight');
+  const cases = [[[], 'a', 0], [['a'], 'b', 0], [['a', 'b'], 'c', 1], [['b'], 'a', 0], [['a', 'c'], 'b', 0], [['a', 'b', 'c'], null]];
+  for (const [met, k, ri] of cases) {
+    Game.s = { topicStats: Object.fromEntries(met.map(x => [x, { seen: 2 }]).concat([['z', { seen: 0 }]])) };
+    const x = T.nextNew(), h = T.newHtml(), key = 'met ' + (met.join() || 'nothing');
+    if (!k) { want(x === null && h === '', key, 'something new offered with every topic met: ' + h); continue; }
+    want(x && x.k === k && x.ri === ri, key, JSON.stringify(x));
+    want(h.includes(`onclick="Train.startPool('${k}')"`) && h.includes(`<br>${TOPIC_LABEL[k]} · first asked in ${REALMS[ri].nm}</span></button>`) && h.includes('>🌱 Meet something new'), key, h);
+  }
+  Game.s = { topicStats: { a: { seen: 0 } } };
+  want((T.nextNew() || {}).k === 'a', 'unseen record', 'a topic with a record but never seen is counted as met');
+  want(html.includes("head += this.newHtml()+'</div>';"), 'yard', 'the yard does not offer something new');
+  return checks;
+})();
+
+const streakLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('streak line', key, msg); };
+  const s = html.indexOf('const Sitting = {'), e = html.indexOf('\n};\n', s) + 3;
+  want(s > 0 && e > s && html.slice(s, e).includes('streakLine(n, prev, counted)'), 'source', 'Sitting.streakLine is missing');
+  if (!(s > 0 && e > s)) return checks;
+  const S = new Function(html.slice(s, e) + ';return Sitting;')();
+  const run = (fights) => { S.wins = 0; S.best = 0; const out = [];
+    for (const [n, camp] of fights) { const prev = S.best; const c = S.won(camp ? { mode: 'campaign', runBest: n } : { mode: 'arena', runBest: n }, 0); out.push(S.streakLine(n, prev, c)); }
+    return out; };
+  const tail = h => h.replace(/^<div[^>]*>Longest streak this battle: \d+/, '').replace(/<\/div>$/, '');
+  let o = run([[4, 1]]);
+  want(o[0] === '<div class="small" id="streakLine" data-best="0">Longest streak this battle: 4</div>', 'first win', o[0]);
+  o = run([[4, 1], [6, 1], [3, 1], [6, 1], [9, 1], [0, 1]]);
+  want(tail(o[1]) === ' · <b style="color:var(--gold)">a new best this sitting</b>' && o[1].includes('data-best="1"'), 'beat it', o[1]);
+  want(tail(o[2]) === ' · best this sitting 6' && o[2].includes('data-best="0"'), 'short of it', o[2]);
+  want(tail(o[3]) === ' · best this sitting 6', 'tie is not a new best', o[3]);
+  want(tail(o[4]).includes('a new best'), 'beat it again', o[4]);
+  want(tail(o[5]) === ' · best this sitting 9' && o[5].includes('battle: 0 '), 'no streak', o[5]);
+  o = run([[5, 1], [6, 1], [8, 0]]);
+  want(tail(o[2]) === '' && o[2].includes('data-best="0"'), 'not campaign', 'a fight outside the campaign is held to the sitting: ' + o[2]);
+  for (let i = 0; i < 300; i++) {
+    const fights = Array.from({ length: 2 + (i % 7) }, (_, j) => [(i * 7 + j * 13) % 11, 1]);
+    S.wins = 0; S.best = 0; let best = 0;
+    fights.forEach(([n], j) => { const prev = S.best; S.won({ mode: 'campaign', runBest: n }, 0); const h = S.streakLine(n, prev, true);
+      const top = j > 0 && n > best; best = Math.max(best, n);
+      want(h.includes('data-best="' + (top ? 1 : 0) + '"') && (j === 0 ? tail(h) === '' : top || tail(h) === ' · best this sitting ' + best), 'run ' + i + ' fight ' + j, h); });
+  }
+  const w = html.indexOf('    const counted=Sitting.won(this, gold+sGold'), r = html.indexOf('    const sb0=Sitting.best;');
+  want(w > 0 && r > 0 && r < w && w - r < 1200, 'before', 'the sitting best is not read before the win is counted');
+  return checks;
+})();
+
+const hearthSubNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hearth sub', key, msg); };
+  const s = html.indexOf('const Hearth = {'), e = html.indexOf('\n};\n', s) + 3;
+  want(s > 0 && e > s && html.slice(s, e).includes('\n  sub(days){'), 'source', 'Hearth.sub is missing');
+  if (!(s > 0 && e > s)) return checks;
+  const H = new Function(html.slice(s, e) + ';return Hearth;')();
+  const step = H.STEP;
+  for (const st of [step, 0]) {
+    H.STEP = st;
+    for (let d = 0; d <= 12; d++) {
+      const sub = H.sub(d), tip = H.tip(d), both = (sub + ' ' + tip).toLowerCase(), key = 'day ' + d + (st ? '' : ' no fire');
+      want((both.match(/come back tomorrow/g) || []).length <= 1, key, 'the card says come back tomorrow twice: ' + both);
+      want(!/—/.test(sub), key, 'a dash in the line: ' + sub);
+      if (d <= 1) want(sub.includes('>A streak begins.<'), key, sub);
+      else if (!tip) want(sub.includes('>Keep the fire lit: come back tomorrow.<'), key, 'with no tip the card no longer says to come back: ' + sub);
+      else want(sub === '', key, 'the line repeats the tip: ' + sub);
+      if (d > 1 && st) want(/tomorrow|keep it lit/.test(tip), key, 'the tip says nothing of tomorrow: ' + tip);
+    }
+  }
+  H.STEP = step;
+  want(html.includes('day${d===1?\'\':\'s\'} in a row</div>\n         ${this.sub(d)}<div class="small" id="hearthTip"'), 'title', 'the title does not use the line');
+  return checks;
+})();
+
+const dailyPromiseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily promise', key, msg); };
+  const a = html.indexOf('\n  purse(score){'), b = html.indexOf('\n  /* What a run chases', a);
+  want(a > 0 && b > a && html.slice(a, b).includes('\n  promise(st){'), 'source', 'Daily.promise is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const D = new Function('return {PER:20,' + html.slice(a, b) + '};')();
+  want(D.promise(null) === '' && D.promise({ runs: 1, allTimeBest: 900 }) === '' && D.promise({ runs: 3 }) === '', 'taken', 'the card still promises the purse once the first run is done');
+  want(D.promise({ runs: 0, allTimeBest: 0 }) === " · today's first run pays 🪙 1 per 20 points", 'no best', D.promise({ runs: 0, allTimeBest: 0 }));
+  for (let best = 1; best <= 4000; best += 7) {
+    const p = D.promise({ runs: 0, allTimeBest: best }), n = Math.round(best / 20), key = 'best ' + best;
+    want(p.startsWith(" · today's first run pays 🪙 1 per 20 points"), key, p);
+    want(n > 0 ? p.endsWith(' · 🪙 ' + n + ' at your best') : !p.includes('at your best'), key, p);
+    want(!/🪙(?! \d)/.test(p), key, 'a bare coin with no number: ' + p);
+  }
+  return checks;
+})();
+
+const deepLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deep line', key, msg); };
+  const a = html.indexOf('\n  GROUND:'), b = html.indexOf('\n  /* A fall measured against', a);
+  want(a > 0 && b > a && html.slice(a, b).includes('\n  deepLine(){'), 'source', 'Dungeon.deepLine is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null };
+  const D = new Function('Game', 'return {' + html.slice(a, b) + '};')(Game);
+  const rule = 'Each room harder · climb out to keep the haul, a fall loses it';
+  for (const s of [null, {}, { bests: {} }, { bests: { deep: 0, sea: 9 } }]) { Game.s = s; want(D.deepLine() === rule, 'no bank', D.deepLine()); }
+  for (let best = 1; best <= 60; best++) {
+    Game.s = { bests: { deep: best, cellar: 3 } };
+    const l = D.deepLine(), pay = D.newGround(best, best + 1);
+    want(pay === D.GROUND * (best + 1) && pay > 0, 'pay ' + best, String(pay));
+    want(l === `Your best bank: depth ${best} · new ground pays from 🪙 ${pay} a room`, 'best ' + best, l);
+  }
+  want(html.includes(": Dungeon.deepLine(),") && !html.includes('press-on / leave'), 'map', 'the Deep card does not use the line');
+  want(!/climb out — press/.test(html), 'dash', 'the Deep blurb still breaks on a dash');
+  return checks;
+})();
+
+const cellarPlaceNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('cellar place', key, msg); };
+  const a = html.indexOf('\n  cellarLate(){'), b = html.indexOf('\n  hero(){', a);
+  want(a > 0 && b > a, 'source', 'UI.cellarNode is missing');
+  if (!(a > 0 && b > a)) return checks;
+  const Game = { s: null }; let pend = null;
+  const Dungeon = { pending: () => pend };
+  const U = new Function('Game', 'Dungeon', 'return {' + html.slice(a, b) + '};')(Game, Dungeon);
+  want(U.cellarNode() === '', 'no knight', 'the cellar is offered with no knight');
+  for (const firstRun of [0, 1]) for (const n of [0, 1, 5]) for (const p of [null, { seed: 3 }]) {
+    Game.s = { firstRun, cleared: Object.fromEntries(Array.from({ length: n }, (_, i) => ['0:' + i, 1])) }; pend = p;
+    const h = U.cellarNode(), key = `walked ${firstRun} cleared ${n} pending ${!!p}`;
+    if (firstRun || p) { want(h === '', key, 'offered: ' + h); continue; }
+    want(h.includes('onclick="Quartermaster.open()"') && h.includes('>The quartermaster is waiting<'), key, h);
+    want(U.cellarLate() === (n > 0) && h.includes(`data-late="${n > 0 ? 1 : 0}"`), key, 'late is wrong: ' + h);
+    want(h.includes(n > 0 ? '>The three cellar rooms you skipped · nothing down there can finish you<' : '>Three rooms in the cellar: nothing down there can finish you<'), key, h);
+    want(!/—/.test(h), key, 'a dash in the cellar line');
+  }
+  Game.s = { firstRun: 0 }; pend = null;
+  want(U.cellarLate() === false && U.cellarNode().includes('data-late="0"'), 'no cleared', 'a knight with no cleared record is late');
+  const m = html.indexOf('    const cellar=this.cellarNode();\n    if(cellar && !this.cellarLate()) head+=cellar;');
+  const late = html.indexOf('    if(cellar && this.cellarLate()) out += cellar;\n');
+  const dests = html.indexOf('    const openDests = DESTINATIONS.filter(d=>d.open());'), shut = html.indexOf('    const shut = DESTINATIONS.filter(d=>!d.open());');
+  want(m > 0 && late > dests && late < shut && dests > m, 'map', 'the cellar is not placed by the map: first for a new knight, below the open places once a foe is beaten');
+  return checks;
+})();
+
+const stepDownNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('step down', key, msg); };
+  const start = html.indexOf('const Ware = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const grab = name => { const a = html.indexOf('const ' + name + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const { W, A, Ware } = new Function(grab('WEAPONS') + grab('ARMORS') + src + ';return {W:WEAPONS,A:ARMORS,Ware};')();
+  want(typeof Ware.down === 'function', 'found', 'the Smithy cannot tell a step down');
+  const pct = c => Math.round(c * 100);
+  // a step down is worse in every way and better in none, against every worn piece
+  let downs = 0;
+  for (const [kind, list, d] of [['w', W, x => [x.dmg, pct(x.crit)]], ['a', A, x => [x.def, x.hp]]]) {
+    for (const worn of list) for (const it of list) {
+      const dd = d(it).map((v, i) => v - d(worn)[i]);
+      const worse = it.id !== worn.id && dd.every(v => v <= 0) && dd.some(v => v < 0);
+      want(Ware.down(kind, it, worn) === worse, 'down ' + kind + it.id + worn.id, `${it.nm} beside ${worn.nm} is ${worse ? 'not ' : ''}called a step down`);
+      if (worse) downs++;
+    }
+  }
+  want(downs > 20, 'many', 'hardly any piece is ever a step down');
+  const mixed = { id: 'x', dmg: 25, crit: .05 };
+  want(!Ware.down('w', mixed, W[2]) && !Ware.down('w', W[2], null) && !Ware.down('w', null, W[2]), 'mixed', 'a piece that gains something, or no worn piece, is called a step down');
+  // the price of a step down is plain whatever the purse, says so, and still buys
+  const ss = html.indexOf('\nconst Shop = {'), se = html.indexOf('\n};\n', ss);
+  const sl = html.indexOf('\n  short(cost){', ss), short = html.slice(sl, html.indexOf('\n', sl + 1));
+  const pa = html.indexOf('\n  price(onclick, cost, down){', ss);
+  const price = pa > ss && pa < se ? html.slice(pa, html.indexOf('\n  },\n', pa) + 4) : '';
+  want(!!price, 'price', 'a price cannot be drawn as a step down');
+  const Game = { s: { gold: 0 } };
+  const S = new Function('Game', 'return {' + short + price.replace(/\n  },?\n?$/, '\n  }') + '};')(Game);
+  for (const gold of [0, 59, 60, 99999]) {
+    Game.s.gold = gold;
+    const b = S.price("Shop.buy('w','w1',60)", 60, true);
+    want(b.includes('data-down="1"') && b.includes('🪙 60<br>') && b.includes('>a step down</span></button>') && !b.includes('gold"') && !b.includes('short</span>'), 'plain ' + gold, `a step down is drawn as a buy: ${b}`);
+    want(b.includes(`onclick="Shop.buy('w','w1',60)"`), 'tap ' + gold, 'a step down no longer buys on a tap');
+    const u = S.price("Shop.buy('w','w3',300)", 300, false);
+    want(!u.includes('data-down') && !u.includes('a step down'), 'up ' + gold, 'a piece that is no step down is called one');
+  }
+  // the Smithy asks for each piece not owned, against the piece worn
+  const rs = html.indexOf('\n  renderShop(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("const buy=(kind,id,cost,down)=>Shop.price(`Shop.buy('${kind}','${id}',${cost})`, cost, down);"), 'wired', 'the Smithy does not pass a step down to the price');
+  want(rsrc.includes("owned?`<button class=\"btn sm\" style=\"width:auto\" onclick=\"Shop.equip('w','${w.id}')\">Equip</button>`:\n          buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}") &&
+       rsrc.includes("owned?`<button class=\"btn sm\" style=\"width:auto\" onclick=\"Shop.equip('a','${a.id}')\">Equip</button>`:\n          buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}"), 'rows', 'a blade or coat is not measured against the one worn for its price');
+  return checks;
+})();
+const flameBarNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('flame bar', key, msg); };
+  const fl = html.indexOf('\n  flameLine(days){'), fsrc = fl > 0 ? html.slice(fl + 1, html.indexOf('\n', fl + 1)) : '';
+  want(!!fsrc, 'found', 'the flame in the bar cannot say what it is');
+  const U = fsrc ? new Function('return {' + fsrc + '};')() : { flameLine: () => '' };
+  for (const d of [2, 5, 30]) want(U.flameLine(d) === `🔥 ${d} days running · come back tomorrow to keep it lit`, 'line ' + d, 'the flame reads ' + U.flameLine(d));
+  // the bar draws the flame as a button that says it, only from two days
+  const hs = html.indexOf('\n  hud(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  want(hsrc.includes('${days>1?`<button type="button" class="hudFlame" onclick="UI.toast(UI.flameLine(${days}))" aria-label="${this.flameLine(days)}" title="${this.flameLine(days)}">🔥 ${days}</button>`:\'\'}'), 'bar', 'the flame in the bar is not a button that says what it is');
+  want(!hsrc.includes('title="day streak"'), 'old', 'the bar still draws the old flame');
+  want(/\.hudFlame\{[^}]*background:none[^}]*cursor:pointer[^}]*white-space:nowrap\}/.test(html), 'css', 'the flame button is drawn as a button, not as the bar');
+  // and the card under it no longer says the streak again
+  const rs = html.indexOf('\n  hero(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rs > 0 && !rsrc.includes('days running') && !rsrc.includes('data-chip="streak"') && !html.includes('data-chip="streak"'), 'card', 'the map card says the day streak a second time');
+  want(rsrc.includes('const chips=[];   // the day streak is in the bar above, not here'), 'chips', 'the card\'s chips do not start empty');
+  return checks;
+})();
+const drillSignNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drill signs', key, msg); };
+  const rs = html.indexOf('\n  renderPick(){'), rsrc = rs > 0 ? html.slice(rs, html.indexOf("    head += this.newHtml()+'</div>';", rs)) : '';
+  want(!!rsrc, 'found', 'the Training Grounds\' drills cannot be found');
+  // the three drills at the top, each with its own sign
+  const signs = [...rsrc.matchAll(/onclick="Train\.startPool\('(fading|weak|due)'\)">(\S+) /g)].map(m => [m[1], m[2]]);
+  want(JSON.stringify(signs) === JSON.stringify([['fading', '⟳'], ['weak', '⚠️'], ['due', '📅']]), 'signs', 'the drills do not each wear a sign of their own: ' + JSON.stringify(signs));
+  want(new Set(signs.map(s => s[1])).size === signs.length, 'apart', 'two drills at the top share a sign');
+  want(rsrc.includes(`<button class="btn sm" id="trainDue" onclick="Train.startPool('due')">📅 Review what's due`), 'due', 'the due drill is not marked as its own');
+  want(!rsrc.includes("⟳ Review what's due"), 'old', 'the due drill still wears the fading sign');
+  // a knight with only something fading is not told tracking has yet to start
+  want(rsrc.includes('    if(!fading.length && !weak.length && !due.length){\n      head += \'<div class="sub">Answer a few riddles anywhere'), 'empty', 'a knight with something fading is told the game is not tracking yet');
+  want((html.match(/start tracking which topics need work/g) || []).length === 1, 'once', 'the not-yet-tracking line is said in more than one place');
+  return checks;
+})();
+const keepWordsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('keep words', key, msg); };
+  // the lines that point to the Keep's workrooms read in plain words, with no dash
+  for (const [k, line] of [
+    ['ore', 'Ore is smithed at the Keep, into picks and into gear gold cannot buy.'],
+    ['pages', 'Pages are bound at the Keep, into the one\n             thing gold cannot buy back: what you used to know.'],
+    ['herbs', 'Herbs are made up at the Keep, into\n             draughts and into one thing gold cannot buy.'],
+    ['smithy', 'Forge · Rune Bench · Apothecary · Scriptorium · Crucible: they take ore,\n            essence, herbs and pages, not gold']])
+    want(html.split(line).length === 2, k, 'the line that points to the Keep for ' + k + ' is not said once, in plain words');
+  want(!/at the Keep —/.test(html) && !html.includes('Crucible — they take'), 'dash', 'a line that points to the Keep still breaks on a dash');
+  return checks;
+})();
+const streakBoxNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('streak box', key, msg); };
+  const hs = html.indexOf('const Hearth = {'), he = html.indexOf('\n};\n', hs);
+  // a method runs to the next member of Hearth, or to its end
+  const pick = sig => { const a = html.indexOf('\n  ' + sig, hs); if (a < hs || a > he) return '';
+    const rest = html.slice(a + 1, he), m = rest.slice(1).search(/\n  (\/\*|\/\/|[A-Za-z_]+\s*[:(])/);
+    return (m < 0 ? rest : rest.slice(0, m + 1)).trim().replace(/,$/, ''); };
+  const box = pick('box(st){'), sub = pick('sub(days){'), tip = pick('tip(days){');
+  want(!!box && !!sub && !!tip, 'found', 'the streak card cannot be drawn on its own');
+  // the card, drawn for any streak, is the card the game opened with
+  const H = new Function('return {STEP:0.1, CAP:7, pct(d){ return Math.round(this.STEP*Math.max(0, Math.min(this.CAP, d|0))*100); },\n' + box + ',\n' + sub + ',\n' + tip + '};')();
+  want(H.box(null) === '' && H.box({ days: 0 }) === '' && H.box({}) === '', 'none', 'a knight with no streak gets a card');
+  for (const d of [1, 2, 4, 9]) {
+    const b = H.box({ days: d });
+    want(b.startsWith(`<div class="streakbox"><div class="n">${d}</div>`) && b.includes(`day${d === 1 ? '' : 's'} in a row</div>`) && b.includes(H.sub(d) + '<div class="small" id="hearthTip" style="color:#ff9c3d">' + H.tip(d) + '</div>'), 'card ' + d, 'the card for ' + d + ' days reads wrong: ' + b);
+  }
+  // the game opens with it, and the title draws it for the knight shown
+  want(html.includes("    document.getElementById('streakRow').innerHTML = Hearth.box(st);"), 'boot', 'the game does not open with the streak card');
+  const rs = html.indexOf('\n  refreshTitle(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("    const sr=document.getElementById('streakRow');   // the streak card, for the knight shown\n    if(sr) sr.innerHTML = has ? Hearth.box(Game.s.streak) : '';"), 'title', 'the title does not draw the streak card for the knight shown');
+  want(rsrc.indexOf('const has=') < rsrc.indexOf("if(sr) sr.innerHTML"), 'order', 'the card is drawn before the title knows its knight');
+  // said once: the panel above the card no longer counts the days
+  want(!rsrc.includes('day streak') && rsrc.includes('<div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>'), 'once', 'the title says the streak twice');
+  want((html.match(/class="streakbox"/g) || []).length === 1, 'one', 'the streak card is drawn in more than one place');
+  return checks;
+})();
+const dueFiveNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('due five', key, msg); };
+  const a = html.indexOf('\n  dueFirst(){'), e = html.indexOf('\n  }', a);
+  const src = a > 0 ? html.slice(a + 1, e + 4) : '';
+  const dm = html.match(/\n  DRILL:(\d+),\n  dueFirst\(\)\{/);
+  want(!!src && !!dm, 'found', 'the review drill does not take a short set');
+  const DRILL = dm ? +dm[1] : 0;
+  want(DRILL >= 3 && DRILL <= 8, 'size', 'a review set of ' + DRILL + ' is not a short set');
+  // against many queues: the set is the most slipped of the due, never one not due, never more than DRILL
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let trial = 0; trial < 400; trial++) {
+    const n = Math.floor(rnd() * 30), topics = [];
+    for (let i = 0; i < n; i++) topics.push({ k: 't' + i, r: { ret: Math.round(rnd() * 1000) / 1000 + i * 1e-6, due: rnd() < 0.6 } });
+    const M = new Function('return {DRILL:' + DRILL + ',\n' + src + '};')();
+    M.all = () => topics.slice(); M.overdue = k => topics.find(x => x.k === k).r.due; M.retention = r => r.ret;
+    const got = M.dueFirst(), due = topics.filter(x => x.r.due).sort((x, y) => x.r.ret - y.r.ret);
+    want(got.length === Math.min(DRILL, due.length), 'count ' + trial, `${due.length} due gave a set of ${got.length}`);
+    want(JSON.stringify(got) === JSON.stringify(due.slice(0, DRILL).map(x => x.k)), 'most ' + trial, 'the set is not the most slipped of the due, most slipped first');
+  }
+  // the yard's review drill draws from the set, and its button says when it is a part of the queue
+  want(html.includes("    else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }"), 'drill', 'the review drill still takes the whole queue');
+  want(html.includes("ready to come back${due.length>Mastery.DRILL?` · the ${Mastery.DRILL} most slipped first`:''}</span></button>`;"), 'said', 'the review button does not say it takes the most slipped first');
+  want(html.includes('  dueList(){\n    return this.all().filter(x=>this.overdue(x.k)).map(x=>x.k);\n  },'), 'list', 'the whole queue is no longer counted');
+  return checks;
+})();
+/* The egg's next step, on the victory card. A campaign victory says how many
+   more right answers hatch the egg, or grow the familiar, worked from the
+   count itself; a grown familiar, a rite or another mode says nothing. */
+const eggLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Familiar = {'), html.indexOf('/* Wayfarers. Now and then'));
+  const F = new Function('R', 'Game', 'Celebrate', 'Anim', 'Sfx', 'H', src + ';return Familiar;')(
+    { pick: a => a[1] }, { s: null }, { banner() {} }, { float() {} }, { milestone() {} }, 800);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('egg line', key, msg); };
+  const modes = ['campaign', 'arena', 'daily', 'dungeon'];
+  for (let n = 1; n <= 80; n++) {
+    F.n = n; F.kind = n >= 20 ? F.KINDS[1] : null;
+    for (const mode of modes) for (const rite of [false, true]) {
+      const B = { mode, rite }, line = F.line(B), k = `${n} right, ${mode}${rite ? ', rite' : ''}`;
+      if (mode !== 'campaign' || rite || n >= 60) { want(line === '', k, line); continue; }
+      const text = line.replace(/<[^>]+>/g, '');
+      want(/^<div class="small" id="eggLine"[^>]*>[^<]*<\/div>$/.test(line), 'markup ' + k, line);
+      const m = text.match(/(\d+) more right (answers?)/);
+      const left = (n >= 20 ? 60 : 20) - n;
+      want(!!m && +m[1] === left && m[2] === (left === 1 ? 'answer' : 'answers'), 'count ' + k, text);
+      if (n < 20) want(text.startsWith('🥚 The egg stirs: ') && text.endsWith(` in a fight ${left === 1 ? 'hatches' : 'hatch'} a companion for this sitting.`), 'egg ' + k, text);
+      else want(text.startsWith(`${F.KINDS[1].ic} Your ${F.KINDS[1].nm} is growing: `) && text.endsWith(' and it mends twice as much.'), 'grows ' + k, text);
+    }
+  }
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Familiar.line(this)}');
+  want(at > tpl.indexOf('${Sitting.streakLine(this.runBest, sb0, counted)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the egg line under the streak line');
+  return checks;
+})();
+
+/* The next letter, on the victory card. A victory a win or two short of the
+   next letter from home says so, worked from the knight's own victories; one
+   further off, the one that brings a letter, and a knight with every letter
+   says nothing. */
+const letterSoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Letters = {'), html.indexOf('/* The Saga: the story'));
+  const L = new Function('Sitting', src + ';return Letters;')({ nth: n => n + 'th' });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('letter soon', key, msg); };
+  const N = L.L.length;
+  for (let w = 0; w <= N * 10 + 15; w++) {
+    const g = { stats: { wins: w } }, line = L.soon(g), had = Math.min(N, Math.floor(w / 10));
+    const left = had < N ? (had + 1) * 10 - w : 0;
+    want(L.left(g) === left, 'left ' + w, `${w} wins: ${L.left(g)} to the next letter, wanted ${left}`);
+    if (left === 1) want(line.includes('id="letterSoon"') && line.includes('✉️ A letter from home comes with your next victory, a draught tucked inside.'), 'next ' + w, line);
+    else if (left === 2) want(line.includes('✉️ A letter from home comes with your victory after next, a draught tucked inside.'), 'after next ' + w, line);
+    else want(line === '', 'quiet ' + w, `${w} wins: ${line}`);
+    if (L.arrived(g)) want(line === '', 'arrives ' + w, 'the victory that brings a letter also says one is coming');
+  }
+  want(L.soon({}) === L.soon({ stats: { wins: 0 } }) && L.left({}) === 10, 'no stats', 'a knight with no wins counted is not ten away');
+  const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
+  const at = tpl.indexOf('${Letters.soon(g)}');
+  want(at > tpl.indexOf('${Familiar.line(this)}') && at < tpl.indexOf('${this.learnedHtml()}'), 'victory card', 'the victory card does not carry the letter line under the egg line');
+  return checks;
+})();
+
+/* Try a fresh one by the fire. A miss at camp offers a fresh question on the
+   same slip, for practice: it is counted toward the topic, mends nothing,
+   and leaves the slip for the next camp, and a miss on it offers another. A
+   right answer at camp offers none. Driven through a small stand-in page. */
+const campAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Campfire = {'), html.indexOf('/* A rival. Sir Corvin'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('camp again', key, msg); };
+  const els = {}, made = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const node = () => ({ dataset: {}, classList: { add() {}, remove() {} }, onclick: null, innerHTML: '' });
+  const document = { getElementById: id => (id === 'campGo' ? null : el(id)), createElement: () => { const n = node(); made.push(n); return n; },
+    querySelectorAll: () => made };
+  let asked = 0; const counted = [];
+  const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null }; };
+  const Game = { s: null, recordAnswer: (k, ok) => counted.push(k + (ok ? '+' : '-')), save() {} };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
+    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const out = () => el('campOut').innerHTML;
+  const B = { mode: 'campaign' };
+  // a miss at camp, then fresh tries: missed, then right
+  let C = mk(); Game.s = { hp: 400, maxHp: 1000 }; C.slips = [{ key: 'a', diff: 2 }]; counted.length = 0;
+  C.again(); want(asked === 0, 'nothing to retry', 'a fresh try was asked before any camp');
+  want(C.html(B).includes('id="campGo"'), 'camp', 'no camp offered');
+  C.ask(); C.answer(node(), 'W' + asked);
+  want(out().includes('It stays for your next camp.') && out().includes('id="campAgain"') && out().includes('Campfire.again()'), 'offered', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && counted.join() === 'a-', 'miss', JSON.stringify([Game.s.hp, C.slips, counted]));
+  C.again(); const q2 = asked;
+  want(C.practice && C.cur && C.cur.key === 'a' && C.cur.diff === 2 && C.q && C.q.q === 'Q' + q2 && els.campAsk.innerHTML.includes('Q' + q2), 'fresh', els.campAsk && els.campAsk.innerHTML);
+  C.again(); want(asked === q2, 'one at a time', 'a second fresh question replaced one not yet answered');
+  C.answer(node(), 'W' + q2);
+  want(out().includes('The answer was <b>R' + q2 + '</b>') && out().includes('id="campAgain"') && !out().includes('It stays'), 'again offered', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && counted.join() === 'a-,a-', 'practice miss', JSON.stringify([Game.s.hp, C.slips, counted]));
+  C.again(); C.answer(node(), 'R' + asked);
+  want(out().includes('Right this time.') && out().includes('The slip still waits for your next camp') && !out().includes('campAgain'), 'practice right', out());
+  want(Game.s.hp === 400 && C.slips.length === 1 && C.slips[0].key === 'a' && counted.join() === 'a-,a-,a+', 'nothing mended', JSON.stringify([Game.s.hp, C.slips, counted]));
+  // the next camp still mends, and a right answer there offers no fresh try
+  want(C.html(B).includes('+300') && !C.practice && C.last === null, 'next camp', 'the next camp does not start afresh');
+  C.ask(); C.answer(node(), 'R' + asked);
+  want(Game.s.hp === 700 && C.slips.length === 0 && !out().includes('campAgain') && out().includes('Well gone over!'), 'mends', JSON.stringify([Game.s.hp, C.slips, out()]));
+  return checks;
+})();
+
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -6270,7 +6969,7 @@ const bestShadeNotes = (() => {
     }
   const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
   want((r.match(/Tests: /g) || []).length === 1 && r.indexOf('if(seen.length) html+=`<div class="bestTests"') > 0 && r.indexOf('if(seen.length)') < r.indexOf('seen.forEach('), 'tests', 'a realm\'s topics are not said once under its name');
-  want(r.includes('dark.map(({f, fi})=>') && r.includes('<div class="bestRow bestShade" id="best-${ri}-${fi}">') && r.includes('${f.boss?\'👑 \':\'\'}???</div>'), 'shades', 'a foe in the dark has no shadow of its own, or gives away its name');
+  want(r.includes('dark.map(({f, fi})=>') && r.includes('<div class="bestRow bestShade${nx&&nx.ri===ri&&nx.fi===fi?\' next\':\'\'}" id="best-${ri}-${fi}">') && r.includes('${f.boss?\'👑 \':\'\'}???</div>'), 'shades', 'a foe in the dark has no shadow of its own, or gives away its name');
   want(r.includes('this.shadeLine(dark.length, dark.some(e=>e.f.boss), r.nm)') && r.indexOf('dark.map(') > r.indexOf('seen.forEach('), 'line', 'the line under the shadows is not counted from them, or the shadows come first');
   want(!/f\.nm/.test(r.slice(r.indexOf('dark.map('), r.indexOf('</div><div class="bestDark">'))), 'secret', 'a shadow names its foe');
   want(html.includes('.bestShades{display:flex;flex-wrap:wrap;') && html.includes('.bestShade{display:flex;flex-direction:column;'), 'css', 'the shadows do not stand side by side');
@@ -30577,6 +31276,31 @@ console.log(`  bounty near               ${pad(bountyNearNotes.toLocaleString(),
 console.log(`  workshop tally            ${pad(wsTallyNotes.toLocaleString(), 10)}  (the Tome's workshop index counts its chips: how many workshops are solid of how many, and how many have a topic that needs work)`);
 console.log(`  realm s                   ${pad(realmSNotes.toLocaleString(), 10)}  (a realm's heading on the map counts its foes already at S on the way to its crown, for every way a realm can stand)`);
 console.log(`  best scout                ${pad(bestScoutNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page offers to scout its weak point, or says it is scouted, with one scouting card open at a time)`);
+console.log(`  best jump                 ${pad(bestJumpNotes.toLocaleString(), 10)}  (a row of numbered stops under the Bestiary's count, one per realm with how much of it is beaten, each jumping to that realm's page)`);
+console.log(`  saga road                 ${pad(sagaRoadNotes.toLocaleString(), 10)}  (the next unread chapter carries the fight that leads to it: the boss once the road reaches it, or the next foe with how many stand between)`);
+console.log(`  best next                 ${pad(bestNextNotes.toLocaleString(), 10)}  (the next foe on the road is ringed among the Bestiary's shadows, with a button under them that fights it, its name still hidden)`);
+console.log(`  level bar                 ${pad(hudXpNotes.toLocaleString(), 10)}  (the thin bar along the top, tapped or read aloud, says how far the next level is and that it adds 18 health, at every level from 1 to 40)`);
+console.log(`  gear satchel              ${pad(gearSatchelNotes.toLocaleString(), 10)}  (each item on the Gear screen names itself and its count, an empty one dimmed, and a tap says what it does)`);
+console.log(`  folio next                ${pad(folioNextNotes.toLocaleString(), 10)}  (the Bestiary and a new page's card say how many more pages until the Order's next purse, and what it pays, at every count from 0 to 32)`);
+console.log(`  unlock reach              ${pad(unlockReachNotes.toLocaleString(), 10)}  (under the bar towards the next unlock, how much gold is still missing and what the next fight on the road pays towards it, at every purse from 0 to 70)`);
+console.log(`  hero prize                ${pad(heroPrizeNotes.toLocaleString(), 10)}  (the hero card says what a win over the next foe pays in gold and experience, and names the level when it is enough for one, at three levels and every few points of experience)`);
+console.log(`  next fade                 ${pad(nextFadeNotes.toLocaleString(), 10)}  (with nothing fading, the map names the topic that will slip first and roughly when, worked out from the forgetting curve and checked against walking forward day by day)`);
+console.log(`  gear next                 ${pad(gearNextNotes.toLocaleString(), 10)}  (under the blade and plate worn, the Gear screen names the next upgrade, how much gold is missing or what it does once it can be paid for, and goes to the Smithy, at every purse from 0 to 80)`);
+console.log(`  train new                 ${pad(trainNewNotes.toLocaleString(), 10)}  (the yard offers the first topic never met, in the order the realms ask them, with the realm that first asks it, and offers nothing once every topic is met)`);
+console.log(`  streak line               ${pad(streakLineNotes.toLocaleString(), 10)}  (the victory card sets the fight's longest streak against the sitting's best, saying a new best only when it is beaten, and keeps fights outside the campaign out of it)`);
+console.log(`  hearth sub                ${pad(hearthSubNotes.toLocaleString(), 10)}  (the title's streak card says to come back tomorrow once, not in both its lines)`);
+console.log(`  daily promise             ${pad(dailyPromiseNotes.toLocaleString(), 10)}  (the Daily Skirmish card says what today's first run pays, a coin per 20 points and the sum at the knight's best, and no bare coin)`);
+console.log(`  deep line                 ${pad(deepLineNotes.toLocaleString(), 10)}  (the Deep's map card names the best bank and what the next room past it pays, or the rule for a knight with no bank)`);
+console.log(`  cellar place              ${pad(cellarPlaceNotes.toLocaleString(), 10)}  (the quartermaster's cellar is first on the map for a new knight and below the open places once a foe is beaten, and gone once walked)`);
+console.log(`  step down                 ${pad(stepDownNotes.toLocaleString(), 10)}  (a blade or coat weaker in every way than the one worn has a plain price that says it is a step down, and still buys on a tap)`);
+console.log(`  flame bar                 ${pad(flameBarNotes.toLocaleString(), 10)}  (the day streak is a flame in the bar along the top that says what it is when tapped or read aloud, and the map card under it no longer says it again)`);
+console.log(`  drill signs               ${pad(drillSignNotes.toLocaleString(), 10)}  (the Training Grounds' three drills each wear a sign of their own, fading ⟳, weakest ⚠️ and due 📅, and a knight with only something fading is not told tracking has yet to start)`);
+console.log(`  keep words                ${pad(keepWordsNotes.toLocaleString(), 10)}  (the lines that point to the Keep's workrooms, from the Smithy and after a gathering, read in plain words with no dash)`);
+console.log(`  streak box                ${pad(streakBoxNotes.toLocaleString(), 10)}  (the title's streak card is drawn with the title for the knight shown, not once as the game opens, and is the one place on the title that counts the days)`);
+console.log(`  due five                  ${pad(dueFiveNotes.toLocaleString(), 10)}  (the yard's review drill takes the five due topics that have slipped furthest, never one not due, and its button says so when more are due)`);
+console.log(`  egg line                  ${pad(eggLineNotes.toLocaleString(), 10)}  (a campaign victory says how many more right answers hatch the egg or grow the familiar, worked from the count itself; a grown familiar, a rite or another mode says nothing)`);
+console.log(`  letter soon               ${pad(letterSoonNotes.toLocaleString(), 10)}  (a victory a win or two short of the next letter from home says so, worked from the knight's own victories; one further off, the one that brings a letter, and a knight with every letter say nothing)`);
+console.log(`  camp again                ${pad(campAgainNotes.toLocaleString(), 10)}  (a miss at camp offers a fresh question on the same slip for practice, counted toward the topic, mending nothing and leaving the slip for the next camp, which still mends)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
