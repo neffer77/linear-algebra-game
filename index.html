@@ -9713,6 +9713,7 @@ const Bestiary = {
           <div style="flex:1;min-width:0">
              <div style="font-weight:800">${f.boss?'👑 ':''}${f.nm}</div>
              <div style="font-size:13px;opacity:.85">❤️ ${f.hp} · ⚔️ ${f.atk} · 💰 ${f.gold}</div>
+             ${Game.s?Reckon.line(f, Game.s):''}
              <div style="font-size:13px;font-style:italic;margin-top:3px">${this.LORE[f.nm]||''}</div>
              ${f.boss&&Talk.BOSS[f.nm]?`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“${Talk.BOSS[f.nm].meet}”</div>`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">${Weak.line(f)}</div>

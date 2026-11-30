@@ -9286,6 +9286,31 @@ const bestTopicNotes = (() => {
   want(html.includes('.bestTopic{width:auto;display:inline-block;') && html.includes('.bestTopic .mtag{float:none;'), 'css', 'the topic chips do not sit in a row');
   return checks;
 })();
+const bestReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bestiary reckoning', key, msg); };
+  const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
+  const seen = r.slice(r.indexOf('seen.forEach('), r.indexOf('dark.map(')), dark = r.slice(r.indexOf('dark.map('), r.indexOf('list.innerHTML=html;'));
+  const stats = seen.indexOf('❤️ ${f.hp} · ⚔️ ${f.atk} · 💰 ${f.gold}</div>'), rk = seen.indexOf('${Game.s?Reckon.line(f, Game.s):\'\'}'), lore = seen.indexOf('${this.LORE[f.nm]||\'\'}');
+  want(rk > 0 && (seen.match(/Reckon\./g) || []).length === 1, 'drawn', 'a beaten foe in the Bestiary is not reckoned against the knight');
+  want(stats > 0 && stats < rk && rk < lore, 'order', 'the reckoning does not sit under the foe\'s numbers');
+  want(!/Reckon|f\.hp|f\.atk/.test(dark), 'dark', 'a foe still in the dark is reckoned, which gives it away');
+  // the line it draws reads the foe and the knight it is given, for every campaign foe
+  const a = html.indexOf('\nconst Reckon = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];\n', rs) + 4;
+  let REALMS = null;
+  try { REALMS = new Function(html.slice(rs, re) + 'return REALMS;')(); } catch (e) { REALMS = null; }
+  want(Array.isArray(REALMS) && REALMS.length >= 5, 'realms', 'the realms could not be read');
+  let dmg = 9, def = 0;
+  const Game = { weapon: () => ({ dmg }), armor: () => ({ def }) }, Runes = { def: () => 0 }, Combat = { foeHit: (atk, d, j) => Math.max(4, Math.round(atk * j - d)) };
+  const R = new Function('Game', 'Runes', 'Combat', 'UI', src + ';return Reckon;')(Game, Runes, Combat, {});
+  for (const rl of REALMS || []) for (const f of rl.foes) for (dmg of [1, 9, 14, 40]) for (def of [0, 7, 30]) for (const hp of [1, 60, 154, 400]) {
+    const h = R.line(f, { hp }), blows = Math.ceil(f.hp / dmg), falls = Math.ceil(hp / Math.max(4, f.atk - def));
+    want(h.includes(`data-blows="${blows}" data-falls="${falls}"`), f.nm + ' ' + dmg + ' ' + def + ' ' + hp, h);
+  }
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33704,6 +33729,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);
 console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);
 console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);
 console.log(`  a blade against the road  ${pad(vsBladeNotes.toLocaleString(), 10)}  (a Smithy blade not worn says how many plain blows it fells the next foe in, beside the worn blade's, only when fewer)`);
