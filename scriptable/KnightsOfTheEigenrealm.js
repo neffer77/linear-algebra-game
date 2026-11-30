@@ -243,6 +243,11 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .track .ghost{position:absolute;left:0;top:0;bottom:0;width:100%;
   background:rgba(255,255,255,.5);transition:width .55s ease .3s}
 .track .fill{position:relative;z-index:1}
+/* the part of the knight's health the next miss would take, striped at the end of the bar */
+.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,107,107,.6) 0 4px,rgba(255,107,107,.18) 4px 8px);
+  box-shadow:inset 1px 0 0 rgba(255,143,107,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+.track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
 #sceneWrap{position:relative}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
 #say{position:absolute;right:4%;top:6%;max-width:46%;padding:7px 11px;border-radius:12px;
@@ -998,7 +1003,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="bars">
       <div class="bar">
         <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
+        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
@@ -9143,6 +9148,16 @@ const Blows = {
     // as the miss lands it, at an even roll
     return B.foeBlow(1) * (B.diceUp ? 2 : 1);
   },
+  /* Where the next miss's cost sits on the knight's health bar, in percent of the
+     bar: the last stretch of the green it would take, all of it when the miss would
+     fell them. None where a miss costs nothing: the daily trial, a first meeting. */
+  bite(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!g || !(g.maxHp>0) || (B && B.lessonIs && B.lessonIs('meet'))) return null;
+    const c=this.cost(B); if(!(c>0)) return null;
+    const hp=clamp(g.hp,0,g.maxHp), w=Math.min(c,hp);
+    return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp };
+  },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
@@ -11699,6 +11714,9 @@ const Battle = {
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
+    const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
+    pb.style.display = bite ? '' : 'none';
+    if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); }
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));

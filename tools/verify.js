@@ -7739,6 +7739,43 @@ const critRunNotes = (() => {
   want(html.includes("this.critRun=0; this.critAt=-1;   // nor any run of crits"), 'reset', 'a run of crits outlives its fight');
   return checks;
 })();
+/* The bite on the bar. The stretch of the knight's health the next miss takes is
+   striped at the end of the green: exactly the cost, ending where the health ends,
+   the whole of it when the miss would fell them, and nothing where a miss is free. */
+const biteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bite', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')(Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 23;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const cost = Math.floor(rnd() * 90), maxHp = 50 + Math.floor(rnd() * 400), hp = Math.floor(rnd() * (maxHp + 20)) - 10, meet = rnd() < 0.1;
+    const B = { mode, foe: { atk: 1 }, lessonIs: f => meet && f === 'meet' };
+    Game.s = { hp, maxHp };
+    const real = Bl.cost; Bl.cost = () => (mode === 'daily' || hp <= 0 ? 0 : cost);
+    const b = Bl.bite(B);
+    Bl.cost = real;
+    const key = [mode, cost, hp, maxHp, meet].join(' ');
+    if (mode === 'daily' || meet || hp <= 0 || cost <= 0) { want(b === null, 'none ' + key, JSON.stringify(b)); continue; }
+    const h = Math.min(hp, maxHp), w = Math.min(cost, h);
+    want(b && near(b.width, w / maxHp * 100), 'width ' + key, JSON.stringify(b));
+    want(b && near(b.left + b.width, h / maxHp * 100), 'end ' + key, JSON.stringify(b));
+    want(b && b.left >= -1e-9 && b.fatal === (cost >= h), 'fatal ' + key, JSON.stringify(b));
+  }
+  Game.s = null;
+  want(Bl.bite(null) === null, 'quiet', 'a bite with no knight');
+  // the wiring
+  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>'), 'markup', 'the bar has no bite');
+  want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); }"), 'place', 'the bar does not draw the bite');
+  want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32148,6 +32185,7 @@ console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString()
 console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
+console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)}  (the stretch of health the next miss takes is striped at the end of the knight's bar, exactly its cost, all of it when it would fell them)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

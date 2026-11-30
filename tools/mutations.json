@@ -1,32 +1,32 @@
 {
-  "change": "What a miss costs",
+  "change": "The bite on the bar",
   "mutations": [
     {
-      "name": "a staked strike's second blow is not counted",
+      "name": "the stripe starts at the left of the bar",
       "file": "index.html",
-      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
-      "replace": "return B.foeBlow(1);",
+      "find": "return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp };",
+      "replace": "return { left:0, width:w/g.maxHp*100, fatal:c>=hp };",
       "run": "verify"
     },
     {
-      "name": "a first meeting is said to cost health",
+      "name": "a stripe runs past the health that is left",
       "file": "index.html",
-      "find": "    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';\n",
-      "replace": "",
+      "find": "const hp=clamp(g.hp,0,g.maxHp), w=Math.min(c,hp);",
+      "replace": "const hp=clamp(g.hp,0,g.maxHp), w=c;",
       "run": "verify"
     },
     {
-      "name": "the bar never says the cost",
+      "name": "a first meeting shows a bite",
       "file": "index.html",
-      "find": "Blows.fallText(Blows.falls(this)) || Blows.costText(this);",
-      "replace": "Blows.fallText(Blows.falls(this));",
+      "find": "if(!g || !(g.maxHp>0) || (B && B.lessonIs && B.lessonIs('meet'))) return null;",
+      "replace": "if(!g || !(g.maxHp>0)) return null;",
       "run": "verify"
     },
     {
-      "name": "the cost is said at the top of the spread, not its middle",
+      "name": "the bar never draws the bite",
       "file": "index.html",
-      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
-      "replace": "return B.foeBlow(1.15) * (B.diceUp ? 2 : 1);",
+      "find": "    pb.style.display = bite ? '' : 'none';\n",
+      "replace": "    pb.style.display = 'none';\n",
       "run": "verify"
     }
   ]
