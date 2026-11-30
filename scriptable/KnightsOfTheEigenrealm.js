@@ -15136,6 +15136,23 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
+  /* The best the purse reaches. The map's ready card named the cheapest piece
+     that beats what is worn, so a knight with 1,121 gold in a tunic was sent to
+     buy a 70-gold Leather Jerkin. This names the strongest piece of the same
+     kind the gold already pays for, when it is not that one: unowned, on sale,
+     better than the cheapest and no dearer than the purse. Null otherwise. */
+  reaches(x){
+    const g=Game.s; if(!g || !x || g.gold<x.cost) return null;
+    const blade=WEAPONS.includes(x), list=blade?WEAPONS:ARMORS, f=blade?(v=>v.dmg):(v=>v.def);
+    const has=v=>!!g.owned[v.id] || v.id===g.weapon || v.id===g.armor;
+    const best=list.filter(v=>v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))
+      .sort((a,b)=>f(b)-f(a))[0];
+    return best||null;
+  },
+  reachLine(x){
+    const b=this.reaches(x); if(!b) return '';
+    return \`<div class="dt reachBest" data-id="\${b.id}">✨ Your gold reaches further: \${b.ic} \${b.nm}, 🪙 \${b.cost}, \${WEAPONS.includes(b)?\`hits for \${b.dmg}\`:\`blocks \${b.def} a blow\`}</div>\`;
+  },
   /* How far off the next unlock is, said in fights rather than a bare
      fraction. The bar read "10/60" and left the knight to work out what that
      meant; the line under it names what is missing and what the next fight on
@@ -19294,7 +19311,7 @@ const UI = {
       \${nx && g.gold>=nx.cost?\`<hr><div class="node" id="unlockReady" onclick="UI.go('s-shop')">
           <div class="ico" style="font-size:24px">\${nx.ic}</div>
           <div style="flex:1"><div class="nm">\${nx.nm} is ready at the Smithy</div>
-            <div class="dt">🪙 \${nx.cost} of your \${g.gold} · \${Bounty.gain(nx)}</div></div>
+            <div class="dt">🪙 \${nx.cost} of your \${g.gold} · \${Bounty.gain(nx)}</div>\${Bounty.reachLine(nx)}</div>
           <div style="font-size:20px;color:var(--dim)">▶</div></div>\`
       : nx?\`<hr><div style="display:flex;justify-content:space-between;font-size:12px">
           <span>Next unlock: <b>\${nx.ic} \${nx.nm}</b></span>

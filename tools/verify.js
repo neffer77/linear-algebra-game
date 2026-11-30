@@ -9529,6 +9529,45 @@ const holdsNotes = (() => {
   want(T.toSolidLine('k') === '', 'rung', 'a lesson rung says how long solid holds');
   return checks;
 })();
+/* The best your gold reaches. The map's ready card names the strongest piece
+   of the same kind the purse already pays for, when that is not the cheapest
+   one it names. Checked against every purse and every way of owning gear. */
+const reachBestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best your gold reaches', key, msg); };
+  const tbl = nm => { const a = html.indexOf('const ' + nm + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, bs); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const Game = { s: null };
+  const B = new Function('Game', tbl('WEAPONS') + '\n' + tbl('ARMORS') + '\nreturn {WEAPONS, ARMORS, B:{' + pick('nextUnlock(){') + pick('reaches(x){') + pick('reachLine(x){') + '}};')(Game);
+  const { WEAPONS, ARMORS } = B, all = WEAPONS.concat(ARMORS);
+  want(Game.s === null && B.B.reaches(WEAPONS[1]) === null, 'no knight', 'a line with no knight');
+  const kits = [['w0', 'a0', []], ['w1', 'a0', []], ['w0', 'a2', []], ['wD', 'a0', ['wD']], ['w0', 'aD', ['aD']], ['w3', 'a3', ['w1', 'w2']], ['w0', 'a0', ['w5']], ['w9', 'a8', []]];
+  for (const [w, a, own] of kits) for (const gold of [0, 59, 60, 70, 149, 150, 170, 300, 420, 620, 1121, 2600, 9000]) {
+    const owned = {}; own.forEach(id => owned[id] = 1);
+    Game.s = { gold, owned, weapon: w, armor: a };
+    const key = `${w} ${a} ${own.join('+')} ${gold}`, has = v => !!owned[v.id] || v.id === w || v.id === a;
+    for (const x of all.filter(v => v.cost > 0 && !v.forge)) {
+      const blade = WEAPONS.includes(x), f = blade ? v => v.dmg : v => v.def, list = blade ? WEAPONS : ARMORS;
+      let best = null;
+      if (gold >= x.cost) for (const v of list) if (v.cost > 0 && !v.forge && !has(v) && v.cost <= gold && f(v) > f(x) && (!best || f(v) > f(best))) best = v;
+      const got = B.B.reaches(x), line = B.B.reachLine(x), k = key + ' ' + x.id;
+      want(got === best, k, `reaches ${got && got.id}, want ${best && best.id}`);
+      if (!best) { want(line === '', 'line ' + k, line); continue; }
+      want(best.cost <= gold && !has(best) && f(best) > f(x), 'sound ' + k, best.id);
+      want(line === `<div class="dt reachBest" data-id="${best.id}">✨ Your gold reaches further: ${best.ic} ${best.nm}, 🪙 ${best.cost}, ${blade ? `hits for ${best.dmg}` : `blocks ${best.def} a blow`}</div>`, 'line ' + k, line);
+    }
+    const nx = B.B.nextUnlock();
+    if (nx && gold >= nx.cost && B.B.reaches(nx)) want(B.B.reaches(nx).cost > nx.cost, 'dearer ' + key, 'the line names something no dearer than the card');
+    want(Object.keys(Game.s).join() === 'gold,owned,weapon,armor' && Game.s.gold === gold, 'pure ' + key, 'reading changed the knight');
+  }
+  Game.s = { gold: 1121, owned: {}, weapon: 'w0', armor: 'a0' };
+  const nx = B.B.nextUnlock();
+  want(nx.id === 'w1' && B.B.reaches(nx).id === 'w5', 'example', `${nx.id} then ${B.B.reaches(nx) && B.B.reaches(nx).id}`);
+  want(html.includes('${Bounty.gain(nx)}</div>${Bounty.reachLine(nx)}</div>'), 'card', 'the ready card does not carry the line');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33947,6 +33986,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);
 console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
 console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);
 console.log(`  fights to the next trophy ${pad(toTrophyNotes.toLocaleString(), 10)}  (the shelf says how many fights stand between the knight and the empty place, the champion counted, along every road)`);

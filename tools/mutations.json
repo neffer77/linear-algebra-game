@@ -1,25 +1,25 @@
 {
-  "change": "How long solid holds",
+  "change": "The best your gold reaches",
   "mutations": [
     {
-      "name": "solid holds: days rounded up past the fade",
+      "name": "gold reaches: the cheapest named again",
       "file": "index.html",
-      "find": "    const w=Math.floor(d);\n    return ` <span class=\"toSolid holds\"",
-      "replace": "    const w=Math.round(d);\n    return ` <span class=\"toSolid holds\"",
+      "find": ".sort((a,b)=>f(b)-f(a))[0];\n    return best||null;",
+      "replace": ".sort((a,b)=>f(a)-f(b))[0];\n    return best||null;",
       "run": "verify"
     },
     {
-      "name": "solid holds: the days already gone forgotten",
+      "name": "gold reaches: past the purse",
       "file": "index.html",
-      "find": "const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);",
-      "replace": "const left=this.strength(r)*Math.log(r.m/0.85);",
+      "find": "!has(v) && v.cost<=g.gold && f(v)>f(x))",
+      "replace": "!has(v) && v.cost<=g.gold+200 && f(v)>f(x))",
       "run": "verify"
     },
     {
-      "name": "solid holds: how often met ignored",
+      "name": "gold reaches: what is owned offered",
       "file": "index.html",
-      "find": "const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);",
-      "replace": "const left=2*Math.log(r.m/0.85)-this.daysSince(r);",
+      "find": "v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))",
+      "replace": "v.cost>0 && !v.forge && v.cost<=g.gold && f(v)>f(x))",
       "run": "verify"
     }
   ]
