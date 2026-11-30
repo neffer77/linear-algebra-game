@@ -22,6 +22,9 @@ module.exports = {
       Prefs.d.motion = false; Prefs.d.lessons = false;
       Elite.force = null; const o = Elite.CHANCE; Elite.CHANCE = 0;
       Battle.begin(0, 0); Elite.CHANCE = o;
+      // a whole question, not a ladder or a lesson, where the familiar does not mend
+      Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
       Familiar.n = Familiar.HATCH + 1; Familiar.kind = Familiar.KINDS[0];
       Game.s.maxHp = Math.max(Game.s.maxHp, 400); Game.s.hp = Math.round(Game.s.maxHp / 2);
       Battle.emax = Battle.ehp = 99999; Battle.combo = 0; Battle.slamNext = false; Battle.updateBars();
@@ -51,6 +54,8 @@ module.exports = {
     // a real miss, then the question like it: its stripe adds the blow to win back
     const missed = await t.ev(() => {
       Battle.nextQuestion();
+      Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
       Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.diceUp = false;
       Game.s.hp = Math.round(Game.s.maxHp * 0.8);
       const b = [...document.querySelectorAll('#choices .choice')].find(x => x.dataset.correct !== '1');
@@ -58,7 +63,7 @@ module.exports = {
       return { recover: Battle.recover, redo: !!Battle.redo };
     });
     await sleep(1300);
-    await t.ev(() => { Battle.nextQuestion(); Game.s.hp = Math.round(Game.s.maxHp / 2); Battle.slamNext = false; Battle.updateBars(); });
+    await t.ev(() => { Battle.nextQuestion(); Battle.lesson = null; Battle.rite = null; Battle.renderStep(); Game.s.hp = Math.round(Game.s.maxHp / 2); Battle.slamNext = false; Battle.updateBars(); });
     await sleep(500);
     const b = await look();
     t.ok('after a real miss the redo question\'s stripe adds the blow to win back',

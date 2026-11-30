@@ -93,7 +93,7 @@ module.exports = {
     await t.ev(() => document.querySelector('#campChoices .choice:not([data-correct="1"])').click());
     await sleep(300);
     let r = await rule(t);
-    t.ok('a miss at camp shows the topic\'s rule under the answer', r.wantRule && r.rule && r.rule.includes('The rule') && r.inDone, JSON.stringify(r));
+    t.ok('a miss at camp shows the topic\'s rule under the answer', r.wantRule && r.rule && /the rule/i.test(r.rule) && r.inDone, JSON.stringify(r));
     t.ok('with its worked example', r.hasEg && r.eg && /worked example/i.test(r.eg) && r.inRule, JSON.stringify(r));
     t.ok('ahead of the fresh try, inside a 360px phone', r.above && r.right <= r.vw + 1 && r.wide, JSON.stringify(r));
     await t.ev(() => document.getElementById('campAgain').click());
@@ -103,7 +103,7 @@ module.exports = {
     await t.ev(() => document.querySelector('#campChoices .choice:not([data-correct="1"])').click());
     await sleep(300);
     r = await rule(t);
-    t.ok('a miss on the fresh try shows it again', r.rule && r.rule.includes('The rule') && r.above, JSON.stringify(r));
+    t.ok('a miss on the fresh try shows it again', r.rule && /the rule/i.test(r.rule) && r.above, JSON.stringify(r));
     await t.ev(() => document.getElementById('campAgain').click());
     await sleep(300);
     await t.ev(() => document.querySelector('#campChoices .choice[data-correct="1"]').click());

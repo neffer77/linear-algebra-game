@@ -17,6 +17,9 @@ const fall = async (t, ehp) => {
     const odds = Elite.CHANCE; Elite.CHANCE = 0;
     Battle.begin(0, 0);
     Elite.CHANCE = odds;
+    // a whole question, not a ladder or a lesson, so a miss lets the blow land
+    Battle.lesson = null; Battle.rite = null;
+    Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
     Battle.ehp = ehp; Battle.combo = 0; Game.s.hp = 1; Battle.winded = true; Battle.updateBars();
     const line = document.getElementById('eBlows').textContent, m = line.match(/about (\d+) blow/);
     // a real miss lets the foe's blow land and fell the knight
