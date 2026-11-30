@@ -8467,15 +8467,38 @@ const nameRuleNotes = (() => {
   NP.pick(wrong);
   want(el('ruleOut').innerHTML.includes(`Not that one. This is ${TOPIC_LABEL[c.k]}`) && opts[right].classList.s.has('right') && opts[wrong].classList.s.has('wrong'), 'miss', el('ruleOut').innerHTML);
   want(el('ruleOut').innerHTML.includes(`Train.startPool('${c.k}')`) && el('ruleTally').textContent === 'Named 0 of 1 this sitting', 'miss tally', el('ruleTally').textContent);
+  want(el('ruleOut').innerHTML.includes(`The rule you picked is for ${TOPIC_LABEL[c.opts[wrong].k]}.`), 'miss mix', el('ruleOut').innerHTML);
   NP.pick(right);
   want(NP.n === 1, 'once', 'a second tap on one question counted');
   NP.ask();
   const d = NP.cur, r2 = d.opts.findIndex(o => o.k === d.k);
   opts.length = 0; d.opts.forEach((o, i) => opts.push(opt(i)));
   NP.pick(r2);
-  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
+  want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
   want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
+  return checks;
+})();
+/* The rule you picked. A miss in Name the rule also says which topic the rule
+   picked by mistake is for, by that topic's own name, for every topic with a
+   name; a rule with no named topic says nothing, and a right pick says none. */
+const nameMixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule you picked', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const n0 = html.indexOf('const NameRule = {');
+  const NR = new Function('TOPIC_LABEL', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(TOPIC_LABEL);
+  const keys = Object.keys(TOPIC_LABEL);
+  want(keys.length >= 40, 'many', String(keys.length));
+  for (const k of keys) {
+    const h = NR.mixHtml(k), said = (h.match(/id="nameMix"[^>]*>([^<]*)</) || [])[1];
+    want(said === `The rule you picked is for ${TOPIC_LABEL[k]}.`, 'said ' + k, String(said));
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + k, h);
+  }
+  want(NR.mixHtml('no such topic') === '' && NR.mixHtml(undefined) === '', 'unnamed', 'a rule with no named topic says something');
+  // only a miss says it, by the rule picked
+  want(html.includes("${ok ? '' : this.mixHtml(c.opts[i].k)}"), 'miss only', 'the line is not a miss\'s, by the pick');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32896,6 +32919,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the rule you picked       ${pad(nameMixNotes.toLocaleString(), 10)}  (a miss in Name the rule says which topic the rule picked by mistake is for, by its own name; a right pick says none)`);
 console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);
 console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);
 console.log(`  bounties on the card      ${pad(bountyMovedNotes.toLocaleString(), 10)}  (a campaign victory names each bounty still on the board that the fight moved, with its count and one to go; one it finished pays with its banner)`);

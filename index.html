@@ -44436,7 +44436,9 @@ const Optim = {
    knight names the rule that solves it. Then the topic is named, its worked
    example shown with this question's answer, and the next question waits.
    Nothing is recorded and nothing saved: naming a rule is not solving the
-   question, and the tally is the sitting's. */
+   question, and the tally is the sitting's.
+   A miss also says what the rule picked is for, since two rules mixed up are
+   the lesson: telling them apart is the skill the drill trains. */
 const NameRule = {
   n:0, right:0, cur:null,
   // a topic's rule and worked example, as the fall screen reads them
@@ -44508,13 +44510,16 @@ const NameRule = {
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>
+      ${ok ? '' : this.mixHtml(c.opts[i].k)}
       ${c.eg ? `<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>${c.eg}</div>` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>${c.st.a}</b></div>
       <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="NameRule.ask()">Next question</button>
       ${ok ? '' : `<button class="btn sm" id="ruleDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('ruleTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; Train.renderPick(); },
+  // what the rule picked by mistake is for
+  mixHtml(j){ return TOPIC_LABEL[j] ? `<div class="small" id="nameMix" style="margin-top:4px">The rule you picked is for ${TOPIC_LABEL[j]}.</div>` : ''; }
 };
 
 const Train = {
