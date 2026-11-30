@@ -15666,7 +15666,7 @@ const DESTINATIONS = [
    act:"Arena.start()",
    label:()=>{ const b=(Game.s&&Game.s.arenaBest)||0;
                return 'Endless Waves'+(b?\` <span class="tag g">best: wave \${b}</span>\`:''); },
-   detail:()=>'Scaling foes · boons every 3 waves · a breather every 5',
+   detail:()=>'Scaling foes · boons every 3 waves · a breather every 5'+Arena.gateLine(),
    sealed:'Defeat the Eigen Dragon to open the gates'}
 ];
 
@@ -15729,6 +15729,11 @@ const Arena = {
      life, so it is a reward for going deeper, never a way to farm. */
   FIRST:5,
   firstPay(w){ return w>(Game.s.arenaBest||0) ? this.FIRST*w : 0; },
+  /* The gate's promise. The map's Arena entry said its best wave and how the
+     waves run, and nothing of the gold waiting past the best. It now says
+     what the first unbeaten wave pays the first time it falls, by the rule
+     the fall itself pays by, so the reason to go back in is on the gate. */
+  gateLine(){ const b=(Game.s && Game.s.arenaBest)||0; return \` · 🏅 wave \${b+1} pays +\${this.firstPay(b+1)} gold the first time\`; },
 
   /* The best to beat, said after every wave: how many more until this run is
      a new best, and the moment it is one. The best is the deepest wave

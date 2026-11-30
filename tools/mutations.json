@@ -1,25 +1,25 @@
 {
-  "change": "The daily's mark on the map",
+  "change": "The gate's promise",
   "mutations": [
     {
-      "name": "daily mark: said before the first run",
+      "name": "arena gate: names the best wave",
       "file": "index.html",
-      "find": "if(!st || !st.runs || !(st.allTimeBest>0)) return '';",
-      "replace": "if(!st || !(st.allTimeBest>0)) return '';",
+      "find": "return ` · 🏅 wave ${b+1} pays +${this.firstPay(b+1)} gold the first time`;",
+      "replace": "return ` · 🏅 wave ${b} pays +${this.firstPay(b+1)} gold the first time`;",
       "run": "verify"
     },
     {
-      "name": "daily mark: wrong gap",
+      "name": "arena gate: pays the best wave's rate",
       "file": "index.html",
-      "find": "` · ${ever-best} short of your best ever of ${ever}`",
-      "replace": "` · ${ever-best+1} short of your best ever of ${ever}`",
+      "find": "pays +${this.firstPay(b+1)} gold the first time`;",
+      "replace": "pays +${this.FIRST*b} gold the first time`;",
       "run": "verify"
     },
     {
-      "name": "daily mark: not drawn",
+      "name": "arena gate: not drawn",
       "file": "index.html",
-      "find": "${Daily.promise(st)}${Daily.since(st)}</div>",
-      "replace": "${Daily.promise(st)}</div>",
+      "find": "a breather every 5'+Arena.gateLine(),",
+      "replace": "a breather every 5',",
       "run": "verify"
     }
   ]

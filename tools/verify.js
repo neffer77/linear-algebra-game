@@ -8905,6 +8905,27 @@ const dailySinceNotes = (() => {
   want(html.includes('the same for everyone${Daily.promise(st)}${Daily.since(st)}</div>'), 'drawn', 'the map card does not say it');
   return checks;
 })();
+/* The gate's promise. The Arena entry on the map says what the first
+   unbeaten wave pays the first time it falls, the same as the fall pays, for
+   every best. */
+const arenaGateNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail("the arena gate's promise", key, msg); };
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+  const g = { arenaBest: 0 };
+  const A = new Function('Game', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: g }, {});
+  want(A.FIRST > 0, 'rate', String(A.FIRST));
+  for (let b = 0; b <= 80; b++) {
+    g.arenaBest = b;
+    const pay = A.firstPay(b + 1);
+    want(pay === A.FIRST * (b + 1) && A.firstPay(b) === 0, 'pay ' + b, String(pay));
+    want(A.gateLine() === ` · 🏅 wave ${b + 1} pays +${A.FIRST * (b + 1)} gold the first time`, 'said ' + b, A.gateLine());
+  }
+  delete g.arenaBest; want(A.gateLine() === ` · 🏅 wave 1 pays +${A.FIRST} gold the first time`, 'none', A.gateLine());
+  want(html.includes("detail:()=>'Scaling foes · boons every 3 waves · a breather every 5'+Arena.gateLine(),"), 'drawn', 'the gate does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33323,6 +33344,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
 console.log(`  the crown within reach    ${pad(crownLeftNotes.toLocaleString(), 10)}  (a first S on a foe says how many of the realm's foes still want one for its crown, naming one or two; crowned, nothing)`);
