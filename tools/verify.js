@@ -4681,7 +4681,7 @@ const nameplateNotes = (() => {
   want(html.includes('#foeName{min-width:0; overflow-wrap:anywhere}'), 'wrap', 'a long foe name does not wrap');
   want(html.includes('#pHpTxt,#eHpTxt{flex:none; white-space:nowrap}') && html.includes('.bar .lbl{gap:6px}'), 'health whole', 'the health is squeezed or broken across lines');
   // the labels are where the CSS expects them
-  want(html.includes('<div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
+  want(html.includes('<div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
   return checks;
 })();
 const topicsNotes = (() => {
@@ -7245,6 +7245,7 @@ const blowsNotes = (() => {
     if (expect) want(per * n >= ehp && per * (n - 1) < ehp, 'enough ' + [dmg, combo, ehp].join(' '), `${n} blows of ${per} against ${ehp}`);
   }
   want(Bl.left(null) === 0 && Bl.left({ mode: 'campaign', ehp: NaN, combo: 0, wStats: () => ({ dmg: 5 }) }) === 0, 'none', 'blows with no foe');
+  want(Bl.left({ mode: 'arena', ehp: 480, combo: 0, coup: true, wStats: () => ({ dmg: 6 }) }) === 1 && Bl.left({ mode: 'daily', ehp: 480, combo: 0, coup: true, wStats: () => ({ dmg: 6 }) }) === 0, 'coup', 'a foe on its last legs is not one blow from falling');
   want(Bl.text(0) === '' && Bl.text(1) === '🗡️ about 1 blow left' && Bl.text(4) === '🗡️ about 4 blows left', 'text', [Bl.text(1), Bl.text(4)].join(' | '));
   want(/<div class="barNote" id="eBlows"><\/div>/.test(html) && html.split('class="barNote"').length === 3, 'markup', 'the foe bar has no line for blows left, or the bars are not level');
   want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'drawn', 'the bars do not fill the blows left');
@@ -7660,7 +7661,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -7737,6 +7738,141 @@ const critRunNotes = (() => {
   want(C.line(null) === '', 'none', 'a line with no fight');
   want(html.includes("CritRun.note(this, crit, critP);") && html.includes("(!inRite && ok ? CritRun.line(this) : '')+"), 'place', 'the verdict does not say the crit');
   want(html.includes("this.critRun=0; this.critAt=-1;   // nor any run of crits"), 'reset', 'a run of crits outlives its fight');
+  return checks;
+})();
+/* The bite on the bar. The stretch of the knight's health the next miss takes is
+   striped at the end of the green: exactly the cost, ending where the health ends,
+   the whole of it when the miss would fell them, and nothing where a miss is free. */
+const biteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bite', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')(Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 23, helds = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const cost = Math.floor(rnd() * 90), maxHp = 50 + Math.floor(rnd() * 400), hp = Math.floor(rnd() * (maxHp + 20)) - 10, meet = rnd() < 0.1;
+    const rite = rnd() < 0.2 ? {} : null, winded = rnd() < 0.4;
+    const B = { mode, rite, winded, foe: { atk: 1 }, lessonIs: f => meet && f === 'meet' };
+    Game.s = { hp, maxHp };
+    const real = Bl.cost; Bl.cost = () => (mode === 'daily' || hp <= 0 ? 0 : cost);
+    const b = Bl.bite(B);
+    Bl.cost = real;
+    const key = [mode, cost, hp, maxHp, meet].join(' ');
+    if (mode === 'daily' || meet || hp <= 0 || cost <= 0) { want(b === null, 'none ' + key, JSON.stringify(b)); continue; }
+    const h = Math.min(hp, maxHp);
+    // the second wind, still to come in a campaign fight outside a rite, leaves a felling miss on 1
+    const held = cost >= h && h > 1 && mode === 'campaign' && !rite && !winded, w = held ? h - 1 : Math.min(cost, h);
+    if (held) helds++;
+    want(b && near(b.width, w / maxHp * 100), 'width ' + key, JSON.stringify(b));
+    want(b && near(b.left + b.width, h / maxHp * 100), 'end ' + key, JSON.stringify(b));
+    want(b && b.left >= -1e-9 && b.fatal === (cost >= h && !held) && b.held === held, 'fatal ' + key, JSON.stringify(b));
+  }
+  want(helds > 50, 'helds', 'too few second winds to test: ' + helds);
+  Game.s = null;
+  want(Bl.bite(null) === null, 'quiet', 'a bite with no knight');
+  // the wiring
+  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>'), 'markup', 'the bar has no bite');
+  want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }"), 'place', 'the bar does not draw the bite');
+  want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
+  return checks;
+})();
+/* The blow on the foe's bar. The stretch of the foe's health a plain right answer
+   takes is striped in gold at the end of its bar: the same strike the blow count is
+   made of, ending where its health ends, all of it, brighter, when one blow fells it. */
+const swingNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('swing', key, msg); };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')({ s: null }, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 29, halves = 0, coups = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const dmg = 1 + Math.floor(rnd() * 60), combo = Math.floor(rnd() * 12), emax = 20 + Math.floor(rnd() * 900), ehp = Math.floor(rnd() * (emax + 10)) - 5;
+    const armour = rnd() < 0.25 ? 1 : 0, coup = rnd() < 0.15 && ehp > 0;
+    const B = { mode, combo, ehp, emax, armour, coup, wStats: () => ({ dmg, crit: 0 }) };
+    const s = Bl.swing(B), key = [mode, dmg, combo, ehp, emax, armour, coup].join(' ');
+    if (mode === 'daily' || ehp <= 0) { want(s === null, 'none ' + key, JSON.stringify(s)); continue; }
+    // the blow as it lands on this foe: an unbroken armour lets half through until the streak reaches three, a coup takes all
+    const per = C.strike(dmg, 1, combo + 1, false, false, 1, 1), half = !!armour && combo + 1 < 3;
+    const real = coup ? ehp : half ? Math.max(1, Math.round(per / 2)) : per;
+    if (half && !coup) halves++; if (coup) coups++;
+    const h = Math.min(ehp, emax), w = Math.min(real, h);
+    want(s && near(s.width, w / emax * 100), 'width ' + key, JSON.stringify(s));
+    want(s && near(s.left + s.width, h / emax * 100), 'end ' + key, JSON.stringify(s));
+    want(s && s.fell === (real >= h) && s.half === half, 'fell ' + key, JSON.stringify(s));
+    // it is the very blow the count is made of: one blow left exactly when it fells the foe
+    if (!half) want(s && (Bl.left(B) === 1) === s.fell, 'count ' + key, JSON.stringify([Bl.left(B), s]));
+  }
+  want(halves > 50 && coups > 50, 'turns', 'too few armoured or last-legs foes to test: ' + [halves, coups]);
+  want(Bl.swing(null) === null, 'quiet', 'a swing with no fight');
+  // the wiring
+  want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no swing');
+  want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }"), 'place', 'the foe\'s bar does not draw the swing');
+  want(html.includes('.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the swing is not drawn over the red');
+  return checks;
+})();
+/* The next step of the combo. The line under the scene says what the next right
+   answer strikes at, the very multiplier its blow is made with, and once the streak
+   is at its cap it says the most a blow can strike at. */
+const nextComboNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Combat = {'), C = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Combat;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('nextcombo', key, msg); };
+  let capped = 0;
+  for (let combo = 0; combo <= 30; combo++) {
+    const t = C.nextTag(combo), next = C.comboMul(combo + 1);
+    // the blow the next right answer lands is made at that multiplier
+    want(C.strike(1000, 1, combo + 1, false, false, 1, 1) === Math.round(1000 * next), 'blow ' + combo, String(C.strike(1000, 1, combo + 1, false, false, 1, 1)));
+    if (combo + 1 < C.CAP) want(t === ` → ×${next.toFixed(2)}` && next > C.comboMul(combo), 'next ' + combo, t);
+    else if (combo + 1 === C.CAP) want(t === ` → ×${next.toFixed(2)} max` && C.comboMul(combo + 2) === next, 'reach ' + combo, t);
+    else { capped++; want(t === ' max' && next === C.comboMul(combo), 'cap ' + combo, t); }
+  }
+  want(capped > 10 && C.comboMul(C.CAP) > C.comboMul(C.CAP - 1) && C.comboMul(C.CAP + 1) === C.comboMul(C.CAP), 'cap', 'the cap is not where the multiplier stops: ' + C.CAP);
+  want(C.nextTag(undefined) === C.nextTag(0), 'none', 'no streak at all is not a streak of none');
+  want(html.includes("`Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  "), 'place', 'the line under the scene does not say the next step');
+  return checks;
+})();
+/* The second wind, waiting. Beside the knight's name a wind shows while the second
+   wind is still to come in the fight, exactly when a felling blow would be held, and
+   goes once it is spent; a rite and the other modes never show it. */
+const windWaitNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const SecondWind = {'), SW = new Function('Anim', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return SecondWind;')({ float() {} }, 600);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('windwait', key, msg); };
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'boss'])
+    for (const rite of [null, {}])
+      for (const winded of [false, true]) {
+        const B = { mode, rite, winded }, key = [mode, !!rite, winded].join(' ');
+        const shown = SW.ready(B);
+        want(shown === (mode === 'campaign' && !rite && !winded), 'shown ' + key, String(shown));
+        // shown exactly when a felling blow is held
+        const held = SW.hold(Object.assign({}, B), 10, 50) === 9;
+        want(shown === held, 'held ' + key, JSON.stringify({ shown, held }));
+      }
+  want(SW.ready(null) === false, 'none', 'no fight shows a second wind');
+  const B = { mode: 'campaign', rite: null, winded: false };
+  want(!SW.stand(B), 'calm', 'a last stand shows before any blow is held');
+  SW.hold(B, 10, 50);
+  want(!SW.ready(B), 'spent', 'a spent second wind still shows');
+  // the held blow leaves a last stand, shown until the next answer takes it, and that answer is the one that strikes twice
+  want(SW.stand(B), 'stand', 'the last stand a held blow leaves is not shown');
+  const st = SW.take(B); B.lastStand = st;
+  want(st && !SW.stand(B) && SW.bonus(B) === SW.MUL, 'taken', JSON.stringify({ st, shown: SW.stand(B), bonus: SW.bonus(B) }));
+  want(!SW.stand({ mode: 'arena', standing: true }) && !SW.stand(null), 'arena', 'a last stand shows outside a campaign fight');
+  want(html.includes("document.getElementById('pWind').hidden = !SecondWind.ready(this);") && html.includes("document.getElementById('pStand').hidden = !SecondWind.stand(this);"), 'place', 'the bar does not show the second wind and the last stand');
+  want(html.includes('Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);') && html.includes('held=c>=hp && hp>1 && SecondWind.ready(B),'), 'same', 'the count and the stripe do not ask the same question');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32148,6 +32284,10 @@ console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString()
 console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
+console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)}  (the stretch of health the next miss takes is striped at the end of the knight's bar, exactly its cost, all of it when it would fell them)`);
+console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}  (the stretch of the foe's health a plain right answer takes is striped in gold at the end of its bar, all of it when one blow fells it)`);
+console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 10)}  (the line under the scene says the multiplier the next right answer strikes at, and the most a blow can strike at once the streak is capped)`);
+console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 10)}  (beside the knight's name a wind shows exactly while the second wind would still hold a felling blow, and goes once spent)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

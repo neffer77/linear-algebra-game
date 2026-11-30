@@ -224,6 +224,18 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .track .ghost{position:absolute;left:0;top:0;bottom:0;width:100%;
   background:rgba(255,255,255,.5);transition:width .55s ease .3s}
 .track .fill{position:relative;z-index:1}
+/* the part of the knight's health the next miss would take, striped at the end of the bar */
+.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,107,107,.6) 0 4px,rgba(255,107,107,.18) 4px 8px);
+  box-shadow:inset 1px 0 0 rgba(255,143,107,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+/* and on the foe's, the stretch a plain right answer would take, in gold */
+.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(242,193,78,.7) 0 4px,rgba(242,193,78,.2) 4px 8px);
+  box-shadow:inset 1px 0 0 rgba(255,224,140,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+.track .swing.half{background:repeating-linear-gradient(135deg,rgba(242,193,78,.45) 0 3px,rgba(160,170,190,.35) 3px 8px)}
+.track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
+.track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
+.track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
 #sceneWrap{position:relative}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
 #say{position:absolute;right:4%;top:6%;max-width:46%;padding:7px 11px;border-radius:12px;
@@ -978,13 +990,13 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <div class="screen" id="s-battle">
     <div class="bars">
       <div class="bar">
-        <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
+        <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>
+        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div></div>
+        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>
         <div class="barNote" id="eBlows"></div>
       </div>
     </div>
@@ -9069,6 +9081,11 @@ const Figure = {
 const Combat = {
   // A streak multiplies damage, capped at seven so a hot run cannot run away.
   comboMul(combo){ return 1 + Math.min(combo,7)*.15; },
+  CAP: 7,
+  /* What the next right answer strikes at. The streak climbs before the blow lands,
+     so the line under the scene says where the multiplier goes next, until the
+     streak reaches its cap and every blow after strikes at the most it can. */
+  nextTag(combo){ const c=combo||0; return c+1<this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)}` : c+1===this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)} max` : ' max'; },
 
   /* One answered-correctly strike. `jitter` is the ±10% spread on every blow,
      `bonus` folds in Perfect Strike, unassisted and rite-finisher multipliers. */
@@ -9095,10 +9112,26 @@ const Combat = {
 const Blows = {
   left(B){
     if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;
+    if(B.coup) return 1;   // a foe on its last legs falls to any right answer
     const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
     return per>0 ? Math.ceil(B.ehp/per) : 0;
   },
   text(n){ return n>=1 ? `🗡️ about ${n} ${n===1?'blow':'blows'} left` : ''; },
+  /* The blow on the foe's bar. The same plain strike the count above is made of,
+     drawn as the last stretch of the foe's health it would take, in percent of the
+     bar; all of what is left, brighter, when one right answer fells it. It is the
+     blow at an even roll, before speed, a critical or the fight's other turns move
+     it, as the count leaves them out. Two turns it does count, since they decide
+     what this very blow takes: an armoured elite's armour, still whole, lets half
+     of it through until the streak cracks it, and a foe on its last legs falls to
+     any right answer. None in the daily trial. */
+  swing(B){
+    if(!B || B.mode==='daily' || !(B.ehp>0) || !(B.emax>0)) return null;
+    const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1); if(!(per>0)) return null;
+    const half=!!B.armour && (B.combo||0)+1<3, hit=B.coup ? B.ehp : half ? Math.max(1, Math.round(per/2)) : per;
+    const hp=Math.min(B.ehp, B.emax), w=Math.min(hit, hp);
+    return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:hit>=hp, half };
+  },
   /* Misses from falling. Under the knight's own health, once it is short:
      how many wrong answers the foe's plain blow, through their armour, needs
      to fell them, with the second wind counted while it is still to come.
@@ -9111,7 +9144,7 @@ const Blows = {
     if(!B || !g || B.mode==='daily' || !B.foe) return 0;
     const hp=Math.round(g.hp); if(!(hp>0)) return 0;
     const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
-    return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
+    return Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);
   },
   fallText(n){ return n>=1 && n<=this.SHORT ? `💔 ${n===1?'one miss':n+' misses'} from falling` : ''; },
   /* What a miss costs. Until the knight is close to falling, the same line
@@ -9123,6 +9156,18 @@ const Blows = {
     if(!B || !g || B.mode==='daily' || !B.foe || !(g.hp>0)) return 0;
     // as the miss lands it, at an even roll
     return B.foeBlow(1) * (B.diceUp ? 2 : 1);
+  },
+  /* Where the next miss's cost sits on the knight's health bar, in percent of the
+     bar: the last stretch of the green it would take, all of it when the miss would
+     fell them. With the second wind still to come a felling miss leaves them on 1,
+     so the stripe stops a sliver short and is not the red of a fall. None where a
+     miss costs nothing: the daily trial, a first meeting. */
+  bite(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!g || !(g.maxHp>0) || (B && B.lessonIs && B.lessonIs('meet'))) return null;
+    const c=this.cost(B); if(!(c>0)) return null;
+    const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.ready(B), w=held ? hp-1 : Math.min(c,hp);
+    return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp && !held, held };
   },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
@@ -11539,6 +11584,10 @@ const Satchel = {
 const SecondWind = {
   MUL: 2,
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
+  // still to come in this fight: shown beside the knight's name, gone once spent
+  ready(B){ return this.can(B) && !B.winded; },
+  // a blow just held: the next answer is a last stand, and its right answer strikes twice as hard
+  stand(B){ return this.can(B) && !!B.standing; },
   // a blow about to land on a knight at hp: what is left of it
   hold(B, hp, dmg){
     if(!this.can(B) || hp<=0 || dmg<hp) return dmg;
@@ -11680,6 +11729,14 @@ const Battle = {
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
+    document.getElementById('pWind').hidden = !SecondWind.ready(this);   // the second wind, while it is still to come
+    document.getElementById('pStand').hidden = !SecondWind.stand(this);   // and the last stand it leaves
+    const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
+    pb.style.display = bite ? '' : 'none';
+    if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
+    const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
+    es.style.display = swing ? '' : 'none';
+    if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
@@ -11691,7 +11748,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);

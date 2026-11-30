@@ -1,32 +1,32 @@
 {
-  "change": "What a miss costs",
+  "change": "The armour and the coup on the foe's bar",
   "mutations": [
     {
-      "name": "a staked strike's second blow is not counted",
+      "name": "the armour is forgotten",
       "file": "index.html",
-      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
-      "replace": "return B.foeBlow(1);",
+      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
+      "replace": "const half=false,",
       "run": "verify"
     },
     {
-      "name": "a first meeting is said to cost health",
+      "name": "the armour never cracks",
       "file": "index.html",
-      "find": "    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';\n",
+      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
+      "replace": "const half=!!B.armour,",
+      "run": "verify"
+    },
+    {
+      "name": "a foe on its last legs is drawn as a plain blow",
+      "file": "index.html",
+      "find": "hit=B.coup ? B.ehp : half ?",
+      "replace": "hit=half ?",
+      "run": "verify"
+    },
+    {
+      "name": "the count forgets the coup",
+      "file": "index.html",
+      "find": "    if(B.coup) return 1;   // a foe on its last legs falls to any right answer\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "the bar never says the cost",
-      "file": "index.html",
-      "find": "Blows.fallText(Blows.falls(this)) || Blows.costText(this);",
-      "replace": "Blows.fallText(Blows.falls(this));",
-      "run": "verify"
-    },
-    {
-      "name": "the cost is said at the top of the spread, not its middle",
-      "file": "index.html",
-      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
-      "replace": "return B.foeBlow(1.15) * (B.diceUp ? 2 : 1);",
       "run": "verify"
     }
   ]
