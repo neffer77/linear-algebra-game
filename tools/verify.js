@@ -4765,7 +4765,7 @@ const wareNotes = (() => {
   const m = Ware.more('w', W.slice(7, 10));
   want(m.includes('＋ 3 dearer blades, up to 🪙 5200') && m.includes("Ware.open['w']=1;UI.renderShop()") && m.includes('role="button"') && m.includes('tabindex="0"') && Ware.more('a', A.slice(7, 9)).includes('dearer coats, up to 🪙 4000') && Ware.more('w', []) === '', 'more', 'the fold does not say how many are behind it and how dear');
   // wired into the Smithy, and the save untouched
-  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>") && html.includes("${Ware.line('a',a,aWorn)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>") && html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
     && html.includes("out.push(Ware.more('w',ws.slice(wn)));") && html.includes("out.push(Ware.more('a',as.slice(an)));"), 'wired', 'the Smithy does not use the comparison or the fold');
   want(html.includes('.item .vs.up{color:var(--green)}') && !/Game\.s\.ware|g\.ware/.test(html), 'css', 'a better piece is not green, or the fold is saved');
   return checks;
@@ -9238,6 +9238,30 @@ const vsBladeNotes = (() => {
   next = null; want(R.vsBlade({ dmg: 99 }) === '', 'no road', 'a count with no next fight');
   Game.s = null; next = { f: { nm: 'F', hp: 50 } }; want(R.vsBlade({ dmg: 99 }) === '', 'no knight', 'a count with no knight');
   want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>"), 'drawn', 'the Smithy does not reckon its blades');
+  return checks;
+})();
+const vsPlateNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('plate vs foe', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Reckon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const PL = { a: { def: 0, hp: 0 }, b: { def: 3, hp: 10 }, c: { def: 8, hp: 25 }, d: { def: 15, hp: 50 }, e: { def: 24, hp: 90 }, f: { def: 2, hp: 140 } };
+  let next = null, lvl = 1, rune = 0;
+  const Game = { s: { armor: 'a' }, armor: () => PL[Game.s.armor], maxHp: () => 100 + (lvl - 1) * 18 + PL[Game.s.armor].hp };
+  const UI = { nextFoe: () => next }, Runes = { def: () => rune }, Combat = { foeHit: (atk, def, j) => Math.max(4, Math.round(atk * j - def)) };
+  const R = new Function('Game', 'UI', 'Runes', 'Combat', 'return {' + pick('vsPlate(a){') + '};')(Game, UI, Runes, Combat);
+  const falls = (hp, def, atk) => Math.ceil(Math.max(1, hp) / Math.max(4, Math.round(atk - def - rune)));
+  for (const atk of [1, 6, 12, 20, 35, 60, 110]) for (lvl of [1, 4, 12]) for (rune of [0, 4]) for (const worn of Object.keys(PL)) for (const id of Object.keys(PL)) {
+    Game.s.armor = worn; next = { f: { nm: 'Foe', atk } };
+    const a = Object.assign({ id }, PL[id]), h = R.vsPlate(a), key = `${atk} ${lvl} ${rune} ${worn} ${id}`;
+    const hp0 = 100 + (lvl - 1) * 18, now = falls(hp0 + PL[worn].hp, PL[worn].def, atk), then = falls(hp0 + PL[id].hp, PL[id].def, atk);
+    want(Game.s.armor === worn, 'kept ' + key, 'reckoning a plate left it worn');
+    if (then <= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🛡️ Foe, next on your road, needs ${then} ${then === 1 ? 'blow' : 'blows'} to fell you in this · ${now} now</div>`), key, h);
+  }
+  next = null; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', atk: 30 } }; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no knight', 'a count with no knight');
+  want(html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>"), 'drawn', 'the Smithy does not reckon its plates');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33658,6 +33682,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);
 console.log(`  a blade against the road  ${pad(vsBladeNotes.toLocaleString(), 10)}  (a Smithy blade not worn says how many plain blows it fells the next foe in, beside the worn blade's, only when fewer)`);
 console.log(`  a topic's tag in its strand ${pad(topicTagNotes.toLocaleString(), 8)}  (each topic in a strand says its band now, ↓ exactly when it has slipped as far as the map calls fading, new when never met)`);
 console.log(`  what a level adds         ${pad(lvlGainNotes.toLocaleString(), 10)}  (a victory that brings a level says how much more health the knight can hold, exactly what the levels added)`);

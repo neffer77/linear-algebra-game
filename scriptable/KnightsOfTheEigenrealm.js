@@ -9350,6 +9350,20 @@ const Reckon = {
     if(then>=now) return '';
     return \`<div class="ds vsfoe" data-then="\${then}" data-now="\${now}">🗡️ \${then} plain \${then===1?'blow fells':'blows fell'} \${f.nm}, next on your road · \${now} now</div>\`;
   },
+  /* A plate at the Smithy, reckoned against the same next fight: how many of
+     that foe's blows it would take to fell the knight at full health in it,
+     beside how many in the plate worn now. Said only when it would take more.
+     The plate's own health is counted by wearing it for the sum alone. */
+  vsPlate(a){
+    const nx=Game.s && UI.nextFoe();
+    if(!nx || !a) return '';
+    const f=nx.f, falls=(hp, def)=>Math.ceil(Math.max(1, hp)/Combat.foeHit(f.atk, def+Runes.def(), 1));
+    const now=falls(Game.maxHp(), Game.armor().def), was=Game.s.armor;
+    let hp; Game.s.armor=a.id; try { hp=Game.maxHp(); } finally { Game.s.armor=was; }
+    const then=falls(hp, a.def);
+    if(then<=now) return '';
+    return \`<div class="ds vsfoe vsplate" data-then="\${then}" data-now="\${now}">🛡️ \${f.nm}, next on your road, needs \${then} \${then===1?'blow':'blows'} to fell you in this · \${now} now</div>\`;
+  },
   line(f, g){
     const s=this.of(f, g);
     if(!s) return '';
@@ -19346,7 +19360,7 @@ const UI = {
       out.push(\`<div class="item \${eq?'equipped':''}">
         <div class="ic">\${Arms.plateSvg(a.id)||a.ic}</div>
         <div style="flex:1"><div class="nm">\${a.nm}</div><div class="ds">\${a.ds}</div>
-          <div class="ds">🛡️ \${a.def} defence · ❤️ +\${a.hp} health</div>\${Ware.line('a',a,aWorn)}</div>
+          <div class="ds">🛡️ \${a.def} defence · ❤️ +\${a.hp} health</div>\${Ware.line('a',a,aWorn)}\${eq?'':Reckon.vsPlate(a)}</div>
         \${eq?'<span class="pill">equipped</span>':
           owned?\`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','\${a.id}')">Equip</button>\`:
           buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}

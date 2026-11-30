@@ -1,25 +1,25 @@
 {
-  "change": "A blade against the road",
+  "change": "A plate against the road",
   "mutations": [
     {
-      "name": "blade vs foe: said when no better",
+      "name": "plate vs foe: said when no better",
       "file": "index.html",
-      "find": "    if(then>=now) return '';\n    return `<div class=\"ds vsfoe\"",
-      "replace": "    if(then>now) return '';\n    return `<div class=\"ds vsfoe\"",
+      "find": "    if(then<=now) return '';\n    return `<div class=\"ds vsfoe vsplate\"",
+      "replace": "    if(then<now) return '';\n    return `<div class=\"ds vsfoe vsplate\"",
       "run": "verify"
     },
     {
-      "name": "blade vs foe: rounded down",
+      "name": "plate vs foe: the plate stays on",
       "file": "index.html",
-      "find": "then=Math.ceil(f.hp/Math.max(1, w.dmg));",
-      "replace": "then=Math.floor(f.hp/Math.max(1, w.dmg));",
+      "find": "try { hp=Game.maxHp(); } finally { Game.s.armor=was; }",
+      "replace": "try { hp=Game.maxHp(); } finally { }",
       "run": "verify"
     },
     {
-      "name": "blade vs foe: the worn blade reckons itself",
+      "name": "plate vs foe: the worn plate reckons itself",
       "file": "index.html",
-      "find": "${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>",
-      "replace": "${Ware.line('w',w,wWorn)}${Reckon.vsBlade(eq?WEAPONS[0]:w)}</div>",
+      "find": "${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>",
+      "replace": "${Ware.line('a',a,aWorn)}${Reckon.vsPlate(eq?ARMORS[0]:a)}</div>",
       "run": "verify"
     }
   ]
