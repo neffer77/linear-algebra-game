@@ -179,6 +179,7 @@ const SUITES = [
   require('./play/critrun'),       // the verdict says a crit, and crit after crit
   require('./play/misscost'),      // the knight's bar says what a miss costs
   require('./play/bite'),          // and stripes where on the bar that cost falls
+  require('./play/swing'),         // the foe's bar stripes what a right answer takes
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

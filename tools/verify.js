@@ -7776,6 +7776,39 @@ const biteNotes = (() => {
   want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
   return checks;
 })();
+/* The blow on the foe's bar. The stretch of the foe's health a plain right answer
+   takes is striped in gold at the end of its bar: the same strike the blow count is
+   made of, ending where its health ends, all of it, brighter, when one blow fells it. */
+const swingNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('swing', key, msg); };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')({ s: null }, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 29;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const dmg = 1 + Math.floor(rnd() * 60), combo = Math.floor(rnd() * 12), emax = 20 + Math.floor(rnd() * 900), ehp = Math.floor(rnd() * (emax + 10)) - 5;
+    const B = { mode, combo, ehp, emax, wStats: () => ({ dmg, crit: 0 }) };
+    const s = Bl.swing(B), key = [mode, dmg, combo, ehp, emax].join(' ');
+    if (mode === 'daily' || ehp <= 0) { want(s === null, 'none ' + key, JSON.stringify(s)); continue; }
+    const per = C.strike(dmg, 1, combo + 1, false, false, 1, 1), h = Math.min(ehp, emax), w = Math.min(per, h);
+    want(s && near(s.width, w / emax * 100), 'width ' + key, JSON.stringify(s));
+    want(s && near(s.left + s.width, h / emax * 100), 'end ' + key, JSON.stringify(s));
+    want(s && s.fell === (per >= h), 'fell ' + key, JSON.stringify(s));
+    // it is the very blow the count is made of: one blow left exactly when it fells the foe
+    want(s && (Bl.left(B) === 1) === s.fell, 'count ' + key, JSON.stringify([Bl.left(B), s]));
+  }
+  want(Bl.swing(null) === null, 'quiet', 'a swing with no fight');
+  // the wiring
+  want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no swing');
+  want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); }"), 'place', 'the foe\'s bar does not draw the swing');
+  want(html.includes('.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the swing is not drawn over the red');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32186,6 +32219,7 @@ console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)}  (the stretch of health the next miss takes is striped at the end of the knight's bar, exactly its cost, all of it when it would fell them)`);
+console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}  (the stretch of the foe's health a plain right answer takes is striped in gold at the end of its bar, all of it when one blow fells it)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
