@@ -7276,6 +7276,38 @@ const fightComebackNotes = (() => {
   want(html.split('+WarPath.tag(this)+Comeback.tag(this);').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
   return checks;
 })();
+/* One right from solid, in the fight. The question's chip appears exactly when
+   one right answer at full weight makes the topic solid, and never for a rung
+   of a rite or a lighter lesson format. */
+const fightShyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight shy', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 11, chips = 0, quiet = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 1500; run++) {
+    const k = keys[Math.floor(rnd() * keys.length)], seen = Math.floor(rnd() * 12), m = rnd() < 0.6 ? 0.7 + rnd() * 0.2 : rnd();
+    const ts = { [k]: { c: seen, w: 0, m, seen, last: 0, t: Date.now() - (rnd() < 0.3 ? rnd() * 20 * 864e5 : 0) } };
+    Game.s = { topicStats: ts, qCount: 50 };
+    const chip = M.shyChip(k, true);
+    want(M.shyChip(k, false) === '', 'light ' + run, 'a rung or a light format promises solid');
+    const copy = JSON.parse(JSON.stringify(ts)), real = Game.s;
+    Game.s = { topicStats: copy, qCount: 50 };
+    const before = M.eff(k); M.update(k, true); const after = M.eff(k);
+    Game.s = real;
+    if (chip) { chips++; want(chip.includes('⭐ one right from solid') && before < 0.85 && after >= 0.85 && copy[k].mastered, 'chip ' + run, `${k} at ${before} goes to ${after}`); }
+    else if (seen >= 4 && before < 0.85) { quiet++; want(after < 0.85, 'quiet ' + run, `${k} is one right from solid with no chip`); }
+  }
+  want(chips > 40 && quiet > 40, 'spread', `${chips} chips, ${quiet} quiet`);
+  want(html.includes("Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1)") && html.split('Mastery.shyChip(').length === 2, 'place', 'the question does not carry the chip, or carries it at a light weight');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31680,6 +31712,7 @@ console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10
 console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(), 10)}  (in a campaign fight the line under the scene counts the victories in a row behind it, and in no other fight)`);
 console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}  (under the foe's health, how many right answers at the next blow's streak still fell it, the count checked against the blows themselves, and nothing in the daily)`);
 console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
+console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

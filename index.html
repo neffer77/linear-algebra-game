@@ -5763,12 +5763,18 @@ const Mastery = {
      at least four answers in, so the answer that lands also earns the latch.
      Closest first. */
   afterRight(r){ const m=r.m||0; return clamp(m + clamp(1/(2+(r.seen||0)), 0, 1)*(1-m), 0, 1); },
+  // a topic seen enough to judge, not yet solid, that one right answer makes solid
+  shy(k){
+    const r=((Game.s&&Game.s.topicStats)||{})[k];
+    return !!(TOPIC_LABEL[k] && r && (r.seen||0)>=4 && this.eff(k)<0.85 && this.afterRight(r)>=0.85);
+  },
+  /* And in a fight, on the question itself: a chip that says this answer, got
+     right, makes the topic solid. Only for a whole question at full weight, as
+     a rung of a rite or a lesson's lighter format moves mastery by less. */
+  shyChip(k, full){ return full && this.shy(k) ? ' <span class="rev" id="shyChip" style="border-color:var(--green);color:var(--green)">⭐ one right from solid</span>' : ''; },
   oneShy(){
     const ts=(Game.s&&Game.s.topicStats)||{};
-    return Object.keys(ts).filter(k=>{
-      const r=ts[k];
-      return TOPIC_LABEL[k] && r && (r.seen||0)>=4 && this.eff(k)<0.85 && this.afterRight(r)>=0.85;
-    }).sort((a,b)=>this.afterRight(ts[b])-this.afterRight(ts[a]) || TOPIC_LABEL[a].localeCompare(TOPIC_LABEL[b]));
+    return Object.keys(ts).filter(k=>this.shy(k)).sort((a,b)=>this.afterRight(ts[b])-this.afterRight(ts[a]) || TOPIC_LABEL[a].localeCompare(TOPIC_LABEL[b]));
   },
   colour(m){ return m>=0.85?'var(--green)' : m>=0.6?'var(--gold)' : 'var(--red)'; },
   all(){
@@ -11861,6 +11867,7 @@ const Battle = {
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
+      Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key));
 

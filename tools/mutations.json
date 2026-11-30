@@ -1,18 +1,25 @@
 {
-  "change": "The comeback in the fight",
+  "change": "One right from solid, in the fight",
   "mutations": [
     {
-      "name": "the line under the scene says nothing of the comeback",
+      "name": "the question carries no chip",
       "file": "index.html",
-      "find": "+WarPath.tag(this)+Comeback.tag(this);",
-      "replace": "+WarPath.tag(this);",
+      "find": "      Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the line promises a comeback the arena never pays",
+      "name": "a rung of a rite promises solid",
       "file": "index.html",
-      "find": "tag(B){ return this.on(B) ? '  ·  💪 comeback +'",
-      "replace": "tag(B){ return B && B.low ? '  ·  💪 comeback +'",
+      "find": "  shyChip(k, full){ return full && this.shy(k) ?",
+      "replace": "  shyChip(k, full){ return this.shy(k) ?",
+      "run": "verify"
+    },
+    {
+      "name": "a topic two answers off is called one right from solid",
+      "file": "index.html",
+      "find": "this.eff(k)<0.85 && this.afterRight(r)>=0.85);\n  },",
+      "replace": "this.eff(k)<0.85 && this.afterRight(r)>=0.8);\n  },",
       "run": "verify"
     }
   ]

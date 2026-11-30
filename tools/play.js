@@ -163,6 +163,7 @@ const SUITES = [
   require('./play/fightwarpath'),  // a campaign fight counts the war path under the scene
   require('./play/blowsleft'),     // under the foe's health, how many more right answers fell it
   require('./play/fightcomeback'), // a campaign fight at a quarter's health says a win is a comeback
+  require('./play/fightshy'),      // a question one right answer from solid says so
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
