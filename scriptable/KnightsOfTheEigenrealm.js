@@ -11979,7 +11979,7 @@ const Battle = {
         UI.toast('The rule is yours — your combo is not.');
         this.updateBars();
       }
-    });
+    }, {combo:this.combo});
   },
 
   // Perfect Strike: build a numeric answer instead of picking one, for triple
@@ -12927,17 +12927,25 @@ const Codex = {
     return Mastery.help(key) <= 1;                  // steady or solid: you know this
   },
   has(cur){ return !!(cur && cur.codex); },
-  open(cur, onClose){
+  /* What this peek costs, said in what is lost. "Costs your combo" read the
+     same with a streak of nine or of none, and Second Sight, which opens the
+     rule free, still printed it. */
+  costLine(cur, how){
+    how = how || {};
+    if(how.sight) return '👁️ Second Sight reads it for you: this peek is free.';
+    if(!this.costsCombo(cur.key)) return 'Free while this topic is still new to you.';
+    const n = how.combo|0;
+    return n>0 ? \`Peeking costs your streak of \${n}.\` : 'Peeking costs your streak, and you have none to lose just now.';
+  },
+  open(cur, onClose, how){
     if(!this.has(cur)) return;
-    const free = !this.costsCombo(cur.key);
+    const free = !!(how && how.sight) || !this.costsCombo(cur.key);
     const el=document.getElementById('codex');
     el.innerHTML=\`<div class="cxbox">
         <div class="cxk">\${cur.topic}</div>
         <div class="cxrule">\${cur.codex.rule}</div>
         \${cur.codex.eg?\`<div class="cxeg">\${cur.codex.eg}</div>\`:''}
-        <div class="small" style="margin-top:10px">\${free
-          ? 'Free while this topic is still new to you.'
-          : 'Peeking costs your combo.'}</div>
+        <div class="small" id="cxcost" style="margin-top:10px">\${this.costLine(cur, how)}</div>
         <button class="btn gold" id="cxclose" style="margin-top:10px">Back to the fight</button>
       </div>\`;
     el.classList.add('on');
@@ -13681,7 +13689,7 @@ const SKILL_ABILITIES = [
   {id:'sight', nm:'Second Sight', ic:'👁️', skill:'Scrying', strand:'Limits & Derivatives',
    ds:'Read the rule for this topic without paying your combo.',
    ready(){ return Codex.has(Battle.cur) && !Battle.answered; },
-   go(){ Codex.open(Battle.cur, ()=>{}); }},          // opened free: no combo cost
+   go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }},   // opened free: no combo cost
 
   {id:'steady', nm:'Steady Hand', ic:'🪨', skill:'Smithing', strand:'Applications',
    ds:'Your next wrong answer will not break your streak.',

@@ -7427,6 +7427,35 @@ const fallsNotes = (() => {
   want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
   return checks;
 })();
+/* What a peek costs. The rule card says the streak it takes, by its length,
+   exactly when the peek takes one, and Second Sight's free peek says free. */
+const peekCostNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Codex = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('peek cost', key, msg); };
+  const Game = { s: null };
+  let help = 1;
+  const Mastery = { help: () => help };
+  const C = new Function('Game', 'Mastery', html.slice(a, b + 3) + ';return Codex;')(Game, Mastery);
+  for (const seen of [0, 3]) for (const h of [0, 1, 2, 3]) for (const combo of [0, 1, 2, 9]) for (const sight of [false, true]) {
+    help = h; Game.s = { topicStats: { dot: { seen } } };
+    const cur = { key: 'dot' }, s = C.costLine(cur, sight ? { sight: true } : { combo });
+    const costs = C.costsCombo('dot');
+    // the peek in the fight takes the streak when it costs and there is one
+    const takes = !sight && costs && combo > 0;
+    want(takes === s.startsWith('Peeking costs your streak of '), 'takes ' + [seen, h, combo, sight].join(' '), s);
+    if (takes) want(s === `Peeking costs your streak of ${combo}.`, 'count ' + combo, s);
+    if (sight) want(s.includes('free'), 'sight', s);
+    else if (!costs) want(s === 'Free while this topic is still new to you.', 'new', s);
+    else if (!combo) want(s === 'Peeking costs your streak, and you have none to lose just now.', 'none', s);
+  }
+  const peek = html.slice(html.indexOf('\n  peek(){'), html.indexOf('\n  },', html.indexOf('\n  peek(){')));
+  want(peek.includes('if(costs && this.combo>0){') && peek.includes('this.combo=0;') && peek.includes('}, {combo:this.combo});'), 'peek', 'the peek takes the streak another way than the card says');
+  want(html.includes("go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }"), 'sight place', 'Second Sight does not say it is free');
+  want(!html.includes("'Peeking costs your combo.'"), 'old', 'the card still says only that it costs the combo');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31836,6 +31865,7 @@ console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString()
 console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
+console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

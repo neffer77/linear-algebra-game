@@ -1,32 +1,25 @@
 {
-  "change": "Misses from falling",
+  "change": "What a peek costs",
   "mutations": [
     {
-      "name": "the knight's bar never says the misses",
+      "name": "the card names a streak of one too many",
       "file": "index.html",
-      "find": "document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));",
-      "replace": "document.getElementById('pFalls').textContent = '';",
+      "find": "n>0 ? `Peeking costs your streak of ${n}.`",
+      "replace": "n>0 ? `Peeking costs your streak of ${n+1}.`",
       "run": "verify"
     },
     {
-      "name": "the second wind is left out of the count",
+      "name": "Second Sight's free peek is said to cost",
       "file": "index.html",
-      "find": "return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);",
-      "replace": "return Math.ceil(hp/hit);",
+      "find": "go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }",
+      "replace": "go(){ Codex.open(Battle.cur, ()=>{}); }",
       "run": "verify"
     },
     {
-      "name": "the count rounds down and promises one miss too few",
+      "name": "a peek with no streak is said to cost one",
       "file": "index.html",
-      "find": "return Math.ceil(hp/hit) + (SecondWind",
-      "replace": "return Math.floor(hp/hit) + (SecondWind",
-      "run": "verify"
-    },
-    {
-      "name": "a long count is said too",
-      "file": "index.html",
-      "find": "n>=1 && n<=this.SHORT ? `💔",
-      "replace": "n>=1 ? `💔",
+      "find": "const n = how.combo|0;",
+      "replace": "const n = (how.combo|0) || 1;",
       "run": "verify"
     }
   ]

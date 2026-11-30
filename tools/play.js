@@ -168,6 +168,7 @@ const SUITES = [
   require('./play/fightboon'),     // the line under the fight names the boon a win brings
   require('./play/solidline'),     // the answer that makes a topic solid says when it comes back
   require('./play/falls'),         // under the knight's health, how few misses fell them
+  require('./play/peekcost'),      // the rule card says the streak a peek takes
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
