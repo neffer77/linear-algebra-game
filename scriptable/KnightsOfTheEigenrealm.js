@@ -640,7 +640,7 @@ details.realm .realmhdr{min-height:44px;}
 details.realm .rcount{margin-left:auto; font-size:12px; color:var(--dim); font-weight:800;}
 .bestJump{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
 .bestJump:empty{display:none}
-.bjump{flex:0 0 auto; padding:4px 9px; border-radius:999px; border:1px solid var(--rc); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:800; cursor:pointer; min-height:30px}
+.bjump{flex:0 0 auto; padding:4px 9px; border-radius:999px; border:1px solid var(--rc); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:800; cursor:pointer; min-height:34px}
 .bjump.done{background:var(--rc); color:#120d22}
 .bjump.road{box-shadow:0 0 0 2px var(--gold)}
 details.realm .schev{color:var(--dim); transition:transform .18s ease; margin-left:6px;}

@@ -36,8 +36,10 @@ module.exports = {
     t.ok('the stops wrap on a phone and are big enough to tap', p.right <= p.vw && p.w <= p.vw && p.rows <= 3 && p.h >= 30, JSON.stringify(p));
     await t.ev(() => document.querySelector('#bestJump .bjump[data-ri="5"]').click());
     await sleep(900);
-    p = await t.ev(() => { const r = document.getElementById('bestR-5').getBoundingClientRect(); return { top: Math.round(r.top), vh: innerHeight }; });
-    t.ok('a tap brings that realm\'s page to the top', p.top >= -2 && p.top < 60, JSON.stringify(p));
+    p = await t.ev(() => { const r = document.getElementById('bestR-5').getBoundingClientRect(), d = document.scrollingElement;
+      return { top: Math.round(r.top), vh: innerHeight, y: Math.round(scrollY), bottom: d.scrollTop + innerHeight >= d.scrollHeight - 2 }; });
+    // to the top, or as far as the page goes when the realms below are too short to let it reach
+    t.ok('a tap brings that realm\'s page to the top', p.y > 0 && p.top >= -2 && (p.top < 60 || (p.bottom && p.top < p.vh / 2)), JSON.stringify(p));
     await t.ev(() => { ['0:0', '0:1', '0:2', '0:3', '1:0'].forEach(k => delete Game.s.cleared[k]); scrollTo(0, 0); UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }

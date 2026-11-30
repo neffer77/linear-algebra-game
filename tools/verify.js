@@ -6247,7 +6247,7 @@ const bestJumpNotes = (() => {
     });
   }
   want(html.includes("go(ri){ const p=document.getElementById('bestR-'+ri);"), 'go', 'a stop does not go to its realm');
-  want(/\.bjump\{[^}]*min-height:30px/.test(html), 'tap', 'a stop is too small to tap');
+  want(/\.bjump\{[^}]*min-height:34px/.test(html), 'tap', 'a stop is too small to tap');
   return checks;
 })();
 

@@ -13,24 +13,34 @@ const { sleep } = require('./harness');
 /* A campaign fight won by one right answer, with the knight's victories at w before it. */
 const win = async (t, w) => {
   await t.ev((w) => {
+    Battle.flee();
     Prefs.d.motion = false; Prefs.d.lessons = false;
     const odds = Elite.CHANCE; Elite.CHANCE = 0; Elite.force = null;
     Game.s.stats.wins = w;
     Battle.begin(0, 0);
     Elite.CHANCE = odds;
-    Game.s.maxHp = Game.s.hp = 1000;
-    Battle.answered = false; Battle.shownWork = false; Battle.ehp = 1;
-    Battle.answer(null, Battle.cur.a);
+    Game.s.maxHp = Game.s.hp = 1000; Game.s.lvl = 40; Game.s.xp = 0;
+    Battle.beastLeft = 0; Battle.wardUp = false; Battle.lesson = null; Battle.rite = null;
+    WarPath.n = 0; Satchel.n = 0; Boon.open = false; Boon.held = null;
+    const cs = Combat.strike; Combat.strike = () => 1;
+    Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false;
+    Battle.ehp = 1;
+    Battle.answer(null, Battle.step().a);
+    Combat.strike = cs;
   }, w);
   await sleep(1400);
   await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
-  return t.ev(() => {
+  await sleep(600);
+  const out = await t.ev(() => {
     const el = document.getElementById('letterSoon'), r = el && el.getBoundingClientRect();
-    return { screen: document.querySelector('.screen.active') && document.querySelector('.screen.active').id, wins: Game.s.stats.wins,
+    return { screen: document.querySelector('.screen.on').id, wins: Game.s.stats.wins,
       line: el ? el.innerText.replace(/\s+/g, ' ').trim() : null, letter: !!document.getElementById('letterCard'),
       fits: !r || (r.left >= 0 && r.right <= innerWidth + 1) };
   });
+  await t.ev(() => { const b = document.getElementById('cbtn'); if (b) b.click(); else if (Chest.pending) Chest.close(); });
+  await sleep(400);
+  return out;
 };
 
 module.exports = {
