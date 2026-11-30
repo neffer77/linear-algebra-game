@@ -15758,11 +15758,29 @@ const Arena = {
      on or walking out is a choice made knowing what is behind the gate. The
      foe said is the foe fought. Held for the run only; nothing is saved. */
   roll(){ const w=this.wave+1; this.ahead={w, f:this.foeFor(w)}; return this.ahead; },
+  /* How many right answers the next foe takes, said beside its health: a
+     clean streak from the first blow, each struck at the streak it climbs to,
+     at an even spread with no speed or critical, and an armoured elite's first
+     two blows halved, as a fight strikes them. The streak starts over every
+     wave, so the count does too. A long count is a reason to walk out. */
+  blowsFor(f){
+    if(!f || !(f.hp>0) || !Game.s) return 0;
+    const dmg=Game.weapon().dmg*((this.mods && this.mods.dmg) || 1);
+    let left=f.hp, n=0;
+    while(left>0 && n<500){
+      n++;
+      const per=Combat.strike(dmg, 1, n, false, false, 1, 1);
+      if(!(per>0)) return 0;
+      left-=f.elite==='armoured' && n<3 ? Math.max(1, Math.round(per/2)) : per;
+    }
+    return left>0 ? 0 : n;
+  },
+  blowsText(f){ const n=this.blowsFor(f); return n ? ` · 🗡️ about ${n} ${n===1?'blow':'blows'}` : ''; },
   aheadHtml(a){
     if(!a || !Game.s) return '';
     const f=a.f, hit=Combat.foeHit(f.atk, Game.armor().def+(this.mods?this.mods.def:0)+Runes.def(), 1), hp=Math.max(1, Math.round(Game.s.hp));
     const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':''].filter(Boolean).join(' and ');
-    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
+    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp}${this.blowsText(f)} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
   },
 
   /* What the next wave pays the first time it falls, said under it while it

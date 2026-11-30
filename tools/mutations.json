@@ -1,25 +1,25 @@
 {
-  "change": "The road titles count",
+  "change": "The next wave, in blows",
   "mutations": [
     {
-      "name": "road way: full before the last foe falls",
+      "name": "arena blows: the streak never climbs",
       "file": "index.html",
-      "find": "return {n:c[ri+':'+(of-1)] ? of : Math.min(k, of-1), of};",
-      "replace": "return {n:k, of};",
+      "find": "const per=Combat.strike(dmg, 1, n, false, false, 1, 1);\n      if(!(per>0)) return 0;",
+      "replace": "const per=Combat.strike(dmg, 1, 1, false, false, 1, 1);\n      if(!(per>0)) return 0;",
       "run": "verify"
     },
     {
-      "name": "road way: the Dragon counts the final realm",
+      "name": "arena blows: the boon of damage is left out",
       "file": "index.html",
-      "find": "const ri=t.id==='dragon' ? REALMS.findIndex(r=>r.bg && r.bg.key==='citadel') : REALMS.length-1, r=REALMS[ri];",
-      "replace": "const ri=REALMS.length-1, r=REALMS[ri];",
+      "find": "const dmg=Game.weapon().dmg*((this.mods && this.mods.dmg) || 1);\n    let left=f.hp, n=0;",
+      "replace": "const dmg=Game.weapon().dmg;\n    let left=f.hp, n=0;",
       "run": "verify"
     },
     {
-      "name": "road way: two shy, not one",
+      "name": "arena blows: armour halves nothing",
       "file": "index.html",
-      "find": "? of : Math.min(k, of-1), of};",
-      "replace": "? of : Math.min(k, of-2), of};",
+      "find": "left-=f.elite==='armoured' && n<3 ? Math.max(1, Math.round(per/2)) : per;",
+      "replace": "left-=per;",
       "run": "verify"
     }
   ]

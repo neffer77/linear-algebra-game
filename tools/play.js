@@ -214,6 +214,7 @@ const SUITES = [
   require('./play/arenagate'),     // the Arena entry on the map says what the first unbeaten wave pays
   require('./play/crownway'),      // the crown titles say how near they are
   require('./play/roadway'),       // the road titles say how far along the realm they end in you are
+  require('./play/arenablows'),    // the next wave says how many right answers its foe takes
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -5950,15 +5950,16 @@ const arenaAheadNotes = (() => {
   let n = 0;
   const foeFor = w => ({ nm: 'Foe' + (++n), hp: 100 * w, atk: 40, boss: w % 5 === 0 });
   const begun = [];
-  const Game = { s: { hp: 100 }, armor: () => ({ def: 4 }) };
-  const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'return {wave:0, ahead:null, mods:{def:3},' + html.slice(a, c + 4) + '};')(
-    Game, { foeHit: (atk, def) => Math.max(4, Math.round(atk - def)) }, { def: () => 1 }, { beginArena: (f, w) => begun.push([f, w]) });
+  const Game = { s: { hp: 100 }, armor: () => ({ def: 4 }), weapon: () => ({ dmg: 20 }) };
+  const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'return {wave:0, ahead:null, mods:{def:3, dmg:1},' + html.slice(a, c + 4) + '};')(
+    Game, { foeHit: (atk, def) => Math.max(4, Math.round(atk - def)), strike: (d, s, c) => Math.round(d * s * (1 + Math.min(c, 7) * .15)) }, { def: () => 1 }, { beginArena: (f, w) => begun.push([f, w]) });
+  const blows = hp => { let n = 0, left = hp; while (left > 0) { n++; left -= Math.round(20 * (1 + Math.min(n, 7) * .15)); } return n; };
   Ar.foeFor = foeFor;
   // every wave from 1 to 60: the foe said on the card is the one fought on the next
   for (let w = 1; w <= 60; w++) {
     Ar.wave = w; const r = Ar.roll(), h = Ar.aheadHtml(r).replace(/<[^>]+>/g, '');
     const after = [(w + 1) % 5 === 0 ? '🩹 a poultice' : '', (w + 1) % 3 === 0 ? '🎁 a boon' : ''].filter(Boolean).join(' and ');
-    want(h === `Next, wave ${w + 1}: ${r.f.boss ? '👑 ' : ''}${r.f.nm} · ❤️ ${r.f.hp} · a hit costs about 32${after ? ` · ${after} after it` : ''}`, `card ${w}`, h);
+    want(h === `Next, wave ${w + 1}: ${r.f.boss ? '👑 ' : ''}${r.f.nm} · ❤️ ${r.f.hp} · 🗡️ about ${blows(r.f.hp)} blows · a hit costs about 32${after ? ` · ${after} after it` : ''}`, `card ${w}`, h);
     Ar.nextWave();
     const [f, fw] = begun[begun.length - 1];
     want(f === r.f && fw === w + 1 && Ar.ahead === null, `fought ${w}`, 'the foe fought is not the one said');
@@ -8998,6 +8999,34 @@ const crownWayNotes = (() => {
   const none = { cleared: {}, stats: {}, titles: {} };
   want(JSON.stringify(W.of(by('crowned'), none)) === '{"n":0,"of":4}' && JSON.stringify(W.of(by('paragon'), none)) === '{"n":0,"of":13}', 'none', 'an empty save counts wrong');
   want(W.near(none) !== 'crowned' && W.near(none) !== 'paragon', 'not near at nothing', 'a crown at nothing is marked nearest');
+  return checks;
+})();
+/* The next wave, in blows. The cleared card says how many right answers the
+   next foe takes: a clean streak from the first blow, struck as a fight
+   strikes it, for every blade, every boon of damage and every health, and an
+   armoured elite's first two blows halved. Fewer blows than said never fell
+   it, and the blows said always do. */
+const arenaBlowsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena blows', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Arena = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const cs = html.indexOf('\nconst Combat = {'), Combat = new Function('return ' + html.slice(cs + 16, html.indexOf('\n};\n', cs) + 2) + ';')();
+  let dmg = 10;
+  const Game = { s: {}, weapon: () => ({ dmg }) };
+  const A = new Function('Game', 'Combat', 'return {mods:null,' + pick('blowsFor(f){') + pick('blowsText(f){').replace(/,\n$/, ',\n') + '};')(Game, Combat);
+  for (const d of [6, 10, 14, 22, 35, 60]) for (const m of [1, 1.25, 1.5, 2]) for (let hp = 1; hp <= 900; hp += 7) for (const el of [null, 'armoured', 'frenzied']) {
+    dmg = d; A.mods = { dmg: m };
+    const f = { hp, elite: el }, n = A.blowsFor(f), key = `${d} ${m} ${hp} ${el}`;
+    // struck one by one at the streak each blow lands at, as a fight strikes it
+    const at = k => { const per = Combat.strike(d * m, 1, k, false, false, 1, 1); return el === 'armoured' && k < 3 ? Math.max(1, Math.round(per / 2)) : per; };
+    let sum = 0; for (let k = 1; k < n; k++) sum += at(k);
+    want(n >= 1 && sum < hp && sum + at(n) >= hp, key, `${n} blows, ${sum}+${at(n)} on ${hp}`);
+    want(A.blowsText(f) === ` · 🗡️ about ${n} ${n === 1 ? 'blow' : 'blows'}`, 'text ' + key, A.blowsText(f));
+  }
+  dmg = 0; A.mods = { dmg: 1 }; want(A.blowsFor({ hp: 50 }) === 0 && A.blowsText({ hp: 50 }) === '', 'no blade', 'a blade that strikes nothing is counted');
+  dmg = 10; want(A.blowsFor(null) === 0 && A.blowsFor({ hp: 0 }) === 0, 'no foe', 'a missing foe is counted');
+  want(html.includes('· ❤️ ${f.hp}${this.blowsText(f)} · a hit costs about'), 'drawn', 'the next wave does not say its blows');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33418,6 +33447,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(), 10)}  (the cleared card says how many right answers the next foe takes, struck as a fight strikes them; fewer never fell it, the count always does)`);
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
