@@ -1,25 +1,25 @@
 {
-  "change": "The mark to beat, deep",
+  "change": "Find the question",
   "mutations": [
     {
-      "name": "bank mark: off by one",
+      "name": "find the question: shows another topic's rule",
       "file": "index.html",
-      "find": "${best-r.depth} short of it",
-      "replace": "${best-r.depth+1} short of it",
+      "find": "return {k, rule:NameRule.rule(k).rule, qs, done:false};",
+      "replace": "return {k, rule:NameRule.rule(opts[0].k).rule, qs, done:false};",
       "run": "verify"
     },
     {
-      "name": "bank mark: said past the best",
+      "name": "find the question: names the wrong topic",
       "file": "index.html",
-      "find": "    if(!best || r.depth>best) return '';\n    const say=r.depth===best",
-      "replace": "    if(!best) return '';\n    const say=r.depth===best",
+      "find": "The question you picked is ${was}.",
+      "replace": "The question you picked is ${nm}.",
       "run": "verify"
     },
     {
-      "name": "bank mark: not drawn",
+      "name": "find the question: not offered",
       "file": "index.html",
-      "find": "        ${this.markLine(w.unit)}\n",
-      "replace": "",
+      "find": "NameRule.btn()+FindQ.btn()+'</div>'",
+      "replace": "NameRule.btn()+'</div>'",
       "run": "verify"
     }
   ]

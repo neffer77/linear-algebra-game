@@ -44561,6 +44561,69 @@ const NameRule = {
   mixHtml(j){ return TOPIC_LABEL[j] ? `<div class="small" id="nameMix" style="margin-top:4px">The rule you picked is for ${TOPIC_LABEL[j]}.</div>` : ''; }
 };
 
+/* Find the question. Name the rule shows a question and asks for its rule;
+   this turns it round. A met topic's rule, and four questions to choose
+   from: one of its own, three from topics with other rules, never a near
+   twin by name, its strand's first. Picking names the topic of the question
+   picked and the one the rule is for, and records nothing. */
+const FindQ = {
+  n:0, right:0, cur:null,
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const qs=[], seen=new Set();
+    for(const o of opts){
+      let st=null;
+      try{ st=buildQuestion(o.k, 2); }catch(e){ st=null; }
+      const q=st && String(st.q||'').trim();
+      if(!q || seen.has(q)) return null;
+      seen.add(q); qs.push({k:o.k, q});
+    }
+    return {k, rule:NameRule.rule(k).rule, qs, done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return `<button class="btn sm" id="trainFind" onclick="FindQ.ask()">🔎 Find the question
+        <span class="small" style="font-weight:400"><br>See a rule and pick the question it solves</span></button>`;
+  },
+  tally(){ return this.n ? `Found ${this.right} of ${this.n} this sitting` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="findDrill"><h2 style="font-size:15px;color:var(--gold)">🔎 Find the question</h2>
+        <div class="sub" style="margin-top:4px">This rule solves one of these. Which? There is no sum to do yet.</div>
+        <div class="cxeg" id="findRule" style="text-align:left;margin-top:8px">${c.rule}</div>
+        <div id="findOpts" style="margin-top:8px">${c.qs.map((o,i)=>`<button class="btn choice findOpt" data-i="${i}"${o.k===c.k?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="FindQ.pick(${i})">${o.q}</button>`).join('')}</div>
+        <div id="findOut"></div>
+        <div class="small" id="findTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="findBack" onclick="FindQ.close()">← Other drills</button>`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !c.qs[i]) return;
+    c.done=true;
+    const ok=c.qs[i].k===c.k;
+    this.n++; if(ok) this.right++;
+    document.querySelectorAll('#findOpts .findOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k, was=TOPIC_LABEL[c.qs[i].k]||c.qs[i].k;
+    document.getElementById('findOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔎 Found: the rule for ${nm}.` : `Not that one. The rule is for ${nm}, the question in green.`}</div>
+      ${ok ? '' : `<div class="small" id="findMix" style="margin-top:4px">The question you picked is ${was}.</div>`}
+      <button class="btn gold" id="findNext" style="margin-top:8px" onclick="FindQ.ask()">Next rule</button>
+      ${ok ? '' : `<button class="btn sm" id="findDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('findTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   /* Something new, met here first. Every drill on offer was for ground
@@ -44617,7 +44680,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+NameRule.btn()+'</div>';
+    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+'</div>';
 
     const again=this.againHtml(this.last);   // and the same drill one tap away
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
