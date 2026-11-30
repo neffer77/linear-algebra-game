@@ -44734,7 +44734,7 @@ const Train = {
     }
     head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+'</div>';
 
-    const again=this.againHtml(this.last);   // and the same drill one tap away
+    const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
     document.getElementById('trainPick').innerHTML = last + again + head +
       `<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
@@ -44795,7 +44795,7 @@ const Train = {
     else if(/^strand:\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0; this.run=0; this.best=0;
+    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -44853,7 +44853,8 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
-    if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }
+    if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
+    else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     let was=null, now=null, res=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
@@ -44901,7 +44902,23 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy)};
+  },
+  /* The one that slipped most. A drill of several topics that missed some
+     names, as it is left, the topic it missed most, ties going to the one
+     first in the drill, with a drill of just that one, so a mixed run's
+     lesson is a tap away. A one-topic drill, or one with nothing missed, says
+     nothing more. Counted only for the drill; nothing new is saved. */
+  slipOf(pool, by){
+    if(!pool || pool.length<2) return null;
+    let best=null;
+    for(const k of pool) if(TOPIC_LABEL[k] && (by||{})[k]>0 && (!best || by[k]>best.n)) best={k, n:by[k]};
+    return best;
+  },
+  slipHtml(s){
+    if(!s || !s.slip) return '';
+    const {k, n}=s.slip;
+    return `<button class="btn sm" id="trainSlip" style="margin:-6px 0 12px" onclick="Train.startPool('${k}')">🎯 Drill the one that slipped most: ${TOPIC_LABEL[k]} <span class="small" style="font-weight:400">· missed ${n===1?'once':n+' times'}</span></button>`;
   },
   summaryHtml(s){
     if(!s) return '';

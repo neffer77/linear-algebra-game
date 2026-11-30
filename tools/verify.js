@@ -5547,7 +5547,7 @@ const drillSummaryNotes = (() => {
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
   const Mastery = { eff: k => now[k] };
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + '};')(TOPIC_LABEL, Mastery);
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -5856,10 +5856,10 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + '};')({}, { eff: () => 0 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')({}, { eff: () => 0 });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
-  want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }'), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
+  want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
   for (let m = 0; m < 256; m++) {
     T.c = 0; T.w = 0; T.run = 0; T.best = 0; T.from = {};
     let run = 0, best = 0;
@@ -6103,7 +6103,7 @@ const yardAgainNotes = (() => {
   const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
   const sum = method('summary(){'), ag = method('againHtml(s){');
   want(!!sum && !!ag, 'found', 'the yard offers no way to drill the same again');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + '};')({ dot: 'Dot product' }, { eff: () => 0.5 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + ',' + method('slipOf(pool, by){') + '};')({ dot: 'Dot product' }, { eff: () => 0.5 });
   // every way a drill can begin, and whether anything was answered
   const starts = [['dot', 'Dot product'], ['weak', 'Weakest topics'], ['due', 'Due for review'], ['fading', 'Fading'], ['daily', "Today's misses"], ['fell', 'What slipped']];
   for (const [mode, title] of starts) for (const [c, w] of [[0, 0], [1, 0], [0, 1], [4, 2]]) {
@@ -6116,7 +6116,7 @@ const yardAgainNotes = (() => {
   want(T.againHtml(null) === '' && T.againHtml({ c: 1, n: 1 }) === '', 'bare', 'a summary with no drill to repeat offers one');
   // read before the summary is let go, and drawn right under it
   const rp = method('renderPick(){');
-  want(rp.includes("const again=this.againHtml(this.last);   // and the same drill one tap away\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
+  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
   want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
   want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
   return checks;
@@ -8845,6 +8845,42 @@ const crownLeftNotes = (() => {
   // read after the win's own grade is kept in its clear
   const v = html.indexOf('g.cleared[key]=Grade.keep(had, Grade.of(marks));');
   want(v > -1 && v < html.indexOf("Grade.crownLine(g.cleared, this.ri"), 'after', 'the line is read before the win is kept');
+  return checks;
+})();
+/* The one that slipped most. Leaving a drill of several topics names the one
+   it missed most, ties to the first in the drill, with a drill of just that;
+   one topic, or nothing missed, says nothing more. Every pool to five topics
+   and every count of misses to three, against a rule written out here. */
+const drillSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slipped most', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const ts = html.indexOf('\nconst Train = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ts); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const T = new Function('TOPIC_LABEL', 'return {' + pick('slipOf(pool, by){') + pick('slipHtml(s){') + '};')(TOPIC_LABEL);
+  const keys = Object.keys(TOPIC_LABEL);
+  const said = h => { const m = h.match(/id="trainSlip"[^>]*>🎯 Drill the one that slipped most: ([^<]*) <span[^>]*>· missed ([^<]*)</); return m ? m[1] + '|' + m[2] : null; };
+  for (let size = 0; size <= 5; size++) for (let off = 0; off < keys.length; off += 7) {
+    const pool = Array.from({ length: size }, (_, i) => keys[(off + i * 3) % keys.length]);
+    for (let code = 0; code < Math.pow(4, size); code++) {
+      const by = {}; let c = code;
+      pool.forEach(k => { const n = c % 4; c = Math.floor(c / 4); if (n) by[k] = n; });
+      let w = null;
+      if (size >= 2) for (const k of pool) if (by[k] > 0 && (!w || by[k] > w.n)) w = { k, n: by[k] };
+      const got = T.slipOf(pool, by);
+      want(JSON.stringify(got) === JSON.stringify(w), `${pool.join()} ${code}`, JSON.stringify(got));
+      const h = T.slipHtml({ slip: got });
+      want(said(h) === (w ? `${TOPIC_LABEL[w.k]}|${w.n === 1 ? 'once' : w.n + ' times'}` : null) && (!w || h.includes(`Train.startPool('${w.k}')`)), 'said ' + code, h);
+    }
+  }
+  want(T.slipHtml(null) === '' && T.slipOf(null, {}) === null, 'none', 'a summary with nothing said offers it');
+  // counted on a miss, reset as a drill starts, read as it is left, offered under the drill-again button
+  const ans = pick('answer(btn,choice){'), sp = pick('startPool(what){'), sm = pick('summary(){');
+  want(ans.includes('else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }'), 'counted', 'a miss is not counted against its topic');
+  want(sp.includes('this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};') && sm.includes('slip:this.slipOf(this.pool, this.missBy)'), 'kept', 'misses are not reset as a drill starts, or not read as it is left');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last);'), 'drawn', 'leaving does not offer it');
+  want(!/topicStats\[[^\]]*\]\.missBy|Game\.s\.missBy/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33265,6 +33301,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
 console.log(`  the crown within reach    ${pad(crownLeftNotes.toLocaleString(), 10)}  (a first S on a foe says how many of the realm's foes still want one for its crown, naming one or two; crowned, nothing)`);
 console.log(`  mix this strand           ${pad(mixStrandNotes.toLocaleString(), 10)}  (an open strand offers its met topics mixed once two are met, and the drill asks exactly those, under the strand's name)`);
 console.log(`  daily past the mark       ${pad(dailyPassNotes.toLocaleString(), 10)}  (a Daily Skirmish passing today's best under a higher best ever says how far off it is, and says again when it falls)`);

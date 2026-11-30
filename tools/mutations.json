@@ -1,25 +1,25 @@
 {
-  "change": "The crown within reach",
+  "change": "The one that slipped most",
   "mutations": [
     {
-      "name": "crown left: counts the foes at S",
+      "name": "slipped most: ties go to the last",
       "file": "index.html",
-      "find": "this.best((cleared||{})[ri+':'+fi])==='S' ? null : f.nm",
-      "replace": "this.best((cleared||{})[ri+':'+fi])!=='S' ? null : f.nm",
+      "find": "(!best || by[k]>best.n)) best={k, n:by[k]};",
+      "replace": "(!best || by[k]>=best.n)) best={k, n:by[k]};",
       "run": "verify"
     },
     {
-      "name": "crown left: said on any S",
+      "name": "slipped most: offered on one topic",
       "file": "index.html",
-      "find": "Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}",
-      "replace": "Grade.of(marks)==='S') : ''}",
+      "find": "if(!pool || pool.length<2) return null;\n    let best=null;",
+      "replace": "if(!pool || pool.length<1) return null;\n    let best=null;",
       "run": "verify"
     },
     {
-      "name": "crown left: names only the first of two",
+      "name": "slipped most: misses kept across drills",
       "file": "index.html",
-      "find": ": ${left[0]} and ${left[1]}.`",
-      "replace": ": ${left[0]} and ${left[0]}.`",
+      "find": "this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};",
+      "replace": "this.c=0; this.w=0; this.run=0; this.best=0;",
       "run": "verify"
     }
   ]
