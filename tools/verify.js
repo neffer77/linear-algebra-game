@@ -8743,6 +8743,39 @@ const arenaFirstNextNotes = (() => {
   want(cl.includes('        ${this.aheadHtml(ahead)}\n        ${this.firstNextHtml(ahead)}\n') && cl.indexOf('Game.s.arenaBest=this.wave') < cl.indexOf('const ahead=this.roll();'), 'card', 'the card does not say it, or says it before the best is raised');
   return checks;
 })();
+/* Past the mark in the Daily Skirmish. Passing what a run chases says so;
+   when it chased today's best under a higher best ever, it says how far off
+   that is, and says again when it falls; nothing else speaks. For every mark,
+   best ever and score step, against a rule written out here. */
+const dailyPassNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily past the mark', key, msg); };
+  const ds = html.indexOf('\nconst Daily = {'), a = html.indexOf('\n  passLine(c, left, ever, before, now){', ds);
+  const D = new Function('return {' + html.slice(a, html.indexOf('\n  },\n', a) + 4) + '};')();
+  for (const label of ["today's best", 'your best', 'par']) for (let pts = 100; pts <= 1200; pts += 100) for (let ever = 0; ever <= 1400; ever += 100)
+    for (let before = 0; before <= 1500; before += 50) for (const step of [0, 50, 120, 250]) for (const left of [0, 1, 7]) {
+      const now = before + step, c = { label, pts }, go = left > 0 ? ` with ${left} to go` : '';
+      const next = label === "today's best" && ever > pts;
+      let w = '';
+      if (before < pts && now >= pts) w = !next ? `🎯 Past ${label}${go}!`
+        : now > ever ? `🎯 Past today's best and your best ever${go}!`
+        : now === ever ? `🎯 Past today's best${go} · level with your best ever!`
+        : `🎯 Past today's best${go} · ${ever - now} more for your best ever!`;
+      else if (next && before <= ever && now > ever) w = `🏆 Past your best ever${go}!`;
+      want(D.passLine(c, left, ever, before, now) === w, `${label} ${pts} ${ever} ${before} ${now} ${left}`, D.passLine(c, left, ever, before, now));
+    }
+  // said once each: across a whole run, the mark and the best ever are passed once
+  for (let ever = 300; ever <= 1500; ever += 300) {
+    let s = 0, said = [];
+    for (let n = 0; n < 12; n++) { const p = 100 + (n % 3) * 25, t = D.passLine({ label: "today's best", pts: 200 }, 11 - n, ever, s, s + p); s += p; if (t) said.push(t); }
+    want(said.length === (s > ever ? 2 : 1) && said[0].startsWith("🎯 Past today's best"), 'once ' + ever, said.join(' | '));
+  }
+  const b0 = html.indexOf('const pts=Daily.award(ok, el, this.combo);'), b = html.slice(b0, b0 + 900);
+  want(b.includes('const pass=Daily.passLine(c, Daily.LEN-Daily.n-1, ever, (Daily.score||0)-pts, Daily.score||0);') && b.includes('if(pass) UI.toast(pass);'), 'drawn', 'the run does not say it');
+  want(b.includes('ever=(Game.s.daily && Game.s.daily.allTimeBest)||0') && !/daily\.(ever|next|passed)/.test(html), 'saved', 'the best ever is not the one the run began under, or something new is saved');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33161,6 +33194,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  daily past the mark       ${pad(dailyPassNotes.toLocaleString(), 10)}  (a Daily Skirmish passing today's best under a higher best ever says how far off it is, and says again when it falls)`);
 console.log(`  arena new ground ahead    ${pad(arenaFirstNextNotes.toLocaleString(), 10)}  (a cleared wave's card says what the next wave pays the first time it falls, exactly what clearing it pays; at or short of the best, nothing)`);
 console.log(`  the daily's best ever     ${pad(dailyEverNotes.toLocaleString(), 10)}  (a Daily Skirmish past the best ever says by how much; the day's best short of it says how far short or level; otherwise nothing)`);
 console.log(`  find the question         ${pad(findQNotes.toLocaleString(), 10)}  (a met topic's rule beside four real questions from different topics, its own among them, never a near twin or one the rule also solves; picking names both topics and records nothing)`);

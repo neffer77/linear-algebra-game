@@ -1,25 +1,25 @@
 {
-  "change": "New ground ahead in the Arena",
+  "change": "Past the mark, then the next",
   "mutations": [
     {
-      "name": "arena ahead: pays another wave",
+      "name": "daily pass: counts from the mark",
       "file": "index.html",
-      "find": "const pay=a && Game.s ? this.firstPay(a.w) : 0;",
-      "replace": "const pay=a && Game.s ? this.firstPay(a.w-1) : 0;",
+      "find": "· ${ever-now} more for your best ever!",
+      "replace": "· ${ever-c.pts} more for your best ever!",
       "run": "verify"
     },
     {
-      "name": "arena ahead: wrong sum said",
+      "name": "daily pass: says the best ever twice",
       "file": "index.html",
-      "find": "is new ground: +${pay} gold",
-      "replace": "is new ground: +${pay+a.w} gold",
+      "find": "return next && before<=ever && now>ever ?",
+      "replace": "return next && now>ever ?",
       "run": "verify"
     },
     {
-      "name": "arena ahead: not drawn",
+      "name": "daily pass: chases the best ever past par",
       "file": "index.html",
-      "find": "        ${this.firstNextHtml(ahead)}\n",
-      "replace": "",
+      "find": "const next=c.label===\"today's best\" && ever>c.pts;",
+      "replace": "const next=ever>c.pts;",
       "run": "verify"
     }
   ]

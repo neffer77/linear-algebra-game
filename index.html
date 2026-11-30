@@ -12403,12 +12403,10 @@ const Battle = {
       this.combo = ok ? this.combo+1 : 0;
       const pts=Daily.award(ok, el, this.combo);
       if(ok){
-        const was=this.ehp;
         this.ehp=Math.max(0,this.emax-(Daily.score||0));
-        if(was>0 && this.ehp===0){
-          const left=Daily.LEN-Daily.n-1, c=Daily.chase||Daily.goal();
-          UI.toast(`🎯 Past ${c.label}`+(left>0?` with ${left} to go`:'')+'!');
-        }
+        const c=Daily.chase||Daily.goal(), ever=(Game.s.daily && Game.s.daily.allTimeBest)||0;
+        const pass=Daily.passLine(c, Daily.LEN-Daily.n-1, ever, (Daily.score||0)-pts, Daily.score||0);
+        if(pass) UI.toast(pass);
         Anim.strike('p', pts, this.combo>=5, 'PTS');
         Sfx.good(this.combo); this.comboBeat();
       } else {
@@ -15025,6 +15023,21 @@ const Daily = {
     const pts=Math.round(100*speed*(1+Math.min(combo,10)*0.06));
     this.score+=pts;
     return pts;
+  },
+  /* Past the mark, said as the run passes what it chases. When it chased
+     today's best and the best ever stands higher, it says that is next and how
+     far off, and says again when that falls too. Read off the best ever as it
+     stood when the run began, so nothing new is saved. */
+  passLine(c, left, ever, before, now){
+    const go=left>0 ? ` with ${left} to go` : '';
+    const next=c.label==="today's best" && ever>c.pts;
+    if(before<c.pts && now>=c.pts){
+      if(!next) return `🎯 Past ${c.label}${go}!`;
+      return now>ever ? `🎯 Past today's best and your best ever${go}!`
+        : now===ever ? `🎯 Past today's best${go} · level with your best ever!`
+        : `🎯 Past today's best${go} · ${ever-now} more for your best ever!`;
+    }
+    return next && before<=ever && now>ever ? `🏆 Past your best ever${go}!` : '';
   },
   /* The best ever, said on the result. A run past it says by how much; a
      run that took the day's best but not the best ever says how far short it
