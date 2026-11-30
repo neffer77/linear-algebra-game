@@ -1,25 +1,25 @@
 {
-  "change": "A rung lost",
+  "change": "The ladder in the yard",
   "mutations": [
     {
-      "name": "the verdict never says the drop",
+      "name": "the yard's verdict says nothing of the ladder",
       "file": "index.html",
-      "find": "(!inRite && !ok ? Lesson.drop(this.lesson,",
-      "replace": "(false ? Lesson.drop(this.lesson,",
+      "find": "was, now)}${this.ladderHtml(ok, res)}",
+      "replace": "was, now)}",
       "run": "verify"
     },
     {
-      "name": "a rung kept is said to be lost",
+      "name": "the yard says a climb on a miss",
       "file": "index.html",
-      "find": "if(now==='free' || rank(now)>=rank(was) || !this.BACK[now]) return '';",
-      "replace": "if(now==='free' || rank(now)>rank(was) || !this.BACK[now]) return '';",
+      "find": "(ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));",
+      "replace": "Lesson.climb(this.lesson, k, solid);",
       "run": "verify"
     },
     {
-      "name": "a topic dropped to the bottom rung is named as a first meeting",
+      "name": "the yard never says a topic made solid",
       "file": "index.html",
-      "find": "${this.LABEL[now==='meet' ? 'again' : now]}`;\n    return `<div class=\"miss drop\"",
-      "replace": "${this.LABEL[now]}`;\n    return `<div class=\"miss drop\"",
+      "find": "return (solid ? Mastery.solidLine(k) : '') + (ok ?",
+      "replace": "return (ok ?",
       "run": "verify"
     }
   ]

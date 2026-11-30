@@ -44286,10 +44286,10 @@ const Train = {
       box.innerHTML=\`<div class="btn choice \${ok?'right':'wrong'}" style="cursor:default">\${choice}</div>\`;
     }
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }
-    let was=null, now=null;
+    let was=null, now=null, res=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
-      Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
+      res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
       now=Mastery.eff(this.cur.key);
       Game.save();
     }
@@ -44315,7 +44315,7 @@ const Train = {
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
-      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}
+      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
       \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${backNote}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
@@ -44358,6 +44358,15 @@ const Train = {
      fight's card says a whole fight's: the mastery before and after, in green
      when it rose and red when it fell. Rounded to whole percents; a move too
      small to show is said as holding, never as a change of nothing. */
+  /* The ladder in the yard. A fight's verdict says when an answer makes a
+     topic solid, lifts it a rung or drops it one; the yard, where topics are
+     drilled on purpose, said only the percent. It now says the same lines,
+     from the same tests. Nothing new is saved. */
+  ladderHtml(ok, res){
+    if(!res || !this.cur) return '';
+    const k=this.cur.key, solid=!!(ok && res.mastered);
+    return (solid ? Mastery.solidLine(k) : '') + (ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));
+  },
   moveHtml(nm, was, now){
     if(was==null || now==null || !nm) return '';
     const a=Math.round(was*100), b=Math.round(now*100);

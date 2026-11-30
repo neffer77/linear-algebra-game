@@ -7545,6 +7545,31 @@ const dropNotes = (() => {
   want(html.includes("(!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+"), 'place', 'the verdict does not say the drop');
   return checks;
 })();
+/* The ladder in the yard. The yard's verdict says the solid, climb and drop
+   lines from the fight's own tests, on the same answers. */
+const yardLadderNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard ladder', key, msg); };
+  const a = html.indexOf('\n  ladderHtml(ok, res){'), b = html.indexOf('\n  },', a);
+  want(a > 0 && html.slice(html.lastIndexOf('\nconst ', a), a).startsWith('\nconst Train = {'), 'found', 'the yard has no ladder lines');
+  const src = html.slice(a, b + 4);
+  const calls = [];
+  const Mastery = { solidLine: k => (calls.push('solid ' + k), '[solid]') };
+  const Lesson = { climb: (p, k, s) => (calls.push(['climb', k, s].join(' ')), '[climb]'), drop: (p, k) => (calls.push('drop ' + k), '[drop]') };
+  const T = new Function('Mastery', 'Lesson', 'return {' + src.replace(/,\s*$/, '') + '};')(Mastery, Lesson);
+  T.cur = { key: 'dot' }; T.lesson = { stage: 'tf' };
+  for (const ok of [true, false]) for (const mastered of [false, true]) {
+    calls.length = 0;
+    const s = T.ladderHtml(ok, { mastered });
+    const solid = ok && mastered;
+    want(s === (solid ? '[solid]' : '') + (ok ? '[climb]' : '[drop]'), [ok, mastered].join(' '), s);
+    want(calls.join('|') === (solid ? 'solid dot|' : '') + (ok ? `climb dot ${solid}` : 'drop dot'), 'calls ' + [ok, mastered].join(' '), calls.join('|'));
+  }
+  want(T.ladderHtml(true, null) === '', 'none', 'lines with no answer recorded');
+  want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -31958,6 +31983,7 @@ console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 1
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
 console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
+console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
