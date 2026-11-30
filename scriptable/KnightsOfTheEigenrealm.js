@@ -10431,12 +10431,28 @@ const Coup = {
 const NextFight = {
   // the next fight on the road, unless it is the one just won (fighting it again has its own button)
   of(ri, fi){ const nx=UI.nextFoe(); return nx && !(nx.ri===ri && nx.fi===fi) ? nx : null; },
+  /* How far the realm's champion stands past the next fight: the foes of this
+     realm not yet beaten between it and the boss, so each win on the way says
+     the crown fight is drawing near. Nothing when the next fight is the boss. */
+  toBoss(nx){
+    if(!nx || !nx.f || nx.f.boss || !nx.r) return null;
+    const fs=nx.r.foes, bi=fs.findIndex((x,i)=>i>nx.fi && x.boss);
+    if(bi<0) return null;
+    const c=(Game.s && Game.s.cleared) || {};
+    let k=0; for(let i=nx.fi+1; i<bi; i++) if(!c[nx.ri+':'+i]) k++;
+    return {nm:fs[bi].nm, k};
+  },
+  bossLine(nx){
+    const b=this.toBoss(nx); if(!b) return '';
+    return \`<div class="small" id="toBoss" data-k="\${b.k}" style="margin:-2px 0 6px;color:var(--gold)">👑 \${b.nm} waits \${b.k ? \`\${b.k} \${b.k===1?'fight':'fights'} after it\` : 'right after it'}.</div>\`;
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
     const path=n>=1 ? \` Win it for <b>+\${WarPath.pct(n+1)}%</b> gold on your war path.\` : '';
     const low=Game.lowFor(f);
     return \`<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · ⚔️ \${f.atk}.\${path}</div>\`
+      +this.bossLine(nx)   // and how far past it the realm's champion waits
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
       +(low?\`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
            +(low.afford?\`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 \${low.cost}</button>\`:''):'')

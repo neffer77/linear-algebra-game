@@ -9101,6 +9101,37 @@ const compMixNotes = (() => {
   want(/else if\(\/\^strand:\\d\+\$\/\.test\(what\)\)\{ const s=STRANDS\[\+what\.slice\(7\)\]; this\.pool=s \? this\.mixOf\(s\[1\]\)/.test(html), 'pool', 'the strand pool is built another way');
   return checks;
 })();
+/* The champion ahead. A victory's next fight says how many unbeaten foes of
+   the realm stand between it and the boss, for every pattern of foes beaten,
+   counted as the road counts them, and nothing when the next fight is the boss. */
+const toBossNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('champion ahead', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst NextFight = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { cleared: {} };
+  const N = new Function('Game', 'return {' + pick('toBoss(nx){') + pick('bossLine(nx){') + '};')({ s: g });
+  for (let n = 1; n <= 9; n++) {
+    const r = { nm: 'R', foes: Array.from({ length: n }, (x, i) => ({ nm: 'F' + i, boss: i === n - 1 })) };
+    for (let mask = 0; mask < (1 << n); mask++) {
+      g.cleared = {};
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) g.cleared['2:' + i] = 1;
+      const fi = r.foes.findIndex((f, i) => !g.cleared['2:' + i]);
+      if (fi < 0) continue;
+      const nx = { ri: 2, fi, r, f: r.foes[fi] }, b = N.toBoss(nx), h = N.bossLine(nx), key = `${n} ${mask}`;
+      let k = 0; for (let i = fi + 1; i < n - 1; i++) if (!g.cleared['2:' + i]) k++;
+      if (fi === n - 1) { want(b === null && h === '', 'boss next ' + key, h); continue; }
+      want(b && b.k === k && b.nm === 'F' + (n - 1), key, JSON.stringify(b));
+      const say = k ? `${k} ${k === 1 ? 'fight' : 'fights'} after it` : 'right after it';
+      want(h.includes(`👑 F${n - 1} waits ${say}.</div>`) && h.includes(`data-k="${k}"`), 'line ' + key, h);
+    }
+  }
+  want(N.toBoss(null) === null && N.bossLine(null) === '', 'none', 'a line with no next fight');
+  const r2 = { foes: [{ nm: 'A' }, { nm: 'B' }] };
+  want(N.toBoss({ ri: 0, fi: 0, r: r2, f: r2.foes[0] }) === null, 'no boss', 'a champion where there is none');
+  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33519,6 +33550,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the champion ahead        ${pad(toBossNotes.toLocaleString(), 10)}  (a victory's next fight says how many unbeaten foes of the realm stand before its boss, nothing when the boss is next)`);
 console.log(`  a strand, practised mixed ${pad(compMixNotes.toLocaleString(), 10)}  (the strand you are on offers a mixed drill of its met topics once two are met, counted right and pointed at its own strand)`);
 console.log(`  the arena's way out       ${pad(arenaOutNotes.toLocaleString(), 10)}  (the Arena's retire button, in a fight and between waves, names the gold the run has earned)`);
 console.log(`  a band crossed            ${pad(bandCrossNotes.toLocaleString(), 10)}  (what a fight taught says the new word beside a topic's move when it crosses a line, nothing within one, a star for solid)`);

@@ -1,25 +1,25 @@
 {
-  "change": "A strand, practised mixed",
+  "change": "The champion ahead",
   "mutations": [
     {
-      "name": "strand mixed: offered for one topic",
+      "name": "champion ahead: counts foes already beaten",
       "file": "index.html",
-      "find": "return m.length>=2 ? `<button class=\"btn sm compMix\"",
-      "replace": "return m.length>=1 ? `<button class=\"btn sm compMix\"",
+      "find": "let k=0; for(let i=nx.fi+1; i<bi; i++) if(!c[nx.ri+':'+i]) k++;",
+      "replace": "let k=0; for(let i=nx.fi+1; i<bi; i++) k++;",
       "run": "verify"
     },
     {
-      "name": "strand mixed: on every strand",
+      "name": "champion ahead: counts the next fight too",
       "file": "index.html",
-      "find": "        ${here?this.mixBtn(nm):''}",
-      "replace": "        ${this.mixBtn(nm)}",
+      "find": "let k=0; for(let i=nx.fi+1; i<bi; i++)",
+      "replace": "let k=0; for(let i=nx.fi; i<bi; i++)",
       "run": "verify"
     },
     {
-      "name": "strand mixed: counts the whole strand",
+      "name": "champion ahead: one fight said as many",
       "file": "index.html",
-      "find": "· the ${m.length} topics you have met</button>` : '';",
-      "replace": "· the ${STRANDS[i][1].length} topics you have met</button>` : '';",
+      "find": "${b.k} ${b.k===1?'fight':'fights'} after it",
+      "replace": "${b.k} fights after it",
       "run": "verify"
     }
   ]
