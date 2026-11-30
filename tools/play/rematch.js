@@ -19,6 +19,8 @@ const fall = async (t, gold) => {
     Game.s.gold = gold; Battle.combo = 0; Game.s.hp = 1; Battle.winded = true; Battle.updateBars();
     // a real miss lets the foe's blow land and fell the knight
     Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.diceUp = false;
+    // a first fight may open as a ladder; miss a plain question
+    Battle.lesson = null; Battle.rite = null; Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
     const b = [...document.querySelectorAll('#choices .choice')].find(x => x.dataset.correct !== '1');
     if (b) b.click(); else Battle.answer(null, '__wrong__');
   }, gold);

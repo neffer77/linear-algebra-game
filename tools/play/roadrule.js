@@ -26,6 +26,8 @@ const win = async (t) => {
     const cs = Combat.strike; Combat.strike = () => 1;
     Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false;
     Battle.ehp = 1;
+    // a first fight may open as a ladder; answer a plain question
+    Battle.lesson = null; Battle.rite = null; Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
     Battle.answer(null, Battle.cur.a);
     Combat.strike = cs;
   });
