@@ -8815,7 +8815,7 @@ const mixStrandNotes = (() => {
   T.startPool('strand:' + STRANDS.length); want(toasts.length > 0, 'no strand', 'a strand that is not there starts a drill');
   T.startPool('dot'); want(JSON.stringify(T.pool) === '["dot"]', 'one topic', 'a one-topic drill changed');
   // offered in each open strand, above its topics
-  want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>{'), 'drawn', 'an open strand does not offer it');
+  want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>\n'), 'drawn', 'an open strand does not offer it');
   want(!/topicStats\[[^\]]*\]\.mix|Game\.s\.mix/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
@@ -9187,6 +9187,34 @@ const lvlGainNotes = (() => {
   }
   want(/const mh0=Game\.maxHp\(\);[^\n]*\n    const lv0=LevelBar\.read\(g\);[^\n]*\n    const ups=Game\.gainXp\(xp\+fXp\);/.test(html), 'read', 'the most health is not read before the levels');
   want(html.includes('Health restored to ${g.maxHp}${g.maxHp>mh0?` <span id="lvlGain" data-gain="${g.maxHp-mh0}">(+${g.maxHp-mh0} max)</span>`:\'\'}.</div>`'), 'drawn', 'the victory does not say what the level added');
+  return checks;
+})();
+/* A topic's tag in its strand. Every topic in the Training Grounds' strands
+   says its band as known now, with ↓ exactly when it has slipped as far as the
+   map calls fading, and "new" when it has never been met. */
+const topicTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('topic tag', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Train = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 4); };
+  const lab = html.match(/\n  label\(m\)\{ return [^\n]*\n/)[0];
+  const g = { topicStats: {} }, eff = {};
+  const Mastery = new Function('return {' + lab + ' DROP: 0.08};')();
+  Mastery.eff = k => eff[k]; Mastery.colour = () => 'c';
+  Mastery.drop = k => { const r = g.topicStats[k]; return r && r.seen ? (r.m || 0) - eff[k] : 0; };
+  const T = new Function('Game', 'Mastery', 'return {' + pick('topicTag(k){') + '};')({ s: g }, Mastery);
+  const V = [0, 0.1, 0.34, 0.35, 0.5, 0.6, 0.7, 0.84, 0.85, 0.92, 1];
+  for (const seen of [0, 1, 5]) for (const m of V) for (const e of V) {
+    if (e > m) continue;
+    g.topicStats = { k: { seen, m } }; eff.k = e;
+    const h = T.topicTag('k'), said = (h.match(/>([^<]*)<\/span>$/) || [])[1], key = `${seen} ${m} ${e}`;
+    if (!seen) { want(said === 'new' && h.includes('data-tag="new"'), key, h); continue; }
+    const down = m - e >= 0.08;
+    want(said === Mastery.label(e) + (down ? ' ↓' : '') && h.includes(`data-tag="${Mastery.label(e)}"`), key, h);
+    want(h.includes('title=') === down, 'title ' + key, h);
+  }
+  g.topicStats = {}; want(/>new<\/span>$/.test(T.topicTag('zz')), 'unmet', 'a topic never met is not new');
+  want(html.includes("onclick=\"Train.startPool('${k}')\">${TOPIC_LABEL[k]}${this.topicTag(k)}</button>`).join('')}</div></details>`;"), 'drawn', 'the strand does not tag its topics');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33607,6 +33635,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a topic's tag in its strand ${pad(topicTagNotes.toLocaleString(), 8)}  (each topic in a strand says its band now, ↓ exactly when it has slipped as far as the map calls fading, new when never met)`);
 console.log(`  what a level adds         ${pad(lvlGainNotes.toLocaleString(), 10)}  (a victory that brings a level says how much more health the knight can hold, exactly what the levels added)`);
 console.log(`  what climbed a band       ${pad(bandClimbNotes.toLocaleString(), 10)}  (leaving a drill names each topic that left it a band higher, in order, three at most, a star for solid)`);
 console.log(`  the champion ahead        ${pad(toBossNotes.toLocaleString(), 10)}  (a victory's next fight says how many unbeaten foes of the realm stand before its boss, nothing when the boss is next)`);

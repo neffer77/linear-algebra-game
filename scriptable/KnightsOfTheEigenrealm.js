@@ -44853,15 +44853,20 @@ const Train = {
           return \`<details class="strand" ontoggle="Train.soleOpen(this)">
             <summary><span class="schev">▸</span><span class="sname">\${nm}</span>
               <span class="sbadge\${weak?' warn':sol.done?' done':''}">\${weak?Skillset.work(weak):sol.text}</span></summary>
-            <div class="strandBody">\${this.mixHtml(i, keys)}\${keys.map(k=>{
-              const r=Game.s&&Game.s.topicStats[k];
-              // what you know now, so a topic that has slipped says so here too
-              const m = r&&r.seen ? Mastery.eff(k) : 0;
-              const tag = r&&r.seen ? \`<span class="mtag" style="color:\${Mastery.colour(m)}">\${Mastery.label(m)}</span>\` : '';
-              return \`<button class="btn sm" onclick="Train.startPool('\${k}')">\${TOPIC_LABEL[k]}\${tag}</button>\`;
-            }).join('')}</div></details>\`;
+            <div class="strandBody">\${this.mixHtml(i, keys)}\${keys.map(k=>
+              \`<button class="btn sm" onclick="Train.startPool('\${k}')">\${TOPIC_LABEL[k]}\${this.topicTag(k)}</button>\`).join('')}</div></details>\`;
         }).join('')}
       </div>\`;
+  },
+  /* A topic's tag in its strand: what you know now, so a topic that has
+     slipped says so here too, with ↓ once it has slipped as far as the map and
+     the Ledger call fading; and "new" for a topic never met, so an open strand
+     shows what is still untouched in it. */
+  topicTag(k){
+    const r=Game.s && Game.s.topicStats[k];
+    if(!r || !r.seen) return \`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>\`;
+    const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
+    return \`<span class="mtag" data-tag="\${Mastery.label(m)}" style="color:\${Mastery.colour(m)}"\${down?' title="It has slipped while you were away"':''}>\${Mastery.label(m)}\${down?' ↓':''}</span>\`;
   },
   /* A strand mixed. Practice that switches between topics makes each answer
      start by working out which rule it needs, the step a fight asks for and a

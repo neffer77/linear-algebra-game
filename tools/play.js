@@ -221,6 +221,7 @@ const SUITES = [
   require('./play/toboss'),        // a victory's next fight says how far past it the realm's champion waits
   require('./play/drillclimb'),    // leaving a drill names each topic that climbed a band
   require('./play/lvlgain'),       // a victory that brings a level says how much more health it adds
+  require('./play/topictag'),      // each topic in a strand says its band now, ↓ when it has slipped, new when never met
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
