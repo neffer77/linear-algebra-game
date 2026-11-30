@@ -233,6 +233,10 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
   background:repeating-linear-gradient(135deg,rgba(242,193,78,.7) 0 4px,rgba(242,193,78,.2) 4px 8px);
   box-shadow:inset 1px 0 0 rgba(255,224,140,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.half{background:repeating-linear-gradient(135deg,rgba(242,193,78,.45) 0 3px,rgba(160,170,190,.35) 3px 8px)}
+/* and past a vampire's health, what a miss would let it drink back */
+.track .drink{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,107,139,.55) 0 3px,rgba(255,107,139,.15) 3px 7px);
+  box-shadow:inset -1px 0 0 rgba(255,140,165,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
 .track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
@@ -996,7 +1000,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>
+        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div><div class="drink" id="eDrink" style="display:none"></div></div>
         <div class="barNote" id="eBlows"></div>
       </div>
     </div>
@@ -9150,12 +9154,15 @@ const Blows = {
   /* What a miss costs. Until the knight is close to falling, the same line
      says what one wrong answer takes, the foe's blow at an even spread with a
      staked strike's second blow counted, so the stakes of a guess are plain
-     before it is made. A first meeting is taught, not tested, and says so. */
-  cost(B){
+     before it is made. A first meeting is taught, not tested, and says so.
+     On a wind-up turn a miss lets the slam land unbraced after it, so the slam
+     is counted too, unless only the miss's own blow is asked for. */
+  cost(B, plain){
     const g=typeof Game!=='undefined' && Game.s;
     if(!B || !g || B.mode==='daily' || !B.foe || !(g.hp>0)) return 0;
     // as the miss lands it, at an even roll
-    return B.foeBlow(1) * (B.diceUp ? 2 : 1);
+    const miss=B.foeBlow(1) * (B.diceUp ? 2 : 1);
+    return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);
   },
   /* Where the next miss's cost sits on the knight's health bar, in percent of the
      bar: the last stretch of the green it would take, all of it when the miss would
@@ -9169,11 +9176,24 @@ const Blows = {
     const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.ready(B), w=held ? hp-1 : Math.min(c,hp);
     return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp && !held, held };
   },
+  /* A vampiric elite drinks back the blow it lands on a miss. Where that would go
+     on its bar, in percent of the bar: just past the end of its health, as far as
+     the knight's loss would heal it and never past full. The loss is the bite's,
+     so a second wind that holds the blow holds the drink too. None for any other
+     foe, for a miss that would end the fight, or for a foe already whole. */
+  drink(B){
+    if(!B || !B.foe || B.foe.elite!=='vampiric' || !(B.ehp>0) || !(B.emax>0)) return null;
+    const b=this.bite(B); if(!b || b.fatal) return null;
+    // it drinks the miss's own blow, not the slam that may land after it
+    const g=Game.s, hp=clamp(g.hp,0,g.maxHp), m=this.cost(B, true), took=m>=hp && hp>1 ? hp-1 : m;
+    const ehp=Math.min(B.ehp, B.emax), w=Math.min(took, B.emax-ehp);
+    return w>0 ? { left:ehp/B.emax*100, width:w/B.emax*100 } : null;
+  },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
     const c=this.cost(B);
-    return c>0 ? `💔 a miss: about −${c}` : '';
+    return c>0 ? `💔 a miss: about −${c}${B.slamNext && B.ehp>0 ? ' with the slam' : ''}` : '';
   }
 };
 
@@ -9394,6 +9414,8 @@ const Elite = {
   label(f){ const K=f && this.KINDS[f.elite]; return K ? `${K.ic} ${K.nm}` : ''; },
   // the line that opens an elite fight
   intro(f){ const K=this.KINDS[f.elite]; return `⭐ Elite! ${K.ic} ${K.nm} ${f.nm}: ${K.say}`; },
+  // right answers in a row still to land, the cracking one counted, before an armour breaks; none once it has
+  crack(B){ return B && B.armour ? Math.max(1, 3-(B.combo||0)) : 0; },
   // what an elite's armour lets through of a blow, on the streak that landed it
   through(B, dmg){
     if(!B.armour) return dmg;
@@ -10264,6 +10286,11 @@ const Riposte = {
   on(B){ return !!(B && B.slamNext); },
   bonus(B){ return this.on(B) ? this.MUL : 1; },
   tele(nm){ return `⚡ <b>${nm}</b> is winding up. Answer correctly to brace the blow and 🤺 <b>riposte</b> for ×1.5!`; },
+  /* What the slam will cost, at an even roll: braced by a right answer, and after
+     a plain miss, whose own blow lands first. A raised Ward, the beast or a second
+     wind can still soften either; the gap between the two is the point. */
+  slam(B, braced){ return Combat.slam(Phase.atk(B, B.foe.atk), B.defStat(), braced); },
+  stakes(B){ return `<span id="slamStakes" style="color:#9fd3ff">🛡️ Braced: about −${this.slam(B, true)}  ·  a miss: about −${this.slam(B, false)+B.foeBlow(1)}</span>`; },
   // a right answer as it winds up: said on the scene every time, and told once a fight
   hit(B){
     if(!this.on(B)) return false;
@@ -11737,13 +11764,16 @@ const Battle = {
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
     if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }
+    const drink=Blows.drink(this), ed=document.getElementById('eDrink');   // and past a vampire's, what a miss would give it back
+    ed.style.display = drink ? '' : 'none';
+    if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
       ? '🎯 '+(Daily.chase||Daily.goal()).label+' <span class="pips">'+this.emax+'</span>'
-      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" title="Armoured">🛡️</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
+      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
     document.getElementById('comboTxt').textContent =
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
@@ -11973,6 +12003,7 @@ const Battle = {
     if(this.slamNext){
       tg.style.display='block';
       tg.innerHTML=Riposte.tele(this.foe.nm);
+      tg.innerHTML+='<br>'+Riposte.stakes(this);   // and what the slam costs braced, and on a miss
     } else tg.style.display='none';
     this.coup=Coup.ready(this);
     if(this.coup){

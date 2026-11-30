@@ -182,6 +182,10 @@ const SUITES = [
   require('./play/swing'),         // the foe's bar stripes what a right answer takes
   require('./play/nextcombo'),     // the combo says what the next right answer strikes at
   require('./play/windwait'),      // the knight's name shows the second wind still to come
+  require('./play/armourcount'),   // an armoured elite's badge counts the answers that crack it
+  require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back
+  require('./play/slamstakes'),    // a wind-up says what the slam costs braced and on a miss
+  require('./play/biteslam'),      // on a wind-up the knight's bar counts the slam a miss lets land
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

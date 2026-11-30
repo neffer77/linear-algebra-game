@@ -1,31 +1,31 @@
 {
-  "change": "The armour and the coup on the foe's bar",
+  "change": "The bite counts the slam",
   "mutations": [
     {
-      "name": "the armour is forgotten",
+      "name": "the bite forgets the slam",
       "file": "index.html",
-      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
-      "replace": "const half=false,",
+      "find": "return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);",
+      "replace": "return miss;",
       "run": "verify"
     },
     {
-      "name": "the armour never cracks",
+      "name": "the bite counts the slam braced",
       "file": "index.html",
-      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
-      "replace": "const half=!!B.armour,",
+      "find": "B.ehp>0 ? Riposte.slam(B, false) : 0);",
+      "replace": "B.ehp>0 ? Riposte.slam(B, true) : 0);",
       "run": "verify"
     },
     {
-      "name": "a foe on its last legs is drawn as a plain blow",
+      "name": "the vampire drinks the slam too",
       "file": "index.html",
-      "find": "hit=B.coup ? B.ehp : half ?",
-      "replace": "hit=half ?",
+      "find": "m=this.cost(B, true), took=",
+      "replace": "m=this.cost(B), took=",
       "run": "verify"
     },
     {
-      "name": "the count forgets the coup",
+      "name": "the line never names the slam",
       "file": "index.html",
-      "find": "    if(B.coup) return 1;   // a foe on its last legs falls to any right answer\n",
+      "find": "${B.slamNext && B.ehp>0 ? ' with the slam' : ''}",
       "replace": "",
       "run": "verify"
     }
