@@ -15786,10 +15786,14 @@ const Arena = {
     this.nextWave();
   },
 
-  // Called by Battle.lose().
+  /* Called by Battle.lose(). A run ends on a wave lost to questions, so its
+     card keeps the rule for the topic that wave knocked down furthest, folded
+     as on a fall, and a drill of what slipped: read off the last wave's own
+     record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
     const v=this.verdict();
+    const fell=Battle.fell();   // what the last wave knocked down
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -15808,11 +15812,19 @@ const Arena = {
         </div>
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
+        \${FellRule.html(fell[0])}
       </div>
       <button class="btn gold" onclick="Arena.start()">↻ Enter again</button>
+      \${this.drillHtml(fell)}
       <button class="btn" onclick="UI.go('s-shop')">🏪 Spend it at the Smithy</button>
       <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
       <div style="height:20px"></div>\`;
+  },
+
+  // a drill of what the last wave knocked down, named when it is one topic
+  drillHtml(fell){
+    const f=(fell||[]).filter(k=>TOPIC_LABEL[k]);
+    return f.length ? \`<button class="btn" id="arenaDrill" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${f.length===1?TOPIC_LABEL[f[0]]:\`\${f.length} topics\`}</button>\` : '';
   },
 
   retire(){

@@ -8501,6 +8501,41 @@ const nameMixNotes = (() => {
   want(html.includes("${ok ? '' : this.mixHtml(c.opts[i].k)}"), 'miss only', 'the line is not a miss\'s, by the pick');
   return checks;
 })();
+/* What ended the run. An Arena run's end card keeps the rule for the topic the
+   last wave knocked down furthest, and offers a drill of what slipped, named
+   when it is one topic and counted when more; a run where nothing slipped
+   offers neither. Driven through a stand-in page. */
+const arenaSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena slip', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const a0 = html.indexOf('const Arena = {');
+  const body = { innerHTML: '' };
+  const document = { getElementById: id => (id === 'resultBody' ? body : null) };
+  let fell = [];
+  const Battle = { fell: () => fell.slice() };
+  const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
+  const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} });
+  const keys = Object.keys(TOPIC_LABEL);
+  const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
+  for (let i = 0; i < keys.length; i++) {
+    const one = run([keys[i]]), two = run([keys[i], keys[(i + 1) % keys.length]]);
+    const said = h => ((h.match(/id="arenaDrill"[^>]*>([^<]*)</) || [])[1] || null);
+    want(one.includes(`RULE ${keys[i]}`) && said(one) === `🎯 Drill what slipped · ${TOPIC_LABEL[keys[i]]}`, 'one ' + keys[i], String(said(one)));
+    want(two.includes(`RULE ${keys[i]}`) && !two.includes(`RULE ${keys[(i + 1) % keys.length]}`) && said(two) === '🎯 Drill what slipped · 2 topics', 'two ' + keys[i], String(said(two)));
+    // the rule sits in the card, the drill under the way back in
+    want(one.indexOf('id="fellRule"') < one.indexOf('Arena.start()') && one.indexOf('id="arenaDrill"') > one.indexOf('Arena.start()'), 'order ' + keys[i], 'out of place');
+    want(one.includes(`Train.startPool('fell')`), 'pool ' + keys[i], 'the drill is not of what slipped');
+  }
+  const none = run([]);
+  want(!none.includes('fellRule') && !none.includes('arenaDrill') && none.includes('The Arena claims you'), 'none', 'a run where nothing slipped offers a drill');
+  want(A.drillHtml(['no such topic']) === '' && A.drillHtml(null) === '', 'unnamed', 'a drill of nothing named');
+  // the drill reads the same record the card read
+  want(html.includes("else if(what==='fell'){ this.pool=Battle.fell();"), 'same record', 'the drill reads another record');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32919,6 +32954,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  what ended the run        ${pad(arenaSlipNotes.toLocaleString(), 10)}  (an Arena run's end card keeps the rule for the topic the last wave knocked down furthest and offers a drill of what slipped; nothing slipped, neither)`);
 console.log(`  the rule you picked       ${pad(nameMixNotes.toLocaleString(), 10)}  (a miss in Name the rule says which topic the rule picked by mistake is for, by its own name; a right pick says none)`);
 console.log(`  name the rule             ${pad(nameRuleNotes.toLocaleString(), 10)}  (a met topic's question beside four rules, its own and three from its strand, never a near twin; naming one shows the topic and its worked example and records nothing)`);
 console.log(`  gear for the rematch      ${pad(rematchNotes.toLocaleString(), 10)}  (a fall names the next blade or coat the purse left after the retreat buys, its price and what it adds over the piece worn, with a way to the Smithy)`);

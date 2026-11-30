@@ -1,23 +1,23 @@
 {
-  "change": "The rule you picked",
+  "change": "What ended the run",
   "mutations": [
     {
-      "name": "rule you picked: said on a right pick too",
+      "name": "arena slip: no rule kept",
       "file": "index.html",
-      "find": "${ok ? '' : this.mixHtml(c.opts[i].k)}",
-      "replace": "${this.mixHtml(c.opts[i].k)}"
+      "find": "        ${FellRule.html(fell[0])}\n      </div>\n      <button class=\"btn gold\" onclick=\"Arena.start()\">",
+      "replace": "      </div>\n      <button class=\"btn gold\" onclick=\"Arena.start()\">"
     },
     {
-      "name": "rule you picked: names the question's topic",
+      "name": "arena slip: drill always counts",
       "file": "index.html",
-      "find": "${ok ? '' : this.mixHtml(c.opts[i].k)}",
-      "replace": "${ok ? '' : this.mixHtml(c.k)}"
+      "find": "${f.length===1?TOPIC_LABEL[f[0]]:`${f.length} topics`}</button>` : '';",
+      "replace": "${`${f.length} topics`}</button>` : '';"
     },
     {
-      "name": "rule you picked: wrong wording",
+      "name": "arena slip: drill offered with nothing slipped",
       "file": "index.html",
-      "find": "The rule you picked is for ${TOPIC_LABEL[j]}.",
-      "replace": "The rule you picked is for ${j}."
+      "find": "    return f.length ? `<button class=\"btn\" id=\"arenaDrill\"",
+      "replace": "    return true ? `<button class=\"btn\" id=\"arenaDrill\""
     }
   ]
 }
