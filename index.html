@@ -10104,6 +10104,11 @@ const WarPath = {
     const next=n-1<this.CAP ? ` Win the next for +${this.pct(n+1)}%.` : ' The most it pays.';
     return `<div id="warPath" style="color:#ff9c3d;font-weight:800;margin-top:6px">🔥 War path: ${n} victories in a row, +${this.pct(n)}% gold.${next}</div>`;
   },
+  /* The war path in the fight. The map says what the next win adds and the
+     victory card counts it, but once a fight began the path was out of sight,
+     so the stake was forgotten just when a careless answer could end it. In a
+     campaign fight the line under the scene counts the victories behind it. */
+  tag(B){ return B && B.mode==='campaign' && this.n>=1 ? `  ·  🔥 ${this.n} in a row` : ''; },
   ended(n){
     return n>=2 ? `<div id="warPathEnd" class="sub" style="margin-top:8px;color:#ff9c3d">🔥 Your war path of ${n} victories ends here.</div>` : '';
   },
@@ -11538,7 +11543,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}  ·  streak ${this.combo}`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);

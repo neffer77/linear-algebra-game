@@ -1,32 +1,18 @@
 {
-  "change": "When the next review comes",
+  "change": "The war path in the fight",
   "mutations": [
     {
-      "name": "the riddles are counted from one answer too late",
+      "name": "the line under the scene says nothing of the war path",
       "file": "index.html",
-      "find": "const q=this.dueIn(x.r)-(g.qCount-x.r.last), d=",
-      "replace": "const q=this.dueIn(x.r)-(g.qCount-x.r.last)+1, d=",
+      "find": "+Satchel.tag(this)+WarPath.tag(this);",
+      "replace": "+Satchel.tag(this);",
       "run": "verify"
     },
     {
-      "name": "the latest topic is named, not the soonest",
+      "name": "the arena counts a war path it never pays",
       "file": "index.html",
-      "find": "if(!best || q<best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};",
-      "replace": "if(!best || q>best.q || (q===best.q && d<best.d)) best={k:x.k, q, d};",
-      "run": "verify"
-    },
-    {
-      "name": "a next review is named while something is due",
-      "file": "index.html",
-      "find": "      if(this.overdue(x.k)) return null;\n      const q=",
-      "replace": "      if(this.overdue(x.k)) continue;\n      const q=",
-      "run": "verify"
-    },
-    {
-      "name": "the yard does not say when the next review comes",
-      "file": "index.html",
-      "find": "    if(!due.length && weak.length) head += Mastery.nextDueLine();\n",
-      "replace": "",
+      "find": "tag(B){ return B && B.mode==='campaign' && this.n>=1 ?",
+      "replace": "tag(B){ return B && this.n>=1 ?",
       "run": "verify"
     }
   ]

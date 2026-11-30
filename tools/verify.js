@@ -3515,7 +3515,7 @@ const satchelNotes = (() => {
   want(html.includes('      Parry.earn(this);\n      Satchel.add(this);'), 'added', 'a right answer does not fill the satchel');
   want(html.includes("satchel=this.mode==='campaign' && Satchel.spend();") && html.includes("this.foe.elite || satchel || boon==='find' || march || mile || vow ? 1 :") && html.includes('sweep, satchel, march, mile, vow, tier:'), 'drop', 'a full satchel does not open for a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a full satchel can find something plain');
-  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this);'), 'said', 'the satchel is not shown beside the streak or on the card');
+  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this)'), 'said', 'the satchel is not shown beside the streak or on the card');
   return checks;
 })();
 
@@ -7203,6 +7203,25 @@ const nextDueNotes = (() => {
     Game.s = { qCount: 100, topicStats: { [k1]: { c: 3, w: 0, m: 0.5, seen: 3, last: 80, t: now }, [k2]: { c: 3, w: 0, m: 0.9, seen: 3, last: 100, t: now } } };
     want(M.dueList().length === 1 && M.nextDue() === null && M.nextDueLine() === '', 'due one', 'a next review is named while something is due'); }
   want(html.split("if(!due.length && weak.length) head += Mastery.nextDueLine();").length === 2, 'place', 'the yard does not say when the next review comes');
+  return checks;
+})();
+
+/* The war path in the fight. In a campaign fight the line under the scene
+   counts the victories in a row behind it; nowhere else, and not before the
+   first. */
+const fightWarPathNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const WarPath = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight war path', key, msg); };
+  const W = new Function(html.slice(a, b + 3) + ';return WarPath;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (let n = 0; n <= 8; n++) {
+    W.n = n;
+    const s = W.tag({ mode });
+    want(s === (mode === 'campaign' && n >= 1 ? `  ·  🔥 ${n} in a row` : ''), mode + ' ' + n, JSON.stringify(s));
+  }
+  W.n = 3; want(W.tag(null) === '', 'none', 'a tag with no fight');
+  want(html.split('+Satchel.tag(this)+WarPath.tag(this);').length === 2 && html.split('WarPath.tag(').length === 2, 'place', 'the line under the scene does not count the war path');
   return checks;
 })();
 
@@ -31607,6 +31626,7 @@ console.log(`  hero war path             ${pad(heroWarPathNotes.toLocaleString()
 console.log(`  one shy                   ${pad(oneShyNotes.toLocaleString(), 10)}  (the training yard names the topics one right answer would carry to solid, each checked with the mastery model's own update, closest first, and leaves out every one it would not)`);
 console.log(`  hero welcome              ${pad(heroWelcomeNotes.toLocaleString(), 10)}  (before a sitting's first victory the map's hero card says it pays double experience and the day streak's gold, the share the victory then pays, and after it says nothing)`);
 console.log(`  next due                  ${pad(nextDueNotes.toLocaleString(), 10)}  (with nothing due, the training yard names the topic that comes back soonest, after how many riddles or within how many days, and those riddles or days bring it back)`);
+console.log(`  fight war path            ${pad(fightWarPathNotes.toLocaleString(), 10)}  (in a campaign fight the line under the scene counts the victories in a row behind it, and in no other fight)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
