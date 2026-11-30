@@ -7816,7 +7816,7 @@ const swingNotes = (() => {
   want(halves > 50 && coups > 50, 'turns', 'too few armoured or last-legs foes to test: ' + [halves, coups]);
   want(Bl.swing(null) === null, 'quiet', 'a swing with no fight');
   // the wiring
-  want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no swing');
+  want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div>'), 'markup', 'the foe\'s bar has no swing');
   want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }"), 'place', 'the foe\'s bar does not draw the swing');
   want(html.includes('.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the swing is not drawn over the red');
   return checks;
@@ -7901,6 +7901,50 @@ const armourCountNotes = (() => {
   want(E.crack(null) === 0 && E.crack({ armour: 0, combo: 0 }) === 0 && E.crack({ armour: 1 }) === 3, 'none', 'a foe with no armour has a count');
   want(E.KINDS.armoured.say.includes('three answers in a row'), 'say', 'the elite\'s own line no longer says three in a row');
   want(html.includes("id=\"eArmour\" title=\"Armoured: half of every blow gets through until this many right answers in a row crack it\">🛡️ '+Elite.crack(this)+' to crack</span>'"), 'place', 'the badge does not count the armour');
+  return checks;
+})();
+/* The vampire's drink. Past the end of a vampiric elite's health a pink stripe
+   shows what the next miss would let it drink back: the knight's loss as the bite
+   draws it, held by a second wind where that holds the blow, never past full, and
+   none on a miss that would end the fight or for any other foe. */
+const drinkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drink', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const Bl = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return Blows;')(Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
+  let seed = 41, shown = 0, helds = 0, capped = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 4000; run++) {
+    const elite = rnd() < 0.7 ? 'vampiric' : ['armoured', 'swift', 'frenzied', 'cunning', undefined][Math.floor(rnd() * 5)];
+    const cost = 1 + Math.floor(rnd() * 90), maxHp = 50 + Math.floor(rnd() * 400), hp = 1 + Math.floor(rnd() * maxHp);
+    const emax = 100 + Math.floor(rnd() * 900), ehp = rnd() < 0.1 ? emax : Math.floor(rnd() * (emax + 1));
+    const winded = rnd() < 0.5;
+    const B = { mode: 'campaign', rite: null, winded, ehp, emax, foe: { atk: 1, elite } };
+    Game.s = { hp, maxHp };
+    const real = Bl.cost; Bl.cost = () => cost;
+    const d = Bl.drink(B);
+    Bl.cost = real;
+    const key = [elite, cost, hp, maxHp, ehp, emax, winded].join(' ');
+    // the miss as it lands: the second wind holds a felling blow on 1, and the vampire drinks what was taken
+    const held = cost >= hp && hp > 1 && !winded, fatal = cost >= hp && !held, took = held ? hp - 1 : cost;
+    const w = Math.min(took, emax - ehp);
+    if (elite !== 'vampiric' || ehp <= 0 || fatal || w <= 0) { want(d === null, 'none ' + key, JSON.stringify(d)); continue; }
+    shown++; if (held) helds++; if (w < took) capped++;
+    want(d && near(d.left, ehp / emax * 100), 'left ' + key, JSON.stringify(d));
+    want(d && near(d.width, w / emax * 100) && d.left + d.width <= 100 + 1e-9, 'width ' + key, JSON.stringify(d));
+  }
+  want(shown > 500 && helds > 30 && capped > 30, 'cases', 'too few drinks to test: ' + [shown, helds, capped]);
+  Game.s = null;
+  want(Bl.drink(null) === null, 'quiet', 'a drink with no fight');
+  // the miss itself drinks what it took
+  want(html.includes("if(this.foe.elite==='vampiric' && dmg>0 && this.ehp>0){\n        this.ehp=Math.min(this.emax, this.ehp+dmg);"), 'miss', 'the miss no longer drinks the blow it lands');
+  want(html.indexOf('dmg=SecondWind.hold(this, Game.s.hp, dmg);') < html.indexOf("if(this.foe.elite==='vampiric' && dmg>0"), 'order', 'the drink is no longer the held blow');
+  want(html.includes('<div class="drink" id="eDrink" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no drink');
+  want(html.includes("const drink=Blows.drink(this), ed=document.getElementById('eDrink');") && html.includes("if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }"), 'place', 'the bar does not draw the drink');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32317,6 +32361,7 @@ console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}
 console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 10)}  (the line under the scene says the multiplier the next right answer strikes at, and the most a blow can strike at once the streak is capped)`);
 console.log(`  second wind, waiting      ${pad(windWaitNotes.toLocaleString(), 10)}  (beside the knight's name a wind shows exactly while the second wind would still hold a felling blow, and goes once spent)`);
 console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString(), 10)}  (an armoured elite's badge says how many right answers in a row still crack its armour, the last of them the one that cracks it, and a miss puts it back to three)`);
+console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

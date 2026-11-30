@@ -1,25 +1,32 @@
 {
-  "change": "The armour, counted",
+  "change": "The vampire's drink",
   "mutations": [
     {
-      "name": "the count forgets the streak already landed",
+      "name": "the drink forgets the second wind",
       "file": "index.html",
-      "find": "Math.max(1, 3-(B.combo||0)) : 0; },",
-      "replace": "3 : 0; },",
+      "find": "took=b.held ? hp-1 : this.cost(B);",
+      "replace": "took=this.cost(B);",
       "run": "verify"
     },
     {
-      "name": "the count leaves out the cracking answer",
+      "name": "every foe drinks",
       "file": "index.html",
-      "find": "Math.max(1, 3-(B.combo||0)) : 0; },",
-      "replace": "Math.max(0, 2-(B.combo||0)) : 0; },",
+      "find": "if(!B || !B.foe || B.foe.elite!=='vampiric' || !(B.ehp>0)",
+      "replace": "if(!B || !B.foe || !(B.ehp>0)",
       "run": "verify"
     },
     {
-      "name": "a cracked armour still shows a count",
+      "name": "the drink runs past full",
       "file": "index.html",
-      "find": "crack(B){ return B && B.armour ?",
-      "replace": "crack(B){ return B ?",
+      "find": "w=Math.min(took, B.emax-ehp);",
+      "replace": "w=took;",
+      "run": "verify"
+    },
+    {
+      "name": "a fall still shows a drink",
+      "file": "index.html",
+      "find": "if(!b || b.fatal) return null;\n    const g=Game.s",
+      "replace": "if(!b) return null;\n    const g=Game.s",
       "run": "verify"
     }
   ]

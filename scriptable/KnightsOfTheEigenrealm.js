@@ -252,6 +252,10 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
   background:repeating-linear-gradient(135deg,rgba(242,193,78,.7) 0 4px,rgba(242,193,78,.2) 4px 8px);
   box-shadow:inset 1px 0 0 rgba(255,224,140,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.half{background:repeating-linear-gradient(135deg,rgba(242,193,78,.45) 0 3px,rgba(160,170,190,.35) 3px 8px)}
+/* and past a vampire's health, what a miss would let it drink back */
+.track .drink{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,107,139,.55) 0 3px,rgba(255,107,139,.15) 3px 7px);
+  box-shadow:inset -1px 0 0 rgba(255,140,165,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
 .track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
@@ -1015,7 +1019,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>
+        <div class="track"><div class="ghost" id="eGhost"></div><div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div><div class="drink" id="eDrink" style="display:none"></div></div>
         <div class="barNote" id="eBlows"></div>
       </div>
     </div>
@@ -9188,6 +9192,18 @@ const Blows = {
     const hp=clamp(g.hp,0,g.maxHp), held=c>=hp && hp>1 && SecondWind.ready(B), w=held ? hp-1 : Math.min(c,hp);
     return { left:(hp-w)/g.maxHp*100, width:w/g.maxHp*100, fatal:c>=hp && !held, held };
   },
+  /* A vampiric elite drinks back the blow it lands on a miss. Where that would go
+     on its bar, in percent of the bar: just past the end of its health, as far as
+     the knight's loss would heal it and never past full. The loss is the bite's,
+     so a second wind that holds the blow holds the drink too. None for any other
+     foe, for a miss that would end the fight, or for a foe already whole. */
+  drink(B){
+    if(!B || !B.foe || B.foe.elite!=='vampiric' || !(B.ehp>0) || !(B.emax>0)) return null;
+    const b=this.bite(B); if(!b || b.fatal) return null;
+    const g=Game.s, hp=clamp(g.hp,0,g.maxHp), took=b.held ? hp-1 : this.cost(B);
+    const ehp=Math.min(B.ehp, B.emax), w=Math.min(took, B.emax-ehp);
+    return w>0 ? { left:ehp/B.emax*100, width:w/B.emax*100 } : null;
+  },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
@@ -11758,6 +11774,9 @@ const Battle = {
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
     if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }
+    const drink=Blows.drink(this), ed=document.getElementById('eDrink');   // and past a vampire's, what a miss would give it back
+    ed.style.display = drink ? '' : 'none';
+    if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
