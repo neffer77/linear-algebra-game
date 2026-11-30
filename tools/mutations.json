@@ -1,25 +1,32 @@
 {
-  "change": "The last stand, shown",
+  "change": "The armour and the coup on the foe's bar",
   "mutations": [
     {
-      "name": "the flame never shows",
+      "name": "the armour is forgotten",
       "file": "index.html",
-      "find": "    document.getElementById('pStand').hidden = !SecondWind.stand(this);",
-      "replace": "    document.getElementById('pStand').hidden = true;",
+      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
+      "replace": "const half=false,",
       "run": "verify"
     },
     {
-      "name": "the flame stays after the last stand is taken",
+      "name": "the armour never cracks",
       "file": "index.html",
-      "find": "  stand(B){ return this.can(B) && !!B.standing; },",
-      "replace": "  stand(B){ return this.can(B) && !!B.winded; },",
+      "find": "const half=!!B.armour && (B.combo||0)+1<3,",
+      "replace": "const half=!!B.armour,",
       "run": "verify"
     },
     {
-      "name": "an arena knight shows a last stand",
+      "name": "a foe on its last legs is drawn as a plain blow",
       "file": "index.html",
-      "find": "  stand(B){ return this.can(B) && !!B.standing; },",
-      "replace": "  stand(B){ return !!(B && B.standing); },",
+      "find": "hit=B.coup ? B.ehp : half ?",
+      "replace": "hit=half ?",
+      "run": "verify"
+    },
+    {
+      "name": "the count forgets the coup",
+      "file": "index.html",
+      "find": "    if(B.coup) return 1;   // a foe on its last legs falls to any right answer\n",
+      "replace": "",
       "run": "verify"
     }
   ]

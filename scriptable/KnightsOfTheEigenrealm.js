@@ -251,6 +251,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(135deg,rgba(242,193,78,.7) 0 4px,rgba(242,193,78,.2) 4px 8px);
   box-shadow:inset 1px 0 0 rgba(255,224,140,.95);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+.track .swing.half{background:repeating-linear-gradient(135deg,rgba(242,193,78,.45) 0 3px,rgba(160,170,190,.35) 3px 8px)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
 .track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
@@ -9130,6 +9131,7 @@ const Combat = {
 const Blows = {
   left(B){
     if(!B || B.mode==='daily' || !(B.ehp>0)) return 0;
+    if(B.coup) return 1;   // a foe on its last legs falls to any right answer
     const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
     return per>0 ? Math.ceil(B.ehp/per) : 0;
   },
@@ -9138,12 +9140,16 @@ const Blows = {
      drawn as the last stretch of the foe's health it would take, in percent of the
      bar; all of what is left, brighter, when one right answer fells it. It is the
      blow at an even roll, before speed, a critical or the fight's other turns move
-     it, as the count leaves them out. None in the daily trial. */
+     it, as the count leaves them out. Two turns it does count, since they decide
+     what this very blow takes: an armoured elite's armour, still whole, lets half
+     of it through until the streak cracks it, and a foe on its last legs falls to
+     any right answer. None in the daily trial. */
   swing(B){
     if(!B || B.mode==='daily' || !(B.ehp>0) || !(B.emax>0)) return null;
     const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1); if(!(per>0)) return null;
-    const hp=Math.min(B.ehp, B.emax), w=Math.min(per, hp);
-    return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:per>=hp };
+    const half=!!B.armour && (B.combo||0)+1<3, hit=B.coup ? B.ehp : half ? Math.max(1, Math.round(per/2)) : per;
+    const hp=Math.min(B.ehp, B.emax), w=Math.min(hit, hp);
+    return { left:(hp-w)/B.emax*100, width:w/B.emax*100, fell:hit>=hp, half };
   },
   /* Misses from falling. Under the knight's own health, once it is short:
      how many wrong answers the foe's plain blow, through their armour, needs
@@ -11749,7 +11755,7 @@ const Battle = {
     if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
-    if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); }
+    if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));

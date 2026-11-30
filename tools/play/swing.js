@@ -3,7 +3,8 @@
  * The stretch of the foe's health a plain right answer takes is striped in
  * gold at the end of its bar. These checks read it off a real fight on a
  * 320px phone, answer right for real, grow the streak and bring the foe to
- * its last blow. Nothing new is saved.
+ * its last blow, then meets an armoured elite and a foe on its last legs.
+ * Nothing new is saved.
  */
 'use strict';
 
@@ -53,6 +54,27 @@ module.exports = {
     await sleep(500);
     const e = await look();
     t.ok('when one blow fells the foe the stripe is all that is left, brighter', e.shown && e.fell && e.left < 1 && close(e.width, e.ehp / e.emax * 100), JSON.stringify(e));
+    await t.ev(() => { Battle.flee(); UI.go('s-title'); });
+    // an armoured elite: half gets through its unbroken armour until the streak reaches three
+    const arm = await t.ev(() => {
+      Elite.force = 'armoured'; Battle.begin(0, 0);
+      Battle.ehp = Battle.emax = 4000; Battle.combo = 0; Battle.updateBars();
+      const s = document.getElementById('eSwing'), sw = Blows.swing(Battle), per = Combat.strike(Battle.wStats().dmg, 1, 1, false, false, 1, 1);
+      const r = { elite: Battle.foe.elite, armour: Battle.armour, half: s.classList.contains('half'), w: sw.width, want: Math.max(1, Math.round(per / 2)) / 4000 * 100 };
+      Battle.combo = 2; Battle.updateBars();
+      const per3 = Combat.strike(Battle.wStats().dmg, 1, 3, false, false, 1, 1), sw3 = Blows.swing(Battle);
+      Object.assign(r, { half3: s.classList.contains('half'), w3: sw3.width, want3: per3 / 4000 * 100 });
+      return r;
+    });
+    t.ok('an armoured elite\'s stripe is half the blow, in a duller gold', arm.elite === 'armoured' && arm.armour && arm.half && Math.abs(arm.w - arm.want) < 1e-6, JSON.stringify(arm));
+    t.ok('the blow that reaches a streak of three cracks it, and the stripe is whole', !arm.half3 && Math.abs(arm.w3 - arm.want3) < 1e-6 && arm.w3 > arm.w, JSON.stringify(arm));
+    // a foe on its last legs falls to any right answer
+    const coup = await t.ev(() => {
+      Battle.combo = 0; Battle.armour = 0; Battle.ehp = Math.floor(Battle.emax * Coup.FRAC); Battle.coup = Coup.ready(Battle); Battle.updateBars();
+      const s = document.getElementById('eSwing'), sw = Blows.swing(Battle);
+      return { coup: Battle.coup, fell: s.classList.contains('fell'), left: sw.left, text: document.getElementById('eBlows').textContent };
+    });
+    t.ok('a foe on its last legs: the whole bar glows and the count says one blow', coup.coup && coup.fell && coup.left < 0.5 && coup.text === '🗡️ about 1 blow left', JSON.stringify(coup));
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },

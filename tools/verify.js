@@ -7245,6 +7245,7 @@ const blowsNotes = (() => {
     if (expect) want(per * n >= ehp && per * (n - 1) < ehp, 'enough ' + [dmg, combo, ehp].join(' '), `${n} blows of ${per} against ${ehp}`);
   }
   want(Bl.left(null) === 0 && Bl.left({ mode: 'campaign', ehp: NaN, combo: 0, wStats: () => ({ dmg: 5 }) }) === 0, 'none', 'blows with no foe');
+  want(Bl.left({ mode: 'arena', ehp: 480, combo: 0, coup: true, wStats: () => ({ dmg: 6 }) }) === 1 && Bl.left({ mode: 'daily', ehp: 480, combo: 0, coup: true, wStats: () => ({ dmg: 6 }) }) === 0, 'coup', 'a foe on its last legs is not one blow from falling');
   want(Bl.text(0) === '' && Bl.text(1) === '🗡️ about 1 blow left' && Bl.text(4) === '🗡️ about 4 blows left', 'text', [Bl.text(1), Bl.text(4)].join(' | '));
   want(/<div class="barNote" id="eBlows"><\/div>/.test(html) && html.split('class="barNote"').length === 3, 'markup', 'the foe bar has no line for blows left, or the bars are not level');
   want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'drawn', 'the bars do not fill the blows left');
@@ -7791,26 +7792,32 @@ const swingNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('swing', key, msg); };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const [Bl, C] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, Combat];')({ s: null }, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d });
-  let seed = 29;
+  let seed = 29, halves = 0, coups = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   for (let run = 0; run < 3000; run++) {
     const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
     const dmg = 1 + Math.floor(rnd() * 60), combo = Math.floor(rnd() * 12), emax = 20 + Math.floor(rnd() * 900), ehp = Math.floor(rnd() * (emax + 10)) - 5;
-    const B = { mode, combo, ehp, emax, wStats: () => ({ dmg, crit: 0 }) };
-    const s = Bl.swing(B), key = [mode, dmg, combo, ehp, emax].join(' ');
+    const armour = rnd() < 0.25 ? 1 : 0, coup = rnd() < 0.15 && ehp > 0;
+    const B = { mode, combo, ehp, emax, armour, coup, wStats: () => ({ dmg, crit: 0 }) };
+    const s = Bl.swing(B), key = [mode, dmg, combo, ehp, emax, armour, coup].join(' ');
     if (mode === 'daily' || ehp <= 0) { want(s === null, 'none ' + key, JSON.stringify(s)); continue; }
-    const per = C.strike(dmg, 1, combo + 1, false, false, 1, 1), h = Math.min(ehp, emax), w = Math.min(per, h);
+    // the blow as it lands on this foe: an unbroken armour lets half through until the streak reaches three, a coup takes all
+    const per = C.strike(dmg, 1, combo + 1, false, false, 1, 1), half = !!armour && combo + 1 < 3;
+    const real = coup ? ehp : half ? Math.max(1, Math.round(per / 2)) : per;
+    if (half && !coup) halves++; if (coup) coups++;
+    const h = Math.min(ehp, emax), w = Math.min(real, h);
     want(s && near(s.width, w / emax * 100), 'width ' + key, JSON.stringify(s));
     want(s && near(s.left + s.width, h / emax * 100), 'end ' + key, JSON.stringify(s));
-    want(s && s.fell === (per >= h), 'fell ' + key, JSON.stringify(s));
+    want(s && s.fell === (real >= h) && s.half === half, 'fell ' + key, JSON.stringify(s));
     // it is the very blow the count is made of: one blow left exactly when it fells the foe
-    want(s && (Bl.left(B) === 1) === s.fell, 'count ' + key, JSON.stringify([Bl.left(B), s]));
+    if (!half) want(s && (Bl.left(B) === 1) === s.fell, 'count ' + key, JSON.stringify([Bl.left(B), s]));
   }
+  want(halves > 50 && coups > 50, 'turns', 'too few armoured or last-legs foes to test: ' + [halves, coups]);
   want(Bl.swing(null) === null, 'quiet', 'a swing with no fight');
   // the wiring
   want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no swing');
-  want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); }"), 'place', 'the foe\'s bar does not draw the swing');
+  want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }"), 'place', 'the foe\'s bar does not draw the swing');
   want(html.includes('.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the swing is not drawn over the red');
   return checks;
 })();
