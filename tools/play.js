@@ -169,6 +169,10 @@ const SUITES = [
   require('./play/solidline'),     // the answer that makes a topic solid says when it comes back
   require('./play/falls'),         // under the knight's health, how few misses fell them
   require('./play/peekcost'),      // the rule card says the streak a peek takes
+  require('./play/climb'),         // the verdict says when a topic climbs a rung
+  require('./play/fightrevenge'),  // the rematch says the gold a win claims back
+  require('./play/drop'),          // the verdict says when a miss drops a topic a rung
+  require('./play/yardladder'),    // the yard's verdict says the ladder too
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

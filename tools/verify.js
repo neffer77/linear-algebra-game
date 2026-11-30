@@ -7351,7 +7351,7 @@ const fightBoonNotes = (() => {
   want(Bn.tag(null) === '', 'none', 'a tag with no fight');
   Bn.open = true; Bn.held = null;
   want(Bn.tag({ mode: 'campaign' }) === '', 'offered', 'a boon still being chosen is named');
-  want(html.split('+Comeback.tag(this)+Boon.tag(this);').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
+  want(html.split('+Comeback.tag(this)+Boon.tag(this)').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
   return checks;
 })();
 /* Solid, and when it comes back. The line names the riddles and days after
@@ -7454,6 +7454,120 @@ const peekCostNotes = (() => {
   want(peek.includes('if(costs && this.combo>0){') && peek.includes('this.combo=0;') && peek.includes('}, {combo:this.combo});'), 'peek', 'the peek takes the streak another way than the card says');
   want(html.includes("go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }"), 'sight place', 'Second Sight does not say it is free');
   want(!html.includes("'Peeking costs your combo.'"), 'old', 'the card still says only that it costs the combo');
+  return checks;
+})();
+/* A rung climbed. The verdict names the rung a right answer lifted the topic
+   to, exactly when it lifted it, and never a fall or a standstill. */
+const climbNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Lesson = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('climb', key, msg); };
+  let eff = 0;
+  const Game = { s: { topicStats: { dot: { seen: 3 } } } }, Prefs = { d: { lessons: true } }, Mastery = { eff: () => eff };
+  const L = new Function('Game', 'Prefs', 'Mastery', lab + '\n' + html.slice(a, b + 3) + ';return Lesson;')(Game, Prefs, Mastery);
+  const rank = s => s === 'free' ? 4 : L.ORDER.indexOf(s);
+  const effs = [0, 0.1, 0.149, 0.15, 0.3, 0.349, 0.35, 0.5, 0.599, 0.6, 0.7, 0.749, 0.75, 0.9, 1];
+  let said = 0;
+  for (const e0 of effs) for (const e1 of effs) for (const solid of [false, true]) {
+    eff = e0; const p = { stage: L.stage('dot') };
+    eff = e1; const now = L.stage('dot');
+    const s = L.climb(p, 'dot', solid);
+    const up = !solid && p.stage !== 'free' && rank(now) > rank(p.stage);
+    want((s !== '') === up, [e0, e1, solid].join(' '), s);
+    if (s) {
+      said++;
+      const name = now === 'free' ? '✦ fluent' : `${L.ICON[now]} ${L.LABEL[now]}`;
+      want(s.includes(`<b>Dot Product climbs to ${name}:</b> ${L.NEXT[now]}.`), 'name ' + now, s);
+    }
+  }
+  want(said >= 10, 'said', 'too few climbs to test: ' + said);
+  Prefs.d.lessons = false; eff = 0.1;
+  want(L.climb({ stage: L.stage('dot') }, 'dot', false) === '', 'off', 'a climb said with the lessons off');
+  want(L.climb(null, 'dot') === '' && L.climb({ stage: 'meet' }, 'nope') === '', 'none', 'a climb with no plan or topic');
+  want(html.includes("(!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+"), 'place', 'the verdict does not say the climb');
+  return checks;
+})();
+/* Revenge in the fight. The line under the scene names the gold a win claims
+   back exactly when the win would claim it, from the foe that holds it. */
+const fightRevengeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Revenge = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight revenge', key, msg); };
+  const mk = () => new Function(html.slice(a, b + 3) + ';return Revenge;')();
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', undefined]) for (const over of [false, 'win', 'lose', 'flee']) for (const owed of [0, 7, 40]) for (const same of [true, false]) {
+    const R = mk(); R.mark('2:3', owed); R.mark('0:1', 5);
+    const B = { mode, over, ri: same ? 2 : 1, fi: 3 };
+    const s = R.fight(B);
+    const n = same ? owed : 0;
+    want(s === (mode === 'campaign' && !over && n > 0 ? `  ·  ⚔️ 🪙 ${n} back on a win` : ''), [mode, over, owed, same].join(' '), JSON.stringify(s));
+    // the victory claims what the line named, and only in the campaign
+    if (!over && mode === 'campaign') { const k = R.claim(B.ri + ':' + B.fi); want(s === (k > 0 ? `  ·  ⚔️ 🪙 ${k} back on a win` : ''), 'claim ' + [owed, same].join(' '), s + ' / ' + k); }
+  }
+  // falls to one foe add up
+  const R = mk(); R.mark('2:3', 10); R.mark('2:3', 15);
+  want(R.fight({ mode: 'campaign', ri: 2, fi: 3 }) === '  ·  ⚔️ 🪙 25 back on a win', 'adds', R.fight({ mode: 'campaign', ri: 2, fi: 3 }));
+  want(R.fight(null) === '', 'none', 'a tag with no fight');
+  want(html.includes("const rGold=this.mode==='campaign' ? Revenge.claim(key) : 0;") && html.includes("const key=this.ri+':'+this.fi;"), 'claim place', 'the victory claims revenge some other way');
+  want(html.split('+Boon.tag(this)+Revenge.fight(this);').length === 2 && html.split('Revenge.fight(').length === 2, 'place', 'the line under the scene does not say the revenge');
+  return checks;
+})();
+/* A rung lost. The verdict names the rung a miss dropped a topic to, exactly
+   when it dropped it, and never a climb or a standstill. */
+const dropNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Lesson = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('drop', key, msg); };
+  let eff = 0;
+  const Game = { s: { topicStats: { dot: { seen: 3 } } } }, Prefs = { d: { lessons: true } }, Mastery = { eff: () => eff };
+  const L = new Function('Game', 'Prefs', 'Mastery', lab + '\n' + html.slice(a, b + 3) + ';return Lesson;')(Game, Prefs, Mastery);
+  const rank = s => s === 'free' ? 4 : L.ORDER.indexOf(s);
+  const effs = [0, 0.1, 0.149, 0.15, 0.3, 0.349, 0.35, 0.5, 0.599, 0.6, 0.7, 0.749, 0.75, 0.9, 1];
+  let said = 0;
+  for (const e0 of effs) for (const e1 of effs) {
+    eff = e0; const p = { stage: L.stage('dot') };
+    eff = e1; const now = L.stage('dot');
+    const s = L.drop(p, 'dot');
+    const down = rank(now) < rank(p.stage);
+    want((s !== '') === down, [e0, e1].join(' '), s);
+    if (s) {
+      said++;
+      const name = `${L.ICON[now]} ${L.LABEL[now === 'meet' ? 'again' : now]}`;
+      want(s.includes(`<b>Dot Product steps back to ${name}:</b> ${L.BACK[now]}.`), 'name ' + now, s);
+    }
+  }
+  want(said >= 10, 'said', 'too few drops to test: ' + said);
+  want(!L.drop({ stage: 'build' }, 'nope') && !L.drop(null, 'dot'), 'none', 'a drop with no plan or topic');
+  want(html.includes("(!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+"), 'place', 'the verdict does not say the drop');
+  return checks;
+})();
+/* The ladder in the yard. The yard's verdict says the solid, climb and drop
+   lines from the fight's own tests, on the same answers. */
+const yardLadderNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard ladder', key, msg); };
+  const a = html.indexOf('\n  ladderHtml(ok, res){'), b = html.indexOf('\n  },', a);
+  want(a > 0 && html.slice(html.lastIndexOf('\nconst ', a), a).startsWith('\nconst Train = {'), 'found', 'the yard has no ladder lines');
+  const src = html.slice(a, b + 4);
+  const calls = [];
+  const Mastery = { solidLine: k => (calls.push('solid ' + k), '[solid]') };
+  const Lesson = { climb: (p, k, s) => (calls.push(['climb', k, s].join(' ')), '[climb]'), drop: (p, k) => (calls.push('drop ' + k), '[drop]') };
+  const T = new Function('Mastery', 'Lesson', 'return {' + src.replace(/,\s*$/, '') + '};')(Mastery, Lesson);
+  T.cur = { key: 'dot' }; T.lesson = { stage: 'tf' };
+  for (const ok of [true, false]) for (const mastered of [false, true]) {
+    calls.length = 0;
+    const s = T.ladderHtml(ok, { mastered });
+    const solid = ok && mastered;
+    want(s === (solid ? '[solid]' : '') + (ok ? '[climb]' : '[drop]'), [ok, mastered].join(' '), s);
+    want(calls.join('|') === (solid ? 'solid dot|' : '') + (ok ? `climb dot ${solid}` : 'drop dot'), 'calls ' + [ok, mastered].join(' '), calls.join('|'));
+  }
+  want(T.ladderHtml(true, null) === '', 'none', 'lines with no answer recorded');
+  want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31866,6 +31980,10 @@ console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 
 console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
+console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
+console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);
+console.log(`  drop                      ${pad(dropNotes.toLocaleString(), 10)}  (the verdict names the rung a miss dropped a topic to, and what its next question asks, exactly when it drops)`);
+console.log(`  yard ladder               ${pad(yardLadderNotes.toLocaleString(), 10)}  (the training yard's verdict says when an answer makes a topic solid, lifts it a rung or drops it one, from the fight's own tests)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);

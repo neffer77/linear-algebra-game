@@ -11254,6 +11254,11 @@ const Revenge = {
   mark(key, gold){ if(gold>0) this.owed[key]=(this.owed[key]||0)+gold; return this.owed[key]||0; },
   of(key){ return this.owed[key]||0; },
   claim(key){ const n=this.owed[key]||0; delete this.owed[key]; return n; },
+  /* Revenge in the fight. The map marked the foe and the victory card said
+     the gold came back, but in the rematch itself nothing said what was at
+     stake. The line under the scene now does, exactly when a win would claim
+     it: a campaign fight still running against the foe that holds the gold. */
+  fight(B){ const n = B && B.mode==='campaign' && !B.over ? this.of(B.ri+':'+B.fi) : 0; return n>0 ? \`  ·  ⚔️ 🪙 \${n} back on a win\` : ''; },
   fell(nm, n){ return n>0 ? \`<div id="revengeOwed" style="color:#ff8a80;font-weight:800;margin-top:10px">⚔️ \${nm} holds your \${n} gold. Beat it and you win it back.</div>\` : ''; },
   tag(n){ return n>0 ? \`<span class="tag" id="revengeTag" style="color:#ff8a80;border-color:#a33">⚔️ holds 🪙 \${n}</span>\` : ''; },
   line(nm, n){ return n>0 ? \`<div id="revengeWon" style="color:#ff8a80;font-weight:800;margin-top:6px">⚔️ Revenge on \${nm}: the \${n} gold lost in the retreat is won back.</div>\` : ''; }
@@ -11631,7 +11636,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -12406,6 +12411,8 @@ const Battle = {
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
+      (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
+      (!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+
       (ok && this.nudged && !inRite ? \`<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward \${label}.</div>\` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
       (!inRite && ok && this.cur.redo ? \`<div class="miss again">↺ <b>Got it this time.</b> The second go landed\${Recover.back(this.recovered)}.</div>\` : '')+
@@ -13500,6 +13507,36 @@ const Lesson = {
   roomCard(q){
     if(!q || this.stage(q.key)!=='meet') return '';
     return this.card(q, 'This room asks it the plain way — read the rule first.', true);
+  },
+
+  /* A rung climbed. The pips beside the topic's name filled in silently, so
+     the moment a right answer moved a topic up the ladder went by unseen, and
+     with it what the next question on it will ask. The verdict now says it.
+     A topic that turned solid on the same answer says that instead. */
+  NEXT:{tf:'next, it asks you to judge a claim true or false', choose:'next, you pick the answer from four',
+        build:'next, you build the answer yourself where it can be built', free:'off the ladder: any form of question is fair now'},
+  climb(p, key, solid){
+    if(!p || solid || !TOPIC_LABEL[key]) return '';
+    const rank=s=>s==='free' ? this.ORDER.length : this.ORDER.indexOf(s);
+    const was=p.stage, now=this.stage(key);
+    if(was==='free' || rank(now)<=rank(was) || !this.NEXT[now]) return '';
+    const name = now==='free' ? '✦ fluent' : \`\${this.ICON[now]} \${this.LABEL[now]}\`;
+    return \`<div class="miss climb" id="climbLine">🪜 <b>\${TOPIC_LABEL[key]} climbs to \${name}:</b> \${this.NEXT[now]}.</div>\`;
+  },
+
+  /* A rung lost. A miss can drop a topic down the ladder, and the next
+     question on it then came in an easier form with nothing to say why, which
+     read as the game going soft. The verdict now says the topic steps back,
+     and to what. */
+  BACK:{meet:'next, the rule is shown plainly before it asks', tf:'next, an easier form: a claim to judge true or false',
+        choose:'next, you pick the answer from four', build:'next, you build the answer yourself where it can be built'},
+  drop(p, key){
+    if(!p || !TOPIC_LABEL[key]) return '';
+    const rank=s=>s==='free' ? this.ORDER.length : this.ORDER.indexOf(s);
+    const was=p.stage, now=this.stage(key);
+    if(now==='free' || rank(now)>=rank(was) || !this.BACK[now]) return '';
+    const name = \`\${this.ICON[now]} \${this.LABEL[now==='meet' ? 'again' : now]}\`;
+    return \`<div class="miss drop" id="dropLine">↘️ <b>\${TOPIC_LABEL[key]} steps back to \${name}:</b> \${this.BACK[now]}.</div>\`;
   },
 
   /* The tag beside the topic's name: which rung, and how far up the ladder.
@@ -44249,10 +44286,10 @@ const Train = {
       box.innerHTML=\`<div class="btn choice \${ok?'right':'wrong'}" style="cursor:default">\${choice}</div>\`;
     }
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); } else { this.w++; this.run=0; Sfx.bad(); }
-    let was=null, now=null;
+    let was=null, now=null, res=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
-      Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
+      res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
       now=Mastery.eff(this.cur.key);
       Game.save();
     }
@@ -44278,7 +44315,7 @@ const Train = {
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
-      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}
+      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
       \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${backNote}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
@@ -44321,6 +44358,15 @@ const Train = {
      fight's card says a whole fight's: the mastery before and after, in green
      when it rose and red when it fell. Rounded to whole percents; a move too
      small to show is said as holding, never as a change of nothing. */
+  /* The ladder in the yard. A fight's verdict says when an answer makes a
+     topic solid, lifts it a rung or drops it one; the yard, where topics are
+     drilled on purpose, said only the percent. It now says the same lines,
+     from the same tests. Nothing new is saved. */
+  ladderHtml(ok, res){
+    if(!res || !this.cur) return '';
+    const k=this.cur.key, solid=!!(ok && res.mastered);
+    return (solid ? Mastery.solidLine(k) : '') + (ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));
+  },
   moveHtml(nm, was, now){
     if(was==null || now==null || !nm) return '';
     const a=Math.round(was*100), b=Math.round(now*100);

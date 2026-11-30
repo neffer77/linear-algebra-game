@@ -1,25 +1,25 @@
 {
-  "change": "What a peek costs",
+  "change": "The ladder in the yard",
   "mutations": [
     {
-      "name": "the card names a streak of one too many",
+      "name": "the yard's verdict says nothing of the ladder",
       "file": "index.html",
-      "find": "n>0 ? `Peeking costs your streak of ${n}.`",
-      "replace": "n>0 ? `Peeking costs your streak of ${n+1}.`",
+      "find": "was, now)}${this.ladderHtml(ok, res)}",
+      "replace": "was, now)}",
       "run": "verify"
     },
     {
-      "name": "Second Sight's free peek is said to cost",
+      "name": "the yard says a climb on a miss",
       "file": "index.html",
-      "find": "go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }",
-      "replace": "go(){ Codex.open(Battle.cur, ()=>{}); }",
+      "find": "(ok ? Lesson.climb(this.lesson, k, solid) : Lesson.drop(this.lesson, k));",
+      "replace": "Lesson.climb(this.lesson, k, solid);",
       "run": "verify"
     },
     {
-      "name": "a peek with no streak is said to cost one",
+      "name": "the yard never says a topic made solid",
       "file": "index.html",
-      "find": "const n = how.combo|0;",
-      "replace": "const n = (how.combo|0) || 1;",
+      "find": "return (solid ? Mastery.solidLine(k) : '') + (ok ?",
+      "replace": "return (ok ?",
       "run": "verify"
     }
   ]
