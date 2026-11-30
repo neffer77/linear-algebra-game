@@ -8198,6 +8198,52 @@ const fellBlowsNotes = (() => {
   want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'same count', 'the fight shows a different count');
   return checks;
 })();
+/* A find beside your gear. A chest's blade or coat says on its card what it
+   adds over the piece worn, and one worse in every way is kept in the armoury
+   while the better piece stays on; any other find is put on as before. Every
+   piece of gear is found against every piece worn. */
+const foundGearNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('found gear', key, msg); };
+  const arr = nm => new Function('return ' + html.slice(html.indexOf('const ' + nm + ' = [') + ('const ' + nm + ' = ').length, html.indexOf('];', html.indexOf('const ' + nm + ' = [')) + 1))();
+  const W = arr('WEAPONS'), A = arr('ARMORS');
+  const game = { s: null, weapon() { return W.find(w => w.id === this.s.weapon); }, armor() { return A.find(a => a.id === this.s.armor); }, maxHp() { return 100 + this.armor().hp; } };
+  const wsrc = html.slice(html.indexOf('const Ware = {'), html.indexOf('/* Skillset.'));
+  const Ware = new Function('Game', 'UI', wsrc + ';return Ware;')(game, {});
+  const lsrc = html.slice(html.indexOf('const Loot = {'), html.indexOf('/* The reveal.'));
+  const Loot = new Function('WEAPONS', 'ARMORS', 'Game', 'Ware', 'R', 'Sweep', lsrc + ';return Loot;')(W, A, game, Ware, { pick: a => a[0], chance: () => true }, {});
+  for (const [kind, list] of [['w', W], ['a', A]]) for (const worn of list) for (const find of list) {
+    if (find === worn || find === list[0]) continue;
+    game.s = { owned: { [worn.id]: 1 }, weapon: kind === 'w' ? worn.id : 'w0', armor: kind === 'a' ? worn.id : 'a0', hp: 50, maxHp: 100 + (kind === 'a' ? worn.hp : 0), gold: 0, items: {} };
+    if (find.forge) continue;   // never in a chest: the realms' tier stops short of it
+    // the find itself, as the pool would hand it over: everything else owned
+    game.s.owned = Object.fromEntries(W.concat(A).filter(x => x !== find).map(x => [x.id, 1]));
+    const f = Loot.make('legendary', { tier: list.indexOf(find) });
+    const key = worn.id + '<' + find.id;
+    want(f.gear === find && f.kind === kind, 'gear ' + key, JSON.stringify([f.nm, f.kind]));
+    const better = kind === 'w' ? [find.dmg - worn.dmg, Math.round(find.crit * 100) - Math.round(worn.crit * 100)] : [find.def - worn.def, find.hp - worn.hp];
+    const down = better.every(x => x <= 0) && better.some(x => x < 0), up = better.every(x => x >= 0) && better.some(x => x > 0);
+    const h = Ware.found(f), said = (h.match(/id="cVs">([^<]*)</) || [])[1] || '';
+    want(said.startsWith(Ware.gain(kind, find, worn).text + '. '), 'text ' + key, said);
+    want(down ? said.endsWith(`Kept in your armoury: your ${worn.nm} stays ${kind === 'w' ? 'in hand' : 'on'}.`) : said.endsWith('. Equipped.'), 'says ' + key, said);
+    want(h.includes('class="cvs up"') === up, 'green ' + key, h);
+    const hp0 = game.s.hp;
+    f.apply();
+    want(game.s.owned[find.id] === 1, 'owned ' + key, 'a find was not kept');
+    const on = kind === 'w' ? game.s.weapon : game.s.armor;
+    want(on === (down ? worn.id : find.id), 'worn ' + key, `${on} worn after finding ${find.id} over ${worn.id}`);
+    if (kind === 'a') want(game.s.hp === (down ? hp0 : Math.min(game.s.maxHp, hp0 + find.hp)), 'hp ' + key, String(game.s.hp));
+  }
+  want(Ware.found(null) === '' && Ware.found({ nm: 'Purse' }) === '', 'quiet', 'a find with no gear says something');
+  game.s.owned = Object.fromEntries(W.concat(A).map(x => [x.id, 1]));
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) want(Ware.found(Loot.make(r, { tier: 6 })) === '', 'no gear ' + r, 'a find with no gear compares');
+  // a chest's tier never reaches the forged pieces
+  want(html.includes('tier:Math.min(6, this.ri+2)') && W.findIndex(w => w.forge) > 6 && A.findIndex(a => a.forge) > 6, 'forge', 'a forged piece can drop');
+  // drawn on the chest's card, and again when a riddle raises the find
+  want(html.includes('<div class="cds">${item.ds}</div>${Ware.found(item)}') && html.includes('<div class="cds">${find.ds}</div>${Ware.found(find)}'), 'drawn', 'the card does not say how the find compares');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32616,6 +32662,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a find beside your gear   ${pad(foundGearNotes.toLocaleString(), 10)}  (a chest's blade or coat says what it adds over the piece worn; one worse in every way is kept in the armoury and the better piece stays on)`);
 console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);
 console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
 console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);

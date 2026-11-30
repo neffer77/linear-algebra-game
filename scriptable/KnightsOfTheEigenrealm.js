@@ -360,6 +360,8 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 #chest .cic{font-size:46px; line-height:1.2; margin:2px 0 4px;}
 #chest .cnm{font-size:18px; font-weight:900; color:var(--ink);}
 #chest .cds{font-size:13px; color:var(--dim); margin-top:4px; line-height:1.5;}
+#chest .cvs{font-size:12px; font-weight:800; color:var(--dim); margin-top:6px; line-height:1.4;}
+#chest .cvs.up{color:var(--green);}
 #chest .cnew{font-size:10px; font-weight:900; letter-spacing:1px; padding:2px 6px; border-radius:5px;
   background:var(--gold); color:#2a1c00; vertical-align:middle;}
 
@@ -9883,6 +9885,18 @@ const Ware = {
      that says "buy this", but a plain one that says what it is. It still buys
      on a tap, for a knight who wants it anyway. */
   down(kind,it,worn){ const g=this.gain(kind,it,worn); return !!(g && g.down); },
+  /* A chest's find of gear, beside the piece worn. A chest used to put on every
+     blade or coat it gave up, so a knight who had bought a fine blade could
+     find an old one and lose a third of every blow without a word. The card
+     now says what the find adds over the piece worn, and a find worse in every
+     way is kept in the armoury, the better piece staying where it is, to be
+     put on from the Smithy if wanted. */
+  found(it){
+    if(!it || !it.gear || typeof Game==='undefined' || !Game.s) return '';
+    const worn=it.kind==='w' ? Game.weapon() : Game.armor(), g=this.gain(it.kind, it.gear, worn);
+    if(!g) return '';
+    return \`<div class="cvs\${g.up?' up':''}" id="cVs">\${g.text}. \${g.down ? \`Kept in your armoury: your \${worn.nm} stays \${it.kind==='w'?'in hand':'on'}.\` : 'Equipped.'}</div>\`;
+  },
   // how many rows to show: up to the next AHEAD pieces not owned and out of reach
   shown(kind,list,owned,gold){
     if(this.open[kind]) return list.length;
@@ -14559,10 +14573,11 @@ const Loot = {
                 : rar==='epic'      ? Math.min(pool.length-1, Math.floor(pool.length*0.66))
                 : Math.floor(Math.random()*pool.length);
       const g = pool[idx];
-      const isWeapon = WEAPONS.indexOf(g)>=0;
-      return {rar, ic:g.ic, nm:g.nm, ds:g.ds, tagNew:true,
+      const isWeapon = WEAPONS.indexOf(g)>=0, kind=isWeapon?'w':'a';
+      return {rar, ic:g.ic, nm:g.nm, ds:g.ds, tagNew:true, gear:g, kind,
         apply(){
           Game.s.owned[g.id]=1;
+          if(Ware.down(kind, g, isWeapon ? Game.weapon() : Game.armor())) return;   // a step down waits in the armoury
           if(isWeapon) Game.s.weapon=g.id;
           else { Game.s.armor=g.id; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.maxHp,Game.s.hp+g.hp); }
         }};
@@ -14614,7 +14629,7 @@ const Chest = {
           <div class="crar">\${RARITY[item.rar].nm}</div>
           <div class="cic">\${item.ic}</div>
           <div class="cnm">\${item.nm}\${item.tagNew?' <span class="cnew">NEW</span>':''}</div>
-          <div class="cds">\${item.ds}</div>
+          <div class="cds">\${item.ds}</div>\${Ware.found(item)}
         </div>
         <div id="criddleBox"></div>
         <button class="btn gold" id="cbtn" style="display:none;max-width:16rem;margin:14px auto 0">Collect</button>
@@ -14712,7 +14727,7 @@ const ChestRiddle = {
     card.innerHTML=\`<div class="crar">\${RARITY[find.rar].nm}</div>
           <div class="cic">\${find.ic}</div>
           <div class="cnm">\${find.nm}\${find.tagNew?' <span class="cnew">NEW</span>':''}</div>
-          <div class="cds">\${find.ds}</div>\`;
+          <div class="cds">\${find.ds}</div>\${Ware.found(find)}\`;
     card.style.display='';
     const say = ok
       ? \`<span style="color:\${RARITY[find.rar].col};font-weight:800">🗝️ The lock gives! Your find rises to \${RARITY[find.rar].nm}.</span>\`

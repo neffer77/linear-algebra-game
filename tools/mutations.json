@@ -28,6 +28,27 @@
       "find": "    return n>=1 ? `<div class=\"small\" id=\"fellBlows\"",
       "replace": "    return n>=0 ? `<div class=\"small\" id=\"fellBlows\"",
       "run": "verify"
+    },
+    {
+      "name": "a chest puts on a lesser find",
+      "file": "index.html",
+      "find": "          if(Ware.down(kind, g, isWeapon ? Game.weapon() : Game.armor())) return;   // a step down waits in the armoury\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "the find's card says nothing of the worn piece",
+      "file": "index.html",
+      "find": "          <div class=\"cds\">${item.ds}</div>${Ware.found(item)}",
+      "replace": "          <div class=\"cds\">${item.ds}</div>",
+      "run": "verify"
+    },
+    {
+      "name": "a lesser find says it is equipped",
+      "file": "index.html",
+      "find": "${g.down ? `Kept in your armoury",
+      "replace": "${false ? `Kept in your armoury",
+      "run": "verify"
     }
   ]
 }
