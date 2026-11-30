@@ -210,6 +210,7 @@ const SUITES = [
   require('./play/mixstrand'),     // an open strand offers its met topics mixed
   require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown
   require('./play/drillslip'),     // leaving a drill of several topics offers the one it missed most
+  require('./play/dailysince'),    // after today's first run the map card says how far today's best is from the best ever
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

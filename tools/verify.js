@@ -5474,7 +5474,7 @@ const dailyPurseNotes = (() => {
   want((html.slice(ds, de).replace(/\n  promise\(st\)\{[^\n]*\n[^\n]*\n[^\n]*\},\n/, '').match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
   // the result says what it paid; the map promises it until the day's first run is done
   want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
-  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}</div>`), 'map', 'the map card does not promise the purse');
+  want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}\${Daily.since(st)}</div>`), 'map', 'the map card does not promise the purse');
   return checks;
 })();
 const practiseFirstNotes = (() => {
@@ -8881,6 +8881,28 @@ const drillSlipNotes = (() => {
   want(sp.includes('this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};') && sm.includes('slip:this.slipOf(this.pool, this.missBy)'), 'kept', 'misses are not reset as a drill starts, or not read as it is left');
   want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last);'), 'drawn', 'leaving does not offer it');
   want(!/topicStats\[[^\]]*\]\.missBy|Game\.s\.missBy/.test(html), 'saved', 'something new is kept in the save');
+  return checks;
+})();
+/* The daily's mark on the map. After today's first run the card says where
+   today's best stands against the best ever, level or how far short; before
+   it, or with no best ever, it says nothing more, and the promise of gold
+   speaks only before the first run. Every best and run count. */
+const dailySinceNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily mark on the map', key, msg); };
+  const ds = html.indexOf('\nconst Daily = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ds); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const one = nm => { const a = html.indexOf('\n  ' + nm, ds); return html.slice(a, html.indexOf('\n  ', a + 3)); };
+  const D = new Function('return {PER:20,' + one('purse(score){') + pick('promise(st){') + pick('since(st){') + '};')();
+  for (let runs = 0; runs <= 3; runs++) for (let ever = 0; ever <= 2000; ever += 40) for (let best = 0; best <= ever + 40; best += 40) {
+    const st = { runs, best: runs ? best : 0, allTimeBest: ever }, key = `${runs} ${st.best} ${ever}`;
+    const w = !runs || !ever ? '' : st.best >= ever ? " · today's best is your best ever" : ` · ${ever - st.best} short of your best ever of ${ever}`;
+    want(D.since(st) === w, key, D.since(st));
+    want(!(D.promise(st) && D.since(st)), 'one ' + key, 'the card promises gold and gives the mark at once');
+  }
+  want(D.since(null) === '', 'none', 'no state says something');
+  want(html.includes('the same for everyone${Daily.promise(st)}${Daily.since(st)}</div>'), 'drawn', 'the map card does not say it');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33301,6 +33323,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
 console.log(`  the crown within reach    ${pad(crownLeftNotes.toLocaleString(), 10)}  (a first S on a foe says how many of the realm's foes still want one for its crown, naming one or two; crowned, nothing)`);
 console.log(`  mix this strand           ${pad(mixStrandNotes.toLocaleString(), 10)}  (an open strand offers its met topics mixed once two are met, and the drill asks exactly those, under the strand's name)`);

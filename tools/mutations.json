@@ -1,25 +1,25 @@
 {
-  "change": "The one that slipped most",
+  "change": "The daily's mark on the map",
   "mutations": [
     {
-      "name": "slipped most: ties go to the last",
+      "name": "daily mark: said before the first run",
       "file": "index.html",
-      "find": "(!best || by[k]>best.n)) best={k, n:by[k]};",
-      "replace": "(!best || by[k]>=best.n)) best={k, n:by[k]};",
+      "find": "if(!st || !st.runs || !(st.allTimeBest>0)) return '';",
+      "replace": "if(!st || !(st.allTimeBest>0)) return '';",
       "run": "verify"
     },
     {
-      "name": "slipped most: offered on one topic",
+      "name": "daily mark: wrong gap",
       "file": "index.html",
-      "find": "if(!pool || pool.length<2) return null;\n    let best=null;",
-      "replace": "if(!pool || pool.length<1) return null;\n    let best=null;",
+      "find": "` · ${ever-best} short of your best ever of ${ever}`",
+      "replace": "` · ${ever-best+1} short of your best ever of ${ever}`",
       "run": "verify"
     },
     {
-      "name": "slipped most: misses kept across drills",
+      "name": "daily mark: not drawn",
       "file": "index.html",
-      "find": "this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};",
-      "replace": "this.c=0; this.w=0; this.run=0; this.best=0;",
+      "find": "${Daily.promise(st)}${Daily.since(st)}</div>",
+      "replace": "${Daily.promise(st)}</div>",
       "run": "verify"
     }
   ]
