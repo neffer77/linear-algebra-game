@@ -1,25 +1,25 @@
 {
-  "change": "The war path on the retreat",
+  "change": "What a peek costs",
   "mutations": [
     {
-      "name": "the retreat button says nothing of the war path",
+      "name": "the card names a streak of one too many",
       "file": "index.html",
-      "find": ": (WarPath.flee(this) || '🏃 Retreat');",
-      "replace": ": '🏃 Retreat';",
+      "find": "n>0 ? `Peeking costs your streak of ${n}.`",
+      "replace": "n>0 ? `Peeking costs your streak of ${n+1}.`",
       "run": "verify"
     },
     {
-      "name": "a path of one is said to be lost though the toast never names it",
+      "name": "Second Sight's free peek is said to cost",
       "file": "index.html",
-      "find": "!B.over && this.n>=2 ? `🏃 Retreat, ending",
-      "replace": "!B.over && this.n>=1 ? `🏃 Retreat, ending",
+      "find": "go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }",
+      "replace": "go(){ Codex.open(Battle.cur, ()=>{}); }",
       "run": "verify"
     },
     {
-      "name": "a finished fight still warns of a flight",
+      "name": "a peek with no streak is said to cost one",
       "file": "index.html",
-      "find": "B.mode==='campaign' && !B.over && this.n>=2",
-      "replace": "B.mode==='campaign' && this.n>=2",
+      "find": "const n = how.combo|0;",
+      "replace": "const n = (how.combo|0) || 1;",
       "run": "verify"
     }
   ]

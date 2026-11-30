@@ -601,6 +601,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .bars>.bar{min-width:0}
 .bar .lbl{gap:6px}
 /* a line under each bar, the same height on both so they stay level: blows left under the foe's */
+#pFalls{color:#ff8f6b; text-align:left}
 .barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
@@ -998,7 +999,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="bar">
         <div class="lbl"><span>🛡️ You</span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div></div>
-        <div class="barNote" aria-hidden="true"></div>
+        <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
         <div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>
@@ -5871,6 +5872,16 @@ const Mastery = {
     }
     return best;
   },
+  /* Solid, and when it comes back. A banner flashed MASTERED and was gone,
+     and nothing said that solid is kept by coming back to it. The answer that
+     makes a topic solid now says so under the verdict, with when it returns,
+     by the same two clocks overdue() reads. */
+  solidLine(key){
+    const g=Game.s, r=g && g.topicStats[key];
+    if(!r || !TOPIC_LABEL[key]) return '';
+    const q=Math.max(1, this.dueIn(r)-(g.qCount-r.last)), d=this.dueDays(r);
+    return \`<div class="miss solid" id="solidLine">⭐ <b>\${TOPIC_LABEL[key]} is solid now.</b> To keep it so, it comes back after \${q} riddle\${q===1?'':'s'} or within \${d} day\${d===1?'':'s'}, whichever comes first.</div>\`;
+  },
   nextDueLine(){
     const n=this.nextDue(); if(!n) return '';
     const days=Math.max(1, Math.ceil(n.d));
@@ -9106,7 +9117,22 @@ const Blows = {
     const per=Combat.strike(B.wStats().dmg, 1, (B.combo||0)+1, false, false, 1, 1);
     return per>0 ? Math.ceil(B.ehp/per) : 0;
   },
-  text(n){ return n>=1 ? \`🗡️ about \${n} \${n===1?'blow':'blows'} left\` : ''; }
+  text(n){ return n>=1 ? \`🗡️ about \${n} \${n===1?'blow':'blows'} left\` : ''; },
+  /* Misses from falling. Under the knight's own health, once it is short:
+     how many wrong answers the foe's plain blow, through their armour, needs
+     to fell them, with the second wind counted while it is still to come.
+     The slam and a lesson's spared blow are left out, as the foe's count
+     leaves out a critical. Only three or fewer are said, when it is a
+     reason to slow down and think. Nothing is saved. */
+  SHORT: 3,
+  falls(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || B.mode==='daily' || !B.foe) return 0;
+    const hp=Math.round(g.hp); if(!(hp>0)) return 0;
+    const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
+    return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
+  },
+  fallText(n){ return n>=1 && n<=this.SHORT ? \`💔 \${n===1?'one miss':n+' misses'} from falling\` : ''; }
 };
 
 /* --------------------------------- talk ---------------------------------- */
@@ -11416,6 +11442,12 @@ const Boon = {
     return true;
   },
   take(B){ if(!B || B.mode!=='campaign' || !this.held) return null; const k=this.held; this.held=null; return k; },
+  /* The boon in the fight. A boon chosen at a level-up waits for the next
+     campaign win, and the knight saw it only on the victory card. The line
+     under the scene now says what this win will bring, exactly when the win
+     would spend it. */
+  SHORT: { purse: '💰 a fat purse', find: '🎁 a lucky find' },
+  tag(B){ return B && B.mode==='campaign' && !B.over && this.held in this.SHORT ? \`  ·  \${this.SHORT[this.held]} on a win\` : ''; },
   gold(k, gold){ return k==='purse' ? Math.round(gold*this.PURSE) : 0; },
   card(){
     const body = this.open ? \`<div style="font-weight:800;color:var(--gold)">✨ A boon for your new level</div>
@@ -11573,7 +11605,7 @@ const Battle = {
     return {dmg:w.dmg*(m?m.dmg:1),
             crit:w.crit + (m?m.crit:0) + Runes.crit()};
   },
-  defStat(){ return Game.armor().def + (this.mode==='arena'?Arena.mods.def:0) + Runes.def(); },
+  defStat(){ return Game.armor().def + (this.mode==='arena' && Arena.mods ? Arena.mods.def : 0) + Runes.def(); },
 
   updateBars(){
     const g=Game.s;
@@ -11587,6 +11619,7 @@ const Battle = {
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
+    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));   // how few wrong ones fell the knight
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
@@ -11598,7 +11631,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -11946,7 +11979,7 @@ const Battle = {
         UI.toast('The rule is yours — your combo is not.');
         this.updateBars();
       }
-    });
+    }, {combo:this.combo});
   },
 
   // Perfect Strike: build a numeric answer instead of picking one, for triple
@@ -12372,6 +12405,7 @@ const Battle = {
       (Talk.turn && !inRite ? \`<div class="foesay" aria-hidden="true"><b>\${this.foe.nm}:</b> “\${Talk.turn.text}”</div>\` : '')+
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
+      (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (ok && this.nudged && !inRite ? \`<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward \${label}.</div>\` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
       (!inRite && ok && this.cur.redo ? \`<div class="miss again">↺ <b>Got it this time.</b> The second go landed\${Recover.back(this.recovered)}.</div>\` : '')+
@@ -12893,17 +12927,25 @@ const Codex = {
     return Mastery.help(key) <= 1;                  // steady or solid: you know this
   },
   has(cur){ return !!(cur && cur.codex); },
-  open(cur, onClose){
+  /* What this peek costs, said in what is lost. "Costs your combo" read the
+     same with a streak of nine or of none, and Second Sight, which opens the
+     rule free, still printed it. */
+  costLine(cur, how){
+    how = how || {};
+    if(how.sight) return '👁️ Second Sight reads it for you: this peek is free.';
+    if(!this.costsCombo(cur.key)) return 'Free while this topic is still new to you.';
+    const n = how.combo|0;
+    return n>0 ? \`Peeking costs your streak of \${n}.\` : 'Peeking costs your streak, and you have none to lose just now.';
+  },
+  open(cur, onClose, how){
     if(!this.has(cur)) return;
-    const free = !this.costsCombo(cur.key);
+    const free = !!(how && how.sight) || !this.costsCombo(cur.key);
     const el=document.getElementById('codex');
     el.innerHTML=\`<div class="cxbox">
         <div class="cxk">\${cur.topic}</div>
         <div class="cxrule">\${cur.codex.rule}</div>
         \${cur.codex.eg?\`<div class="cxeg">\${cur.codex.eg}</div>\`:''}
-        <div class="small" style="margin-top:10px">\${free
-          ? 'Free while this topic is still new to you.'
-          : 'Peeking costs your combo.'}</div>
+        <div class="small" id="cxcost" style="margin-top:10px">\${this.costLine(cur, how)}</div>
         <button class="btn gold" id="cxclose" style="margin-top:10px">Back to the fight</button>
       </div>\`;
     el.classList.add('on');
@@ -13647,7 +13689,7 @@ const SKILL_ABILITIES = [
   {id:'sight', nm:'Second Sight', ic:'👁️', skill:'Scrying', strand:'Limits & Derivatives',
    ds:'Read the rule for this topic without paying your combo.',
    ready(){ return Codex.has(Battle.cur) && !Battle.answered; },
-   go(){ Codex.open(Battle.cur, ()=>{}); }},          // opened free: no combo cost
+   go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }},   // opened free: no combo cost
 
   {id:'steady', nm:'Steady Hand', ic:'🪨', skill:'Smithing', strand:'Applications',
    ds:'Your next wrong answer will not break your streak.',

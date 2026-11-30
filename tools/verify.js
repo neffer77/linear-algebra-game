@@ -7273,7 +7273,7 @@ const fightComebackNotes = (() => {
   Game.s = { hp: 10, maxHp: 100 }; const B = { mode: 'campaign' }; C.note(B); Game.s.hp = 90; C.note(B);
   want(C.tag(B) === '  ·  💪 comeback +25%' && C.gold(B, 100) === 25, 'kept', C.tag(B));
   want(C.tag(null) === '', 'none', 'a tag with no fight');
-  want(html.split('+WarPath.tag(this)+Comeback.tag(this);').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
+  want(html.split('+WarPath.tag(this)+Comeback.tag(this)').length === 2 && html.split('Comeback.tag(').length === 2, 'place', 'the line under the scene does not say the comeback');
   return checks;
 })();
 /* One right from solid, in the fight. The question's chip appears exactly when
@@ -7327,6 +7327,133 @@ const fleeWarPathNotes = (() => {
   const fl = html.slice(html.indexOf('\n  flee(){', html.indexOf('const Battle = {')), html.indexOf('\n  }\n};', html.indexOf('\n  flee(){', html.indexOf('const Battle = {'))));
   want(fl.includes("const path=live && this.mode==='campaign' ? WarPath.broke() : 0;") && fl.includes('path>=2 ?'), 'flight', 'the flight no longer ends the path the button warns of');
   want(html.includes(": (WarPath.flee(this) || '🏃 Retreat');"), 'place', 'the retreat button does not say it');
+  return checks;
+})();
+/* The boon in the fight. The line under the scene names the boon a win will
+   bring exactly when the win would spend it: a campaign fight still running,
+   with a boon held. */
+const fightBoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Boon = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight boon', key, msg); };
+  const mk = () => new Function('document', html.slice(a, b + 3) + ';return Boon;')(undefined);
+  for (const mode of ['campaign', 'arena', 'dungeon', 'daily', 'train', undefined]) for (const over of [false, 'win', 'flee']) for (const held of [null, 'purse', 'find']) {
+    const Bn = mk(); Bn.held = held;
+    const B = { mode, over };
+    const s = Bn.tag(B);
+    const said = held === 'purse' ? '  ·  💰 a fat purse on a win' : held === 'find' ? '  ·  🎁 a lucky find on a win' : '';
+    want(s === (mode === 'campaign' && !over ? said : ''), [mode, over, held].join(' '), JSON.stringify(s));
+    // it names the boon the win then spends, and never one the win would leave
+    if (!over) { const k = Bn.take(B); want((s !== '') === (k !== null) && (k === null || s.includes(Bn.SHORT[k])), 'spent ' + [mode, held].join(' '), s + ' / ' + k); }
+  }
+  const Bn = mk(); Bn.held = 'purse';
+  want(Bn.tag(null) === '', 'none', 'a tag with no fight');
+  Bn.open = true; Bn.held = null;
+  want(Bn.tag({ mode: 'campaign' }) === '', 'offered', 'a boon still being chosen is named');
+  want(html.split('+Comeback.tag(this)+Boon.tag(this);').length === 2 && html.split('Boon.tag(').length === 2, 'place', 'the line under the scene does not say the boon');
+  return checks;
+})();
+/* Solid, and when it comes back. The line names the riddles and days after
+   which the topic is due again, and they are the ones that bring it back. */
+const solidLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const lab = html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('solid line', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [M, TL] = new Function('Game', 'clamp', lab + '\n' + html.slice(a, b + 3) + ';return [Mastery, TOPIC_LABEL];')(Game, clamp);
+  const keys = Object.keys(TL);
+  let seed = 7, made = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 600; run++) {
+    const k = keys[Math.floor(rnd() * keys.length)];
+    Game.s = { qCount: 40 + Math.floor(rnd() * 200), topicStats: {} };
+    Game.s.topicStats[k] = { c: 4, w: 1, m: 0.8 + rnd() * 0.1, seen: 4 + Math.floor(rnd() * 3), last: 0, t: Date.now(), mastered: 0 };
+    // the right answer that may make it solid
+    const res = M.update(k, true, 1, 1);
+    Game.s.qCount++;
+    if (!res.mastered) continue;
+    made++;
+    const s = M.solidLine(k), m = s.match(/comes back after (\d+) riddles? or within (\d+) days?/);
+    want(!!m && s.includes(`<b>${TL[k]} is solid now.</b>`), 'said ' + k, s);
+    if (!m) continue;
+    const q = +m[1], d = +m[2], r = Game.s.topicStats[k];
+    want(d === M.dueDays(r), 'days ' + k, d + ' / ' + M.dueDays(r));
+    // the riddle clock: due after q more, not one before
+    const q0 = Game.s.qCount;
+    Game.s.qCount = q0 + q - 1; want(!M.overdue(k), 'early ' + k, 'due before the line says');
+    Game.s.qCount = q0 + q; want(M.overdue(k), 'late ' + k, 'not due when the line says');
+    want(/riddles? /.test(s) && (q === 1) === / 1 riddle /.test(s), 'plural ' + q, s);
+  }
+  want(made > 50, 'made', 'too few topics became solid to test: ' + made);
+  Game.s = { qCount: 5, topicStats: {} };
+  want(M.solidLine('nope') === '' && M.solidLine(keys[0]) === '', 'none', 'a line for a topic never met');
+  want(html.includes("(!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+"), 'place', 'the verdict does not say the topic is solid');
+  return checks;
+})();
+/* Misses from falling. The count under the knight's health is the number of
+   plain wrong answers that fell them, played out blow by blow through the
+   second wind, and it is said only at three or fewer. */
+const fallsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('falls', key, msg); };
+  const Game = { s: null };
+  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  let seed = 5, said = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 4000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const atk = 5 + Math.floor(rnd() * 120), def = Math.floor(rnd() * 40), hp = Math.floor(rnd() * 300) - 5;
+    const B = { mode, foe: { atk }, phase: rnd() < 0.2 ? 2 : 1, rite: null, winded: rnd() < 0.3, defStat: () => def };
+    Game.s = { hp, maxHp: 300 };
+    const n = Bl.falls(B);
+    if (mode === 'daily' || hp <= 0) { want(n === 0, 'none ' + [mode, hp].join(' '), n); continue; }
+    // play the misses out, as the fight lands them
+    let h = hp, k = 0;
+    const hit = C.foeHit(P.atk(B, atk), def, 1);
+    while (h > 0 && k < 1000) { SW.take(B); h -= SW.hold(B, h, hit); k++; }
+    want(n === k, 'count ' + [mode, hp, atk, def, B.phase].join(' '), n + ' / ' + k);
+    const s = Bl.fallText(n);
+    if (s) said++;
+    want(s === (n >= 1 && n <= 3 ? `💔 ${n === 1 ? 'one miss' : n + ' misses'} from falling` : ''), 'text ' + n, s);
+  }
+  want(said > 100, 'said', 'too few short counts to test: ' + said);
+  want(Bl.falls(null) === 0 && Bl.fallText(0) === '' && Bl.fallText(4) === '', 'quiet', 'a count with no fight, or a long one, is said');
+  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  return checks;
+})();
+/* What a peek costs. The rule card says the streak it takes, by its length,
+   exactly when the peek takes one, and Second Sight's free peek says free. */
+const peekCostNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Codex = {'), b = html.indexOf('\n};\n', a);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('peek cost', key, msg); };
+  const Game = { s: null };
+  let help = 1;
+  const Mastery = { help: () => help };
+  const C = new Function('Game', 'Mastery', html.slice(a, b + 3) + ';return Codex;')(Game, Mastery);
+  for (const seen of [0, 3]) for (const h of [0, 1, 2, 3]) for (const combo of [0, 1, 2, 9]) for (const sight of [false, true]) {
+    help = h; Game.s = { topicStats: { dot: { seen } } };
+    const cur = { key: 'dot' }, s = C.costLine(cur, sight ? { sight: true } : { combo });
+    const costs = C.costsCombo('dot');
+    // the peek in the fight takes the streak when it costs and there is one
+    const takes = !sight && costs && combo > 0;
+    want(takes === s.startsWith('Peeking costs your streak of '), 'takes ' + [seen, h, combo, sight].join(' '), s);
+    if (takes) want(s === `Peeking costs your streak of ${combo}.`, 'count ' + combo, s);
+    if (sight) want(s.includes('free'), 'sight', s);
+    else if (!costs) want(s === 'Free while this topic is still new to you.', 'new', s);
+    else if (!combo) want(s === 'Peeking costs your streak, and you have none to lose just now.', 'none', s);
+  }
+  const peek = html.slice(html.indexOf('\n  peek(){'), html.indexOf('\n  },', html.indexOf('\n  peek(){')));
+  want(peek.includes('if(costs && this.combo>0){') && peek.includes('this.combo=0;') && peek.includes('}, {combo:this.combo});'), 'peek', 'the peek takes the streak another way than the card says');
+  want(html.includes("go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }"), 'sight place', 'Second Sight does not say it is free');
+  want(!html.includes("'Peeking costs your combo.'"), 'old', 'the card still says only that it costs the combo');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -31735,6 +31862,10 @@ console.log(`  blows left                ${pad(blowsNotes.toLocaleString(), 10)}
 console.log(`  fight comeback            ${pad(fightComebackNotes.toLocaleString(), 10)}  (once a campaign fight brings the knight to a quarter of their health, the line under the scene says a win pays the comeback, exactly when the victory would)`);
 console.log(`  fight shy                  ${pad(fightShyNotes.toLocaleString(), 10)}  (a question whose topic one right answer makes solid says so, each chip checked by giving that answer to the mastery model, and none for a rung or a light format)`);
 console.log(`  flee war path             ${pad(fleeWarPathNotes.toLocaleString(), 10)}  (the retreat button says a flight ends the war path exactly when the flight would, for a path of two or more)`);
+console.log(`  fight boon                ${pad(fightBoonNotes.toLocaleString(), 10)}  (the line under a campaign fight names the boon a win will bring, exactly when the win would spend it)`);
+console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 10)}  (the answer that makes a topic solid says so under the verdict, with the riddles and days after which it comes back, and those bring it back)`);
+console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
+console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  title ways                ${pad(titleWayNotes.toLocaleString(), 10)}  (each locked title counted from the save, agreeing with its rule; the nearest marked)`);
 console.log(`  bestiary shades           ${pad(bestShadeNotes.toLocaleString(), 10)}  (foes in the dark stand small side by side over one counted line; a realm's tests said once)`);
 console.log(`  dents checked             ${pad(dentsNotes.toLocaleString(), 10)}  (a dent in the knight's plate for each quarter of their health lost, breastplate, helm, then the other side, in the plate's own dark)`);
