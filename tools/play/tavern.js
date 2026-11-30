@@ -272,7 +272,7 @@ module.exports = {
          a fight that ends — or a question already answered — silently stops
          registering clicks, and a test that mistook that for "no second blow"
          would pass for the wrong reason. */
-      const realStrike = Combat.strike, realHit = Combat.foeHit;
+      const realStrike = Combat.strike;
       const seen = [];
       Combat.strike = function (dmg, speed, combo, crit, rage, bonus, jitter) {
         seen.push(bonus); return realStrike.call(this, dmg, speed, combo, crit, rage, bonus, jitter);
@@ -309,9 +309,12 @@ module.exports = {
       out.plainBonus = seen[seen.length - 1];
       Combat.strike = realStrike;
 
-      // a lost stake is two blows rather than one bigger one
+      // a lost stake is two blows rather than one bigger one. The blows the
+      // knight actually takes are counted, not every reckoning of a blow: the
+      // fight also works out what a miss would cost to say it on the bars.
       let hits = 0;
-      Combat.foeHit = function (atk, def, jitter) { hits++; return realHit.call(this, atk, def, jitter); };
+      const realTake = Battle.takeHit;
+      Battle.takeHit = function (raw) { hits++; return realTake.call(this, raw); };
       Battle.diceUp = true;
       answerWith(false);
       out.blowsWhenStaked = hits;
@@ -319,7 +322,7 @@ module.exports = {
       hits = 0;
       answerWith(false);
       out.blowsWhenPlain = hits;
-      Combat.foeHit = realHit;
+      Battle.takeHit = realTake;
       return out;
     });
     t.ok('Dice is an ability', dice.exists);

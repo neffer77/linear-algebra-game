@@ -28,6 +28,9 @@ module.exports = {
         right: n.right, vw: innerWidth, sw: document.documentElement.scrollWidth };
     });
     const answer = (right) => t.ev((right) => {
+      // a fresh question each time, as the fight would draw one, so the click lands on live choices
+      Battle.over = null; Battle.nextQuestion();
+      if (Battle.rite) { Battle.rite = null; Battle.renderStep(); }
       Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.diceUp = false; Battle.stance = 'even';
       Battle.ehp = Battle.emax; Game.s.hp = Game.s.maxHp;
       const b = [...document.querySelectorAll('#choices .choice')].find(x => (x.dataset.correct === '1') === right);

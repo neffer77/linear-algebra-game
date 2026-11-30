@@ -16,7 +16,9 @@ const ask = (t, windup) => t.ev(windup => {
   Battle.renderStep();
   const tg = document.getElementById('telegraph'), s = document.getElementById('slamStakes');
   const m = s ? s.innerText.match(/Braced: about −(\d+)\s+·\s+a miss: about −(\d+)/) : null;
-  return { shown: tg.style.display !== 'none', text: s ? s.innerText : null, right: m ? +m[1] : null, wrong: m ? +m[2] : null,
+  // what a player can see: a warning left in a hidden telegraph is not said
+  const seen = s && tg.style.display !== 'none';
+  return { shown: tg.style.display !== 'none', text: seen ? s.innerText : null, right: m ? +m[1] : null, wrong: m ? +m[2] : null,
     sr: s ? s.getBoundingClientRect().right : 0, vw: innerWidth, sw: document.documentElement.scrollWidth };
 }, windup);
 const answer = (t, right) => t.ev(right => {

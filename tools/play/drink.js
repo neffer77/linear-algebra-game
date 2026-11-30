@@ -48,7 +48,7 @@ module.exports = {
     await t.ev(() => { Game.s.hp = Game.s.maxHp; Battle.updateBars(); });
     await sleep(500);
     const b = await look();
-    t.ok('the stripe follows the new end of its health', b.shown && close(b.left, b.end) && b.end > a.end + 0.5, JSON.stringify(b));
+    t.ok('the stripe follows the new end of its health', b.shown && close(b.left, b.end) && b.end > a.end && close(b.end, b.ehp / b.emax * 100), JSON.stringify(b));
     await t.ev(() => { Battle.ehp = Battle.emax; Battle.updateBars(); });
     await sleep(500);
     const full = await look();
