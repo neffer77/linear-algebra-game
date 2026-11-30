@@ -46,7 +46,7 @@ module.exports = {
     const second = await run(2400);
     t.ok('a second run that day pays nothing, however well it went', second.gold === 0 && second.purse === null && second.runs === 2, JSON.stringify(second));
     const after = await line();
-    t.ok('and the map card no longer promises it', after.text === '12 riddles, the same for everyone', after.text);
+    t.ok('and the map card no longer promises it', after.text.startsWith('12 riddles, the same for everyone') && !/pays|🪙/.test(after.text), after.text);
 
     await t.ev(() => { const d = JSON.parse(window.__daily); if (d) Game.s.daily = d; else delete Game.s.daily; UI.go('s-map'); });
     await sleep(100);

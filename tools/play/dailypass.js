@@ -18,6 +18,7 @@ const play = (t, [today, ever, answers]) => t.ev(async ([today, ever, answers]) 
   for (let n = 0; n < answers; n++) {
     Battle.answered = false; if (Battle.cur) Battle.cur.redo = false;
     Battle.answer(null, Battle.cur.a); await wait(150);
+    Battle.afterTurn(); await wait(150);       // on to the next riddle, as Continue does
   }
   UI.toast = keep;
   const score = Daily.score, wide = document.documentElement.scrollWidth <= innerWidth + 1;
@@ -36,9 +37,9 @@ module.exports = {
     const a = await play(t, [60, 400, 4]);
     const first = a.said[0] || {}, m = /^🎯 Past today's best with (\d+) to go · (\d+) more for your best ever!$/.exec(first.m || '');
     t.ok("passing today's best says how far off the best ever is", !!m && +m[1] === 11 && +m[2] === 400 - first.score, JSON.stringify(a.said));
-    const second = a.said.find(s => /best ever!$/.test(s.m) && s.m.startsWith('🏆'));
+    const second = a.said.find(s => s.m.startsWith('🏆 Past your best ever')), left = second && /with (\d+) to go!$/.exec(second.m);
     t.ok('then says once when the best ever falls, with what is left',
-      !!second && second.score > 400 && /^🏆 Past your best ever with \d+ to go!$/.test(second.m) && a.said.length === 2, JSON.stringify(a.said));
+      !!left && second.score > 400 && +left[1] < 11 && a.said.length === 2, JSON.stringify(a.said));
     t.ok('the run goes on, the best ever is not raised until it ends, and it fits a phone', a.keep.allTimeBest === 400 && a.wide, JSON.stringify(a.keep));
 
     const b = await play(t, [60, 60, 2]);
