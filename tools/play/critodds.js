@@ -41,14 +41,14 @@ module.exports = {
       Battle.updateBars();
     });
     let p = await read();
-    t.ok("a fight starts at the blade's own crit chance", p.combo === 0 && p.pct === p.blade && p.blade > 0, JSON.stringify(p));
+    t.ok("a fight starts at the blade's own crit chance, with the first answer's two", p.combo === 0 && p.pct === p.blade + 2 && p.blade > 0, JSON.stringify(p));
     for (let i = 0; i < 3; i++) { await answer(true); await next(); }
     p = await read();
-    t.ok('three right in a row add six in a hundred', p.combo === 3 && p.pct === p.blade + 6, JSON.stringify(p));
+    t.ok('three right in a row add six in a hundred more', p.combo === 3 && p.pct === p.blade + 8, JSON.stringify(p));
     t.ok('it fits a 320px phone', p.right <= p.vw + 1 && p.w <= p.vw, JSON.stringify(p));
     await answer(false); await next();
     p = await read();
-    t.ok("a miss takes it back to the blade's own", p.combo === 0 && p.pct === p.blade, JSON.stringify(p));
+    t.ok('a miss takes it back to where the fight began', p.combo === 0 && p.pct === p.blade + 2, JSON.stringify(p));
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },

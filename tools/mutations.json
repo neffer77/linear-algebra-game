@@ -1,18 +1,32 @@
 {
-  "change": "The heaviest blow on the map",
+  "change": "Crit after crit",
   "mutations": [
     {
-      "name": "the tally never names the blow",
+      "name": "a crit after a miss continues the run",
       "file": "index.html",
-      "find": "${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️",
-      "replace": " · 🎖️",
+      "find": "B.critRun = crit ? (B.combo>1 ? B.critRun||0 : 0)+1 : 0;",
+      "replace": "B.critRun = crit ? (B.critRun||0)+1 : 0;",
       "run": "verify"
     },
     {
-      "name": "a sitting with no blow names one of nothing",
+      "name": "the verdict tells a crit from an earlier question",
       "file": "index.html",
-      "find": "tally(){ return this.best>0 ?",
-      "replace": "tally(){ return this.best>=0 ?",
+      "find": "if(!B || !B.critRun || B.critAt!==B.asked) return '';",
+      "replace": "if(!B || !B.critRun) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "the verdict never says the crit",
+      "file": "index.html",
+      "find": "      (!inRite && ok ? CritRun.line(this) : '')+\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "the line shows odds one answer behind the roll",
+      "file": "index.html",
+      "find": "((B.combo||0)+(ahead?1:0))*this.PER",
+      "replace": "(B.combo||0)*this.PER",
       "run": "verify"
     }
   ]

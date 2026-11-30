@@ -11099,12 +11099,32 @@ const Overkill = {
 /* The odds of a crit. A right answer crits at the blade's chance plus two in
    a hundred for every answer in the streak, so a long streak is worth more
    than its multiplier says. The line under the scene shows the chance the
-   next right answer has, and the strike rolls that same number. Nothing is
-   saved. */
+   next right answer has, counting the streak that answer would make, and the
+   strike rolls that same number once it lands. Nothing is saved. */
 const CritOdds = {
   PER: 0.02,
-  of(B){ const w=B && B.wStats ? B.wStats() : null; return w ? Math.min(1, Math.max(0, w.crit + (B.combo||0)*this.PER)) : 0; },
-  tag(B){ const p=Math.round(this.of(B)*100); return p>0 ? `🎯 ${p}% crit  ·  ` : ''; }
+  // the odds at this streak; ahead, at the streak the next right answer makes
+  of(B, ahead){ const w=B && B.wStats ? B.wStats() : null; return w ? Math.min(1, Math.max(0, w.crit + ((B.combo||0)+(ahead?1:0))*this.PER)) : 0; },
+  tag(B){ const p=Math.round(this.of(B, true)*100); return p>0 ? `🎯 ${p}% crit  ·  ` : ''; }
+};
+
+/* Crit after crit. A crit flashed on the scene and the verdict under it said
+   nothing, so the odds shown beside the streak never met the blow they made.
+   Now a right answer that crits says so in the verdict, with the odds it beat,
+   and a crit landed straight after another in the same streak counts the run.
+   A miss, or a right answer that does not crit, starts the run again.
+   Nothing is saved. */
+const CritRun = {
+  note(B, crit, p){
+    if(!B) return;
+    B.critRun = crit ? (B.combo>1 ? B.critRun||0 : 0)+1 : 0;
+    B.critP = p; B.critAt = B.asked;
+  },
+  line(B){
+    if(!B || !B.critRun || B.critAt!==B.asked) return '';
+    const n=B.critRun, p=Math.round((B.critP||0)*100);
+    return `<div class="miss dodge" id="critLine">⚡ <b>${n>=2 ? `Crit after crit, ${n} in a row` : 'A crit'}</b>, at ${p}% odds.</div>`;
+  }
 };
 
 /* The heaviest blow. A fight keeps its biggest single strike, whether it was
@@ -11599,6 +11619,7 @@ const Battle = {
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
     this.heavy=null;   // nor any heaviest blow
+    this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -12218,7 +12239,8 @@ const Battle = {
       }
       const w=this.wStats();
       const speed = this.speedMult(el);
-      const crit = R.chance(CritOdds.of(this));   // the odds the line under the scene shows
+      const critP = CritOdds.of(this), crit = R.chance(critP);   // the odds the line under the scene shows
+      CritRun.note(this, crit, critP);   // and the verdict says when they came up
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
@@ -12432,6 +12454,7 @@ const Battle = {
       (miss?`<div class="miss">You chose <b>${picked}</b>: ${miss}.</div>`:'')+ slipNote +
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
+      (!inRite && ok ? CritRun.line(this) : '')+
       (!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+
       (ok && this.nudged && !inRite ? `<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward ${label}.</div>` : '')+
       (!inRite && this.redo && Game.s.hp>0 ? `<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>`+Recover.line(this.recover) : '')+
