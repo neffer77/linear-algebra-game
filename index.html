@@ -9113,7 +9113,23 @@ const Blows = {
     const hit=Combat.foeHit(Phase.atk(B, B.foe.atk), B.defStat(), 1);
     return Math.ceil(hp/hit) + (SecondWind.can(B) && !B.winded ? 1 : 0);
   },
-  fallText(n){ return n>=1 && n<=this.SHORT ? `💔 ${n===1?'one miss':n+' misses'} from falling` : ''; }
+  fallText(n){ return n>=1 && n<=this.SHORT ? `💔 ${n===1?'one miss':n+' misses'} from falling` : ''; },
+  /* What a miss costs. Until the knight is close to falling, the same line
+     says what one wrong answer takes, the foe's blow at an even spread with a
+     staked strike's second blow counted, so the stakes of a guess are plain
+     before it is made. A first meeting is taught, not tested, and says so. */
+  cost(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || B.mode==='daily' || !B.foe || !(g.hp>0)) return 0;
+    // as the miss lands it, at an even roll
+    return B.foeBlow(1) * (B.diceUp ? 2 : 1);
+  },
+  costText(B){
+    if(!B || B.mode==='daily' || !B.foe) return '';
+    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
+    const c=this.cost(B);
+    return c>0 ? `💔 a miss: about −${c}` : '';
+  }
 };
 
 /* --------------------------------- talk ---------------------------------- */
@@ -11663,7 +11679,7 @@ const Battle = {
       ? (this.ehp>0 ? Math.round(this.ehp)+' to go' : '🎯 passed')
       : Math.max(0,Math.round(this.ehp))+'/'+this.emax;
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
-    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));   // how few wrong ones fell the knight
+    document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
     this.tension(g.hp/g.maxHp);
     const pips = this.slamNext ? '⚡ WIND-UP'
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
@@ -11754,6 +11770,8 @@ const Battle = {
     return cut;
   },
 
+  // the foe's blow as it lands: the omen in the sky and the stance taken soften it
+  foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), roll))); },
   /* A blow the foe throws for missing an answer, run past everything that might
      stop it. Three things can, and the order they are tried in is the whole of
      the design: the beast first, because it costs nothing and is simply true of
@@ -12331,7 +12349,7 @@ const Battle = {
       this.diceUp=false;
       let dmg=0;
       for(let i=0;i<blows;i++)
-        dmg += this.takeHit(Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), 0.85+Math.random()*0.3))));
+        dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));
       dmg=SecondWind.hold(this, Game.s.hp, dmg);
       Game.s.hp=Math.max(0,Game.s.hp-dmg);
       Comeback.note(this);

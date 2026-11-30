@@ -1,25 +1,32 @@
 {
-  "change": "The trap passed, by name",
+  "change": "What a miss costs",
   "mutations": [
     {
-      "name": "the note names the trap in this question's words",
+      "name": "a staked strike's second blow is not counted",
       "file": "index.html",
-      "find": "seen=seen || this.said[this.who()+'|'+key+'|'+g] || r;",
-      "replace": "seen=seen || r;",
+      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
+      "replace": "return B.foeBlow(1);",
       "run": "verify"
     },
     {
-      "name": "a trap passed is not reset",
+      "name": "a first meeting is said to cost health",
       "file": "index.html",
-      "find": "if(b[g]>0){ b[g]=0; seen=",
-      "replace": "if(b[g]>0){ seen=",
+      "find": "    if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the note is shown with no trap passed",
+      "name": "the bar never says the cost",
       "file": "index.html",
-      "find": "  dodgeNote(said){\n    if(!said) return '';\n",
-      "replace": "  dodgeNote(said){\n",
+      "find": "Blows.fallText(Blows.falls(this)) || Blows.costText(this);",
+      "replace": "Blows.fallText(Blows.falls(this));",
+      "run": "verify"
+    },
+    {
+      "name": "the cost is said at the top of the spread, not its middle",
+      "file": "index.html",
+      "find": "return B.foeBlow(1) * (B.diceUp ? 2 : 1);",
+      "replace": "return B.foeBlow(1.15) * (B.diceUp ? 2 : 1);",
       "run": "verify"
     }
   ]

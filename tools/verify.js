@@ -4248,7 +4248,7 @@ const stanceNotes = (() => {
   // the wiring
   want(html.includes("    this.flourish=false;   // nor any flourish\n    this.stance='even';"), 'start', 'a fight starts in the last one\'s stance');
   want(html.includes('const bonus = Stance.deal(this) * (this.perfect?3:1)') && html.split('Stance.deal(').length === 2, 'blow', 'the stance is not on the knight\'s blow');
-  want(html.includes('this.takeHit(Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk)') && html.split('Stance.take(').length === 2, 'guard', 'the stance is not on the foe\'s blow');
+  want(html.includes('foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk)') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Stance.take(').length === 2, 'guard', 'the stance is not on the foe\'s blow');
   want(html.includes("if(this.mode==='campaign') add('stance', Stance.label(this), Stance.can(this), ()=>Stance.turn(Battle));"), 'bar', 'the bar does not offer the stance');
   return checks;
 })();
@@ -7403,7 +7403,9 @@ const fallsNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('falls', key, msg); };
   const Game = { s: null };
-  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  let takeM = 1;   // what the sky and stance leave of a blow, as the miss lands it
+  const soften = { take: (B, d) => takeM === 1 || d <= 0 ? d : Math.max(1, Math.round(d * takeM)) };
+  const [Bl, SW, C, P] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Blows') + ';return [Blows, SecondWind, Combat, Phase];')(Game, { float() {} }, 600, (v, lo, hi) => Math.max(lo, Math.min(hi, v)), { take: (B, d) => d }, soften);
   let seed = 5, said = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let run = 0; run < 4000; run++) {
@@ -7424,7 +7426,29 @@ const fallsNotes = (() => {
   }
   want(said > 100, 'said', 'too few short counts to test: ' + said);
   want(Bl.falls(null) === 0 && Bl.fallText(0) === '' && Bl.fallText(4) === '', 'quiet', 'a count with no fight, or a long one, is said');
-  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this));") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  want(html.includes("document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);") && html.includes('<div class="barNote" id="pFalls"></div>'), 'place', 'the knight\'s bar does not say it');
+  // what a miss costs: the blow the miss lands, at an even spread, doubled by a stake
+  const fbSrc = (html.match(/\n  foeBlow\(roll\)\{ (return [^\n]*?) \},\n/) || [])[1];
+  want(!!fbSrc, 'foeblow', 'the foe\'s blow is not one method the miss and its cost share');
+  const foeBlow = new Function('Stance', 'Sky', 'Combat', 'Phase', 'return function(roll){ ' + (fbSrc || 'return 0;') + ' };')({ take: (B, d) => d }, soften, C, P);
+  seed = 11;
+  for (let run = 0; run < 3000; run++) {
+    const mode = ['campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 4)];
+    const atk = 5 + Math.floor(rnd() * 120), def = Math.floor(rnd() * 40), hp = Math.floor(rnd() * 300) - 5;
+    const meet = rnd() < 0.1, diceUp = rnd() < 0.2;
+    takeM = rnd() < 0.3 ? 0.8 : 1;
+    const B = { mode, foe: { atk }, phase: rnd() < 0.2 ? 2 : 1, rite: null, diceUp, defStat: () => def, lessonIs: f => meet && f === 'meet', foeBlow };
+    Game.s = { hp, maxHp: 300 };
+    const s = Bl.costText(B);
+    const hit = soften.take(B, C.foeHit(P.atk(B, atk), def, 1)) * (diceUp ? 2 : 1);
+    // the miss itself lands between the spread's ends, each blow on its own
+    const lo = soften.take(B, C.foeHit(P.atk(B, atk), def, 0.85)) * (diceUp ? 2 : 1), hi = soften.take(B, C.foeHit(P.atk(B, atk), def, 1.15)) * (diceUp ? 2 : 1);
+    want(lo <= hit && hit <= hi, 'spread ' + [atk, def].join(' '), [lo, hit, hi].join(' '));
+    const expect = mode === 'daily' ? '' : meet ? '🌱 a miss costs nothing' : hp > 0 ? `💔 a miss: about −${hit}` : '';
+    want(s === expect, 'cost ' + [mode, hp, atk, def, meet, diceUp].join(' '), s);
+  }
+  takeM = 1;
+  want(Bl.costText(null) === '' && Bl.cost(null) === 0, 'cost quiet', 'a cost with no fight');
   return checks;
 })();
 /* What a peek costs. The rule card says the streak it takes, by its length,
@@ -8106,7 +8130,7 @@ const skyNotes = (() => {
   want(html.includes("      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));\n    Sky.greet(this);"), 'begin', 'a fight under an omen does not say so');
   want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));'), 'goldwire', 'a gold moon does not pay');
   want(html.includes('(this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)') && html.split('Sky.deal(').length === 2, 'blow', 'a fair wind does not carry the blow');
-  want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
+  want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
   want(html.includes('${Treasure.tag(ri)}${Sky.tag(ri)}'), 'map', 'the map does not show the sky');
   want(html.includes('          ${Gauntlet.line(gnt)}\n          ${Sky.line(this)}\n'), 'card', 'the card does not say what the moon paid');
   return checks;
