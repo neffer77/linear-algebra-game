@@ -61,6 +61,9 @@ module.exports = {
     r = await win(t, 20, false);
     t.eq('a lighter blow names the heaviest to beat', r.text, `💥 Heaviest blow: 20, on ${r.nm} · heaviest this sitting 55`);
     t.eq('and is not marked', r.best, '0');
+    const m = await t.ev(() => { UI.go('s-map'); const e = document.getElementById('sittingTally'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText.replace(/\s+/g, ' ') : '', right: b ? b.right : 0, vw: innerWidth }; });
+    t.ok("the map's tally names the sitting's heaviest blow", m.text.includes('💥 heaviest blow 55') && m.right <= m.vw + 1, JSON.stringify(m));
 
     await t.ev(() => { Battle.flee(); [Bounty.bump, Bounty.claim] = window.__bounty; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

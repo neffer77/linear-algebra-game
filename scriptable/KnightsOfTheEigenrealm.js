@@ -11138,6 +11138,8 @@ const Heaviest = {
     hit=Math.round(hit);
     if(!B.heavy || hit>B.heavy.hit) B.heavy={hit, crit:!!crit, key};
   },
+  // on the map's tally of the sitting, once a counted win has landed one
+  tally(){ return this.best>0 ? \` · 💥 heaviest blow <b>\${this.best}</b>\` : ''; },
   // the sitting's heaviest before this fight; a counted win may raise it
   won(B, counted){ const prev=this.best; if(counted && B && B.heavy) this.best=Math.max(this.best, B.heavy.hit); return prev; },
   line(h, prev, counted){
@@ -11341,7 +11343,7 @@ const Sitting = {
   line(on){ return on ? \`<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your \${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>\` : ''; },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b> · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
   }
 };
 

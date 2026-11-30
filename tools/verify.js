@@ -7606,6 +7606,10 @@ const heavyNotes = (() => {
   want(strip(s) === '💥 Heaviest blow: 44, on Dot Product · heaviest this sitting 44' && s.includes('data-best="0"'), 'tie', s);
   p = T.won({ heavy: { hit: 90 } }, false);
   want(T.best === 44 && strip(T.line({ hit: 90, crit: false, key: 'dot' }, p, false)) === '💥 Heaviest blow: 90, on Dot Product', 'uncounted', [T.best, T.line({ hit: 90, key: 'dot' }, p, false)].join());
+  T.best = 0;
+  want(T.tally() === '', 'tally none', T.tally());
+  for (const n of [1, 9, 44, 230]) { T.best = n; want(strip(T.tally()) === ` · 💥 heaviest blow ${n}`, 'tally ' + n, T.tally()); }
+  want(html.includes("best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️"), 'tally place', 'the map\'s tally does not name the heaviest blow');
   want(html.includes("Heaviest.note(this, hit, crit, this.cur.key);\n      this.ehp=Math.max(0,this.ehp-hit);"), 'note place', 'the strike does not note its blow');
   want(html.includes("this.heavy=null;   // nor any heaviest blow"), 'reset', 'a fight keeps the last one\'s blow');
   want(html.includes("${Heaviest.line(this.heavy, hb0, counted)}") && html.indexOf('const hb0=Heaviest.won(this, counted);') > html.indexOf('const counted=Sitting.won('), 'card place', 'the victory card does not name the blow');

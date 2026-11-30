@@ -1,25 +1,18 @@
 {
-  "change": "The slip to watch for",
+  "change": "The heaviest blow on the map",
   "mutations": [
     {
-      "name": "a slip made once is named",
+      "name": "the tally never names the blow",
       "file": "index.html",
-      "find": "for(const g in b) if(b[g]>=2 &&",
-      "replace": "for(const g in b) if(b[g]>=1 &&",
+      "find": "${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️",
+      "replace": " · 🎖️",
       "run": "verify"
     },
     {
-      "name": "a slip walked past is still named",
+      "name": "a sitting with no blow names one of nothing",
       "file": "index.html",
-      "find": "      if(b[g]>0){ b[g]=0; seen=true; }",
-      "replace": "      if(b[g]>0){ seen=true; }",
-      "run": "verify"
-    },
-    {
-      "name": "the yard never names the slip",
-      "file": "index.html",
-      "find": "|| '') + Slips.watch(this.cur.key, true);",
-      "replace": "|| '');",
+      "find": "tally(){ return this.best>0 ?",
+      "replace": "tally(){ return this.best>=0 ?",
       "run": "verify"
     }
   ]
