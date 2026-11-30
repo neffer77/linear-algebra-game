@@ -5595,7 +5595,7 @@ const closeCallNotes = (() => {
   // read as the knight falls, before the foe is set up again; drawn under the words of the fall
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
   want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
-  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
   return checks;
 })();
 
@@ -8168,6 +8168,34 @@ const lvlWinsNotes = (() => {
   want(L.of({ lvl: 2, xp: 0, need: 105 }, { lvl: 2, xp: 30, need: 105 }).wins === 0, 'no pay', 'a count with no pay given');
   // the count is by the foe's own pay, not the sitting's first-win bonus that comes once
   want(html.includes('    const ups=Game.gainXp(xp+fXp);') && html.includes('LevelBar.of(lv0, LevelBar.read(g), xp);'), 'pay', 'the count is not by the foe\'s pay');
+  return checks;
+})();
+/* Blows from felling it. Under a fall's close call, how many more right answers
+   would have felled the foe: the count the fight's line under the foe showed,
+   one said as one, none when it had no count, and read as the knight falls. */
+const fellBlowsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fell blows', key, msg); };
+  const a = html.indexOf('\n  NEAR:'), b = html.indexOf('\n  /* The topics this fight knocked down', a);
+  const src = html.slice(a, b).replace(/\n  \/\*[\s\S]*?\*\//g, '').replace(/\n  \/\/[^\n]*/g, '');
+  const B = new Function('return {' + src.replace(/,\s*$/, '') + '};')();
+  B.ehp = 30; B.emax = 120;
+  const c = B.closeCall();
+  for (let n = -1; n <= 40; n++) {
+    const h = B.closeHtml(c, 'Foe', n), said = (h.match(/id="fellBlows"[^>]*>([^<]*)</) || [])[1];
+    const w = n < 1 ? undefined : n === 1 ? '🗡️ One more right answer would have felled it.' : `🗡️ About ${n} more right answers would have felled it.`;
+    want(said === w, 'said ' + n, String(said));
+    want((h.match(/<div/g) || []).length === (h.match(/<\/div>/g) || []).length, 'closed ' + n, h);
+    if (n >= 1) want(h.indexOf('id="fellBlows"') > h.indexOf('class="fill foe"'), 'under ' + n, 'the count is not under the bar');
+  }
+  want(B.closeHtml(c, 'Foe') === B.closeHtml(c, 'Foe', 0) && !B.closeHtml(c, 'Foe').includes('fellBlows'), 'none', 'no count said as one');
+  want(B.closeHtml(null, 'Foe', 3) === '', 'no close', 'a count with no close call');
+  // read as the knight falls, by the same count the fight showed, and drawn with the close call
+  const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
+  want(lsrc.includes('    const blows=Blows.left(this);') && lsrc.indexOf('const blows=Blows.left(this);') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'the count is not read as the knight falls');
+  want(lsrc.includes('${this.closeHtml(close, this.foe.nm, blows)}'), 'drawn', 'the fall does not carry the count');
+  want(html.includes("document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));"), 'same count', 'the fight shows a different count');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32588,6 +32616,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  blows from felling it     ${pad(fellBlowsNotes.toLocaleString(), 10)}  (under a fall's close call, how many more right answers would have felled the foe, by the count the fight showed)`);
 console.log(`  wins to the next level    ${pad(lvlWinsNotes.toLocaleString(), 10)}  (under the victory card's level bar, how many more wins like this one the next level is, by the foe's own pay, one more win said as such)`);
 console.log(`  rule by the fire          ${pad(campRuleNotes.toLocaleString(), 10)}  (a miss at camp, first or on a fresh try, shows the topic's rule and its worked example under the answer, ahead of the fresh try; a right answer shows neither)`);
 console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);

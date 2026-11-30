@@ -1,32 +1,32 @@
 {
-  "change": "Wins to the next level",
+  "change": "Blows from felling it",
   "mutations": [
     {
-      "name": "the count rounds down",
+      "name": "one is said as about one",
       "file": "index.html",
-      "find": "Math.ceil(left/per) : 0};",
-      "replace": "Math.floor(left/per) : 0};",
+      "find": "${n===1 ? 'One more right answer' : `About ${n} more right answers`}",
+      "replace": "${`About ${n} more right answers`}",
       "run": "verify"
     },
     {
-      "name": "one more win is never said",
+      "name": "the count is one short",
       "file": "index.html",
-      "find": "${n===1 ? 'one more win' : 'about '+n+' wins'} like this",
-      "replace": "${'about '+n+' wins'} like this",
+      "find": "    const blows=Blows.left(this);   // and how many right answers it was from falling\n",
+      "replace": "    const blows=Blows.left(this)-1;   // and how many right answers it was from falling\n",
       "run": "verify"
     },
     {
-      "name": "the count takes the first-win bonus too",
+      "name": "the fall never says it",
       "file": "index.html",
-      "find": "LevelBar.of(lv0, LevelBar.read(g), xp);",
-      "replace": "LevelBar.of(lv0, LevelBar.read(g), xp+fXp);",
+      "find": "${this.closeHtml(close, this.foe.nm, blows)}",
+      "replace": "${this.closeHtml(close, this.foe.nm)}",
       "run": "verify"
     },
     {
-      "name": "the card never says it",
+      "name": "no count still says one",
       "file": "index.html",
-      "find": "<span id=\"lvlWins\">${this.winsText(p.wins)}</span>",
-      "replace": "<span id=\"lvlWins\"></span>",
+      "find": "    return n>=1 ? `<div class=\"small\" id=\"fellBlows\"",
+      "replace": "    return n>=0 ? `<div class=\"small\" id=\"fellBlows\"",
       "run": "verify"
     }
   ]
