@@ -5648,6 +5648,14 @@ const Mastery = {
     for(let n=1;n<=60;n++){ m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1); s+=1; if(m>=0.85 && s>=5) return n; }
     return 0;
   },
+  /* How long a solid topic stays solid if it is left alone: the days until its
+     effective mastery, fading as eff() reads it, falls under 0.85, counted
+     from now. -1 when it is not solid now. Reads the topic, writes nothing. */
+  holdsDays(r){
+    if(!r || !r.seen || !(r.m>=0.85)) return -1;
+    const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);
+    return left>=0 ? left : -1;
+  },
   // Within a session, spacing is counted in questions.
   dueIn(r){ return 3 + Math.round(r.m*r.m*22); },
   // Across sessions it has to be counted in days, or a topic answered
@@ -44966,8 +44974,13 @@ const Train = {
      easier rungs count for less, so they say nothing rather than a wrong count. */
   toSolidLine(key){
     if(!Game.s || Lesson.weight(this.lesson && this.lesson.format)!==1) return '';
-    const n=Mastery.toSolid(Game.s.topicStats[key] || {m:0, seen:0});
-    return n ? ` <span class="toSolid" data-n="${n}">⭐ ${n===1?'one more right':n+' right'} to solid</span>` : '';
+    const r=Game.s.topicStats[key] || {m:0, seen:0}, n=Mastery.toSolid(r);
+    if(n) return ` <span class="toSolid" data-n="${n}">⭐ ${n===1?'one more right':n+' right'} to solid</span>`;
+    /* Solid already: how long it stays so unmet, which is what spacing is. */
+    const d=Mastery.holdsDays(r);
+    if(d<0) return '';
+    const w=Math.floor(d);
+    return ` <span class="toSolid holds" data-days="${w}">🧠 ${w<1?'solid, fading within a day':`solid for ${w} more ${w===1?'day':'days'}`}</span>`;
   },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];

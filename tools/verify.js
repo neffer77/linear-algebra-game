@@ -9386,6 +9386,7 @@ const toSolidNotes = (() => {
   const ts = html.indexOf('\n  toSolidLine(key){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 4);
   let fmt = null;
   const Lesson = { weight: f => ({ meet: 0.25, tf: 0.5 })[f] || 1 };
+  M.holdsDays = () => -1;            // how long solid holds is checked on its own
   const T = new Function('Game', 'Mastery', 'Lesson', 'return {' + src + '};')(Game, M, Lesson);
   for (const [f, says] of [[null, true], ['meet', false], ['tf', false], ['pick', true]]) {
     T.lesson = f ? { format: f } : null; Game.s.topicStats = { k: { m: 0.5, seen: 3, c: 0, w: 0 } };
@@ -9487,6 +9488,45 @@ const dailyBragNotes = (() => {
   const at = html.indexOf('\nconst Daily = {'), fin = html.slice(html.indexOf('\n  finish(){', at), html.indexOf('\n  }\n};', html.indexOf('\n  finish(){', at)));
   want(fin.includes("${this.everLine(this.score, prior, record)}\n        ${Brag.dailyButton(this.score, !miss.length, this.LEN)}"), 'drawn', 'the Daily result does not offer its score to share');
   want(fin.indexOf('const miss=') < fin.indexOf('Brag.dailyButton'), 'missed first', 'the clean run is read before the misses are');
+  return checks;
+})();
+/* How long solid holds. A drill question on a topic already solid says how
+   many whole days it stays solid unmet: the day the game's own fade, read as
+   eff() reads it, takes it under 0.85. */
+const holdsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('how long solid holds', key, msg); };
+  const ms = html.indexOf('\nconst Mastery = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const line = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n', a + 1) + 1); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const Game = { s: { topicStats: {}, qCount: 0 } };
+  const M = new Function('Game', 'clamp', 'return {' + pick('toSolid(r){') + pick('holdsDays(r){') + line('daysSince(r){') + line('strength(r){') + line('_plain:') + pick('memory(){') + pick('retention(r){') + pick('eff(key){') + '};')(Game, clamp);
+  const day = 864e5, now = Date.now();
+  for (const m of [0.5, 0.84, 0.85, 0.86, 0.9, 0.95, 0.99, 1]) for (const seen of [0, 1, 3, 5, 9, 20, 60]) for (const ago of [0, 0.4, 1, 2.5, 7, 30]) {
+    const r = { m, seen, t: now - ago * day }, d = M.holdsDays(r), key = `${m} ${seen} ${ago}`;
+    const effAt = later => { Game.s.topicStats = { k: { m, seen, t: now - (ago + later) * day } }; return M.eff('k'); };
+    if (!seen || effAt(0) < 0.85 - 1e-9) { want(d === -1, key, 'a topic not solid now holds ' + d); continue; }
+    want(d >= 0 && Math.abs(effAt(d) - 0.85) < 1e-6, key, `holds ${d} days, but the fade reads ${effAt(d)} then`);
+    want(effAt(Math.floor(d)) >= 0.85 - 1e-9, 'floor ' + key, 'the whole days said are not all solid');
+    want(r.m === m && r.seen === seen, 'pure ' + key, 'reading changed the topic');
+  }
+  want(M.holdsDays(null) === -1 && M.holdsDays({ m: 0.9, seen: 4 }) === -1, 'unmet', 'a topic with no date holds');
+  // the drill says it once there is no count to solid left
+  const ts = html.indexOf('\n  toSolidLine(key){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 4);
+  const Lesson = { weight: f => ({ meet: 0.25 })[f] || 1 };
+  const T = new Function('Game', 'Mastery', 'Lesson', 'return {' + src + '};')(Game, M, Lesson);
+  for (const [m, seen, mastered, ago] of [[0.95, 20, 1, 0], [0.95, 20, 1, 3], [0.9, 5, 1, 0], [0.99, 60, 1, 10], [0.86, 5, 1, 0.5], [0.95, 20, 1, 400], [0.6, 3, 0, 0]]) {
+    Game.s.topicStats = { k: { m, seen, mastered, t: now - ago * day, c: 0, w: 0 } };
+    const r = Game.s.topicStats.k, n = M.toSolid(r), d = M.holdsDays(r), h = T.toSolidLine('k'), key = `${m} ${seen} ${ago}`;
+    if (n) { want(/data-n=/.test(h) && !/holds/.test(h), 'count ' + key, h); continue; }
+    if (d < 0) { want(h === '', 'gone ' + key, h); continue; }
+    const w = Math.floor(d);
+    want(h === ` <span class="toSolid holds" data-days="${w}">🧠 ${w < 1 ? 'solid, fading within a day' : `solid for ${w} more ${w === 1 ? 'day' : 'days'}`}</span>`, 'line ' + key, h);
+  }
+  T.lesson = { format: 'meet' }; Game.s.topicStats = { k: { m: 0.95, seen: 20, mastered: 1, t: now } };
+  want(T.toSolidLine('k') === '', 'rung', 'a lesson rung says how long solid holds');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33907,6 +33947,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
 console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);
 console.log(`  fights to the next trophy ${pad(toTrophyNotes.toLocaleString(), 10)}  (the shelf says how many fights stand between the knight and the empty place, the champion counted, along every road)`);
 console.log(`  a rune against the road   ${pad(vsRuneNotes.toLocaleString(), 10)}  (a rune not yet worn says how many of the next foe's blows fell the knight at full health with it on, beside now, only when more, and is taken off again)`);

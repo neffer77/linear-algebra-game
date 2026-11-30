@@ -1,25 +1,25 @@
 {
-  "change": "Share today's score",
+  "change": "How long solid holds",
   "mutations": [
     {
-      "name": "daily share: clean read the wrong way",
+      "name": "solid holds: days rounded up past the fade",
       "file": "index.html",
-      "find": "${Brag.dailyButton(this.score, !miss.length, this.LEN)}",
-      "replace": "${Brag.dailyButton(this.score, miss.length, this.LEN)}",
+      "find": "    const w=Math.floor(d);\n    return ` <span class=\"toSolid holds\"",
+      "replace": "    const w=Math.round(d);\n    return ` <span class=\"toSolid holds\"",
       "run": "verify"
     },
     {
-      "name": "daily share: a score of nothing offered",
+      "name": "solid holds: the days already gone forgotten",
       "file": "index.html",
-      "find": "    if(!(score>0)) return '';\n    return `<button class=\"btn sm ghost\" id=\"dBrag\"",
-      "replace": "    if(score<0) return '';\n    return `<button class=\"btn sm ghost\" id=\"dBrag\"",
+      "find": "const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);",
+      "replace": "const left=this.strength(r)*Math.log(r.m/0.85);",
       "run": "verify"
     },
     {
-      "name": "daily share: a clean run not said",
+      "name": "solid holds: how often met ignored",
       "file": "index.html",
-      "find": "Knights of the Eigenrealm${clean?', a clean run':''}",
-      "replace": "Knights of the Eigenrealm${clean?'':''}",
+      "find": "const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);",
+      "replace": "const left=2*Math.log(r.m/0.85)-this.daysSince(r);",
       "run": "verify"
     }
   ]
