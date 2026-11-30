@@ -8776,6 +8776,48 @@ const dailyPassNotes = (() => {
   want(b.includes('ever=(Game.s.daily && Game.s.daily.allTimeBest)||0') && !/daily\.(ever|next|passed)/.test(html), 'saved', 'the best ever is not the one the run began under, or something new is saved');
   return checks;
 })();
+/* Mix this strand. An open strand offers its met topics mixed once two of
+   them have been met, and the drill it starts asks exactly those topics, under
+   the strand's name; topics not met are left out. Every strand, every count of
+   met topics, through the drill's own source with a stand-in yard. */
+const mixStrandNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('mix this strand', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const STRANDS = new Function('return ' + html.slice(html.indexOf('const STRANDS = [') + 'const STRANDS = '.length, html.indexOf('\n];\n', html.indexOf('const STRANDS = [')) + 2))();
+  const ts = html.indexOf('\nconst Train = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ts); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const one = nm => { const a = html.indexOf('\n  ' + nm, ts); return html.slice(a, html.indexOf('\n', a + 3) + 1); };
+  const sp = pick('startPool(what){').replace(/document\.getElementById\([^)]*\)\.style\.display=[^;]*;/g, '');
+  const g = { topicStats: {} };
+  let toasts = [];
+  const T = new Function('Game', 'TOPIC_LABEL', 'STRANDS', 'Mastery', 'UI', 'Battle', 'Daily',
+    'return {' + one('mixOf(keys){') + pick('mixHtml(i, keys){') + sp + 'next(){},};')(
+    { s: g }, TOPIC_LABEL, STRANDS, { eff: () => 0.5 }, { toast: m => toasts.push(m) }, { fell: () => [] }, {});
+  want(STRANDS.length >= 6, 'strands', String(STRANDS.length));
+  STRANDS.forEach(([nm, keys], i) => {
+    for (let n = 0; n <= keys.length; n++) for (const stride of [1, 2, 3]) {
+      g.topicStats = {};
+      const met = keys.filter((k, j) => TOPIC_LABEL[k] && ((j * stride) % keys.length < n || (stride === 1 && j < n)));
+      // seen marks a topic met; a record with nothing seen does not
+      keys.forEach(k => { g.topicStats[k] = { seen: met.includes(k) ? 1 + (k.length % 3) : 0 }; });
+      const h = T.mixHtml(i, keys), key = `${nm} ${met.length}/${keys.length} ${stride}`;
+      want(JSON.stringify(T.mixOf(keys)) === JSON.stringify(met), 'met ' + key, JSON.stringify(T.mixOf(keys)));
+      const said = (h.match(/id="mixStrand(\d+)"[^>]*>🔀 Mix this strand <span[^>]*>· the (\d+) topics you have met</) || []);
+      want(met.length >= 2 ? said[1] === String(i) && +said[2] === met.length && h.includes(`Train.startPool('strand:${i}')`) : h === '', 'offer ' + key, h);
+      toasts = []; T.pool = null; T.startPool('strand:' + i);
+      want(met.length ? JSON.stringify(T.pool) === JSON.stringify(met) && T.title === nm + ' mixed' && T.mode === 'strand:' + i && !toasts.length
+        : !toasts.length === false, 'drill ' + key, JSON.stringify([T.pool, T.title, toasts]));
+    }
+  });
+  T.startPool('strand:' + STRANDS.length); want(toasts.length > 0, 'no strand', 'a strand that is not there starts a drill');
+  T.startPool('dot'); want(JSON.stringify(T.pool) === '["dot"]', 'one topic', 'a one-topic drill changed');
+  // offered in each open strand, above its topics
+  want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>{'), 'drawn', 'an open strand does not offer it');
+  want(!/topicStats\[[^\]]*\]\.mix|Game\.s\.mix/.test(html), 'saved', 'something new is kept in the save');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33194,6 +33236,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  mix this strand           ${pad(mixStrandNotes.toLocaleString(), 10)}  (an open strand offers its met topics mixed once two are met, and the drill asks exactly those, under the strand's name)`);
 console.log(`  daily past the mark       ${pad(dailyPassNotes.toLocaleString(), 10)}  (a Daily Skirmish passing today's best under a higher best ever says how far off it is, and says again when it falls)`);
 console.log(`  arena new ground ahead    ${pad(arenaFirstNextNotes.toLocaleString(), 10)}  (a cleared wave's card says what the next wave pays the first time it falls, exactly what clearing it pays; at or short of the best, nothing)`);
 console.log(`  the daily's best ever     ${pad(dailyEverNotes.toLocaleString(), 10)}  (a Daily Skirmish past the best ever says by how much; the day's best short of it says how far short or level; otherwise nothing)`);

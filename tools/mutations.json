@@ -1,25 +1,25 @@
 {
-  "change": "Past the mark, then the next",
+  "change": "Mix this strand",
   "mutations": [
     {
-      "name": "daily pass: counts from the mark",
+      "name": "mix strand: counts unmet topics",
       "file": "index.html",
-      "find": "· ${ever-now} more for your best ever!",
-      "replace": "· ${ever-c.pts} more for your best ever!",
+      "find": "return !!(r && r.seen && TOPIC_LABEL[k]);",
+      "replace": "return !!(r && TOPIC_LABEL[k]);",
       "run": "verify"
     },
     {
-      "name": "daily pass: says the best ever twice",
+      "name": "mix strand: offered with one met",
       "file": "index.html",
-      "find": "return next && before<=ever && now>ever ?",
-      "replace": "return next && now>ever ?",
+      "find": "return m.length>=2 ? `<button class=\"btn sm\" id=\"mixStrand${i}\"",
+      "replace": "return m.length>=1 ? `<button class=\"btn sm\" id=\"mixStrand${i}\"",
       "run": "verify"
     },
     {
-      "name": "daily pass: chases the best ever past par",
+      "name": "mix strand: drills the next strand",
       "file": "index.html",
-      "find": "const next=c.label===\"today's best\" && ever>c.pts;",
-      "replace": "const next=ever>c.pts;",
+      "find": "const s=STRANDS[+what.slice(7)];",
+      "replace": "const s=STRANDS[+what.slice(7)+1];",
       "run": "verify"
     }
   ]

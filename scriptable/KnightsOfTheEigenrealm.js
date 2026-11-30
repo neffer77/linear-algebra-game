@@ -44742,13 +44742,13 @@ const Train = {
     document.getElementById('trainPick').innerHTML = last + again + head +
       \`<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
-        \${groups.map(([nm,keys])=>{
+        \${groups.map(([nm,keys],i)=>{
           const weak=keys.filter(k=>{const r=Game.s&&Game.s.topicStats[k]; return r&&r.seen&&Mastery.eff(k)<0.6;}).length;
           const sol=Train.solidOf(keys);
           return \`<details class="strand" ontoggle="Train.soleOpen(this)">
             <summary><span class="schev">▸</span><span class="sname">\${nm}</span>
               <span class="sbadge\${weak?' warn':sol.done?' done':''}">\${weak?Skillset.work(weak):sol.text}</span></summary>
-            <div class="strandBody">\${keys.map(k=>{
+            <div class="strandBody">\${this.mixHtml(i, keys)}\${keys.map(k=>{
               const r=Game.s&&Game.s.topicStats[k];
               // what you know now, so a topic that has slipped says so here too
               const m = r&&r.seen ? Mastery.eff(k) : 0;
@@ -44757,6 +44757,16 @@ const Train = {
             }).join('')}</div></details>\`;
         }).join('')}
       </div>\`;
+  },
+  /* A strand mixed. Practice that switches between topics makes each answer
+     start by working out which rule it needs, the step a fight asks for and a
+     one-topic drill skips. So an open strand offers its met topics mixed, once
+     at least two of them have been met; topics not met yet are left to be
+     taught where they come up. Read off what has been seen; nothing new is saved. */
+  mixOf(keys){ return keys.filter(k=>{ const r=Game.s && Game.s.topicStats[k]; return !!(r && r.seen && TOPIC_LABEL[k]); }); },
+  mixHtml(i, keys){
+    const m=this.mixOf(keys);
+    return m.length>=2 ? \`<button class="btn sm" id="mixStrand\${i}" onclick="Train.startPool('strand:\${i}')">🔀 Mix this strand <span class="small" style="font-weight:400">· the \${m.length} topics you have met</span></button>\` : '';
   },
   /* A strand with nothing needing work counts how much of it is solid, so
      each one is a set to finish: "3 of 8 solid", and "✓ all solid" in green
@@ -44785,6 +44795,7 @@ const Train = {
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
+    else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0;
