@@ -10275,6 +10275,19 @@ const Recover = {
   back(n){ return n>0 ? `, and won back <b id="recovered">❤️ ${n}</b> of the blow` : ''; }
 };
 
+/* The rule, then an example. A wrong answer restates the topic's rule under
+   the working. The second wrong answer on the same topic in one fight brings a
+   worked example in with it: the rule alone was read once already and did not
+   land, so the next help is the rule at work on small numbers. The count is
+   the fight's and is never saved; a new fight starts every topic over. */
+const RuleAgain = {
+  eg(B, key, codex){
+    if(!B || !codex) return '';
+    const seen=B.ruleShown || (B.ruleShown={}), n=seen[key]=(seen[key]||0)+1;
+    return n>=2 && codex.eg ? `<div class="cxeg" id="ruleEg"><b>A worked example</b><br>${codex.eg}</div>` : '';
+  }
+};
+
 /* Riposte. A foe that winds up says so a turn ahead, and a right answer on
    that turn already braces the slam. It also turns the foe's opening against
    it: that strike lands half again as hard. It rewards getting the question
@@ -11686,6 +11699,7 @@ const Battle = {
     this.honours  = Honours.of(Game.s);   // and what they have done, worn where it shows
     this.learned={};                 // what moved in the mastery model, this fight
     this.redo=null;                  // a miss's second go does not follow it out
+    this.ruleShown={};               // and every topic's rule starts over, without its example
     // Skill abilities recharge every fight — they are what you know, not what
     // you own, so they cannot be hoarded or run out for good.
     this.skillLeft={};
@@ -12549,7 +12563,7 @@ const Battle = {
                   : '🩸 The blow lands on you.');
     // A wrong answer is exactly when the rule is worth restating.
     const rule = (!ok && this.cur.codex)
-      ? `<div class="cxinline"><b>The rule</b><br>${this.cur.codex.rule}</div>` : '';
+      ? `<div class="cxinline"><b>The rule</b><br>${this.cur.codex.rule}${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>` : '';
     e.style.display='block';
     e.innerHTML =
       `<div class="head" style="color:${ok?'var(--green)':'var(--red)'}">${head}</div>`+

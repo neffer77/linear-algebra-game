@@ -186,6 +186,7 @@ const SUITES = [
   require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back
   require('./play/slamstakes'),    // a wind-up says what the slam costs braced and on a miss
   require('./play/biteslam'),      // on a wind-up the knight's bar counts the slam a miss lets land
+  require('./play/ruleagain'),     // a second miss on a topic brings a worked example under the rule
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

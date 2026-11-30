@@ -8015,6 +8015,35 @@ const biteSlamNotes = (() => {
   want(i > 0 && i < j && j < k, 'order', 'the miss, the drink and the slam no longer land in that order');
   return checks;
 })();
+/* The rule, then an example. The first wrong answer on a topic in a fight
+   restates its rule; the second and later bring its worked example too, topic by
+   topic, and a new fight starts every topic over. */
+const ruleAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const RuleAgain = {'), RA = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleAgain;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('ruleagain', key, msg); };
+  let seed = 71;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const keys = ['dot', 'det2', 'chainRule', 'uSub'];
+  for (let fight = 0; fight < 300; fight++) {
+    const B = {}, count = {};
+    for (let miss = 0; miss < 12; miss++) {
+      const k = keys[Math.floor(rnd() * keys.length)], hasEg = rnd() < 0.85;
+      const codex = { rule: 'r', eg: hasEg ? 'An example for ' + k + '.' : undefined };
+      count[k] = (count[k] || 0) + 1;
+      const t = RA.eg(B, k, codex);
+      if (count[k] >= 2 && hasEg) want(t.includes('id="ruleEg"') && t.includes('An example for ' + k + '.') && t.includes('A worked example'), 'again ' + [fight, miss, k].join(' '), t);
+      else want(t === '', 'first ' + [fight, miss, k, count[k], hasEg].join(' '), t);
+    }
+  }
+  want(RA.eg(null, 'dot', { eg: 'x' }) === '' && RA.eg({}, 'dot', null) === '', 'quiet', 'an example with no fight or no rule');
+  // the wiring: under the rule on a wrong answer, and a new fight starts over
+  want(html.includes("`<div class=\"cxinline\"><b>The rule</b><br>${this.cur.codex.rule}${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>`"), 'place', 'the rule does not bring its example');
+  const b = html.indexOf('  _start(f){'), r = html.indexOf('    this.ruleShown={};', b);
+  want(b > 0 && r > b && r < html.indexOf('\n  },\n', b), 'start', 'a new fight does not start the rules over');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -32432,6 +32461,7 @@ console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString()
 console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
+console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

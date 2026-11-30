@@ -1,31 +1,31 @@
 {
-  "change": "The bite counts the slam",
+  "change": "The rule, then an example",
   "mutations": [
     {
-      "name": "the bite forgets the slam",
+      "name": "the example comes with the first miss",
       "file": "index.html",
-      "find": "return miss + (!plain && B.slamNext && B.ehp>0 ? Riposte.slam(B, false) : 0);",
-      "replace": "return miss;",
+      "find": "return n>=2 && codex.eg ?",
+      "replace": "return n>=1 && codex.eg ?",
       "run": "verify"
     },
     {
-      "name": "the bite counts the slam braced",
+      "name": "the example never comes",
       "file": "index.html",
-      "find": "B.ehp>0 ? Riposte.slam(B, false) : 0);",
-      "replace": "B.ehp>0 ? Riposte.slam(B, true) : 0);",
+      "find": "return n>=2 && codex.eg ?",
+      "replace": "return n>=99 && codex.eg ?",
       "run": "verify"
     },
     {
-      "name": "the vampire drinks the slam too",
+      "name": "every topic shares one count",
       "file": "index.html",
-      "find": "m=this.cost(B, true), took=",
-      "replace": "m=this.cost(B), took=",
+      "find": "n=seen[key]=(seen[key]||0)+1;",
+      "replace": "n=seen.all=(seen.all||0)+1;",
       "run": "verify"
     },
     {
-      "name": "the line never names the slam",
+      "name": "a new fight keeps the count",
       "file": "index.html",
-      "find": "${B.slamNext && B.ehp>0 ? ' with the slam' : ''}",
+      "find": "    this.ruleShown={};               // and every topic's rule starts over, without its example\n",
       "replace": "",
       "run": "verify"
     }
