@@ -28,6 +28,7 @@ module.exports = {
         want: +Combat.comboMul(Battle.combo + 1).toFixed(2), nowWant: +Combat.comboMul(Battle.combo).toFixed(2), right: b.right, vw: innerWidth, w: document.documentElement.scrollWidth };
     });
     const answer = (right) => t.ev((right) => {
+      if (Battle.answered) Battle.nextQuestion();   // the last answer's buttons are spent: ask the next question first
       Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.diceUp = false;
       Game.s.hp = Game.s.maxHp = 5000; Battle.ehp = Battle.emax = 100000;
       const b = [...document.querySelectorAll('#choices .choice')].find(x => (x.dataset.correct === '1') === right);
