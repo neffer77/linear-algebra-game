@@ -9164,6 +9164,31 @@ const bandClimbNotes = (() => {
   want(html.includes("🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
+/* What a level adds. A victory that brings a level says how much more health
+   the knight can now hold: for every level, armour and haul of experience,
+   exactly what the levels gained added to the most health, and nothing when no
+   level came. */
+const lvlGainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('level gain', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Game = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const xn = html.slice(html.indexOf('\n  xpNeeded(){', html.indexOf('\nconst Game = {')), html.indexOf('\n', html.indexOf('\n  xpNeeded(){', html.indexOf('\nconst Game = {')) + 1) + 1);
+  let arm = 0;
+  const G = new Function('Arena', 'Dungeon', 'return {' + pick('maxHp(){') + xn + pick('gainXp(n){') + ' armor(){ return {hp: this.arm}; } };')(undefined, undefined);
+  G.arm = 0; G.armor = () => ({ hp: arm });
+  for (const a of [0, 12, 40]) for (let lvl = 1; lvl <= 40; lvl += 3) for (const xp of [0, 10, 59, 60, 200, 2000, 9000]) {
+    arm = a; G.s = { lvl, xp: 0, maxHp: 0, hp: 1 }; G.s.maxHp = G.maxHp();
+    const mh0 = G.maxHp(), ups = G.gainXp(xp), key = `${a} ${lvl} ${xp}`;
+    want(G.s.maxHp - mh0 === ups * 18, key, `${G.s.maxHp - mh0} for ${ups} levels`);
+    const g = G.s;
+    const said = ups ? `⬆️ Level ${g.lvl}! Health restored to ${g.maxHp}${g.maxHp > mh0 ? ` (+${g.maxHp - mh0} max)` : ''}.` : '';
+    want(!ups || said.endsWith(`(+${18 * ups} max).`), 'said ' + key, said);
+  }
+  want(/const mh0=Game\.maxHp\(\);[^\n]*\n    const lv0=LevelBar\.read\(g\);[^\n]*\n    const ups=Game\.gainXp\(xp\+fXp\);/.test(html), 'read', 'the most health is not read before the levels');
+  want(html.includes('Health restored to ${g.maxHp}${g.maxHp>mh0?` <span id="lvlGain" data-gain="${g.maxHp-mh0}">(+${g.maxHp-mh0} max)</span>`:\'\'}.</div>`'), 'drawn', 'the victory does not say what the level added');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33582,6 +33607,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  what a level adds         ${pad(lvlGainNotes.toLocaleString(), 10)}  (a victory that brings a level says how much more health the knight can hold, exactly what the levels added)`);
 console.log(`  what climbed a band       ${pad(bandClimbNotes.toLocaleString(), 10)}  (leaving a drill names each topic that left it a band higher, in order, three at most, a star for solid)`);
 console.log(`  the champion ahead        ${pad(toBossNotes.toLocaleString(), 10)}  (a victory's next fight says how many unbeaten foes of the realm stand before its boss, nothing when the boss is next)`);
 console.log(`  a strand, practised mixed ${pad(compMixNotes.toLocaleString(), 10)}  (the strand you are on offers a mixed drill of its met topics once two are met, counted right and pointed at its own strand)`);

@@ -12950,6 +12950,7 @@ const Battle = {
     // the fight sung in a line, read before a level-up restores the knight's health
     const song=Ballad.of(this, over, g.hp, g.maxHp);
     const crowned=!wasCrowned && Grade.crowned(g.cleared, this.ri, nfoes);
+    const mh0=Game.maxHp();   // the most health the knight could hold before this win's levels
     const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level
     const ups=Game.gainXp(xp+fXp);
     Boon.offer(this, ups);
@@ -12991,7 +12992,7 @@ const Battle = {
           \${Ballad.line(song)}
           \${Haul.chips(loot)}
           <div style="font-size:15px;font-weight:800;line-height:1.7">
-            \${ups?\`<div style="color:var(--gold)">⬆️ Level \${g.lvl}! Health restored to \${g.maxHp}.</div>\`:''}
+            \${ups?\`<div style="color:var(--gold)">⬆️ Level \${g.lvl}! Health restored to \${g.maxHp}\${g.maxHp>mh0?\` <span id="lvlGain" data-gain="\${g.maxHp-mh0}">(+\${g.maxHp-mh0} max)</span>\`:''}.</div>\`:''}
             \${unlocked?\`<div style="color:var(--green)">🗺️ \${unlocked} now lies open.</div>\`:''}
           </div>
           \${LevelBar.html(lvl)}

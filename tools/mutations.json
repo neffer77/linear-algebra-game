@@ -1,25 +1,25 @@
 {
-  "change": "What climbed a band",
+  "change": "What a level adds",
   "mutations": [
     {
-      "name": "band climbed: a fall counts as a climb",
+      "name": "level gain: read after the levels",
       "file": "index.html",
-      "find": "return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;",
-      "replace": "return b!==a ? {k, band:b} : null;",
+      "find": "    const mh0=Game.maxHp();   // the most health the knight could hold before this win's levels\n    const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level\n    const ups=Game.gainXp(xp+fXp);",
+      "replace": "    const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level\n    const ups=Game.gainXp(xp+fXp);\n    const mh0=Game.maxHp();   // the most health the knight could hold before this win's levels",
       "run": "verify"
     },
     {
-      "name": "band climbed: names them all",
+      "name": "level gain: says the new most, not the growth",
       "file": "index.html",
-      "find": "const say=c.slice(0,3).map(x=>`${TOPIC_LABEL[x.k]} now",
-      "replace": "const say=c.map(x=>`${TOPIC_LABEL[x.k]} now",
+      "find": "(+${g.maxHp-mh0} max)</span>",
+      "replace": "(+${g.maxHp} max)</span>",
       "run": "verify"
     },
     {
-      "name": "band climbed: names the band it left",
+      "name": "level gain: drawn whatever it grew",
       "file": "index.html",
-      "find": "return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;",
-      "replace": "return B.indexOf(b)>B.indexOf(a) ? {k, band:a} : null;",
+      "find": "Health restored to ${g.maxHp}${g.maxHp>mh0?",
+      "replace": "Health restored to ${g.maxHp}${ups?",
       "run": "verify"
     }
   ]
