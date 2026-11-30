@@ -9508,6 +9508,8 @@ const holdsNotes = (() => {
     const r = { m, seen, t: now - ago * day }, d = M.holdsDays(r), key = `${m} ${seen} ${ago}`;
     const effAt = later => { Game.s.topicStats = { k: { m, seen, t: now - (ago + later) * day } }; return M.eff('k'); };
     if (!seen || effAt(0) < 0.85 - 1e-9) { want(d === -1, key, 'a topic not solid now holds ' + d); continue; }
+    // exactly on the line, the clock moving a millisecond decides it: either answer is right
+    if (Math.abs(effAt(0) - 0.85) < 1e-6) { want(d === -1 || d < 1e-6, 'edge ' + key, 'a topic on the edge of solid holds ' + d); continue; }
     want(d >= 0 && Math.abs(effAt(d) - 0.85) < 1e-6, key, `holds ${d} days, but the fade reads ${effAt(d)} then`);
     want(effAt(Math.floor(d)) >= 0.85 - 1e-9, 'floor ' + key, 'the whole days said are not all solid');
     want(r.m === m && r.seen === seen, 'pure ' + key, 'reading changed the topic');
