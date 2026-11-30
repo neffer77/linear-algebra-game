@@ -13145,6 +13145,14 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      /* The two crown titles count too: the realm nearest its crown, by its
+         share of foes beaten at S, and every foe in every realm at S. */
+      case 'crowned': {
+        let w=null;
+        REALMS.forEach((r,ri)=>{ const of=r.foes.length, k=Grade.sOf(g.cleared, ri, of); if(of && (!w || k/of > w.n/w.of)) w={n:k, of}; });
+        return w;
+      }
+      case 'paragon': return n(REALMS.reduce((a,r,ri)=>a+Grade.sOf(g.cleared, ri, r.foes.length),0), REALMS.reduce((a,r)=>a+r.foes.length,0));
       case 'realm': {
         const best=Math.max(0,...REALMS.map((r,ri)=>r.foes.filter((f,fi)=>g.cleared&&g.cleared[ri+':'+fi]).length/r.foes.length));
         return {n:Math.round(best*100), of:100, pct:true};

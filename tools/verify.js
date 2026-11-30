@@ -8926,6 +8926,46 @@ const arenaGateNotes = (() => {
   want(html.includes("detail:()=>'Scaling foes · boons every 3 waves · a breather every 5'+Arena.gateLine(),"), 'drawn', 'the gate does not say it');
   return checks;
 })();
+/* The crown titles count. "Crowned" says how near the realm nearest its crown
+   stands, by its share of foes at S, and "Paragon" how many foes of every realm
+   are beaten at S; each reads full exactly when its own rule is earned. */
+const crownWayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
+  const s = html.indexOf('const TitleWay = {'), src = html.slice(s, html.indexOf('\n};\n', s) + 3);
+  const gs = html.indexOf('\nconst Grade = {'), gsrc = html.slice(gs, html.indexOf('\n};\n', gs) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('crown way', key, msg); };
+  const REALMS = [{ foes: [1, 2, 3, 4], bg: { key: 'vale' } }, { foes: [1, 2, 3, 4, 5, 6], bg: { key: 'fen' } }, { foes: [1, 2, 3], bg: { key: 'citadel' } }];
+  const Mastery = { all: () => [] };
+  const [TITLES, W] = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', gsrc + html.slice(ts, te) + src + ';return [TITLES, TitleWay];')(REALMS, Mastery, {});
+  const by = id => TITLES.find(t => t.id === id);
+  const L = ['S', 'A', 'B', 'C', 1, undefined];
+  // every way three realms can be graded, one realm at a time, plus a sweep of mixes
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let trial = 0; trial < 3000; trial++) {
+    const cleared = {};
+    REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { const v = L[rnd(L.length)]; if (v !== undefined) cleared[ri + ':' + fi] = v; }));
+    if (trial % 5 === 0) cleared['9:9'] = 'S';   // a stray grade off the map counts for nothing
+    const g = { cleared, stats: {}, titles: {} };
+    const ks = REALMS.map((r, ri) => r.foes.filter((f, fi) => cleared[ri + ':' + fi] === 'S').length);
+    const c = W.of(by('crowned'), g), p = W.of(by('paragon'), g);
+    const best = Math.max(...ks.map((k, i) => k / REALMS[i].foes.length)), first = ks.findIndex((k, i) => k / REALMS[i].foes.length === best);
+    want(c && c.n === ks[first] && c.of === REALMS[first].foes.length, 'crowned ' + trial, JSON.stringify([c, ks]));
+    want(p && p.n === ks.reduce((a, b) => a + b, 0) && p.of === 13, 'paragon ' + trial, JSON.stringify([p, ks]));
+    // full exactly when the title's own rule says it is earned
+    want((c.n === c.of) === !!by('crowned').t(g), 'crowned rule ' + trial, JSON.stringify(c));
+    want((p.n === p.of) === !!by('paragon').t(g), 'paragon rule ' + trial, JSON.stringify(p));
+    want(W.text(c) === c.n + '/' + c.of && W.text(p) === p.n + '/' + p.of, 'text ' + trial, W.text(c));
+    // an earned crown title shows no count on its medal
+    const m = W.medal(by('crowned'), Object.assign({}, g, { titles: { crowned: 1 } }));
+    want(!m.includes('tway'), 'earned ' + trial, 'an earned crown shows a count');
+  }
+  const none = { cleared: {}, stats: {}, titles: {} };
+  want(JSON.stringify(W.of(by('crowned'), none)) === '{"n":0,"of":4}' && JSON.stringify(W.of(by('paragon'), none)) === '{"n":0,"of":13}', 'none', 'an empty save counts wrong');
+  want(W.near(none) !== 'crowned' && W.near(none) !== 'paragon', 'not near at nothing', 'a crown at nothing is marked nearest');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -8935,7 +8975,7 @@ const titleWayNotes = (() => {
   const REALMS = [{ foes: [1, 2, 3, 4], bg: { key: 'vale' } }, { foes: [1, 2, 3, 4, 5], bg: { key: 'citadel' } }];
   let mastered = 0;
   const Mastery = { all: () => Array.from({ length: 30 }, (_, i) => ({ r: { m: i < mastered ? 0.9 : 0.2 } })) };
-  const Grade = { countS: c => Object.values(c || {}).filter(v => v === 'S').length, crowned: () => false };
+  const Grade = { countS: c => Object.values(c || {}).filter(v => v === 'S').length, crowned: () => false, sOf: (c, ri, n) => { let k = 0; for (let fi = 0; fi < n; fi++) if ((c || {})[ri + ':' + fi] === 'S') k++; return k; } };
   const TOPIC_LABEL = Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['k' + i, 'T' + i]));
   const [TITLES, W] = new Function('REALMS', 'Mastery', 'Grade', 'TOPIC_LABEL', html.slice(ts, te) + src + ';return [TITLES, TitleWay];')(REALMS, Mastery, Grade, TOPIC_LABEL);
   const by = id => TITLES.find(t => t.id === id);
@@ -8952,10 +8992,10 @@ const titleWayNotes = (() => {
       if (id !== 'poly' && id !== 'magister' && id !== 'exemplar') want((w.n >= of) === !!by(id).t(Object.assign({ arenaBest: v }, g)), 'agree ' + id + ' ' + v, id + "'s count and its rule disagree at " + v);
     }
     const near = W.near(g);
-    const fr = Object.entries(counted).map(([id]) => { const w = W.of(by(id), g); return [id, w.n / w.of]; }).filter(x => x[1] < 1);
+    const fr = [...Object.keys(counted), 'crowned', 'paragon'].map(id => { const w = W.of(by(id), g); return [id, w.n / w.of]; }).filter(x => x[1] < 1);
     const top = fr.length ? Math.max(...fr.map(x => x[1])) : 0;
     want(top > 0 ? fr.some(x => x[0] === near && x[1] === top) || (near === 'realm') : near === null || near === 'realm', 'near ' + v, 'the nearest title is not the one marked at ' + v);
-    for (const id of ['dragon', 'ascend', 'crowned', 'paragon']) want(W.of(by(id), g) === null, 'none ' + id + v, id + ' claims a count it cannot have');
+    for (const id of ['dragon', 'ascend']) want(W.of(by(id), g) === null, 'none ' + id + v, id + ' claims a count it cannot have');
   }
   // an earned title is never the nearest, and shows no count
   const g = { stats: { correct: 40, best: 2 }, titles: { squire: 1 }, cleared: {}, streak: { days: 0 } };
@@ -33344,6 +33384,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

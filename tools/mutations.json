@@ -1,25 +1,25 @@
 {
-  "change": "The gate's promise",
+  "change": "The crown titles count",
   "mutations": [
     {
-      "name": "arena gate: names the best wave",
+      "name": "crown way: the first realm, not the nearest",
       "file": "index.html",
-      "find": "return ` · 🏅 wave ${b+1} pays +${this.firstPay(b+1)} gold the first time`;",
-      "replace": "return ` · 🏅 wave ${b} pays +${this.firstPay(b+1)} gold the first time`;",
+      "find": "if(of && (!w || k/of > w.n/w.of)) w={n:k, of};",
+      "replace": "if(of && !w) w={n:k, of};",
       "run": "verify"
     },
     {
-      "name": "arena gate: pays the best wave's rate",
+      "name": "crown way: the most S, not the largest share",
       "file": "index.html",
-      "find": "pays +${this.firstPay(b+1)} gold the first time`;",
-      "replace": "pays +${this.FIRST*b} gold the first time`;",
+      "find": "if(of && (!w || k/of > w.n/w.of)) w={n:k, of};",
+      "replace": "if(of && (!w || k > w.n)) w={n:k, of};",
       "run": "verify"
     },
     {
-      "name": "arena gate: not drawn",
+      "name": "crown way: paragon counts grades off the map",
       "file": "index.html",
-      "find": "a breather every 5'+Arena.gateLine(),",
-      "replace": "a breather every 5',",
+      "find": "case 'paragon': return n(REALMS.reduce((a,r,ri)=>a+Grade.sOf(g.cleared, ri, r.foes.length),0),",
+      "replace": "case 'paragon': return n(Grade.countS(g.cleared),",
       "run": "verify"
     }
   ]
