@@ -7660,7 +7660,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -7812,6 +7812,28 @@ const swingNotes = (() => {
   want(html.includes('<div class="fill foe" id="eHp"></div><div class="swing" id="eSwing" style="display:none"></div></div>'), 'markup', 'the foe\'s bar has no swing');
   want(html.includes("const swing=Blows.swing(this), es=document.getElementById('eSwing');") && html.includes("    es.style.display = swing ? '' : 'none';\n") && html.includes("if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); }"), 'place', 'the foe\'s bar does not draw the swing');
   want(html.includes('.track .swing{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the swing is not drawn over the red');
+  return checks;
+})();
+/* The next step of the combo. The line under the scene says what the next right
+   answer strikes at, the very multiplier its blow is made with, and once the streak
+   is at its cap it says the most a blow can strike at. */
+const nextComboNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Combat = {'), C = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Combat;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('nextcombo', key, msg); };
+  let capped = 0;
+  for (let combo = 0; combo <= 30; combo++) {
+    const t = C.nextTag(combo), next = C.comboMul(combo + 1);
+    // the blow the next right answer lands is made at that multiplier
+    want(C.strike(1000, 1, combo + 1, false, false, 1, 1) === Math.round(1000 * next), 'blow ' + combo, String(C.strike(1000, 1, combo + 1, false, false, 1, 1)));
+    if (combo + 1 < C.CAP) want(t === ` → ×${next.toFixed(2)}` && next > C.comboMul(combo), 'next ' + combo, t);
+    else if (combo + 1 === C.CAP) want(t === ` → ×${next.toFixed(2)} max` && C.comboMul(combo + 2) === next, 'reach ' + combo, t);
+    else { capped++; want(t === ' max' && next === C.comboMul(combo), 'cap ' + combo, t); }
+  }
+  want(capped > 10 && C.comboMul(C.CAP) > C.comboMul(C.CAP - 1) && C.comboMul(C.CAP + 1) === C.comboMul(C.CAP), 'cap', 'the cap is not where the multiplier stops: ' + C.CAP);
+  want(C.nextTag(undefined) === C.nextTag(0), 'none', 'no streak at all is not a streak of none');
+  want(html.includes("`Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  "), 'place', 'the line under the scene does not say the next step');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32225,6 +32247,7 @@ console.log(`  solid line                ${pad(solidLineNotes.toLocaleString(), 
 console.log(`  misses from falling       ${pad(fallsNotes.toLocaleString(), 10)}  (under the knight's health, with three or fewer, how many wrong answers fell them, played out blow by blow through the second wind)`);
 console.log(`  bite on the bar           ${pad(biteNotes.toLocaleString(), 10)}  (the stretch of health the next miss takes is striped at the end of the knight's bar, exactly its cost, all of it when it would fell them)`);
 console.log(`  blow on the foe's bar     ${pad(swingNotes.toLocaleString(), 10)}  (the stretch of the foe's health a plain right answer takes is striped in gold at the end of its bar, all of it when one blow fells it)`);
+console.log(`  next step of the combo    ${pad(nextComboNotes.toLocaleString(), 10)}  (the line under the scene says the multiplier the next right answer strikes at, and the most a blow can strike at once the streak is capped)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
 console.log(`  fight revenge             ${pad(fightRevengeNotes.toLocaleString(), 10)}  (the line under a campaign rematch names the gold a win claims back, exactly when the win would claim it)`);

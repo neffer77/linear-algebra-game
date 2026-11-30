@@ -1,32 +1,32 @@
 {
-  "change": "The bite knows the second wind",
+  "change": "The next step of the combo",
   "mutations": [
     {
-      "name": "the second wind is forgotten",
+      "name": "the line says the multiplier the last blow struck at",
       "file": "index.html",
-      "find": "held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded,",
-      "replace": "held=false,",
+      "find": "return c+1<this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)}`",
+      "replace": "return c+1<this.CAP ? ` → ×${this.comboMul(c).toFixed(2)}`",
       "run": "verify"
     },
     {
-      "name": "a spent second wind still holds",
+      "name": "the cap is never reached",
       "file": "index.html",
-      "find": "held=c>=hp && hp>1 && SecondWind.can(B) && !B.winded,",
-      "replace": "held=c>=hp && hp>1 && SecondWind.can(B),",
+      "find": "  CAP: 7,\n",
+      "replace": "  CAP: 99,\n",
       "run": "verify"
     },
     {
-      "name": "a held miss is still the red of a fall",
+      "name": "the line never says the next step",
       "file": "index.html",
-      "find": "fatal:c>=hp && !held, held };",
-      "replace": "fatal:c>=hp, held };",
+      "find": "toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}",
+      "replace": "toFixed(2)}  ·  ${CritOdds.tag(this)}",
       "run": "verify"
     },
     {
-      "name": "the held stripe takes the whole of the health",
+      "name": "the step that reaches the cap is not marked",
       "file": "index.html",
-      "find": "w=held ? hp-1 : Math.min(c,hp);",
-      "replace": "w=Math.min(c,hp);",
+      "find": ": c+1===this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)} max` : ' max'; },",
+      "replace": ": c+1===this.CAP ? ` → ×${this.comboMul(c+1).toFixed(2)}` : ' max'; },",
       "run": "verify"
     }
   ]

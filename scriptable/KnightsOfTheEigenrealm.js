@@ -9099,6 +9099,11 @@ const Figure = {
 const Combat = {
   // A streak multiplies damage, capped at seven so a hot run cannot run away.
   comboMul(combo){ return 1 + Math.min(combo,7)*.15; },
+  CAP: 7,
+  /* What the next right answer strikes at. The streak climbs before the blow lands,
+     so the line under the scene says where the multiplier goes next, until the
+     streak reaches its cap and every blow after strikes at the most it can. */
+  nextTag(combo){ const c=combo||0; return c+1<this.CAP ? \` → ×\${this.comboMul(c+1).toFixed(2)}\` : c+1===this.CAP ? \` → ×\${this.comboMul(c+1).toFixed(2)} max\` : ' max'; },
 
   /* One answered-correctly strike. \`jitter\` is the ±10% spread on every blow,
      \`bonus\` folds in Perfect Strike, unassisted and rite-finisher multipliers. */
@@ -11750,7 +11755,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
