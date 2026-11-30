@@ -256,6 +256,10 @@ hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
 .track .drink{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(135deg,rgba(255,107,139,.55) 0 3px,rgba(255,107,139,.15) 3px 7px);
   box-shadow:inset -1px 0 0 rgba(255,140,165,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
+/* and past the knight's, what the next right answer mends, in green */
+.track .mend{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(126,224,138,.6) 0 3px,rgba(126,224,138,.16) 3px 7px);
+  box-shadow:inset -1px 0 0 rgba(158,240,170,.9);transition:left .35s cubic-bezier(.2,.8,.3,1),width .35s cubic-bezier(.2,.8,.3,1)}
 .track .swing.fell{background:repeating-linear-gradient(135deg,rgba(255,214,102,.95) 0 4px,rgba(255,214,102,.45) 4px 8px)}
 .track .bite.held{box-shadow:inset 1px 0 0 rgba(255,143,107,.95),-2px 0 0 #ffd479}
 .track .bite.fatal{background:repeating-linear-gradient(135deg,rgba(255,59,59,.85) 0 4px,rgba(255,59,59,.35) 4px 8px)}
@@ -1014,7 +1018,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="bars">
       <div class="bar">
         <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>
-        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
+        <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div><div class="mend" id="pMend" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
       <div class="bar">
@@ -9208,6 +9212,17 @@ const Blows = {
     const ehp=Math.min(B.ehp, B.emax), w=Math.min(took, B.emax-ehp);
     return w>0 ? { left:ehp/B.emax*100, width:w/B.emax*100 } : null;
   },
+  /* The mend on the bar. What the next right answer gives back to the knight, as a
+     green stripe just past the end of their health: the familiar's mend once it has
+     hatched, and on the question asked after a miss, the half of that blow it wins
+     back. Never past full, and none when a right answer would mend nothing. */
+  mend(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!B || !g || !(g.maxHp>0) || !(g.hp>0) || !(B.ehp>0)) return null;
+    const fam=Familiar.can(B) ? Familiar.next(g.maxHp) : 0, back=B.cur && B.cur.redo && B.recover>0 ? B.recover : 0;
+    const hp=Math.min(g.hp, g.maxHp), w=Math.min(fam+back, g.maxHp-hp);
+    return w>0 ? { left:hp/g.maxHp*100, width:w/g.maxHp*100, fam, back } : null;
+  },
   costText(B){
     if(!B || B.mode==='daily' || !B.foe) return '';
     if(B.lessonIs && B.lessonIs('meet')) return '🌱 a miss costs nothing';
@@ -11011,6 +11026,9 @@ const Familiar = {
     return this.mend();
   },
   amount(maxHp){ return Math.max(1, Math.round(maxHp*this.MEND*(this.grown()?2:1))); },
+  // what the next right answer mends: nothing on the answer that hatches the egg,
+  // twice as much from the answer that grows it
+  next(maxHp){ return this.hatched() ? Math.max(1, Math.round(maxHp*this.MEND*(this.n+1>=this.GROWN?2:1))) : 0; },
   mend(){
     const g=Game.s; if(!g || g.hp<=0) return 0;
     const was=g.hp; g.hp=Math.min(g.maxHp, g.hp+this.amount(g.maxHp));
@@ -11794,6 +11812,9 @@ const Battle = {
     const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
     pb.style.display = bite ? '' : 'none';
     if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }
+    const mend=Blows.mend(this), pm=document.getElementById('pMend');   // and past it, what a right answer gives back
+    pm.style.display = mend ? '' : 'none';
+    if(mend){ pm.style.left=mend.left+'%'; pm.style.width=mend.width+'%'; }
     const swing=Blows.swing(this), es=document.getElementById('eSwing');   // and on the foe's, what a right answer takes
     es.style.display = swing ? '' : 'none';
     if(swing){ es.style.left=swing.left+'%'; es.style.width=swing.width+'%'; es.classList.toggle('fell', swing.fell); es.classList.toggle('half', swing.half); }

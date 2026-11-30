@@ -1,32 +1,39 @@
 {
-  "change": "The rule, then an example",
+  "change": "The mend on the bar",
   "mutations": [
     {
-      "name": "the example comes with the first miss",
+      "name": "the hatching answer mends too",
       "file": "index.html",
-      "find": "return n>=2 && codex.eg ?",
-      "replace": "return n>=1 && codex.eg ?",
+      "find": "next(maxHp){ return this.hatched() ?",
+      "replace": "next(maxHp){ return this.n+1>=this.HATCH ?",
       "run": "verify"
     },
     {
-      "name": "the example never comes",
+      "name": "the growing answer mends the old amount",
       "file": "index.html",
-      "find": "return n>=2 && codex.eg ?",
-      "replace": "return n>=99 && codex.eg ?",
+      "find": "(this.n+1>=this.GROWN?2:1)",
+      "replace": "(this.n>=this.GROWN?2:1)",
       "run": "verify"
     },
     {
-      "name": "every topic shares one count",
+      "name": "the blow won back is left out",
       "file": "index.html",
-      "find": "n=seen[key]=(seen[key]||0)+1;",
-      "replace": "n=seen.all=(seen.all||0)+1;",
+      "find": "back=B.cur && B.cur.redo && B.recover>0 ? B.recover : 0;",
+      "replace": "back=0;",
       "run": "verify"
     },
     {
-      "name": "a new fight keeps the count",
+      "name": "the mend runs past full",
       "file": "index.html",
-      "find": "    this.ruleShown={};               // and every topic's rule starts over, without its example\n",
-      "replace": "",
+      "find": "w=Math.min(fam+back, g.maxHp-hp);",
+      "replace": "w=fam+back;",
+      "run": "verify"
+    },
+    {
+      "name": "the bar never draws it",
+      "file": "index.html",
+      "find": "    pm.style.display = mend ? '' : 'none';\n",
+      "replace": "    pm.style.display = 'none';\n",
       "run": "verify"
     }
   ]

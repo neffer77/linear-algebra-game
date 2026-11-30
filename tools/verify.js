@@ -7777,7 +7777,7 @@ const biteNotes = (() => {
   Game.s = null;
   want(Bl.bite(null) === null, 'quiet', 'a bite with no knight');
   // the wiring
-  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>'), 'markup', 'the bar has no bite');
+  want(html.includes('<div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div>'), 'markup', 'the bar has no bite');
   want(html.includes("const bite=Blows.bite(this), pb=document.getElementById('pBite');") && html.includes("    pb.style.display = bite ? '' : 'none';\n") && html.includes("if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }"), 'place', 'the bar does not draw the bite');
   want(html.includes('.track .bite{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;'), 'style', 'the bite is not drawn over the green');
   return checks;
@@ -8042,6 +8042,63 @@ const ruleAgainNotes = (() => {
   want(html.includes("`<div class=\"cxinline\"><b>The rule</b><br>${this.cur.codex.rule}${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>`"), 'place', 'the rule does not bring its example');
   const b = html.indexOf('  _start(f){'), r = html.indexOf('    this.ruleShown={};', b);
   want(b > 0 && r > b && r < html.indexOf('\n  },\n', b), 'start', 'a new fight does not start the rules over');
+  return checks;
+})();
+/* The mend on the bar. Past the end of the knight's health a green stripe shows
+   what the next right answer gives back: the familiar's mend once it has hatched,
+   nothing on the answer that hatches it and twice as much from the one that grows
+   it, and on the question after a miss the half of that blow it wins back; never
+   past full, and none when nothing would be mended. */
+const mendNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const grab = name => { const a = html.indexOf('const ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('mend', key, msg); };
+  const Game = { s: null };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const [Bl, Fam] = new Function('Game', 'Anim', 'H', 'clamp', 'Stance', 'Sky', 'R', 'Celebrate', 'Sfx',
+    grab('Combat') + grab('Phase') + grab('SecondWind') + grab('Familiar') + grab('Blows') + ';return [Blows, Familiar];')(
+    Game, { float() {} }, 600, clamp, { take: (B, d) => d }, { take: (B, d) => d }, { pick: a => a[0] }, { banner() {} }, { milestone() {} });
+  let seed = 67, shown = 0, fams = 0, backs = 0, both = 0, capped = 0, hatching = 0, growing = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (let run = 0; run < 5000; run++) {
+    const mode = ['campaign', 'campaign', 'campaign', 'arena', 'dungeon', 'daily'][Math.floor(rnd() * 6)];
+    const rite = rnd() < 0.1 ? {} : null;
+    const n = rnd() < 0.2 ? Fam.HATCH - 1 : rnd() < 0.2 ? Fam.GROWN - 1 : Math.floor(rnd() * 90);
+    const maxHp = 50 + Math.floor(rnd() * 400), hp = rnd() < 0.1 ? maxHp : rnd() < 0.05 ? 0 : 1 + Math.floor(rnd() * maxHp);
+    const redo = rnd() < 0.5, recover = rnd() < 0.6 ? 1 + Math.floor(rnd() * 80) : 0, ehp = rnd() < 0.05 ? 0 : 1 + Math.floor(rnd() * 500);
+    const B = { mode, rite, ehp, cur: { redo }, recover };
+    Fam.n = n; Fam.kind = n >= Fam.HATCH ? Fam.KINDS[0] : null;
+    Game.s = { hp, maxHp };
+    const m = Bl.mend(B);
+    const key = [mode, !!rite, n, hp, maxHp, redo, recover, ehp].join(' ');
+    // play the right answer as the fight does: the familiar first, then the blow won back
+    let got = 0;
+    if (hp > 0 && ehp > 0) {
+      const was = hp;
+      if (mode === 'campaign' && !rite) Fam.add(B);
+      let h = Game.s.hp;
+      if (redo && recover > 0) h = Math.min(maxHp, h + recover);
+      got = h - was;
+    }
+    Fam.n = n; Fam.kind = n >= Fam.HATCH ? Fam.KINDS[0] : null;
+    if (got <= 0) { want(m === null, 'none ' + key, JSON.stringify(m)); continue; }
+    shown++;
+    if (m && m.fam > 0) fams++; if (m && m.back > 0) backs++; if (m && m.fam > 0 && m.back > 0) both++;
+    if (n === Fam.HATCH - 1) hatching++; if (n === Fam.GROWN - 1) growing++;
+    if (m && got < m.fam + m.back) capped++;
+    want(m && near(m.left, hp / maxHp * 100), 'left ' + key, JSON.stringify(m));
+    want(m && near(m.width, got / maxHp * 100) && m.left + m.width <= 100 + 1e-9, 'width ' + key, JSON.stringify({ m, got }));
+  }
+  want(shown > 800 && fams > 300 && backs > 300 && both > 100 && capped > 50 && hatching > 20 && growing > 20, 'cases', 'too few mends to test: ' + [shown, fams, backs, both, capped, hatching, growing]);
+  Game.s = null;
+  want(Bl.mend(null) === null && Bl.mend({ ehp: 5 }) === null, 'quiet', 'a mend with no fight');
+  // the right answer mends in that order, and the bar draws it
+  const ok = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending"), back = html.indexOf('        this.recovered=Recover.heal(owed);');
+  want(ok > 0 && back > ok, 'order', 'the right answer no longer mends as the stripe says');
+  want(html.includes('<div class="mend" id="pMend" style="display:none"></div></div>'), 'markup', 'the knight\'s bar has no mend');
+  want(html.includes("const mend=Blows.mend(this), pm=document.getElementById('pMend');   // and past it, what a right answer gives back\n    pm.style.display = mend ? '' : 'none';") && html.includes("if(mend){ pm.style.left=mend.left+'%'; pm.style.width=mend.width+'%'; }"), 'place', 'the bar does not draw the mend');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -32461,6 +32518,7 @@ console.log(`  armour, counted           ${pad(armourCountNotes.toLocaleString()
 console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}  (past a vampiric elite's health a stripe shows what the next miss lets it drink back, held by the second wind, never past full)`);
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
+console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  rule, then an example     ${pad(ruleAgainNotes.toLocaleString(), 10)}  (the second wrong answer on a topic in a fight brings its worked example under the rule, topic by topic, and a new fight starts over)`);
 console.log(`  peek cost                 ${pad(peekCostNotes.toLocaleString(), 10)}  (the rule card says the streak a peek takes, by its length, exactly when the peek takes it, and Second Sight's peek says it is free)`);
 console.log(`  climb                     ${pad(climbNotes.toLocaleString(), 10)}  (the verdict names the rung a right answer lifted a topic to, and what its next question asks, exactly when it climbs)`);
