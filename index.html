@@ -11586,7 +11586,7 @@ const Battle = {
     return {dmg:w.dmg*(m?m.dmg:1),
             crit:w.crit + (m?m.crit:0) + Runes.crit()};
   },
-  defStat(){ return Game.armor().def + (this.mode==='arena'?Arena.mods.def:0) + Runes.def(); },
+  defStat(){ return Game.armor().def + (this.mode==='arena' && Arena.mods ? Arena.mods.def : 0) + Runes.def(); },
 
   updateBars(){
     const g=Game.s;
