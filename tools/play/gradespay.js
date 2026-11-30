@@ -18,9 +18,14 @@ const win = async (t, hp) => {
     Battle.begin(0, 0);
     Elite.CHANCE = odds;
     Game.s.maxHp = 1000; Game.s.hp = hp;
-    Battle.answered = false; Battle.shownWork = false; Battle.ehp = 1;
+    Game.s.lvl = 40; Game.s.xp = 0;
+    Battle.beastLeft = 0; Battle.wardUp = false; Battle.lesson = null; Battle.rite = null;
+    WarPath.n = 0; Satchel.n = 0; Boon.open = false; Boon.held = null;
+    Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.ehp = 1;
     Battle.runBest = 6; Battle.missed = 0;
-    Battle.answer(null, Battle.cur.a);
+    const cs = Combat.strike; Combat.strike = () => 1;
+    Battle.answer(null, Battle.step().a);
+    Combat.strike = cs;
   }, hp);
   await sleep(1400);
   await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });

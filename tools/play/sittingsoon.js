@@ -19,8 +19,13 @@ const win = async (t, w) => {
     Battle.begin(0, 0);
     Elite.CHANCE = odds;
     Game.s.maxHp = Game.s.hp = 1000;
-    Battle.answered = false; Battle.shownWork = false; Battle.ehp = 1;
-    Battle.answer(null, Battle.cur.a);
+    Game.s.lvl = 40; Game.s.xp = 0;
+    Battle.beastLeft = 0; Battle.wardUp = false; Battle.lesson = null; Battle.rite = null;
+    WarPath.n = 0; Satchel.n = 0; Boon.open = false; Boon.held = null;
+    Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.ehp = 1;
+    const cs = Combat.strike; Combat.strike = () => 1;
+    Battle.answer(null, Battle.step().a);
+    Combat.strike = cs;
   }, w);
   await sleep(1400);
   await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
@@ -30,7 +35,7 @@ const win = async (t, w) => {
   await sleep(300);
   return t.ev(() => {
     const el = document.getElementById('sittingSoon'), r = el && el.getBoundingClientRect();
-    return { screen: document.querySelector('.screen.active') && document.querySelector('.screen.active').id, wins: Sitting.wins,
+    return { screen: document.querySelector('.screen.on').id, wins: Sitting.wins,
       line: el ? el.innerText.replace(/\s+/g, ' ').trim() : null, mile: !!document.getElementById('sittingMile'),
       fits: !r || (r.left >= 0 && r.right <= innerWidth + 1) };
   });
