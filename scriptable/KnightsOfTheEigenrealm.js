@@ -1008,7 +1008,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <div class="screen" id="s-battle">
     <div class="bars">
       <div class="bar">
-        <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span></span><span id="pHpTxt">100/100</span></div>
+        <div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>
         <div class="track"><div class="ghost" id="pGhost"></div><div class="fill hp" id="pHp"></div><div class="bite" id="pBite" style="display:none"></div></div>
         <div class="barNote" id="pFalls"></div>
       </div>
@@ -11599,6 +11599,8 @@ const SecondWind = {
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
   // still to come in this fight: shown beside the knight's name, gone once spent
   ready(B){ return this.can(B) && !B.winded; },
+  // a blow just held: the next answer is a last stand, and its right answer strikes twice as hard
+  stand(B){ return this.can(B) && !!B.standing; },
   // a blow about to land on a knight at hp: what is left of it
   hold(B, hp, dmg){
     if(!this.can(B) || hp<=0 || dmg<hp) return dmg;
@@ -11741,6 +11743,7 @@ const Battle = {
     document.getElementById('eBlows').textContent = Blows.text(Blows.left(this));   // how many more right answers fell it
     document.getElementById('pFalls').textContent = Blows.fallText(Blows.falls(this)) || Blows.costText(this);   // how few wrong ones fell the knight, or what one costs
     document.getElementById('pWind').hidden = !SecondWind.ready(this);   // the second wind, while it is still to come
+    document.getElementById('pStand').hidden = !SecondWind.stand(this);   // and the last stand it leaves
     const bite=Blows.bite(this), pb=document.getElementById('pBite');   // and where on the bar that cost falls
     pb.style.display = bite ? '' : 'none';
     if(bite){ pb.style.left=bite.left+'%'; pb.style.width=bite.width+'%'; pb.classList.toggle('fatal', bite.fatal); pb.classList.toggle('held', bite.held); }

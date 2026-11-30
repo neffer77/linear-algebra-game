@@ -4681,7 +4681,7 @@ const nameplateNotes = (() => {
   want(html.includes('#foeName{min-width:0; overflow-wrap:anywhere}'), 'wrap', 'a long foe name does not wrap');
   want(html.includes('#pHpTxt,#eHpTxt{flex:none; white-space:nowrap}') && html.includes('.bar .lbl{gap:6px}'), 'health whole', 'the health is squeezed or broken across lines');
   // the labels are where the CSS expects them
-  want(html.includes('<div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span></span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
+  want(html.includes('<div class="lbl"><span id="pName">🛡️ You<span id="pWind" hidden title="Second wind ready: a blow that would fell you leaves you on 1 health, once this fight"> 🌬️</span><span id="pStand" hidden title="Last stand: on 1 health, your next right answer strikes twice as hard"> 🔥</span></span><span id="pHpTxt">100/100</span></div>') && html.includes('<div class="lbl"><span id="foeName">Foe</span><span id="eHpTxt">100/100</span></div>'), 'labels', 'the bars\' labels moved');
   return checks;
 })();
 const topicsNotes = (() => {
@@ -7856,9 +7856,15 @@ const windWaitNotes = (() => {
       }
   want(SW.ready(null) === false, 'none', 'no fight shows a second wind');
   const B = { mode: 'campaign', rite: null, winded: false };
+  want(!SW.stand(B), 'calm', 'a last stand shows before any blow is held');
   SW.hold(B, 10, 50);
   want(!SW.ready(B), 'spent', 'a spent second wind still shows');
-  want(html.includes("document.getElementById('pWind').hidden = !SecondWind.ready(this);"), 'place', 'the bar does not show the second wind');
+  // the held blow leaves a last stand, shown until the next answer takes it, and that answer is the one that strikes twice
+  want(SW.stand(B), 'stand', 'the last stand a held blow leaves is not shown');
+  const st = SW.take(B); B.lastStand = st;
+  want(st && !SW.stand(B) && SW.bonus(B) === SW.MUL, 'taken', JSON.stringify({ st, shown: SW.stand(B), bonus: SW.bonus(B) }));
+  want(!SW.stand({ mode: 'arena', standing: true }) && !SW.stand(null), 'arena', 'a last stand shows outside a campaign fight');
+  want(html.includes("document.getElementById('pWind').hidden = !SecondWind.ready(this);") && html.includes("document.getElementById('pStand').hidden = !SecondWind.stand(this);"), 'place', 'the bar does not show the second wind and the last stand');
   want(html.includes('Math.ceil(hp/hit) + (SecondWind.ready(B) ? 1 : 0);') && html.includes('held=c>=hp && hp>1 && SecondWind.ready(B),'), 'same', 'the count and the stripe do not ask the same question');
   return checks;
 })();

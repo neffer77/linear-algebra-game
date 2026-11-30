@@ -1,25 +1,25 @@
 {
-  "change": "The second wind, waiting",
+  "change": "The last stand, shown",
   "mutations": [
     {
-      "name": "a spent second wind still shows",
+      "name": "the flame never shows",
       "file": "index.html",
-      "find": "  ready(B){ return this.can(B) && !B.winded; },",
-      "replace": "  ready(B){ return this.can(B); },",
+      "find": "    document.getElementById('pStand').hidden = !SecondWind.stand(this);",
+      "replace": "    document.getElementById('pStand').hidden = true;",
       "run": "verify"
     },
     {
-      "name": "the bar never shows the wind",
+      "name": "the flame stays after the last stand is taken",
       "file": "index.html",
-      "find": "    document.getElementById('pWind').hidden = !SecondWind.ready(this);",
-      "replace": "    document.getElementById('pWind').hidden = true;",
+      "find": "  stand(B){ return this.can(B) && !!B.standing; },",
+      "replace": "  stand(B){ return this.can(B) && !!B.winded; },",
       "run": "verify"
     },
     {
-      "name": "every mode shows the wind",
+      "name": "an arena knight shows a last stand",
       "file": "index.html",
-      "find": "  ready(B){ return this.can(B) && !B.winded; },",
-      "replace": "  ready(B){ return !!B && !B.winded; },",
+      "find": "  stand(B){ return this.can(B) && !!B.standing; },",
+      "replace": "  stand(B){ return !!(B && B.standing); },",
       "run": "verify"
     }
   ]

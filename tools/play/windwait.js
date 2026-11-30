@@ -1,6 +1,7 @@
 /* The second wind, waiting.
  *
- * Beside the knight's name a wind shows while the second wind is still to come.
+ * Beside the knight's name a wind shows while the second wind is still to come,
+ * and a flame while the last stand it leaves waits for the next answer.
  * These checks take a felling blow for real in a campaign fight on a 320px
  * phone, start the next fight, and visit the arena. Nothing new is saved.
  */
@@ -24,12 +25,14 @@ module.exports = {
     });
     const look = () => t.ev(() => {
       const w = document.getElementById('pWind'), n = document.getElementById('pName').getBoundingClientRect(), h = document.getElementById('pHpTxt').getBoundingClientRect();
+      const st = document.getElementById('pStand');
       return { shown: !w.hidden && w.getBoundingClientRect().width > 0, title: w.title, hp: Game.s.hp,
+        stand: !st.hidden && st.getBoundingClientRect().width > 0, standTitle: st.title,
         apart: n.right <= h.left + 1, vw: innerWidth, sw: document.documentElement.scrollWidth };
     });
     await start();
     let p = await look();
-    t.ok('a campaign fight shows the wind beside the knight\'s name', p.shown && p.title.startsWith('Second wind ready'), JSON.stringify(p));
+    t.ok('a campaign fight shows the wind beside the knight\'s name, and no last stand', p.shown && !p.stand && p.title.startsWith('Second wind ready'), JSON.stringify(p));
     t.ok('the nameplate fits a 320px phone, the health beside it', p.apart && p.sw <= p.vw, JSON.stringify(p));
     await t.ev(() => {
       const fh = Combat.foeHit; Combat.foeHit = () => 500;
@@ -40,6 +43,15 @@ module.exports = {
     await sleep(300);
     p = await look();
     t.ok('a felling blow is held at 1 health, and the wind goes', p.hp === 1 && !p.shown, JSON.stringify(p));
+    t.ok('the last stand shows in its place', p.stand && p.standTitle.startsWith('Last stand'), JSON.stringify(p));
+    await sleep(1300);
+    const struck = await t.ev(() => {
+      Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.diceUp = false; Battle.ehp = Battle.emax = 100000;
+      Battle.answer(null, Battle.cur.a);
+      return { last: Battle.lastStand, bonus: SecondWind.bonus(Battle) };
+    });
+    p = await look();
+    t.ok('the next right answer is the last stand, and the flame goes with it', struck.last && struck.bonus === 2 && !p.stand, JSON.stringify({ struck, p }));
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
     await start();
     p = await look();
