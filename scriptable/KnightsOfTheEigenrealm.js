@@ -11921,9 +11921,13 @@ const Sitting = {
     return \`<div class="small" id="streakLine" data-best="\${top?1:0}">Longest streak this battle: \${n}\${tail}</div>\`; },
   nth(n){ const t=n%100, e=n%10; return n+((t>10&&t<14)?'th':e===1?'st':e===2?'nd':e===3?'rd':'th'); },
   line(on){ return on ? \`<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your \${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>\` : ''; },
+  /* On a phone the tally runs to two or three lines, and it used to break
+     inside a part, "best" at one line's end and "streak 7" on the next. Each
+     part now keeps together, so a line breaks only at a dot between parts. */
+  parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 

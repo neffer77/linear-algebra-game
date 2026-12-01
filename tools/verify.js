@@ -3688,7 +3688,7 @@ const comebackNotes = (() => {
 const sittingNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting', key, msg); };
   const modes = ['campaign', 'campaign', 'arena', 'daily', 'dungeon'];
@@ -3720,7 +3720,7 @@ const sittingNotes = (() => {
 const mileNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('milestone', key, msg); };
   want(S.mile() === false && S.line(false) === '', 'none', 'a milestone before any victory');
@@ -3756,7 +3756,7 @@ const mileNotes = (() => {
 const freshNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('fresh', key, msg); };
   want(S.fresh() === false && S.freshLine(0) === '', 'none', 'a sitting with no victory is fresh');
@@ -6549,7 +6549,7 @@ const streakLineNotes = (() => {
   const s = html.indexOf('const Sitting = {'), e = html.indexOf('\n};\n', s) + 3;
   want(s > 0 && e > s && html.slice(s, e).includes('streakLine(n, prev, counted)'), 'source', 'Sitting.streakLine is missing');
   if (!(s > 0 && e > s)) return checks;
-  const S = new Function(html.slice(s, e) + ';return Sitting;')();
+  const S = new Function(html.slice(s, e) + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   const run = (fights) => { S.wins = 0; S.best = 0; const out = [];
     for (const [n, camp] of fights) { const prev = S.best; const c = S.won(camp ? { mode: 'campaign', runBest: n } : { mode: 'arena', runBest: n }, 0); out.push(S.streakLine(n, prev, c)); }
     return out; };
@@ -6953,7 +6953,7 @@ const rivalRoadNotes = (() => {
 const sittingSoonNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting soon', key, msg); };
   const nth = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -8293,7 +8293,7 @@ const sittingRoadNotes = (() => {
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
   const num = (obj, k) => +html.slice(html.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
   const P = { AT: num('Peddler', 'AT'), EVERY: num('Peddler', 'EVERY') }, D = { AT: num('Dicer', 'AT'), EVERY: num('Dicer', 'EVERY') };
-  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D);
+  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting road', key, msg); };
   want(P.AT === 3 && D.AT === 4 && P.EVERY === 5 && D.EVERY === 5, 'counts', JSON.stringify([P, D]));
@@ -11931,7 +11931,7 @@ const kindUpNotes = (() => {
 const sittingEliteNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting elites', key, msg); };
   let n = 0;
@@ -11948,12 +11948,37 @@ const sittingEliteNotes = (() => {
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
   return { checks };
 })();
+/* The sitting's tally, kept in parts: every part of the tally is one span
+   that does not wrap, the dots fall between spans, and the words are the same
+   as the plain tally's. */
+const sittingPartNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const mk = () => new Function('Heaviest', src + ';return Sitting;')({ tally: () => ' · 💥 heaviest blow <b>55</b>' });
+  const S = mk(), P = mk(); P.parts = t => t;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting parts', key, msg); };
+  const open = '<span class="sitPart" style="white-space:nowrap">';
+  want(S.html() === '', 'empty', 'a tally before any victory');
+  const grades = ['S', 'A', 'B'], foes = [{}, { elite: 'swift' }];
+  for (let step = 0; step < 60; step++) {
+    const B = { mode: 'campaign', runBest: step % 9, graded: grades[step % 3], foe: foes[step % 2] };
+    S.won(B, 12); P.won(B, 12);
+    const h = S.html(), p = P.html(), body = h.slice(h.indexOf('This sitting: ') + 14, h.lastIndexOf('</div>'));
+    const bits = body.split(' · ');
+    want(bits.length >= 4 && bits.every(b => b.startsWith(open) && b.endsWith('</span>') && b.indexOf('</span>') === b.length - 7), `spans ${step}`, h);
+    want(h.split(open).join('').split('</span>').join('') === p, `words ${step}`, h + ' | ' + p);
+    want(bits.some(b => b.includes('💥 heaviest blow <b>55</b>')), `heaviest ${step}`, h);
+  }
+  want(S.wins === 60 && S.tops === 20 && S.elites === 30, 'counts', `${S.wins}/${S.tops}/${S.elites}`);
+  return { checks };
+})();
 /* Wins at S in the sitting's tally: a campaign win graded S counts one, any
    other grade or mode none, and the map says them once there is one. */
 const sittingTopNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting tops', key, msg); };
   let n = 0, e = 0;
@@ -36579,6 +36604,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
 console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
 console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);

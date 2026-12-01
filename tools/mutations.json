@@ -1,32 +1,25 @@
 {
-  "change": "Wins at S, in the sitting's tally",
+  "change": "The sitting's tally, kept in parts",
   "mutations": [
     {
-      "name": "sitting tops: never counted",
+      "name": "sitting parts: free to wrap",
       "file": "index.html",
-      "find": "    if(B.graded==='S') this.tops++;\n",
-      "replace": "",
+      "find": "<span class=\"sitPart\" style=\"white-space:nowrap\">${s}</span>",
+      "replace": "<span class=\"sitPart\">${s}</span>",
       "run": "verify"
     },
     {
-      "name": "sitting tops: any grade counted",
+      "name": "sitting parts: not split",
       "file": "index.html",
-      "find": "if(B.graded==='S') this.tops++;",
-      "replace": "if(B.graded) this.tops++;",
+      "find": "This sitting: ${this.parts(`<b>${this.wins}</b>",
+      "replace": "This sitting: ${(`<b>${this.wins}</b>",
       "run": "verify"
     },
     {
-      "name": "sitting tops: shown with none",
+      "name": "sitting parts: dots dropped",
       "file": "index.html",
-      "find": "this.tops>0 ?",
-      "replace": "this.tops>=0 ?",
-      "run": "verify"
-    },
-    {
-      "name": "sitting tops: the win not graded",
-      "file": "index.html",
-      "find": "    this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S\n",
-      "replace": "",
+      "find": "</span>`).join(' · '); },",
+      "replace": "</span>`).join(' '); },",
       "run": "verify"
     }
   ]

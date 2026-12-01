@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/sittingwrap'),   // the sitting's tally breaks only between its parts
   require('./play/gradehunt'),   // the board can ask for wins at grade S
   require('./play/kindfell'),    // a fall with kind slips offers the kind drill
   require('./play/eliteowed'),   // felled by an elite, the fall card offers it again
