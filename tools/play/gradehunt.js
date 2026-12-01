@@ -48,6 +48,16 @@ module.exports = {
     const w = await t.ev(() => Bounty.where(Game.s.bounties[0]));
     t.ok('its row points at the next fight and says what an S takes', !!w && w.ic === '🏅' && /^Battle\.begin\(\d+,\d+\)$/.test(w.go) && w.tip.startsWith('An S is a win with no answer missed'), JSON.stringify(w));
 
+    // in the fight, the line under the foe says what an S here does, until a miss
+    const line = await t.ev(() => {
+      Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
+      const clean = document.body.innerText.includes('📜 an S here pays 🪙 160');
+      Battle.missed = 1; Battle.renderStep();
+      const after = document.body.innerText.includes('an S here pays');
+      Battle.flee(); return { clean, after };
+    });
+    t.ok('a clean fight says what an S pays, and a miss takes it away', line.clean && !line.after, JSON.stringify(line));
     const b = await win(t, false);
     t.ok('a win short of S leaves the hunt as it was', b.grade !== 'S' && !!b.hunt && b.hunt.p === 0, JSON.stringify(b));
     const s = await win(t, true);

@@ -3363,7 +3363,7 @@ const parryNotes = (() => {
   want(html.includes('this.parry=false; this.parryTold=false; this.parried=false;'), 'start', 'a fight starts with the last fight\'s parry');
   want(html.includes('this.lastRiposte=false; this.lastCoup=false; this.parried=false;'), 'reset', 'a parry is said again on the next answer');
   want(html.includes('Parry.line(!inRite && this.parried)+'), 'said', 'the explanation does not say the parry');
-  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
+  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
   return checks;
 })();
 
@@ -7677,7 +7677,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -11591,7 +11591,7 @@ const critBountyNotes = (() => {
   want(B.critTag(null) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.critTag({ combo: 1 }) === '', 'no knight', 'said with no knight');
-  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   return { checks };
 })();
 /* A clean-win bounty, in the fight: said while the fight has no miss, in the
@@ -11613,7 +11613,7 @@ const flawBountyNotes = (() => {
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '', 'none', 'said with no clean-win bounty');
   game.s = null;
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '' && B.flawTag(null) === '', 'no knight', 'said with no knight or fight');
-  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a clean campaign win and a clean arena win
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);\n    if(this.missed===0) Bounty.bump('flaw',1);") && html.includes("if(Battle.missed===0) Bounty.bump('flaw',1);"), 'pays', 'a clean win no longer pays where the line says');
   return { checks };
@@ -11638,7 +11638,7 @@ const winBountyNotes = (() => {
   want(B.winTag(null) === '' && B.winTag({}) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.winTag({ mode: 'campaign' }) === '', 'no knight', 'said with no knight');
-  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a campaign win and an arena wave
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);") && html.includes("if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    Bounty.bump('wins',1);"), 'pays', 'a win no longer pays where the line says');
   return { checks };
@@ -12072,6 +12072,15 @@ const gradeBountyNotes = (() => {
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   want(wsrc.includes("    g.cleared[key]=Grade.keep(had, Grade.of(marks));\n    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n"), 'bumped', 'a win at S does not move the grade hunt');
   want(wsrc.split("Bounty.bump('grade'").length === 2, 'once', 'the grade hunt is moved more than once a win');
+  // in the fight: while no answer has missed, the line says what an S here does
+  const G0 = mkB({ bounties: [{ id: 'grade', n: 2, p: 0, gold: 320 }] }, null), G1 = mkB({ bounties: [{ id: 'grade', n: 2, p: 1, gold: 320 }] }, null);
+  const fightOf = (missed, mode) => ({ mode: mode || 'campaign', missed, foe: {} });
+  want(G0.gradeTag(fightOf(0)) === '  ·  📜 S 1 of 2 for 🪙 320', 'tag far', G0.gradeTag(fightOf(0)));
+  want(G1.gradeTag(fightOf(0)) === '  ·  📜 an S here pays 🪙 320', 'tag last', G1.gradeTag(fightOf(0)));
+  for (const m of [1, 2, 7]) want(G1.gradeTag(fightOf(m)) === '', 'tag missed ' + m, 'an S is promised after a miss');
+  for (const md of ['arena', 'dungeon', 'daily']) want(G1.gradeTag(fightOf(0, md)) === '', 'tag ' + md, 'said outside the campaign');
+  want(mkB({ bounties: [{ id: 'grade', n: 2, p: 2, gold: 320 }] }, null).gradeTag(fightOf(0)) === '' && mkB({ bounties: [] }, null).gradeTag(fightOf(0)) === '' && mkB(null, null).gradeTag(fightOf(0)) === '', 'tag none', 'said with no open hunt');
+  want(html.includes('+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)'), 'tag shown', 'the fight line leaves the grade hunt out');
   return { checks };
 })();
 const eliteOwedNotes = (() => {

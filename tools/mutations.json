@@ -1,39 +1,32 @@
 {
-  "change": "A hunt for the top grade",
+  "change": "The grade hunt, in the fight",
   "mutations": [
     {
-      "name": "grade hunt: never moved",
+      "name": "grade tag: promised after a miss",
       "file": "index.html",
-      "find": "    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n",
-      "replace": "",
+      "find": "B.mode==='campaign' && B.missed===0 && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
+      "replace": "B.mode==='campaign' && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
       "run": "verify"
     },
     {
-      "name": "grade hunt: moved by any grade",
+      "name": "grade tag: a paid hunt still said",
       "file": "index.html",
-      "find": "    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n",
-      "replace": "    Bounty.bump('grade',1);\n",
+      "find": "g.bounties.find(x=>x.id==='grade' && x.p<x.n)",
+      "replace": "g.bounties.find(x=>x.id==='grade')",
       "run": "verify"
     },
     {
-      "name": "grade hunt: one fight said as many",
+      "name": "grade tag: the last said as far",
       "file": "index.html",
-      "find": "txt:b=>`Win ${b.n} fight${b.n>1?'s':''} at grade S`",
-      "replace": "txt:b=>`Win ${b.n} fights at grade S`",
+      "find": "b.n-b.p===1 ? `  ·  📜 an S here pays",
+      "replace": "b.n-b.p===0 ? `  ·  📜 an S here pays",
       "run": "verify"
     },
     {
-      "name": "grade hunt: pays the elite's purse",
+      "name": "grade tag: left off the fight line",
       "file": "index.html",
-      "find": "at grade S`,        gold:b=>160*b.n}",
-      "replace": "at grade S`,        gold:b=>150*b.n}",
-      "run": "verify"
-    },
-    {
-      "name": "grade hunt: its row says any fight",
-      "file": "index.html",
-      "find": "    if(b.id==='grade') return Object.assign(w, {ic:'🏅',",
-      "replace": "    if(b.id==='grades') return Object.assign(w, {ic:'🏅',",
+      "find": "+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)",
+      "replace": "+Bounty.eliteTag(this)+Parry.tag(this)",
       "run": "verify"
     }
   ]
