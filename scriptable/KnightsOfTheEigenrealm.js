@@ -1150,7 +1150,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 
   <!-- ============ TRAINING ============ -->
   <div class="screen" id="s-train">
-    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back.</div></div>
+    <div class="panel"><h2>🎯 Training Grounds</h2><div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 10 for each fading topic you bring back and 🪙 20 for a run of five in a rule drill.</div></div>
     <div id="trainPick"></div>
     <div id="trainRun" style="display:none">
       <div class="panel">
