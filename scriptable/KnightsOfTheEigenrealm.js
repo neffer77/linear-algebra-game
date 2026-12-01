@@ -12212,7 +12212,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -15295,6 +15295,13 @@ const Bounty = {
      nothing here, as the banner pays it. */
   drill(ok){ const g=Game.s, b=ok && g && g.bounties ? g.bounties.find(x=>x.id==='rules' && x.p>0 && x.p<x.n) : null;
     return b ? \`<div class="small" id="ruleBounty" style="margin-top:4px;color:var(--gold)">📜 Bounty: \${b.p} of \${b.n} right calls\${b.n-b.p===1?' · 1 to go':''}</div>\` : ''; },
+  /* A streak bounty, in the fight. "Reach a streak of 12" was earned only in
+     a fight but said only on the map, so the streak counter under the foe
+     never said how far it was from paying. While such a bounty is on the
+     board, the counter says how many more right answers in a row pay it. */
+  streakTag(B){ const g=Game.s, b=B && g && g.bounties ? g.bounties.find(x=>x.id==='streak' && x.p<x.n) : null;
+    const more = b ? b.n-(B.combo||0) : 0;
+    return more>0 ? \`  ·  📜 \${more} more pays 🪙 \${b.gold}\` : ''; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The

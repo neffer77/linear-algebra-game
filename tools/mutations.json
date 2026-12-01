@@ -1,25 +1,25 @@
 {
-  "change": "A new bounty, marked",
+  "change": "A streak bounty, in the fight",
   "mutations": [
     {
-      "name": "new bounty: every bounty after a claim is marked",
+      "name": "streak bounty: counts from the bounty, not the streak",
       "file": "index.html",
-      "find": "g.bounties.forEach(b=>{ if(!was.has(b)) this.fresh.add(b); });",
-      "replace": "g.bounties.forEach(b=>{ this.fresh.add(b); });",
+      "find": "const more = b ? b.n-(B.combo||0) : 0;",
+      "replace": "const more = b ? b.n : 0;",
       "run": "verify"
     },
     {
-      "name": "new bounty: still marked once moved",
+      "name": "streak bounty: said after it is paid",
       "file": "index.html",
-      "find": "return b && b.p===0 && this.fresh.has(b) ?",
-      "replace": "return b && this.fresh.has(b) ?",
+      "find": "g.bounties.find(x=>x.id==='streak' && x.p<x.n)",
+      "replace": "g.bounties.find(x=>x.id==='streak')",
       "run": "verify"
     },
     {
-      "name": "new bounty: not on the map",
+      "name": "streak bounty: not under the foe",
       "file": "index.html",
-      "find": "<span>${Bounty.txt(b)}${Bounty.isNew(b)}${w?",
-      "replace": "<span>${Bounty.txt(b)}${w?",
+      "find": "streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)",
+      "replace": "streak ${this.combo}`+Parry.tag(this)",
       "run": "verify"
     }
   ]

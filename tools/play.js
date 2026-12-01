@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/streakb'),     // the streak counter says how many more right answers pay a streak bounty
   require('./play/bnew'),        // the bounty that takes a paid one's place is marked new on the map
   require('./play/rbline'),      // a right call that moves the rule drills' bounty says so under the call
   require('./play/rulebounty'),  // the bounty board can ask for right calls in the rule drills, and sends you there
