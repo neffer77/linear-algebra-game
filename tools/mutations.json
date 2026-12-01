@@ -1,31 +1,24 @@
 {
-  "change": "The run, in the fight",
+  "change": "A run lost in a fall",
   "mutations": [
     {
-      "name": "run tag: kept after a miss",
+      "name": "run lost: the run not given back",
       "file": "index.html",
-      "find": "B.mode==='campaign' && B.missed===0 && this.sRun>=1 ?",
-      "replace": "B.mode==='campaign' && this.sRun>=1 ?",
+      "find": "const r=this.sRun; this.sRun=0; this.sEnded=0; return r;",
+      "replace": "const r=this.sRun; this.sRun=0; this.sEnded=0; return 0;",
       "run": "verify"
     },
     {
-      "name": "run tag: said with no run",
+      "name": "run lost: said for one",
       "file": "index.html",
-      "find": "B.missed===0 && this.sRun>=1 ?",
-      "replace": "B.missed===0 && this.sRun>=0 ?",
+      "find": "lostLine(n){ return n>=2 ?",
+      "replace": "lostLine(n){ return n>=1 ?",
       "run": "verify"
     },
     {
-      "name": "run tag: counts the run, not the next",
+      "name": "run lost: off the fall card",
       "file": "index.html",
-      "find": "🏅 an S here makes ${this.sRun+1} in a row",
-      "replace": "🏅 an S here makes ${this.sRun} in a row",
-      "run": "verify"
-    },
-    {
-      "name": "run tag: off the line",
-      "file": "index.html",
-      "find": "    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line\n",
+      "find": "          ${Sitting.lostLine(sLost)}\n",
       "replace": "",
       "run": "verify"
     }

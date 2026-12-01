@@ -11900,8 +11900,10 @@ const Sitting = {
     else { if(this.sRun>=2) this.sEnded=this.sRun; this.sRun=0; }
     return true;
   },
-  // a campaign fall ends a run of wins at S
-  broke(B){ if(B && B.mode==='campaign'){ this.sRun=0; this.sEnded=0; } },
+  // a campaign fall ends a run of wins at S, and gives back the run it ended
+  broke(B){ if(B && B.mode==='campaign'){ const r=this.sRun; this.sRun=0; this.sEnded=0; return r; } return 0; },
+  // on the fall card, when the fall ended a run of two or more
+  lostLine(n){ return n>=2 ? \`<div class="small" id="sRunLost" style="color:var(--dim);margin-top:6px">🏅 The fall ends your run of \${n} wins at S in a row.</div>\` : ''; },
   /* On the victory card under the grade: the second win at S in a row and on
      says the run and the sitting's best, and a win short of S that ends a run
      of two or more says so. */
@@ -13460,7 +13462,7 @@ const Battle = {
     const g=Game.s;
     const path=WarPath.broke(); March.broke();
     Gauntlet.end();   // a fall breaks off a gauntlet run
-    Sitting.broke(this);   // and a run of wins at S
+    const sLost=Sitting.broke(this);   // and a run of wins at S
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
@@ -13483,6 +13485,7 @@ const Battle = {
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           \${Revenge.fell(this.foe.nm, held)}
           \${WarPath.ended(path)}
+          \${Sitting.lostLine(sLost)}
           \${Rematch.html(kit)}
           \${this.learnedHtml()}
           \${FellRule.html(fell[0])}

@@ -11988,6 +11988,26 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* A run lost in a fall: a campaign fall gives back the run it ended and the
+   fall card says a run of two or more; any other mode's fall ends nothing. */
+const sittingRunLostNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run lost', key, msg); };
+  for (const mode of ['campaign', 'arena', 'daily']) for (let run = 0; run < 8; run++) {
+    S.sRun = run;
+    const r = S.broke({ mode }), line = S.lostLine(r);
+    if (mode === 'campaign') {
+      want(r === run && S.sRun === 0, `broke ${run}`, `${r} / ${S.sRun}`);
+      want(run >= 2 ? line.includes(`🏅 The fall ends your run of ${run} wins at S in a row.`) && line.includes('id="sRunLost"') : line === '', `line ${run}`, line);
+    } else want(r === 0 && S.sRun === run && line === '', `${mode} ${run}`, `${r} / ${S.sRun}: ${line}`);
+  }
+  const lo = html.indexOf('\n  lose(){'), lsrc = html.slice(lo, html.indexOf('\n  restAgain(){', lo));
+  want(lsrc.includes('const sLost=Sitting.broke(this);') && lsrc.includes('${Sitting.lostLine(sLost)}'), 'card', 'the fall card does not say the run it ended');
+  return { checks };
+})();
 /* The run, in the fight: a campaign fight with no miss yet, after a win at S,
    says what an S here makes of the run; any miss, any other mode or no run
    says nothing. */
@@ -36663,6 +36683,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
 console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);

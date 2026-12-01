@@ -3,7 +3,8 @@
  * These checks win at S three times running, then once short of S, on a
  * phone, and read the line under the grade each time: nothing on the first,
  * the run on the second and third, and its end on the fourth. Nothing new is
- * saved. Between them a fight's line says what an S would make of the run.
+ * saved. Between them a fight's line says what an S would make of the run,
+ * and at the end a fall ends a run and its card says so.
  */
 'use strict';
 
@@ -63,6 +64,11 @@ module.exports = {
     await win(t, true);
     const f = await win(t, true);
     t.eq('a new run names the sitting\'s best', f.line, '🏅 2 wins at S in a row · best this sitting 3');
+    await t.ev(() => { document.getElementById('resultBody').innerHTML = ''; Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null; Battle.lose(); });
+    for (let i = 0; i < 30 && !(await t.ev(() => !!document.getElementById('fellWays'))); i++) await sleep(250);
+    await sleep(300);
+    const fall = await t.ev(() => { const e = document.getElementById('sRunLost'); return { line: e ? e.textContent : '', run: Sitting.sRun }; });
+    t.ok('a fall ends the run, and its card says so', fall.line === '🏅 The fall ends your run of 2 wins at S in a row.' && fall.run === 0, JSON.stringify(fall));
 
     await t.ev(() => { Elite.CHANCE = window.__eliteChance; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
