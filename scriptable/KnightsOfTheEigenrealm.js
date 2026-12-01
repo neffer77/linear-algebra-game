@@ -11228,12 +11228,29 @@ const Rival = {
     if(!this.waits(B)) return '';
     const foe=this.make(B.ri);
     return \`<div class="panel" id="rival" style="text-align:left;margin:6px 0">
-        <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${R.pick(this.WAIT)}</div>
+        <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${this.say(B.ri)}</div>
         <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
-  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.</div>\` : ''; }
+  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.</div>\` : ''; },
+  /* A duel lost, a duel owed. Felled by him, the knight hears him gloat on
+     the fall card, and its retries, the plain one and the one after a rest,
+     challenge him again, not the foe whose road he rides. Until he is beaten
+     his challenge on the victory card greets the knight as the one who won
+     the last duel, and counts the duels he has won in that realm. Nothing is
+     saved: a new sitting finds him with no wins. */
+  lost:{},
+  GLOAT:['“Lucky guesses only carry a knight so far. Come back when you know it.”',
+    '“I did say the working is what wins.”', '“Again, whenever you like. Bring your Tome.”'],
+  BACK:['“Back already? I won the last one, if you recall.”', '“Ready for another lesson?”',
+    '“I have been studying since our last duel. Have you?”'],
+  fell(B){ if(!this.on(B)) return false; this.lost[B.ri]=(this.lost[B.ri]||0)+1; return true; },
+  won_n(ri){ const n=this.lost[ri]||0; return n===1 ? 'the one duel you have fought' : \`all \${n} of your duels\`; },
+  say(ri){ return (this.lost[ri]||0)>0 ? \`\${R.pick(this.BACK)} He has won \${this.won_n(ri)} in this realm.\` : R.pick(this.WAIT); },
+  gloat(on, ri){ return on ? \`<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ \${this.NM}: \${R.pick(this.GLOAT)} He has won \${this.won_n(ri)} in this realm.</div>\` : ''; },
+  // the fall's retries: a duel again after a duel
+  again(on){ return on ? ',false,true' : ''; }
 };
 
 /* A familiar. Twenty right answers in campaign fights in one sitting hatch an
@@ -13248,6 +13265,7 @@ const Battle = {
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
+    const duel=Rival.fell(this);   // felled by the rival: he gloats, and the retries duel him again
     Game.save();
     const fell=this.fell(), close=this.closeCall();
     const blows=Blows.left(this);   // and how many right answers it was from falling
@@ -13259,6 +13277,7 @@ const Battle = {
         <div class="panel center">
           <h1 style="font-size:22px;color:var(--red)">You have fallen</h1>
           <div class="sub" style="margin-top:6px">\${this.foe.nm} stands over your shield. You are dragged back to camp.</div>
+          \${Rival.gloat(duel, this.ri)}
           \${this.closeHtml(close, this.foe.nm, blows)}
           <hr>
           <div style="font-weight:800">−\${lost} gold lost in the retreat</div>
@@ -13271,8 +13290,8 @@ const Battle = {
         </div>
         \${g.gold>=Game.restCost()
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
-             <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again at ❤️ \${g.hp}</button>\`
-          : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi})">⚔️ Try again</button>\`}
+             <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi}\${Rival.again(duel)})">⚔️ Try again at ❤️ \${g.hp}</button>\`
+          : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi}\${Rival.again(duel)})">⚔️ Try again</button>\`}
         \${Scout.fell(this)}
         \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;
@@ -13283,7 +13302,7 @@ const Battle = {
   /* A fall leaves the knight at two-fifths health, so the plain retry walks
      back in already half beaten. When the purse can pay for a night's camp,
      that is offered first, priced, and the plain retry says what it starts at. */
-  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi); },
+  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi,false,Rival.on(this)); },   // after a duel lost, a duel again
 
   // a greedy foe gets away: the fight ends with nothing lost
   escape(){

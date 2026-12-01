@@ -5595,7 +5595,7 @@ const closeCallNotes = (() => {
   // read as the knight falls, before the foe is set up again; drawn under the words of the fall
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
   want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
-  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${Rival.gloat(duel, this.ri)}\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
   return checks;
 })();
 
@@ -9995,6 +9995,50 @@ const doublingTurnNotes = (() => {
   if (env.banners.join() !== 'GROWTH WEIGHER / every y weighed') fail('doublingturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
+/* A duel lost, a duel owed. Felled by Sir Corvin, the fall card has him
+   gloat, both retries duel him again, and his challenge greets the knight as
+   the one who won the last duel, with the count, until he is beaten. */
+const rivalFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('a duel lost, a duel owed', key, msg); };
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const REALMS = new Function(realms + ';return REALMS;')();
+  const Game = { s: null };
+  for (const at of [0, 1, 2]) {
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[at % a.length] }, Game, REALMS, { line: () => '' });
+    for (let ri = 0; ri < REALMS.length; ri++) {
+      const fi = V.fi(ri), rv = { mode: 'campaign', ri, foe: V.make(ri) };
+      Game.s = { hp: 50, cleared: { [ri + ':' + fi]: 'B' } };
+      const B = { mode: 'campaign', ri, foe: REALMS[ri].foes[0] };
+      want(V.offer(B).includes(`waits on the road: ${V.WAIT[at]}</div>`), 'first ' + ri, V.offer(B));
+      // only a campaign duel counts
+      for (const m of ['arena', 'daily', 'dungeon']) want(V.fell({ mode: m, ri, foe: V.make(ri) }) === false, 'mode ' + m, 'a duel outside the campaign was counted');
+      want(V.fell(B) === false && !V.lost[ri], 'plain ' + ri, 'a plain foe was counted as the rival');
+      want(V.gloat(false, ri) === '' && V.again(false) === '', 'quiet ' + ri, 'a plain fall gloats or duels');
+      for (let n = 1; n <= 3; n++) {
+        want(V.fell(rv) === true && V.lost[ri] === n, 'count ' + ri + ' ' + n, JSON.stringify(V.lost));
+        const won = n === 1 ? 'the one duel you have fought' : `all ${n} of your duels`;
+        want(V.gloat(true, ri) === `<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ Sir Corvin: ${V.GLOAT[at]} He has won ${won} in this realm.</div>`, 'gloat ' + ri + ' ' + n, V.gloat(true, ri));
+        want(V.offer(B).includes(`waits on the road: ${V.BACK[at]} He has won ${won} in this realm.</div>`), 'back ' + ri + ' ' + n, V.offer(B));
+      }
+      want(V.again(true) === ',false,true', 'again', V.again(true));
+      // another realm's wins are its own
+      if (ri + 1 < REALMS.length) want(!V.lost[ri + 1], 'own ' + ri, JSON.stringify(V.lost));
+      // beaten, he waits no more, whatever he won
+      V.won(rv); want(V.offer(B) === '', 'beaten ' + ri, V.offer(B));
+    }
+  }
+  // the wiring: the fall counts the duel, gloats under the fall, and both retries duel him again
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){'));
+  want(lose.includes("    const duel=Rival.fell(this);   // felled by the rival: he gloats, and the retries duel him again\n    Game.save();"), 'counted', 'the fall does not count the duel');
+  want(lose.includes("You are dragged back to camp.</div>\n          ${Rival.gloat(duel, this.ri)}\n          ${this.closeHtml("), 'gloats', 'the fall card does not have him gloat under the fall');
+  want(lose.split('Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})').length === 3 && lose.split('Battle.begin(${this.ri},${this.fi})').length === 1, 'retries', 'a retry does not duel him again');
+  want(html.includes("  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi,false,Rival.on(this)); },"), 'rest', 'the retry after a rest does not duel him again');
+  want(html.split('id="rivalGloat"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -10625,7 +10669,7 @@ const rivalNotes = (() => {
   }
   // the wiring
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
-  want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"'), 'asked', 'a duel is started from somewhere other than the offer');
+  want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"') && html.split('Rival.again(duel)').length === 3, 'asked', 'a duel is started from somewhere other than the offer, or a lost duel\'s retries');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
   want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
@@ -34413,6 +34457,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a duel owed       ${pad(rivalFellNotes.toLocaleString(), 12)}  (felled by Sir Corvin: he gloats, both retries duel him again, and his challenge counts the duels he has won)`);
 console.log(`  every y weighed   ${pad(doublingTurnNotes.checks.toLocaleString(), 12)}  (checks of four stories under y′ = ky called more, exactly or less than a number in the doubling workshop, ${doublingTurnNotes.wrongs} of them with one called wrong and caught, and ${doublingTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);

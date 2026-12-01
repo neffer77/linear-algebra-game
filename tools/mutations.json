@@ -1,25 +1,25 @@
 {
-  "change": "More or less? in the doubling workshop",
+  "change": "A duel lost, a duel owed",
   "mutations": [
     {
-      "name": "more or less: the straight line taken for y",
+      "name": "duel owed: the retry fights the plain foe",
       "file": "index.html",
-      "find": "  truth(i){ const Y=this.y(i), M=this.Q(i).M;",
-      "replace": "  truth(i){ const Y=this.line(i), M=this.Q(i).M;",
+      "find": "  again(on){ return on ? ',false,true' : ''; }",
+      "replace": "  again(on){ return ''; }",
       "run": "verify"
     },
     {
-      "name": "more or less: r to the whole count of half stretches",
+      "name": "duel owed: a plain foe counted as the rival",
       "file": "index.html",
-      "find": "  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h/2); },",
-      "replace": "  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h); },",
+      "find": "  fell(B){ if(!this.on(B)) return false;",
+      "replace": "  fell(B){ if(!B || B.mode!=='campaign') return false;",
       "run": "verify"
     },
     {
-      "name": "more or less: the scale hints at y before the call",
+      "name": "duel owed: his challenge forgets the duel he won",
       "file": "index.html",
-      "find": "    if(this.solved) vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));",
-      "replace": "    vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));",
+      "find": "  say(ri){ return (this.lost[ri]||0)>0 ?",
+      "replace": "  say(ri){ return (this.lost[ri]||0)>1 ?",
       "run": "verify"
     }
   ]
