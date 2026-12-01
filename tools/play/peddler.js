@@ -44,7 +44,7 @@ const win = async (t) => {
 };
 const card = (t) => t.ev(() => {
   const $ = id => document.getElementById(id), b = $('peddlerBuy');
-  return { says: $('peddlerSays') ? $('peddlerSays').innerText : null, buy: b ? b.innerText : null, off: b ? b.disabled : null,
+  return { says: $('peddlerSays') ? $('peddlerSays').innerText : null, for: $('peddlerFor') ? $('peddlerFor').innerText : null, buy: b ? b.innerText : null, off: b ? b.disabled : null,
     wins: Sitting.wins, items: Object.assign({}, Game.s.items), gold: Game.s.gold, wide: $('resultBody').scrollWidth <= innerWidth + 1 };
 });
 
@@ -74,6 +74,7 @@ module.exports = {
     t.ok('the third meets a peddler with what the pack is shortest of, at half the shop\'s price',
       c.wins === 3 && /🔮 Sage's Insight, half what the shop asks\./.test(c.says || '') && /Buy · 🪙 28/.test(c.buy || '') && c.off === false, JSON.stringify(c));
     t.ok('on a phone', c.wide);
+    t.eq('and says what the pack holds of it', c.for, '🔮 you carry none');
     const gold = c.gold;
     await t.ev(() => document.getElementById('peddlerBuy').click());
     c = await card(t);
@@ -88,10 +89,23 @@ module.exports = {
     await t.ev(() => { Sitting.wins = 7; Object.assign(Game.s.items, { potion: 0, insight: 3, rage: 3 }); });
     c = await win(t);
     t.ok('the eighth meets another, with a draught this time', c.wins === 8 && /🧪 Healing Draught/.test(c.says || ''), JSON.stringify(c));
+    t.eq('said in health for this knight', c.for, await t.ev(() => `❤️ +${Math.round(Game.s.maxHp * 0.45 * Apothecary.draughtMul())} for you, of your ${Game.s.maxHp} · you carry none`));
     await t.ev(() => { Game.s.gold = 3; document.getElementById('peddlerBuy').click(); });
     c = await card(t);
     t.ok('which a thin purse cannot buy', c.items.potion === 0 && c.gold === 3, JSON.stringify(c));
 
+    // a rune, said as the next fight on the road: a new knight's road starts at its first foe
+    const rune = await t.ev(() => {
+      const was = Game.s.cleared; Game.s.cleared = {};
+      try {
+        const box = document.createElement('div'); box.innerHTML = Peddler.html({ id: 'rage', cost: 35, at: 13 });
+        const b = Reckon.blow(), f = UI.nextFoe().f;
+        return { line: box.querySelector('#peddlerFor').innerText, b, nm: f.nm, hp: f.hp };
+      } finally { Game.s.cleared = was; }
+    });
+    const r = Math.round(rune.b * 2.5), now = Math.ceil(rune.hp / rune.b), then = 1 + Math.ceil(Math.max(0, rune.hp - r) / rune.b);
+    t.eq('a rune is said as the blow it strikes and the fight it shortens', rune.line,
+      `🔥 your plain blow of ${rune.b} strikes ${r} with it` + (then < now ? `: ${rune.nm}, next on your road, falls in ${then} ${then === 1 ? 'blow' : 'blows'} with it, ${now} without` : '') + ' · you carry 3');
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
     await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of] = window.__keep; Chest.open = window.__chest; Battle.flee(); UI.go('s-title'); });
   }

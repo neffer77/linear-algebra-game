@@ -635,6 +635,10 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border:1px solid var(--edge);}
 #comboTxt.hot{border-color:var(--gold); background:#2c2249;}
 #comboTxt.blaze{border-color:#ff9c3d; background:#3a2116;}
+/* the combo pill and the strike's speed wrap rather than squeeze: the speed
+   keeps one line, beside the pill or under it at the right */
+#fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
+#speedTxt{margin-left:auto; white-space:nowrap}
 /* ---- what next, at the top of the map ---- */
 #heroCard{border-color:rgba(242,193,78,.4); padding-bottom:12px;}
 #heroCard .hk{font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold);}
@@ -1035,7 +1039,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     </div>
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
-    <div style="display:flex;justify-content:space-between;margin-top:4px">
+    <div id="fightTags">
       <span class="small" id="comboTxt">Combo ×1.0</span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>
@@ -2175,7 +2179,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ARC LENGTH WORKSHOP ============ -->
   <div class="screen" id="s-arclen">
     <div class="panel"><h2>🧵 Arc Length Workshop</h2><div class="sub">How long is a curve? Lay straight chords along it, measure each by Pythagoras, √(run² + rise²), and add them up. More chords hug the curve closer, and the total climbs toward the true length, ∫ √(1 + f′(x)²) dx.</div></div>
-    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand or pick the integral that is the length"></div>
+    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, or call whether a claimed length is longer, exact or shorter"></div>
     <div class="panel">
       <div id="alqBox"></div>
       <div id="arcwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -5964,11 +5968,15 @@ const Rekindle = {
   },
   /* The title offers it too, so a knight coming back after days away is
      asked first for what is slipping, with the purse said, and one press
-     starts the drill. Nothing fading, nothing shown. */
+     starts the drill. Nothing fading, nothing shown. The purse is said whole,
+     as the yard pays it: each topic brought back, and the lot on the last, so
+     one topic fading is worth both and many are worth all of them together. */
+  all(n){ return n*this.EACH+this.LOT; },
   title(list){
     const n=(list||[]).length; if(!n) return '';
-    const what = n===1 ? \`\${TOPIC_LABEL[list[0]]} is\` : \`\${n} topics are\`;
-    return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${what} fading · 🪙 \${this.EACH} each to bring back</button>\`;
+    const purse = n===1 ? \`\${TOPIC_LABEL[list[0]]} is fading · 🪙 \${this.all(1)} to bring back\`
+      : \`\${n} topics are fading · 🪙 \${this.EACH} each, 🪙 \${this.all(n)} for all of them\`;
+    return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${purse}</button>\`;
   }
 };
 
@@ -10326,8 +10334,11 @@ const Quarry = {
   usual(f){ return Math.round(f.gold*this.REPLAY); },
   tag(on){ return on ? '<span class="tag" id="quarryTag" style="color:var(--gold);border-color:var(--gold-dk)">🎯 today\\'s quarry</span>' : ''; },
   dt(on){ return on ? ' · <b style="color:var(--gold)">full gold today</b>' : ''; },
-  // a place at the head of the campaign, since the quarry's realm is often folded away
-  node(key, realms=REALMS){
+  /* a place at the head of the campaign, since the quarry's realm is often
+     folded away; under its purse, the reckoning every open fight on the map
+     carries, the plain blows that fell it and its blows that fell the knight,
+     so a fight picked for its gold is weighed as a fight too */
+  node(key, realms=REALMS, g=Game.s){
     if(!key) return '';
     const [ri,fi]=key.split(':').map(Number), r=realms[ri], f=r.foes[fi];
     return \`<div class="node" id="quarryNode" style="margin:0 0 8px;border-color:var(--gold-dk)" onclick="Battle.begin(\${ri},\${fi})">
@@ -10335,6 +10346,7 @@ const Quarry = {
         <div style="flex:1">
           <div class="nm">Today's quarry: \${f.nm}</div>
           <div class="dt">\${r.nm} · 🪙 \${f.gold} for a win today, not the usual \${this.usual(f)}</div>
+          \${g?Reckon.line(f, g):''}
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
@@ -10770,12 +10782,34 @@ const Peddler = {
     const id=this.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0];
     return { id, cost: Math.round(ITEMS[id].cost*this.OFF), at: wins };
   },
+  /* What the ware comes to. The peddler named his ware with the shop's line
+     for it, "Restores 45% of your maximum health", and left the sum to the
+     knight. Under it he now says it for them, by the fight's own sums: a
+     draught in health of the most they hold, half again with the satchel; a
+     rune as their plain blow struck at two and a half times, and how many
+     blows the next foe on the road takes with it on the first, against how
+     many without, said only when it saves one; and for every ware how many
+     the pack holds, since he brings whichever it holds fewest of. */
+  forYou(id){
+    const g=Game.s, n=(g.items||{})[id]||0, have=\`you carry \${n===0?'none':n}\`;
+    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45*Apothecary.draughtMul());
+      return \`❤️ +\${heal} for you, of your \${max} · \${have}\`; }
+    if(id==='rage'){
+      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, true, 1, 1), nx=UI.nextFoe();
+      let s=\`🔥 your plain blow of \${b} strikes \${r} with it\`;
+      if(nx){ const hp=nx.f.hp, now=Math.ceil(hp/b), then=1+Math.ceil(Math.max(0, hp-r)/b);
+        if(then<now) s+=\`: \${nx.f.nm}, next on your road, falls in \${then} \${then===1?'blow':'blows'} with it, \${now} without\`; }
+      return \`\${s} · \${have}\`;
+    }
+    return \`🔮 \${have}\`;
+  },
   html(p){
     if(!p) return '';
     const it=ITEMS[p.id], can=Game.s.gold>=p.cost;
     return \`<div class="panel" id="peddler" style="margin-top:8px;border-color:#c9a36b">
         <div style="font-weight:800">🧳 A peddler on the road</div>
         <div class="small" id="peddlerSays">“\${it.ic} \${it.nm}, half what the shop asks. \${it.ds}”</div>
+        <div class="small" id="peddlerFor" style="margin-top:2px">\${this.forYou(p.id)}</div>
         <button class="btn\${can?' gold':''}" id="peddlerBuy" \${can?'':'disabled'} onclick="Peddler.buy(this,'\${p.id}',\${p.cost},\${p.at})">\${can?\`Buy · 🪙 \${p.cost}\`:\`🪙 \${p.cost}: more than your purse\`}</button>
       </div>\`;
   },
@@ -10822,12 +10856,27 @@ const Dicer = {
     const key=this.topic(B); if(!key) return null;
     return { at: wins, stake: purse, key };
   },
+  /* The odds, read. The dicer staked the whole purse on a topic by name and
+     left the knight to guess how they stood on it. Under his offer the card
+     now says it by the Tome's own measure and band, what a right answer pays
+     and what a miss costs, the purse or what is left in hand if less; and the
+     topic's rule and one worked example fold under one line, to be read
+     before the cup is thrown. Nothing is saved. */
+  odds(d){
+    const e=Mastery.eff(d.key), pct=Math.round(e*100), nm=TOPIC_LABEL[d.key]||d.key, cost=Math.min(d.stake, Game.s.gold);
+    return \`<div class="small" id="dicerOdds" data-k="\${d.key}" data-pct="\${pct}" style="margin-top:4px">📖 On \${nm} you are at \${pct}%, \${Mastery.label(e)}. A right answer pays 🪙 \${d.stake}; a miss costs 🪙 \${cost}.</div>\`;
+  },
+  read(k){
+    const c=FellRule.of(k); if(!c) return '';
+    return \`<details class="fellRule" id="dicerRead"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, to read before you throw</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
+  },
   html(d){
     this.cur=d||null; this.q=null;
     if(!d) return '';
     const nm=TOPIC_LABEL[d.key]||d.key;
     return \`<div class="panel" id="dicer" style="text-align:left;margin:6px 0;border-color:#b98cff">
         <div class="small" id="dicerSays">🎲 A dicer at the roadside rattles his cup. “Double or nothing on your purse, 🪙 \${d.stake}? One question on <b>\${nm}</b>. Answer it right and I pay it again. Miss, and it is mine.”</div>
+        \${this.odds(d)}\${this.read(d.key)}
         <button class="btn" id="dicerGo" style="margin-top:6px" onclick="Dicer.ask()">🎲 Throw for 🪙 \${d.stake}</button>
         <div id="dicerAsk"></div>
       </div>\`;
@@ -19986,7 +20035,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧵 Arc Length Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Lay straight chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double the chords and watch the total climb toward the true length, ∫ √(1 + f′²) dx, and measure π/2 with nothing but right triangles. Then turn it round: see a curve, and pick which of four integrals is its length.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Lay straight chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double the chords and watch the total climb toward the true length, ∫ √(1 + f′²) dx, and measure π/2 with nothing but right triangles. Then turn it round: see a curve, and pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter.</div>
          <button class="btn sm" id="tomeArcLen" style="width:auto;margin-top:8px" onclick="ArcLen.open()">Open the arc length workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -43213,6 +43262,194 @@ const ArcPick = {
   }
 };
 
+/* ---------- Longer or shorter? The arc length workshop's third mode ----------
+   Four curves y = xᵖ/d, each on a stretch [a, b], and under each an integral
+   claimed as its length. The player calls each claim longer than the curve,
+   exact, or shorter. The rule comes first: the length is ∫ √(1 + f′²) dx, and
+   an integrand that sits above √(1 + f′²) all along the stretch adds up to
+   more. Each claim holds a slip: the root dropped, the 1 dropped, f′ left
+   unsquared (longer on a gentle stretch, shorter on a steep one), f put in
+   for f′, or the run and the rise simply added; or it is the length itself.
+   A slip rings that pane and weighs the two integrands at the middle of the
+   stretch; once the round is right, both integrands are drawn over the
+   stretch, the true one in blue and the claim's in green, with both lengths
+   written in. Nothing is saved, and there is no clock. */
+const ArcTurn = {
+  // [p, d, a, b, the claim]: y = xᵖ/d on [a, b]
+  ROUNDS:[
+    [[2,4,0,2,'right'], [2,1,1,2,'noSq'], [3,3,0,1,'noRoot'], [2,2,0,2,'useF']],
+    [[2,6,0,2,'noSq'], [3,3,1,2,'noOne'], [2,1,0,1,'onePlus'], [3,6,0,2,'right']],
+    [[2,2,2,4,'useF'], [2,4,0,1,'noRoot'], [3,9,0,2,'right'], [2,8,0,3,'noOne']],
+    [[3,1,1,2,'noSq'], [2,2,1,3,'onePlus'], [3,3,0,2,'useF'], [2,1,0,1,'right']],
+    [[2,8,0,2,'noSq'], [3,6,1,2,'noRoot'], [2,1,2,3,'useF'], [3,3,0,1,'noOne']],
+    [[2,2,1,3,'noSq'], [3,9,0,1,'onePlus'], [2,4,0,2,'noOne'], [3,3,1,2,'right']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',    t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'exact',  t:'Call a claim that is the length exactly.', toast:'The length itself',
+     ok:K=>K.kinds.has('right')},
+    {id:'root',   t:'Call a claim that forgot the square root.', toast:'The root counts',
+     ok:K=>K.kinds.has('noRoot')},
+    {id:'flip',   t:'Call √(1 + f′) longer on a gentle stretch and shorter on a steep one.', toast:'Gentle and steep',
+     ok:K=>K.kinds.has('noSq 1') && K.kinds.has('noSq -1')},
+    {id:'legs',   t:'Call a claim that adds the run and the rise, 1 + f′.', toast:'Two legs, one side',
+     ok:K=>K.kinds.has('onePlus')},
+    {id:'fix',    t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',  t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'A curve’s length is ∫ √(1 + f′(x)²) dx: each small step runs dx and rises f′(x) dx, and Pythagoras makes the slanted piece √(1 + f′²) dx long. Each claim puts some other integrand in its place. Where it sits above √(1 + f′²) all along the stretch, the claim adds up to more than the curve; below it, less; the same, exactly the length. Is each claim longer than the curve, exact, or shorter?',
+  L:'ABCD',
+  SUB:'₀₁₂₃₄₅₆₇₈₉', SUP:'⁰¹²³⁴⁵⁶⁷⁸⁹',
+  WORD:{1:'longer', 0:'exact', [-1]:'shorter'},
+  NAMES:{1:'the claim is longer', 0:'the claim is exact', [-1]:'the claim is shorter'},
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [p,d,a,b,s]=this.R()[i]; return {p,d,a,b,s}; },
+  gcd(m,n){ return n ? this.gcd(n,m%n) : m; },
+  pw(e){ return e===1 ? 'x' : e===2 ? 'x²' : 'x³'; },
+  fS(S){ return this.pw(S.p)+(S.d>1 ? '/'+S.d : ''); },
+  // f′ written in lowest terms: x, 2x, x/2, x²/3
+  dS(S){ const g=this.gcd(S.p,S.d), m=S.p/g, n=S.d/g, x=this.pw(S.p-1);
+    return (m===1 ? x : m+x)+(n>1 ? '/'+n : ''); },
+  sq(s){ return s==='x' ? 'x²' : \`(\${s})²\`; },
+  gS(S){ const u=this.dS(S);
+    return {right:\`√(1 + \${this.sq(u)})\`, noRoot:\`(1 + \${this.sq(u)})\`, noOne:\`√(\${this.sq(u)})\`,
+      noSq:\`√(1 + \${u})\`, useF:\`√(1 + \${this.sq(this.fS(S))})\`, onePlus:\`(1 + \${u})\`}[S.s]; },
+  claim(S){ return \`L = ∫\${this.SUB[S.a]}\${this.SUP[S.b]} \${this.gS(S)} dx\`; },
+  f(S,x){ return x**S.p/S.d; },
+  fp(S,x){ return S.p*x**(S.p-1)/S.d; },
+  T(S,x){ const u=this.fp(S,x); return Math.sqrt(1+u*u); },
+  g(S,x){ const u=this.fp(S,x), y=this.f(S,x);
+    return {right:Math.sqrt(1+u*u), noRoot:1+u*u, noOne:Math.sqrt(u*u), noSq:Math.sqrt(1+u),
+      useF:Math.sqrt(1+y*y), onePlus:1+u}[S.s]; },
+  // Simpson's rule on 200 strips: plenty for curves this smooth
+  len(S,F){ const n=200, h=(S.b-S.a)/n; let t=F(S.a)+F(S.b);
+    for(let j=1;j<n;j++) t+=(j%2?4:2)*F(S.a+j*h);
+    return t*h/3; },
+  mid(S){ return (S.a+S.b)/2; },
+  truth(i){ const S=this.Q(i), m=this.mid(S), v=this.g(S,m)-this.T(S,m);
+    return Math.abs(v)<1e-12 ? 0 : Math.sign(v); },
+  d2(v){ return v.toFixed(2); },
+  why(i){ const S=this.Q(i), t=this.truth(i), m=this.mid(S);
+    const head=\`f′(x) = \${this.dS(S)}, and the claim’s integrand, \${this.gS(S)},\`;
+    return t===0 ? \`\${head} is √(1 + f′²) itself, so the claim is exactly the length.\`
+      : \`\${head} sits \${t>0?'above':'below'} √(1 + f′²) all along [\${S.a}, \${S.b}]: at x = \${m}, \${this.d2(this.g(S,m))} against \${this.d2(this.T(S,m))}, so the claim is \${this.WORD[t]} than the curve.\`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  say(i){ const S=this.Q(i), L=this.L[i], u=this.dS(S), on=\`[\${S.a}, \${S.b}]\`;
+    return {
+      right:\`In \${L}, √(1 + \${this.sq(u)}) is √(1 + f′²) with f′(x) = \${u}: the length itself.\`,
+      noRoot:\`In \${L}, the root is gone: 1 + f′² is more than its own square root wherever f′ is not 0, so the claim runs longer.\`,
+      noOne:\`In \${L}, the 1 is gone: √(f′²) counts only the rise and not the run, so the claim runs shorter.\`,
+      noSq: this.truth(i)>0
+        ? \`In \${L}, f′ is not squared: f′(x) = \${u} is at most 1 on \${on}, and there f′ is more than f′², so √(1 + f′) runs longer.\`
+        : \`In \${L}, f′ is not squared: f′(x) = \${u} is at least 1 on \${on}, and there f′ is less than f′², so √(1 + f′) runs shorter.\`,
+      useF:\`In \${L}, f is put in for f′: f(x) = \${this.fS(S)} sits \${this.truth(i)>0?'above':'below'} f′(x) = \${u} on \${on}, so the claim runs \${this.WORD[this.truth(i)]}.\`,
+      onePlus:\`In \${L}, 1 + f′ adds the run and the rise, and a right triangle’s two legs together are longer than its slanted side, so the claim runs longer.\`
+    }[S.s]; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      for(const s of ['right','noRoot','noOne','noSq','useF','onePlus']){ const i=this.first(s); if(i!==undefined) out.push(this.say(i)); }
+      out.push(\`Each curve’s length, then its claim: \${[0,1,2,3].map(i=>{ const S=this.Q(i);
+        return \`\${this.L[i]} \${this.d2(this.len(S,x=>this.T(S,x)))} and \${this.d2(this.len(S,x=>this.g(S,x)))}\`; }).join(', ')}.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad) out.push(\`In \${this.L[i]}, \${this.why(i)} You had it as \${this.WORD[this.calls[i]]}.\`);
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 called.\`);
+    }
+    out.push(\`\${this.wins} called right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  /* Before the call, each pane draws its curve y = f over [a, b]; once the
+     round is right, it draws the two integrands instead on one scale from 0,
+     so the higher line is the longer integral. */
+  frame(i,solved=this.solved){
+    const S=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, vs=[];
+    for(let j=0;j<=40;j++){ const x=S.a+(S.b-S.a)*j/40;
+      if(solved) vs.push(this.T(S,x), this.g(S,x)); else vs.push(this.f(S,x)); }
+    const lo=solved ? 0 : Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, px:x=>X+14+(x-S.a)/(S.b-S.a)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  line(i,F,k,col,w){ const S=this.Q(i), {px,py}=this.frame(i), pts=[];
+    for(let j=0;j<=40;j++){ const x=S.a+(S.b-S.a)*j/40; pts.push(\`\${px(x).toFixed(2)},\${py(F(x)).toFixed(2)}\`); }
+    return \`<polyline data-k="\${k}" points="\${pts.join(' ')}" fill="none" stroke="\${col}" stroke-width="\${w}"/>\`; },
+  svg(){
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four curves, each with an integral claimed as its length: \${[0,1,2,3].map(i=>{ const S=this.Q(i); return \`\${this.L[i]}, y = \${this.fS(S)} on [\${S.a}, \${S.b}], claimed \${this.claim(S)}\`; }).join('; ')}\${this.solved ? \`. The claims are \${[0,1,2,3].map(i=>\`\${this.WORD[this.truth(i)]} in \${this.L[i]}\`).join(', ')}\` : ''}">\`;
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), {X,Y}=this.frame(i);
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<text x="\${X+14}" y="\${Y+21}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      out+=\`<text data-k="given" x="\${X+90}" y="\${Y+40}" fill="\${FIG_COL.a}" font-size="11" text-anchor="middle">y = \${this.fS(S)} on [\${S.a}, \${S.b}]</text>\`;
+      out+=\`<text data-k="at" x="\${X+90}" y="\${Y+56}" fill="\${FIG_COL.ink}" font-size="11" text-anchor="middle">\${this.claim(S)}</text>\`;
+      if(this.solved){ const tr=this.truth(i);
+        out+=this.line(i,x=>this.T(S,x),'len',FIG_COL.a,2.5);
+        out+=this.line(i,x=>this.g(S,x),'claim',FIG_COL.c,2);
+        out+=\`<text data-k="val" x="\${X+172}" y="\${Y+21}" fill="\${FIG_COL.c}" font-size="10" text-anchor="end">length \${this.d2(this.len(S,x=>this.T(S,x)))}, claim \${this.d2(this.len(S,x=>this.g(S,x)))}</text>\`;
+        out+=\`<text data-k="\${this.WORD[tr]}" x="\${X+14}" y="\${Y+124}" fill="\${FIG_COL.c}" font-size="11" font-weight="700">\${{1:'▲ longer',0:'= exact',[-1]:'▼ shorter'}[tr]}</text>\`; }
+      else out+=this.line(i,x=>this.f(S,x),'curve',FIG_COL.b,2.5);
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+    }
+    return out+\`</svg>\`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    ArcLen.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++){ const s=this.Q(i).s; this.kinds.add(s); this.kinds.add(s+' '+this.truth(i)); }
+    } else this.streak=0;
+    ArcLen.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; ArcLen.render(); },
+  btn(i,c,b){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="\${c}" aria-pressed="\${this.calls[i]===c}" \${this.solved?'disabled ':''}onclick="ArcTurn.call(\${i},\${c})" aria-label="\${this.L[i]}: \${this.NAMES[c]}">\${b}</button>\`;
+  },
+  html(){
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four curves, each with an integral claimed as its length. Is each claim longer than the curve, exact, or shorter?</div>\`;
+    out+=\`<div id="aclFig">\${this.svg()}<div class="figcap">Each pane draws its curve in gold, with the integral claimed as its length. Once all four are called right, each pane draws √(1 + f′²) in blue and the claim’s integrand in green over the stretch: the higher line adds up to more.</div></div>\`;
+    out+=\`<div id="aclStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return \`<div class="aclStop" data-i="\${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 4;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">the claim is</span></b>\`+
+        this.btn(i,1,'▲ Longer')+this.btn(i,0,'= Exact')+this.btn(i,-1,'▼ Shorter')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="aclRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="aclNext" onclick="ArcTurn.deal()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="aclCheck" \${this.ready()?'':'disabled '}onclick="ArcTurn.check()" aria-label="\${this.ready()?'Check the four calls':'Call all four to check them'}">\${this.ready()?'Check my calls':\`Call all four (\${this.count()} of 4)\`}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="aclGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="aclGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('ARC MEASURER','every claim weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
 /* ---------- The arc length workshop: measuring a curve with chords ----------
    Lay straight chords along a curve, measure each one by Pythagoras,
    √(run² + rise²), and add them up. A line (3/4)x from 0 to 4, the cubic
@@ -43315,11 +43552,11 @@ const ArcLen = {
   tab:'hand', // chords by hand, or which integral
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length']]
+    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length'],['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="ArcLen.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['arcwSets','arcwFig','arcwMoveRow','arcwRead','arcwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('alqBox').innerHTML=pick ? ArcPick.html() : '';
+    document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : ArcTurn.html();
     if(pick) return;
     document.getElementById('arcwSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="ArcLen.pick(\${i})" aria-label="Measure \${s.name}">\${s.btn}</button>\`).join('');

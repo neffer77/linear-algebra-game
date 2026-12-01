@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
@@ -248,6 +249,7 @@ const SUITES = [
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
+  require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

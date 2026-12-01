@@ -2,7 +2,7 @@
  *
  * A knight coming back after days away was sent straight to the map, where
  * the Fading card waited further down. Now the title's panel offers it first
- * ("⟳ 3 topics are fading · 🪙 10 each to bring back"), naming the topic when
+ * ("⟳ 3 topics are fading · 🪙 10 each, 🪙 55 for all of them"), naming the topic when
  * there is one, and one press starts the drill in the yard. Nothing fading,
  * nothing shown. These checks run on a phone. Nothing new is saved.
  */
@@ -24,9 +24,9 @@ module.exports = {
     }, n);
     t.ok('nothing fading, nothing offered', await look() === null, 'an offer with nothing fading');
     let f = await fade(1), l = await look();
-    t.ok('one topic is named, with its purse', f.fading === 1 && l && l.text === `⟳ ${f.labels[0]} is fading · 🪙 10 each to bring back` && l.fits && l.wide, JSON.stringify([f, l]));
+    t.ok('one topic is named, with its purse', f.fading === 1 && l && l.text === `⟳ ${f.labels[0]} is fading · 🪙 35 to bring back` && l.fits && l.wide, JSON.stringify([f, l]));
     f = await fade(3); l = await look();
-    t.ok('several are counted', f.fading === 3 && l && l.text === '⟳ 3 topics are fading · 🪙 10 each to bring back', JSON.stringify([f, l]));
+    t.ok('several are counted', f.fading === 3 && l && l.text === '⟳ 3 topics are fading · 🪙 10 each, 🪙 55 for all of them', JSON.stringify([f, l]));
     const yard = await t.ev(() => { document.getElementById('titleFading').click();
       const on = document.querySelector('.screen.on'); return { on: on && on.id, mode: Train.mode, pool: Train.pool.length, run: document.getElementById('trainRun').style.display }; });
     t.ok('one press starts the fading drill in the yard', yard.on === 's-train' && yard.mode === 'fading' && yard.pool === 3 && yard.run === '', JSON.stringify(yard));
