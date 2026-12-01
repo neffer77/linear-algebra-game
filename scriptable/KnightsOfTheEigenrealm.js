@@ -9573,6 +9573,15 @@ const Elite = {
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? \`\${K.ic} \${K.nm}\` : ''; },
+  /* The odds, said on the map. Under the realm the knight is in, once a foe of
+     it is beaten: a rematch comes back as an elite one fight in so many, and
+     an elite pays the first-clear gold again with a sure chest. The beaten
+     rows say only their gold, and that gold is the reason to go back. */
+  hint(ri, cur){
+    const g=typeof Game!=='undefined' && Game.s, r=REALMS[ri];
+    if(!g || !r || ri!==cur || !(this.CHANCE>0) || !r.foes.some((f,fi)=>g.cleared[ri+':'+fi])) return '';
+    return \`<div class="small eliteHint" id="eliteHint-\${ri}" style="margin:-3px 0 8px;color:#ffd166">⭐ A foe you have beaten comes back as an elite 1 fight in \${Math.round(1/this.CHANCE)}: its first-clear gold again and a sure chest.</div>\`;
+  },
   // the line that opens an elite fight
   intro(f){ const K=this.KINDS[f.elite]; return \`⭐ Elite! \${K.ic} \${K.nm} \${f.nm}: \${K.say}\`; },
   // right answers in a row still to land, the cracking one counted, before an armour breaks; none once it has
@@ -19681,6 +19690,7 @@ const UI = {
           <div style="font-size:20px;color:var(--dim)">\${open?'▶':'🔒'}</div>
         </div>\`;
       });
+      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again
       realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way
       realm+=Gauntlet.reckon(ri);   // and what it will take
       realm+='</details>';

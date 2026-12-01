@@ -1,32 +1,32 @@
 {
-  "change": "What sign?",
+  "change": "The elite odds, on the map",
   "mutations": [
     {
-      "name": "what sign: zero counted positive",
+      "name": "elite hint: not on the map",
       "file": "index.html",
-      "find": "sign(v){ return v>0 ? 'positive' : v<0 ? 'negative' : 'zero'; },",
-      "replace": "sign(v){ return v>=0 ? 'positive' : 'negative'; },",
+      "find": "      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "what sign: not offered",
+      "name": "elite hint: shown with nothing beaten",
       "file": "index.html",
-      "find": "SizeUp.btn()+SignUp.btn();",
-      "replace": "SizeUp.btn();",
+      "find": "!r.foes.some((f,fi)=>g.cleared[ri+':'+fi])) return '';",
+      "replace": "false) return '';",
       "run": "verify"
     },
     {
-      "name": "what sign: right call says wrong",
+      "name": "elite hint: every realm",
       "file": "index.html",
-      "find": "`${s===c.sign ? `➕ Right: it is ${c.sign}.`",
-      "replace": "`${s!==c.sign ? `➕ Right: it is ${c.sign}.`",
+      "find": "if(!g || !r || ri!==cur || !(this.CHANCE>0)",
+      "replace": "if(!g || !r || !(this.CHANCE>0)",
       "run": "verify"
     },
     {
-      "name": "what sign: no purse",
+      "name": "elite hint: odds wrong",
       "file": "index.html",
-      "find": "RuleRun.pay('sign', this.run);",
-      "replace": "'';",
+      "find": "1 fight in ${Math.round(1/this.CHANCE)}:",
+      "replace": "1 fight in ${Math.round(this.CHANCE*10)}:",
       "run": "verify"
     }
   ]

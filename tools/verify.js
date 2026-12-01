@@ -11851,6 +11851,34 @@ const signUpNotes = (() => {
   want(!/Game\.s\.(sign|signed)/i.test(html) && !/topicStats[^;\n]*SignUp/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
+/* The elite odds, on the map: under the realm the knight is in, once a foe of
+   it is beaten, the odds of an elite rematch and what one pays; nowhere else,
+   and never when elites are off. Nothing is saved. */
+const eliteHintNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('\nconst Elite = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const Game = { s: null }, REALMS = [{ foes: [{}, {}, {}] }, { foes: [{}, {}] }];
+  const E = new Function('Game', 'REALMS', 'R', 'Mastery', 'TOPIC_LABEL', src + ';return Elite;')(Game, REALMS, {}, {}, {});
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('elite hint', key, msg); };
+  const line = ri => `<div class="small eliteHint" id="eliteHint-${ri}" style="margin:-3px 0 8px;color:#ffd166">⭐ A foe you have beaten comes back as an elite 1 fight in 4: its first-clear gold again and a sure chest.</div>`;
+  want(E.CHANCE === 0.25, 'odds', 'the elite odds moved from one in four; this check copies them');
+  want(E.hint(0, 0) === '', 'no knight', 'a hint with no knight');
+  for (const ri of [0, 1, 2]) for (const cur of [0, 1]) for (const n of [0, 1, 2]) {
+    const cleared = {};
+    for (let fi = 0; fi < n; fi++) cleared[ri + ':' + fi] = 'B';
+    cleared['5:0'] = 'A';
+    Game.s = { cleared };
+    const got = E.hint(ri, cur), exp = REALMS[ri] && ri === cur && n > 0 ? line(ri) : '';
+    want(got === exp, [ri, cur, n].join(' '), got);
+  }
+  Game.s = { cleared: { '0:1': 'A' } };
+  E.CHANCE = 0; want(E.hint(0, 0) === '', 'off', 'a hint while elites are off');
+  E.CHANCE = 0.5; want(E.hint(0, 0).includes('1 fight in 2:'), 'half', E.hint(0, 0));
+  want(html.includes("      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again\n      realm+=Gauntlet.node(ri);"), 'map', 'the map does not carry the hint');
+  want(html.includes('const full=first || !!this.foe.elite || quarry;') && html.includes('R.chance(this.foe.boss || this.foe.elite ||'), 'pay', 'an elite no longer pays a first clear with a sure chest, as the hint says');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36270,6 +36298,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
