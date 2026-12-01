@@ -1,25 +1,25 @@
 {
-  "change": "Your own slips, checked",
+  "change": "A bounty for the rule drills",
   "mutations": [
     {
-      "name": "own slips: the squire never makes yours",
+      "name": "rules bounty: Check the work does not count",
       "file": "index.html",
-      "find": "const pool=mine.length ? mine : named.length ? named : wrong;",
-      "replace": "const pool=named.length ? named : wrong;",
+      "find": "if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('check'",
+      "replace": "const purse=RuleRun.pay('check'",
       "run": "verify"
     },
     {
-      "name": "own slips: not named as yours",
+      "name": "rules bounty: rolled before the drills are on offer",
       "file": "index.html",
-      "find": "(c.mine ? ` It was a slip you made earlier this sitting: ${c.slip}.` :",
-      "replace": "(false ? ` It was a slip you made earlier this sitting: ${c.slip}.` :",
+      "find": "const kinds=BOUNTY_KINDS.filter(k=>!k.when || k.when());",
+      "replace": "const kinds=BOUNTY_KINDS;",
       "run": "verify"
     },
     {
-      "name": "own slips: topics drawn evenly",
+      "name": "rules bounty: row sends to the next fight",
       "file": "index.html",
-      "find": "return own.length && R.chance(0.5) ? R.pick(own) : R.pick(met);",
-      "replace": "return R.pick(met);",
+      "find": "if(b.id==='rules') return",
+      "replace": "if(false) return",
       "run": "verify"
     }
   ]
