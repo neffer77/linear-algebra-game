@@ -1,25 +1,25 @@
 {
-  "change": "Longer or shorter? in the arc length workshop",
+  "change": "The peddler's ware, reckoned",
   "mutations": [
     {
-      "name": "longer or shorter (arc length): the 1 kept out of the true integrand",
+      "name": "peddler's ware: the draught without the satchel",
       "file": "index.html",
-      "find": "  T(S,x){ const u=this.fp(S,x); return Math.sqrt(1+u*u); },",
-      "replace": "  T(S,x){ const u=this.fp(S,x); return Math.sqrt(u*u); },",
+      "find": "    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45*Apothecary.draughtMul());",
+      "replace": "    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45);",
       "run": "verify"
     },
     {
-      "name": "longer or shorter (arc length): f′ without the power brought down",
+      "name": "peddler's ware: the rune struck without its multiple",
       "file": "index.html",
-      "find": "  fp(S,x){ return S.p*x**(S.p-1)/S.d; },\n  T(S,x)",
-      "replace": "  fp(S,x){ return x**(S.p-1)/S.d; },\n  T(S,x)",
+      "find": "      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, true, 1, 1), nx=UI.nextFoe();",
+      "replace": "      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, false, 1, 1), nx=UI.nextFoe();",
       "run": "verify"
     },
     {
-      "name": "longer or shorter (arc length): a fix counted as a first check",
+      "name": "peddler's ware: the rune's own blow not counted",
       "file": "index.html",
-      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++){ const s=this.Q(i).s;",
-      "replace": "      { this.wins++; this.streak++; this.fixed=this.tries>1; }\n      for(let i=0;i<4;i++){ const s=this.Q(i).s;",
+      "find": "then=1+Math.ceil(Math.max(0, hp-r)/b);",
+      "replace": "then=Math.ceil(Math.max(0, hp-r)/b);",
       "run": "verify"
     }
   ]

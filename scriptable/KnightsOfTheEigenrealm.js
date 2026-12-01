@@ -10770,12 +10770,34 @@ const Peddler = {
     const id=this.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0];
     return { id, cost: Math.round(ITEMS[id].cost*this.OFF), at: wins };
   },
+  /* What the ware comes to. The peddler named his ware with the shop's line
+     for it, "Restores 45% of your maximum health", and left the sum to the
+     knight. Under it he now says it for them, by the fight's own sums: a
+     draught in health of the most they hold, half again with the satchel; a
+     rune as their plain blow struck at two and a half times, and how many
+     blows the next foe on the road takes with it on the first, against how
+     many without, said only when it saves one; and for every ware how many
+     the pack holds, since he brings whichever it holds fewest of. */
+  forYou(id){
+    const g=Game.s, n=(g.items||{})[id]||0, have=\`you carry \${n===0?'none':n}\`;
+    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45*Apothecary.draughtMul());
+      return \`❤️ +\${heal} for you, of your \${max} · \${have}\`; }
+    if(id==='rage'){
+      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, true, 1, 1), nx=UI.nextFoe();
+      let s=\`🔥 your plain blow of \${b} strikes \${r} with it\`;
+      if(nx){ const hp=nx.f.hp, now=Math.ceil(hp/b), then=1+Math.ceil(Math.max(0, hp-r)/b);
+        if(then<now) s+=\`: \${nx.f.nm}, next on your road, falls in \${then} \${then===1?'blow':'blows'} with it, \${now} without\`; }
+      return \`\${s} · \${have}\`;
+    }
+    return \`🔮 \${have}\`;
+  },
   html(p){
     if(!p) return '';
     const it=ITEMS[p.id], can=Game.s.gold>=p.cost;
     return \`<div class="panel" id="peddler" style="margin-top:8px;border-color:#c9a36b">
         <div style="font-weight:800">🧳 A peddler on the road</div>
         <div class="small" id="peddlerSays">“\${it.ic} \${it.nm}, half what the shop asks. \${it.ds}”</div>
+        <div class="small" id="peddlerFor" style="margin-top:2px">\${this.forYou(p.id)}</div>
         <button class="btn\${can?' gold':''}" id="peddlerBuy" \${can?'':'disabled'} onclick="Peddler.buy(this,'\${p.id}',\${p.cost},\${p.at})">\${can?\`Buy · 🪙 \${p.cost}\`:\`🪙 \${p.cost}: more than your purse\`}</button>
       </div>\`;
   },

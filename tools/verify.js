@@ -4267,8 +4267,9 @@ const peddlerNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('peddler', key, msg); };
   const ITEMS = new Function(items + ';return ITEMS;')();
-  const Game = { s: { gold: 0, items: {} }, saves: 0, save() { this.saves++; } };
-  const P = new Function('Game', 'ITEMS', 'Sfx', 'Haptic', src + ';return Peddler;')(Game, ITEMS, { coin() {} }, { tap() {} });
+  const Game = { s: { gold: 0, items: {}, maxHp: 100 }, saves: 0, save() { this.saves++; } };
+  const P = new Function('Game', 'ITEMS', 'Sfx', 'Haptic', 'Apothecary', 'Reckon', 'Combat', 'UI', src + ';return Peddler;')(Game, ITEMS, { coin() {} }, { tap() {} },
+    { draughtMul: () => 1 }, { blow: () => 10 }, { strike: (d, s, c, cr, r) => Math.round(d * (r ? 2.5 : 1)) }, { nextFoe: () => null });
   want(P.KINDS.join() === 'potion,insight,rage' && P.KINDS.every(k => ITEMS[k]), 'kinds', P.KINDS.join());
   for (let w = 0; w <= 40; w++) {
     P.sold = 0; Game.s.items = {};
@@ -10817,6 +10818,53 @@ const arcTurnNotes = (() => {
   if (env.toasts.join(' | ') !== '✓ The length itself · The root counts · A slip caught and fixed | ✓ Right on the first check · Gentle and steep · Two legs, one side') fail('arcturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
   if (env.banners.join() !== 'ARC MEASURER / every claim weighed') fail('arcturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
+})();
+/* What the peddler's ware comes to. Under his offer the peddler says it for
+   the knight, by the fight's own sums: a draught in health of the most they
+   hold, half again with the satchel; a rune as their plain blow struck at two
+   and a half times, and how many blows the next foe on the road then takes
+   against how many without it, said only when it saves one; and for every ware
+   how many the pack holds. Worked again here for many knights and foes. */
+const peddlerForNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Peddler = {'), html.indexOf('/* A dicer. On the fourth victory'));
+  const items = html.slice(html.indexOf('const ITEMS = {'), html.indexOf('};', html.indexOf('const ITEMS = {')) + 2);
+  const cs = html.indexOf('const Combat = {'), combat = html.slice(cs, html.indexOf('\n};\n', cs) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('peddler for', key, msg); };
+  const ITEMS = new Function(items + ';return ITEMS;')();
+  const Combat = new Function(combat + ';return Combat;')();
+  const st = { mul: 1, blow: 10, nx: null };
+  const Game = { s: { gold: 999, items: {}, maxHp: 100 }, save() {} };
+  const P = new Function('Game', 'ITEMS', 'Sfx', 'Haptic', 'Apothecary', 'Reckon', 'Combat', 'UI', src + ';return Peddler;')(Game, ITEMS, { coin() {} }, { tap() {} },
+    { draughtMul: () => st.mul }, { blow: () => st.blow }, Combat, { nextFoe: () => st.nx });
+  const have = n => `you carry ${n === 0 ? 'none' : n}`;
+  for (const max of [100, 154, 271, 1000]) for (const mul of [1, 1.5]) for (const n of [0, 1, 3]) {
+    Game.s.maxHp = max; st.mul = mul; Game.s.items = { potion: n };
+    const heal = Math.round(max * 0.45 * mul), line = P.forYou('potion');
+    want(line === `❤️ +${heal} for you, of your ${max} · ${have(n)}`, `draught ${max} ${mul} ${n}`, line);
+    want(heal > 0 && heal <= max * 0.675 + 0.5, `draught ${max} ${mul}`, 'a draught heals more than it can');
+    const card = P.html({ id: 'potion', cost: 20, at: 3 });
+    want(card.includes(`<div class="small" id="peddlerFor" style="margin-top:2px">${line}</div>`), `card ${max} ${mul} ${n}`, 'the card does not carry the line');
+  }
+  for (const n of [0, 2]) { Game.s.items = { insight: n }; want(P.forYou('insight') === `🔮 ${have(n)}`, 'insight ' + n, P.forYou('insight')); }
+  const foes = [{ nm: 'Meadow Slime', hp: 40 }, { nm: 'Bone Archer', hp: 95 }, { nm: 'The Vector Wyrm', hp: 360 }, { nm: 'A Mote', hp: 9 }, { nm: 'Iron Golem', hp: 25 }];
+  let saved = 0, plain = 0;
+  for (const blow of [1, 10, 12, 18, 25, 40]) for (const f of [null, ...foes]) for (const n of [0, 1]) {
+    st.blow = blow; st.nx = f ? { f } : null; Game.s.items = { rage: n };
+    const r = Math.round(blow * 2.5), line = P.forYou('rage');
+    want(Combat.strike(blow, 1, 0, false, true, 1, 1) === r, 'strike ' + blow, 'the rune is not two and a half times the blow');
+    // count the blows by striking them one at a time, the rune on the first
+    let left = f ? f.hp : 0, withIt = 0; while (f && left > 0) { left -= withIt === 0 ? r : blow; withIt++; }
+    const without = f ? Math.ceil(f.hp / blow) : 0;
+    let wantLine = `🔥 your plain blow of ${blow} strikes ${r} with it`;
+    if (f && withIt < without) { wantLine += `: ${f.nm}, next on your road, falls in ${withIt} ${withIt === 1 ? 'blow' : 'blows'} with it, ${without} without`; saved++; } else plain++;
+    wantLine += ` · ${have(n)}`;
+    want(line === wantLine, `rune ${blow} ${f && f.nm} ${n}`, line + ' / ' + wantLine);
+    want(!f || withIt <= without, `rune ${blow} ${f && f.nm}`, 'the rune makes a fight longer');
+  }
+  want(saved > 10 && plain > 5, 'rune', `the rune saves a blow in ${saved} and not in ${plain}`);
+  return { checks };
 })();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -35236,6 +35284,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);
 console.log(`  every claim weighed  ${pad(arcTurnNotes.checks.toLocaleString(), 12)}  (checks of four integrals claimed as curves' lengths, each called longer, exact or shorter in the arc length workshop, ${arcTurnNotes.wrongs} of them with one called wrong and caught, and ${arcTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
