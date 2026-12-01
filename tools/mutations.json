@@ -18,7 +18,7 @@
     {
       "name": "boss weak: drill not offered",
       "file": "index.html",
-      "find": " <button class=\"btn sm\" id=\"bossWeakGo\" onclick=\"Train.startPool('${k}')\">Practise it</button></div>`;",
+      "find": " <button class=\"lrnGo\" id=\"bossWeakGo\" onclick=\"Train.startPool('${k}')\">Practise it</button></div>`;",
       "replace": "</div>`;",
       "run": "verify"
     }

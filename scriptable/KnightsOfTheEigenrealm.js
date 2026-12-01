@@ -10571,7 +10571,7 @@ const NextFight = {
     const b=this.toBoss(nx), boss=b && nx.r.foes.find(x=>x.boss && x.nm===b.nm), k=boss && Weak.OF[boss.nm];
     if(!k || !GEN[k]) return '';
     const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;
-    return \`<div class="small" id="bossWeak" data-k="\${k}" data-pct="\${pct}" style="margin:-4px 0 6px">🎯 \${b.nm} cannot stand \${nm}: you are at \${pct}% <button class="btn sm" id="bossWeakGo" onclick="Train.startPool('\${k}')">Practise it</button></div>\`;
+    return \`<div class="small" id="bossWeak" data-k="\${k}" data-pct="\${pct}" style="margin:-4px 0 6px">🎯 \${b.nm} cannot stand \${nm}: you are at \${pct}% <button class="lrnGo" id="bossWeakGo" onclick="Train.startPool('\${k}')">Practise it</button></div>\`;
   },
   html(nx){
     if(!nx) return '';
