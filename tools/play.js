@@ -248,6 +248,7 @@ const SUITES = [
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
+  require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

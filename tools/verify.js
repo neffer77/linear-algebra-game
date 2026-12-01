@@ -10635,6 +10635,189 @@ const pathTurnNotes = (() => {
   if (env.banners.join() !== 'CONTOUR READER / every walker weighed') fail('pathturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
+const arcTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const ArcLen = {render(){}};" +
+    cut('const ArcTurn = {', '/* ---------- The arc length workshop: measuring') + 'return ArcTurn;')(env, COL);
+  const L = 'ABCD', KINDS = ['right', 'noRoot', 'noOne', 'noSq', 'useF', 'onePlus'];
+  const WORD = { 1: 'longer', 0: 'exact', [-1]: 'shorter' };
+  const NAME = { 1: 'the claim is longer', 0: 'the claim is exact', [-1]: 'the claim is shorter' };
+  const MARK = { 1: 'longer ▲ longer', 0: 'exact = exact', [-1]: 'shorter ▼ shorter' };
+  // each curve's f and f′ as written, worked out by hand: [f, f′, f′'s coefficient, f′'s power]
+  const FORMS = { '2,1': ['x²', '2x', 2, 1], '2,2': ['x²/2', 'x', 1, 1], '2,4': ['x²/4', 'x/2', 1 / 2, 1], '2,6': ['x²/6', 'x/3', 1 / 3, 1], '2,8': ['x²/8', 'x/4', 1 / 4, 1],
+    '3,1': ['x³', '3x²', 3, 2], '3,3': ['x³/3', 'x²', 1, 2], '3,6': ['x³/6', 'x²/2', 1 / 2, 2], '3,9': ['x³/9', 'x²/3', 1 / 3, 2] };
+  const SUB = '₀₁₂₃₄', SUP = '⁰¹²³⁴';
+  const sq = s => (s === 'x' ? 'x²' : `(${s})²`);
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [p, d, a, b, s] = q;
+    if (q.length !== 5 || ![p, d, a, b].every(Number.isInteger) || !KINDS.includes(s)) fail('arcturn', key, `${JSON.stringify(q)} is not a curve, a stretch and a claim`);
+    const F = FORMS[p + ',' + d];
+    if (!F || a < 0 || b <= a || b > 4) { fail('arcturn', key, `${JSON.stringify(q)} has a curve or a stretch out of range`); return {}; }
+    const f = x => x ** p / d, hh = 1e-5;
+    const fp = x => F[2] * x ** F[3];
+    for (const x of [a + 0.3, (a + b) / 2, b - 0.3]) if (Math.abs((f(x + hh) - f(x - hh)) / (2 * hh) - fp(x)) > 1e-5) fail('arcturn', key, `${JSON.stringify(q)}: f′ is not ${F[1]}`);
+    const T = x => Math.sqrt(1 + fp(x) ** 2);
+    const g = { right: T, noRoot: x => 1 + fp(x) ** 2, noOne: x => Math.abs(fp(x)), noSq: x => Math.sqrt(1 + fp(x)), useF: x => Math.sqrt(1 + f(x) ** 2), onePlus: x => 1 + fp(x) }[s];
+    const gS = { right: `√(1 + ${sq(F[1])})`, noRoot: `(1 + ${sq(F[1])})`, noOne: `√(${sq(F[1])})`, noSq: `√(1 + ${F[1]})`, useF: `√(1 + ${sq(F[0])})`, onePlus: `(1 + ${F[1]})` }[s];
+    // the claim must sit on one side of the length all along the inside of the stretch
+    const sides = new Set();
+    for (let j = 1; j < 400; j++) { const x = a + (b - a) * j / 400, v = g(x) - T(x); sides.add(Math.abs(v) < 1e-12 ? 0 : Math.sign(v)); }
+    if (sides.size !== 1) fail('arcturn', key, `${JSON.stringify(q)}'s claim crosses the length inside [${a}, ${b}]`);
+    const tr = [...sides][0];
+    const maxD = Math.max(...Array.from({ length: 401 }, (_, j) => fp(a + (b - a) * j / 400)));
+    const want = { right: 0, noRoot: 1, noOne: -1, onePlus: 1, noSq: maxD <= 1 ? 1 : -1, useF: f((a + b) / 2) > fp((a + b) / 2) ? 1 : -1 }[s];
+    if (tr !== want) fail('arcturn', key, `${JSON.stringify(q)} is ${WORD[tr]}, not the ${WORD[want]} its slip makes`);
+    // the true length by fine chords, and the claim by a fine midpoint sum
+    let chords = 0, area = 0; const n = 20000, h = (b - a) / n;
+    for (let j = 0; j < n; j++) { const x0 = a + j * h; chords += Math.hypot(h, f(x0 + h) - f(x0)); area += g(x0 + h / 2) * h; }
+    const m = (a + b) / 2, gm = g(m).toFixed(2), tm = T(m).toFixed(2);
+    if (tr && gm === tm) fail('arcturn', key, `${JSON.stringify(q)}: at x = ${m} both integrands read ${gm}`);
+    const head = `f′(x) = ${F[1]}, and the claim’s integrand, ${gS},`;
+    const why = tr === 0 ? `${head} is √(1 + f′²) itself, so the claim is exactly the length.`
+      : `${head} sits ${tr > 0 ? 'above' : 'below'} √(1 + f′²) all along [${a}, ${b}]: at x = ${m}, ${gm} against ${tm}, so the claim is ${WORD[tr]} than the curve.`;
+    return { p, d, a, b, s, tr, f, fp, T, g, F, gS, why, chords, area, claim: `L = ∫${SUB[a]}${SUP[b]} ${gS} dx` };
+  });
+  if (S.ROUNDS.length !== 6) fail('arcturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, or call whether a claimed length is longer, exact or shorter"></div>')) fail('arcturn', 'host', 'the tabs do not name the third');
+  const host = cut('const ArcLen = {', '\n};\n');
+  if (!host.includes(",['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter']]")) fail('arcturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : ArcTurn.html();\n    if(pick) return;")) fail('arcturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter.</div>')) fail('arcturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), kindsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  // the points a line should pass through, on a scale that takes in every value given
+  const along = (W, i, fns, lo0) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, xs = Array.from({ length: 41 }, (_, j) => W.a + (W.b - W.a) * j / 40);
+    const vs = xs.flatMap(x => fns.map(F => F(x))), lo = lo0 === undefined ? Math.min(...vs) : lo0, hi = Math.max(...vs);
+    return F => xs.map(x => [X + 14 + (x - W.a) / (W.b - W.a) * 152, Y + 112 - (F(x) - lo) / (hi - lo) * 44]);
+  };
+  const same = (got, want) => got.length === 41 && got.every(([u, v], j) => near(u, want[j][0]) && near(v, want[j][1]));
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('arcturn', key, `it holds ${Q.length} claims, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i]); if (seen.has(k)) fail('arcturn', key, `${L[i]} comes round twice`); seen.add(k);
+      kindsSeen.add(W.s + ' ' + W.tr);
+      if (S.truth(i) !== W.tr) fail('arcturn', key, `${L[i]} is called ${S.truth(i)}, not ${W.tr}`);
+      if (S.why(i) !== W.why) fail('arcturn', key, `${L[i]} is worked as ${S.why(i)}, not ${W.why}`);
+      if (Math.abs(S.len(S.Q(i), x => S.T(S.Q(i), x)) - W.chords) > 1e-4) fail('arcturn', key, `${L[i]}'s length is not what fine chords measure`);
+      if (Math.abs(S.len(S.Q(i), x => S.g(S.Q(i), x)) - W.area) > 1e-4) fail('arcturn', key, `${L[i]}'s claim does not add up to its integral`);
+      if (W.tr && Math.sign(W.area - W.chords) !== W.tr) fail('arcturn', key, `${L[i]}'s claim does not come out ${WORD[W.tr]}`);
+    });
+    if (new Set(truth).size < 2) fail('arcturn', key, 'it holds only one call');
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('arcturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(len|claim|val|longer|exact|shorter)"/.test(svg)) fail('arcturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or the lengths are given away`);
+        if (S.solved || S.streak) fail('arcturn', key, 'a wrong set of calls is counted');
+        S.call(i, W.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('arcturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('arcturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('arcturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (/data-k="(len|claim|val|longer|exact|shorter)"/.test(pg)) fail('arcturn', key, `${L[i]} shows the lengths before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="blue" font-size="11" text-anchor="middle">y = ${W.F[0]} on [${W.a}, ${W.b}]</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">${W.claim}</text>`)) fail('arcturn', key, `${L[i]}'s curve and claim are not written in`);
+      const pc = pts(pg, 'curve');
+      if (!same(pc, along(W, i, [W.f])(W.f)) || !inPane(pc, X, Y) || !/data-k="curve"[^>]*stroke="gold"/.test(pg)) fail('arcturn', key, `${L[i]}'s curve is not y = ${W.F[0]} over [${W.a}, ${W.b}]`);
+    });
+    if (!/id="aclCheck" disabled /.test(S.html())) fail('arcturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="aclCheck" disabled /.test(S.html())) fail('arcturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('arcturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="ArcTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('arcturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`ArcTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('arcturn', key, `${L[i]} does not offer longer, exact and shorter`);
+    });
+    if (S.calls.join() !== truth.join()) fail('arcturn', key, 'the buttons cannot make the right calls');
+    if (/id="aclCheck" disabled /.test(S.html())) fail('arcturn', key, 'the check stays shut with every claim called');
+    S.check(); checks++;
+    const want = ['Yes: all four are called right.'];
+    for (const s of KINDS) {
+      const i = Wk.findIndex(W => W.s === s); if (i < 0) continue; const W = Wk[i], on = `[${W.a}, ${W.b}]`;
+      if (s === 'right') want.push(`In ${L[i]}, √(1 + ${sq(W.F[1])}) is √(1 + f′²) with f′(x) = ${W.F[1]}: the length itself.`);
+      if (s === 'noRoot') want.push(`In ${L[i]}, the root is gone: 1 + f′² is more than its own square root wherever f′ is not 0, so the claim runs longer.`);
+      if (s === 'noOne') want.push(`In ${L[i]}, the 1 is gone: √(f′²) counts only the rise and not the run, so the claim runs shorter.`);
+      if (s === 'noSq') want.push(W.tr > 0 ? `In ${L[i]}, f′ is not squared: f′(x) = ${W.F[1]} is at most 1 on ${on}, and there f′ is more than f′², so √(1 + f′) runs longer.`
+        : `In ${L[i]}, f′ is not squared: f′(x) = ${W.F[1]} is at least 1 on ${on}, and there f′ is less than f′², so √(1 + f′) runs shorter.`);
+      if (s === 'useF') want.push(`In ${L[i]}, f is put in for f′: f(x) = ${W.F[0]} sits ${W.tr > 0 ? 'above' : 'below'} f′(x) = ${W.F[1]} on ${on}, so the claim runs ${WORD[W.tr]}.`);
+      if (s === 'onePlus') want.push(`In ${L[i]}, 1 + f′ adds the run and the rise, and a right triangle’s two legs together are longer than its slanted side, so the claim runs longer.`);
+    }
+    want.push(`Each curve’s length, then its claim: ${Wk.map((W, i) => `${L[i]} ${W.chords.toFixed(2)} and ${W.area.toFixed(2)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('arcturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('arcturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, at = along(W, i, [W.T, W.g], 0);
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('arcturn', key, `${L[i]}'s pane is out of place`);
+      if (/data-k="curve"/.test(pg)) fail('arcturn', key, `${L[i]} still draws the curve under the integrands`);
+      const pl = pts(pg, 'len'), pq = pts(pg, 'claim');
+      if (!same(pl, at(W.T)) || !inPane(pl, X, Y) || !/data-k="len"[^>]*stroke="blue"/.test(pg)) fail('arcturn', key, `${L[i]}'s √(1 + f′²) is not drawn in blue from 0`);
+      if (!same(pq, at(W.g)) || !inPane(pq, X, Y) || !/data-k="claim"[^>]*stroke="green"/.test(pg)) fail('arcturn', key, `${L[i]}'s claimed integrand is not drawn in green from 0`);
+      // higher on the page is a smaller y: the claim's line sits above the length's when it is longer
+      const inside = pl.slice(1, 40).map(([, v], j) => Math.sign(Math.round((v - pq[j + 1][1]) * 100)));
+      if (W.tr && !inside.every(v => v === W.tr || v === 0)) fail('arcturn', key, `${L[i]}'s claim line does not sit ${W.tr > 0 ? 'above' : 'below'} the length's`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="10" text-anchor="end">length ${W.chords.toFixed(2)}, claim ${W.area.toFixed(2)}</text>`)) fail('arcturn', key, `${L[i]}'s two lengths are not written in`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(longer|exact|shorter)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('arcturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="aclNext"') || /onclick="ArcTurn\.call/.test(hh.replace(/disabled onclick="ArcTurn\.call/g, ''))) fail('arcturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('arcturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('arcturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['right 0', 'noRoot 1', 'noOne -1', 'noSq 1', 'noSq -1', 'useF 1', 'useF -1', 'onePlus 1'])
+    if (!kindsSeen.has(s)) fail('arcturn', 'deal', `no claim is ${s}`);
+  reset(); S.html();
+  if (S.done.size) fail('arcturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(W => W.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'exact,fix,root'], [false, 'exact,fix,flip,legs,one,root'], [false, 'exact,fix,flip,legs,one,root'], [false, 'exact,fix,flip,legs,one,root,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('arcturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ The length itself · The root counts · A slip caught and fixed | ✓ Right on the first check · Gentle and steep · Two legs, one side') fail('arcturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'ARC MEASURER / every claim weighed') fail('arcturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35053,6 +35236,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  every claim weighed  ${pad(arcTurnNotes.checks.toLocaleString(), 12)}  (checks of four integrals claimed as curves' lengths, each called longer, exact or shorter in the arc length workshop, ${arcTurnNotes.wrongs} of them with one called wrong and caught, and ${arcTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F′ weighed  ${pad(growTurnNotes.checks.toLocaleString(), 12)}  (checks of four exponentials, each with an antiderivative tried for it, called more, exactly or less than f in the growth integral workshop, ${growTurnNotes.wrongs} of them with one called wrong and caught, and ${growTurnNotes.panes} panes read back off the drawing)`);

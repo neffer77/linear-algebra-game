@@ -1,25 +1,25 @@
 {
-  "change": "Climbing or descending? in the path chain workshop",
+  "change": "Longer or shorter? in the arc length workshop",
   "mutations": [
     {
-      "name": "climbing or descending (path chain): the speeds left out of dz/dt",
+      "name": "longer or shorter (arc length): the 1 kept out of the true integrand",
       "file": "index.html",
-      "find": "return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx*dX+Zy*dY, N:Zx+Zy}; },",
-      "replace": "return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx+Zy, N:Zx+Zy}; },",
+      "find": "  T(S,x){ const u=this.fp(S,x); return Math.sqrt(1+u*u); },",
+      "replace": "  T(S,x){ const u=this.fp(S,x); return Math.sqrt(u*u); },",
       "run": "verify"
     },
     {
-      "name": "climbing or descending (path chain): dy/dt without the 2 that t² brings down",
+      "name": "longer or shorter (arc length): f′ without the power brought down",
       "file": "index.html",
-      "find": "  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=2*S.ga*S.t;\n    const Zx=",
-      "replace": "  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=S.ga*S.t;\n    const Zx=",
+      "find": "  fp(S,x){ return S.p*x**(S.p-1)/S.d; },\n  T(S,x)",
+      "replace": "  fp(S,x){ return x**(S.p-1)/S.d; },\n  T(S,x)",
       "run": "verify"
     },
     {
-      "name": "climbing or descending (path chain): a fix counted as a first check",
+      "name": "longer or shorter (arc length): a fix counted as a first check",
       "file": "index.html",
-      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);\n    } else this.streak=0;\n    PathChain.render();",
-      "replace": "      { this.wins++; this.streak++; this.fixed=this.tries>1; }\n      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);\n    } else this.streak=0;\n    PathChain.render();",
+      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++){ const s=this.Q(i).s;",
+      "replace": "      { this.wins++; this.streak++; this.fixed=this.tries>1; }\n      for(let i=0;i<4;i++){ const s=this.Q(i).s;",
       "run": "verify"
     }
   ]
