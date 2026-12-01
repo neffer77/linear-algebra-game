@@ -38,7 +38,7 @@ module.exports = {
     t.ok('one right shows no run, two start one', texts[0] === '✅ 1   ❌ 0' && texts[1] === '✅ 2   ❌ 0   🔥 2 in a row', texts.join(' | '));
     t.ok('the run grows with each right answer and fits on a phone', texts[3] === '✅ 4   ❌ 0   🔥 4 in a row' && d.lines.every(x => x.fits), texts.join(' | '));
     t.ok('a miss ends it', texts[4] === '✅ 4   ❌ 1' && texts[5] === '✅ 5   ❌ 1', texts.join(' | '));
-    t.ok('leaving keeps the best run', /🔥 best run 4$/.test(d.last), d.last);
+    t.ok('leaving keeps the best run', /🔥 best run 4(?!\d)/.test(d.last), d.last);
     d = await drill([true, true, false, true]);
     t.ok('a short best run is not summed up, and the next drill starts at none', !/best run/.test(d.last) && d.lines[0].text === '✅ 1   ❌ 0', d.last);
     await t.ev(() => UI.go('s-map'));

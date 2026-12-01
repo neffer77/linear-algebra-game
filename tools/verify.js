@@ -4765,7 +4765,7 @@ const wareNotes = (() => {
   const m = Ware.more('w', W.slice(7, 10));
   want(m.includes('＋ 3 dearer blades, up to 🪙 5200') && m.includes("Ware.open['w']=1;UI.renderShop()") && m.includes('role="button"') && m.includes('tabindex="0"') && Ware.more('a', A.slice(7, 9)).includes('dearer coats, up to 🪙 4000') && Ware.more('w', []) === '', 'more', 'the fold does not say how many are behind it and how dear');
   // wired into the Smithy, and the save untouched
-  want(html.includes("${Ware.line('w',w,wWorn)}</div>") && html.includes("${Ware.line('a',a,aWorn)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>") && html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
     && html.includes("out.push(Ware.more('w',ws.slice(wn)));") && html.includes("out.push(Ware.more('a',as.slice(an)));"), 'wired', 'the Smithy does not use the comparison or the fold');
   want(html.includes('.item .vs.up{color:var(--green)}') && !/Game\.s\.ware|g\.ware/.test(html), 'css', 'a better piece is not green, or the fold is saved');
   return checks;
@@ -5546,8 +5546,8 @@ const drillSummaryNotes = (() => {
   want(!!sum && !!sh, 'found', 'leaving a drill says nothing of it');
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
-  const Mastery = { eff: k => now[k] };
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')(TOPIC_LABEL, Mastery);
+  const Mastery = { eff: k => now[k], label: () => 'steady' };   // no band crossed: what climbed a band is checked on its own
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -5856,7 +5856,7 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + '};')({}, { eff: () => 0 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
   want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
@@ -6104,7 +6104,7 @@ const yardAgainNotes = (() => {
   const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
   const sum = method('summary(){'), ag = method('againHtml(s){');
   want(!!sum && !!ag, 'found', 'the yard offers no way to drill the same again');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + ',' + method('slipOf(pool, by){') + '};')({ dot: 'Dot product' }, { eff: () => 0.5 });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + ag + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')({ dot: 'Dot product' }, { eff: () => 0.5, label: () => 'shaky' });
   // every way a drill can begin, and whether anything was answered
   const starts = [['dot', 'Dot product'], ['weak', 'Weakest topics'], ['due', 'Due for review'], ['fading', 'Fading'], ['daily', "Today's misses"], ['fell', 'What slipped']];
   for (const [mode, title] of starts) for (const [c, w] of [[0, 0], [1, 0], [0, 1], [4, 2]]) {
@@ -8815,7 +8815,7 @@ const mixStrandNotes = (() => {
   T.startPool('strand:' + STRANDS.length); want(toasts.length > 0, 'no strand', 'a strand that is not there starts a drill');
   T.startPool('dot'); want(JSON.stringify(T.pool) === '["dot"]', 'one topic', 'a one-topic drill changed');
   // offered in each open strand, above its topics
-  want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>{'), 'drawn', 'an open strand does not offer it');
+  want(html.includes('${groups.map(([nm,keys],i)=>{') && html.includes('<div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>\n'), 'drawn', 'an open strand does not offer it');
   want(!/topicStats\[[^\]]*\]\.mix|Game\.s\.mix/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
@@ -9065,6 +9065,250 @@ const arenaOutNotes = (() => {
   for (const e of [undefined, null, NaN, 12.4, 12.6]) { A.earned = e; want(/^🚪 Retire( with \d+ gold)?$/.test(A.retireLabel()), 'odd ' + e, A.retireLabel()); }
   want(!html.includes('Retire with your winnings'), 'gone', 'a way out still says only "your winnings"');
   want(html.includes("if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()") && html.includes('<button class="btn ghost" id="arenaOut" onclick="Arena.retire()">${this.retireLabel()}</button>'), 'drawn', 'a way out does not name the purse');
+  return checks;
+})();
+/* The strand you are on, practised mixed. On the competency map, the strand
+   marked "you are here" offers a mixed drill of the topics in it you have met,
+   once two or more are met, counted right and pointed at its own strand. */
+const compMixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('strand mixed', key, msg); };
+  const a0 = html.indexOf('\nconst STRANDS = [');
+  const STR = new Function('return ' + html.slice(a0 + 17, html.indexOf('\n];', a0) + 3))();
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Competency = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 4); };
+  const g = { topicStats: {} }, LBL = {};
+  STR.forEach(s => s[1].forEach(k => { LBL[k] = k; }));
+  const Train = { mixOf: keys => keys.filter(k => { const r = g.topicStats[k]; return !!(r && r.seen && LBL[k]); }) };
+  const C = new Function('STRANDS', 'Train', 'return {' + pick('mixBtn(nm){') + '};')(STR, Train);
+  STR.forEach(([nm, ks], i) => {
+    for (let m = 0; m <= ks.length; m++) for (const step of [1, 2, 3]) {
+      g.topicStats = {};
+      const met = ks.filter((k, j) => j % step === 0).slice(0, m);
+      met.forEach(k => { g.topicStats[k] = { seen: 3 }; });
+      ks.filter(k => !met.includes(k)).slice(0, 1).forEach(k => { g.topicStats[k] = { seen: 0 }; });
+      const h = C.mixBtn(nm), key = `${nm} ${m} ${step}`;
+      want(!!h === (met.length >= 2), key, h || 'no button');
+      if (h) {
+        want(h.includes(`onclick="Competency.mix(${i})"`) && h.includes(`id="compMix${i}"`), 'index ' + key, h);
+        want(h.includes(`the ${met.length} topics you have met`), 'count ' + key, h);
+      }
+    }
+  });
+  want(C.mixBtn('No such strand') === '', 'unknown', 'a button for a strand that is not there');
+  want(html.includes("  mix(i){ UI.go('s-train'); Train.startPool('strand:'+i); },"), 'mix', 'the button does not start the strand mixed');
+  want(html.includes("<div class=\"cgrid\">${ks.map(k=>this.chip(k)).join('')}</div>\n        ${here?this.mixBtn(nm):''}"), 'drawn', 'only the strand you are on offers it');
+  want(/else if\(\/\^strand:\\d\+\$\/\.test\(what\)\)\{ const s=STRANDS\[\+what\.slice\(7\)\]; this\.pool=s \? this\.mixOf\(s\[1\]\)/.test(html), 'pool', 'the strand pool is built another way');
+  return checks;
+})();
+/* The champion ahead. A victory's next fight says how many unbeaten foes of
+   the realm stand between it and the boss, for every pattern of foes beaten,
+   counted as the road counts them, and nothing when the next fight is the boss. */
+const toBossNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('champion ahead', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst NextFight = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const g = { cleared: {} };
+  const N = new Function('Game', 'return {' + pick('toBoss(nx){') + pick('bossLine(nx){') + '};')({ s: g });
+  for (let n = 1; n <= 9; n++) {
+    const r = { nm: 'R', foes: Array.from({ length: n }, (x, i) => ({ nm: 'F' + i, boss: i === n - 1 })) };
+    for (let mask = 0; mask < (1 << n); mask++) {
+      g.cleared = {};
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) g.cleared['2:' + i] = 1;
+      const fi = r.foes.findIndex((f, i) => !g.cleared['2:' + i]);
+      if (fi < 0) continue;
+      const nx = { ri: 2, fi, r, f: r.foes[fi] }, b = N.toBoss(nx), h = N.bossLine(nx), key = `${n} ${mask}`;
+      let k = 0; for (let i = fi + 1; i < n - 1; i++) if (!g.cleared['2:' + i]) k++;
+      if (fi === n - 1) { want(b === null && h === '', 'boss next ' + key, h); continue; }
+      want(b && b.k === k && b.nm === 'F' + (n - 1), key, JSON.stringify(b));
+      const say = k ? `${k} ${k === 1 ? 'fight' : 'fights'} after it` : 'right after it';
+      want(h.includes(`👑 F${n - 1} waits ${say}.</div>`) && h.includes(`data-k="${k}"`), 'line ' + key, h);
+    }
+  }
+  want(N.toBoss(null) === null && N.bossLine(null) === '', 'none', 'a line with no next fight');
+  const r2 = { foes: [{ nm: 'A' }, { nm: 'B' }] };
+  want(N.toBoss({ ri: 0, fi: 0, r: r2, f: r2.foes[0] }) === null, 'no boss', 'a champion where there is none');
+  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
+  return checks;
+})();
+/* What climbed a band. Leaving a drill names every topic that left it in a
+   higher band than it came in at, in the drill's order, with a star for solid,
+   three at most and a count of the rest, and nothing for a topic that held or fell. */
+const bandClimbNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('band climbed', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Train = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const lab = html.match(/\n  label\(m\)\{ return [^\n]*\n/)[0];
+  const eff = {}, LBL = { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' };
+  const Mastery = new Function('return {' + lab + ' eff: k => 0};')();
+  Mastery.eff = k => eff[k];
+  const T = new Function('Mastery', 'TOPIC_LABEL', 'return {' + pick('climbedOf(from){') + pick('climbHtml(s){') + '};')(Mastery, LBL);
+  const band = m => m >= 0.85 ? 3 : m >= 0.6 ? 2 : m >= 0.35 ? 1 : 0, NM = ['weak', 'shaky', 'steady', 'solid'];
+  const V = [0, 0.2, 0.34, 0.35, 0.5, 0.59, 0.6, 0.7, 0.84, 0.85, 0.95, 1];
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let run = 0; run < 4000; run++) {
+    const ks = Object.keys(LBL).slice(0, 1 + Math.floor(rnd() * 5)), from = {};
+    ks.forEach(k => { from[k] = V[Math.floor(rnd() * V.length)]; eff[k] = V[Math.floor(rnd() * V.length)]; });
+    if (rnd() < 0.2) from.zz = 0.1, eff.zz = 0.9;   // not a topic
+    const got = T.climbedOf(from), exp = ks.filter(k => band(eff[k]) > band(from[k])).map(k => ({ k, band: NM[band(eff[k])] }));
+    want(JSON.stringify(got) === JSON.stringify(exp), 'run ' + run, JSON.stringify(got));
+    const h = T.climbHtml({ climbed: got });
+    if (!exp.length) { want(h === '', 'quiet ' + run, h); continue; }
+    want(h.includes(`data-n="${exp.length}"`) && exp.slice(0, 3).every(x => h.includes(`${LBL[x.k]} now <b>${x.band}</b>${x.band === 'solid' ? ' ⭐' : ''}`)), 'said ' + run, h);
+    want(exp.slice(3).every(x => !h.includes(LBL[x.k] + ' now')) && (exp.length > 3 ? h.includes(`· and ${exp.length - 3} more</div>`) : !h.includes('more</div>')), 'three ' + run, h);
+  }
+  want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
+  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};"), 'kept', 'the summary does not keep the climb');
+  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
+  return checks;
+})();
+/* What a level adds. A victory that brings a level says how much more health
+   the knight can now hold: for every level, armour and haul of experience,
+   exactly what the levels gained added to the most health, and nothing when no
+   level came. */
+const lvlGainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('level gain', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Game = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const xn = html.slice(html.indexOf('\n  xpNeeded(){', html.indexOf('\nconst Game = {')), html.indexOf('\n', html.indexOf('\n  xpNeeded(){', html.indexOf('\nconst Game = {')) + 1) + 1);
+  let arm = 0;
+  const G = new Function('Arena', 'Dungeon', 'return {' + pick('maxHp(){') + xn + pick('gainXp(n){') + ' armor(){ return {hp: this.arm}; } };')(undefined, undefined);
+  G.arm = 0; G.armor = () => ({ hp: arm });
+  for (const a of [0, 12, 40]) for (let lvl = 1; lvl <= 40; lvl += 3) for (const xp of [0, 10, 59, 60, 200, 2000, 9000]) {
+    arm = a; G.s = { lvl, xp: 0, maxHp: 0, hp: 1 }; G.s.maxHp = G.maxHp();
+    const mh0 = G.maxHp(), ups = G.gainXp(xp), key = `${a} ${lvl} ${xp}`;
+    want(G.s.maxHp - mh0 === ups * 18, key, `${G.s.maxHp - mh0} for ${ups} levels`);
+    const g = G.s;
+    const said = ups ? `⬆️ Level ${g.lvl}! Health restored to ${g.maxHp}${g.maxHp > mh0 ? ` (+${g.maxHp - mh0} max)` : ''}.` : '';
+    want(!ups || said.endsWith(`(+${18 * ups} max).`), 'said ' + key, said);
+  }
+  want(/const mh0=Game\.maxHp\(\);[^\n]*\n    const lv0=LevelBar\.read\(g\);[^\n]*\n    const ups=Game\.gainXp\(xp\+fXp\);/.test(html), 'read', 'the most health is not read before the levels');
+  want(html.includes('Health restored to ${g.maxHp}${g.maxHp>mh0?` <span id="lvlGain" data-gain="${g.maxHp-mh0}">(+${g.maxHp-mh0} max)</span>`:\'\'}.</div>`'), 'drawn', 'the victory does not say what the level added');
+  return checks;
+})();
+/* A topic's tag in its strand. Every topic in the Training Grounds' strands
+   says its band as known now, with ↓ exactly when it has slipped as far as the
+   map calls fading, and "new" when it has never been met. */
+const topicTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('topic tag', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Train = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 4); };
+  const lab = html.match(/\n  label\(m\)\{ return [^\n]*\n/)[0];
+  const g = { topicStats: {} }, eff = {};
+  const Mastery = new Function('return {' + lab + ' DROP: 0.08};')();
+  Mastery.eff = k => eff[k]; Mastery.colour = () => 'c';
+  Mastery.drop = k => { const r = g.topicStats[k]; return r && r.seen ? (r.m || 0) - eff[k] : 0; };
+  const T = new Function('Game', 'Mastery', 'return {' + pick('topicTag(k){') + '};')({ s: g }, Mastery);
+  const V = [0, 0.1, 0.34, 0.35, 0.5, 0.6, 0.7, 0.84, 0.85, 0.92, 1];
+  for (const seen of [0, 1, 5]) for (const m of V) for (const e of V) {
+    if (e > m) continue;
+    g.topicStats = { k: { seen, m } }; eff.k = e;
+    const h = T.topicTag('k'), said = (h.match(/>([^<]*)<\/span>$/) || [])[1], key = `${seen} ${m} ${e}`;
+    if (!seen) { want(said === 'new' && h.includes('data-tag="new"'), key, h); continue; }
+    const down = m - e >= 0.08;
+    want(said === Mastery.label(e) + (down ? ' ↓' : '') && h.includes(`data-tag="${Mastery.label(e)}"`), key, h);
+    want(h.includes('title=') === down, 'title ' + key, h);
+  }
+  g.topicStats = {}; want(/>new<\/span>$/.test(T.topicTag('zz')), 'unmet', 'a topic never met is not new');
+  want(html.includes("onclick=\"Train.startPool('${k}')\">${TOPIC_LABEL[k]}${this.topicTag(k)}</button>`).join('')}</div></details>`;"), 'drawn', 'the strand does not tag its topics');
+  return checks;
+})();
+/* A blade against the next fight. A weapon at the Smithy that is not worn
+   says how many plain blows it would take to fell the next foe on the road,
+   beside the worn blade's count, exactly when it would take fewer. */
+const vsBladeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('blade vs foe', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Reckon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const bl = html.slice(html.indexOf('\n  blow(){', html.indexOf('\nconst Reckon = {')), html.indexOf('\n', html.indexOf('\n  blow(){', html.indexOf('\nconst Reckon = {')) + 1) + 1);
+  let worn = 1, next = null;
+  const Game = { s: {}, weapon: () => ({ dmg: worn }) }, UI = { nextFoe: () => next };
+  const R = new Function('Game', 'UI', 'return {' + bl + pick('vsBlade(w){') + '};')(Game, UI);
+  for (const hp of [1, 7, 52, 90, 165, 400, 1200]) for (worn = 0; worn <= 60; worn += 3) for (let dmg = 0; dmg <= 80; dmg += 4) {
+    next = { f: { nm: 'Foe', hp } };
+    const h = R.vsBlade({ dmg }), now = Math.ceil(hp / Math.max(1, worn)), then = Math.ceil(hp / Math.max(1, dmg)), key = `${hp} ${worn} ${dmg}`;
+    if (then >= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🗡️ ${then} plain ${then === 1 ? 'blow fells' : 'blows fell'} Foe, next on your road · ${now} now</div>`), key, h);
+  }
+  next = null; want(R.vsBlade({ dmg: 99 }) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', hp: 50 } }; want(R.vsBlade({ dmg: 99 }) === '', 'no knight', 'a count with no knight');
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>"), 'drawn', 'the Smithy does not reckon its blades');
+  return checks;
+})();
+const vsPlateNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('plate vs foe', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst Reckon = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const PL = { a: { def: 0, hp: 0 }, b: { def: 3, hp: 10 }, c: { def: 8, hp: 25 }, d: { def: 15, hp: 50 }, e: { def: 24, hp: 90 }, f: { def: 2, hp: 140 } };
+  let next = null, lvl = 1, rune = 0;
+  const Game = { s: { armor: 'a' }, armor: () => PL[Game.s.armor], maxHp: () => 100 + (lvl - 1) * 18 + PL[Game.s.armor].hp };
+  const UI = { nextFoe: () => next }, Runes = { def: () => rune }, Combat = { foeHit: (atk, def, j) => Math.max(4, Math.round(atk * j - def)) };
+  const R = new Function('Game', 'UI', 'Runes', 'Combat', 'return {' + pick('vsPlate(a){') + '};')(Game, UI, Runes, Combat);
+  const falls = (hp, def, atk) => Math.ceil(Math.max(1, hp) / Math.max(4, Math.round(atk - def - rune)));
+  for (const atk of [1, 6, 12, 20, 35, 60, 110]) for (lvl of [1, 4, 12]) for (rune of [0, 4]) for (const worn of Object.keys(PL)) for (const id of Object.keys(PL)) {
+    Game.s.armor = worn; next = { f: { nm: 'Foe', atk } };
+    const a = Object.assign({ id }, PL[id]), h = R.vsPlate(a), key = `${atk} ${lvl} ${rune} ${worn} ${id}`;
+    const hp0 = 100 + (lvl - 1) * 18, now = falls(hp0 + PL[worn].hp, PL[worn].def, atk), then = falls(hp0 + PL[id].hp, PL[id].def, atk);
+    want(Game.s.armor === worn, 'kept ' + key, 'reckoning a plate left it worn');
+    if (then <= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🛡️ Foe, next on your road, needs ${then} ${then === 1 ? 'blow' : 'blows'} to fell you in this · ${now} now</div>`), key, h);
+  }
+  next = null; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', atk: 30 } }; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no knight', 'a count with no knight');
+  want(html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>"), 'drawn', 'the Smithy does not reckon its plates');
+  return checks;
+})();
+const bestTopicNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('realm topics', key, msg); };
+  const b0 = html.indexOf('\nconst Bestiary = {'), a = html.indexOf('\n  testsHtml(r){', b0), src = html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  const TOPIC_LABEL = { v1: 'Adding', v2: 'Scaling', v3: 'Length', v2b: 'Scaling', m1: 'Det' };
+  const Train = { topicTag: k => `<i>${k}</i>` };
+  const B = new Function('TOPIC_LABEL', 'Train', 'return {' + src + '};')(TOPIC_LABEL, Train);
+  const pools = [['v1'], ['v1', 'v1', 'v2'], ['v2', 'v1', 'v2b', 'v3', 'v1'], ['m1', 'zz', 'zz'], ['v2b', 'v2', 'm1'], []];
+  for (const pool of pools) {
+    const h = B.testsHtml({ pool }), key = pool.join(' ');
+    const chips = [...h.matchAll(/<button class="btn sm bestTopic" data-k="([^"]+)" onclick="UI\.go\('s-train'\);Train\.startPool\('([^']+)'\)">([^<]*)<i>([^<]+)<\/i><\/button>/g)];
+    const labels = []; const keys = [];
+    for (const k of pool) { const l = TOPIC_LABEL[k] || k; if (!labels.includes(l)) { labels.push(l); keys.push(k); } }
+    want(chips.length === keys.length && chips.map(c => c[0]).join('') === h, 'count ' + key, 'chips ' + chips.length + ' for ' + keys.length + ' names: ' + h);
+    chips.forEach((c, i) => want(c[1] === keys[i] && c[2] === keys[i] && c[3] === labels[i] && c[4] === keys[i], key + ' ' + i, 'a chip drills or names the wrong topic: ' + c[0]));
+  }
+  const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
+  want(r.includes('Tests: ${this.testsHtml(r)}</div>'), 'drawn', 'the Bestiary does not offer its topics to drill');
+  want(html.includes('.bestTopic{width:auto;display:inline-block;') && html.includes('.bestTopic .mtag{float:none;'), 'css', 'the topic chips do not sit in a row');
+  return checks;
+})();
+const bestReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bestiary reckoning', key, msg); };
+  const s = html.indexOf('  render(){\n    const list=document.getElementById(\'bestList\')'), r = html.slice(s, html.indexOf('\n  }\n', s));
+  const seen = r.slice(r.indexOf('seen.forEach('), r.indexOf('dark.map(')), dark = r.slice(r.indexOf('dark.map('), r.indexOf('list.innerHTML=html;'));
+  const stats = seen.indexOf('❤️ ${f.hp} · ⚔️ ${f.atk} · 💰 ${f.gold}</div>'), rk = seen.indexOf('${Game.s?Reckon.line(f, Game.s):\'\'}'), lore = seen.indexOf('${this.LORE[f.nm]||\'\'}');
+  want(rk > 0 && (seen.match(/Reckon\./g) || []).length === 1, 'drawn', 'a beaten foe in the Bestiary is not reckoned against the knight');
+  want(stats > 0 && stats < rk && rk < lore, 'order', 'the reckoning does not sit under the foe\'s numbers');
+  want(!/Reckon|f\.hp|f\.atk/.test(dark), 'dark', 'a foe still in the dark is reckoned, which gives it away');
+  // the line it draws reads the foe and the knight it is given, for every campaign foe
+  const a = html.indexOf('\nconst Reckon = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];\n', rs) + 4;
+  let REALMS = null;
+  try { REALMS = new Function(html.slice(rs, re) + 'return REALMS;')(); } catch (e) { REALMS = null; }
+  want(Array.isArray(REALMS) && REALMS.length >= 5, 'realms', 'the realms could not be read');
+  let dmg = 9, def = 0;
+  const Game = { weapon: () => ({ dmg }), armor: () => ({ def }) }, Runes = { def: () => 0 }, Combat = { foeHit: (atk, d, j) => Math.max(4, Math.round(atk * j - d)) };
+  const R = new Function('Game', 'Runes', 'Combat', 'UI', src + ';return Reckon;')(Game, Runes, Combat, {});
+  for (const rl of REALMS || []) for (const f of rl.foes) for (dmg of [1, 9, 14, 40]) for (def of [0, 7, 30]) for (const hp of [1, 60, 154, 400]) {
+    const h = R.line(f, { hp }), blows = Math.ceil(f.hp / dmg), falls = Math.ceil(hp / Math.max(4, f.atk - def));
+    want(h.includes(`data-blows="${blows}" data-falls="${falls}"`), f.nm + ' ' + dmg + ' ' + def + ' ' + hp, h);
+  }
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -33485,6 +33729,15 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);
+console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);
+console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);
+console.log(`  a blade against the road  ${pad(vsBladeNotes.toLocaleString(), 10)}  (a Smithy blade not worn says how many plain blows it fells the next foe in, beside the worn blade's, only when fewer)`);
+console.log(`  a topic's tag in its strand ${pad(topicTagNotes.toLocaleString(), 8)}  (each topic in a strand says its band now, ↓ exactly when it has slipped as far as the map calls fading, new when never met)`);
+console.log(`  what a level adds         ${pad(lvlGainNotes.toLocaleString(), 10)}  (a victory that brings a level says how much more health the knight can hold, exactly what the levels added)`);
+console.log(`  what climbed a band       ${pad(bandClimbNotes.toLocaleString(), 10)}  (leaving a drill names each topic that left it a band higher, in order, three at most, a star for solid)`);
+console.log(`  the champion ahead        ${pad(toBossNotes.toLocaleString(), 10)}  (a victory's next fight says how many unbeaten foes of the realm stand before its boss, nothing when the boss is next)`);
+console.log(`  a strand, practised mixed ${pad(compMixNotes.toLocaleString(), 10)}  (the strand you are on offers a mixed drill of its met topics once two are met, counted right and pointed at its own strand)`);
 console.log(`  the arena's way out       ${pad(arenaOutNotes.toLocaleString(), 10)}  (the Arena's retire button, in a fight and between waves, names the gold the run has earned)`);
 console.log(`  a band crossed            ${pad(bandCrossNotes.toLocaleString(), 10)}  (what a fight taught says the new word beside a topic's move when it crosses a line, nothing within one, a star for solid)`);
 console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(), 10)}  (the cleared card says how many right answers the next foe takes, struck as a fight strikes them; fewer never fell it, the count always does)`);

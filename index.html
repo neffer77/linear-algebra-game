@@ -115,6 +115,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
 .pips{font-size:11px;color:var(--red);letter-spacing:1px}
 .mtag{float:right;font-size:11px;font-weight:800;opacity:.85}
+.bestTopic{width:auto;display:inline-block;padding:3px 8px;margin:3px 4px 0 0;font-size:12px}
+.bestTopic .mtag{float:none;margin-left:6px}
 .rev.bchip{border-color:#8a6d2a;color:#e9c46a}
 .rev.bchip.last{background:#5a4512;border-color:var(--gold);color:var(--gold);font-weight:700}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
@@ -9320,6 +9322,31 @@ const Reckon = {
     const blow=this.blow(), hit=Combat.foeHit(f.atk, this.def(), 1), hp=Math.max(1, Math.round(g.hp));
     return { blow, hit, hp, blows:Math.ceil(f.hp/blow), falls:Math.ceil(hp/hit) };
   },
+  /* A blade at the Smithy, reckoned against the next fight on the road: how
+     many plain blows it would take to fell that foe, beside how many the blade
+     worn takes now. Said only when it would take fewer, so a price is weighed
+     against the fight it is for. */
+  vsBlade(w){
+    const nx=Game.s && UI.nextFoe();
+    if(!nx || !w) return '';
+    const f=nx.f, now=Math.ceil(f.hp/this.blow()), then=Math.ceil(f.hp/Math.max(1, w.dmg));
+    if(then>=now) return '';
+    return `<div class="ds vsfoe" data-then="${then}" data-now="${now}">🗡️ ${then} plain ${then===1?'blow fells':'blows fell'} ${f.nm}, next on your road · ${now} now</div>`;
+  },
+  /* A plate at the Smithy, reckoned against the same next fight: how many of
+     that foe's blows it would take to fell the knight at full health in it,
+     beside how many in the plate worn now. Said only when it would take more.
+     The plate's own health is counted by wearing it for the sum alone. */
+  vsPlate(a){
+    const nx=Game.s && UI.nextFoe();
+    if(!nx || !a) return '';
+    const f=nx.f, falls=(hp, def)=>Math.ceil(Math.max(1, hp)/Combat.foeHit(f.atk, def+Runes.def(), 1));
+    const now=falls(Game.maxHp(), Game.armor().def), was=Game.s.armor;
+    let hp; Game.s.armor=a.id; try { hp=Game.maxHp(); } finally { Game.s.armor=was; }
+    const then=falls(hp, a.def);
+    if(then<=now) return '';
+    return `<div class="ds vsfoe vsplate" data-then="${then}" data-now="${now}">🛡️ ${f.nm}, next on your road, needs ${then} ${then===1?'blow':'blows'} to fell you in this · ${now} now</div>`;
+  },
   line(f, g){
     const s=this.of(f, g);
     if(!s) return '';
@@ -9571,6 +9598,15 @@ const Bestiary = {
   },
   // what a realm tests, by the names the Tome uses
   tests(r){ return [...new Set(r.pool.map(k=>TOPIC_LABEL[k]||k))]; },
+  /* The same topics as chips the knight can press: each says how far along it
+     is, with the band the Training Grounds give it, and opens a drill of just
+     that topic, so a realm's page is a way in to practise what it asks. One
+     chip a name, as the line had one name a topic. */
+  testsHtml(r){
+    const seen=new Set();
+    return r.pool.filter(k=>{ const l=TOPIC_LABEL[k]||k; if(seen.has(l)) return false; seen.add(l); return true; })
+      .map(k=>`<button class="btn sm bestTopic" data-k="${k}" onclick="UI.go('s-train');Train.startPool('${k}')">${TOPIC_LABEL[k]||k}${Train.topicTag(k)}</button>`).join('');
+  },
   // a foe's portrait into a small canvas: its own colours, or a shadow
   shot(el, f, known){
     const S=2, w0=cv.width, h0=cv.height, t=Anim.t;
@@ -9669,7 +9705,7 @@ const Bestiary = {
       const es=this.all().filter(e=>e.ri===ri), seen=es.filter(e=>e.beaten), dark=es.filter(e=>!e.beaten);
       html+=`<div class="panel" id="bestR-${ri}" style="padding:10px;scroll-margin-top:8px"><h2 style="font-size:15px;color:${r.col}">${r.nm} · ${seen.length}/${es.length}</h2>`;
       // what the realm tests, said once under its name rather than under every foe
-      if(seen.length) html+=`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: ${this.tests(r).join(', ')}</div>`;
+      if(seen.length) html+=`<div class="bestTests" style="font-size:12px;opacity:.75;margin:-2px 0 4px">Tests: ${this.testsHtml(r)}</div>`;
       seen.forEach(e=>{
         const {f, fi}=e, id=`best-${ri}-${fi}`;
         html+=`<div class="bestRow" id="${id}" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)">
@@ -9677,6 +9713,7 @@ const Bestiary = {
           <div style="flex:1;min-width:0">
              <div style="font-weight:800">${f.boss?'👑 ':''}${f.nm}</div>
              <div style="font-size:13px;opacity:.85">❤️ ${f.hp} · ⚔️ ${f.atk} · 💰 ${f.gold}</div>
+             ${Game.s?Reckon.line(f, Game.s):''}
              <div style="font-size:13px;font-style:italic;margin-top:3px">${this.LORE[f.nm]||''}</div>
              ${f.boss&&Talk.BOSS[f.nm]?`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“${Talk.BOSS[f.nm].meet}”</div>`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">${Weak.line(f)}</div>
@@ -10412,12 +10449,28 @@ const Coup = {
 const NextFight = {
   // the next fight on the road, unless it is the one just won (fighting it again has its own button)
   of(ri, fi){ const nx=UI.nextFoe(); return nx && !(nx.ri===ri && nx.fi===fi) ? nx : null; },
+  /* How far the realm's champion stands past the next fight: the foes of this
+     realm not yet beaten between it and the boss, so each win on the way says
+     the crown fight is drawing near. Nothing when the next fight is the boss. */
+  toBoss(nx){
+    if(!nx || !nx.f || nx.f.boss || !nx.r) return null;
+    const fs=nx.r.foes, bi=fs.findIndex((x,i)=>i>nx.fi && x.boss);
+    if(bi<0) return null;
+    const c=(Game.s && Game.s.cleared) || {};
+    let k=0; for(let i=nx.fi+1; i<bi; i++) if(!c[nx.ri+':'+i]) k++;
+    return {nm:fs[bi].nm, k};
+  },
+  bossLine(nx){
+    const b=this.toBoss(nx); if(!b) return '';
+    return `<div class="small" id="toBoss" data-k="${b.k}" style="margin:-2px 0 6px;color:var(--gold)">👑 ${b.nm} waits ${b.k ? `${b.k} ${b.k===1?'fight':'fights'} after it` : 'right after it'}.</div>`;
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
     const path=n>=1 ? ` Win it for <b>+${WarPath.pct(n+1)}%</b> gold on your war path.` : '';
     const low=Game.lowFor(f);
     return `<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · ⚔️ ${f.atk}.${path}</div>`
+      +this.bossLine(nx)   // and how far past it the realm's champion waits
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
       +(low?`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
            +(low.afford?`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 ${low.cost}</button>`:''):'')
@@ -12915,6 +12968,7 @@ const Battle = {
     // the fight sung in a line, read before a level-up restores the knight's health
     const song=Ballad.of(this, over, g.hp, g.maxHp);
     const crowned=!wasCrowned && Grade.crowned(g.cleared, this.ri, nfoes);
+    const mh0=Game.maxHp();   // the most health the knight could hold before this win's levels
     const lv0=LevelBar.read(g);   // where the knight stood on the way to the next level
     const ups=Game.gainXp(xp+fXp);
     Boon.offer(this, ups);
@@ -12956,7 +13010,7 @@ const Battle = {
           ${Ballad.line(song)}
           ${Haul.chips(loot)}
           <div style="font-size:15px;font-weight:800;line-height:1.7">
-            ${ups?`<div style="color:var(--gold)">⬆️ Level ${g.lvl}! Health restored to ${g.maxHp}.</div>`:''}
+            ${ups?`<div style="color:var(--gold)">⬆️ Level ${g.lvl}! Health restored to ${g.maxHp}${g.maxHp>mh0?` <span id="lvlGain" data-gain="${g.maxHp-mh0}">(+${g.maxHp-mh0} max)</span>`:''}.</div>`:''}
             ${unlocked?`<div style="color:var(--green)">🗺️ ${unlocked} now lies open.</div>`:''}
           </div>
           ${LevelBar.html(lvl)}
@@ -18579,6 +18633,14 @@ const Competency = {
   },
   all(){ return Object.keys(TOPIC_LABEL); },
   practise(key){ UI.go('s-train'); Train.startPool(key); },
+  /* The strand you are on, practised mixed: every topic of it you have met,
+     shuffled together as the fights will ask them, so the map that shows where
+     you stand also offers the one drill that works the whole strand. */
+  mixBtn(nm){
+    const i=STRANDS.findIndex(x=>x[0]===nm), m=i<0 ? [] : Train.mixOf(STRANDS[i][1]);
+    return m.length>=2 ? `<button class="btn sm compMix" id="compMix${i}" style="margin-top:8px" onclick="Competency.mix(${i})">🔀 Practise this strand mixed · the ${m.length} topics you have met</button>` : '';
+  },
+  mix(i){ UI.go('s-train'); Train.startPool('strand:'+i); },
 
   pips(i, col){
     return `<span class="cpips" style="color:${col}" aria-hidden="true">${
@@ -18606,6 +18668,7 @@ const Competency = {
           n.learning?` · ${n.learning} learning`:''}${n.unmet?` · ${n.unmet} not met`:''}</div>
         <div class="track thin"><div class="fill" style="width:${pct}%;background:${Mastery.colour(sc)}"></div></div>
         <div class="cgrid">${ks.map(k=>this.chip(k)).join('')}</div>
+        ${here?this.mixBtn(nm):''}
       </div>`;
   },
   render(){
@@ -19276,7 +19339,7 @@ const UI = {
       out.push(`<div class="item ${eq?'equipped':''}">
         <div class="ic">${Arms.bladeSvg(w.id)||w.ic}</div>
         <div style="flex:1"><div class="nm">${w.nm}</div><div class="ds">${w.ds}</div>
-          <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}</div>
+          <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','${w.id}')">Equip</button>`:
           buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}
@@ -19290,7 +19353,7 @@ const UI = {
       out.push(`<div class="item ${eq?'equipped':''}">
         <div class="ic">${Arms.plateSvg(a.id)||a.ic}</div>
         <div style="flex:1"><div class="nm">${a.nm}</div><div class="ds">${a.ds}</div>
-          <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}</div>
+          <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','${a.id}')">Equip</button>`:
           buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}
@@ -44808,15 +44871,20 @@ const Train = {
           return `<details class="strand" ontoggle="Train.soleOpen(this)">
             <summary><span class="schev">▸</span><span class="sname">${nm}</span>
               <span class="sbadge${weak?' warn':sol.done?' done':''}">${weak?Skillset.work(weak):sol.text}</span></summary>
-            <div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>{
-              const r=Game.s&&Game.s.topicStats[k];
-              // what you know now, so a topic that has slipped says so here too
-              const m = r&&r.seen ? Mastery.eff(k) : 0;
-              const tag = r&&r.seen ? `<span class="mtag" style="color:${Mastery.colour(m)}">${Mastery.label(m)}</span>` : '';
-              return `<button class="btn sm" onclick="Train.startPool('${k}')">${TOPIC_LABEL[k]}${tag}</button>`;
-            }).join('')}</div></details>`;
+            <div class="strandBody">${this.mixHtml(i, keys)}${keys.map(k=>
+              `<button class="btn sm" onclick="Train.startPool('${k}')">${TOPIC_LABEL[k]}${this.topicTag(k)}</button>`).join('')}</div></details>`;
         }).join('')}
       </div>`;
+  },
+  /* A topic's tag in its strand: what you know now, so a topic that has
+     slipped says so here too, with ↓ once it has slipped as far as the map and
+     the Ledger call fading; and "new" for a topic never met, so an open strand
+     shows what is still untouched in it. */
+  topicTag(k){
+    const r=Game.s && Game.s.topicStats[k];
+    if(!r || !r.seen) return `<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>`;
+    const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
+    return `<span class="mtag" data-tag="${Mastery.label(m)}" style="color:${Mastery.colour(m)}"${down?' title="It has slipped while you were away"':''}>${Mastery.label(m)}${down?' ↓':''}</span>`;
   },
   /* A strand mixed. Practice that switches between topics makes each answer
      start by working out which rule it needs, the step a fight asks for and a
@@ -44965,7 +45033,24 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy)};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};
+  },
+  /* What climbed a band. Every topic of the drill that left it in a higher
+     band than it came in at (weak, shaky, steady, solid), in the drill's
+     order, so leaving says what the sitting won and not only the one that
+     moved most. A topic that slipped a band is the slip line's to say. */
+  climbedOf(from){
+    const B=['weak','shaky','steady','solid'];
+    return Object.keys(from||{}).filter(k=>TOPIC_LABEL[k]).map(k=>{
+      const a=Mastery.label(from[k]), b=Mastery.label(Mastery.eff(k));
+      return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;
+    }).filter(Boolean);
+  },
+  climbHtml(s){
+    const c=(s && s.climbed) || [];
+    if(!c.length) return '';
+    const say=c.slice(0,3).map(x=>`${TOPIC_LABEL[x.k]} now <b>${x.band}</b>${x.band==='solid'?' ⭐':''}`).join(' · ');
+    return `<div class="small" id="trainClimb" data-n="${c.length}" style="margin-top:4px;color:var(--green)">⬆️ Climbed a band: ${say}${c.length>3?` · and ${c.length-3} more`:''}</div>`;
   },
   /* The one that slipped most. A drill of several topics that missed some
      names, as it is left, the topic it missed most, ties going to the one
@@ -44988,7 +45073,7 @@ const Train = {
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
-      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}</div>`;
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run

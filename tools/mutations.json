@@ -1,25 +1,25 @@
 {
-  "change": "The way out says what it carries",
+  "change": "The Bestiary reckons",
   "mutations": [
     {
-      "name": "way out: names gold at nothing",
+      "name": "bestiary reckoning: left off",
       "file": "index.html",
-      "find": "return n>0 ? `🚪 Retire with ${n} gold` : '🚪 Retire'; },",
-      "replace": "return `🚪 Retire with ${n} gold`; },",
+      "find": "             ${Game.s?Reckon.line(f, Game.s):''}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "way out: the fight's button forgets the purse",
+      "name": "bestiary reckoning: the shadows reckoned",
       "file": "index.html",
-      "find": "if(fb) fb.textContent = this.mode==='arena' ? Arena.retireLabel()",
-      "replace": "if(fb) fb.textContent = this.mode==='arena' ? '🚪 Retire'",
+      "find": "${f.boss?'👑 ':''}???</div></div>`).join('')",
+      "replace": "${f.boss?'👑 ':''}???${Reckon.line(f, Game.s)}</div></div>`).join('')",
       "run": "verify"
     },
     {
-      "name": "way out: names the gold of the wave just won",
+      "name": "bestiary reckoning: blows rounded down",
       "file": "index.html",
-      "find": "retireLabel(){ const n=Math.round(this.earned||0);",
-      "replace": "retireLabel(){ const n=Math.round((this.earned||0)/2);",
+      "find": "blows:Math.ceil(f.hp/blow),",
+      "replace": "blows:Math.floor(f.hp/blow),",
       "run": "verify"
     }
   ]

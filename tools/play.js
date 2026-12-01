@@ -217,6 +217,15 @@ const SUITES = [
   require('./play/arenablows'),    // the next wave says how many right answers its foe takes
   require('./play/bandcross'),     // what a fight taught says when a topic crosses a band
   require('./play/arenaout'),      // the Arena's retire button names the run's purse
+  require('./play/compmix'),       // the strand you are on offers its met topics as one mixed drill
+  require('./play/toboss'),        // a victory's next fight says how far past it the realm's champion waits
+  require('./play/drillclimb'),    // leaving a drill names each topic that climbed a band
+  require('./play/lvlgain'),       // a victory that brings a level says how much more health it adds
+  require('./play/topictag'),      // each topic in a strand says its band now, ↓ when it has slipped, new when never met
+  require('./play/vsblade'),       // a Smithy blade says how many blows it fells the next foe in
+  require('./play/vsplate'),       // a Smithy plate says how many blows the next foe needs to fell you in it
+  require('./play/besttopic'),     // a Bestiary realm's topics are chips that open a drill
+  require('./play/bestreckon'),    // a beaten foe in the Bestiary is reckoned against the knight
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost
