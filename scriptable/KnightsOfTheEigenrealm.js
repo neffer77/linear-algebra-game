@@ -13041,6 +13041,7 @@ const Battle = {
       (Talk.turn && !inRite ? \`<div class="foesay" aria-hidden="true"><b>\${this.foe.nm}:</b> “\${Talk.turn.text}”</div>\` : '')+
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
+      (ok ? '' : KindUp.slip(picked, st.a))+
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
       (!inRite && ok ? CritRun.line(this) : '')+
@@ -46482,7 +46483,18 @@ const KindUp = {
     if(s.includes('class="mtx"')) return 'matrix';
     if(t.includes('⟨')) return 'vector';
     if(SizeUp.num(s)!==null) return 'number';
-    return /[xytλ]/.test(t) ? 'formula' : null;
+    // a formula: once function names are set aside, its only letters are its
+    // variables, e and the C of an antiderivative, so "Does not exist" is none
+    const v=t.replace(/arcsin|arctan|sin|cos|tan|sec|csc|cot|ln|log/g,'');
+    return /[xytλ]/.test(v) && !/[^\\W\\dxytλeCz]/.test(v) ? 'formula' : null;
+  },
+  /* A fight's miss whose pick is another kind of thing than the answer: a
+     number for a matrix product, a value for a derivative. That is the slip
+     of a wrong rule rather than of a sum, and saying so names it. */
+  slip(picked, a){
+    const p=this.kind(picked), k=this.kind(a);
+    if(!p || !k || p===k) return '';
+    return \`<div class="miss kindSlip">🧩 You chose \${this.WORD[p].toLowerCase()}, but this comes out as \${this.WORD[k].toLowerCase()}: \${this.WHY[k]}.</div>\`;
   },
   make(k){
     let st=null;
