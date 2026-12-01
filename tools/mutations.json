@@ -1,38 +1,45 @@
 {
-  "change": "The elite owed",
+  "change": "The wrong kind, after a fall",
   "mutations": [
     {
-      "name": "elite owed: the twist not forced",
+      "name": "kind fell: the start not noted",
       "file": "index.html",
-      "find": "again(k, ri, fi){ if(this.KINDS[k]) this.force=k; Battle.begin(ri, fi); },",
-      "replace": "again(k, ri, fi){ Battle.begin(ri, fi); },",
+      "find": "    this.kind0=KindUp.slips;         // and the kind slips counted before it\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "elite owed: offered after a duel",
+      "name": "kind fell: earlier slips counted",
       "file": "index.html",
-      "find": "B.mode==='campaign' && !duel && B.foe",
-      "replace": "B.mode==='campaign' && B.foe",
+      "find": "? this.slips-B.kind0 : 0;",
+      "replace": "? this.slips : 0;",
       "run": "verify"
     },
     {
-      "name": "elite owed: offered for a plain foe",
+      "name": "kind fell: offered with none",
       "file": "index.html",
-      "find": "B.foe && this.KINDS[B.foe.elite];\n",
-      "replace": "B.foe && (this.KINDS[B.foe.elite]||this.KINDS.swift);\n",
+      "find": "if(!(n>0) || !this.topics().length) return '';",
+      "replace": "if(!(n>=0) || !this.topics().length) return '';",
       "run": "verify"
     },
     {
-      "name": "elite owed: the wrong fight",
+      "name": "kind fell: offered with no drill",
       "file": "index.html",
-      "find": "onclick=\"Elite.again('${B.foe.elite}',${B.ri},${B.fi})\"",
-      "replace": "onclick=\"Elite.again('${B.foe.elite}',${B.fi},${B.ri})\"",
+      "find": "if(!(n>0) || !this.topics().length) return '';",
+      "replace": "if(!(n>0)) return '';",
       "run": "verify"
     },
     {
-      "name": "elite owed: left off the fall card",
+      "name": "kind fell: twice as once",
       "file": "index.html",
-      "find": "        ${Elite.againBtn(this, duel)}\n",
+      "find": "the wrong kind ${n===1?'once':n===2?'twice':n+' times'} in this fight",
+      "replace": "the wrong kind ${n<=2?'once':n+' times'} in this fight",
+      "run": "verify"
+    },
+    {
+      "name": "kind fell: left off the fall card",
+      "file": "index.html",
+      "find": "        ${KindUp.fellBtn(this)}\n",
       "replace": "",
       "run": "verify"
     }

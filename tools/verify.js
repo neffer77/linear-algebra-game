@@ -12068,6 +12068,31 @@ const eliteOwedNotes = (() => {
   want(at > lsrc.indexOf('${Reckon.retry(') && at < lsrc.indexOf('${Scout.fell(this)}'), 'wired', 'the fall card does not offer the elite under the retry');
   return { checks };
 })();
+/* The wrong kind, after a fall. The fall card offers the kind drill when this
+   fight's misses picked the wrong kind of thing, counted from the fight's start. */
+const kindFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('kind fell', key, msg); };
+  const a = html.indexOf('\nconst KindUp = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const K = new Function('SizeUp', 'NameRule', src + ';return KindUp;')({ num: () => null }, { met: () => [] });
+  let ts = ['dot'];
+  K.topics = () => ts;
+  const btn = n => `<button class="btn" id="drillKind" onclick="UI.go('s-train');KindUp.ask()">🧩 Sort what kind of answer · the wrong kind ${n} in this fight</button>`;
+  for (const [before, now, say] of [[0, 1, 'once'], [0, 2, 'twice'], [3, 5, 'twice'], [1, 4, '3 times'], [2, 9, '7 times']]) {
+    K.slips = now;
+    want(K.fellBtn({ kind0: before }) === btn(say), `${before} ${now}`, K.fellBtn({ kind0: before }));
+  }
+  K.slips = 4;
+  want(K.fellBtn({ kind0: 4 }) === '', 'none this fight', 'slips from before the fight offered');
+  want(K.fellBtn({}) === '' && K.fellBtn(null) === '', 'no start', 'offered with no count at the start');
+  ts = []; want(K.fellBtn({ kind0: 0 }) === '', 'no drill', 'offered with no topic to drill');
+  const s = html.indexOf('\n  _start(f){'), ssrc = html.slice(s, html.indexOf('\n  },', s));
+  want(ssrc.includes('this.kind0=KindUp.slips;'), 'start', 'a fight does not note the kind slips at its start');
+  const l = html.indexOf('\n  lose(){'), lsrc = html.slice(l, html.indexOf('\n  },', l)), at = lsrc.indexOf('${KindUp.fellBtn(this)}');
+  want(at > lsrc.indexOf('id="drillFell"') && at < lsrc.indexOf('id="fellWays"'), 'wired', 'the fall card does not offer the kind drill under the drill of what slipped');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36487,6 +36512,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);
 console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);
 console.log(`  kind slips counted   (in the kind slip line: a sitting's kind slips, said on the What kind of answer? drill)`);
 console.log(`  elite bounty       ${pad(eliteBountyNotes.checks.toLocaleString(), 12)}  (once a foe is beaten the board can ask for elites felled, pointed at a beaten foe and said in an elite fight)`);

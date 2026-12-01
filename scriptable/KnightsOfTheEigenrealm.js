@@ -12177,6 +12177,7 @@ const Battle = {
     this.redo=null;                  // a miss's second go does not follow it out
     this.ruleShown={};               // and every topic's rule starts over, without its example
     this.bounty0=Bounty.snap();      // the board's counts as the fight begins
+    this.kind0=KindUp.slips;         // and the kind slips counted before it
     // Skill abilities recharge every fight — they are what you know, not what
     // you own, so they cannot be hoarded or run out for good.
     this.skillLeft={};
@@ -13460,6 +13461,7 @@ const Battle = {
         \${Elite.againBtn(this, duel)}
         \${Scout.fell(this)}
         \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
+        \${KindUp.fellBtn(this)}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;
       Anim.stop();
     },900);
@@ -46533,6 +46535,13 @@ const KindUp = {
      slip counts one for the sitting, and the drill's button says how many,
      so the drill that sorts kinds is offered where it would help. */
   note(picked, a){ const s=this.slip(picked, a); if(s) this.slips++; return s; },
+  /* A fall with kind slips in it offers the drill that sorts kinds, saying
+     how often this fight's picks were the wrong kind of thing. */
+  fellBtn(B){
+    const n=B && typeof B.kind0==='number' ? this.slips-B.kind0 : 0;
+    if(!(n>0) || !this.topics().length) return '';
+    return \`<button class="btn" id="drillKind" onclick="UI.go('s-train');KindUp.ask()">🧩 Sort what kind of answer · the wrong kind \${n===1?'once':n===2?'twice':n+' times'} in this fight</button>\`;
+  },
   slipLine(){ const n=this.slips;
     return n>0 ? \`<br><b class="kindSlips" style="color:var(--gold)">🧩 \${n===1?'Once':n===2?'Twice':n+' times'} this sitting you picked the wrong kind of answer</b>\` : ''; },
   make(k){
