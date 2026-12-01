@@ -30,8 +30,10 @@ module.exports = {
     await t.ev(() => { Bounty.bump('wins', 1); UI.go('s-map'); });
     await sleep(300);
     const after = await read(), marked = after.rows.filter(r => r.mark);
-    t.ok('the paid one is gone and its replacement says new, on a phone', after.rows.length === 3 && !after.rows.some(r => r.id === 'wins')
-      && marked.length === 1 && marked[0].mark === '✨ new' && !['crit', 'solve'].includes(marked[0].id) && after.wide, JSON.stringify(after));
+    // the replacement may be another win bounty: it is the one rolled, not its kind, that is new
+    const kept = ['crit', 'solve'].map(id => after.rows.find(r => r.id === id));
+    t.ok('the paid one is gone and its replacement says new, on a phone', after.rows.length === 3 && kept.every(r => r && !r.mark)
+      && marked.length === 1 && marked[0].mark === '✨ new' && after.wide && await t.ev(() => !Game.s.bounties.some(b => b.id === 'wins' && b.p === 1)), JSON.stringify(after));
     await t.ev(() => { Game.s.bounties.find(b => b.p === 0 && Bounty.fresh.has(b)).p = 1; UI.go('s-map'); });
     await sleep(300);
     t.ok('moved once, the mark goes', (await read()).rows.every(r => !r.mark), 'still marked');

@@ -19,6 +19,8 @@ module.exports = {
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
     await t.ev(() => {
       for (const k of ['vecAdd', 'dot', 'mag', 'det2', 'matVec']) Game.s.topicStats[k] = { c: 3, w: 1, m: 0.5, seen: 4, last: Game.s.qCount, t: Date.now() };
+      // a board with no rule drills bounty, so only the purse pays here
+      Game.s.bounties = [{ id: 'wins', p: 0, n: 2, gold: 140 }, { id: 'crit', p: 0, n: 5, gold: 160 }, { id: 'solve', p: 0, n: 20, gold: 140 }];
       UI.go('s-map'); UI.go('s-train');
     });
     await sleep(300);
