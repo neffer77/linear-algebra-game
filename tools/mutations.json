@@ -1,25 +1,25 @@
 {
-  "change": "The duel, reckoned",
+  "change": "The rest, reckoned",
   "mutations": [
     {
-      "name": "duel odds: the foe he rides, not him",
+      "name": "rest odds: said even when the rest buys nothing",
       "file": "index.html",
-      "find": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(foe, Game.s)}</div>",
-      "replace": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(REALMS[B.ri].foes[this.fi(B.ri)], Game.s)}</div>",
+      "find": "    if(then<=now) return '';\n    return `<div class=\"small\" id=\"campOdds\"",
+      "replace": "    if(then<now) return '';\n    return `<div class=\"small\" id=\"campOdds\"",
       "run": "verify"
     },
     {
-      "name": "duel odds: dropped",
+      "name": "rest odds: mended past full",
       "file": "index.html",
-      "find": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(foe, Game.s)}</div>",
-      "replace": "<div class=\"small\" id=\"rivalReckon\"></div>",
+      "find": "then=Math.ceil(Math.min(g.maxHp, hp+this.mend())/hit);",
+      "replace": "then=Math.ceil((hp+this.mend())/hit);",
       "run": "verify"
     },
     {
-      "name": "duel purse: the foe's own gold",
+      "name": "rest odds: armour forgotten",
       "file": "index.html",
-      "find": "Duel ${this.NM}: 🪙 ${foe.gold}, double gold",
-      "replace": "Duel ${this.NM}: 🪙 ${REALMS[B.ri].foes[this.fi(B.ri)].gold}, double gold",
+      "find": "const hit=Combat.foeHit(nx.f.atk, Reckon.def(), 1), hp=Math.max(1, Math.round(g.hp));",
+      "replace": "const hit=Combat.foeHit(nx.f.atk, 0, 1), hp=Math.max(1, Math.round(g.hp));",
       "run": "verify"
     }
   ]

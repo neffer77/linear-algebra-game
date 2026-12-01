@@ -11074,12 +11074,22 @@ const Campfire = {
   },
   ready(){ const g=Game.s; return this.slips.length>0 && !!g && g.hp>0 && g.hp<g.maxHp; },
   mend(){ const g=Game.s; return Math.max(1, Math.round((g.maxHp-g.hp)*this.MEND)); },
+  /* The rest, reckoned: what the mend does to the next fight on the road, in
+     the map's own sums, how many of that foe's blows fell the knight now and
+     how many after a right answer by the fire. Said only when it is more. */
+  odds(){
+    const g=Game.s, nx=g && UI.nextFoe(); if(!nx) return '';
+    const hit=Combat.foeHit(nx.f.atk, Reckon.def(), 1), hp=Math.max(1, Math.round(g.hp));
+    const now=Math.ceil(hp/hit), then=Math.ceil(Math.min(g.maxHp, hp+this.mend())/hit);
+    if(then<=now) return '';
+    return `<div class="small" id="campOdds" data-now="${now}" data-then="${then}" style="margin-top:4px">⚔️ ${nx.f.nm}, next on your road: 💔 ${now} of its ${now===1?'blow fells':'blows fell'} you now · ${then} after the rest</div>`;
+  },
   html(B){
     this.cur=null; this.q=null; this.last=null; this.practice=false;
     if(!B || B.mode!=='campaign' || !this.ready()) return '';
     const s=this.cur=this.slips[this.slips.length-1], nm=TOPIC_LABEL[s.key]||s.key;
     return `<div class="panel" id="camp" style="text-align:left;margin:6px 0">
-        <div class="small">🔥 Make camp and go over a slip from earlier, <b>${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>
+        <div class="small">🔥 Make camp and go over a slip from earlier, <b>${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>${this.odds()}
         <button class="btn" id="campGo" style="margin-top:6px" onclick="Campfire.ask()">🔥 Go over ${nm} by the fire</button>
         <div id="campAsk"></div>
       </div>`;

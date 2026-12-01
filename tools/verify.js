@@ -3953,7 +3953,7 @@ const campNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('campfire', key, msg); };
   const modes = ['campaign', 'campaign', 'campaign', 'arena', 'daily', 'dungeon'];
   for (let run = 0; run < 300; run++) {
-    const C = new Function('Game', 'GEN', 'TOPIC_LABEL', src + ';return Campfire;')(Game, GEN, {});
+    const C = new Function('Game', 'GEN', 'TOPIC_LABEL', 'UI', src + ';return Campfire;')(Game, GEN, {}, { nextFoe: () => null });
     let model = [];
     for (let step = 0; step < 40; step++) {
       const B = { mode: modes[rnd(6)], rite: !rnd(8) ? {} : null, cur: { key: KEYS[rnd(KEYS.length)] }, curDiff: 1 + rnd(3) };
@@ -6884,8 +6884,8 @@ const campAgainNotes = (() => {
   const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null }; };
   const Game = { s: null, recordAnswer: (k, ok) => counted.push(k + (ok ? '+' : '-')), save() {} };
   const quiet = { good() {}, bad() {}, hit() {} };
-  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
-    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', 'UI', src + ';return Campfire;')(
+    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet, { nextFoe: () => null });
   const out = () => el('campOut').innerHTML;
   const B = { mode: 'campaign' };
   // a miss at camp, then fresh tries: missed, then right
@@ -8121,8 +8121,8 @@ const campRuleNotes = (() => {
   const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null, codex: CODEX[key] }; };
   const Game = { s: null, recordAnswer() {}, save() {} };
   const quiet = { good() {}, bad() {}, hit() {} };
-  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
-    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', 'UI', src + ';return Campfire;')(
+    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet, { nextFoe: () => null });
   const out = () => el('campOut').innerHTML;
   const B = { mode: 'campaign' };
   const rule = (o, r, eg) => o.includes('id="campRule"') && o.includes(r) && (eg ? o.includes('id="campEg"') && o.includes(eg) && o.includes('A worked example') : !o.includes('campEg'));
@@ -9717,6 +9717,31 @@ const rivalReckonNotes = (() => {
     want(V.offer({ mode: 'campaign', ri, foe: REALMS[ri].foes[0] }) === '' && seen.length === 0, 'none ' + key, 'a duel reckoned before he waits');
   }
   want(html.split('id="rivalReckon"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* The rest, reckoned. The campfire says what its mend does to the next fight:
+   how many of that foe's blows fell the knight now and after the rest. */
+const campOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the rest reckoned', key, msg); };
+  const a = html.indexOf('const Campfire = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const hitSrc = html.slice(html.indexOf('  foeHit(atk, def, jitter){'), html.indexOf('\n', html.indexOf('  foeHit(atk, def, jitter){')));
+  const Combat = new Function('return {' + hitSrc + '};')();
+  const Game = { s: null }, UI = { nx: null, nextFoe: () => UI.nx }, Reckon = { d: 0, def: () => Reckon.d };
+  const C = new Function('Game', 'UI', 'Combat', 'Reckon', src + ';return Campfire;')(Game, UI, Combat, Reckon);
+  for (const maxHp of [60, 100, 241]) for (const atk of [5, 9, 12, 17, 40, 90]) for (const d of [0, 3, 12]) for (let hp = 1; hp <= maxHp; hp++) {
+    Game.s = { hp, maxHp }; Reckon.d = d; UI.nx = { f: { nm: 'Foe' + atk, atk } };
+    const hit = Math.max(4, Math.round(atk - d)), mend = Math.max(1, Math.round((maxHp - hp) * 0.5));
+    const now = Math.ceil(hp / hit), then = Math.ceil(Math.min(maxHp, hp + mend) / hit), key = `${maxHp} ${atk} ${d} ${hp}`;
+    const o = C.odds();
+    if (then <= now) { want(o === '', 'quiet ' + key, o); continue; }
+    want(o === `<div class="small" id="campOdds" data-now="${now}" data-then="${then}" style="margin-top:4px">⚔️ Foe${atk}, next on your road: 💔 ${now} of its ${now === 1 ? 'blow fells' : 'blows fell'} you now · ${then} after the rest</div>`, 'says ' + key, o);
+  }
+  Game.s = { hp: 10, maxHp: 100 }; UI.nx = null; want(C.odds() === '', 'no road', 'odds with no fight ahead');
+  Game.s = null; want(C.odds() === '', 'no knight', 'odds with no knight');
+  want(html.includes("Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>${this.odds()}\n"), 'wired', 'the campfire does not say what the rest does to the next fight');
+  want(html.split('id="campOdds"').length === 2, 'once', 'the id is used elsewhere');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -34137,6 +34162,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
 console.log(`  the gauntlet reckoned     ${pad(gReckonNotes.toLocaleString(), 10)}  (under the map's gauntlet, the plain blows that fell every foe still to come and the health you take in)`);
