@@ -1,25 +1,25 @@
 {
-  "change": "Check the work",
+  "change": "A run in the rule drills",
   "mutations": [
     {
-      "name": "check the work: never a slip shown",
+      "name": "rule run: said from the first right call",
       "file": "index.html",
-      "find": "const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;",
-      "replace": "const slip=null;",
+      "find": "say(n){ return n>=3 ?",
+      "replace": "say(n){ return n>=1 ?",
       "run": "verify"
     },
     {
-      "name": "check the work: the named slip passed over",
+      "name": "rule run: a wrong call keeps it",
       "file": "index.html",
-      "find": "pool=named.length ? named : wrong;",
-      "replace": "pool=wrong;",
+      "find": "    this.run=ok ? (this.run||0)+1 : 0;\n    document.querySelectorAll('#findOpts",
+      "replace": "    this.run=(this.run||0)+1;\n    document.querySelectorAll('#findOpts",
       "run": "verify"
     },
     {
-      "name": "check the work: a slip called right counts",
+      "name": "rule run: Check the work leaves it off its tally",
       "file": "index.html",
-      "find": "    const ok=saysRight===(c.slip===null);\n    this.n++;",
-      "replace": "    const ok=saysRight;\n    this.n++;",
+      "find": "rightly this sitting${RuleRun.say(this.run)}",
+      "replace": "rightly this sitting",
       "run": "verify"
     }
   ]

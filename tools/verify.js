@@ -8425,6 +8425,12 @@ const rematchNotes = (() => {
    different, its own among them and marked, the others never a near twin by
    name, drawn from its own strand while the strand has three to give, and a
    real question built for it. Answering counts a tally and records nothing. */
+/* The rule drills read their run line from RuleRun, so every harness that
+   builds one of them finds it, as the page does. */
+globalThis.RuleRun = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), a = html.indexOf('const RuleRun = {');
+  return new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleRun;')();
+})();
 const nameRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -11272,10 +11278,33 @@ const checkWorkNotes = (() => {
     CW.pick(!says);
     return ok;
   };
-  let n = 0, right = 0;
-  for (let i = 0; i < 40; i++) { const says = i % 2 === 0; if (play(says)) right++; n++;
-    want(CW.n === n && CW.right === right && el('checkTally').textContent === `Checked ${right} of ${n} rightly this sitting`, 'tally ' + i, el('checkTally').textContent); }
+  let n = 0, right = 0, run = 0;
+  for (let i = 0; i < 40; i++) { const says = i % 2 === 0, ok = play(says); if (ok) right++; n++; run = ok ? run + 1 : 0;
+    want(CW.n === n && CW.right === right && CW.run === run && el('checkTally').textContent === `Checked ${right} of ${n} rightly this sitting` + (run >= 3 ? ` · 🔥 ${run} in a row` : ''), 'tally ' + i, el('checkTally').textContent); }
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
+  return { checks };
+})();
+/* A run in the rule drills: right calls in a row this sitting, said on each
+   drill's tally from three, ended by a wrong call. */
+const ruleRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
+  for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked']]) {
+    const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
+    want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
+    want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
+    const t = src.slice(src.indexOf('  tally(){'), src.indexOf('\n', src.indexOf('  tally(){')));
+    want(t.includes('`' + word + ' ') && t.endsWith("this sitting${RuleRun.say(this.run)}` : ''; },"), 'tally ' + obj, t);
+    // the tally as the drill draws it, over a run of calls
+    const T = new Function('RuleRun', 'return {' + t.trim().replace(/,$/, '') + '};')(RuleRun);
+    let run = 0, right = 0;
+    for (let i = 0; i < 24; i++) {
+      const ok = (i % 7) !== 6; T.n = i + 1; if (ok) right++; T.right = right; run = ok ? run + 1 : 0; T.run = run;
+      want(T.tally().endsWith('this sitting' + (run >= 3 ? ` · 🔥 ${run} in a row` : '')), `drawn ${obj} ${i}`, T.tally());
+    }
+  }
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35697,6 +35726,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  rule drill runs    ${pad(ruleRunNotes.checks.toLocaleString(), 12)}  (Name the rule, Find the question and Check the work say a run of right calls from three)`);
 console.log(`  check the work     ${pad(checkWorkNotes.checks.toLocaleString(), 12)}  (a squire's answer, right about half the time and otherwise a named slip, said right or slip before any sum)`);
 console.log(`  second goes counted ${pad(redoSumNotes.checks.toLocaleString(), 11)}  (leaving a drill says how many questions asked again after a miss were landed)`);
 console.log(`  the rule, in the yard ${pad(yardRuleNotes.checks.toLocaleString(), 9)}  (a miss in a drill restates the rule; the second on a topic brings its worked example)`);
