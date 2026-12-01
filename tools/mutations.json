@@ -1,25 +1,25 @@
 {
-  "change": "The dicer's odds, read",
+  "change": "The fight's tag row",
   "mutations": [
     {
-      "name": "dicer's odds: a miss said to cost the whole stake",
+      "name": "fight tag row: the row cannot wrap",
       "file": "index.html",
-      "find": "cost=Math.min(d.stake, Game.s.gold);",
-      "replace": "cost=d.stake;",
+      "find": "#fightTags{display:flex; flex-wrap:wrap; align-items:center;",
+      "replace": "#fightTags{display:flex; align-items:center;",
       "run": "verify"
     },
     {
-      "name": "dicer's odds: the band read off the percent",
+      "name": "fight tag row: the speed may break",
       "file": "index.html",
-      "find": "you are at ${pct}%, ${Mastery.label(e)}.",
-      "replace": "you are at ${pct}%, ${Mastery.label(pct)}.",
+      "find": "#speedTxt{margin-left:auto; white-space:nowrap}",
+      "replace": "#speedTxt{margin-left:auto}",
       "run": "verify"
     },
     {
-      "name": "dicer's odds: an empty rule folded anyway",
+      "name": "fight tag row: the speed left of the pill's line",
       "file": "index.html",
-      "find": "    const c=FellRule.of(k); if(!c) return '';",
-      "replace": "    const c=FellRule.of(k)||{rule:''};",
+      "find": "#speedTxt{margin-left:auto; white-space:nowrap}",
+      "replace": "#speedTxt{white-space:nowrap}",
       "run": "verify"
     }
   ]

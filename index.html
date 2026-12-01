@@ -616,6 +616,10 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border:1px solid var(--edge);}
 #comboTxt.hot{border-color:var(--gold); background:#2c2249;}
 #comboTxt.blaze{border-color:#ff9c3d; background:#3a2116;}
+/* the combo pill and the strike's speed wrap rather than squeeze: the speed
+   keeps one line, beside the pill or under it at the right */
+#fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
+#speedTxt{margin-left:auto; white-space:nowrap}
 /* ---- what next, at the top of the map ---- */
 #heroCard{border-color:rgba(242,193,78,.4); padding-bottom:12px;}
 #heroCard .hk{font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold);}
@@ -1016,7 +1020,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     </div>
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
-    <div style="display:flex;justify-content:space-between;margin-top:4px">
+    <div id="fightTags">
       <span class="small" id="comboTxt">Combo ×1.0</span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>

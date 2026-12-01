@@ -10911,6 +10911,24 @@ const dicerOddsNotes = (() => {
   want(D.html(null) === '', 'none', 'a card with no dicer');
   return { checks };
 })();
+/* The fight's tag row. The combo pill and the strike's speed shared a row that
+   could not wrap, and on a phone both broke over two lines. The row now wraps
+   and the speed keeps one line at its right. */
+const fightTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight tags', key, msg); };
+  const row = html.indexOf('<div id="fightTags">');
+  want(row > 0 && html.indexOf('id="comboTxt"', row) > row && html.indexOf('id="speedTxt"', row) > html.indexOf('id="comboTxt"', row)
+    && html.indexOf('</div>', row) > html.indexOf('id="speedTxt"', row), 'row', 'the pill and the speed are not in the tag row');
+  want(html.split('id="fightTags"').length === 2 && html.split('id="speedTxt"').length === 2, 'once', 'the tag row is drawn more than once');
+  const rule = (sel) => { const i = html.indexOf('\n' + sel + '{'); return i < 0 ? '' : html.slice(i, html.indexOf('}', i)); };
+  const tags = rule('#fightTags'), speed = rule('#speedTxt');
+  for (const d of ['display:flex', 'flex-wrap:wrap', 'align-items:center']) want(tags.includes(d), 'tags ' + d, tags);
+  for (const d of ['margin-left:auto', 'white-space:nowrap']) want(speed.includes(d), 'speed ' + d, speed);
+  want(!html.includes('<div style="display:flex;justify-content:space-between;margin-top:4px">\n      <span class="small" id="comboTxt">'), 'old', 'the old row that could not wrap is still drawn');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35329,6 +35347,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 12)}  (the combo pill and the strike's speed share a row that wraps, the speed on one line at its right)`);
 console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);
 console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);
 console.log(`  every claim weighed  ${pad(arcTurnNotes.checks.toLocaleString(), 12)}  (checks of four integrals claimed as curves' lengths, each called longer, exact or shorter in the arc length workshop, ${arcTurnNotes.wrongs} of them with one called wrong and caught, and ${arcTurnNotes.panes} panes read back off the drawing)`);
