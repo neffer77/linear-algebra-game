@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/rbline'),      // a right call that moves the rule drills' bounty says so under the call
   require('./play/rulebounty'),  // the bounty board can ask for right calls in the rule drills, and sends you there
   require('./play/ownslip'),     // a slip made this sitting comes back in Check the work, named as yours
   require('./play/runpurse'),    // five right in a row in a rule drill pays 🪙 20, once a sitting

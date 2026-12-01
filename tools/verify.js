@@ -8436,7 +8436,7 @@ globalThis.RuleRun = (() => {
 })();
 /* The rule drills move a bounty on each right call. Their harnesses here
    build a drill on its own, so they find a board that only listens. */
-globalThis.Bounty = { bump() {} };
+globalThis.Bounty = { bump() {}, drill() { return ''; } };
 const nameRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -11481,6 +11481,30 @@ const rulesBountyNotes = (() => {
   for (const obj of ['NameRule', 'FindQ', 'CheckWork']) {
     const a = html.indexOf('const ' + obj + ' = {'), s = html.slice(a, html.indexOf('\n};\n', a));
     want(s.includes("    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n"), 'drill ' + obj, 'the drill does not move the bounty on a right call');
+  }
+  return { checks };
+})();
+/* The rule bounty, counted in the drill: under a right call that moved it
+   and left it unfinished, and nowhere else. */
+const ruleBountyLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule bounty line', key, msg); };
+  const a = html.indexOf('\n  drill(ok){'), src = html.slice(a, html.indexOf('\n  near(b){', a));
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + '};')(game);
+  for (let n of [8, 10, 12]) for (let p = 0; p <= n; p++) for (const ok of [true, false]) for (const other of [false, true]) {
+    game.s = { bounties: [{ id: 'topic', k: 'dot', p: 1, n: 5 }, { id: 'rules', p, n }].concat(other ? [{ id: 'wins', p: 1, n: 3 }] : []) };
+    const got = B.drill(ok), say = ok && p > 0 && p < n;
+    want(say ? got === `<div class="small" id="ruleBounty" style="margin-top:4px;color:var(--gold)">📜 Bounty: ${p} of ${n} right calls${n - p === 1 ? ' · 1 to go' : ''}</div>` : got === '', `${p}/${n} ${ok}`, got);
+  }
+  game.s = { bounties: [{ id: 'topic', k: 'dot', p: 2, n: 5 }] };
+  want(B.drill(true) === '', 'none', 'a line with no rule bounty on the board');
+  game.s = null;
+  want(B.drill(true) === '', 'no knight', 'a line with no knight');
+  for (const [obj, d] of [['NameRule', 'its rule is the one in green.`}</div>${purse}${Bounty.drill(ok)}'], ['FindQ', 'the question in green.`}</div>${purse}${Bounty.drill(ok)}'], ['CheckWork', '${this.verdict(c, saysRight)}</div>${purse}${Bounty.drill(ok)}']]) {
+    const s = html.slice(html.indexOf('const ' + obj + ' = {'), html.indexOf('\n};\n', html.indexOf('const ' + obj + ' = {')));
+    want(s.includes(d) && s.indexOf("Bounty.bump('rules',1)") < s.indexOf('Bounty.drill(ok)'), 'drill ' + obj, 'the drill does not say the bounty under its call, after moving it');
   }
   return { checks };
 })();
@@ -35903,6 +35927,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  rule bounty line   ${pad(ruleBountyLineNotes.checks.toLocaleString(), 12)}  (a right call that moves the rule drills' bounty says how far it has come, under the call)`);
 console.log(`  rules bounty       ${pad(rulesBountyNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for right calls in the rule drills, once they are on offer)`);
 console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);
 console.log(`  rule run purse     ${pad(runPurseNotes.checks.toLocaleString(), 12)}  (the first run of five in each rule drill pays 🪙 20, once a sitting)`);
