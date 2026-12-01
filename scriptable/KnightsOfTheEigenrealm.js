@@ -5596,6 +5596,21 @@ const WorkshopIndex = {
     return \`<div class="small" id="wsTally" data-solid="\${solid}" data-weak="\${weak}" style="margin:6px 0 2px;font-weight:800"><span style="color:var(--green)">✓ \${solid} of \${n} solid</span>\${weak
       ? \` · <span style="color:var(--gold)">\${weak} with a topic to work on</span>\` : ''}</div>\`;
   },
+  /* Workshops for the road ahead. Under the index, the workshops that teach
+     what the next foe on the road asks, its realm's topics, weakest first,
+     so a knight about to fight can learn it by hand before they are tested
+     on it. Four at most; nothing once the campaign is won. */
+  road(){
+    const nx=Game.s && UI.nextFoe(); if(!nx) return '';
+    const pool=nx.r.pool, ws=this.groups().flatMap(g=>g.items).filter(w=>w.topics.some(k=>pool.includes(k)));
+    if(!ws.length) return '';
+    const low=w=>Math.min(...w.topics.filter(k=>pool.includes(k)).map(k=>Mastery.eff(k)));
+    ws.sort((a,b)=>low(a)-low(b));
+    return \`<div class="panel" id="wsRoad" data-n="\${ws.length}" style="border-color:var(--gold-dk)">
+         <div class="small" style="font-weight:800">⚔️ \${nx.f.nm} asks what \${ws.length===1?'this workshop teaches':\`these \${ws.length} workshops teach\`}\${ws.length>1?', weakest first':''}</div>
+         <div class="wiRow" style="margin-top:6px">\${ws.slice(0,4).map(w=>this.chip(w)).join('')}</div>
+       </div>\`;
+  },
   html(){
     const gs=this.groups(), n=gs.reduce((s,g)=>s+g.items.length,0);
     return \`<div class="panel" id="wsIndex" style="border-color:var(--gold-dk)">
@@ -10549,6 +10564,15 @@ const NextFight = {
     const b=this.toBoss(nx); if(!b) return '';
     return \`<div class="small" id="toBoss" data-k="\${b.k}" style="margin:-2px 0 6px;color:var(--gold)">👑 \${b.nm} waits \${b.k ? \`\${b.k} \${b.k===1?'fight':'fights'} after it\` : 'right after it'}.</div>\`;
   },
+  /* The champion's weak point: under the line that says how near the realm's
+     boss is, the topic it cannot stand, where the knight stands on it, and a
+     drill of it, so the way to the crown fight runs through its mathematics. */
+  bossWeak(nx){
+    const b=this.toBoss(nx), boss=b && nx.r.foes.find(x=>x.boss && x.nm===b.nm), k=boss && Weak.OF[boss.nm];
+    if(!k || !GEN[k]) return '';
+    const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;
+    return \`<div class="small" id="bossWeak" data-k="\${k}" data-pct="\${pct}" style="margin:-4px 0 6px">🎯 \${b.nm} cannot stand \${nm}: you are at \${pct}% <button class="lrnGo" id="bossWeakGo" onclick="UI.go('s-train');Train.startPool('\${k}')">Practise it</button></div>\`;
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
@@ -10556,6 +10580,7 @@ const NextFight = {
     const low=Game.lowFor(f);
     return \`<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · ⚔️ \${f.atk}.\${path}</div>\`
       +this.bossLine(nx)   // and how far past it the realm's champion waits
+      +this.bossWeak(nx)   // and what it cannot stand
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
       +(low?\`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
            +(low.afford?\`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 \${low.cost}</button>\`:''):'')
@@ -10968,6 +10993,17 @@ const Gauntlet = {
     const f=REALMS[t.ri].foes[t.step];
     return \`<button class="btn gold" id="gauntletGo" onclick="Battle.begin(\${t.ri},\${t.step})">⚔️ On to \${f.nm} · \${t.step+1} of \${t.n}</button>\`;
   },
+  /* The gauntlet, reckoned. Under its place on the map, how many plain blows
+     of the blade worn fell every foe still to come, and the health the knight
+     takes into it, since health carries on and no camp comes between. Said
+     only where the map offers a run or keeps one. Nothing is saved. */
+  reckon(ri){
+    const g=Game.s, r=REALMS[ri];
+    if(!g || !r || !(this.on(ri) || this.can(ri))) return '';
+    const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(from), blow=Reckon.blow();
+    const blows=left.reduce((a,f)=>a+Math.ceil(f.hp/blow), 0), max=Game.maxHp(), hp=Math.min(max, Math.round(g.hp));
+    return \`<div class="small gReckon" id="gReckon-\${ri}" data-blows="\${blows}" style="margin:-3px 0 8px;color:#ffb347">🗡️ \${blows} plain blows fell \${from?\`the \${left.length} left\`:\`all \${left.length}\`} · you \${from?'carry':'start at'} ❤️ \${hp} of \${max}</div>\`;
+  },
   // the map's place for it under a realm: a run to go on with, or one to start
   node(ri){
     const r=REALMS[ri];
@@ -11067,12 +11103,22 @@ const Campfire = {
   },
   ready(){ const g=Game.s; return this.slips.length>0 && !!g && g.hp>0 && g.hp<g.maxHp; },
   mend(){ const g=Game.s; return Math.max(1, Math.round((g.maxHp-g.hp)*this.MEND)); },
+  /* The rest, reckoned: what the mend does to the next fight on the road, in
+     the map's own sums, how many of that foe's blows fell the knight now and
+     how many after a right answer by the fire. Said only when it is more. */
+  odds(){
+    const g=Game.s, nx=g && UI.nextFoe(); if(!nx) return '';
+    const hit=Combat.foeHit(nx.f.atk, Reckon.def(), 1), hp=Math.max(1, Math.round(g.hp));
+    const now=Math.ceil(hp/hit), then=Math.ceil(Math.min(g.maxHp, hp+this.mend())/hit);
+    if(then<=now) return '';
+    return \`<div class="small" id="campOdds" data-now="\${now}" data-then="\${then}" style="margin-top:4px">⚔️ \${nx.f.nm}, next on your road: 💔 \${now} of its \${now===1?'blow fells':'blows fell'} you now · \${then} after the rest</div>\`;
+  },
   html(B){
     this.cur=null; this.q=null; this.last=null; this.practice=false;
     if(!B || B.mode!=='campaign' || !this.ready()) return '';
     const s=this.cur=this.slips[this.slips.length-1], nm=TOPIC_LABEL[s.key]||s.key;
     return \`<div class="panel" id="camp" style="text-align:left;margin:6px 0">
-        <div class="small">🔥 Make camp and go over a slip from earlier, <b>\${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +\${this.mend()}.</div>
+        <div class="small">🔥 Make camp and go over a slip from earlier, <b>\${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +\${this.mend()}.</div>\${this.odds()}
         <button class="btn" id="campGo" style="margin-top:6px" onclick="Campfire.ask()">🔥 Go over \${nm} by the fire</button>
         <div id="campAsk"></div>
       </div>\`;
@@ -11175,11 +11221,16 @@ const Rival = {
   // at a victory: a duel won leaves the realm be for the sitting
   won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; return true; },
   intro(){ return \`🛡️ \${this.NM} lowers his visor: “Let us see what you have learned.”\`; },
+  /* The duel, reckoned: under his challenge, the odds of the fight as the
+     knight stands now, by the sums the map gives every fight, and on the
+     button the purse he pays. */
   offer(B){
     if(!this.waits(B)) return '';
+    const foe=this.make(B.ri);
     return \`<div class="panel" id="rival" style="text-align:left;margin:6px 0">
         <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${R.pick(this.WAIT)}</div>
-        <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: double gold</button>
+        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>
+        <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
   line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.</div>\` : ''; }
@@ -11329,10 +11380,20 @@ const Scout = {
   at:null, q:null, ri:0, fi:0,
   key(f){ const k=f && Weak.OF[f.nm]; return k && GEN[k] ? k : null; },
   ready(ri, fi){ return !!(this.at && this.at.ri===ri && this.at.fi===fi); },
+  /* The weak point, reckoned: what it is worth against this foe in plain
+     blows of the blade worn, as the map counts them, struck anywhere, struck
+     on its weak point, and struck there once scouted. */
+  odds(f){
+    if(!f || !f.hp) return '';
+    const b=Reckon.blow(), n=m=>Math.ceil(f.hp/(b*m)), a=n(1), w=n(Weak.MUL), p=n(Weak.PREP);
+    if(p>=a) return '';
+    const bl=x=>\`\${x} plain \${x===1?'blow fells':'blows fell'}\`;
+    return \`<div class="small" id="scoutOdds" data-plain="\${a}" data-weak="\${w}" data-prep="\${p}" style="margin:2px 0 4px">🎯 \${bl(a)} it · \${w} on its weak point · \${p} once scouted</div>\`;
+  },
   // the card's offer, or its word that the knight is ready
   html(nx){
     const k=nx && this.key(nx.f); if(!k) return '';
-    return \`<div id="scoutBox">\${this.ready(nx.ri, nx.fi) ? this.readyLine(nx.f)
+    return \`<div id="scoutBox">\${this.odds(nx.f)}\${this.ready(nx.ri, nx.fi) ? this.readyLine(nx.f)
       : \`<button class="btn" id="scoutGo" onclick="Scout.open(\${nx.ri},\${nx.fi})">🔍 Scout \${nx.f.nm}: study its weak point first</button>\`}</div>\`;
   },
   readyLine(f){ return \`<div id="scoutReady" class="sub" style="color:#7ff0a8;font-weight:800;margin:2px 0 6px">🔍 Prepared for \${f.nm}: your strikes on its weak point land ×\${Weak.PREP} next fight.</div>\`; },
@@ -19217,7 +19278,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
@@ -19376,6 +19437,7 @@ const UI = {
         </div>\`;
       });
       realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way
+      realm+=Gauntlet.reckon(ri);   // and what it will take
       realm+='</details>';
       if(folded){ far.push(realm); farNames.push(r.nm); } else realms+=realm;
     });
@@ -19487,7 +19549,7 @@ const UI = {
       out.push(\`<div class="item">
         <div class="ic">\${it.ic}</div>
         <div style="flex:1"><div class="nm">\${it.nm} <span class="tag">held ×\${g.items[k]}</span></div>
-        <div class="ds">\${it.ds}</div></div>
+        <div class="ds">\${it.ds}</div>\${Shop.forYou(k)}</div>
         \${Shop.price(\`Shop.buyItem('\${k}',\${it.cost})\`, it.cost)}
       </div>\`);
     });
@@ -19663,7 +19725,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
@@ -19960,6 +20022,20 @@ const UI = {
 };
 
 const Shop = {
+  /* What a draught or a feather comes to for this knight. The Smithy said
+     "45% of your maximum health" and left the sum to the knight; the row now
+     says it in health, by the sums the fight itself uses: a draught heals
+     45% of the most health, half again with the herbalist's satchel, and a
+     feather brings a fallen knight back at half. */
+  forYou(k){
+    const g=Game.s, max=g && Game.maxHp(); if(!max) return '';
+    if(k==='potion'){
+      const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);
+      return \`<div class="ds forYou" data-hp="\${heal}">❤️ +\${heal} for you, of your \${max}\${mul>1?' · the satchel adds half again':''}</div>\`;
+    }
+    if(k==='feather'){ const back=Math.round(max*.5); return \`<div class="ds forYou" data-hp="\${back}">❤️ back up at \${back} of your \${max}</div>\`; }
+    return '';
+  },
   /* A price button says whether the purse reaches it. In reach it is gold, as
      it always was; out of reach it is plain and says how far short, on a line
      of its own so a narrow phone row keeps its width. It still answers a tap,

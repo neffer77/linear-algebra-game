@@ -3953,7 +3953,7 @@ const campNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('campfire', key, msg); };
   const modes = ['campaign', 'campaign', 'campaign', 'arena', 'daily', 'dungeon'];
   for (let run = 0; run < 300; run++) {
-    const C = new Function('Game', 'GEN', 'TOPIC_LABEL', src + ';return Campfire;')(Game, GEN, {});
+    const C = new Function('Game', 'GEN', 'TOPIC_LABEL', 'UI', src + ';return Campfire;')(Game, GEN, {}, { nextFoe: () => null });
     let model = [];
     for (let step = 0; step < 40; step++) {
       const B = { mode: modes[rnd(6)], rite: !rnd(8) ? {} : null, cur: { key: KEYS[rnd(KEYS.length)] }, curDiff: 1 + rnd(3) };
@@ -6884,8 +6884,8 @@ const campAgainNotes = (() => {
   const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null }; };
   const Game = { s: null, recordAnswer: (k, ok) => counted.push(k + (ok ? '+' : '-')), save() {} };
   const quiet = { good() {}, bad() {}, hit() {} };
-  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
-    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', 'UI', src + ';return Campfire;')(
+    Game, { a: 1 }, { a: 'Topic A' }, document, buildQuestion, { render() {} }, quiet, quiet, { nextFoe: () => null });
   const out = () => el('campOut').innerHTML;
   const B = { mode: 'campaign' };
   // a miss at camp, then fresh tries: missed, then right
@@ -8121,8 +8121,8 @@ const campRuleNotes = (() => {
   const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['R' + asked, 'W' + asked], ex: 'because', why: {}, fig: null, codex: CODEX[key] }; };
   const Game = { s: null, recordAnswer() {}, save() {} };
   const quiet = { good() {}, bad() {}, hit() {} };
-  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', src + ';return Campfire;')(
-    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet);
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', 'UI', src + ';return Campfire;')(
+    Game, { a: 1, b: 1, c: 1 }, { a: 'A', b: 'B', c: 'C' }, document, buildQuestion, { render() {} }, quiet, quiet, { nextFoe: () => null });
   const out = () => el('campOut').innerHTML;
   const B = { mode: 'campaign' };
   const rule = (o, r, eg) => o.includes('id="campRule"') && o.includes(r) && (eg ? o.includes('id="campEg"') && o.includes(eg) && o.includes('A worked example') : !o.includes('campEg'));
@@ -9129,7 +9129,7 @@ const toBossNotes = (() => {
   want(N.toBoss(null) === null && N.bossLine(null) === '', 'none', 'a line with no next fight');
   const r2 = { foes: [{ nm: 'A' }, { nm: 'B' }] };
   want(N.toBoss({ ri: 0, fi: 0, r: r2, f: r2.foes[0] }) === null, 'no boss', 'a champion where there is none');
-  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
+  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +this.bossWeak(nx)   // and what it cannot stand\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
   return checks;
 })();
 /* What climbed a band. Leaving a drill names every topic that left it in a
@@ -9568,6 +9568,239 @@ const reachBestNotes = (() => {
   const nx = B.B.nextUnlock();
   want(nx.id === 'w1' && B.B.reaches(nx).id === 'w5', 'example', `${nx.id} then ${B.B.reaches(nx) && B.B.reaches(nx).id}`);
   want(html.includes('${Bounty.gain(nx)}</div>${Bounty.reachLine(nx)}</div>'), 'card', 'the ready card does not carry the line');
+  return checks;
+})();
+/* The odds on the map card. The card the map opens on names the next foe and
+   its Fight button, and now the reckoning the foe's own row carries: how many
+   plain blows fell it, and how many of its blows fell the knight as they
+   stand. Only on the card that offers that fight. */
+const heroReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('odds on the map card', key, msg); };
+  const hs = html.indexOf('\n  hero(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
+  const at = hsrc.indexOf('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>');
+  want(at > 0 && hsrc.split('id="heroReckon"').length === 2, 'wired', 'the map card does not reckon its next fight, or does so twice');
+  const fightBranch = hsrc.indexOf('} else if(nx){'), after = hsrc.indexOf('} else {', fightBranch);
+  want(fightBranch > 0 && at > fightBranch && at < after, 'branch', 'the reckoning sits outside the card that offers the fight');
+  want(at > hsrc.indexOf('${Hearth.ahead(g)}') && at < hsrc.indexOf('id="heroGo" data-hero="fight"'), 'place', 'the reckoning is not under what the fight pays, above the Fight button');
+  want(html.split('id="heroReckon"').length === 2, 'once', 'the id is used elsewhere');
+  // the line it carries is the one each open fight's row carries, so its sums are checked there
+  const rs = html.indexOf('\n  line(f, g){'), rsrc = html.slice(rs, html.indexOf('\n  }\n', rs));
+  want(/class="dt reckon" data-blows=/.test(rsrc) && !/ id=/.test(rsrc), 'line', 'the reckoning line changed shape');
+  want(/#heroCard \.hd\{font-size:13px; color:var\(--dim\)/.test(html), 'style', 'the card\'s lines lost their size');
+  return checks;
+})();
+/* What a draught gives you. The Smithy's draught and feather rows say what
+   they come to in this knight's health, by the same sums the fight uses. */
+const forYouNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('what a draught gives you', key, msg); };
+  const a = html.indexOf('\n  forYou(k){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'the Smithy cannot say what a draught gives');
+  if (!src) return checks;
+  const Game = { s: null, maxHp: () => Game.s.max }, Ap = { m: 1, draughtMul: () => Ap.m };
+  const S = new Function('Game', 'Apothecary', 'return {' + src + '};')(Game, Ap);
+  // the fight's own sums, read from its source
+  const up = html.indexOf('\n  usePotion(){'), usrc = html.slice(up, html.indexOf('\n  },\n', up));
+  want(usrc.includes('const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());'), 'potion sum', 'the draught heals by another sum than the Smithy says');
+  want(html.includes('Game.s.items.feather--; this.usedFeather=true;\n        Game.s.hp=Math.round(Game.s.maxHp*.5);'), 'feather sum', 'the feather revives by another sum than the Smithy says');
+  for (const m of [1, 1.5]) for (let max = 1; max <= 600; max++) {
+    Ap.m = m; Game.s = { max };
+    const heal = Math.round(max * .45 * m), back = Math.round(max * .5), key = m + ' ' + max;
+    want(S.forYou('potion') === `<div class="ds forYou" data-hp="${heal}">❤️ +${heal} for you, of your ${max}${m > 1 ? ' · the satchel adds half again' : ''}</div>`, 'potion ' + key, S.forYou('potion'));
+    if (m === 1) want(S.forYou('feather') === `<div class="ds forYou" data-hp="${back}">❤️ back up at ${back} of your ${max}</div>`, 'feather ' + key, S.forYou('feather'));
+  }
+  Game.s = { max: 120 };
+  for (const k of ['insight', 'rage', 'pick', 'nothing']) want(S.forYou(k) === '', k, 'a row that is not about health speaks of it');
+  Game.s = null; want(S.forYou('potion') === '', 'no knight', 'a line with no knight');
+  want(html.includes('<div class="ds">${it.ds}</div>${Shop.forYou(k)}</div>'), 'wired', 'the Smithy rows do not carry the line');
+  return checks;
+})();
+/* The gauntlet, reckoned. Under the map's gauntlet, the plain blows of the
+   blade worn that fell every foe still to come, and the health taken in. */
+const gReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the gauntlet reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Gauntlet = {'), html.indexOf('/* A treasure map.'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const Game = { s: null, maxHp: () => Game.s.max }, Reckon = { blow: () => Math.max(1, Game.s.dmg) };
+  const mk = new Function('Game', 'Reckon', 'Battle', 'Celebrate', 'Sfx', realms + src + ';return {Gauntlet, REALMS};');
+  const { Gauntlet: G, REALMS } = mk(Game, Reckon, { begin() {} }, { banner() {} }, { milestone() {} });
+  const all = ri => { const c = {}; REALMS[ri].foes.forEach((f, fi) => c[ri + ':' + fi] = 'A'); return c; };
+  for (let ri = 0; ri < REALMS.length; ri++) for (const dmg of [0, 9, 14, 27, 45, 122]) for (const [hp, max] of [[100, 100], [37.4, 120], [1, 300], [500, 200]]) {
+    const n = REALMS[ri].foes.length, key = `${ri} ${dmg} ${hp}`, blow = Math.max(1, dmg), h = Math.min(max, Math.round(hp));
+    const sum = from => REALMS[ri].foes.slice(from).reduce((a, f) => a + Math.ceil(f.hp / blow), 0);
+    G.run = null; G.paid = {};
+    Game.s = { cleared: {}, dmg, hp, max };
+    want(G.reckon(ri) === '', 'none ' + key, 'a realm not all beaten reckons a gauntlet');
+    Game.s.cleared = all(ri);
+    let l = G.reckon(ri);
+    want(l === `<div class="small gReckon" id="gReckon-${ri}" data-blows="${sum(0)}" style="margin:-3px 0 8px;color:#ffb347">🗡️ ${sum(0)} plain blows fell all ${n} · you start at ❤️ ${h} of ${max}</div>`, 'offer ' + key, l);
+    let tot = 0; for (const f of REALMS[ri].foes) { tot += Math.ceil(f.hp / blow); want((Math.ceil(f.hp / blow) - 1) * blow < f.hp && Math.ceil(f.hp / blow) * blow >= f.hp, 'blow ' + key, f.nm); }
+    want(tot === sum(0), 'sum ' + key, tot);
+    for (let i = 1; i < n; i++) {
+      G.run = { ri, i };
+      l = G.reckon(ri);
+      want(l.includes(`data-blows="${sum(i)}"`) && l.includes(`🗡️ ${sum(i)} plain blows fell the ${n - i} left · you carry ❤️ ${h} of ${max}</div>`), `run ${key} ${i}`, l);
+      if (ri + 1 < REALMS.length) want(G.reckon(ri + 1) === '', `other ${key} ${i}`, 'a realm the run is not in reckons it');
+    }
+    G.run = null; G.paid[ri] = 1;
+    want(G.reckon(ri) === '', 'paid ' + key, 'a gauntlet run this sitting is still reckoned');
+  }
+  Game.s = null; want(G.reckon(0) === '', 'no knight', 'a line with no knight');
+  want(html.includes("      realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way\n      realm+=Gauntlet.reckon(ri);   // and what it will take\n"), 'wired', 'the map does not reckon its gauntlet');
+  return checks;
+})();
+/* Workshops for the road ahead. Under the Tome's index, the workshops that
+   teach the next foe's realm's topics, weakest first, four at most. */
+const wsRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('workshops for the road', key, msg); };
+  const env = { s: null, eff: {}, nx: null };
+  const { I, FOR, R } = new Function('env', 'const Game = { get s(){ return env.s; } }; const Mastery = { eff: k => env.eff[k] || 0 }; const UI = { nextFoe: () => env.nx };' +
+    realms + cut('const STRANDS = [', '/* The hands-on workshop that shows') +
+    cut('const WORKSHOP_FOR = (() => {', '/* ------------------------------- mastery') + 'return { I: WorkshopIndex, FOR: WORKSHOP_FOR, R: REALMS };')(env);
+  const items = I.groups().flatMap(g => g.items);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  want(I.road() === '', 'no knight', 'a line with no knight');
+  env.s = {};
+  want(I.road() === '', 'campaign won', 'a line with no foe ahead');
+  for (let ri = 0; ri < R.length; ri++) for (let run = 0; run < 40; run++) {
+    const f = R[ri].foes[run % R[ri].foes.length], pool = R[ri].pool, key = `${ri} ${run}`;
+    env.nx = { ri, fi: run % R[ri].foes.length, r: R[ri], f };
+    env.eff = {}; for (const k of Object.keys(FOR)) if (rnd() < 0.7) env.eff[k] = Math.round(rnd() * 20) / 20;
+    const ws = items.filter(w => w.topics.some(k => pool.includes(k)));
+    const low = w => Math.min(...w.topics.filter(k => pool.includes(k)).map(k => env.eff[k] || 0));
+    const order = ws.map((w, i) => [w, i]).sort((a, b) => low(a[0]) - low(b[0]) || a[1] - b[1]).map(x => x[0]);
+    const h = I.road(), got = [...h.matchAll(/data-ws="(\w+)"/g)].map(m => m[1]);
+    if (!ws.length) { want(h === '', 'empty ' + key, h.slice(0, 80)); continue; }
+    want(JSON.stringify(got) === JSON.stringify(order.slice(0, 4).map(w => w.mod)), 'order ' + key, `${got} not ${order.slice(0, 4).map(w => w.mod)}`);
+    for (const m of got) { const w = items.find(x => x.mod === m); want(w.topics.some(k => pool.includes(k)) && w.topics.some(k => FOR[k].mod === m), 'teaches ' + key + ' ' + m, 'a workshop the foe does not ask'); }
+    for (let i = 1; i < got.length; i++) want(low(items.find(x => x.mod === got[i - 1])) <= low(items.find(x => x.mod === got[i])), 'weakest ' + key, got.join());
+    want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
+    want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
+  }
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  return checks;
+})();
+/* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
+   map's reckoning of the duel as the knight stands, and his purse. */
+const rivalReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the duel reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const REALMS = new Function(realms + ';return REALMS;')();
+  const Game = { s: null }, seen = [];
+  const Reckon = { line: (f, g) => { seen.push([f, g]); return `<R ${f.nm} ${f.hp} ${f.atk} ${g.hp}>`; } };
+  const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[0] }, Game, REALMS, Reckon);
+  for (let ri = 0; ri < REALMS.length; ri++) for (const hp of [1, 37, 100, 260]) {
+    const fi = V.fi(ri), f = REALMS[ri].foes[fi], key = `${ri} ${hp}`;
+    V.beat = {};
+    Game.s = { hp, cleared: { [ri + ':' + fi]: 'B' } };
+    seen.length = 0;
+    const o = V.offer({ mode: 'campaign', ri, foe: REALMS[ri].foes[0] });
+    const atk = Math.round(f.atk * 1.1), gold = Math.round(f.gold * 2);
+    want(seen.length === 1 && seen[0][1] === Game.s, 'reads the knight ' + key, 'the duel is reckoned against another knight, or twice');
+    want(o.includes(`<div class="small" id="rivalReckon"><R Sir Corvin ${f.hp} ${atk} ${hp}></div>`), 'reckoned ' + key, o);
+    want(o.includes(`🛡️ Duel Sir Corvin: 🪙 ${gold}, double gold</button>`), 'purse ' + key, o);
+    want(o.indexOf('id="rivalReckon"') > o.indexOf('waits on the road') && o.indexOf('id="rivalReckon"') < o.indexOf('id="rivalGo"'), 'place ' + key, 'the odds are not between his challenge and the button');
+    Game.s.cleared = {}; seen.length = 0;
+    want(V.offer({ mode: 'campaign', ri, foe: REALMS[ri].foes[0] }) === '' && seen.length === 0, 'none ' + key, 'a duel reckoned before he waits');
+  }
+  want(html.split('id="rivalReckon"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* The rest, reckoned. The campfire says what its mend does to the next fight:
+   how many of that foe's blows fell the knight now and after the rest. */
+const campOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the rest reckoned', key, msg); };
+  const a = html.indexOf('const Campfire = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const hitSrc = html.slice(html.indexOf('  foeHit(atk, def, jitter){'), html.indexOf('\n', html.indexOf('  foeHit(atk, def, jitter){')));
+  const Combat = new Function('return {' + hitSrc + '};')();
+  const Game = { s: null }, UI = { nx: null, nextFoe: () => UI.nx }, Reckon = { d: 0, def: () => Reckon.d };
+  const C = new Function('Game', 'UI', 'Combat', 'Reckon', src + ';return Campfire;')(Game, UI, Combat, Reckon);
+  for (const maxHp of [60, 100, 241]) for (const atk of [5, 9, 12, 17, 40, 90]) for (const d of [0, 3, 12]) for (let hp = 1; hp <= maxHp; hp++) {
+    Game.s = { hp, maxHp }; Reckon.d = d; UI.nx = { f: { nm: 'Foe' + atk, atk } };
+    const hit = Math.max(4, Math.round(atk - d)), mend = Math.max(1, Math.round((maxHp - hp) * 0.5));
+    const now = Math.ceil(hp / hit), then = Math.ceil(Math.min(maxHp, hp + mend) / hit), key = `${maxHp} ${atk} ${d} ${hp}`;
+    const o = C.odds();
+    if (then <= now) { want(o === '', 'quiet ' + key, o); continue; }
+    want(o === `<div class="small" id="campOdds" data-now="${now}" data-then="${then}" style="margin-top:4px">⚔️ Foe${atk}, next on your road: 💔 ${now} of its ${now === 1 ? 'blow fells' : 'blows fell'} you now · ${then} after the rest</div>`, 'says ' + key, o);
+  }
+  Game.s = { hp: 10, maxHp: 100 }; UI.nx = null; want(C.odds() === '', 'no road', 'odds with no fight ahead');
+  Game.s = null; want(C.odds() === '', 'no knight', 'odds with no knight');
+  want(html.includes("Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>${this.odds()}\n"), 'wired', 'the campfire does not say what the rest does to the next fight');
+  want(html.split('id="campOdds"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* The weak point, reckoned. The victory card's scouting offer says what the
+   next foe's weak point is worth in plain blows: anywhere, on it, scouted. */
+const scoutOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the weak point reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind.'));
+  const wsrc = html.slice(html.indexOf('const Weak = {'), html.indexOf('\n};\n', html.indexOf('const Weak = {')) + 3);
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const { Weak, REALMS } = new Function('Anim', 'UI', 'TOPIC_LABEL', 'H', wsrc + realms + ';return {Weak, REALMS};')({}, {}, {}, 0);
+  want(Weak.MUL === 1.5 && Weak.PREP === 2, 'muls', 'the weak point no longer lands half again, or twice once scouted');
+  const GEN = new Proxy({}, { get: () => 1 }), Reckon = { b: 9, blow: () => Reckon.b };
+  const S = new Function('Weak', 'GEN', 'REALMS', 'Reckon', src + ';return Scout;')(Weak, GEN, REALMS, Reckon);
+  for (const b of [1, 9, 14, 20, 27, 45, 80, 122, 400]) REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => {
+    Reckon.b = b; S.at = null;
+    const a = Math.ceil(f.hp / b), w = Math.ceil(f.hp / (b * 1.5)), p = Math.ceil(f.hp / (b * 2)), key = `${b} ${f.nm}`;
+    const o = S.odds(f), h = S.html({ ri, fi, f });
+    if (p >= a) { want(o === '' && !h.includes('scoutOdds'), 'quiet ' + key, o); return; }
+    want(o === `<div class="small" id="scoutOdds" data-plain="${a}" data-weak="${w}" data-prep="${p}" style="margin:2px 0 4px">🎯 ${a} plain ${a === 1 ? 'blow fells' : 'blows fell'} it · ${w} on its weak point · ${p} once scouted</div>`, 'says ' + key, o);
+    want(h.startsWith('<div id="scoutBox">' + o + '<button class="btn" id="scoutGo"'), 'offer ' + key, h.slice(0, 120));
+    S.at = { ri, fi };
+    want(S.html({ ri, fi, f }).startsWith('<div id="scoutBox">' + o + '<div id="scoutReady"'), 'ready ' + key, 'a prepared knight is not shown the odds over the word');
+  }));
+  for (const f of [null, undefined, { nm: 'Meadow Slime' }]) want(S.odds(f) === '', 'no foe ' + JSON.stringify(f), 'odds with no foe');
+  want(html.split('id="scoutOdds"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* The champion's weak point. Under the line that says how near the realm's
+   boss is, the topic it cannot stand, the knight's mastery of it, and a drill. */
+const bossWeakNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the champion\'s weak point', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst NextFight = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const wsrc = html.slice(html.indexOf('const Weak = {'), html.indexOf('\n};\n', html.indexOf('const Weak = {')) + 3);
+  const { Weak, REALMS } = new Function('Anim', 'UI', 'H', wsrc + realms + ';return {Weak, REALMS};')({}, {}, 0);
+  const g = { cleared: {} }, eff = {}, LABEL = { vecCombo: 'Linear Combinations' }, GEN = { nosuch: 0 };
+  const has = k => k !== 'gone';
+  const N = new Function('Game', 'Weak', 'GEN', 'Mastery', 'TOPIC_LABEL', 'return {' + pick('toBoss(nx){') + pick('bossLine(nx){') + pick('bossWeak(nx){') + '};')(
+    { s: g }, Weak, new Proxy(GEN, { get: (o, k) => has(k) ? 1 : 0 }), { eff: k => eff[k] || 0 }, LABEL);
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { for (const m of [0, 0.004, 0.41, 0.995, 1]) for (const ahead of [0, 1]) {
+    g.cleared = {}; if (ahead) for (let i = fi + 1; i < r.foes.length; i++) if (!r.foes[i].boss) g.cleared[ri + ':' + i] = 1;
+    const nx = { ri, fi, r, f }, b = N.toBoss(nx), key = `${ri}:${fi} ${m} ${ahead}`;
+    const boss = r.foes.find(x => x.boss), k = boss && Weak.OF[boss.nm];
+    Object.keys(eff).forEach(x => delete eff[x]); if (k) eff[k] = m;
+    const h = N.bossWeak(nx);
+    if (!b || !k) { want(h === '', 'quiet ' + key, h); continue; }
+    const pct = Math.round(m * 100), nm = LABEL[k] || k;
+    want(h === `<div class="small" id="bossWeak" data-k="${k}" data-pct="${pct}" style="margin:-4px 0 6px">🎯 ${boss.nm} cannot stand ${nm}: you are at ${pct}% <button class="lrnGo" id="bossWeakGo" onclick="UI.go('s-train');Train.startPool('${k}')">Practise it</button></div>`, 'says ' + key, h);
+  } }));
+  // a boss whose topic no longer has questions is not offered as a drill
+  const r = { foes: [{ nm: 'A' }, { nm: 'Z', boss: true }] }; Weak.OF.Z = 'gone';
+  want(N.bossWeak({ ri: 9, fi: 0, r, f: r.foes[0] }) === '', 'no questions', 'a drill of a topic with no questions');
+  delete Weak.OF.Z;
+  want(N.bossWeak(null) === '', 'none', 'a line with no next fight');
+  want(html.split('id="bossWeak"').length === 2 && html.split('id="bossWeakGo"').length === 2, 'once', 'the ids are used elsewhere');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -10174,7 +10407,7 @@ const rivalNotes = (() => {
   for (let step = 0; step < 6000; step++) {
     const REALMS = [...Array(1 + rnd(4))].map(() => ({ foes: [...Array(1 + rnd(7))].map((_, i) =>
       ({ nm: 'f' + i, art: 'slime', hp: 10 + rnd(500), atk: 5 + rnd(100), gold: 10 + rnd(300), xp: 5 + rnd(200), col: '#fff', boss: !rnd(4) })) }));
-    const V = new Function('R', 'Game', 'REALMS', src + ';return Rival;')({ pick: a => a[rnd(a.length)] }, Game, REALMS);
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[rnd(a.length)] }, Game, REALMS, { line: () => '' });
     const ri = rnd(REALMS.length), fs = REALMS[ri].foes;
     const plain = fs.map((f, i) => i).filter(i => !fs[i].boss);
     const best = plain.reduce((b, i) => b < 0 || fs[i].hp > fs[b].hp ? i : b, -1);
@@ -10342,7 +10575,7 @@ const scoutNotes = (() => {
   const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
   const weak = html.slice(html.indexOf('const Weak = {'), html.indexOf('const Bestiary = {'));
   const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind. Once a campaign fight,'));
-  const P = new Function('const H=400; const UI={toast(){}}; const Anim={float(){}}; const TOPIC_LABEL={};' + realms + weak +
+  const P = new Function('const H=400; const UI={toast(){}}; const Anim={float(){}}; const TOPIC_LABEL={}; const Reckon={blow:()=>9};' + realms + weak +
     'const GEN=new Proxy({}, {get:(o,k)=>k==="nosuch" ? undefined : ()=>({})});' + src + ';return {Scout, Weak, REALMS};')();
   const { Scout: S, Weak: W, REALMS: RS } = P;
   let checks = 0;
@@ -33988,6 +34221,14 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
+console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
+console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
+console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
+console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
+console.log(`  the gauntlet reckoned     ${pad(gReckonNotes.toLocaleString(), 10)}  (under the map's gauntlet, the plain blows that fell every foe still to come and the health you take in)`);
+console.log(`  what a draught gives you  ${pad(forYouNotes.toLocaleString(), 10)}  (the Smithy's draught and feather say what they come to in your own health, by the fight's own sums)`);
+console.log(`  odds on the map card      ${pad(heroReckonNotes.toLocaleString(), 10)}  (the card the map opens on says how many blows fell the next foe, and how many of its fell you)`);
 console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);
 console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
 console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);

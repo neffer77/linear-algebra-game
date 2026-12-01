@@ -234,6 +234,14 @@ const SUITES = [
   require('./play/dailybrag'),     // a Daily Skirmish run offers its score to share
   require('./play/holds'),         // a drill on a solid topic says how long it stays solid
   require('./play/reachbest'),     // the map's ready card names the best the purse reaches
+  require('./play/heroreckon'),    // the map card reckons the next fight
+  require('./play/foryou'),        // the Smithy's draught and feather say what they give you
+  require('./play/greckon'),       // the map reckons a gauntlet in blows and health
+  require('./play/wsroad'),        // the Tome names the workshops for the next foe
+  require('./play/rreckon'),       // Sir Corvin's challenge says the duel's odds and his purse
+  require('./play/campodds'),      // the campfire says what its rest does to the next fight
+  require('./play/scoutodds'),     // the scouting offer says what the weak point is worth in blows
+  require('./play/bossweak'),      // a victory names the boss's weak point, your mastery, and a drill
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

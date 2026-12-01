@@ -1,25 +1,25 @@
 {
-  "change": "The best your gold reaches",
+  "change": "The champion's weak point",
   "mutations": [
     {
-      "name": "gold reaches: the cheapest named again",
+      "name": "boss weak: the next foe's weak point instead",
       "file": "index.html",
-      "find": ".sort((a,b)=>f(b)-f(a))[0];\n    return best||null;",
-      "replace": ".sort((a,b)=>f(a)-f(b))[0];\n    return best||null;",
+      "find": "k=boss && Weak.OF[boss.nm];\n    if(!k || !GEN[k]) return '';",
+      "replace": "k=boss && Weak.OF[nx.f.nm];\n    if(!k || !GEN[k]) return '';",
       "run": "verify"
     },
     {
-      "name": "gold reaches: past the purse",
+      "name": "boss weak: mastery read as a fraction",
       "file": "index.html",
-      "find": "!has(v) && v.cost<=g.gold && f(v)>f(x))",
-      "replace": "!has(v) && v.cost<=g.gold+200 && f(v)>f(x))",
+      "find": "const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
+      "replace": "const pct=Math.round(Mastery.eff(k)), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
       "run": "verify"
     },
     {
-      "name": "gold reaches: what is owned offered",
+      "name": "boss weak: drill not offered",
       "file": "index.html",
-      "find": "v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))",
-      "replace": "v.cost>0 && !v.forge && v.cost<=g.gold && f(v)>f(x))",
+      "find": " <button class=\"lrnGo\" id=\"bossWeakGo\" onclick=\"UI.go('s-train');Train.startPool('${k}')\">Practise it</button></div>`;",
+      "replace": "</div>`;",
       "run": "verify"
     }
   ]
