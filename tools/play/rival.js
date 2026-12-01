@@ -51,7 +51,7 @@ const card = (t) => t.ev(() => {
   const $ = id => document.getElementById(id);
   return { box: $('rival') ? $('rival').innerText : null, go: $('rivalGo') ? $('rivalGo').innerText : null,
     won: $('rivalWon') ? $('rivalWon').innerText : null, next: !!$('nextGo'),
-    first: [...document.querySelectorAll('#resultBody button')].map(b => b.id || b.innerText.trim())[0],
+    first: [...document.querySelectorAll('#resultBody button:not(.lrnGo)')].map(b => b.id || b.innerText.trim())[0],
     wide: $('resultBody').scrollWidth <= innerWidth + 1 };
 });
 
