@@ -29,9 +29,11 @@ module.exports = {
     const answer = right => t.ev(right => {
       Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.diceUp = false; Battle.stance = 'even';
       Battle.ehp = Battle.emax; Game.s.hp = Game.s.maxHp;
-      const b = [...document.querySelectorAll('#choices .choice')].find(x => (x.dataset.correct === '1') === right);
-      if (b) b.click(); else Battle.answer(null, right ? '__right__' : '__wrong__');
-      return true;
+      // a fresh question each time: the last one's buttons are spent once answered
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep(); Battle.answered = false;
+      const st = Battle.step();
+      Battle.answer(null, right ? st.a : '__wrong__');
+      return Battle.combo;
     }, right);
     const a = await read();
     t.ok('the counter says the whole streak, on a phone', a.txt.includes('streak 0  ·  📜 8 more pays 🪙 160') && a.wide, JSON.stringify(a));
