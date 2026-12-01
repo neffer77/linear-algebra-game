@@ -1,25 +1,25 @@
 {
-  "change": "The rest, reckoned",
+  "change": "The weak point, reckoned",
   "mutations": [
     {
-      "name": "rest odds: said even when the rest buys nothing",
+      "name": "weak odds: scouted counted half again",
       "file": "index.html",
-      "find": "    if(then<=now) return '';\n    return `<div class=\"small\" id=\"campOdds\"",
-      "replace": "    if(then<now) return '';\n    return `<div class=\"small\" id=\"campOdds\"",
+      "find": "a=n(1), w=n(Weak.MUL), p=n(Weak.PREP);",
+      "replace": "a=n(1), w=n(Weak.MUL), p=n(Weak.MUL);",
       "run": "verify"
     },
     {
-      "name": "rest odds: mended past full",
+      "name": "weak odds: rounded down",
       "file": "index.html",
-      "find": "then=Math.ceil(Math.min(g.maxHp, hp+this.mend())/hit);",
-      "replace": "then=Math.ceil((hp+this.mend())/hit);",
+      "find": "n=m=>Math.ceil(f.hp/(b*m))",
+      "replace": "n=m=>Math.floor(f.hp/(b*m))",
       "run": "verify"
     },
     {
-      "name": "rest odds: armour forgotten",
+      "name": "weak odds: under the offer",
       "file": "index.html",
-      "find": "const hit=Combat.foeHit(nx.f.atk, Reckon.def(), 1), hp=Math.max(1, Math.round(g.hp));",
-      "replace": "const hit=Combat.foeHit(nx.f.atk, 0, 1), hp=Math.max(1, Math.round(g.hp));",
+      "find": "return `<div id=\"scoutBox\">${this.odds(nx.f)}${this.ready(nx.ri, nx.fi)",
+      "replace": "return `<div id=\"scoutBox\">${this.ready(nx.ri, nx.fi)",
       "run": "verify"
     }
   ]

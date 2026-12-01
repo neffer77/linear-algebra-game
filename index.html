@@ -11351,10 +11351,20 @@ const Scout = {
   at:null, q:null, ri:0, fi:0,
   key(f){ const k=f && Weak.OF[f.nm]; return k && GEN[k] ? k : null; },
   ready(ri, fi){ return !!(this.at && this.at.ri===ri && this.at.fi===fi); },
+  /* The weak point, reckoned: what it is worth against this foe in plain
+     blows of the blade worn, as the map counts them, struck anywhere, struck
+     on its weak point, and struck there once scouted. */
+  odds(f){
+    if(!f || !f.hp) return '';
+    const b=Reckon.blow(), n=m=>Math.ceil(f.hp/(b*m)), a=n(1), w=n(Weak.MUL), p=n(Weak.PREP);
+    if(p>=a) return '';
+    const bl=x=>`${x} plain ${x===1?'blow fells':'blows fell'}`;
+    return `<div class="small" id="scoutOdds" data-plain="${a}" data-weak="${w}" data-prep="${p}" style="margin:2px 0 4px">🎯 ${bl(a)} it · ${w} on its weak point · ${p} once scouted</div>`;
+  },
   // the card's offer, or its word that the knight is ready
   html(nx){
     const k=nx && this.key(nx.f); if(!k) return '';
-    return `<div id="scoutBox">${this.ready(nx.ri, nx.fi) ? this.readyLine(nx.f)
+    return `<div id="scoutBox">${this.odds(nx.f)}${this.ready(nx.ri, nx.fi) ? this.readyLine(nx.f)
       : `<button class="btn" id="scoutGo" onclick="Scout.open(${nx.ri},${nx.fi})">🔍 Scout ${nx.f.nm}: study its weak point first</button>`}</div>`;
   },
   readyLine(f){ return `<div id="scoutReady" class="sub" style="color:#7ff0a8;font-weight:800;margin:2px 0 6px">🔍 Prepared for ${f.nm}: your strikes on its weak point land ×${Weak.PREP} next fight.</div>`; },

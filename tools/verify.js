@@ -9744,6 +9744,33 @@ const campOddsNotes = (() => {
   want(html.split('id="campOdds"').length === 2, 'once', 'the id is used elsewhere');
   return checks;
 })();
+/* The weak point, reckoned. The victory card's scouting offer says what the
+   next foe's weak point is worth in plain blows: anywhere, on it, scouted. */
+const scoutOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the weak point reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind.'));
+  const wsrc = html.slice(html.indexOf('const Weak = {'), html.indexOf('\n};\n', html.indexOf('const Weak = {')) + 3);
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const { Weak, REALMS } = new Function('Anim', 'UI', 'TOPIC_LABEL', 'H', wsrc + realms + ';return {Weak, REALMS};')({}, {}, {}, 0);
+  want(Weak.MUL === 1.5 && Weak.PREP === 2, 'muls', 'the weak point no longer lands half again, or twice once scouted');
+  const GEN = new Proxy({}, { get: () => 1 }), Reckon = { b: 9, blow: () => Reckon.b };
+  const S = new Function('Weak', 'GEN', 'REALMS', 'Reckon', src + ';return Scout;')(Weak, GEN, REALMS, Reckon);
+  for (const b of [1, 9, 14, 20, 27, 45, 80, 122, 400]) REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => {
+    Reckon.b = b; S.at = null;
+    const a = Math.ceil(f.hp / b), w = Math.ceil(f.hp / (b * 1.5)), p = Math.ceil(f.hp / (b * 2)), key = `${b} ${f.nm}`;
+    const o = S.odds(f), h = S.html({ ri, fi, f });
+    if (p >= a) { want(o === '' && !h.includes('scoutOdds'), 'quiet ' + key, o); return; }
+    want(o === `<div class="small" id="scoutOdds" data-plain="${a}" data-weak="${w}" data-prep="${p}" style="margin:2px 0 4px">🎯 ${a} plain ${a === 1 ? 'blow fells' : 'blows fell'} it · ${w} on its weak point · ${p} once scouted</div>`, 'says ' + key, o);
+    want(h.startsWith('<div id="scoutBox">' + o + '<button class="btn" id="scoutGo"'), 'offer ' + key, h.slice(0, 120));
+    S.at = { ri, fi };
+    want(S.html({ ri, fi, f }).startsWith('<div id="scoutBox">' + o + '<div id="scoutReady"'), 'ready ' + key, 'a prepared knight is not shown the odds over the word');
+  }));
+  for (const f of [null, undefined, { nm: 'Meadow Slime' }]) want(S.odds(f) === '', 'no foe ' + JSON.stringify(f), 'odds with no foe');
+  want(html.split('id="scoutOdds"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -10516,7 +10543,7 @@ const scoutNotes = (() => {
   const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
   const weak = html.slice(html.indexOf('const Weak = {'), html.indexOf('const Bestiary = {'));
   const src = html.slice(html.indexOf('const Scout = {'), html.indexOf('/* Second wind. Once a campaign fight,'));
-  const P = new Function('const H=400; const UI={toast(){}}; const Anim={float(){}}; const TOPIC_LABEL={};' + realms + weak +
+  const P = new Function('const H=400; const UI={toast(){}}; const Anim={float(){}}; const TOPIC_LABEL={}; const Reckon={blow:()=>9};' + realms + weak +
     'const GEN=new Proxy({}, {get:(o,k)=>k==="nosuch" ? undefined : ()=>({})});' + src + ';return {Scout, Weak, REALMS};')();
   const { Scout: S, Weak: W, REALMS: RS } = P;
   let checks = 0;
@@ -34162,6 +34189,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
