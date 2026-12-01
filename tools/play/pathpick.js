@@ -35,11 +35,11 @@ module.exports = {
       /Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz\/dt\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomePathChain');
     t.eq('the path chain workshop opens', await t.screen(), 's-pathchain');
-    t.eq('walking it by hand is the pressed mode', await pressed(t), 'true,false');
+    t.eq('walking it by hand is the pressed mode', await pressed(t), 'true,false,false');
 
     await t.ev(() => R.seed(5757));
     await t.tapText(/Which rate\?/);
-    t.eq('which rate is now the pressed mode', await pressed(t), 'false,true');
+    t.eq('which rate is now the pressed mode', await pressed(t), 'false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the hills, drawing, t stepper, slip modes, readout and goals step aside', away);
     t.ok('the rule is stated before anything is asked', (await t.ev(() => document.getElementById('rtBox').innerText)).startsWith(

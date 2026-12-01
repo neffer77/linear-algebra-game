@@ -5595,7 +5595,7 @@ const closeCallNotes = (() => {
   // read as the knight falls, before the foe is set up again; drawn under the words of the fall
   const ls = html.indexOf('\n  lose(){'), lsrc = html.slice(ls, html.indexOf('\n  },\n', ls));
   want(lsrc.includes('const fell=this.fell(), close=this.closeCall();') && lsrc.indexOf('close=this.closeCall()') < lsrc.indexOf("setTimeout(()=>{\n      UI.go('s-result');"), 'read', 'how close it came is not read as the knight falls');
-  want(lsrc.includes('You are dragged back to camp.</div>\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
+  want(lsrc.includes('You are dragged back to camp.</div>\n          ${Rival.gloat(duel, this.ri)}\n          ${this.closeHtml(close, this.foe.nm, blows)}\n          <hr>'), 'drawn', 'the fall screen does not say how close it came');
   return checks;
 })();
 
@@ -9803,6 +9803,838 @@ const bossWeakNotes = (() => {
   want(html.split('id="bossWeak"').length === 2 && html.split('id="bossWeakGo"').length === 2, 'once', 'the ids are used elsewhere');
   return checks;
 })();
+/* More or less? The doubling workshop's third mode, worked again from
+   scratch: every y found as y(0) × e^(kt) with k = ln r ÷ T, never as a
+   power of r, and set against its number; every round holding all three
+   calls, a number off the straight line and a square that half a stretch
+   lands on; every call and every readout, a slip on every pane both other
+   ways, each pane read back off the drawing before and after, a scale
+   before the round is right that never hints at y, and the hunt for every
+   goal. */
+const doublingTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Doubling = {render(){ env.renders++; }};" +
+    cut('const DoublingTurn = {', "/* ---------- Left or right? The chord workshop's third mode") + 'return DoublingTurn;')(env, COL);
+  const L = 'ABCD', UNITS = ['hours', 'days', 'minutes', 'years'];
+  const WD = { 1: 'more', 0: 'exactly it', [-1]: 'less' };
+  const REL = { 1: 'more than', 0: 'exactly', [-1]: 'less than' };
+  const NAME = { 1: 'y is more', 0: 'y is exactly it', [-1]: 'y is less' };
+  const MARK = { 1: 'more ▲ more', 0: 'exactly = exactly', [-1]: 'less ▼ less' };
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  // a value to four places with a true minus, said as = when it is exact there and ≈ when not
+  const dec = v => { const q = Math.round(v * 1e4) / 1e4; return (q < 0 ? '−' : '') + String(Math.abs(q) || 0); };
+  const is = v => (Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-5 ? '= ' : '≈ ') + dec(v);
+  // the factor as a fraction in lowest terms, found by trying every denominator to 12
+  const fr = v => { for (let d = 1; d <= 12; d++) { const n = Math.round(v * d); if (Math.abs(v * d - n) < 1e-9) return d === 1 ? String(n) : `${n}/${d}`; } return null; };
+  const pf = v => (fr(v).includes('/') ? `(${fr(v)})` : fr(v));
+  const W = ['', 'one', 'two', 'three', 'four'];
+  const one = (v, u) => (v === 1 ? u.replace(/s$/, '') : u);
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [y0, y1, T, u, h, M] = q;
+    if (q.length !== 6 || [y0, y1, T, h, M].some(v => typeof v !== 'number' || !isFinite(v)) || !UNITS.includes(u)) fail('doublingturn', key, `${JSON.stringify(q)} is not a story and a number`);
+    if (!(y0 > 0 && y1 > 0 && y0 !== y1 && T > 0)) fail('doublingturn', key, `${JSON.stringify(q)} does not grow or fade from above 0`);
+    if (!Number.isInteger(h) || h < 1 || h > 8 || h === 2) fail('doublingturn', key, `${JSON.stringify(q)} asks after ${h} half stretches, not 1, or 3 to 8`);
+    const r = y1 / y0, k = Math.log(r) / T, t = h * T / 2, Y = y0 * Math.exp(k * t);
+    if (fr(r) === null || fr(r).split('/').some(n => +n > 200)) fail('doublingturn', key, `the factor ${r} is not a simple fraction`);
+    if (Math.abs(M * 1e4 - Math.round(M * 1e4)) > 1e-6) fail('doublingturn', key, `the number ${M} runs past four places`);
+    const tr = Math.abs(Y - M) < 1e-7 * Math.max(1, Math.abs(M)) ? 0 : Y > M ? 1 : -1;
+    if (tr && Math.abs(Y - M) < 0.01 * Math.max(1, Math.abs(M))) fail('doublingturn', key, `y = ${Y} is within 1% of ${M}, too close to call by reasoning`);
+    const line = y0 + (y1 - y0) * h / 2;
+    const isLine = Math.abs(M - line) < 1e-9, never = isLine && r < 1 && M <= 0, root = h % 2 === 1 && tr === 0;
+    const f = Math.floor(h / 2), of = ` of ${T} ${one(T, u)}`;
+    const st = h % 2 === 0 ? `${W[h / 2]} stretches${of}` : f ? `${W[f]} and a half stretches${of}` : `half a stretch${of}`;
+    const pw = h % 2 ? `^(${h}/2)` : '⁰¹²³⁴'[h / 2];
+    const why = `r = ${dec(y1)} ÷ ${dec(y0)} = ${fr(r)}, and t = ${t} ${one(t, u)} is ${st}: y(${t}) = ${dec(y0)} × ${pf(r)}${pw} ${is(Y)}, which is ${REL[tr]} ${dec(M)}.`;
+    return { y0, y1, T, u, h, M, r, k, t, Y, tr, line, isLine, never, root, why };
+  });
+  if (S.ROUNDS.length !== 6) fail('doublingturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>')) fail('doublingturn', 'host', 'the tabs do not name the third mode');
+  const host = cut('const Doubling = {', '\n};\n');
+  if (!host.includes(",['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]")) fail('doublingturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();")) fail('doublingturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>')) fail('doublingturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const circ = (pg, k) => [...pg.matchAll(new RegExp(`<circle data-k="${k}" cx="([^"]*)" cy="([^"]*)"`, 'g'))].map(m => [+m[1], +m[2]]);
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (w, i, solved) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, end = Math.max(w.T, w.t);
+    const vs = [0, w.y0, w.y1, w.M, w.y0 + (w.y1 - w.y0) * end / w.T];
+    if (solved) vs.push(w.Y, w.y0 * Math.exp(w.k * end));
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, end, px: u => X + 14 + u / end * 152, py: v => Y + 114 - (v - lo) / (hi - lo) * 62 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('doublingturn', key, `it holds ${Q.length} stories, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(w => w.tr);
+    Wk.forEach((w, i) => {
+      const k = JSON.stringify(Q[i]); if (seen.has(k)) fail('doublingturn', key, `${L[i]} comes round twice`); seen.add(k);
+      if (S.truth(i) !== w.tr) fail('doublingturn', key, `${L[i]} is called ${S.truth(i)}, not ${w.tr}`);
+      if (S.why(i) !== w.why) fail('doublingturn', key, `${L[i]} is worked as ${S.why(i)}, not ${w.why}`);
+    });
+    if (new Set(truth).size < 3) fail('doublingturn', key, 'it does not hold all three calls');
+    const ln = [], rt = [], nv = [];
+    Wk.forEach((w, i) => { if (w.isLine && !w.never) ln.push(i); if (w.root) rt.push(i); if (w.never) nv.push(i); });
+    if (!ln.length || !rt.length) fail('doublingturn', key, 'it does not hold a number off the straight line and a square that half a stretch lands on');
+    nv.forEach(i => { if (Wk[i].tr !== 1) fail('doublingturn', key, `${L[i]} fades yet is not more than the line at or below 0`); });
+    const tags = [ln.length ? 'line' : null, rt.length ? 'root' : null, nv.length ? 'never' : null].filter(Boolean);
+    if (S.tags().join() !== tags.join()) fail('doublingturn', key, `it is told as holding ${S.tags().join() || 'nothing'}, not ${tags.join()}`);
+    // every story called wrong, one at a time, both wrong ways
+    Wk.forEach((w, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === w.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${w.why} You had it as ${WD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('doublingturn', key, `with ${L[i]} called ${WD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(curve|y|val|more|exactly|less)"/.test(svg)) fail('doublingturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or y is given away`);
+        if (S.solved || S.streak) fail('doublingturn', key, 'a wrong set of calls is counted');
+        S.call(i, w.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('doublingturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('doublingturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('doublingturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    // the panes before anything is called: the two values, the line, the number, on a scale that leaves y out
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((w, i) => {
+      const pg = pre[i] || '', fm = frame(w, i, false), { X, Y } = fm;
+      const p = circ(pg, 'pt'), mk = circ(pg, 'mark');
+      if (p.length !== 2 || !near(p[0][0], fm.px(0)) || !near(p[0][1], fm.py(w.y0)) || !near(p[1][0], fm.px(w.T)) || !near(p[1][1], fm.py(w.y1)) || !inPane(p, X, Y)) fail('doublingturn', key, `${L[i]}'s two values are not dotted where they are`);
+      if (mk.length !== 1 || !near(mk[0][0], fm.px(w.t)) || !near(mk[0][1], fm.py(w.M)) || !inPane(mk, X, Y)) fail('doublingturn', key, `${L[i]}'s number is not marked at its time`);
+      const m = pg.match(/data-k="line" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)"/);
+      if (!m || !near(+m[1], fm.px(0)) || !near(+m[2], fm.py(w.y0)) || !near(+m[3], fm.px(fm.end)) || !near(+m[4], fm.py(w.y0 + (w.y1 - w.y0) * fm.end / w.T))) fail('doublingturn', key, `${L[i]}'s straight line does not run through its two values`);
+      else if (w.isLine && Math.abs((+m[2] + (+m[4] - +m[2]) * w.t / fm.end) - mk[0][1]) > 0.02) fail('doublingturn', key, `${L[i]}'s number is off the straight line it was taken from`);
+      if (/data-k="(curve|y|val|more|exactly|less)"/.test(pg)) fail('doublingturn', key, `${L[i]} shows y before it is called`);
+      if (!pg.includes(`>y(0) = ${dec(w.y0)}, y(${w.T}) = ${dec(w.y1)}</text>`) || !pg.includes(`>y(${w.t}) against ${dec(w.M)}?</text>`)) fail('doublingturn', key, `${L[i]}'s values and its number are not written in`);
+      if (!pg.includes(`data-k="given" x="${X + 172}" y="${Y + 19}" fill="blue"`) || !pg.includes('<circle data-k="mark"') || !/<circle data-k="mark" [^>]*fill="gold"/.test(pg)) fail('doublingturn', key, `${L[i]}'s values are not blue and its number not gold, as the caption says`);
+    });
+    // all four right on the first check, called with the buttons
+    if (!/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('doublingturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="DoublingTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('doublingturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`DoublingTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('doublingturn', key, `${L[i]} does not offer more, exactly and less`);
+    });
+    if (S.calls.join() !== truth.join()) fail('doublingturn', key, 'the buttons cannot make the right calls');
+    if (/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, 'the check stays shut with every story called');
+    S.check(); checks++;
+    const want = ['Yes: all four are called right.'];
+    { const i = ln[0], w = Wk[i];
+      want.push(`In ${L[i]}, ${dec(w.M)} is where the straight line through y(0) and y(${w.T}) stands at t = ${w.t}. ` +
+        (w.h < 2 ? `Between those two values y′ = ky sags below the line, so y ${is(w.Y)} is less.`
+         : w.r > 1 ? `Past y(${w.T}) a growing y pulls away above the line, so y ${is(w.Y)} is more.`
+         : `Past y(${w.T}) the line takes away the same amount every stretch, but y′ = ky takes away the same share, so y ${is(w.Y)} stays above it.`));
+      if ((w.h < 2 ? -1 : 1) !== w.tr) fail('doublingturn', key, `${L[i]} is told against the straight line the wrong way`); }
+    { const i = rt[0], w = Wk[i], s = Math.sqrt(w.r);
+      if (fr(s) === null) fail('doublingturn', key, `${L[i]} lands exactly though ${fr(w.r)} is not a square`);
+      want.push(`In ${L[i]}, ${fr(w.r)} = ${pf(s)}², so half a stretch multiplies by ${fr(s)} and y lands exactly on ${dec(w.Y)}.`); }
+    if (nv.length) { const i = nv[0], w = Wk[i];
+      want.push(`In ${L[i]}, the straight line ${w.M < 0 ? `runs below zero, to ${dec(w.M)},` : 'reaches 0'} at t = ${w.t}, but a fading y keeps a share of itself every stretch and never reaches 0: y ${is(w.Y)}.`); }
+    want.push(`Each y: ${Wk.map((w, i) => `${L[i]} ${is(w.Y)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('doublingturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    // the panes once called: y′ = ky in green through both values, y dotted at its time
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('doublingturn', key, 'not every pane is drawn');
+    else Wk.forEach((w, i) => {
+      const pg = parts[i], fm = frame(w, i, true), { X, Y } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('doublingturn', key, `${L[i]}'s pane is out of place`);
+      const pc = pts(pg, 'curve'), us = Array.from({ length: 41 }, (_, j) => fm.end * j / 40);
+      if (pc.length !== 41 || pc.some(([u, v], j) => !near(u, fm.px(us[j])) || !near(v, fm.py(w.y0 * Math.exp(w.k * us[j])), 0.02)) || !inPane(pc, X, Y)) fail('doublingturn', key, `${L[i]}'s curve is not y(0) × e^(kt)`);
+      const yd = circ(pg, 'y');
+      if (yd.length !== 1 || !near(yd[0][0], fm.px(w.t)) || !near(yd[0][1], fm.py(w.Y), 0.02)) fail('doublingturn', key, `${L[i]}'s y is not dotted at its time`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 47}" fill="green" font-size="11" text-anchor="end">y ${is(w.Y)}</text>`)) fail('doublingturn', key, `${L[i]}'s y is not written in as ${is(w.Y)}`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(more|exactly|less)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(w => MARK[w.tr]).join()) fail('doublingturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="dbtNext"') || /onclick="DoublingTurn\.call/.test(hh.replace(/disabled onclick="DoublingTurn\.call/g, ''))) fail('doublingturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('doublingturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('doublingturn', key, 'Next does not deal the next round fresh');
+  });
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('doublingturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(w => w.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,line,never,root'], [false, 'fix,line,never,one,root'], [false, 'fix,line,never,one,root'], [false, 'fix,line,never,one,root,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('doublingturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ The straight line weighed · √r, exactly · A share, never the whole · A slip caught and fixed | ✓ Right on the first check') fail('doublingturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'GROWTH WEIGHER / every y weighed') fail('doublingturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
+/* A duel lost, a duel owed. Felled by Sir Corvin, the fall card has him
+   gloat, both retries duel him again, and his challenge greets the knight as
+   the one who won the last duel, with the count, until he is beaten. */
+const rivalFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('a duel lost, a duel owed', key, msg); };
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const REALMS = new Function(realms + ';return REALMS;')();
+  const Game = { s: null };
+  for (const at of [0, 1, 2]) {
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[at % a.length] }, Game, REALMS, { line: () => '' });
+    for (let ri = 0; ri < REALMS.length; ri++) {
+      const fi = V.fi(ri), rv = { mode: 'campaign', ri, foe: V.make(ri) };
+      Game.s = { hp: 50, cleared: { [ri + ':' + fi]: 'B' } };
+      const B = { mode: 'campaign', ri, foe: REALMS[ri].foes[0] };
+      want(V.offer(B).includes(`waits on the road: ${V.WAIT[at]}</div>`), 'first ' + ri, V.offer(B));
+      // only a campaign duel counts
+      for (const m of ['arena', 'daily', 'dungeon']) want(V.fell({ mode: m, ri, foe: V.make(ri) }) === false, 'mode ' + m, 'a duel outside the campaign was counted');
+      want(V.fell(B) === false && !V.lost[ri], 'plain ' + ri, 'a plain foe was counted as the rival');
+      want(V.gloat(false, ri) === '' && V.again(false) === '', 'quiet ' + ri, 'a plain fall gloats or duels');
+      for (let n = 1; n <= 3; n++) {
+        want(V.fell(rv) === true && V.lost[ri] === n, 'count ' + ri + ' ' + n, JSON.stringify(V.lost));
+        const won = n === 1 ? 'the one duel you have fought' : `all ${n} of your duels`;
+        want(V.gloat(true, ri) === `<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ Sir Corvin: ${V.GLOAT[at]} He has won ${won} in this realm.</div>`, 'gloat ' + ri + ' ' + n, V.gloat(true, ri));
+        want(V.offer(B).includes(`waits on the road: ${V.BACK[at]} He has won ${won} in this realm.</div>`), 'back ' + ri + ' ' + n, V.offer(B));
+      }
+      want(V.again(true) === ',false,true', 'again', V.again(true));
+      // another realm's wins are its own
+      if (ri + 1 < REALMS.length) want(!V.lost[ri + 1], 'own ' + ri, JSON.stringify(V.lost));
+      // beaten, he waits no more, whatever he won, and the yield settles the score
+      V.won(rv); want(V.offer(B) === '', 'beaten ' + ri, V.offer(B));
+      want(V.paid === 3 && !V.lost[ri] && V.line(true) === `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ Sir Corvin yields: ${V.YIELD[at]} Double gold and half again the experience.<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles all 3 duels he won from you in this realm.</div></div>`, 'settled ' + ri, V.line(true));
+      // one duel lost, then won: the one duel; none lost: nothing to settle
+      V.beat = {}; V.fell(rv); V.won(rv);
+      want(V.settled() === '<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles the one duel he won from you in this realm.</div>', 'one ' + ri, V.settled());
+      V.beat = {}; V.won(rv);
+      want(V.paid === 0 && V.settled() === '' && !V.line(true).includes('rivalPaid'), 'none ' + ri, V.line(true));
+      V.beat = { [ri]: true };
+    }
+  }
+  // the wiring: the fall counts the duel, gloats under the fall, and both retries duel him again
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  restAgain(){'));
+  want(lose.includes("    const duel=Rival.fell(this);   // felled by the rival: he gloats, and the retries duel him again\n    Game.save();"), 'counted', 'the fall does not count the duel');
+  want(lose.includes("You are dragged back to camp.</div>\n          ${Rival.gloat(duel, this.ri)}\n          ${this.closeHtml("), 'gloats', 'the fall card does not have him gloat under the fall');
+  want(lose.split('Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})').length === 3 && lose.split('Battle.begin(${this.ri},${this.fi})').length === 1, 'retries', 'a retry does not duel him again');
+  want(html.includes("  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi,false,Rival.on(this)); },"), 'rest', 'the retry after a rest does not duel him again');
+  want(html.split('id="rivalGloat"').length === 2 && html.split('id="rivalPaid"').length === 2, 'once', 'the id is used elsewhere');
+  want(html.includes('          ${Rival.line(rival)}'), 'yield', 'the victory card does not carry his yield');
+  return checks;
+})();
+/* The wayfarer's question, named. The meeting says, before the knight
+   answers, the topic the question is on and the knight's mastery of it,
+   between the meeting and the button. */
+const wayTopicNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the wayfarer\'s question, named', key, msg); };
+  const src = html.slice(html.indexOf('const Wayfarer = {'), html.indexOf('/* Scouting. The victory card'));
+  const eff = {}, LABEL = { vecAdd: 'Vector Addition', dot: 'Dot Products' };
+  const W = new Function('R', 'Game', 'GEN', 'Mastery', 'TOPIC_LABEL', src + ';return Wayfarer;')(
+    { chance: () => true, pick: a => a[0] }, { s: null }, {}, { eff: k => eff[k] || 0 }, LABEL);
+  for (const key of ['vecAdd', 'dot', 'unlabelled']) for (const m of [0, 0.004, 0.005, 0.333, 0.5, 0.995, 1]) for (const kind of W.KINDS) {
+    eff[key] = m;
+    const w = { kind, ri: 2, key }, pct = Math.round(m * 100), nm = LABEL[key] || key, k = `${key} ${m} ${kind.id}`;
+    const t = W.topic(w);
+    want(t === `<div class="small" id="wayTopic" data-k="${key}" data-pct="${pct}" style="margin-top:4px">📖 The question is on ${nm}: you are at ${pct}%</div>`, 'says ' + k, t);
+    const h = W.html(w), at = h.indexOf('id="wayTopic"');
+    want(at > h.indexOf(kind.say) && at < h.indexOf('id="wayGo"') && h.split('id="wayTopic"').length === 2, 'place ' + k, h);
+  }
+  want(W.topic(null) === '' && W.topic({ kind: W.KINDS[0] }) === '' && W.html(null) === '', 'none', 'a line with no meeting or no topic');
+  // the question it names is the one it asks
+  want(src.includes('const q=this.q=buildQuestion(w.key,'), 'same', 'the question asked is not on the topic named');
+  want(html.split('id="wayTopic"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* More or less? The growth integral workshop's third mode, worked again
+   from scratch: every try's c found from what its slip is named as, F′
+   weighed against f at many x on both sides of 0, every round holding at
+   least two calls and every slip, a negative a that turns an overshoot into
+   a fall short, every call and every readout, a slip on every pane both
+   other ways, each pane read back off the drawing before and after, a scale
+   before the round is right that never hints at F′, and the hunt for every
+   goal. */
+const growTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const ExpInt = {render(){ env.renders++; }};" +
+    cut('const GrowTurn = {', '/* ---------- Which total? The cistern workshop turned round') + 'return GrowTurn;')(env, COL);
+  const L = 'ABCD', SLIPS = ['right', 'mult', 'noK', 'sign', 'up'];
+  const WD = { 1: 'more than f', 0: 'exactly f', [-1]: 'less than f' };
+  const REL = { 1: 'more than', 0: 'equal to', [-1]: 'less than' };
+  const NAME = { 1: 'F′ is more than f', 0: 'F′ is exactly f', [-1]: 'F′ is less than f' };
+  const MARK = { 1: 'more ▲ more', 0: 'exactly = exactly', [-1]: 'less ▼ less' };
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fst = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fst(f)})` : fst(f));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const co = f => (f[1] !== 1 ? `(${fst(f)})` : f[0] === 1 ? '' : f[0] === -1 ? '−' : ng(f[0]));
+  const ex = k => `e^(${ng(k)}x)`;
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [a, k, s] = q;
+    if (q.length !== 3 || !Number.isInteger(a) || !Number.isInteger(k) || !SLIPS.includes(s)) fail('growturn', key, `${JSON.stringify(q)} is not an exponential and a try`);
+    if (!a || Math.abs(k) < 2 || Math.abs(k) > 6 || Math.abs(a) > 12) fail('growturn', key, `${JSON.stringify(q)} is not a whole a to 12 and a k from 2 to 6 either way`);
+    const c = { right: fr(a, k), mult: fr(a * k, 1), noK: fr(a, 1), sign: fr(-a, k), up: fr(a, k + 1) }[s];
+    const cv = c[0] / c[1];
+    // F′ weighed against f at many x, both sides of 0: the same call everywhere
+    const xs = [-1, -0.5, -0.1, 0, 0.1, 0.5, 1], calls = xs.map(x => { const d = cv * k * Math.exp(k * x) - a * Math.exp(k * x); return Math.abs(d) < 1e-9 * Math.exp(Math.abs(k)) * 20 ? 0 : d > 0 ? 1 : -1; });
+    if (new Set(calls).size !== 1) fail('growturn', key, `${JSON.stringify(q)} is not the same call at every x`);
+    const tr = calls[0], ck = fr(c[0] * k, c[1]);
+    if ((s === 'right') !== (tr === 0)) fail('growturn', key, `${JSON.stringify(q)} fits though it is the slip ${s}, or not though it is right`);
+    const why = `F′ = ${pf(c)} × ${pn(k)} · ${ex(k)} = ${co(ck)}${ex(k)}, and ${fst(ck)} is ${REL[tr]} ${ng(a)}, so F′ is ${WD[tr]} at every x.`;
+    return { a, k, s, c, cv, ck, tr, why, f: `${co([a, 1])}${ex(k)}`, F: `${co(c)}${ex(k)}`, dF: `${co(ck)}${ex(k)}` };
+  });
+  if (S.ROUNDS.length !== 6) fail('growturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>')) fail('growturn', 'host', 'the tabs do not name the third');
+  const host = cut('const ExpInt = {', '\n};\n');
+  if (!host.includes(",['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]")) fail('growturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();")) fail('growturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>')) fail('growturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), slipsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0, overshot = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (w, i, solved) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, half = 1.2 / Math.abs(w.k);
+    const vs = [0, w.a * Math.exp(-1.2), w.a * Math.exp(1.2)];
+    if (solved) vs.push(w.cv * w.k * Math.exp(-1.2), w.cv * w.k * Math.exp(1.2));
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, half, px: x => X + 14 + (x + half) / (2 * half) * 152, py: v => Y + 114 - (v - lo) / (hi - lo) * 62 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  const curveOk = (pc, fm, m, k) => pc.length === 41 && pc.every(([u, v], j) => { const x = -fm.half + 2 * fm.half * j / 40; return near(u, fm.px(x)) && near(v, fm.py(m * Math.exp(k * x)), 0.02); });
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('growturn', key, `it holds ${Q.length} tries, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(w => w.tr);
+    Wk.forEach((w, i) => {
+      const k = JSON.stringify(Q[i]); if (seen.has(k)) fail('growturn', key, `${L[i]} comes round twice`); seen.add(k);
+      slipsSeen.add(w.s + ' ' + w.tr);
+      if (w.s === 'mult' && w.a < 0 && w.tr === -1) overshot++;
+      if (S.truth(i) !== w.tr) fail('growturn', key, `${L[i]} is called ${S.truth(i)}, not ${w.tr}`);
+      if (S.why(i) !== w.why) fail('growturn', key, `${L[i]} is worked as ${S.why(i)}, not ${w.why}`);
+    });
+    if (new Set(truth).size < 2) fail('growturn', key, 'it holds only one call');
+    // every try called wrong, one at a time, both wrong ways
+    Wk.forEach((w, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === w.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${w.why} You had it as ${WD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('growturn', key, `with ${L[i]} called ${WD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(dF|val|more|exactly|less)"/.test(svg)) fail('growturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or F′ is given away`);
+        if (S.solved || S.streak) fail('growturn', key, 'a wrong set of calls is counted');
+        S.call(i, w.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('growturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('growturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('growturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    // the panes before anything is called: f alone, on a scale that leaves F′ out
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((w, i) => {
+      const pg = pre[i] || '', fm = frame(w, i, false), { X, Y } = fm, pc = pts(pg, 'f');
+      if (!curveOk(pc, fm, w.a, w.k) || !inPane(pc, X, Y)) fail('growturn', key, `${L[i]}'s f is not a·e^(kx) on its scale`);
+      if (/data-k="(dF|val|more|exactly|less)"/.test(pg)) fail('growturn', key, `${L[i]} shows F′ before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 172}" y="${Y + 19}" fill="blue" font-size="11" text-anchor="end">f = ${w.f}</text>`) || !pg.includes(`data-k="try" x="${X + 172}" y="${Y + 33}" fill="gold" font-size="11" text-anchor="end">F = ${w.F}</text>`)) fail('growturn', key, `${L[i]}'s f and F are not written in, blue and gold, as the caption says`);
+      if (!/data-k="f" points="[^"]*" fill="none" stroke="blue"/.test(pg)) fail('growturn', key, `${L[i]}'s f is not blue`);
+    });
+    // all four right on the first check, called with the buttons
+    if (!/id="gwtCheck" disabled /.test(S.html())) fail('growturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="gwtCheck" disabled /.test(S.html())) fail('growturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('growturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="GrowTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('growturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`GrowTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('growturn', key, `${L[i]} does not offer more, exactly and less`);
+    });
+    if (S.calls.join() !== truth.join()) fail('growturn', key, 'the buttons cannot make the right calls');
+    if (/id="gwtCheck" disabled /.test(S.html())) fail('growturn', key, 'the check stays shut with every try called');
+    S.check(); checks++;
+    const over = (a, d, c) => { const raw = `${ng(a)}/${pn(d)}`; return raw === fst(c) ? raw : `${raw} = ${fst(c)}`; };
+    const want = ['Yes: all four are called right.'];
+    for (const s of ['right', 'mult', 'sign', 'up', 'noK']) {
+      const i = Wk.findIndex(w => w.s === s); if (i < 0) continue; const w = Wk[i];
+      if (s === 'mult') want.push(`In ${L[i]}, c = ${ng(w.a)} × ${pn(w.k)} multiplies by k where it should divide, so c·k = a × k² = ${fst(w.ck)}, ${REL[w.tr]} ${ng(w.a)}: that differentiates again instead of undoing it${w.a < 0 ? ', and with a negative a, the overshoot lands below f' : ''}.`);
+      if (s === 'sign') want.push(`In ${L[i]}, c = ${fst(w.c)} has the wrong sign, so c·k = ${fst(w.ck)}, the opposite of a = ${ng(w.a)}.`);
+      if (s === 'up') want.push(`In ${L[i]}, raising the exponent as the power rule does gives c = ${over(w.a, w.k + 1, w.c)}, and c·k = ${fst(w.ck)} is not ${ng(w.a)}: an exponential keeps its exponent, so divide by k alone.`);
+      if (s === 'noK') want.push(`In ${L[i]}, c = ${ng(w.a)} leaves the k out, so c·k = ${ng(w.a)} × ${pn(w.k)} = ${fst(w.ck)}.`);
+      if (s === 'right') want.push(`In ${L[i]}, c = ${over(w.a, w.k, w.c)}, so c·k = ${ng(w.a)} and F fits: F′ is f.`);
+      if (s === 'mult' && (w.a < 0 ? -1 : 1) !== w.tr) fail('growturn', key, `${L[i]} multiplies by k yet is not ${w.a < 0 ? 'below' : 'above'} f`);
+      if (s === 'sign' && fst(w.ck) !== ng(-w.a)) fail('growturn', key, `${L[i]} has lost its sign yet c·k is not −a`);
+    }
+    want.push(`Each F′: ${Wk.map((w, i) => `${L[i]} ${w.dF}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('growturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    // the panes once called: F′ in green beside f
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('growturn', key, 'not every pane is drawn');
+    else Wk.forEach((w, i) => {
+      const pg = parts[i], fm = frame(w, i, true), { X, Y } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('growturn', key, `${L[i]}'s pane is out of place`);
+      const pf2 = pts(pg, 'f'), pd = pts(pg, 'dF');
+      if (!curveOk(pf2, fm, w.a, w.k) || !inPane(pf2, X, Y)) fail('growturn', key, `${L[i]}'s f moves off a·e^(kx) once called`);
+      if (!curveOk(pd, fm, w.cv * w.k, w.k) || !inPane(pd, X, Y)) fail('growturn', key, `${L[i]}'s F′ is not c·k·e^(kx)`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 47}" fill="green" font-size="11" text-anchor="end">F′ = ${w.dF}</text>`)) fail('growturn', key, `${L[i]}'s F′ is not written in as ${w.dF}`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(more|exactly|less)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(w => MARK[w.tr]).join()) fail('growturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="gwtNext"') || /onclick="GrowTurn\.call/.test(hh.replace(/disabled onclick="GrowTurn\.call/g, ''))) fail('growturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('growturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('growturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['mult more', 'mult less', 'noK more', 'noK less', 'sign more', 'sign less', 'up more', 'up less', 'right exactly'].map(x => x.replace('more', '1').replace('less', '-1').replace('exactly', '0')))
+    if (!slipsSeen.has(s)) fail('growturn', 'deal', `no try is ${s}`);
+  if (!overshot) fail('growturn', 'deal', 'no negative a turns multiplying by k into a fall short');
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('growturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(w => w.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,mult,sign'], [false, 'fix,mult,one,sign,up'], [false, 'fix,mult,one,sign,up'], [false, 'fix,mult,one,sign,three,up']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('growturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ That differentiates again · The minus comes along · A slip caught and fixed | ✓ Right on the first check · Exponentials keep their exponent') fail('growturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'FRONT WEIGHER / every F′ weighed') fail('growturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
+/* Up, flat or down? The log slope workshop's third mode, worked again from
+   scratch: every curve's rise or fall found from y itself, by the slope of
+   ln y taken numerically on either side of its point, every inside above 0
+   there, the slope of ln y worked again as an exact fraction, every trap
+   checked to be one (a flat that is exactly 0, an m inside that turns a
+   rise round when left out, a divisor that turns a fall round when added, a
+   ÷ that turns the sign round when dropped), every round holding at least
+   two calls, every call and every readout, a slip on every pane both other
+   ways, each pane read back off the drawing before and after, and the hunt
+   for every goal. */
+const lnTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const LogDiff = {render(){}};" +
+    cut('const LnTurn = {', '/* ---------- The log slope workshop: when x is in the base and the power') + 'return LnTurn;')(env, COL);
+  const L = 'ABCD', TRAPS = ['flat', 'chain', 'plus', 'noDiv'];
+  const WORD = { 1: 'rising', 0: 'level', [-1]: 'falling' }, SIDE = { 1: 'above 0', 0: 'exactly 0', [-1]: 'below 0' };
+  const NAME = { 1: 'y is rising', 0: 'y is level', [-1]: 'y is falling' };
+  const MARK = { 1: 'rising ▲ rising', 0: 'level = level', [-1]: 'falling ▼ falling' };
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const add = (...fs) => fs.reduce((s, f) => fr(s[0] * f[1] + f[0] * s[1], s[1] * f[1]), [0, 1]);
+  const fst = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const sg = f => Math.sign(f[0]);
+  const sp = n => (n === 1 ? '' : String(n).split('').map(d => SUP[d]).join(''));
+  const lin = (m, b) => `${m === 1 ? '' : m}x${b === 0 ? '' : b < 0 ? ' − ' + -b : ' + ' + b}`;
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [a, c, e, m, b, d, x, s] = q;
+    if (q.length !== 8 || ![a, c, e, m, b, d, x].every(Number.isInteger) || !TRAPS.includes(s)) fail('lnturn', key, `${JSON.stringify(q)} is not a curve, a point and a trap`);
+    const u = x, v = m * x + b, w = x + d;
+    if (a < 1 || c < 1 || e < 1 || m < 1 || a > 4 || c > 4 || e > 4 || m > 3 || x < 1 || x > 3) fail('lnturn', key, `${JSON.stringify(q)} has a power or a point out of range`);
+    if (v < 1 || w < 1) fail('lnturn', key, `${JSON.stringify(q)} has an inside at or below 0 at its point`);
+    if (!b || !d || b === m * d) fail('lnturn', key, `${JSON.stringify(q)} has two pieces that are the same thing`);
+    const f = t => a * Math.log(t) + c * Math.log(m * t + b) - e * Math.log(t + d);
+    const h = 1e-5, num = (f(x + h) - f(x - h)) / (2 * h);
+    // y itself, rising or falling across its point, by its values
+    const yy = t => Math.pow(t, a) * Math.pow(m * t + b, c) / Math.pow(t + d, e);
+    const T = add(fr(a, u), fr(c * m, v), fr(-e, w)), tr = sg(T);
+    if (Math.abs(num - T[0] / T[1]) > 1e-6) fail('lnturn', key, `${JSON.stringify(q)}: the slope of ln y is ${num}, not ${fst(T)}`);
+    if (tr && Math.sign(yy(x + 1e-4) - yy(x - 1e-4)) !== tr) fail('lnturn', key, `${JSON.stringify(q)} is not ${WORD[tr]} by its own values`);
+    if (!tr && Math.abs(yy(x + 1e-4) - yy(x - 1e-4)) > 1e-6 * yy(x)) fail('lnturn', key, `${JSON.stringify(q)} is not level by its own values`);
+    const noChain = add(fr(a, u), fr(c, v), fr(-e, w)), plus = add(fr(a, u), fr(c * m, v), fr(e, w)), noDiv = fr(a + c * m - e, 1);
+    const trap = { flat: tr === 0, chain: m > 1 && tr === 1 && sg(noChain) !== 1, plus: tr === -1 && sg(plus) === 1, noDiv: tr !== 0 && sg(noDiv) !== tr }[s];
+    if (!trap) fail('lnturn', key, `${JSON.stringify(q)} is not the trap ${s}`);
+    const mid = m === 1 ? `${c}/${v}` : c === 1 ? `${m}/${v}` : `${c} × ${m}/${v}`;
+    const as = `${a}/${u} + ${mid} − ${e}/${w}`, red = `${fst(fr(a, u))} + ${fst(fr(c * m, v))} − ${fst(fr(e, w))}`;
+    const sum = `${as}${red === as ? '' : ` = ${red}`} = ${fst(T)}`;
+    const why = `the slope of ln y at x = ${x} is ${sum}, ${SIDE[tr]}, so y is ${WORD[tr]} there.`;
+    return { a, c, e, m, b, d, x, s, u, v, w, T, tr, noChain, plus, noDiv, why, as, sum, mid, yy, curve: `x${sp(a)}·(${lin(m, b)})${sp(c)} ÷ (${lin(1, d)})${sp(e)}` };
+  });
+  if (S.ROUNDS.length !== 6) fail('lnturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>')) fail('lnturn', 'host', 'the tabs do not name the third');
+  const host = cut('const LogDiff = {', '\n};\n');
+  if (!host.includes(",['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]")) fail('lnturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();")) fail('lnturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>')) fail('lnturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), trapsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (W, i) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, h = Math.min(0.5, 0.5 * Math.min(W.u, W.v / W.m, W.w));
+    const y0 = W.yy(W.x), t = W.T[0] / W.T[1], vs = [];
+    for (let j = 0; j <= 40; j++) vs.push(W.yy(W.x - h + 2 * h * j / 40));
+    vs.push(y0 * (1 - t * h / 2), y0 * (1 + t * h / 2));
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, h, y0, t, px: x => X + 14 + (x - (W.x - h)) / (2 * h) * 152, py: q => Y + 112 - (q - lo) / (hi - lo) * 44 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('lnturn', key, `it holds ${Q.length} curves, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i].slice(0, 7)); if (seen.has(k)) fail('lnturn', key, `${L[i]} comes round twice`); seen.add(k);
+      trapsSeen.add(W.s + ' ' + W.tr);
+      if (S.truth(i) !== W.tr) fail('lnturn', key, `${L[i]} is called ${S.truth(i)}, not ${W.tr}`);
+      if (S.why(i) !== W.why) fail('lnturn', key, `${L[i]} is worked as ${S.why(i)}, not ${W.why}`);
+    });
+    if (new Set(truth).size < 2) fail('lnturn', key, 'it holds only one call');
+    // every curve called wrong, one at a time, both wrong ways
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('lnturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(y|tan|pt|val|rising|level|falling)"/.test(svg)) fail('lnturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or y is given away`);
+        if (S.solved || S.streak) fail('lnturn', key, 'a wrong set of calls is counted');
+        S.call(i, W.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('lnturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('lnturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('lnturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    // the panes before anything is called: y written and its point, nothing drawn
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (/data-k="(y|tan|pt|val|rising|level|falling)"/.test(pg)) fail('lnturn', key, `${L[i]} shows y before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="blue" font-size="11" text-anchor="middle">y = ${W.curve}</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">at x = ${W.x}: insides ${W.u}, ${W.v} and ${W.w}</text>`)) fail('lnturn', key, `${L[i]}'s y and its point are not written in`);
+    });
+    // all four right on the first check, called with the buttons
+    if (!/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('lnturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="LnTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('lnturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`LnTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('lnturn', key, `${L[i]} does not offer rising, level and falling`);
+    });
+    if (S.calls.join() !== truth.join()) fail('lnturn', key, 'the buttons cannot make the right calls');
+    if (/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, 'the check stays shut with every curve called');
+    S.check(); checks++;
+    const look = v => WORD[sg(v)];
+    const want = ['Yes: all four are called right.'];
+    for (const s of TRAPS) {
+      const i = Wk.findIndex(W => W.s === s); if (i < 0) continue; const W = Wk[i];
+      if (s === 'flat') want.push(`In ${L[i]}, the three pieces cancel: ${W.as} = 0, so y is level at x = ${W.x}: its tangent is flat.`);
+      if (s === 'chain') want.push(`In ${L[i]}, the m inside counts: ${W.mid}, not ${W.c}/${W.v}. Left out, the slope of ln y would be ${fst(W.noChain)}, and y would look ${look(W.noChain)}; with it, ${fst(W.T)}, rising.`);
+      if (s === 'plus') want.push(`In ${L[i]}, the piece that divides comes off: − ${W.e}/${W.w}. Added, the slope of ln y would be ${fst(W.plus)}, and y would look rising; taken off, ${fst(W.T)}, falling.`);
+      if (s === 'noDiv') want.push(`In ${L[i]}, each piece is over its inside. Without the ÷, ${W.a} + ${W.c * W.m} − ${W.e} = ${fst(W.noDiv)} would say y is ${look(W.noDiv)}; over the insides, ${W.sum}, ${WORD[W.tr]}.`);
+    }
+    want.push(`Each slope of ln y: ${Wk.map((W, i) => `${L[i]} ${fst(W.T)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('lnturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    // the panes once called: y near its point in blue, its tangent in green, tilted as called
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('lnturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], fm = frame(W, i), { X, Y, h } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('lnturn', key, `${L[i]}'s pane is out of place`);
+      const py = pts(pg, 'y');
+      if (py.length !== 41 || !py.every(([u, v], j) => { const x = W.x - h + 2 * h * j / 40; return near(u, fm.px(x)) && near(v, fm.py(W.yy(x)), 0.02); }) || !inPane(py, X, Y)) fail('lnturn', key, `${L[i]}'s y is not drawn as itself near x = ${W.x}`);
+      const tm = pg.match(/data-k="tan" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="green"/);
+      if (!tm) fail('lnturn', key, `${L[i]} has no green tangent`);
+      else {
+        const [x1, y1, x2, y2] = tm.slice(1).map(Number);
+        const ok = near(x1, fm.px(W.x - h / 2)) && near(x2, fm.px(W.x + h / 2)) && near(y1, fm.py(fm.y0 * (1 - fm.t * h / 2)), 0.02) && near(y2, fm.py(fm.y0 * (1 + fm.t * h / 2)), 0.02);
+        // on the page y runs down, so a rising y's tangent ends higher, that is smaller
+        const tilt = Math.abs(y2 - y1) < 0.02 ? 0 : y2 < y1 ? 1 : -1;
+        if (!ok || tilt !== W.tr) fail('lnturn', key, `${L[i]}'s tangent is not y + y·(ln y)′·(x − ${W.x}), tilted ${WORD[W.tr]}`);
+      }
+      const pm = pg.match(/data-k="pt" cx="([^"]*)" cy="([^"]*)"/);
+      if (!pm || !near(+pm[1], fm.px(W.x)) || !near(+pm[2], fm.py(fm.y0), 0.02)) fail('lnturn', key, `${L[i]}'s point is not on y`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="11" text-anchor="end">(ln y)′ = ${fst(W.T)}</text>`)) fail('lnturn', key, `${L[i]}'s slope of ln y is not written in`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(rising|level|falling)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('lnturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="lntNext"') || /onclick="LnTurn\.call/.test(hh.replace(/disabled onclick="LnTurn\.call/g, ''))) fail('lnturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('lnturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('lnturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['flat 0', 'chain 1', 'plus -1', 'noDiv 1', 'noDiv -1'])
+    if (!trapsSeen.has(s)) fail('lnturn', 'deal', `no curve is ${s}`);
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('lnturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(W => W.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'chain,fix,flat,plus'], [false, 'chain,fix,flat,one,plus'], [false, 'chain,fix,flat,one,plus'], [false, 'chain,fix,flat,one,plus,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('lnturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Three pieces, no slope · The m inside counts · The divisor pulls down · A slip caught and fixed | ✓ Right on the first check') fail('lnturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'SLOPE SENSE / every ln y weighed') fail('lnturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
+/* Climbing or descending? The path chain workshop's third mode, worked again
+   from scratch: every walker's climb or descent found from z itself, by
+   nudging t a hair either way along the path, dz/dt worked again from the
+   power rule, every trap checked to be one (two parts that cancel exactly,
+   a part that says one thing while the other wins, partials that, added
+   with the speeds forgotten, say the wrong thing), every round holding at
+   least two calls, every call and every readout, a slip on every pane both
+   other ways, each pane read back off the drawing before and after, and
+   the hunt for every goal. */
+const pathTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const PathChain = {render(){}};" +
+    cut('const PathTurn = {', '/* ---------- The path chain workshop') + 'return PathTurn;')(env, COL);
+  const L = 'ABCD', TRAPS = ['level', 'xOnly', 'yOnly', 'noSpeed'];
+  const WORD = { 1: 'climbing', 0: 'level', [-1]: 'descending' }, SIDE = { 1: 'above 0', 0: 'exactly 0', [-1]: 'below 0' };
+  const NAME = { 1: 'z is climbing', 0: 'z is level', [-1]: 'z is descending' };
+  const MARK = { 1: 'climbing ▲ climbing', 0: 'level = level', [-1]: 'descending ▼ descending' };
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const co = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const tail = b => (b ? (b < 0 ? ' − ' : ' + ') + Math.abs(b) : '');
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [k, m, n, al, be, ga, de, t, s] = q;
+    if (q.length !== 9 || ![k, m, n, al, be, ga, de, t].every(Number.isInteger) || !TRAPS.includes(s)) fail('pathturn', key, `${JSON.stringify(q)} is not a hill, a path, a moment and a trap`);
+    if (k < 1 || k > 3 || ![[1, 1], [2, 1], [1, 2]].some(([a, b]) => a === m && b === n) || !al || !ga || Math.abs(al) > 3 || Math.abs(ga) > 2 || ![-2, -1, 1, 2].includes(t)) fail('pathturn', key, `${JSON.stringify(q)} has a power, a speed or a moment out of range`);
+    const xt = u => al * u + be, yt = u => ga * u * u + de, z = u => k * xt(u) ** m * yt(u) ** n;
+    const X = xt(t), Y = yt(t);
+    if (!X || !Y) fail('pathturn', key, `${JSON.stringify(q)} sits where x or y is 0`);
+    // the power rule, and the path's own speeds by a nudge
+    const hh = 1e-5, dX = (xt(t + hh) - xt(t - hh)) / (2 * hh), dY = (yt(t + hh) - yt(t - hh)) / (2 * hh);
+    const Zx = k * m * X ** (m - 1) * Y ** n, Zy = k * n * X ** m * Y ** (n - 1);
+    if (Math.abs((k * (X + hh) ** m * Y ** n - k * (X - hh) ** m * Y ** n) / (2 * hh) - Zx) > 1e-4 || Math.abs((k * X ** m * (Y + hh) ** n - k * X ** m * (Y - hh) ** n) / (2 * hh) - Zy) > 1e-4) fail('pathturn', key, `${JSON.stringify(q)}'s partials are not the hill's`);
+    const P = Zx * Math.round(dX), Q = Zy * Math.round(dY), W = P + Q, N = Zx + Zy, tr = Math.sign(W);
+    if (Math.abs((z(t + hh) - z(t - hh)) / (2 * hh) - W) > 1e-4) fail('pathturn', key, `${JSON.stringify(q)}: z changes at ${(z(t + hh) - z(t - hh)) / (2 * hh)}, not ${W}`);
+    if (tr && Math.sign(z(t + 1e-4) - z(t - 1e-4)) !== tr) fail('pathturn', key, `${JSON.stringify(q)} is not ${WORD[tr]} by its own values`);
+    const sg = Math.sign;
+    const trap = { level: !tr && P !== 0, xOnly: tr && sg(P) !== tr && sg(Q) === tr, yOnly: tr && sg(Q) !== tr && sg(P) === tr, noSpeed: tr && sg(N) !== tr }[s];
+    if (!trap) fail('pathturn', key, `${JSON.stringify(q)} is not the trap ${s}`);
+    const sum = `${pn(Zx)} × ${pn(Math.round(dX))} + ${pn(Zy)} × ${pn(Math.round(dY))} = ${ng(P)} + ${pn(Q)} = ${ng(W)}`;
+    const why = `at t = ${ng(t)}, dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt) = ${sum}, ${SIDE[tr]}, so z is ${WORD[tr]} there.`;
+    return { k, m, n, t, s, X, Y, dX: Math.round(dX), dY: Math.round(dY), Zx, Zy, P, Q, W, N, tr, sum, why, z,
+      hill: `z = ${co(k)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y²' : 'y'}`, path: `x = ${co(al)}t${tail(be)}, y = ${co(ga)}t²${tail(de)}` };
+  });
+  if (S.ROUNDS.length !== 6) fail('pathturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>')) fail('pathturn', 'host', 'the tabs do not name the third');
+  const host = cut('const PathChain = {', '\n};\n');
+  if (!host.includes(",['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]")) fail('pathturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();")) fail('pathturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>')) fail('pathturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), trapsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (W, i) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, h = 0.5, z0 = W.z(W.t), vs = [];
+    for (let j = 0; j <= 40; j++) vs.push(W.z(W.t - h + 2 * h * j / 40));
+    vs.push(z0 - W.W * h / 2, z0 + W.W * h / 2);
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, h, z0, px: x => X + 14 + (x - (W.t - h)) / (2 * h) * 152, py: q => Y + 112 - (q - lo) / (hi - lo) * 44 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('pathturn', key, `it holds ${Q.length} walkers, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i].slice(0, 8)); if (seen.has(k)) fail('pathturn', key, `${L[i]} comes round twice`); seen.add(k);
+      trapsSeen.add(W.s + ' ' + W.tr);
+      if (S.truth(i) !== W.tr) fail('pathturn', key, `${L[i]} is called ${S.truth(i)}, not ${W.tr}`);
+      if (S.why(i) !== W.why) fail('pathturn', key, `${L[i]} is worked as ${S.why(i)}, not ${W.why}`);
+    });
+    if (new Set(truth).size < 2) fail('pathturn', key, 'it holds only one call');
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('pathturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(z|tan|pt|val|climbing|level|descending)"/.test(svg)) fail('pathturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or z is given away`);
+        if (S.solved || S.streak) fail('pathturn', key, 'a wrong set of calls is counted');
+        S.call(i, W.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('pathturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('pathturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('pathturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (/data-k="(z|tan|pt|val|climbing|level|descending)"/.test(pg)) fail('pathturn', key, `${L[i]} shows z before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="blue" font-size="11" text-anchor="middle">${W.hill} at t = ${ng(W.t)}</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">${W.path}</text>`)) fail('pathturn', key, `${L[i]}'s hill, moment and path are not written in`);
+    });
+    if (!/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('pathturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="PathTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('pathturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`PathTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('pathturn', key, `${L[i]} does not offer climbing, level and descending`);
+    });
+    if (S.calls.join() !== truth.join()) fail('pathturn', key, 'the buttons cannot make the right calls');
+    if (/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, 'the check stays shut with every walker called');
+    S.check(); checks++;
+    const look = v => WORD[Math.sign(v)];
+    const want = ['Yes: all four are called right.'];
+    for (const s of TRAPS) {
+      const i = Wk.findIndex(W => W.s === s); if (i < 0) continue; const W = Wk[i];
+      if (s === 'level') want.push(`In ${L[i]}, the two parts cancel: the x part is ${ng(W.P)} and the y part ${ng(W.Q)}, so z is level at t = ${ng(W.t)}: the walker crosses a contour.`);
+      if (s === 'xOnly') want.push(`In ${L[i]}, the y part wins: the x part alone, ${ng(W.P)}, would say z is ${look(W.P)}; with the y part, ${ng(W.Q)}, dz/dt is ${ng(W.W)}, ${look(W.W)}.`);
+      if (s === 'yOnly') want.push(`In ${L[i]}, the x part wins: the y part alone, ${ng(W.Q)}, would say z is ${look(W.Q)}; with the x part, ${ng(W.P)}, dz/dt is ${ng(W.W)}, ${look(W.W)}.`);
+      if (s === 'noSpeed') want.push(`In ${L[i]}, the speeds count: without them, ∂z/∂x + ∂z/∂y = ${ng(W.Zx)} + ${pn(W.Zy)} = ${ng(W.N)} would say z is ${look(W.N)}; with dx/dt = ${ng(W.dX)} and dy/dt = ${ng(W.dY)}, ${W.sum}, ${look(W.W)}.`);
+    }
+    want.push(`Each dz/dt: ${Wk.map((W, i) => `${L[i]} ${ng(W.W)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('pathturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('pathturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], fm = frame(W, i), { X, Y, h } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('pathturn', key, `${L[i]}'s pane is out of place`);
+      const pz = pts(pg, 'z');
+      if (pz.length !== 41 || !pz.every(([u, v], j) => { const t = W.t - h + 2 * h * j / 40; return near(u, fm.px(t)) && near(v, fm.py(W.z(t)), 0.02); }) || !inPane(pz, X, Y)) fail('pathturn', key, `${L[i]}'s z is not drawn against t near t = ${W.t}`);
+      const tm = pg.match(/data-k="tan" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="green"/);
+      if (!tm) fail('pathturn', key, `${L[i]} has no green tangent`);
+      else {
+        const [x1, y1, x2, y2] = tm.slice(1).map(Number);
+        const ok = near(x1, fm.px(W.t - h / 2)) && near(x2, fm.px(W.t + h / 2)) && near(y1, fm.py(fm.z0 - W.W * h / 2), 0.02) && near(y2, fm.py(fm.z0 + W.W * h / 2), 0.02);
+        const tilt = Math.abs(y2 - y1) < 0.02 ? 0 : y2 < y1 ? 1 : -1;
+        if (!ok || tilt !== W.tr) fail('pathturn', key, `${L[i]}'s tangent is not z + dz/dt·(t − ${W.t}), tilted ${WORD[W.tr]}`);
+      }
+      const pm = pg.match(/data-k="pt" cx="([^"]*)" cy="([^"]*)"/);
+      if (!pm || !near(+pm[1], fm.px(W.t)) || !near(+pm[2], fm.py(fm.z0), 0.02)) fail('pathturn', key, `${L[i]}'s point is not on z`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="11" text-anchor="end">dz/dt = ${ng(W.W)}</text>`)) fail('pathturn', key, `${L[i]}'s dz/dt is not written in`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(climbing|level|descending)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('pathturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="pctNext"') || /onclick="PathTurn\.call/.test(hh.replace(/disabled onclick="PathTurn\.call/g, ''))) fail('pathturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('pathturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('pathturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['level 0', 'xOnly 1', 'xOnly -1', 'yOnly 1', 'yOnly -1', 'noSpeed 1', 'noSpeed -1'])
+    if (!trapsSeen.has(s)) fail('pathturn', 'deal', `no walker is ${s}`);
+  reset(); S.html();
+  if (S.done.size) fail('pathturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(W => W.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,level,speed,tug'], [false, 'fix,level,one,speed,tug'], [false, 'fix,level,one,speed,tug'], [false, 'fix,level,one,speed,three,tug']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('pathturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Two parts, no climb · A tug of war · The speeds count · A slip caught and fixed | ✓ Right on the first check') fail('pathturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'CONTOUR READER / every walker weighed') fail('pathturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -10433,7 +11265,7 @@ const rivalNotes = (() => {
   }
   // the wiring
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
-  want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"'), 'asked', 'a duel is started from somewhere other than the offer');
+  want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"') && html.split('Rival.again(duel)').length === 3, 'asked', 'a duel is started from somewhere other than the offer, or a lost duel\'s retries');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
   want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
@@ -10512,7 +11344,7 @@ const wayNotes = (() => {
   const rnd = n => Math.floor(rand() * n);
   const Game = { s: null };
   const GEN = { a: 1, b: 1, c: 1, d: 1 };
-  const W = new Function('R', 'Game', 'GEN', src + ';return Wayfarer;')({ chance: p => rand() < p, pick: a => a[rnd(a.length)] }, Game, GEN);
+  const W = new Function('R', 'Game', 'GEN', 'Mastery', 'TOPIC_LABEL', src + ';return Wayfarer;')({ chance: p => rand() < p, pick: a => a[rnd(a.length)] }, Game, GEN, { eff: () => 0.5 }, {});
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('wayfarer', key, msg); };
   const modes = ['campaign', 'campaign', 'campaign', 'arena', 'daily', 'dungeon'];
@@ -20708,13 +21540,13 @@ const lnPickNotes = (() => {
     cut('const LnPick = {', '/* ---------- The log slope workshop: when x is in the base') + 'return LnPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const LogDiff = {', '\n};\n');
-  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand or pick the slope of ln y"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['lgXRow', 'lgGoalPanel']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('lnpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('lnpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="LogDiff.setTab(\'${t}\')"')) fail('lnpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],") || !host.includes('aria-pressed="${this.tab===t}" onclick="LogDiff.setTab(\'${t}\')"')) fail('lnpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('lnpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("document.getElementById('lqBox').innerHTML=pick ? LnPick.html() : '';\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y.</div>')) fail('lnpick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it:')) fail('lnpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
@@ -27585,13 +28417,13 @@ const stretchPickNotes = (() => {
     cut('const StretchPick = {', '/* ---------- The doubling workshop: y′ = ky one stretch at a time') + 'return StretchPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const Doubling = {', '\n};\n');
-  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand or pick which number is y"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['dbWalkRow', 'dbGoalPanel', 'ypBox', 'dbTab']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('stretchpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('stretchpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('stretchpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("document.getElementById('ypBox').innerHTML=pick ? StretchPick.html() : '';\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later.</div>')) fail('stretchpick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it:')) fail('stretchpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
@@ -34221,6 +35053,12 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);
+console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
+console.log(`  every F′ weighed  ${pad(growTurnNotes.checks.toLocaleString(), 12)}  (checks of four exponentials, each with an antiderivative tried for it, called more, exactly or less than f in the growth integral workshop, ${growTurnNotes.wrongs} of them with one called wrong and caught, and ${growTurnNotes.panes} panes read back off the drawing)`);
+console.log(`  the question named ${pad(wayTopicNotes.toLocaleString(), 11)}  (a wayfarer says the topic of the question and your mastery of it before you answer)`);
+console.log(`  a duel owed       ${pad(rivalFellNotes.toLocaleString(), 12)}  (felled by Sir Corvin: he gloats, both retries duel him again, and his challenge counts the duels he has won)`);
+console.log(`  every y weighed   ${pad(doublingTurnNotes.checks.toLocaleString(), 12)}  (checks of four stories under y′ = ky called more, exactly or less than a number in the doubling workshop, ${doublingTurnNotes.wrongs} of them with one called wrong and caught, and ${doublingTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);

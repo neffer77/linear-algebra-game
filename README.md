@@ -1100,6 +1100,13 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 The rest, reckoned.** The campfire offered to mend half your wounds, ❤️ +N, without saying what that buys. It now says what the mend does to the next fight on the road, in the map's own sums: a new knight at 40 of 100 after a win, with the Bramble Goblin next (blows of 12), reads "⚔️ Bramble Goblin, next on your road: 💔 4 of its blows fell you now · 6 after the rest". Said only when the rest buys a blow or more.
 - **🎯 The weak point, reckoned.** The victory card's offer to scout the next foe said strikes on its weak point land twice as hard once scouted, without saying what that is worth. Over the offer it now counts it in plain blows of the blade worn, as the map does: struck anywhere, struck on the weak point, and struck there once scouted. With the Rusted Trainer and the Bramble Goblin next it reads "🎯 9 plain blows fell it · 6 on its weak point · 5 once scouted".
 - **🎯 The champion's weak point.** A victory says how many fights stand between the next one and the realm's boss. Under that line it now names the topic the boss cannot stand, where the knight stands on it, and a button that drills it: a new knight's first win in the Vale reads "🎯 The Vector Wyrm cannot stand Linear Combinations: you are at 0%" with Practise it beside it. The road to the crown fight runs through its mathematics.
+- **⚖️ More or less?** The Doubling Workshop's third mode: four stories under y′ = ky, each with y(0), y one stretch on and a number at a later time, and you call whether y then is more than the number, exactly it, or less. The numbers are the traps: what a straight line through the two values gives (100 to 200 in an hour puts the line at 250 at 1.5 hours, but y ≈ 282.8427), a fading y against a line that has run below zero, and a square factor that half a stretch lands on exactly (×4 in two days, so 3 becomes 24 by day 3).
+- **🛡️ A duel lost, a duel owed.** Felled by Sir Corvin, a knight's retries used to start the realm's strongest plain foe, a fight already won, while the fall card said Sir Corvin held the gold lost. Now he gloats on the fall card, both retries, the plain one and the one after a rest, duel him again, and until he is beaten his challenge on the victory card greets the knight as the one who won the last duel and counts the duels he has won in that realm. Nothing new is saved.
+- **📖 The wayfarer's question, named.** A wayfarer on the road offered a prize for an answer and kept the question hidden until the knight agreed. The meeting now says, above the button, which topic the question is on and where the knight stands on it, so answering for the prize is a choice made knowing the odds. Nothing new is saved.
+- **⚖️ More or less? (growth integrals)** The growth integral workshop's third mode: four exponentials f = a·e^(kx), each with an antiderivative F = c·e^(kx) tried for it, and you call whether F′ is more than f, exactly f, or less. The tries are the usual slips: 6e^(2x) integrated as 12e^(2x) multiplies by k and gives F′ = 24e^(2x), four times too much, while the same slip on −4e^(2x) lands below it; a lost minus, a missing k, and the power rule's e^(kx)/(k + 1) are weighed the same way, by c·k against a.
+- **⚖️ A duel won back.** Sir Corvin counted every duel he won from you in a realm, in his gloat and in his next challenge, but beating him at last said nothing of it. Now his yield on the victory card settles the score ("That settles all 2 duels he won from you in this realm."), and his next challenge there greets you fresh.
+- **📈 Up, flat or down? (log slopes)** The log slope workshop's third mode: four curves y = xᵃ·(mx + b)ᶜ ÷ (x + d)ᵉ, each at a point, and you call whether y is rising there, level, or falling from the sign of the slope of ln y. One curve's three pieces cancel to exactly 0; in another the m inside is all that makes it rise; in another the piece that divides pulls it down; and adding the powers without dividing by the insides says the wrong thing.
+- **⛰️ Climbing or descending? (path chain)** The path chain workshop's third mode: four walkers, each on a hill along a path, and you call whether z is climbing at that moment, level, or descending from the sign of dz/dt. One walker's two parts cancel and it crosses a contour; in two, one part pulls against the other and wins; and in one, adding the partials with the speeds forgotten says the wrong thing.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3281,6 +3288,20 @@ The game is built so that losing teaches you as much as winning.
   check never hands it over. Nothing is saved, and there is no clock.
   `npm test` checks every number against the slip it is named as, and the
   right one alone against ln y nudged on either side of the point.
+
+  **📈 Up, flat or down?** asks what the slope of ln y is for: four products
+  of powers, each at a whole point, and the player calls whether y is rising
+  there, level, or falling. The rule comes first: y′ = y × the slope of ln y,
+  and with every inside above 0 at the point, y is too, so y′ has the slope's
+  sign. Each curve holds a trap: three pieces that cancel exactly, an m inside
+  that turns a rise round if it is left out, a divisor that turns a fall into
+  a rise if it is added, and powers whose sum, without the ÷, says the wrong
+  thing. A slip rings that pane and works the slope of ln y through; once the
+  round is right, y is drawn near its point in blue with its tangent in green.
+  Six rounds and six things to find. Nothing is saved, and there is no clock.
+  `npm test` works every slope again as a fraction, checks it against ln y
+  nudged on either side, checks y itself rises or falls as called, checks
+  each trap really turns the call round, and reads every pane back.
 - **🛤️ Path Chain Workshop** — walk a point along a path over a hill
   z = f(x, y) and watch dz/dt come from two parts: the x part
   (∂z/∂x)(dx/dt) and the y part (∂z/∂y)(dy/dt), drawn as bars that add up,
@@ -3306,6 +3327,20 @@ The game is built so that losing teaches you as much as winning.
   against the slip it is named as, checks the right one alone against z put
   along the path and nudged, and works every nudge, height and rise in the
   readout again.
+
+  **⛰️ Climbing or descending?** asks what dz/dt is for: four walkers, each
+  on a hill z = k·xᵐ·yⁿ along a path x = αt + β, y = γt² + δ, at a whole t,
+  and the player calls whether z is climbing there, level, or descending.
+  The rule comes first, and the sign of dz/dt is the call. Each walker holds
+  a trap: two parts that cancel exactly, so the walker crosses a contour; an
+  x part that says one thing while the y part wins; a y part that says one
+  thing while the x part wins; and the partials added with the speeds
+  forgotten, which say the wrong thing. A slip rings that pane and works
+  dz/dt through; once the round is right, z is drawn against t near the
+  moment in blue with its tangent in green. Six rounds and six things to
+  find. Nothing is saved, and there is no clock. `npm test` works every
+  partial and speed again by nudging, checks z itself climbs or falls as
+  called, checks each trap really is one, and reads every pane back.
 - **🪴 Growth Integral Workshop** — fit an antiderivative of e^(kx) to its
   slope field. Short dashes show the slope f(x) wherever you stand; pick the
   number in front of F and a lift + C, and F turns green when it runs along
@@ -3329,6 +3364,21 @@ The game is built so that losing teaches you as much as winning.
   back off its button as an exact fraction, checks it against the slip it is
   named as, checks the right one alone by nudging c·e^(kx) and comparing its
   slope with the exponential, and works every check in the readout again.
+
+  **⚖️ More or less?** weighs a tried antiderivative against its exponential:
+  four exponentials f = a·e^(kx), each with an F = c·e^(kx) tried for it, and
+  the player calls whether F′ is more than f, exactly f, or less. The rule
+  comes first: F′ = c·k·e^(kx), and e^(kx) is never negative, so the call is
+  c·k against a, the same at every x. The tries are the slips people make:
+  multiplying by k instead of dividing, leaving k out, losing the sign, and
+  raising the exponent as the power rule would, with a negative a turning a
+  slip that overshoots into one that falls short. A slip rings that pane and
+  works c·k through; once the round is right, F′ is drawn in green beside
+  each f with its number written in. Six rounds and six things to find.
+  Nothing is saved, and there is no clock. `npm test` finds every c again
+  from the slip it is named as, weighs F′ against f at many x on both sides
+  of 0, calls every try wrong both ways, and reads every pane back, with a
+  scale before the call that never hints at F′.
 - **👣 Euler Step Workshop** — walk a differential equation by hand. Pick
   y′ = y, y′ = −2y, y′ = x or y′ = y² and a step h of 1, 1/2, 1/4 or 1/8, then take
   Euler's steps one tap at a time: the readout reads the slope where you
@@ -3395,6 +3445,21 @@ The game is built so that losing teaches you as much as winning.
   fraction, and nothing is saved. `npm test` checks every number against the
   slip it is named as, and the right one alone against y(0) × r^(t/T) taken
   again in floating point.
+
+  **⚖️ More or less?** weighs y against a number: four stories, each with y(0),
+  y one stretch on, a time some half stretches later and a number, and the
+  player calls whether y then is more than it, exactly it, or less. The rule
+  comes first: read r off the two values, multiply by r for every whole
+  stretch and by √r for half of one. Every round holds a number the straight
+  line through the two values gives, which a growing y outruns and which y
+  sags below between them, and a factor that is a square, so half a stretch
+  lands exactly; half the rounds set a fading y against a line at or below 0.
+  A slip rings that pane and works y through; once the round is right, each
+  curve is drawn in green through its two values with y written in. Six
+  rounds and six things to find. Nothing is saved, and there is no clock.
+  `npm test` finds every y again as y(0) × e^(kt), never as a power of r,
+  calls every story wrong both ways, and reads every pane back, with a scale
+  before the call that never hints at y.
 
 - **📐 Chord Workshop** — the mean value theorem by hand. Pick a curve (x² on
   [0, 4], x³ on [0, 3], 4/x on [1, 4]) and walk a point along it a quarter or a
@@ -4017,6 +4082,10 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `campodds` | A wounded knight on a phone with a slip by the fire reads how many of the next foe's blows fell them now and after the rest, by the fight's own sums; answers the slip right; and finds the promised number true of the health they now have; nothing new is saved |
 | `scoutodds` | A knight on a phone reads, over the offer to scout the next foe, its plain blows anywhere, on its weak point and once scouted, by the fight's own blade and the weak point's own multipliers; a better blade takes fewer; the line stays over the word once prepared; nothing new is saved |
 | `bossweak` | A knight on a phone wins in the Vale and reads under the champion-ahead line the topic The Vector Wyrm cannot stand and their mastery of it; mastery raised, the number follows; Practise it starts a drill of that topic; with the boss next, nothing is said; nothing new is saved |
+| `dbturn` | the Tome says each story can be weighed; the mode is pressed and the stories, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; four panes dot y(0) and y one stretch on, run the straight line and mark the number, with no curve; the check stays shut until all four are called; a slip rings just that pane and works y through as a power of r; fixed and checked again, each curve is drawn in green with y written in and the line and the square explained; three first checks in a row find every goal and bring GROWTH WEIGHER; every button is named, it fits a phone, walking by hand comes back, and the save is unchanged |
+| `rivalfell` | A knight on a phone duels Sir Corvin and falls: he gloats under the fall with the one duel he has won, the plain retry duels him again, a second fall counts two, the retry after a rest duels him again too, his challenge on the victory card greets the knight as the one who lost, and nothing new is saved; beaten at last, his yield settles the duels he won and his next challenge no longer counts them |
+| `waytopic` | A knight on a phone meets each kind of wayfarer on a topic already met and reads, between the meeting and the button, the topic's name and the knight's mastery of it; the question the button asks is on that topic, the line fits a phone, and nothing new is saved |
+| `gtturn` | the Tome says each slope can be weighed; the mode is pressed and the slope field, the steppers, the readout and the goals step aside; the rule comes first; four panes draw f alone and write the F tried, with no F′; the check stays shut until all four are called; a slip rings just that pane and works c·k through; fixed and checked again, each F′ is drawn in green with its number written in, and the one that fits runs along f; three first checks in a row find every goal and bring FRONT WEIGHER; every button is named, it fits a phone, fitting by hand comes back, and the save is unchanged |
 | `critrun` | Real right answers with the crit roll fixed: a crit says so in the verdict with its odds, a second in a row counts the run, a plain blow or a miss starts it again; fits a phone and nothing new is saved |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |
@@ -4192,6 +4261,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `hillpick` | the Tome says the hillwalker workshop can be turned round; the workshop opens on walking it by hand, and switching to which slope puts away the hills, the map, the turn buttons, the readout and the goals and states the rule first; the hill, the point and the heading are shown, and four slopes offered two by two, each named by its value; a wrong pick is named as its slip, checked by a step of 5 along û against 5 times the slope plus the bend, shut and told as not the slope, and is not counted; the right pick works ∇f · û out, counts (not as a first try after a miss), toasts and deals a new hill; a first try counts as one, and the fifth brings TRAIL READER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
 | `hillfence` | the Tome says the hillwalker workshop can walk a fence; switching to it puts the hands-on workshop away; the round bowl opens at (0, 4) with f = 16, works ∇f = ⟨0, 8⟩ and ∇g = ⟨1, 1⟩, finds the slope along the fence −8 so f still falls, checks the posts either side, and says the y-axis is nothing special; walking back stops at (−1, 5), checked with one post, and walking on finds the axis; (2, 2) is the lowest point with λ = 4, both posts beside it higher and ∇f drawn in line with ∇g; on the oval bowl the post nearest the middle, (2, 2), still falls and says so, and (3, 1) is lowest with λ = 6; on the slanted fence (1, 2) is lowest with λ = 2 and brings the banner; the walk stops at (5, 0); every button is named, the drawing is named, it fits a phone, the hands-on workshop comes back, and nothing is saved |
 | `pathpick` | the Tome says the path chain workshop can be turned round; the workshop opens on walking it by hand, and switching to which rate puts away the hills, the drawing, the t stepper, the slip modes, the readout and the goals and states the rule first; the hill, the path and the moment are shown, and four numbers offered two by two, each named by its value; a wrong pick is named as its slip, checked by a nudge in t against the rise it would give, shut and told as not dz/dt, and is not counted; the right pick works both parts of dz/dt out, counts (not as a first try after a miss), toasts and deals a new hill and path; a first try counts as one, and the fifth brings PATHFINDER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
+| `pathturn` | the Tome says each walker can be called; the mode is pressed and the hills, the figure, the steps, the slips, the readout and the goals step aside; the rule comes first; four panes write the hill, the moment and the path, and draw nothing; the check stays shut until all four are called; a slip rings just that pane and works dz/dt through; fixed and checked again, z is drawn against t near the moment with its tangent, tilted up, flat, down and up as called, and each dz/dt written in; three first checks in a row find every goal and bring CONTOUR READER; every button is named, it fits a phone, walking by hand comes back, and the save is unchanged |
 | `powpick` | the Tome says the diagonal workshop can be turned round; the workshop opens on building P by hand, and switching to which Aⁿv puts away the matrices, the drawing, the columns of P, the readout and the goals and states the rule first; A, its eigenvectors and v are shown, with the power asked for, and four vectors offered two by two, each named by its value; a wrong pick is named as its slip, checked in eigenvector parts, shut and told as not Aⁿv, and is not counted; the right pick works Aⁿv out part by part, counts (not as a first try after a miss), toasts and deals a new A; a first try counts as one, and the fifth brings POWER BROKER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
 | `flowmatch` | the Tome says a flow can be matched; the mode is pressed and the hand workshop steps aside; 80 arrows are drawn, each along A times its point, and four matrices offered; the rule comes before any pick; a wrong pick is caught at the first arrow it turns, with its own arrow and a ring drawn, and shut; the match is explained by its eigenvalues and is not a first try after a miss; three first tries in a row are counted; every goal can be found with the buttons and the last brings a banner; every button is named, the drawing is named, it fits a phone, the hand workshop comes back, and nothing is saved |
 | `tanpick` | the Tome says the tangent plane workshop can be turned round; the workshop opens on building a plane by hand, and switching to which plane puts away the surfaces, the slices, the plane, its steppers, the readout and the goals and states the rule first; the surface and the point are shown, and four planes offered one under another, each named by its plane; a wrong slope is named as its slip and checked by a step of 1, a wrong height named and checked at the point, each shut and told as not the tangent plane, and neither counted; the right pick works the height and both slopes out, counts (not as a first try after a miss), toasts and deals a new surface; a first try counts as one, and the fifth brings PLANE TOUCHER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
@@ -4224,6 +4294,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `composepick` | the Tome says Order Matters can be turned round; the mode is pressed and the moves, the figure, the readout and the goals step aside; the rule comes first; A and B are drawn and read out, and four matrices are offered, each named by its rows, AB among them; AB picked is named as the order turned round, checked as a row of B times a column of A, shut and told as not BA, with its wrong entries red, and not counted; the right pick is worked entry by entry, counted but not as a first try, toasted, and deals a new pair with nothing red; a first try is counted as one; the fifth brings MOVE MAKER; every button is named, it fits a phone with the four two by two, the moves come back with the four put away, and the save is unchanged |
 | `composeturn` | the Tome says each pair can be called; the mode is pressed and the moves, the figure, the readout and the goals step aside; the task and the rule come first, with four numbered panes drawing the square under A and under B and writing both out, no pane marked and the check shut until all four are called; a set of calls with a slip rings only that pane and works it through, writing B from A or naming the first entry where AB and BA part; changing it clears its ring, and the fix is explained with a diagonal pair, a pair built from A and two flips, marks each pane, shuts the calls and is not a first check; three first checks in a row are counted; every goal can be found and the last brings a banner; every button and the drawing are named, it fits a phone, the moves come back, and nothing is saved |
 | `lnpick` | the Tome says the log slope workshop can be turned round; the mode is pressed and the curves, the figure, the x steps, the rules, the readout and the goals step aside; the rule comes first; the curve is shown at a point and four numbers are offered, each named; a wrong pick is named as its slip, checked at the first piece it gets wrong, shut and told as not the slope of ln y, and not counted; the right pick is worked piece by piece, counted but not as a first try, toasted, and deals a new curve; a first try is counted as one; the fifth brings LOG SPLITTER; every button is named, it fits a phone with the four two by two, the hand-worked curves come back with the four put away, and the save is unchanged |
+| `lnturn` | the Tome says each curve can be called; the mode is pressed and the curves, the figure, the x steps, the rules, the readout and the goals step aside; the rule comes first; four panes write y and its point with its insides, and draw nothing; the check stays shut until all four are called; a slip rings just that pane and works the slope of ln y through; fixed and checked again, y is drawn near its point with its tangent, tilted up, up, down and flat as called, and each slope of ln y written in; three first checks in a row find every goal and bring SLOPE SENSE; every button is named, it fits a phone, working by hand comes back, and the save is unchanged |
 | `area` | the Tome opens the area workshop on x² from 0 to 3 with four left-edge rectangles; the readout works Δx = 0.75 and the sum 0.75 × 7.875 = 5.90625, short of 9 by 3.09375; nothing is found before anything is turned; the middle gives 8.859375, eight rectangles 8.96484375 and sixteen ≈ 8.9912, short by about 0.0088, ticking within 0.1 and within 0.01, and the toast keeps the 0.1 whole; at 64 it says the sum closes in and the count stops; right edges overshoot; x³ puts a rectangle under the axis; one rectangle is worked as 3 × (−1) = −3; both counts stop at their ends; the steppers are named and the pressed curve and rule are marked; it fits a phone; nothing is saved |
 | `taylor` | the Tome opens the Taylor workshop on eˣ up to x¹ at x = 1; the readout names the series, writes P₁(x) = 1 + x, works P₁(1) = 1 + 1 = 2 and says it is short of eˣ ≈ 2.7183 by about 0.7183; nothing is found before anything is turned; up to x³ the terms are 1, 1, 0.5 and 0.1667 ≈ 2.6667, and up to x⁶ e is within 0.001, with a toast that keeps the 0.001; at x = 0 every term but the first is 0 and P is exactly right; at x = −2 P₆ is over and P₇ short, inside 0.01; sin x names its odd powers and says it has no x⁸ term; at x = 3, P₉ comes within 0.01 and P₁ = 3 alone is worse than nothing, which it says and explains; P₀ of sin x is 0; both steppers stop at their ends, even when pressed past them; every button is named; it fits a phone; nothing is saved |
 | `lesson` | a topic climbs meet → true-or-false → choose → build one rung an answer, the rung is derived and never stored, a first meeting draws no blood, and a fight ends by saying what it taught, under a heading that calls it a fight; a rite's trail draws each rung's matrices as the matrices that were asked |

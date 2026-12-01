@@ -1,25 +1,25 @@
 {
-  "change": "The champion's weak point",
+  "change": "Climbing or descending? in the path chain workshop",
   "mutations": [
     {
-      "name": "boss weak: the next foe's weak point instead",
+      "name": "climbing or descending (path chain): the speeds left out of dz/dt",
       "file": "index.html",
-      "find": "k=boss && Weak.OF[boss.nm];\n    if(!k || !GEN[k]) return '';",
-      "replace": "k=boss && Weak.OF[nx.f.nm];\n    if(!k || !GEN[k]) return '';",
+      "find": "return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx*dX+Zy*dY, N:Zx+Zy}; },",
+      "replace": "return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx+Zy, N:Zx+Zy}; },",
       "run": "verify"
     },
     {
-      "name": "boss weak: mastery read as a fraction",
+      "name": "climbing or descending (path chain): dy/dt without the 2 that t² brings down",
       "file": "index.html",
-      "find": "const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
-      "replace": "const pct=Math.round(Mastery.eff(k)), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
+      "find": "  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=2*S.ga*S.t;\n    const Zx=",
+      "replace": "  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=S.ga*S.t;\n    const Zx=",
       "run": "verify"
     },
     {
-      "name": "boss weak: drill not offered",
+      "name": "climbing or descending (path chain): a fix counted as a first check",
       "file": "index.html",
-      "find": " <button class=\"lrnGo\" id=\"bossWeakGo\" onclick=\"UI.go('s-train');Train.startPool('${k}')\">Practise it</button></div>`;",
-      "replace": "</div>`;",
+      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);\n    } else this.streak=0;\n    PathChain.render();",
+      "replace": "      { this.wins++; this.streak++; this.fixed=this.tries>1; }\n      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);\n    } else this.streak=0;\n    PathChain.render();",
       "run": "verify"
     }
   ]

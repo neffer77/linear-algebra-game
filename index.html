@@ -2049,7 +2049,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LOG SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-logdiff">
     <div class="panel"><h2>🪵 Log Slope Workshop</h2><div class="sub">In xˣ, x is in the base and in the power at once, so neither the power rule nor the exponent rule fits. Take ln of both sides to bring the power down, differentiate, then multiply back by y. Then try each wrong rule, catch it out, and add the two together.</div></div>
-    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand or pick the slope of ln y"></div>
+    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>
     <div class="panel">
       <div id="lqBox"></div>
       <div id="lgSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -2071,7 +2071,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ PATH CHAIN WORKSHOP ============ -->
   <div class="screen" id="s-pathchain">
     <div class="panel"><h2>🛤️ Path Chain Workshop</h2><div class="sub">A point walks along a path over a hill z = f(x, y). As t moves, x and y both move, so z changes for two reasons: the x part (∂z/∂x)(dx/dt) and the y part (∂z/∂y)(dy/dt). Step along and watch the two parts add up, then drop one or forget the speeds and catch each slip.</div></div>
-    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand or pick its rate"></div>
+    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>
     <div class="panel">
       <div id="rtBox"></div>
       <div id="pcSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which hill and path"></div>
@@ -2093,7 +2093,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOUBLING WORKSHOP ============ -->
   <div class="screen" id="s-double">
     <div class="panel"><h2>⏳ Doubling Workshop</h2><div class="sub">y′ = ky says y grows at a rate in step with itself, and that makes the same length of time always multiply y by the same factor. Pick a story, walk it a whole stretch or half a stretch at a time, and watch the curve against the straight line through its first two points.</div></div>
-    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand or pick which number is y"></div>
+    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>
     <div class="panel">
       <div id="ypBox"></div>
       <div id="dbSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which story"></div>
@@ -2246,7 +2246,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ GROWTH INTEGRAL WORKSHOP ============ -->
   <div class="screen" id="s-expint">
     <div class="panel"><h2>🪴 Growth Integral Workshop</h2><div class="sub">The short dashes show the slope of f(x) = e^(kx) wherever you stand. An antiderivative F has to run along every one. Pick the number in front of F and a lift + C, and see whether F fits the field. Then multiply by k or raise the exponent, as the power rule would, and catch each slip.</div></div>
-    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand or pick the number in front"></div>
+    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>
     <div class="panel">
       <div id="gwBox"></div>
       <div id="xiSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which exponential"></div>
@@ -11200,7 +11200,12 @@ const Rival = {
     return fi>=0 && !!c[B.ri+':'+fi];
   },
   // at a victory: a duel won leaves the realm be for the sitting
-  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; return true; },
+  /* A duel won back: beaten after he has won duels in this realm, his yield
+     says the score is settled, and the count he greeted the knight with is
+     cleared. */
+  paid:0,
+  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; return true; },
+  settled(){ const n=this.paid; return n ? `<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles ${n===1 ? 'the one duel' : `all ${n} duels`} he won from you in this realm.</div>` : ''; },
   intro(){ return `🛡️ ${this.NM} lowers his visor: “Let us see what you have learned.”`; },
   /* The duel, reckoned: under his challenge, the odds of the fight as the
      knight stands now, by the sums the map gives every fight, and on the
@@ -11209,12 +11214,29 @@ const Rival = {
     if(!this.waits(B)) return '';
     const foe=this.make(B.ri);
     return `<div class="panel" id="rival" style="text-align:left;margin:6px 0">
-        <div class="small">🛡️ <b>${this.NM}</b>, your rival, waits on the road: ${R.pick(this.WAIT)}</div>
+        <div class="small">🛡️ <b>${this.NM}</b>, your rival, waits on the road: ${this.say(B.ri)}</div>
         <div class="small" id="rivalReckon">${Reckon.line(foe, Game.s)}</div>
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)">🛡️ Duel ${this.NM}: 🪙 ${foe.gold}, double gold</button>
       </div>`;
   },
-  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.</div>` : ''; }
+  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.${this.settled()}</div>` : ''; },
+  /* A duel lost, a duel owed. Felled by him, the knight hears him gloat on
+     the fall card, and its retries, the plain one and the one after a rest,
+     challenge him again, not the foe whose road he rides. Until he is beaten
+     his challenge on the victory card greets the knight as the one who won
+     the last duel, and counts the duels he has won in that realm. Nothing is
+     saved: a new sitting finds him with no wins. */
+  lost:{},
+  GLOAT:['“Lucky guesses only carry a knight so far. Come back when you know it.”',
+    '“I did say the working is what wins.”', '“Again, whenever you like. Bring your Tome.”'],
+  BACK:['“Back already? I won the last one, if you recall.”', '“Ready for another lesson?”',
+    '“I have been studying since our last duel. Have you?”'],
+  fell(B){ if(!this.on(B)) return false; this.lost[B.ri]=(this.lost[B.ri]||0)+1; return true; },
+  won_n(ri){ const n=this.lost[ri]||0; return n===1 ? 'the one duel you have fought' : `all ${n} of your duels`; },
+  say(ri){ return (this.lost[ri]||0)>0 ? `${R.pick(this.BACK)} He has won ${this.won_n(ri)} in this realm.` : R.pick(this.WAIT); },
+  gloat(on, ri){ return on ? `<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ ${this.NM}: ${R.pick(this.GLOAT)} He has won ${this.won_n(ri)} in this realm.</div>` : ''; },
+  // the fall's retries: a duel again after a duel
+  again(on){ return on ? ',false,true' : ''; }
 };
 
 /* A familiar. Twenty right answers in campaign fights in one sitting hatch an
@@ -11305,11 +11327,20 @@ const Wayfarer = {
     const ks=this.topics(B); if(!ks.length) return null;
     return {kind:R.pick(this.KINDS), key:R.pick(ks), ri:B.ri};
   },
+  /* The question, named. Before the knight chooses to answer, the meeting
+     says what the question will be on and where the knight stands on it, so
+     answering for the prize is a choice made knowing the odds. */
+  topic(w){
+    if(!w || !w.key) return '';
+    const pct=Math.round(Mastery.eff(w.key)*100), nm=TOPIC_LABEL[w.key]||w.key;
+    return `<div class="small" id="wayTopic" data-k="${w.key}" data-pct="${pct}" style="margin-top:4px">📖 The question is on ${nm}: you are at ${pct}%</div>`;
+  },
   html(w){
     this.cur=w||null; this.q=null;
     if(!w) return '';
     return `<div class="panel" id="wayfarer" style="text-align:left;margin:6px 0">
         <div class="small">${w.kind.ic} ${w.kind.say}</div>
+        ${this.topic(w)}
         <button class="btn" id="wayGo" style="margin-top:6px" onclick="Wayfarer.ask()">${w.kind.ic} Answer for ${w.kind.prize(w)}</button>
         <div id="wayAsk"></div>
       </div>`;
@@ -13229,6 +13260,7 @@ const Battle = {
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
+    const duel=Rival.fell(this);   // felled by the rival: he gloats, and the retries duel him again
     Game.save();
     const fell=this.fell(), close=this.closeCall();
     const blows=Blows.left(this);   // and how many right answers it was from falling
@@ -13240,6 +13272,7 @@ const Battle = {
         <div class="panel center">
           <h1 style="font-size:22px;color:var(--red)">You have fallen</h1>
           <div class="sub" style="margin-top:6px">${this.foe.nm} stands over your shield. You are dragged back to camp.</div>
+          ${Rival.gloat(duel, this.ri)}
           ${this.closeHtml(close, this.foe.nm, blows)}
           <hr>
           <div style="font-weight:800">−${lost} gold lost in the retreat</div>
@@ -13252,8 +13285,8 @@ const Battle = {
         </div>
         ${g.gold>=Game.restCost()
           ? `<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 ${Game.restCost()}</button>
-             <button class="btn" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi})">⚔️ Try again at ❤️ ${g.hp}</button>`
-          : `<button class="btn gold" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi})">⚔️ Try again</button>`}
+             <button class="btn" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again at ❤️ ${g.hp}</button>`
+          : `<button class="btn gold" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again</button>`}
         ${Scout.fell(this)}
         ${fell.length?`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>`;
@@ -13264,7 +13297,7 @@ const Battle = {
   /* A fall leaves the knight at two-fifths health, so the plain retry walks
      back in already half beaten. When the purse can pay for a night's camp,
      that is offered first, priced, and the plain retry says what it starts at. */
-  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi); },
+  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi,false,Rival.on(this)); },   // after a duel lost, a duel again
 
   // a greedy foe gets away: the fight ends with nothing lost
   escape(){
@@ -19904,17 +19937,17 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪵 Log Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln of both sides first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln of both sides first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>
          <button class="btn sm" id="tomeLogDiff" style="width:auto;margin-top:8px" onclick="LogDiff.open()">Open the log slope workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛤️ Path Chain Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where the parts cancel, the top of a path, and a tug of war, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where the parts cancel, the top of a path, and a tug of war, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>
          <button class="btn sm" id="tomePathChain" style="width:auto;margin-top:8px" onclick="PathChain.open()">Open the path chain workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪴 Growth Integral Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>
          <button class="btn sm" id="tomeExpInt" style="width:auto;margin-top:8px" onclick="ExpInt.open()">Open the growth integral workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -19949,7 +19982,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⏳ Doubling Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">y′ = ky multiplies y by the same factor over every stretch of the same length. Walk a doubling, a halving and a quadrupling a whole or half stretch at a time: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">y′ = ky multiplies y by the same factor over every stretch of the same length. Walk a doubling, a halving and a quadrupling a whole or half stretch at a time: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>
          <button class="btn sm" id="tomeDoubling" style="width:auto;margin-top:8px" onclick="Doubling.open()">Open the doubling workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -40371,6 +40404,191 @@ const LnPick = {
   }
 };
 
+/* ---------- Up, flat or down? The log slope workshop's third mode ----------
+   Four curves y = xᵃ·(mx + b)ᶜ ÷ (x + d)ᵉ, each at a whole point x where
+   every inside is above 0, so y is above 0 too. The player calls whether y
+   is rising there, level, or falling. The rule comes first: y′ = y times the
+   slope of ln y, so with y above 0, y′ has the sign of a/x + c·m/(mx + b) −
+   e/(x + d). Each curve holds a trap: three pieces that cancel exactly; an
+   m inside that, left out, would make a rising y look level or falling; the
+   piece that divides, which, added, would make a falling y look rising; and
+   powers each over their insides, where dropping the ÷ turns the sign
+   round. A slip rings that pane and works the slope of ln y through; once
+   the round is right, y is drawn near the point with its tangent in green.
+   Nothing is saved, and there is no clock. */
+const LnTurn = {
+  // [a, c, e, m, b, d, x, the trap]
+  ROUNDS:[
+    [[3,4,3,3,-1,-1,3,'chain'], [3,1,4,1,1,2,1,'noDiv'], [2,1,4,1,4,1,2,'plus'], [4,4,3,1,2,-1,2,'flat']],
+    [[2,2,4,1,1,-1,2,'noDiv'], [1,1,4,1,1,2,2,'plus'], [3,1,4,1,5,2,1,'noDiv'], [1,2,3,3,1,1,1,'chain']],
+    [[1,1,2,1,3,1,3,'flat'], [3,3,2,3,-3,-2,3,'chain'], [1,1,4,1,-2,-1,3,'plus'], [3,2,2,2,-2,-2,3,'flat']],
+    [[3,2,2,1,-1,-2,3,'flat'], [1,1,4,2,-3,2,2,'noDiv'], [2,4,3,2,2,-1,3,'chain'], [1,3,3,1,4,-1,2,'noDiv']],
+    [[2,4,2,2,1,-1,2,'chain'], [1,1,3,3,4,-1,2,'noDiv'], [1,2,3,1,-1,2,2,'noDiv'], [1,1,4,2,-3,-2,3,'plus']],
+    [[4,4,4,3,-2,-1,2,'chain'], [1,2,2,2,4,-1,2,'noDiv'], [1,1,4,2,-1,-1,2,'plus'], [2,2,1,1,3,-2,3,'flat']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'flat',  t:'Call a curve whose three pieces cancel, level at its point.', toast:'Three pieces, no slope',
+     ok:K=>K.kinds.has('flat')},
+    {id:'chain', t:'Call a curve that rises only because of the m inside.', toast:'The m inside counts',
+     ok:K=>K.kinds.has('chain')},
+    {id:'plus',  t:'Call a curve pulled down by the piece that divides.', toast:'The divisor pulls down',
+     ok:K=>K.kinds.has('plus')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'Take ln: ln y = a·ln x + c·ln(mx + b) − e·ln(x + d), so the slope of ln y is a/x + c·m/(mx + b) − e/(x + d), with a minus for the piece that divides. Then y′ = y × that slope, and at each point here every inside is above 0, so y is too: y′ has the sign of the slope of ln y. Is y rising at its point, level, or falling?',
+  L:'ABCD',
+  WORD:{1:'rising', 0:'level', [-1]:'falling'},
+  SIDE:{1:'above 0', 0:'exactly 0', [-1]:'below 0'},
+  NAMES:{1:'y is rising', 0:'y is level', [-1]:'y is falling'},
+  SUP:{'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'},
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  add(f,g){ return this.frac(f[0]*g[1]+g[0]*f[1],f[1]*g[1]); },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  sp(n){ return n===1 ? '' : String(n).split('').map(d=>this.SUP[d]).join(''); },
+  lin(m,b){ return `${m===1?'':m}x${b===0?'':b<0?' − '+(-b):' + '+b}`; },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [a,c,e,m,b,d,x,s]=this.R()[i]; return {a,c,e,m,b,d,x,s}; },
+  curve(S){ return `x${this.sp(S.a)}·(${this.lin(S.m,S.b)})${this.sp(S.c)} ÷ (${this.lin(1,S.d)})${this.sp(S.e)}`; },
+  ins(S){ return [S.x, S.m*S.x+S.b, S.x+S.d]; },
+  // the three pieces' slopes, as the rule takes them and as each slip would
+  terms(S,k='right'){
+    const {a,c,e,m}=S, [u,v,w]=this.ins(S);
+    return {right:[[a,u],[c*m,v],[-e,w]], noChain:[[a,u],[c,v],[-e,w]], plus:[[a,u],[c*m,v],[e,w]], noDiv:[[a,1],[c*m,1],[-e,1]]}[k]
+      .map(([p,q])=>this.frac(p,q));
+  },
+  val(S,k='right'){ const t=this.terms(S,k); return this.add(this.add(t[0],t[1]),t[2]); },
+  sgn(v){ return Math.sign(v[0]); },
+  truth(i){ return this.sgn(this.val(this.Q(i))); },
+  // the slope of ln y as written, then each piece reduced where that is shorter, then the sum
+  // the middle piece's slope as written: c·m over its inside
+  mid(S){ const v=this.ins(S)[1]; return S.m===1 ? `${S.c}/${v}` : S.c===1 ? `${S.m}/${v}` : `${S.c} × ${S.m}/${v}`; },
+  sum(S){
+    const [u,v,w]=this.ins(S), t=this.terms(S), T=this.val(S);
+    const as=`${S.a}/${u} + ${this.mid(S)} − ${S.e}/${w}`;
+    const red=`${this.fs(t[0])} + ${this.fs(t[1])} − ${this.fs([-t[2][0],t[2][1]])}`;
+    return `${as}${red===as ? '' : ` = ${red}`} = ${this.fs(T)}`;
+  },
+  why(i){ const S=this.Q(i), t=this.truth(i);
+    return `the slope of ln y at x = ${S.x} is ${this.sum(S)}, ${this.SIDE[t]}, so y is ${this.WORD[t]} there.`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  look(v){ return this.WORD[this.sgn(v)]; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        flat:i=>{ const S=this.Q(i), [u,v,w]=this.ins(S); return `In ${this.L[i]}, the three pieces cancel: ${S.a}/${u} + ${this.mid(S)} − ${S.e}/${w} = 0, so y is level at x = ${S.x}: its tangent is flat.`; },
+        chain:i=>{ const S=this.Q(i), v=this.ins(S)[1], N=this.val(S,'noChain'); return `In ${this.L[i]}, the m inside counts: ${this.mid(S)}, not ${S.c}/${v}. Left out, the slope of ln y would be ${this.fs(N)}, and y would look ${this.look(N)}; with it, ${this.fs(this.val(S))}, rising.`; },
+        plus:i=>{ const S=this.Q(i), w=this.ins(S)[2], P=this.val(S,'plus'); return `In ${this.L[i]}, the piece that divides comes off: − ${S.e}/${w}. Added, the slope of ln y would be ${this.fs(P)}, and y would look rising; taken off, ${this.fs(this.val(S))}, falling.`; },
+        noDiv:i=>{ const S=this.Q(i), N=this.val(S,'noDiv'); return `In ${this.L[i]}, each piece is over its inside. Without the ÷, ${S.a} + ${S.c*S.m} − ${S.e} = ${this.fs(N)} would say y is ${this.look(N)}; over the insides, ${this.sum(S)}, ${this.WORD[this.truth(i)]}.`; }
+      };
+      for(const s of ['flat','chain','plus','noDiv']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(`Each slope of ln y: ${[0,1,2,3].map(i=>`${this.L[i]} ${this.fs(this.val(this.Q(i)))}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`In ${this.L[i]}, ${this.why(i)} You had it as ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* y near its point, drawn only once the round is right: x runs half a
+     unit or less either side, never as far as halfway to where an inside
+     reaches 0, and the scale takes in y and its tangent across the middle
+     half, so the tangent's tilt is the slope's sign. */
+  y(S,x){ return Math.pow(x,S.a)*Math.pow(S.m*x+S.b,S.c)/Math.pow(x+S.d,S.e); },
+  frame(i){
+    const S=this.Q(i), [u,v,w]=this.ins(S), X=(i%2)*180, Y=Math.floor(i/2)*130;
+    const h=Math.min(0.5, 0.5*Math.min(u, v/S.m, w)), y0=this.y(S,S.x), T=this.val(S), t=T[0]/T[1];
+    const vs=[];
+    for(let j=0;j<=40;j++) vs.push(this.y(S, S.x-h+2*h*j/40));
+    vs.push(y0*(1-t*h/2), y0*(1+t*h/2));
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, h, y0, t, px:x=>X+14+(x-(S.x-h))/(2*h)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  svg(){
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four curves, each at a point: ${[0,1,2,3].map(i=>`${this.L[i]}, y = ${this.curve(this.Q(i))} at x = ${this.Q(i).x}`).join('; ')}${this.solved ? `. The slope of ln y is ${[0,1,2,3].map(i=>`${this.fs(this.val(this.Q(i)))} in ${this.L[i]}`).join(', ')}` : ''}">`;
+    const f=v=>v.toFixed(2);
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), [u,v,w]=this.ins(S), {X,Y,h,y0,t,px,py}=this.frame(i);
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="given" x="${X+90}" y="${Y+40}" fill="${FIG_COL.a}" font-size="11" text-anchor="middle">y = ${this.curve(S)}</text>`;
+      out+=`<text data-k="at" x="${X+90}" y="${Y+56}" fill="${FIG_COL.ink}" font-size="11" text-anchor="middle">at x = ${S.x}: insides ${u}, ${v} and ${w}</text>`;
+      if(this.solved){ const tr=this.truth(i), pts=[];
+        for(let j=0;j<=40;j++){ const x=S.x-h+2*h*j/40; pts.push(`${f(px(x))},${f(py(this.y(S,x)))}`); }
+        out+=`<polyline data-k="y" points="${pts.join(' ')}" fill="none" stroke="${FIG_COL.a}" stroke-width="2.5"/>`;
+        out+=`<line data-k="tan" x1="${f(px(S.x-h/2))}" y1="${f(py(y0*(1-t*h/2)))}" x2="${f(px(S.x+h/2))}" y2="${f(py(y0*(1+t*h/2)))}" stroke="${FIG_COL.c}" stroke-width="2"/>`;
+        out+=`<circle data-k="pt" cx="${f(px(S.x))}" cy="${f(py(y0))}" r="3.5" fill="${FIG_COL.b}"/>`;
+        out+=`<text data-k="val" x="${X+172}" y="${Y+21}" fill="${FIG_COL.c}" font-size="11" text-anchor="end">(ln y)′ = ${this.fs(this.val(S))}</text>`;
+        out+=`<text data-k="${this.WORD[tr]}" x="${X+14}" y="${Y+124}" fill="${FIG_COL.c}" font-size="11" font-weight="700">${{1:'▲ rising',0:'= level',[-1]:'▼ falling'}[tr]}</text>`; }
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    LogDiff.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    LogDiff.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; LogDiff.render(); },
+  btn(i,c,b){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="${c}" aria-pressed="${this.calls[i]===c}" ${this.solved?'disabled ':''}onclick="LnTurn.call(${i},${c})" aria-label="${this.L[i]}: ${this.NAMES[c]}">${b}</button>`;
+  },
+  html(){
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four curves, each at a point. Is y rising there, level, or falling?</div>`;
+    out+=`<div id="lntFig">${this.svg()}<div class="figcap">Each pane writes y and its point, with the three insides there. Once all four are called right, y is drawn near its point in blue, with its tangent in green.</div></div>`;
+    out+=`<div id="lntStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return `<div class="lntStop" data-i="${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">y at x = ${this.Q(i).x}</span></b>`+
+        this.btn(i,1,'▲ Rising')+this.btn(i,0,'= Level')+this.btn(i,-1,'▼ Falling')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="lntRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="lntNext" onclick="LnTurn.deal()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="lntCheck" ${this.ready()?'':'disabled '}onclick="LnTurn.check()" aria-label="${this.ready()?'Check the four calls':'Call all four to check them'}">${this.ready()?'Check my calls':`Call all four (${this.count()} of 4)`}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="lntGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="lntGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('SLOPE SENSE','every ln y weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
+
 /* ---------- The log slope workshop: when x is in the base and the power ----------
    y = xˣ fits neither the power rule (a fixed power) nor the exponent rule (a
    fixed base). Taking ln of both sides brings the power down, the product
@@ -40500,11 +40718,11 @@ const LogDiff = {
   moveX(by){ const v=this.k+by; if(v<0 || v>=this.set().X.length) return; this.k=v; this.touched=true; this.render(); },
   setMode(m){ this.mode=m; this.touched=true; this.render(); },
   render(){
-    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y']]
+    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="LogDiff.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lqBox').innerHTML=pick ? LnPick.html() : '';
+    document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();
     if(pick) return;
     document.getElementById('lgSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="LogDiff.pick(${i})" aria-label="y = ${s.name}">${s.btn}</button>`).join('');
@@ -40643,6 +40861,173 @@ const PathPick = {
       lines.push(`That was it: at t = ${neg(B.t)} the point is (${neg(P.X)}, ${neg(P.Y)}), moving at dx/dt = ${neg(P.dX)} and dy/dt = ${this.dys(B)} = ${neg(P.dY)}. There ∂z/∂x = ${this.zxs(B)} = ${neg(P.Zx)} and ∂z/∂y = ${this.zys(B)} = ${neg(P.Zy)}, so dz/dt = ${neg(P.Zx)} × ${this.pn(P.dX)} + ${this.pn(P.Zy)} × ${this.pn(P.dY)} = ${neg(this.val(B,'right'))}. Here is a new one.`); }
     lines.push(`${this.matched} picked this visit, ${this.firstTry} on the first try.`);
     out+=`<div id="rtRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+/* ---------- Climbing or descending? The path chain workshop's third mode ----------
+   Four walkers, each on a hill z = k·xᵐ·yⁿ along a path x = αt + β,
+   y = γt² + δ, at a whole t. The player calls whether z is climbing there,
+   level, or descending. The rule comes first: dz/dt = (∂z/∂x)(dx/dt) +
+   (∂z/∂y)(dy/dt), and its sign is the call. Each walker holds a trap: two
+   parts that cancel exactly; an x part that says one thing while the y part
+   wins; a y part that says one thing while the x part wins; and the partials
+   added with the speeds forgotten, which say the wrong thing. A slip rings
+   that pane and works dz/dt through; once the round is right, z is drawn
+   against t near the moment with its tangent in green. Nothing is saved, and
+   there is no clock. */
+const PathTurn = {
+  // [k, m, n, α, β, γ, δ, t, the trap]
+  ROUNDS:[
+    [[2,2,1,1,-2,-1,-1,1,'yOnly'], [2,2,1,-1,0,-1,2,1,'level'], [1,1,2,-1,0,1,0,-1,'noSpeed'], [1,1,2,-1,2,2,-1,1,'xOnly']],
+    [[2,2,1,1,-2,1,0,1,'level'], [2,1,1,-1,0,-1,-2,-1,'noSpeed'], [1,1,2,2,1,-1,2,-1,'xOnly'], [1,2,1,1,2,-2,-2,-1,'yOnly']],
+    [[3,2,1,1,0,1,-2,1,'level'], [1,1,1,2,-1,2,0,-1,'noSpeed'], [3,2,1,1,-2,2,1,1,'yOnly'], [2,2,1,-1,-2,1,-2,1,'xOnly']],
+    [[1,2,1,-1,0,2,1,-1,'noSpeed'], [3,1,1,2,-1,-1,2,-1,'xOnly'], [3,2,1,1,0,-1,2,1,'level'], [2,2,1,1,2,1,2,-1,'yOnly']],
+    [[1,1,1,-1,-1,-2,-1,1,'noSpeed'], [3,2,1,2,1,-1,2,-1,'yOnly'], [2,1,2,1,-2,1,0,1,'xOnly'], [1,1,1,1,-2,2,2,1,'level']],
+    [[2,1,1,2,0,1,-2,1,'xOnly'], [1,1,2,-1,-2,-1,-1,1,'noSpeed'], [3,2,1,2,0,1,-2,-1,'level'], [3,2,1,1,2,-2,-1,-1,'yOnly']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',    t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'level',  t:'Call a walker whose two parts cancel, level at that moment.', toast:'Two parts, no climb',
+     ok:K=>K.kinds.has('level')},
+    {id:'tug',    t:'Call a walker where one part pulls against the other and wins.', toast:'A tug of war',
+     ok:K=>K.kinds.has('xOnly') && K.kinds.has('yOnly')},
+    {id:'speed',  t:'Call a walker where forgetting the speeds says the wrong thing.', toast:'The speeds count',
+     ok:K=>K.kinds.has('noSpeed')},
+    {id:'fix',    t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',  t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'A walker on a path moves both x and y, so z changes for two reasons: dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt). Find each partial by the power rule at the point, and each speed from the path. The sign of the sum is the call. Is z climbing at that moment, level, or descending?',
+  L:'ABCD',
+  WORD:{1:'climbing', 0:'level', [-1]:'descending'},
+  SIDE:{1:'above 0', 0:'exactly 0', [-1]:'below 0'},
+  NAMES:{1:'z is climbing', 0:'z is level', [-1]:'z is descending'},
+  co(n){ return n===1 ? '' : n===-1 ? '−' : neg(n); },
+  pn(n){ return n<0 ? `(${neg(n)})` : String(n); },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [k,m,n,al,be,ga,de,t,s]=this.R()[i]; return {k,m,n,al,be,ga,de,t,s}; },
+  hill(S){ return `z = ${this.co(S.k)}${S.m===2?'x²':'x'}${S.n===2?'y²':'y'}`; },
+  path(S){ const tail=b=>b ? (b<0?' − ':' + ')+Math.abs(b) : '';
+    return `x = ${this.co(S.al)}t${tail(S.be)}, y = ${this.co(S.ga)}t²${tail(S.de)}`; },
+  // the point, the speeds, the partials, the two parts and the sum
+  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=2*S.ga*S.t;
+    const Zx=S.k*S.m*X**(S.m-1)*Y**S.n, Zy=S.k*S.n*X**S.m*Y**(S.n-1);
+    return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx*dX+Zy*dY, N:Zx+Zy}; },
+  sgn(v){ return Math.sign(v); },
+  truth(i){ return this.sgn(this.at(this.Q(i)).W); },
+  sum(S){ const A=this.at(S);
+    return `${this.pn(A.Zx)} × ${this.pn(A.dX)} + ${this.pn(A.Zy)} × ${this.pn(A.dY)} = ${neg(A.P)} + ${this.pn(A.Q)} = ${neg(A.W)}`; },
+  why(i){ const S=this.Q(i), t=this.truth(i);
+    return `at t = ${neg(S.t)}, dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt) = ${this.sum(S)}, ${this.SIDE[t]}, so z is ${this.WORD[t]} there.`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  look(v){ return this.WORD[this.sgn(v)]; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        level:i=>{ const S=this.Q(i), A=this.at(S); return `In ${this.L[i]}, the two parts cancel: the x part is ${neg(A.P)} and the y part ${neg(A.Q)}, so z is level at t = ${neg(S.t)}: the walker crosses a contour.`; },
+        xOnly:i=>{ const A=this.at(this.Q(i)); return `In ${this.L[i]}, the y part wins: the x part alone, ${neg(A.P)}, would say z is ${this.look(A.P)}; with the y part, ${neg(A.Q)}, dz/dt is ${neg(A.W)}, ${this.look(A.W)}.`; },
+        yOnly:i=>{ const A=this.at(this.Q(i)); return `In ${this.L[i]}, the x part wins: the y part alone, ${neg(A.Q)}, would say z is ${this.look(A.Q)}; with the x part, ${neg(A.P)}, dz/dt is ${neg(A.W)}, ${this.look(A.W)}.`; },
+        noSpeed:i=>{ const S=this.Q(i), A=this.at(S); return `In ${this.L[i]}, the speeds count: without them, ∂z/∂x + ∂z/∂y = ${neg(A.Zx)} + ${this.pn(A.Zy)} = ${neg(A.N)} would say z is ${this.look(A.N)}; with dx/dt = ${neg(A.dX)} and dy/dt = ${neg(A.dY)}, ${this.sum(S)}, ${this.look(A.W)}.`; }
+      };
+      for(const s of ['level','xOnly','yOnly','noSpeed']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(`Each dz/dt: ${[0,1,2,3].map(i=>`${this.L[i]} ${neg(this.at(this.Q(i)).W)}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`In ${this.L[i]}, ${this.why(i)} You had it as ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* z against t near the moment, drawn only once the round is right: t runs
+     half a unit either side, and the scale takes in z and its tangent there,
+     so the tangent's tilt is the sign of dz/dt. */
+  z(S,t){ const X=S.al*t+S.be, Y=S.ga*t*t+S.de; return S.k*X**S.m*Y**S.n; },
+  frame(i){
+    const S=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, h=0.5, z0=this.z(S,S.t), W=this.at(S).W;
+    const vs=[];
+    for(let j=0;j<=40;j++) vs.push(this.z(S, S.t-h+2*h*j/40));
+    vs.push(z0-W*h/2, z0+W*h/2);
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, h, z0, W, px:t=>X+14+(t-(S.t-h))/(2*h)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  svg(){
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four walkers, each on a hill along a path: ${[0,1,2,3].map(i=>{ const S=this.Q(i); return `${this.L[i]}, ${this.hill(S)} along ${this.path(S)} at t = ${neg(S.t)}`; }).join('; ')}${this.solved ? `. dz/dt is ${[0,1,2,3].map(i=>`${neg(this.at(this.Q(i)).W)} in ${this.L[i]}`).join(', ')}` : ''}">`;
+    const f=v=>v.toFixed(2);
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), {X,Y,h,z0,W,px,py}=this.frame(i);
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="given" x="${X+90}" y="${Y+40}" fill="${FIG_COL.a}" font-size="11" text-anchor="middle">${this.hill(S)} at t = ${neg(S.t)}</text>`;
+      out+=`<text data-k="at" x="${X+90}" y="${Y+56}" fill="${FIG_COL.ink}" font-size="11" text-anchor="middle">${this.path(S)}</text>`;
+      if(this.solved){ const tr=this.truth(i), pts=[];
+        for(let j=0;j<=40;j++){ const t=S.t-h+2*h*j/40; pts.push(`${f(px(t))},${f(py(this.z(S,t)))}`); }
+        out+=`<polyline data-k="z" points="${pts.join(' ')}" fill="none" stroke="${FIG_COL.a}" stroke-width="2.5"/>`;
+        out+=`<line data-k="tan" x1="${f(px(S.t-h/2))}" y1="${f(py(z0-W*h/2))}" x2="${f(px(S.t+h/2))}" y2="${f(py(z0+W*h/2))}" stroke="${FIG_COL.c}" stroke-width="2"/>`;
+        out+=`<circle data-k="pt" cx="${f(px(S.t))}" cy="${f(py(z0))}" r="3.5" fill="${FIG_COL.b}"/>`;
+        out+=`<text data-k="val" x="${X+172}" y="${Y+21}" fill="${FIG_COL.c}" font-size="11" text-anchor="end">dz/dt = ${neg(W)}</text>`;
+        out+=`<text data-k="${this.WORD[tr]}" x="${X+14}" y="${Y+124}" fill="${FIG_COL.c}" font-size="11" font-weight="700">${{1:'▲ climbing',0:'= level',[-1]:'▼ descending'}[tr]}</text>`; }
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    PathChain.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    PathChain.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; PathChain.render(); },
+  btn(i,c,b){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="${c}" aria-pressed="${this.calls[i]===c}" ${this.solved?'disabled ':''}onclick="PathTurn.call(${i},${c})" aria-label="${this.L[i]}: ${this.NAMES[c]}">${b}</button>`;
+  },
+  html(){
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four walkers, each on a hill along a path. Is z climbing at that moment, level, or descending?</div>`;
+    out+=`<div id="pctFig">${this.svg()}<div class="figcap">Each pane writes the hill and the moment, with the path. Once all four are called right, z is drawn against t near the moment in blue, with its tangent in green.</div></div>`;
+    out+=`<div id="pctStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return `<div class="pctStop" data-i="${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">z at t = ${neg(this.Q(i).t)}</span></b>`+
+        this.btn(i,1,'▲ Climb')+this.btn(i,0,'= Level')+this.btn(i,-1,'▼ Down')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="pctRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="pctNext" onclick="PathTurn.deal()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="pctCheck" ${this.ready()?'':'disabled '}onclick="PathTurn.check()" aria-label="${this.ready()?'Check the four calls':'Call all four to check them'}">${this.ready()?'Check my calls':`Call all four (${this.count()} of 4)`}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="pctGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="pctGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('CONTOUR READER','every walker weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
     return out;
   }
 };
@@ -40787,11 +41172,11 @@ const PathChain = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt']]
+    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt'],['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="PathChain.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['pcSets','pcFig','pcStep','pcModes','pcRead','pcGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('rtBox').innerHTML=pick ? PathPick.html() : '';
+    document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();
     if(pick) return;
     document.getElementById('pcSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="PathChain.pick(${i})" aria-label="${s.name}">${s.btn}</button>`).join('');
@@ -41093,11 +41478,11 @@ const Doubling = {
   halfStep(){ if(!this.canHalf()) return; this.moves.push(0.5); this.touched=true; this.render(); },
   again(){ this.moves=[]; this.touched=true; this.render(); },
   render(){
-    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time']]
+    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Doubling.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('ypBox').innerHTML=pick ? StretchPick.html() : '';
+    document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();
     if(pick) return;
     document.getElementById('dbSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Doubling.pick(${i})" aria-label="y ${s.name}">${s.btn}</button>`).join('');
@@ -41118,6 +41503,193 @@ const Doubling = {
         Celebrate.banner('MASTER OF GROWTH','every stretch walked','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- More or less? The doubling workshop's third mode ----------
+   Four stories under y′ = ky, each with y(0), y one stretch on, a later
+   time some half stretches on and a number to weigh y against. The player
+   calls whether y then is more than the number, exactly it, or less. The
+   rule comes first: read the factor r off the two values, and every half
+   stretch multiplies by √r. The numbers are the ones a straight line
+   through the two values gives, a fading y set against a line at or below
+   0, and squares that half a stretch lands on exactly. Once the round is
+   right, each curve is drawn through its two values in green, with y at
+   its time written in and the call marked. A slip rings that pane and
+   works y through. Nothing is saved, and there is no clock. */
+const DoublingTurn = {
+  // [y(0), y one stretch on, the stretch's length, the unit, half stretches to the time asked, the number]
+  ROUNDS:[
+    [[100,200,1,'hours',3,250], [3,12,2,'days',3,24], [1,4,2,'minutes',1,2.5], [16,8,3,'hours',4,0]],
+    [[2,18,4,'days',1,6], [10,20,5,'minutes',6,40], [81,27,2,'hours',4,10], [64,32,1,'days',3,20]],
+    [[1,3,2,'hours',3,4], [54,18,1,'days',4,-18], [9,36,3,'minutes',1,18], [7,14,2,'years',6,60]],
+    [[4,8,3,'days',5,24], [100,25,2,'hours',1,50], [6,12,1,'minutes',1,9], [12,36,2,'years',4,100]],
+    [[32,16,5,'hours',6,-16], [2,8,1,'days',3,16], [20,30,1,'years',4,40], [1,2,4,'minutes',7,12]],
+    [[16,144,6,'hours',1,48], [8,4,1,'days',3,2], [5,10,3,'years',8,81], [81,54,2,'hours',4,30]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'line',  t:'Call y against a number the straight line through the two values gives.', toast:'The straight line weighed',
+     ok:K=>K.kinds.has('line')},
+    {id:'root',  t:'Call a y that half a stretch brings exactly to its number.', toast:'√r, exactly',
+     ok:K=>K.kinds.has('root')},
+    {id:'never', t:'Call a fading y against a straight line at or below 0.', toast:'A share, never the whole',
+     ok:K=>K.kinds.has('never')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'y′ = ky multiplies y by the same factor r over every stretch of time of the same length. Read r off y(0) and y one stretch on: each whole stretch multiplies by r again, and half a stretch by √r. A straight line through the two values adds the same amount every stretch instead, so it is not y.',
+  L:'ABCD',
+  WORD:{1:'more', 0:'exactly it', [-1]:'less'},
+  REL:{1:'more than', 0:'exactly', [-1]:'less than'},
+  NAMES:{1:'y is more', 0:'y is exactly it', [-1]:'y is less'},
+  N:['','one','two','three','four'],
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [y0,y1,T,u,h,M]=this.R()[i]; return {y0, y1, T, u, h, M, r:y1/y0, t:h*T/2}; },
+  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h/2); },
+  line(i,h=this.Q(i).h){ const {y0,y1}=this.Q(i); return y0+(y1-y0)*h/2; },
+  // a value to four places, exact or about
+  dec(v){ const q=Math.round(v*1e4)/1e4; return (q<0?'−':'')+Math.abs(Object.is(q,-0)?0:q); },
+  exact(v){ return Math.abs(v-Math.round(v*1e4)/1e4)<1e-9; },
+  is(v){ return (this.exact(v)?'= ':'≈ ')+this.dec(v); },
+  // the factor as a fraction
+  fr(v){ const d=[1,2,3,4,9].find(d=>Math.abs(v*d-Math.round(v*d))<1e-9), n=Math.round(v*d); return d===1 ? String(n) : `${n}/${d}`; },
+  pf(v){ const s=this.fr(v); return s.includes('/') ? `(${s})` : s; },
+  pw(h){ return h%2 ? `^(${h}/2)` : h===2 ? '' : '⁰¹²³⁴'[h/2]; },
+  unit(v,u){ return v===1 ? u.slice(0,-1) : u; },
+  when(i){ const {t,u}=this.Q(i); return `${t} ${this.unit(t,u)}`; },
+  stretches(i){ const {h,T,u}=this.Q(i), f=Math.floor(h/2), of=` of ${T} ${this.unit(T,u)}`;
+    return h%2===0 ? `${this.N[h/2]} stretch${h===2?'':'es'}${of}` : f ? `${this.N[f]} and a half stretches${of}` : `half a stretch${of}`; },
+  // 1 more, 0 exactly, −1 less
+  truth(i){ const Y=this.y(i), M=this.Q(i).M; return Math.abs(Y-M)<1e-9 ? 0 : Y>M ? 1 : -1; },
+  isLine(i){ const {h,M}=this.Q(i); return h!==2 && Math.abs(M-this.line(i))<1e-9; },
+  isNever(i){ const {r,M}=this.Q(i); return this.isLine(i) && r<1 && M<=0; },
+  isRoot(i){ return this.Q(i).h%2===1 && this.truth(i)===0; },
+  lines(){ return [0,1,2,3].filter(i=>this.isLine(i) && !this.isNever(i)); },
+  roots(){ return [0,1,2,3].filter(i=>this.isRoot(i)); },
+  nevers(){ return [0,1,2,3].filter(i=>this.isNever(i)); },
+  tags(){ const t=[]; if(this.lines().length) t.push('line'); if(this.roots().length) t.push('root'); if(this.nevers().length) t.push('never'); return t; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  why(i){ const {y0,y1,r,t,h,M}=this.Q(i), Y=this.y(i);
+    return `r = ${this.dec(y1)} ÷ ${this.dec(y0)} = ${this.fr(r)}, and t = ${this.when(i)} is ${this.stretches(i)}: y(${t}) = ${this.dec(y0)} × ${this.pf(r)}${this.pw(h)} ${this.is(Y)}, which is ${this.REL[this.truth(i)]} ${this.dec(M)}.`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const ln=this.lines(), rt=this.roots(), nv=this.nevers();
+      if(ln.length){ const i=ln[0], {T,t,h,r,M}=this.Q(i), Y=this.y(i);
+        out.push(`In ${this.L[i]}, ${this.dec(M)} is where the straight line through y(0) and y(${T}) stands at t = ${t}. `+
+          (h<2 ? `Between those two values y′ = ky sags below the line, so y ${this.is(Y)} is less.`
+           : r>1 ? `Past y(${T}) a growing y pulls away above the line, so y ${this.is(Y)} is more.`
+           : `Past y(${T}) the line takes away the same amount every stretch, but y′ = ky takes away the same share, so y ${this.is(Y)} stays above it.`)); }
+      if(rt.length){ const i=rt[0], {r}=this.Q(i), s=Math.sqrt(r);
+        out.push(`In ${this.L[i]}, ${this.fr(r)} = ${this.pf(s)}², so half a stretch multiplies by ${this.fr(s)} and y lands exactly on ${this.dec(this.y(i))}.`); }
+      if(nv.length){ const i=nv[0], {t,M}=this.Q(i);
+        out.push(`In ${this.L[i]}, the straight line ${M<0 ? `runs below zero, to ${this.dec(M)},` : 'reaches 0'} at t = ${t}, but a fading y keeps a share of itself every stretch and never reaches 0: y ${this.is(this.y(i))}.`); }
+      out.push(`Each y: ${[0,1,2,3].map(i=>`${this.L[i]} ${this.is(this.y(i))}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`In ${this.L[i]}, ${this.why(i)} You had it as ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* each pane runs t from 0 to the time asked, or one stretch if that is
+     later. Before the round is right it dots y(0) and y one stretch on in
+     blue, runs the straight line through them dashed, and marks the number
+     in gold at its time; the scale is set by those alone, so it never
+     hints at y. Once it is right, the curve is drawn in green on a scale
+     that takes it in, with y written in and the call marked. */
+  span(i){ const {T,t}=this.Q(i); return Math.max(T,t); },
+  frame(i){
+    const {y0,y1,T,M}=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, end=this.span(i);
+    const vs=[0,y0,y1,M,this.line(i,2*end/T)];
+    if(this.solved) vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, px:u=>X+14+u/end*152, py:v=>Y+114-(v-lo)/(hi-lo)*62};
+  },
+  svg(){
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four stories under y′ = ky: ${[0,1,2,3].map(i=>{ const {y0,y1,T,u,M}=this.Q(i); return `${this.L[i]}, y(0) = ${this.dec(y0)} and y = ${this.dec(y1)} at ${T} ${this.unit(T,u)}, weighed against ${this.dec(M)} at ${this.when(i)}`; }).join('; ')}${this.solved ? '. Each curve is drawn through its two values' : ''}">`;
+    for(let i=0;i<4;i++){
+      const {y0,y1,T,t,M}=this.Q(i), {X,Y,px,py}=this.frame(i), f=v=>v.toFixed(2), end=this.span(i);
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="given" x="${X+172}" y="${Y+19}" fill="${FIG_COL.a}" font-size="11" text-anchor="end">y(0) = ${this.dec(y0)}, y(${T}) = ${this.dec(y1)}</text>`;
+      out+=`<text data-k="ask" x="${X+172}" y="${Y+33}" fill="${FIG_COL.b}" font-size="11" text-anchor="end">y(${t}) against ${this.dec(M)}?</text>`;
+      out+=`<line data-k="zero" x1="${f(px(0))}" y1="${f(py(0))}" x2="${f(px(end))}" y2="${f(py(0))}" stroke="${FIG_COL.axis}" stroke-width="1"/>`;
+      out+=`<line data-k="when" x1="${f(px(t))}" y1="${Y+50}" x2="${f(px(t))}" y2="${Y+116}" stroke="${FIG_COL.grid}" stroke-width="1" stroke-dasharray="2 3"/>`;
+      out+=`<line data-k="line" x1="${f(px(0))}" y1="${f(py(y0))}" x2="${f(px(end))}" y2="${f(py(this.line(i,2*end/T)))}" stroke="${FIG_COL.dim}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+      if(this.solved){
+        const pts=[]; for(let j=0;j<=40;j++){ const u=end*j/40; pts.push(`${f(px(u))},${f(py(y0*Math.pow(y1/y0,u/T)))}`); }
+        out+=`<polyline data-k="curve" points="${pts.join(' ')}" fill="none" stroke="${FIG_COL.c}" stroke-width="2.5"/>`;
+      }
+      for(const [u,v] of [[0,y0],[T,y1]]) out+=`<circle data-k="pt" cx="${f(px(u))}" cy="${f(py(v))}" r="3.5" fill="${FIG_COL.a}" stroke="${FIG_COL.ink}" stroke-width="1"/>`;
+      out+=`<circle data-k="mark" cx="${f(px(t))}" cy="${f(py(M))}" r="4" fill="${FIG_COL.b}" stroke="${FIG_COL.ink}" stroke-width="1"/>`;
+      if(this.solved){ const tr=this.truth(i), Yv=this.y(i);
+        out+=`<circle data-k="y" cx="${f(px(t))}" cy="${f(py(Yv))}" r="3.5" fill="${FIG_COL.c}" stroke="${FIG_COL.ink}" stroke-width="1"/>`;
+        out+=`<text data-k="val" x="${X+172}" y="${Y+47}" fill="${FIG_COL.c}" font-size="11" text-anchor="end">y ${this.is(Yv)}</text>`;
+        out+=`<text data-k="${{1:'more',0:'exactly',[-1]:'less'}[tr]}" x="${X+14}" y="${Y+124}" fill="${FIG_COL.c}" font-size="11" font-weight="700">${{1:'▲ more',0:'= exactly',[-1]:'▼ less'}[tr]}</text>`; }
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Doubling.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(const t of this.tags()) this.kinds.add(t);
+    } else this.streak=0;
+    Doubling.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Doubling.render(); },
+  btn(i,c,b){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="${c}" aria-pressed="${this.calls[i]===c}" ${this.solved?'disabled ':''}onclick="DoublingTurn.call(${i},${c})" aria-label="${this.L[i]}: ${this.NAMES[c]}">${b}</button>`;
+  },
+  html(){
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four stories under y′ = ky, each with a number at a later time. Is y then more than the number, exactly it, or less?</div>`;
+    out+=`<div id="dbtFig">${this.svg()}<div class="figcap">Each pane dots y(0) and y one stretch on in blue, runs the straight line through them dashed, and marks the number to weigh in gold at its time. Once all four are called right, y′ = ky is drawn through them in green.</div></div>`;
+    out+=`<div id="dbtStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null, {u}=this.Q(i);
+      return `<div class="dbtStop" data-i="${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">t in ${u}</span></b>`+
+        this.btn(i,1,'▲ More')+this.btn(i,0,'= Exactly')+this.btn(i,-1,'▼ Less')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="dbtRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dbtNext" onclick="DoublingTurn.deal()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dbtCheck" ${this.ready()?'':'disabled '}onclick="DoublingTurn.check()" aria-label="${this.ready()?'Check the four calls':'Call all four to check them'}">${this.ready()?'Check my calls':`Call all four (${this.count()} of 4)`}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="dbtGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="dbtGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('GROWTH WEIGHER','every y weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 
@@ -43994,11 +44566,11 @@ const ExpInt = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative']]
+    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="ExpInt.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['xiSets','xiFig','xiStep','xiForms','xiRead','xiGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gwBox').innerHTML=pick ? GrowPick.html() : '';
+    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();
     if(pick) return;
     document.getElementById('xiSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="ExpInt.pick(${i})" aria-label="${s.name}">${s.btn}</button>`).join('');
@@ -44024,6 +44596,182 @@ const ExpInt = {
         Celebrate.banner('MASTER OF LOGS','every exponential undone','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- More or less? The growth integral workshop's third mode ----------
+   Four exponentials f = a·e^(kx), each with an antiderivative tried for it,
+   F = c·e^(kx). The player calls whether F′ is more than f, exactly f, or
+   less. The rule comes first: F′ = c·k·e^(kx), and e^(kx) is never
+   negative, so the call is c·k against a, the same at every x. The tries
+   are the slips people make: multiplying by k instead of dividing, leaving
+   k out, losing its sign, and raising the exponent as the power rule would,
+   with a negative a turning a slip that overshoots into one that falls
+   short. Once the round is right, F′ is drawn in green beside each f, with
+   its number written in and the call marked. A slip rings that pane and
+   works c·k through. Nothing is saved, and there is no clock. */
+const GrowTurn = {
+  // [a, k, the try]: the try is c = a/k, a·k, a, −a/k or a/(k + 1)
+  ROUNDS:[
+    [[6,2,'mult'], [6,2,'right'], [-4,2,'mult'], [3,-3,'sign']],
+    [[5,3,'noK'], [8,-2,'right'], [2,4,'up'], [-6,3,'noK']],
+    [[-9,3,'sign'], [4,-4,'noK'], [10,5,'right'], [-3,2,'up']],
+    [[7,-2,'mult'], [12,3,'up'], [-8,-4,'right'], [5,5,'sign']],
+    [[-2,-3,'mult'], [9,-3,'up'], [4,6,'noK'], [-10,-5,'sign']],
+    [[1,2,'up'], [-6,-2,'noK'], [3,6,'right'], [2,-5,'mult']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'mult',  t:'Call a try that multiplies by k instead of dividing.', toast:'That differentiates again',
+     ok:K=>K.kinds.has('mult')},
+    {id:'sign',  t:'Call a try that has lost the sign it should have.', toast:'The minus comes along',
+     ok:K=>K.kinds.has('sign')},
+    {id:'up',    t:'Call a try that raises the exponent as the power rule does.', toast:'Exponentials keep their exponent',
+     ok:K=>K.kinds.has('up')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'The slope of F = c·e^(kx) is F′ = c·k·e^(kx): the k inside comes out in front, and the exponent stays as it is. Set beside f = a·e^(kx), that leaves c·k against a, and e^(kx) is never negative, so F′ is more than f at every x when c·k is more than a, exactly f when c·k = a, and less when it is less. Is F′ more than f, exactly f, or less?',
+  L:'ABCD',
+  WORD:{1:'more than f', 0:'exactly f', [-1]:'less than f'},
+  REL:{1:'more than', 0:'equal to', [-1]:'less than'},
+  NAMES:{1:'F′ is more than f', 0:'F′ is exactly f', [-1]:'F′ is less than f'},
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pf(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },
+  pn(n){ return n<0 ? `(${neg(n)})` : String(n); },
+  // a number in front of e^(kx): 1 and −1 unwritten, a fraction in brackets
+  co(f){ return f[1]!==1 ? `(${this.fs(f)})` : f[0]===1 ? '' : f[0]===-1 ? '−' : neg(f[0]); },
+  ex(k){ return `e^(${neg(k)}x)`; },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){
+    const [a,k,s]=this.R()[i];
+    const c=s==='right' ? this.frac(a,k) : s==='mult' ? this.frac(a*k,1) : s==='noK' ? this.frac(a,1)
+      : s==='sign' ? this.frac(-a,k) : this.frac(a,k+1);
+    return {a, k, s, c, ck:this.frac(c[0]*k, c[1])};
+  },
+  // 1 more, 0 exactly, −1 less: c·k against a
+  truth(i){ const {a,ck}=this.Q(i), d=ck[0]-a*ck[1]; return d>0 ? 1 : d<0 ? -1 : 0; },
+  f(i){ const {a,k}=this.Q(i); return `${this.co([a,1])}${this.ex(k)}`; },
+  F(i){ const {c,k}=this.Q(i); return `${this.co(c)}${this.ex(k)}`; },
+  dF(i){ const {ck,k}=this.Q(i); return `${this.co(ck)}${this.ex(k)}`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  // a/k as written, and reduced when that is shorter
+  over(a,d,c){ const raw=`${neg(a)}/${this.pn(d)}`; return raw===this.fs(c) ? raw : `${raw} = ${this.fs(c)}`; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  why(i){ const {a,k,c,ck}=this.Q(i), t=this.truth(i);
+    return `F′ = ${this.pf(c)} × ${this.pn(k)} · ${this.ex(k)} = ${this.dF(i)}, and ${this.fs(ck)} is ${this.REL[t]} ${neg(a)}, so F′ is ${this.WORD[t]} at every x.`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        mult:i=>{ const {a,k,ck}=this.Q(i); return `In ${this.L[i]}, c = ${neg(a)} × ${this.pn(k)} multiplies by k where it should divide, so c·k = a × k² = ${this.fs(ck)}, ${this.REL[this.truth(i)]} ${neg(a)}: that differentiates again instead of undoing it${a<0?', and with a negative a, the overshoot lands below f':''}.`; },
+        sign:i=>{ const {a,c,ck}=this.Q(i); return `In ${this.L[i]}, c = ${this.fs(c)} has the wrong sign, so c·k = ${this.fs(ck)}, the opposite of a = ${neg(a)}.`; },
+        up:i=>{ const {a,k,c,ck}=this.Q(i); return `In ${this.L[i]}, raising the exponent as the power rule does gives c = ${this.over(a,k+1,c)}, and c·k = ${this.fs(ck)} is not ${neg(a)}: an exponential keeps its exponent, so divide by k alone.`; },
+        noK:i=>{ const {a,k,ck}=this.Q(i); return `In ${this.L[i]}, c = ${neg(a)} leaves the k out, so c·k = ${neg(a)} × ${this.pn(k)} = ${this.fs(ck)}.`; },
+        right:i=>{ const {a,k,c}=this.Q(i); return `In ${this.L[i]}, c = ${this.over(a,k,c)}, so c·k = ${neg(a)} and F fits: F′ is f.`; }
+      };
+      for(const s of ['right','mult','sign','up','noK']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(`Each F′: ${[0,1,2,3].map(i=>`${this.L[i]} ${this.dF(i)}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`In ${this.L[i]}, ${this.why(i)} You had it as ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* each pane runs kx from −1.2 to 1.2, so every exponential has the same
+     shape. Before the round is right it draws f alone in blue, on a scale
+     set by f and 0, so it never hints at F′. Once it is right F′ is drawn
+     in green beside it, on a scale that takes both in. */
+  W:1.2,
+  frame(i){
+    const {a,k,ck}=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, w=this.W/Math.abs(k);
+    const vs=[0, a*Math.exp(-this.W), a*Math.exp(this.W)];
+    if(this.solved){ const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, w, px:x=>X+14+(x+w)/(2*w)*152, py:v=>Y+114-(v-lo)/(hi-lo)*62};
+  },
+  svg(){
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four exponentials, each with an antiderivative tried for it: ${[0,1,2,3].map(i=>`${this.L[i]}, f = ${this.f(i)} and F = ${this.F(i)}`).join('; ')}${this.solved ? `. F′ is ${[0,1,2,3].map(i=>`${this.dF(i)} in ${this.L[i]}`).join(', ')}` : ''}">`;
+    for(let i=0;i<4;i++){
+      const {a,k,ck}=this.Q(i), {X,Y,w,px,py}=this.frame(i), f=v=>v.toFixed(2);
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="given" x="${X+172}" y="${Y+19}" fill="${FIG_COL.a}" font-size="11" text-anchor="end">f = ${this.f(i)}</text>`;
+      out+=`<text data-k="try" x="${X+172}" y="${Y+33}" fill="${FIG_COL.b}" font-size="11" text-anchor="end">F = ${this.F(i)}</text>`;
+      out+=`<line data-k="zero" x1="${f(px(-w))}" y1="${f(py(0))}" x2="${f(px(w))}" y2="${f(py(0))}" stroke="${FIG_COL.axis}" stroke-width="1"/>`;
+      out+=`<line data-k="axis" x1="${f(px(0))}" y1="${Y+50}" x2="${f(px(0))}" y2="${Y+116}" stroke="${FIG_COL.grid}" stroke-width="1" stroke-dasharray="2 3"/>`;
+      const curve=(m,k2,col,wd,dash)=>{ const pts=[]; for(let j=0;j<=40;j++){ const x=-w+2*w*j/40; pts.push(`${f(px(x))},${f(py(m*Math.exp(k2*x)))}`); }
+        return `<polyline data-k="${dash}" points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${wd}"/>`; };
+      out+=curve(a, k, FIG_COL.a, 2.5, 'f');
+      if(this.solved){ const tr=this.truth(i);
+        out+=curve(ck[0]/ck[1], k, FIG_COL.c, 2, 'dF');
+        out+=`<text data-k="val" x="${X+172}" y="${Y+47}" fill="${FIG_COL.c}" font-size="11" text-anchor="end">F′ = ${this.dF(i)}</text>`;
+        out+=`<text data-k="${{1:'more',0:'exactly',[-1]:'less'}[tr]}" x="${X+14}" y="${Y+124}" fill="${FIG_COL.c}" font-size="11" font-weight="700">${{1:'▲ more',0:'= exactly',[-1]:'▼ less'}[tr]}</text>`; }
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    ExpInt.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    ExpInt.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; ExpInt.render(); },
+  btn(i,c,b){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="${c}" aria-pressed="${this.calls[i]===c}" ${this.solved?'disabled ':''}onclick="GrowTurn.call(${i},${c})" aria-label="${this.L[i]}: ${this.NAMES[c]}">${b}</button>`;
+  },
+  html(){
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four exponentials, each with an antiderivative F tried for it. Is F′ more than f, exactly f, or less?</div>`;
+    out+=`<div id="gwtFig">${this.svg()}<div class="figcap">Each pane draws f in blue and writes the F tried for it in gold. Once all four are called right, F′ is drawn in green beside f, with its number written in.</div></div>`;
+    out+=`<div id="gwtStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return `<div class="gwtStop" data-i="${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">F′ against f</span></b>`+
+        this.btn(i,1,'▲ More')+this.btn(i,0,'= Exactly')+this.btn(i,-1,'▼ Less')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="gwtRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="gwtNext" onclick="GrowTurn.deal()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="gwtCheck" ${this.ready()?'':'disabled '}onclick="GrowTurn.check()" aria-label="${this.ready()?'Check the four calls':'Call all four to check them'}">${this.ready()?'Check my calls':`Call all four (${this.count()} of 4)`}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="gwtGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="gwtGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('FRONT WEIGHER','every F′ weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 

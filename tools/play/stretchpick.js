@@ -31,11 +31,11 @@ module.exports = {
       /Then turn it round: see y\(0\) and y one stretch on, and pick which of four numbers is y later\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeDoubling');
     t.eq('the doubling workshop opens', await t.screen(), 's-double');
-    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false');
+    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false,false');
 
     await t.ev(() => R.seed(7474));
     await t.tapText(/Which y\?/);
-    t.eq('which y is now the pressed mode', await pressed(t), 'false,true');
+    t.eq('which y is now the pressed mode', await pressed(t), 'false,true,false');
     t.ok('the stories, the figure, the walk buttons, the readout and the goals step aside', await hidden(t, 'dbSets') && await hidden(t, 'dbFig') && await hidden(t, 'dbWalkRow') && await hidden(t, 'dbRead') && await hidden(t, 'dbGoalPanel'));
     t.ok('the rule is stated before anything is asked', (await t.ev(() => document.getElementById('ypBox').innerText)).startsWith(
       'y′ = ky multiplies y by the same factor r over every stretch of time of the same length.'));
