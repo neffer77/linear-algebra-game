@@ -1,25 +1,46 @@
 {
-  "change": "A run lost in a fall",
+  "change": "Three at S, a sure chest",
   "mutations": [
     {
-      "name": "run lost: the run not given back",
+      "name": "run chest: every S pays",
       "file": "index.html",
-      "find": "const r=this.sRun; this.sRun=0; this.sEnded=0; return r;",
-      "replace": "const r=this.sRun; this.sRun=0; this.sEnded=0; return 0;",
+      "find": "this.sRun>0 && this.sRun%this.RUN===0; },",
+      "replace": "this.sRun>0; },",
       "run": "verify"
     },
     {
-      "name": "run lost: said for one",
+      "name": "run chest: a lower grade pays",
       "file": "index.html",
-      "find": "lostLine(n){ return n>=2 ?",
-      "replace": "lostLine(n){ return n>=1 ?",
+      "find": "!!B && B.graded==='S' && this.sRun>0",
+      "replace": "!!B && this.sRun>0",
       "run": "verify"
     },
     {
-      "name": "run lost: off the fall card",
+      "name": "run chest: no drop",
       "file": "index.html",
-      "find": "          ${Sitting.lostLine(sLost)}\n",
+      "find": "|| march || mile || vow || sChest ? 1 :",
+      "replace": "|| march || mile || vow ? 1 :",
+      "run": "verify"
+    },
+    {
+      "name": "run chest: a plain find",
+      "file": "index.html",
+      "find": "(ctx.satchel || ctx.mile || ctx.srun) &&",
+      "replace": "(ctx.satchel || ctx.mile) &&",
+      "run": "verify"
+    },
+    {
+      "name": "run chest: unsaid",
+      "file": "index.html",
+      "find": "${this.runChest(B, counted) ? ': a sure chest, a rare find at the least' : ''}",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "run chest: the fight says it a win early",
+      "file": "index.html",
+      "find": "(this.sRun+1)%this.RUN===0 ? ': a sure chest'",
+      "replace": "this.sRun%this.RUN===0 ? ': a sure chest'",
       "run": "verify"
     }
   ]

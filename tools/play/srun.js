@@ -46,8 +46,15 @@ module.exports = {
     t.ok('a first win at S says no run', a.grade === 'S' && a.line === '', JSON.stringify(a));
     const b = await win(t, true);
     t.eq('a second says the run', b.line, '🏅 2 wins at S in a row');
+    await t.ev(() => {
+      window.__rolls = [];
+      const roll = Loot.roll; window.__roll = roll;
+      Loot.roll = function (ctx) { const d = roll.apply(this, arguments); window.__rolls.push({ srun: !!ctx.srun, rar: d.rar }); return d; };
+    });
     const c = await win(t, true);
-    t.eq('a third counts on', c.line, '🏅 3 wins at S in a row');
+    t.eq('a third counts on, and pays a sure chest', c.line, '🏅 3 wins at S in a row: a sure chest, a rare find at the least');
+    const rolls = await t.ev(() => { Loot.roll = window.__roll; return window.__rolls; });
+    t.ok('and the chest drops, a rare find at the least', rolls.length === 1 && rolls[0].srun && ['rare', 'epic', 'legendary'].includes(rolls[0].rar), JSON.stringify(rolls));
     t.ok('and fits the phone', c.fits, JSON.stringify(c));
     const line = await t.ev(() => {
       Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
