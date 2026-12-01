@@ -11186,7 +11186,7 @@ const yardRuleNotes = (() => {
   T.cur = { key: 'a' }; want(T.ruleHtml(false) === '', 'no rule', 'a rule is drawn for a topic without a card');
   T.cur = null; want(T.ruleHtml(false) === '', 'none', 'a rule with no question');
   want(method('startPool(what){').includes('this.ruleShown={};'), 'start', 'a new drill counts the last drill\'s misses');
-  want(method('answer(btn,choice){').includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}"), 'wired', 'the miss does not restate the rule');
+  want(method('answer(btn,choice){').includes("${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}"), 'wired', 'the miss does not restate the rule');
   return { checks };
 })();
 /* The second goes, counted. Leaving a drill says how many of the questions
@@ -11992,8 +11992,15 @@ const kindSlipNotes = (() => {
     for (const c of q.choices || []) { const s = KU.slip(c, q.a); if (s) { seen++; want(KU.kind(c) && KU.kind(q.a) && KU.kind(c) !== KU.kind(q.a), `real ${k}`, s); } }
   }
   want(seen > 50, 'real', 'riddles hardly ever offer a pick of another kind: ' + seen);
-  want(html.includes("slipNote +\n      (ok ? '' : KindUp.slip(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
-  want(html.includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}"), 'yard', 'a miss in the Training Grounds does not say the kind slip');
+  want(html.includes("slipNote +\n      (ok ? '' : KindUp.note(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
+  KU.slips = 0;
+  want(KU.note('12', '12x') !== '' && KU.slips === 1 && KU.note('12x', '3x') === '' && KU.slips === 1, 'counted', 'a kind slip is not counted once, or a plain miss is');
+  want(KU.slipLine() === '<br><b class="kindSlips" style="color:var(--gold)">🧩 Once this sitting you picked the wrong kind of answer</b>', 'once', KU.slipLine());
+  KU.note('⟨1, 2⟩', '3'); want(KU.slipLine().includes('🧩 Twice this sitting'), 'twice', KU.slipLine());
+  KU.note('⟨1, 2⟩', '3'); want(KU.slipLine().includes('🧩 3 times this sitting'), 'thrice', KU.slipLine());
+  KU.slips = 0; want(KU.slipLine() === '', 'none', KU.slipLine());
+  want(html.includes('a matrix or a formula${this.slipLine()}</span></button>'), 'on the drill', 'the drill button leaves the count out');
+  want(html.includes("${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}"), 'yard', 'a miss in the Training Grounds does not say the kind slip');
   return { checks };
 })();
 /* An elite hunt: a bounty kind rolled only once a foe is beaten, kept last
@@ -36451,6 +36458,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  kind slips counted   (in the kind slip line: a sitting's kind slips, said on the What kind of answer? drill)`);
 console.log(`  elite bounty       ${pad(eliteBountyNotes.checks.toLocaleString(), 12)}  (once a foe is beaten the board can ask for elites felled, pointed at a beaten foe and said in an elite fight)`);
 console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a miss of another kind than the answer, in a fight or the yard, a number for a matrix or a value for a formula, says so)`);
 console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 12)}  (once a foe is beaten, the Bestiary folds every elite twist with its sign and words)`);

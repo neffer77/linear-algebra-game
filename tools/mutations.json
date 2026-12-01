@@ -1,39 +1,46 @@
 {
-  "change": "An elite hunt",
+  "change": "Kind slips, counted",
   "mutations": [
     {
-      "name": "elite hunt: rolled before any foe is beaten",
+      "name": "kind count: never counted",
       "file": "index.html",
-      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
-      "replace": "when:()=>!!Game.s,",
+      "find": "if(s) this.slips++; return s; },",
+      "replace": "return s; },",
       "run": "verify"
     },
     {
-      "name": "elite hunt: an elite win does not move it",
+      "name": "kind count: a plain miss counted too",
       "file": "index.html",
-      "find": "    if(this.foe.elite) Bounty.bump('elite',1);\n",
-      "replace": "",
+      "find": "if(s) this.slips++; return s; },",
+      "replace": "this.slips++; return s; },",
       "run": "verify"
     },
     {
-      "name": "elite hunt: points at the next fight",
+      "name": "kind count: shown with none",
       "file": "index.html",
-      "find": "    if(b.id==='elite'){\n      const cl=g.cleared||{};",
-      "replace": "    if(b.id==='eliteX'){\n      const cl=g.cleared||{};",
+      "find": "return n>0 ? `<br><b class=\"kindSlips\"",
+      "replace": "return n>=0 ? `<br><b class=\"kindSlips\"",
       "run": "verify"
     },
     {
-      "name": "elite hunt: said off an elite too",
+      "name": "kind count: two said as once",
       "file": "index.html",
-      "find": "B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
-      "replace": "B.mode==='campaign' && B.foe && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
+      "find": "${n===1?'Once':n===2?'Twice':n+' times'}",
+      "replace": "${n<=2?'Once':n+' times'}",
       "run": "verify"
     },
     {
-      "name": "elite hunt: not in the fight line",
+      "name": "kind count: left off the drill",
       "file": "index.html",
-      "find": "+Bounty.winTag(this)+Bounty.eliteTag(this)+",
-      "replace": "+Bounty.winTag(this)+",
+      "find": "a matrix or a formula${this.slipLine()}</span></button>`;",
+      "replace": "a matrix or a formula</span></button>`;",
+      "run": "verify"
+    },
+    {
+      "name": "kind count: the yard leaves it uncounted",
+      "file": "index.html",
+      "find": "${ok ? '' : KindUp.note(choice, st.a)}",
+      "replace": "${ok ? '' : KindUp.slip(choice, st.a)}",
       "run": "verify"
     }
   ]

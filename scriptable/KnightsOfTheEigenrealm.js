@@ -13041,7 +13041,7 @@ const Battle = {
       (Talk.turn && !inRite ? \`<div class="foesay" aria-hidden="true"><b>\${this.foe.nm}:</b> “\${Talk.turn.text}”</div>\` : '')+
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
-      (ok ? '' : KindUp.slip(picked, st.a))+
+      (ok ? '' : KindUp.note(picked, st.a))+
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
       (!inRite && ok ? CritRun.line(this) : '')+
@@ -46490,7 +46490,7 @@ const SignUp = {
    what makes it that kind, and its working. Nothing is recorded and nothing
    saved: the tally is the sitting's. */
 const KindUp = {
-  n:0, right:0, run:0, cur:null, ok:{},
+  n:0, right:0, run:0, cur:null, ok:{}, slips:0,
   KINDS:['number','vector','matrix','formula'],
   WORD:{number:'A number', vector:'A vector', matrix:'A matrix', formula:'A formula'},
   WHY:{
@@ -46519,6 +46519,12 @@ const KindUp = {
     if(!p || !k || p===k) return '';
     return \`<div class="miss kindSlip">🧩 You chose \${this.WORD[p].toLowerCase()}, but this comes out as \${this.WORD[k].toLowerCase()}: \${this.WHY[k]}.</div>\`;
   },
+  /* The kind slips, counted. A miss in a fight or the yard that names a kind
+     slip counts one for the sitting, and the drill's button says how many,
+     so the drill that sorts kinds is offered where it would help. */
+  note(picked, a){ const s=this.slip(picked, a); if(s) this.slips++; return s; },
+  slipLine(){ const n=this.slips;
+    return n>0 ? \`<br><b class="kindSlips" style="color:var(--gold)">🧩 \${n===1?'Once':n===2?'Twice':n+' times'} this sitting you picked the wrong kind of answer</b>\` : ''; },
   make(k){
     let st=null;
     try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
@@ -46534,7 +46540,7 @@ const KindUp = {
   btn(){
     if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
     return \`<button class="btn sm" id="trainKind" onclick="KindUp.ask()">🧩 What kind of answer?
-        <span class="small" style="font-weight:400"><br>One riddle: call whether it comes out a number, a vector, a matrix or a formula</span></button>\`;
+        <span class="small" style="font-weight:400"><br>One riddle: call whether it comes out a number, a vector, a matrix or a formula\${this.slipLine()}</span></button>\`;
   },
   tally(){ return this.n ? \`Sorted \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
@@ -46840,7 +46846,7 @@ const Train = {
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
-      \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.slip(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}
+      \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
              : \`<button class="btn gold" style="margin-top:10px" onclick="Train.next()">\${this.redo?'One like it ▶':'Next riddle ▶'}</button>\`}\`;
