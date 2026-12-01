@@ -9555,6 +9555,15 @@ const Elite = {
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? `${K.ic} ${K.nm}` : ''; },
+  /* The elite owed. Felled by an elite, the fall card offers it again, twist
+     and all, beside the plain retry, whose dice usually bring the foe back
+     plain. Its full reward and sure chest wait for the knight who comes back
+     for it. Nothing is saved: the twist is forced for the next fight only. */
+  again(k, ri, fi){ if(this.KINDS[k]) this.force=k; Battle.begin(ri, fi); },
+  againBtn(B, duel){
+    const K=B && B.mode==='campaign' && !duel && B.foe && this.KINDS[B.foe.elite];
+    return K ? `<button class="btn" id="eliteAgain" onclick="Elite.again('${B.foe.elite}',${B.ri},${B.fi})">⭐ Face the ${K.nm.toLowerCase()} ${B.foe.nm} again · its full reward and a sure chest</button>` : '';
+  },
   /* The odds, said on the map. Under the realm the knight is in, once a foe of
      it is beaten: a rematch comes back as an elite one fight in so many, and
      an elite pays the first-clear gold again with a sure chest. The beaten
@@ -12149,6 +12158,7 @@ const Battle = {
     this.redo=null;                  // a miss's second go does not follow it out
     this.ruleShown={};               // and every topic's rule starts over, without its example
     this.bounty0=Bounty.snap();      // the board's counts as the fight begins
+    this.kind0=KindUp.slips;         // and the kind slips counted before it
     // Skill abilities recharge every fight — they are what you know, not what
     // you own, so they cannot be hoarded or run out for good.
     this.skillLeft={};
@@ -12244,7 +12254,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -13022,7 +13032,7 @@ const Battle = {
       (Talk.turn && !inRite ? `<div class="foesay" aria-hidden="true"><b>${this.foe.nm}:</b> “${Talk.turn.text}”</div>` : '')+
       ((ok || st.quiet)?'':`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">${st.a}</b>.</div>`)+
       (miss?`<div class="miss">You chose <b>${picked}</b>: ${miss}.</div>`:'')+ slipNote +
-      (ok ? '' : KindUp.slip(picked, st.a))+
+      (ok ? '' : KindUp.note(picked, st.a))+
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
       (!inRite && ok ? CritRun.line(this) : '')+
@@ -13243,6 +13253,7 @@ const Battle = {
     const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);
     // the foe's best grade is kept in its clear, and a realm all at S is crowned
     g.cleared[key]=Grade.keep(had, Grade.of(marks));
+    if(Grade.of(marks)==='S') Bounty.bump('grade',1);
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
@@ -13429,8 +13440,10 @@ const Battle = {
              <button class="btn" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again at ❤️ ${g.hp}</button>`
           : `<button class="btn gold" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again</button>`}
         ${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}
+        ${Elite.againBtn(this, duel)}
         ${Scout.fell(this)}
         ${fell.length?`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}
+        ${KindUp.fellBtn(this)}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>`;
       Anim.stop();
     },900);
@@ -15229,7 +15242,13 @@ const BOUNTY_KINDS = [
      beaten foe of the realm the knight is in. Kept last: the save code stores
      a bounty by its place in this list. */
   {id:'elite',  mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
-   txt:b=>`Fell ${b.n} elite${b.n>1?'s':''}`,                 gold:b=>150*b.n}
+   txt:b=>`Fell ${b.n} elite${b.n>1?'s':''}`,                 gold:b=>150*b.n},
+  /* A hunt for the top grade: wins at S, with no answer missed, a streak of
+     five and over half the knight's health left. The grade card names the
+     mark still open, so this bounty says which fight to play cleanly. Kept
+     after the elite hunt: new kinds go last, for the save code. */
+  {id:'grade',  mk:()=>({n:R.i(1,2)}),
+   txt:b=>`Win ${b.n} fight${b.n>1?'s':''} at grade S`,        gold:b=>160*b.n}
 ];
 
 const Bounty = {
@@ -15326,6 +15345,7 @@ const Bounty = {
     }
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
+    if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`An S is a win with no answer missed, a streak of five and over half your health left: next is ${w.foe}`});
     return Object.assign(w, {txt:w.foe, tip:`Any fight counts: next is ${w.foe}`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board
@@ -15389,6 +15409,11 @@ const Bounty = {
      them, the line under the foe says what felling it does for the bounty. */
   eliteTag(B){ const g=Game.s, b=B && B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite' && x.p<x.n) : null;
     return !b ? '' : b.n-b.p===1 ? `  ·  📜 felling it pays 🪙 ${b.gold}` : `  ·  📜 elite ${b.p+1} of ${b.n} for 🪙 ${b.gold}`; },
+  /* The grade hunt, in the fight. While the board asks for wins at S and no
+     answer here has missed yet, the line under the foe says what an S here
+     does for it. The first miss rules the S out, and the words go with it. */
+  gradeTag(B){ const g=Game.s, b=B && B.mode==='campaign' && B.missed===0 && g && g.bounties ? g.bounties.find(x=>x.id==='grade' && x.p<x.n) : null;
+    return !b ? '' : b.n-b.p===1 ? `  ·  📜 an S here pays 🪙 ${b.gold}` : `  ·  📜 S ${b.p+1} of ${b.n} for 🪙 ${b.gold}`; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The
@@ -46471,7 +46496,7 @@ const SignUp = {
    what makes it that kind, and its working. Nothing is recorded and nothing
    saved: the tally is the sitting's. */
 const KindUp = {
-  n:0, right:0, run:0, cur:null, ok:{},
+  n:0, right:0, run:0, cur:null, ok:{}, slips:0,
   KINDS:['number','vector','matrix','formula'],
   WORD:{number:'A number', vector:'A vector', matrix:'A matrix', formula:'A formula'},
   WHY:{
@@ -46500,6 +46525,19 @@ const KindUp = {
     if(!p || !k || p===k) return '';
     return `<div class="miss kindSlip">🧩 You chose ${this.WORD[p].toLowerCase()}, but this comes out as ${this.WORD[k].toLowerCase()}: ${this.WHY[k]}.</div>`;
   },
+  /* The kind slips, counted. A miss in a fight or the yard that names a kind
+     slip counts one for the sitting, and the drill's button says how many,
+     so the drill that sorts kinds is offered where it would help. */
+  note(picked, a){ const s=this.slip(picked, a); if(s) this.slips++; return s; },
+  /* A fall with kind slips in it offers the drill that sorts kinds, saying
+     how often this fight's picks were the wrong kind of thing. */
+  fellBtn(B){
+    const n=B && typeof B.kind0==='number' ? this.slips-B.kind0 : 0;
+    if(!(n>0) || !this.topics().length) return '';
+    return `<button class="btn" id="drillKind" onclick="UI.go('s-train');KindUp.ask()">🧩 Sort what kind of answer · the wrong kind ${n===1?'once':n===2?'twice':n+' times'} in this fight</button>`;
+  },
+  slipLine(){ const n=this.slips;
+    return n>0 ? `<br><b class="kindSlips" style="color:var(--gold)">🧩 ${n===1?'Once':n===2?'Twice':n+' times'} this sitting you picked the wrong kind of answer</b>` : ''; },
   make(k){
     let st=null;
     try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
@@ -46515,7 +46553,7 @@ const KindUp = {
   btn(){
     if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
     return `<button class="btn sm" id="trainKind" onclick="KindUp.ask()">🧩 What kind of answer?
-        <span class="small" style="font-weight:400"><br>One riddle: call whether it comes out a number, a vector, a matrix or a formula</span></button>`;
+        <span class="small" style="font-weight:400"><br>One riddle: call whether it comes out a number, a vector, a matrix or a formula${this.slipLine()}</span></button>`;
   },
   tally(){ return this.n ? `Sorted ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
   ask(){
@@ -46821,7 +46859,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}
-      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
+      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;

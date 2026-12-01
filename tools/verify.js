@@ -3363,7 +3363,7 @@ const parryNotes = (() => {
   want(html.includes('this.parry=false; this.parryTold=false; this.parried=false;'), 'start', 'a fight starts with the last fight\'s parry');
   want(html.includes('this.lastRiposte=false; this.lastCoup=false; this.parried=false;'), 'reset', 'a parry is said again on the next answer');
   want(html.includes('Parry.line(!inRite && this.parried)+'), 'said', 'the explanation does not say the parry');
-  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
+  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
   return checks;
 })();
 
@@ -7677,7 +7677,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -11186,7 +11186,7 @@ const yardRuleNotes = (() => {
   T.cur = { key: 'a' }; want(T.ruleHtml(false) === '', 'no rule', 'a rule is drawn for a topic without a card');
   T.cur = null; want(T.ruleHtml(false) === '', 'none', 'a rule with no question');
   want(method('startPool(what){').includes('this.ruleShown={};'), 'start', 'a new drill counts the last drill\'s misses');
-  want(method('answer(btn,choice){').includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}"), 'wired', 'the miss does not restate the rule');
+  want(method('answer(btn,choice){').includes("${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}"), 'wired', 'the miss does not restate the rule');
   return { checks };
 })();
 /* The second goes, counted. Leaving a drill says how many of the questions
@@ -11591,7 +11591,7 @@ const critBountyNotes = (() => {
   want(B.critTag(null) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.critTag({ combo: 1 }) === '', 'no knight', 'said with no knight');
-  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   return { checks };
 })();
 /* A clean-win bounty, in the fight: said while the fight has no miss, in the
@@ -11613,7 +11613,7 @@ const flawBountyNotes = (() => {
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '', 'none', 'said with no clean-win bounty');
   game.s = null;
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '' && B.flawTag(null) === '', 'no knight', 'said with no knight or fight');
-  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a clean campaign win and a clean arena win
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);\n    if(this.missed===0) Bounty.bump('flaw',1);") && html.includes("if(Battle.missed===0) Bounty.bump('flaw',1);"), 'pays', 'a clean win no longer pays where the line says');
   return { checks };
@@ -11638,7 +11638,7 @@ const winBountyNotes = (() => {
   want(B.winTag(null) === '' && B.winTag({}) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.winTag({ mode: 'campaign' }) === '', 'no knight', 'said with no knight');
-  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a campaign win and an arena wave
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);") && html.includes("if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    Bounty.bump('wins',1);"), 'pays', 'a win no longer pays where the line says');
   return { checks };
@@ -11992,8 +11992,15 @@ const kindSlipNotes = (() => {
     for (const c of q.choices || []) { const s = KU.slip(c, q.a); if (s) { seen++; want(KU.kind(c) && KU.kind(q.a) && KU.kind(c) !== KU.kind(q.a), `real ${k}`, s); } }
   }
   want(seen > 50, 'real', 'riddles hardly ever offer a pick of another kind: ' + seen);
-  want(html.includes("slipNote +\n      (ok ? '' : KindUp.slip(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
-  want(html.includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}"), 'yard', 'a miss in the Training Grounds does not say the kind slip');
+  want(html.includes("slipNote +\n      (ok ? '' : KindUp.note(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
+  KU.slips = 0;
+  want(KU.note('12', '12x') !== '' && KU.slips === 1 && KU.note('12x', '3x') === '' && KU.slips === 1, 'counted', 'a kind slip is not counted once, or a plain miss is');
+  want(KU.slipLine() === '<br><b class="kindSlips" style="color:var(--gold)">🧩 Once this sitting you picked the wrong kind of answer</b>', 'once', KU.slipLine());
+  KU.note('⟨1, 2⟩', '3'); want(KU.slipLine().includes('🧩 Twice this sitting'), 'twice', KU.slipLine());
+  KU.note('⟨1, 2⟩', '3'); want(KU.slipLine().includes('🧩 3 times this sitting'), 'thrice', KU.slipLine());
+  KU.slips = 0; want(KU.slipLine() === '', 'none', KU.slipLine());
+  want(html.includes('a matrix or a formula${this.slipLine()}</span></button>'), 'on the drill', 'the drill button leaves the count out');
+  want(html.includes("${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}"), 'yard', 'a miss in the Training Grounds does not say the kind slip');
   return { checks };
 })();
 /* An elite hunt: a bounty kind rolled only once a foe is beaten, kept last
@@ -12005,12 +12012,12 @@ const eliteBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('elite bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'elite', 'last', 'the elite hunt is not the last kind: the save code indexes by place');
+  const K = mk({ cleared: {} }), e = K.find(x => x.id === 'elite');
+  want(K.indexOf(e) === 7, 'place', 'the elite hunt moved: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when(), 'unbeaten', 'an elite hunt can be rolled before any foe is beaten');
-  want(mk({ cleared: { '0:0': true } }).slice(-1)[0].when(), 'beaten', 'an elite hunt cannot be rolled once a foe is beaten');
-  want(mk(null).slice(-1)[0].when() === false, 'none', 'no knight, yet an elite hunt');
+  want(mk({ cleared: { '0:0': true } }).find(x => x.id === 'elite').when(), 'beaten', 'an elite hunt cannot be rolled once a foe is beaten');
+  want(mk(null).find(x => x.id === 'elite').when() === false, 'none', 'no knight, yet an elite hunt');
   want(e.txt({ n: 1 }) === 'Fell 1 elite' && e.txt({ n: 2 }) === 'Fell 2 elites', 'words', e.txt({ n: 2 }));
   want(e.gold({ n: 2 }) === 300, 'gold', e.gold({ n: 2 }));
   for (let i = 0; i < 40; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'elite',  mk:(\(\)=>\(\{n:R\.i\(1,2\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n === 1 || n === 2, 'n', n); }
@@ -12030,6 +12037,102 @@ const eliteBountyNotes = (() => {
   want(B1.eliteTag(fightOf(undefined)) === '' && B1.eliteTag(fightOf('swift', 'arena')) === '' && mkB({ bounties: [] }, null).eliteTag(fightOf('swift')) === '', 'tag none', 'said off an elite or with no hunt');
   want(html.includes("+Bounty.winTag(this)+Bounty.eliteTag(this)+"), 'tag shown', 'the fight line leaves the elite hunt out');
   want(html.includes("    if(this.missed===0) Bounty.bump('flaw',1);\n    if(this.foe.elite) Bounty.bump('elite',1);\n"), 'bumped', 'an elite win does not move the hunt');
+  return { checks };
+})();
+/* The elite owed. A fall to an elite offers it again, twist and all, on the
+   fall card under the retry's reckoning, and the button forces that twist. */
+/* A hunt for the top grade. The board can ask for wins at S; it is the last
+   kind, a win graded S moves it, and its row points at the next fight. */
+const gradeBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade bounty', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), e = K[K.length - 1];
+  want(e.id === 'grade' && K.length === 9, 'last', 'the grade hunt is not the ninth and last kind: the save code indexes by place');
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade', 'order', K.map(k => k.id).join());
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!e.when, 'always', 'the grade hunt is held back');
+  want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
+  want(e.gold({ n: 1 }) === 160 && e.gold({ n: 2 }) === 320, 'gold', e.gold({ n: 2 }));
+  for (let i = 0; i < 40; i++) { const n = mk(null, { i: (a, b) => a + (i % (b - a + 1)) })[8].mk().n; want(n === 1 || n === 2, 'n', n); }
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1' }] }, { nm: 'B', foes: [{ nm: 'b0' }] }];
+  const mkB = (g, nx) => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: g }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'grade', n: 2, p: 0, gold: 320 };
+  for (const [ri, fi, nm] of [[0, 0, 'a0'], [0, 1, 'a1'], [1, 0, 'b0']]) {
+    const w = mkB({ cleared: {}, bounties: [hunt] }, { ri, fi }).where(hunt);
+    want(w && w.go === `Battle.begin(${ri},${fi})` && w.ic === '🏅' && w.txt === nm &&
+      w.tip === `An S is a win with no answer missed, a streak of five and over half your health left: next is ${nm}`, 'where ' + nm, JSON.stringify(w));
+  }
+  want(mkB({ cleared: {}, bounties: [hunt] }, null).where(hunt) === null, 'nowhere', 'points at a fight with none left');
+  const plain = mkB({ cleared: {}, bounties: [] }, { ri: 0, fi: 1 }).where({ id: 'wins', n: 2, p: 0 });
+  want(plain && plain.ic === '⚔️' && plain.tip === 'Any fight counts: next is a1', 'others', JSON.stringify(plain));
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.includes("    g.cleared[key]=Grade.keep(had, Grade.of(marks));\n    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n"), 'bumped', 'a win at S does not move the grade hunt');
+  want(wsrc.split("Bounty.bump('grade'").length === 2, 'once', 'the grade hunt is moved more than once a win');
+  // in the fight: while no answer has missed, the line says what an S here does
+  const G0 = mkB({ bounties: [{ id: 'grade', n: 2, p: 0, gold: 320 }] }, null), G1 = mkB({ bounties: [{ id: 'grade', n: 2, p: 1, gold: 320 }] }, null);
+  const fightOf = (missed, mode) => ({ mode: mode || 'campaign', missed, foe: {} });
+  want(G0.gradeTag(fightOf(0)) === '  ·  📜 S 1 of 2 for 🪙 320', 'tag far', G0.gradeTag(fightOf(0)));
+  want(G1.gradeTag(fightOf(0)) === '  ·  📜 an S here pays 🪙 320', 'tag last', G1.gradeTag(fightOf(0)));
+  for (const m of [1, 2, 7]) want(G1.gradeTag(fightOf(m)) === '', 'tag missed ' + m, 'an S is promised after a miss');
+  for (const md of ['arena', 'dungeon', 'daily']) want(G1.gradeTag(fightOf(0, md)) === '', 'tag ' + md, 'said outside the campaign');
+  want(mkB({ bounties: [{ id: 'grade', n: 2, p: 2, gold: 320 }] }, null).gradeTag(fightOf(0)) === '' && mkB({ bounties: [] }, null).gradeTag(fightOf(0)) === '' && mkB(null, null).gradeTag(fightOf(0)) === '', 'tag none', 'said with no open hunt');
+  want(html.includes('+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)'), 'tag shown', 'the fight line leaves the grade hunt out');
+  return { checks };
+})();
+const eliteOwedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('elite owed', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const begun = [];
+  const E = new Function('Battle', 'R', src + ';return Elite;')({ begin: (ri, fi) => begun.push([ri, fi]) }, { chance: () => false, pick: a => a[0] });
+  const B = (k, mode = 'campaign', nm = 'Bramble Goblin') => ({ mode, ri: 0, fi: 1, foe: { nm, elite: k } });
+  want(E.againBtn(B('swift'), false) === `<button class="btn" id="eliteAgain" onclick="Elite.again('swift',0,1)">⭐ Face the swift Bramble Goblin again · its full reward and a sure chest</button>`, 'swift', E.againBtn(B('swift'), false));
+  for (const k of E.ORDER) {
+    const h = E.againBtn(Object.assign(B(k, 'campaign', 'Slope Stalker'), { ri: 2, fi: 3 }), false);
+    want(h.includes(`onclick="Elite.again('${k}',2,3)"`) && h.includes(`⭐ Face the ${E.KINDS[k].nm.toLowerCase()} Slope Stalker again`), 'kind ' + k, h);
+    begun.length = 0; E.force = null; E.again(k, 2, 3);
+    want(E.force === k && begun.length === 1 && begun[0].join() === '2,3', 'again ' + k, JSON.stringify({ f: E.force, begun }));
+    want(E.roll({ nm: 'x', hp: 40, atk: 5 }, false).elite === k && E.force === null, 'forced ' + k, 'the forced twist is not the next fight, or not spent');
+  }
+  want(E.againBtn(B(undefined), false) === '', 'plain', 'a plain foe offers an elite');
+  want(E.againBtn(B('bogus'), false) === '', 'bogus', 'an unknown twist offered');
+  want(E.againBtn(B('swift'), true) === '', 'duel', 'a duel lost offers an elite');
+  for (const m of ['arena', 'dungeon', 'daily']) want(E.againBtn(B('swift', m), false) === '', 'mode ' + m, 'offered outside the campaign');
+  want(E.againBtn(null, false) === '' && E.againBtn({ mode: 'campaign', foe: null }, false) === '', 'none', 'offered with no fight');
+  begun.length = 0; E.force = null; E.again('bogus', 0, 0);
+  want(E.force === null && begun.length === 1, 'bogus again', 'an unknown twist forced');
+  const l = html.indexOf('\n  lose(){'), lsrc = html.slice(l, html.indexOf('\n  },', l)), at = lsrc.indexOf('${Elite.againBtn(this, duel)}');
+  want(at > lsrc.indexOf('${Reckon.retry(') && at < lsrc.indexOf('${Scout.fell(this)}'), 'wired', 'the fall card does not offer the elite under the retry');
+  return { checks };
+})();
+/* The wrong kind, after a fall. The fall card offers the kind drill when this
+   fight's misses picked the wrong kind of thing, counted from the fight's start. */
+const kindFellNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('kind fell', key, msg); };
+  const a = html.indexOf('\nconst KindUp = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const K = new Function('SizeUp', 'NameRule', src + ';return KindUp;')({ num: () => null }, { met: () => [] });
+  let ts = ['dot'];
+  K.topics = () => ts;
+  const btn = n => `<button class="btn" id="drillKind" onclick="UI.go('s-train');KindUp.ask()">🧩 Sort what kind of answer · the wrong kind ${n} in this fight</button>`;
+  for (const [before, now, say] of [[0, 1, 'once'], [0, 2, 'twice'], [3, 5, 'twice'], [1, 4, '3 times'], [2, 9, '7 times']]) {
+    K.slips = now;
+    want(K.fellBtn({ kind0: before }) === btn(say), `${before} ${now}`, K.fellBtn({ kind0: before }));
+  }
+  K.slips = 4;
+  want(K.fellBtn({ kind0: 4 }) === '', 'none this fight', 'slips from before the fight offered');
+  want(K.fellBtn({}) === '' && K.fellBtn(null) === '', 'no start', 'offered with no count at the start');
+  ts = []; want(K.fellBtn({ kind0: 0 }) === '', 'no drill', 'offered with no topic to drill');
+  const s = html.indexOf('\n  _start(f){'), ssrc = html.slice(s, html.indexOf('\n  },', s));
+  want(ssrc.includes('this.kind0=KindUp.slips;'), 'start', 'a fight does not note the kind slips at its start');
+  const l = html.indexOf('\n  lose(){'), lsrc = html.slice(l, html.indexOf('\n  },', l)), at = lsrc.indexOf('${KindUp.fellBtn(this)}');
+  want(at > lsrc.indexOf('id="drillFell"') && at < lsrc.indexOf('id="fellWays"'), 'wired', 'the fall card does not offer the kind drill under the drill of what slipped');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36451,6 +36554,10 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
+console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);
+console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);
+console.log(`  kind slips counted   (in the kind slip line: a sitting's kind slips, said on the What kind of answer? drill)`);
 console.log(`  elite bounty       ${pad(eliteBountyNotes.checks.toLocaleString(), 12)}  (once a foe is beaten the board can ask for elites felled, pointed at a beaten foe and said in an elite fight)`);
 console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a miss of another kind than the answer, in a fight or the yard, a number for a matrix or a value for a formula, says so)`);
 console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 12)}  (once a foe is beaten, the Bestiary folds every elite twist with its sign and words)`);

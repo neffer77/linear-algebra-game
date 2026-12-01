@@ -1,39 +1,32 @@
 {
-  "change": "An elite hunt",
+  "change": "The grade hunt, in the fight",
   "mutations": [
     {
-      "name": "elite hunt: rolled before any foe is beaten",
+      "name": "grade tag: promised after a miss",
       "file": "index.html",
-      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
-      "replace": "when:()=>!!Game.s,",
+      "find": "B.mode==='campaign' && B.missed===0 && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
+      "replace": "B.mode==='campaign' && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
       "run": "verify"
     },
     {
-      "name": "elite hunt: an elite win does not move it",
+      "name": "grade tag: a paid hunt still said",
       "file": "index.html",
-      "find": "    if(this.foe.elite) Bounty.bump('elite',1);\n",
-      "replace": "",
+      "find": "g.bounties.find(x=>x.id==='grade' && x.p<x.n)",
+      "replace": "g.bounties.find(x=>x.id==='grade')",
       "run": "verify"
     },
     {
-      "name": "elite hunt: points at the next fight",
+      "name": "grade tag: the last said as far",
       "file": "index.html",
-      "find": "    if(b.id==='elite'){\n      const cl=g.cleared||{};",
-      "replace": "    if(b.id==='eliteX'){\n      const cl=g.cleared||{};",
+      "find": "b.n-b.p===1 ? `  ·  📜 an S here pays",
+      "replace": "b.n-b.p===0 ? `  ·  📜 an S here pays",
       "run": "verify"
     },
     {
-      "name": "elite hunt: said off an elite too",
+      "name": "grade tag: left off the fight line",
       "file": "index.html",
-      "find": "B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
-      "replace": "B.mode==='campaign' && B.foe && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
-      "run": "verify"
-    },
-    {
-      "name": "elite hunt: not in the fight line",
-      "file": "index.html",
-      "find": "+Bounty.winTag(this)+Bounty.eliteTag(this)+",
-      "replace": "+Bounty.winTag(this)+",
+      "find": "+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)",
+      "replace": "+Bounty.eliteTag(this)+Parry.tag(this)",
       "run": "verify"
     }
   ]
