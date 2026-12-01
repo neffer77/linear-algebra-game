@@ -10564,6 +10564,15 @@ const NextFight = {
     const b=this.toBoss(nx); if(!b) return '';
     return \`<div class="small" id="toBoss" data-k="\${b.k}" style="margin:-2px 0 6px;color:var(--gold)">👑 \${b.nm} waits \${b.k ? \`\${b.k} \${b.k===1?'fight':'fights'} after it\` : 'right after it'}.</div>\`;
   },
+  /* The champion's weak point: under the line that says how near the realm's
+     boss is, the topic it cannot stand, where the knight stands on it, and a
+     drill of it, so the way to the crown fight runs through its mathematics. */
+  bossWeak(nx){
+    const b=this.toBoss(nx), boss=b && nx.r.foes.find(x=>x.boss && x.nm===b.nm), k=boss && Weak.OF[boss.nm];
+    if(!k || !GEN[k]) return '';
+    const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;
+    return \`<div class="small" id="bossWeak" data-k="\${k}" data-pct="\${pct}" style="margin:-4px 0 6px">🎯 \${b.nm} cannot stand \${nm}: you are at \${pct}% <button class="btn sm" id="bossWeakGo" onclick="Train.startPool('\${k}')">Practise it</button></div>\`;
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
@@ -10571,6 +10580,7 @@ const NextFight = {
     const low=Game.lowFor(f);
     return \`<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · ⚔️ \${f.atk}.\${path}</div>\`
       +this.bossLine(nx)   // and how far past it the realm's champion waits
+      +this.bossWeak(nx)   // and what it cannot stand
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
       +(low?\`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
            +(low.afford?\`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 \${low.cost}</button>\`:''):'')

@@ -241,6 +241,7 @@ const SUITES = [
   require('./play/rreckon'),       // Sir Corvin's challenge says the duel's odds and his purse
   require('./play/campodds'),      // the campfire says what its rest does to the next fight
   require('./play/scoutodds'),     // the scouting offer says what the weak point is worth in blows
+  require('./play/bossweak'),      // a victory names the boss's weak point, your mastery, and a drill
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

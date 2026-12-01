@@ -9129,7 +9129,7 @@ const toBossNotes = (() => {
   want(N.toBoss(null) === null && N.bossLine(null) === '', 'none', 'a line with no next fight');
   const r2 = { foes: [{ nm: 'A' }, { nm: 'B' }] };
   want(N.toBoss({ ri: 0, fi: 0, r: r2, f: r2.foes[0] }) === null, 'no boss', 'a champion where there is none');
-  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
+  want(html.includes('+this.bossLine(nx)   // and how far past it the realm\'s champion waits\n      +this.bossWeak(nx)   // and what it cannot stand\n      +Reckon.line(f, Game.s)'), 'drawn', 'the victory does not say it');
   return checks;
 })();
 /* What climbed a band. Leaving a drill names every topic that left it in a
@@ -9769,6 +9769,38 @@ const scoutOddsNotes = (() => {
   }));
   for (const f of [null, undefined, { nm: 'Meadow Slime' }]) want(S.odds(f) === '', 'no foe ' + JSON.stringify(f), 'odds with no foe');
   want(html.split('id="scoutOdds"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
+/* The champion's weak point. Under the line that says how near the realm's
+   boss is, the topic it cannot stand, the knight's mastery of it, and a drill. */
+const bossWeakNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the champion\'s weak point', key, msg); };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, html.indexOf('\nconst NextFight = {')); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const wsrc = html.slice(html.indexOf('const Weak = {'), html.indexOf('\n};\n', html.indexOf('const Weak = {')) + 3);
+  const { Weak, REALMS } = new Function('Anim', 'UI', 'H', wsrc + realms + ';return {Weak, REALMS};')({}, {}, 0);
+  const g = { cleared: {} }, eff = {}, LABEL = { vecCombo: 'Linear Combinations' }, GEN = { nosuch: 0 };
+  const has = k => k !== 'gone';
+  const N = new Function('Game', 'Weak', 'GEN', 'Mastery', 'TOPIC_LABEL', 'return {' + pick('toBoss(nx){') + pick('bossLine(nx){') + pick('bossWeak(nx){') + '};')(
+    { s: g }, Weak, new Proxy(GEN, { get: (o, k) => has(k) ? 1 : 0 }), { eff: k => eff[k] || 0 }, LABEL);
+  REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => { for (const m of [0, 0.004, 0.41, 0.995, 1]) for (const ahead of [0, 1]) {
+    g.cleared = {}; if (ahead) for (let i = fi + 1; i < r.foes.length; i++) if (!r.foes[i].boss) g.cleared[ri + ':' + i] = 1;
+    const nx = { ri, fi, r, f }, b = N.toBoss(nx), key = `${ri}:${fi} ${m} ${ahead}`;
+    const boss = r.foes.find(x => x.boss), k = boss && Weak.OF[boss.nm];
+    Object.keys(eff).forEach(x => delete eff[x]); if (k) eff[k] = m;
+    const h = N.bossWeak(nx);
+    if (!b || !k) { want(h === '', 'quiet ' + key, h); continue; }
+    const pct = Math.round(m * 100), nm = LABEL[k] || k;
+    want(h === `<div class="small" id="bossWeak" data-k="${k}" data-pct="${pct}" style="margin:-4px 0 6px">🎯 ${boss.nm} cannot stand ${nm}: you are at ${pct}% <button class="btn sm" id="bossWeakGo" onclick="Train.startPool('${k}')">Practise it</button></div>`, 'says ' + key, h);
+  } }));
+  // a boss whose topic no longer has questions is not offered as a drill
+  const r = { foes: [{ nm: 'A' }, { nm: 'Z', boss: true }] }; Weak.OF.Z = 'gone';
+  want(N.bossWeak({ ri: 9, fi: 0, r, f: r.foes[0] }) === '', 'no questions', 'a drill of a topic with no questions');
+  delete Weak.OF.Z;
+  want(N.bossWeak(null) === '', 'none', 'a line with no next fight');
+  want(html.split('id="bossWeak"').length === 2 && html.split('id="bossWeakGo"').length === 2, 'once', 'the ids are used elsewhere');
   return checks;
 })();
 const titleWayNotes = (() => {
@@ -34189,6 +34221,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);

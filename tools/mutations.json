@@ -1,25 +1,25 @@
 {
-  "change": "The weak point, reckoned",
+  "change": "The champion's weak point",
   "mutations": [
     {
-      "name": "weak odds: scouted counted half again",
+      "name": "boss weak: the next foe's weak point instead",
       "file": "index.html",
-      "find": "a=n(1), w=n(Weak.MUL), p=n(Weak.PREP);",
-      "replace": "a=n(1), w=n(Weak.MUL), p=n(Weak.MUL);",
+      "find": "k=boss && Weak.OF[boss.nm];\n    if(!k || !GEN[k]) return '';",
+      "replace": "k=boss && Weak.OF[nx.f.nm];\n    if(!k || !GEN[k]) return '';",
       "run": "verify"
     },
     {
-      "name": "weak odds: rounded down",
+      "name": "boss weak: mastery read as a fraction",
       "file": "index.html",
-      "find": "n=m=>Math.ceil(f.hp/(b*m))",
-      "replace": "n=m=>Math.floor(f.hp/(b*m))",
+      "find": "const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
+      "replace": "const pct=Math.round(Mastery.eff(k)), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
       "run": "verify"
     },
     {
-      "name": "weak odds: under the offer",
+      "name": "boss weak: drill not offered",
       "file": "index.html",
-      "find": "return `<div id=\"scoutBox\">${this.odds(nx.f)}${this.ready(nx.ri, nx.fi)",
-      "replace": "return `<div id=\"scoutBox\">${this.ready(nx.ri, nx.fi)",
+      "find": " <button class=\"btn sm\" id=\"bossWeakGo\" onclick=\"Train.startPool('${k}')\">Practise it</button></div>`;",
+      "replace": "</div>`;",
       "run": "verify"
     }
   ]
