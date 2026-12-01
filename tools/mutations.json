@@ -1,25 +1,25 @@
 {
-  "change": "The rule, in the yard",
+  "change": "Check the work",
   "mutations": [
     {
-      "name": "yard rule: the miss leaves the rule out",
+      "name": "check the work: never a slip shown",
       "file": "index.html",
-      "find": "${slipNote}${backNote}${this.ruleHtml(ok)}",
-      "replace": "${slipNote}${backNote}",
+      "find": "const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;",
+      "replace": "const slip=null;",
       "run": "verify"
     },
     {
-      "name": "yard rule: restated after a right answer too",
+      "name": "check the work: the named slip passed over",
       "file": "index.html",
-      "find": "const c=!ok && this.cur && this.cur.codex;",
-      "replace": "const c=this.cur && this.cur.codex;",
+      "find": "pool=named.length ? named : wrong;",
+      "replace": "pool=wrong;",
       "run": "verify"
     },
     {
-      "name": "yard rule: misses counted across drills",
+      "name": "check the work: a slip called right counts",
       "file": "index.html",
-      "find": " this.redo=null; this.ruleShown={};\n",
-      "replace": " this.redo=null;\n",
+      "find": "    const ok=saysRight===(c.slip===null);\n    this.n++;",
+      "replace": "    const ok=saysRight;\n    this.n++;",
       "run": "verify"
     }
   ]

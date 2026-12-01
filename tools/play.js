@@ -84,6 +84,8 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/checkwork'),   // a squire's answer, said right or a slip
+  require('./play/yardredosum'), // leaving a drill says how many second goes landed
   require('./play/yardrule'),    // a miss in a drill restates the rule; the second brings an example
   require('./play/yardredo'),    // a miss in a drill asks the same topic again, once
   require('./play/retryreckon'), // the fall card reckons the retry now and after a rest

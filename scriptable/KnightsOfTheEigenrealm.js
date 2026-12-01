@@ -46053,6 +46053,80 @@ const FindQ = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Check the work. A met topic's question with an answer already written
+   under it, by a squire: about half the time the right one, otherwise a
+   wrong one, a slip the topic is known for where it has them. The knight
+   says right or slip before working anything; the reveal says which, names
+   the slip, and shows the working. Checking an answer is its own skill,
+   the one a knight needs on their own work. Nothing is recorded and nothing
+   saved: the tally is the sitting's. */
+const CheckWork = {
+  n:0, right:0, cur:null,
+  make(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    if(!st || !st.q || st.a==null) return null;
+    const why=st.why||{}, wrong=(st.choices||[]).filter(c=>c!==st.a);
+    const named=wrong.filter(c=>why[c]), pool=named.length ? named : wrong;
+    const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;
+    return {k, st, shown: slip===null ? st.a : slip, slip: slip===null ? null : (why[slip]||''), done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return \`<button class="btn sm" id="trainCheck" onclick="CheckWork.ask()">🧐 Check the work
+        <span class="small" style="font-weight:400"><br>See a squire's answer and say if it is right or a slip</span></button>\`;
+  },
+  tally(){ return this.n ? \`Checked \${this.right} of \${this.n} rightly this sitting\` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="checkDrill"><h2 style="font-size:15px;color:var(--gold)">🧐 Check the work</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}. A squire answered this one. Right, or a slip?</div>
+        <div id="checkQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.st.q}</div><div id="checkFig"></div>
+        <div class="cxeg" id="checkShown" style="text-align:center">The squire's answer: <b>\${c.shown}</b></div>
+        <div id="checkOpts" style="margin-top:8px">
+          <button class="btn choice checkOpt" data-v="1"\${c.slip===null?' data-correct="1"':''} onclick="CheckWork.pick(true)">✔️ Right</button>
+          <button class="btn choice checkOpt" data-v="0"\${c.slip!==null?' data-correct="1"':''} onclick="CheckWork.pick(false)">✘ A slip</button>
+        </div>
+        <div id="checkOut"></div>
+        <div class="small" id="checkTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="checkBack" onclick="CheckWork.close()">← Other drills</button>\`;
+    if(c.st.fig) Figure.render(c.st.fig, document.getElementById('checkFig'));
+  },
+  // what the reveal says, by what was shown and what was said of it
+  verdict(c, saysRight){
+    const ok=saysRight===(c.slip===null), a=\`The answer is <b>\${c.st.a}</b>.\`;
+    if(c.slip===null) return ok ? \`🧐 Right: that is the answer.\` : \`That one was right. \${a}\`;
+    const why=c.slip ? \` It was a slip: \${c.slip}.\` : '';
+    return (ok ? \`🧐 Caught: that was not the answer.\` : \`That was not the answer.\`)+why+\` \${a}\`;
+  },
+  pick(saysRight){
+    const c=this.cur; if(!c || c.done) return;
+    c.done=true;
+    const ok=saysRight===(c.slip===null);
+    this.n++; if(ok) this.right++;
+    document.querySelectorAll('#checkOpts .checkOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      else if((b.dataset.v==='1')===saysRight){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('checkOut').innerHTML=\`<div id="checkSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, saysRight)}</div>
+      <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
+      <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="CheckWork.ask()">Next answer</button>
+      \${ok ? '' : \`<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('checkTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   /* Something new, met here first. Every drill on offer was for ground
@@ -46109,7 +46183,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+'</div>';
+    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
@@ -46190,7 +46264,7 @@ const Train = {
     else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={};
+    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0};
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -46257,6 +46331,7 @@ const Train = {
     }
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
+    if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
     this.redo=this.redoOf(ok);
     let was=null, now=null, res=null;
     if(Game.s){
@@ -46323,7 +46398,7 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos};
   },
   /* What climbed a band. Every topic of the drill that left it in a higher
      band than it came in at (weak, shaky, steady, solid), in the drill's
@@ -46358,12 +46433,20 @@ const Train = {
     const {k, n}=s.slip;
     return \`<button class="btn sm" id="trainSlip" style="margin:-6px 0 12px" onclick="Train.startPool('\${k}')">🎯 Drill the one that slipped most: \${TOPIC_LABEL[k]} <span class="small" style="font-weight:400">· missed \${n===1?'once':n+' times'}</span></button>\`;
   },
+  /* The second goes, counted. Leaving a drill says how many of the questions
+     asked again after a miss were landed, which is whether the explanation
+     was used. Counted for the drill alone. */
+  redoSumHtml(s){
+    const r=s && s.redos; if(!r || !(r.n>0)) return '';
+    const say = r.n===1 ? \`the second go \${r.l?'landed':'missed'}\` : \`\${r.l} of \${r.n} second goes landed\`;
+    return \` · <span id="trainRedos" data-n="\${r.n}" data-l="\${r.l}" style="white-space:nowrap">↺ \${say}</span>\`;
+  },
   summaryHtml(s){
     if(!s) return '';
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return \`<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: \${s.c} of \${s.n} right\${s.top
       ? \` · \${TOPIC_LABEL[s.top.k]} <span style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${pc(s.top.from)}% → \${pc(s.top.to)}%</span>\`:''}\${s.best>=3
-      ? \` · <span style="white-space:nowrap">🔥 best run \${s.best}</span>\`:''}\${this.climbHtml(s)}</div>\`;
+      ? \` · <span style="white-space:nowrap">🔥 best run \${s.best}</span>\`:''}\${this.redoSumHtml(s)}\${this.climbHtml(s)}</div>\`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run
