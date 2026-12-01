@@ -1,25 +1,25 @@
 {
-  "change": "A streak bounty, in the fight",
+  "change": "A crit bounty, in the fight",
   "mutations": [
     {
-      "name": "streak bounty: counts from the bounty, not the streak",
+      "name": "crit bounty: counts the whole bounty",
       "file": "index.html",
-      "find": "const more = b ? b.n-(B.combo||0) : 0;",
+      "find": "const more = b ? b.n-b.p : 0;",
       "replace": "const more = b ? b.n : 0;",
       "run": "verify"
     },
     {
-      "name": "streak bounty: said after it is paid",
+      "name": "crit bounty: one more crits pay",
       "file": "index.html",
-      "find": "g.bounties.find(x=>x.id==='streak' && x.p<x.n)",
-      "replace": "g.bounties.find(x=>x.id==='streak')",
+      "find": "📜 ${more} more crit${more>1?'s':''} pay${more>1?'':'s'} 🪙",
+      "replace": "📜 ${more} more crits pay 🪙",
       "run": "verify"
     },
     {
-      "name": "streak bounty: not under the foe",
+      "name": "crit bounty: not under the foe",
       "file": "index.html",
-      "find": "streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)",
-      "replace": "streak ${this.combo}`+Parry.tag(this)",
+      "find": "Bounty.streakTag(this)+Bounty.critTag(this)+Parry.tag(this)",
+      "replace": "Bounty.streakTag(this)+Parry.tag(this)",
       "run": "verify"
     }
   ]
