@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/kindyard'),    // the yard names a miss of another kind too
   require('./play/kindslip'),    // a miss of another kind than the answer says so
   require('./play/bestelite'),   // the Bestiary lists the elite twists once a foe is beaten
   require('./play/sittingelite'), // the sitting's tally counts the elites felled

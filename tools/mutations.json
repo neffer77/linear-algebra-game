@@ -1,32 +1,11 @@
 {
-  "change": "The wrong kind of answer, named",
+  "change": "The wrong kind, named in the yard",
   "mutations": [
     {
-      "name": "kind slip: said on a right answer too",
+      "name": "yard kind slip: not said",
       "file": "index.html",
-      "find": "      (ok ? '' : KindUp.slip(picked, st.a))+\n",
-      "replace": "      KindUp.slip(picked, st.a)+\n",
-      "run": "verify"
-    },
-    {
-      "name": "kind slip: said for the same kind",
-      "file": "index.html",
-      "find": "    if(!p || !k || p===k) return '';",
-      "replace": "    if(!p || !k) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "kind slip: word phrases count as formulas",
-      "file": "index.html",
-      "find": "!/[^\\W\\dxytλeCz]/.test(v) ? 'formula'",
-      "replace": "true ? 'formula'",
-      "run": "verify"
-    },
-    {
-      "name": "kind slip: the answer's reason dropped",
-      "file": "index.html",
-      "find": "${this.WORD[k].toLowerCase()}: ${this.WHY[k]}.</div>`;",
-      "replace": "${this.WORD[k].toLowerCase()}.</div>`;",
+      "find": "${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}",
+      "replace": "${slipNote}${backNote}",
       "run": "verify"
     }
   ]

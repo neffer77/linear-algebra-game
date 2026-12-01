@@ -11186,7 +11186,7 @@ const yardRuleNotes = (() => {
   T.cur = { key: 'a' }; want(T.ruleHtml(false) === '', 'no rule', 'a rule is drawn for a topic without a card');
   T.cur = null; want(T.ruleHtml(false) === '', 'none', 'a rule with no question');
   want(method('startPool(what){').includes('this.ruleShown={};'), 'start', 'a new drill counts the last drill\'s misses');
-  want(method('answer(btn,choice){').includes('${slipNote}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}'), 'wired', 'the miss does not restate the rule');
+  want(method('answer(btn,choice){').includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}"), 'wired', 'the miss does not restate the rule');
   return { checks };
 })();
 /* The second goes, counted. Leaving a drill says how many of the questions
@@ -11993,6 +11993,7 @@ const kindSlipNotes = (() => {
   }
   want(seen > 50, 'real', 'riddles hardly ever offer a pick of another kind: ' + seen);
   want(html.includes("slipNote +\n      (ok ? '' : KindUp.slip(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
+  want(html.includes("${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}"), 'yard', 'a miss in the Training Grounds does not say the kind slip');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36414,7 +36415,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
-console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a fight's miss of another kind than the answer, a number for a matrix or a value for a formula, says so)`);
+console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a miss of another kind than the answer, in a fight or the yard, a number for a matrix or a value for a formula, says so)`);
 console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 12)}  (once a foe is beaten, the Bestiary folds every elite twist with its sign and words)`);
 console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);

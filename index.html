@@ -46798,7 +46798,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}
-      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
+      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;
