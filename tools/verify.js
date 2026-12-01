@@ -11046,6 +11046,32 @@ const lockOddsNotes = (() => {
   want(cs.includes("document.getElementById('criddle').remove();"), 'gone', 'asking the riddle leaves its offer behind');
   return { checks };
 })();
+/* A topic bounty, stood on. Its row on the map says where the knight stands
+   on its topic, by the mastery the drills use; no other bounty does. */
+const bountyStandNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('\n  stand(b){', html.indexOf('const Bounty = {')), src = html.slice(i, html.indexOf('\n  },', i) + 4);
+  const ms = html.indexOf('  label(m){', html.indexOf('const Mastery')), label = new Function('return {' + html.slice(ms, html.indexOf('\n', ms)) + '}')().label;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty stand', key, msg); };
+  const st = { eff: 0, asked: [] };
+  const B = new Function('TOPIC_LABEL', 'Mastery', 'return {' + src + '};')({ dot: 'Dot products', det2: '2×2 determinants' },
+    { eff: k => (st.asked.push(k), st.eff), label });
+  const bands = new Set();
+  for (const k of ['dot', 'det2']) for (const eff of [0, 0.12, 0.349, 0.35, 0.599, 0.6, 0.849, 0.85, 1]) {
+    st.eff = eff; st.asked = [];
+    const pct = Math.round(eff * 100), h = B.stand({ id: 'topic', k, n: 5, p: 1 });
+    bands.add(label(eff));
+    want(st.asked.join() === k && h === `<small class="bstand" data-k="${k}" data-pct="${pct}">📖 You are at ${pct}% on it, ${label(eff)}</small>`, `${k} ${eff}`, h);
+  }
+  want(bands.size === 4, 'bands', [...bands].join());
+  for (const b of [null, { id: 'wins', n: 3 }, { id: 'solve', n: 20 }, { id: 'topic', k: 'nosuch' }, { id: 'topic' }]) {
+    st.asked = []; want(B.stand(b) === '' && !st.asked.length, 'none ' + JSON.stringify(b), 'a bounty with no topic said where you stand');
+  }
+  want(html.includes("${w?`<small class=\"bwhere\">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}${Bounty.stand(b)}</span>"), 'wired', 'the bounty row does not say where you stand, under where it is earned');
+  want(html.includes('.bounty .bstand{display:block;font-size:11px;color:var(--dim);margin-top:1px}'), 'style', 'the line lost its place');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35464,6 +35490,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);
 console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);
 console.log(`  the find, on the road ${pad(chestRoadNotes.checks.toLocaleString(), 9)}  (a blade or plate in the chest says what it does to the next fight, only when it helps)`);
 console.log(`  a find, reckoned   ${pad(findReckonNotes.checks.toLocaleString(), 12)}  (closing the victory chest reckons the card's sums again with the find worn and says what a moved sum was)`);

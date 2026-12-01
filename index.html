@@ -507,6 +507,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .breroll:active{background:rgba(255,255,255,.08)}
 .bounty .bwhere{display:block;font-size:11px;color:var(--dim);margin-top:1px}
 .bounty.go .bwhere{color:var(--gold);opacity:.85}
+.bounty .bstand{display:block;font-size:11px;color:var(--dim);margin-top:1px}
 .fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
 #showwork .wpair{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
 #showwork .wpair .wbtn{margin:0; padding:8px 6px; line-height:1.25; font-size:13px;}
@@ -15175,6 +15176,14 @@ const Bounty = {
     return b;
   },
   txt(b){ const k=this.kind(b.id); return k?k.txt(b):''; },
+  /* A topic bounty, stood on. Under "Solve 6 × Dot products", where the
+     knight stands on that topic, so a bounty on a weak topic reads as the
+     practice it is and one on a solid topic as easy gold. */
+  stand(b){
+    if(!b || b.id!=='topic' || !TOPIC_LABEL[b.k]) return '';
+    const e=Mastery.eff(b.k), pct=Math.round(e*100);
+    return `<small class="bstand" data-k="${b.k}" data-pct="${pct}">📖 You are at ${pct}% on it, ${Mastery.label(e)}</small>`;
+  },
   /* Where a bounty is earned, so its row on the map can be tapped to go
      there. A board of three goals said what to do and never where, and a
      topic bounty was the worst of it: "Solve 6 × Product Rule" named a topic
@@ -19464,7 +19473,7 @@ const UI = {
         const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
         return `<div class="bounty${go?' go':''}" data-bounty="${b.id}"${go?` role="button" tabindex="0" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}"`:''}${w?` title="${w.tip.replace(/"/g,"&quot;")}"`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span>${Bounty.txt(b)}${w?`<small class="bwhere">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}</span>
+            <span>${Bounty.txt(b)}${w?`<small class="bwhere">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}${Bounty.stand(b)}</span>
             <span class="coin">🪙 ${b.gold} <span class="small">${b.p}/${b.n}${Bounty.near(b)}</span>${b.p?'':`<button class="breroll" data-reroll="${i}" onclick="event.stopPropagation();Bounty.reroll(${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 ${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 ${Bounty.rerollCost(b)}">🎲 ${Bounty.rerollCost(b)}</button>`}</span></div>
           <div class="track thin"><div class="fill" style="width:${pct}%;background:var(--gold)"></div></div>
         </div>`;}).join('')}

@@ -1,25 +1,25 @@
 {
-  "change": "The lock's odds, read",
+  "change": "A topic bounty, stood on",
   "mutations": [
     {
-      "name": "lock odds: the offer leaves them out",
+      "name": "bounty stand: the row leaves it out",
       "file": "index.html",
-      "find": "make it ${RARITY[this.next(it.rar)].nm}${this.odds(it.ctx.key)}</button>",
-      "replace": "make it ${RARITY[this.next(it.rar)].nm}</button>",
+      "find": "${go?' ▸':''}</small>`:''}${Bounty.stand(b)}</span>",
+      "replace": "${go?' ▸':''}</small>`:''}</span>",
       "run": "verify"
     },
     {
-      "name": "lock odds: the raw mastery, not the percent",
+      "name": "bounty stand: every bounty says it",
       "file": "index.html",
-      "find": "const e=Mastery.eff(k), pct=Math.round(e*100);\n    return `<br><span",
-      "replace": "const e=Mastery.eff(k), pct=e;\n    return `<br><span",
+      "find": "if(!b || b.id!=='topic' || !TOPIC_LABEL[b.k]) return '';",
+      "replace": "if(!b) return '';",
       "run": "verify"
     },
     {
-      "name": "lock odds: no band",
+      "name": "bounty stand: no band",
       "file": "index.html",
-      "find": "you are at ${pct}%, ${Mastery.label(e)}</span>`;",
-      "replace": "you are at ${pct}%</span>`;",
+      "find": "📖 You are at ${pct}% on it, ${Mastery.label(e)}</small>`;",
+      "replace": "📖 You are at ${pct}% on it</small>`;",
       "run": "verify"
     }
   ]
