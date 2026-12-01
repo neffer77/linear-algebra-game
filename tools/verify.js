@@ -9654,6 +9654,42 @@ const gReckonNotes = (() => {
   want(html.includes("      realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way\n      realm+=Gauntlet.reckon(ri);   // and what it will take\n"), 'wired', 'the map does not reckon its gauntlet');
   return checks;
 })();
+/* Workshops for the road ahead. Under the Tome's index, the workshops that
+   teach the next foe's realm's topics, weakest first, four at most. */
+const wsRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('workshops for the road', key, msg); };
+  const env = { s: null, eff: {}, nx: null };
+  const { I, FOR, R } = new Function('env', 'const Game = { get s(){ return env.s; } }; const Mastery = { eff: k => env.eff[k] || 0 }; const UI = { nextFoe: () => env.nx };' +
+    realms + cut('const STRANDS = [', '/* The hands-on workshop that shows') +
+    cut('const WORKSHOP_FOR = (() => {', '/* ------------------------------- mastery') + 'return { I: WorkshopIndex, FOR: WORKSHOP_FOR, R: REALMS };')(env);
+  const items = I.groups().flatMap(g => g.items);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  want(I.road() === '', 'no knight', 'a line with no knight');
+  env.s = {};
+  want(I.road() === '', 'campaign won', 'a line with no foe ahead');
+  for (let ri = 0; ri < R.length; ri++) for (let run = 0; run < 40; run++) {
+    const f = R[ri].foes[run % R[ri].foes.length], pool = R[ri].pool, key = `${ri} ${run}`;
+    env.nx = { ri, fi: run % R[ri].foes.length, r: R[ri], f };
+    env.eff = {}; for (const k of Object.keys(FOR)) if (rnd() < 0.7) env.eff[k] = Math.round(rnd() * 20) / 20;
+    const ws = items.filter(w => w.topics.some(k => pool.includes(k)));
+    const low = w => Math.min(...w.topics.filter(k => pool.includes(k)).map(k => env.eff[k] || 0));
+    const order = ws.map((w, i) => [w, i]).sort((a, b) => low(a[0]) - low(b[0]) || a[1] - b[1]).map(x => x[0]);
+    const h = I.road(), got = [...h.matchAll(/data-ws="(\w+)"/g)].map(m => m[1]);
+    if (!ws.length) { want(h === '', 'empty ' + key, h.slice(0, 80)); continue; }
+    want(JSON.stringify(got) === JSON.stringify(order.slice(0, 4).map(w => w.mod)), 'order ' + key, `${got} not ${order.slice(0, 4).map(w => w.mod)}`);
+    for (const m of got) { const w = items.find(x => x.mod === m); want(w.topics.some(k => pool.includes(k)) && w.topics.some(k => FOR[k].mod === m), 'teaches ' + key + ' ' + m, 'a workshop the foe does not ask'); }
+    for (let i = 1; i < got.length; i++) want(low(items.find(x => x.mod === got[i - 1])) <= low(items.find(x => x.mod === got[i])), 'weakest ' + key, got.join());
+    want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
+    want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
+  }
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -34072,6 +34108,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
 console.log(`  the gauntlet reckoned     ${pad(gReckonNotes.toLocaleString(), 10)}  (under the map's gauntlet, the plain blows that fell every foe still to come and the health you take in)`);
 console.log(`  what a draught gives you  ${pad(forYouNotes.toLocaleString(), 10)}  (the Smithy's draught and feather say what they come to in your own health, by the fight's own sums)`);
 console.log(`  odds on the map card      ${pad(heroReckonNotes.toLocaleString(), 10)}  (the card the map opens on says how many blows fell the next foe, and how many of its fell you)`);

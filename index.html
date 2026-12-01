@@ -5577,6 +5577,21 @@ const WorkshopIndex = {
     return `<div class="small" id="wsTally" data-solid="${solid}" data-weak="${weak}" style="margin:6px 0 2px;font-weight:800"><span style="color:var(--green)">✓ ${solid} of ${n} solid</span>${weak
       ? ` · <span style="color:var(--gold)">${weak} with a topic to work on</span>` : ''}</div>`;
   },
+  /* Workshops for the road ahead. Under the index, the workshops that teach
+     what the next foe on the road asks, its realm's topics, weakest first,
+     so a knight about to fight can learn it by hand before they are tested
+     on it. Four at most; nothing once the campaign is won. */
+  road(){
+    const nx=Game.s && UI.nextFoe(); if(!nx) return '';
+    const pool=nx.r.pool, ws=this.groups().flatMap(g=>g.items).filter(w=>w.topics.some(k=>pool.includes(k)));
+    if(!ws.length) return '';
+    const low=w=>Math.min(...w.topics.filter(k=>pool.includes(k)).map(k=>Mastery.eff(k)));
+    ws.sort((a,b)=>low(a)-low(b));
+    return `<div class="panel" id="wsRoad" data-n="${ws.length}" style="border-color:var(--gold-dk)">
+         <div class="small" style="font-weight:800">⚔️ ${nx.f.nm} asks what ${ws.length===1?'this workshop teaches':`these ${ws.length} workshops teach`}${ws.length>1?', weakest first':''}</div>
+         <div class="wiRow" style="margin-top:6px">${ws.slice(0,4).map(w=>this.chip(w)).join('')}</div>
+       </div>`;
+  },
   html(){
     const gs=this.groups(), n=gs.reduce((s,g)=>s+g.items.length,0);
     return `<div class="panel" id="wsIndex" style="border-color:var(--gold-dk)">
@@ -19656,7 +19671,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>` +
-      WorkshopIndex.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>

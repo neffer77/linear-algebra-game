@@ -237,6 +237,7 @@ const SUITES = [
   require('./play/heroreckon'),    // the map card reckons the next fight
   require('./play/foryou'),        // the Smithy's draught and feather say what they give you
   require('./play/greckon'),       // the map reckons a gauntlet in blows and health
+  require('./play/wsroad'),        // the Tome names the workshops for the next foe
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

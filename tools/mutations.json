@@ -1,25 +1,25 @@
 {
-  "change": "The gauntlet, reckoned",
+  "change": "Workshops for the road ahead",
   "mutations": [
     {
-      "name": "gauntlet reckoned: the beaten counted again",
+      "name": "road workshops: strongest first",
       "file": "index.html",
-      "find": "const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(from)",
-      "replace": "const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(0)",
+      "find": "    ws.sort((a,b)=>low(a)-low(b));\n    return `<div class=\"panel\" id=\"wsRoad\"",
+      "replace": "    ws.sort((a,b)=>low(b)-low(a));\n    return `<div class=\"panel\" id=\"wsRoad\"",
       "run": "verify"
     },
     {
-      "name": "gauntlet reckoned: blows rounded down",
+      "name": "road workshops: any workshop at all",
       "file": "index.html",
-      "find": "const blows=left.reduce((a,f)=>a+Math.ceil(f.hp/blow), 0)",
-      "replace": "const blows=left.reduce((a,f)=>a+Math.floor(f.hp/blow), 0)",
+      "find": "ws=this.groups().flatMap(g=>g.items).filter(w=>w.topics.some(k=>pool.includes(k)));",
+      "replace": "ws=this.groups().flatMap(g=>g.items);",
       "run": "verify"
     },
     {
-      "name": "gauntlet reckoned: said after the run is paid",
+      "name": "road workshops: weakness read over every topic",
       "file": "index.html",
-      "find": "if(!g || !r || !(this.on(ri) || this.can(ri))) return '';\n    const from=",
-      "replace": "if(!g || !r) return '';\n    const from=",
+      "find": "const low=w=>Math.min(...w.topics.filter(k=>pool.includes(k)).map(k=>Mastery.eff(k)));",
+      "replace": "const low=w=>Math.min(...w.topics.map(k=>Mastery.eff(k)));",
       "run": "verify"
     }
   ]
