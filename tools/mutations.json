@@ -1,32 +1,32 @@
 {
-  "change": "The elite odds, on the map",
+  "change": "What kind of answer?",
   "mutations": [
     {
-      "name": "elite hint: not on the map",
+      "name": "what kind: vectors counted numbers",
       "file": "index.html",
-      "find": "      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again\n",
-      "replace": "",
+      "find": "    if(t.includes('⟨')) return 'vector';\n",
+      "replace": "    if(t.includes('⟨')) return 'number';\n",
       "run": "verify"
     },
     {
-      "name": "elite hint: shown with nothing beaten",
+      "name": "what kind: yes or no asked",
       "file": "index.html",
-      "find": "!r.foes.some((f,fi)=>g.cleared[ri+':'+fi])) return '';",
-      "replace": "false) return '';",
+      "find": "if(/^(Yes|No)\\b/.test(t) || /[=∫°π]| and |m\\/s|m²/.test(t)) return null;",
+      "replace": "if(/[=∫°π]| and |m\\/s|m²/.test(t)) return null;",
       "run": "verify"
     },
     {
-      "name": "elite hint: every realm",
+      "name": "what kind: not offered",
       "file": "index.html",
-      "find": "if(!g || !r || ri!==cur || !(this.CHANCE>0)",
-      "replace": "if(!g || !r || !(this.CHANCE>0)",
+      "find": "SignUp.btn()+KindUp.btn();",
+      "replace": "SignUp.btn();",
       "run": "verify"
     },
     {
-      "name": "elite hint: odds wrong",
+      "name": "what kind: no purse",
       "file": "index.html",
-      "find": "1 fight in ${Math.round(1/this.CHANCE)}:",
-      "replace": "1 fight in ${Math.round(this.CHANCE*10)}:",
+      "find": "RuleRun.pay('kind', this.run);",
+      "replace": "'';",
       "run": "verify"
     }
   ]

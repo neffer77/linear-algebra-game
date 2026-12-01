@@ -46003,7 +46003,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the five are worth 🪙 100 at most; it pays only
+     sitting for each drill, so the six are worth 🪙 120 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46422,6 +46422,97 @@ const SignUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* What kind of answer? One riddle of a met topic and one question: will its
+   answer be a number, a vector, a matrix or a formula? Knowing what kind of
+   thing comes out before working it is the check that catches the slip of a
+   wrong rule: a dot product of two vectors is one number, a matrix times a
+   vector is a vector, a derivative is still a formula in x. Only riddles
+   whose answer is plainly one of the four are asked; a yes or no, a pair of
+   values or a number with units is left out. The reveal gives the answer,
+   what makes it that kind, and its working. Nothing is recorded and nothing
+   saved: the tally is the sitting's. */
+const KindUp = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  KINDS:['number','vector','matrix','formula'],
+  WORD:{number:'A number', vector:'A vector', matrix:'A matrix', formula:'A formula'},
+  WHY:{
+    number:'one value, with no components and no variable left in it',
+    vector:'a list of components, one for each direction',
+    matrix:'a grid of numbers in rows and columns',
+    formula:'it still has a variable in it, a rule for every value rather than one value'
+  },
+  // what kind of thing an answer is, or null where it is none of the four plainly
+  kind(a){
+    const s=String(a==null?'':a), t=s.replace(/<[^>]+>/g,'');
+    if(/^(Yes|No)\b/.test(t) || /[=∫°π]| and |m\/s|m²/.test(t)) return null;
+    if(s.includes('class="mtx"')) return 'matrix';
+    if(t.includes('⟨')) return 'vector';
+    if(SizeUp.num(s)!==null) return 'number';
+    return /[xytλ]/.test(t) ? 'formula' : null;
+  },
+  make(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const kd=st && st.q ? this.kind(st.a) : null;
+    return kd ? {k, st, kind:kd, done:false} : null;
+  },
+  // a topic whose riddles come out as one plain kind, tried once a sitting
+  can(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.can(k)); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainKind" onclick="KindUp.ask()">🧩 What kind of answer?
+        <span class="small" style="font-weight:400"><br>One riddle: call whether it comes out a number, a vector, a matrix or a formula</span></button>`;
+  },
+  tally(){ return this.n ? `Sorted ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="kindDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 What kind of answer?</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}. What kind of thing will the answer be? Call it from the question; you need not work it out.</div>
+        <div class="cxeg kindQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.st.q}</div>
+        <div id="kindOpts" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          ${this.KINDS.map(s=>`<button class="btn choice kindOpt" data-s="${s}"${c.kind===s?' data-correct="1"':''} onclick="KindUp.pick('${s}')">${this.WORD[s]}</button>`).join('')}
+        </div>
+        <div id="kindOut"></div>
+        <div class="small" id="kindTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="kindBack" onclick="KindUp.close()">← Other drills</button>`;
+  },
+  // what the reveal says: the kind, what makes it that kind, and the answer
+  verdict(c, s){ return `${s===c.kind ? `🧩 Right: ${this.WORD[c.kind].toLowerCase()}.` : `Not so: ${this.WORD[c.kind].toLowerCase()}.`} The answer is <b>${c.st.a}</b>: ${this.WHY[c.kind]}.`; },
+  pick(s){
+    const c=this.cur; if(!c || c.done || this.KINDS.indexOf(s)<0) return;
+    c.done=true;
+    const ok=s===c.kind;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('kind', this.run);
+    document.querySelectorAll('#kindOpts .kindOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(b.dataset.s===s && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('kindOut').innerHTML=`<div id="kindSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}
+      <details class="small" id="kindWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.st.ex||''}</div></details>
+      <button class="btn gold" id="kindNext" style="margin-top:8px" onclick="KindUp.ask()">Next riddle</button>
+      ${ok ? '' : `<button class="btn sm" id="kindDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('kindTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
@@ -46430,7 +46521,7 @@ const SignUp = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${this.sitting()}</div>`;
@@ -46438,7 +46529,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }
