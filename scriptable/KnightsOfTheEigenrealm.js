@@ -11913,6 +11913,9 @@ const Sitting = {
     const text = on ? \`🏅 \${this.sRun} wins at S in a row\${tail}\` : \`🏅 Your run of \${this.sEnded} wins at S in a row ends here.\`;
     return \`<div class="small" id="sRunLine" data-run="\${on?this.sRun:0}" style="color:\${on?'var(--gold)':'var(--dim)'};margin-top:4px">\${text}</div>\`;
   },
+  /* In the fight: once there is a win at S to build on, the line under the
+     foe says what an S here makes of the run, until a miss rules the S out. */
+  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? \`  ·  🏅 an S here makes \${this.sRun+1} in a row\` : ''; },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
   mile(){ return this.wins>0 && this.wins%this.EVERY===0; },
   // the first victory of a sitting pays double experience
@@ -12300,6 +12303,7 @@ const Battle = {
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);

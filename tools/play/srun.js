@@ -3,7 +3,7 @@
  * These checks win at S three times running, then once short of S, on a
  * phone, and read the line under the grade each time: nothing on the first,
  * the run on the second and third, and its end on the fourth. Nothing new is
- * saved.
+ * saved. Between them a fight's line says what an S would make of the run.
  */
 'use strict';
 
@@ -48,6 +48,16 @@ module.exports = {
     const c = await win(t, true);
     t.eq('a third counts on', c.line, '🏅 3 wins at S in a row');
     t.ok('and fits the phone', c.fits, JSON.stringify(c));
+    const line = await t.ev(() => {
+      Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
+      const clean = document.getElementById('comboTxt').textContent.includes('🏅 an S here makes 4 in a row');
+      Battle.missed = 1; Battle.renderStep();
+      const after = document.getElementById('comboTxt').textContent.includes('in a row');
+      Battle.flee(); return { clean, after, run: Sitting.sRun };
+    });
+    t.ok('in the next fight the line says what an S makes of the run, until a miss', line.clean && !line.after, JSON.stringify(line));
+    t.eq('and a retreat leaves the run standing', line.run, 3);
     const d = await win(t, false);
     t.ok('a win short of S ends it, and says so', d.grade !== 'S' && d.line === '🏅 Your run of 3 wins at S in a row ends here.', JSON.stringify(d));
     await win(t, true);

@@ -1,59 +1,31 @@
 {
-  "change": "Wins at S in a row",
+  "change": "The run, in the fight",
   "mutations": [
     {
-      "name": "s run: never grows",
+      "name": "run tag: kept after a miss",
       "file": "index.html",
-      "find": "if(B.graded==='S'){ this.sRun++;",
-      "replace": "if(B.graded==='S'){ this.sRun+=0;",
+      "find": "B.mode==='campaign' && B.missed===0 && this.sRun>=1 ?",
+      "replace": "B.mode==='campaign' && this.sRun>=1 ?",
       "run": "verify"
     },
     {
-      "name": "s run: a lower grade keeps it",
+      "name": "run tag: said with no run",
       "file": "index.html",
-      "find": "if(this.sRun>=2) this.sEnded=this.sRun; this.sRun=0; }",
-      "replace": "if(this.sRun>=2) this.sEnded=this.sRun; }",
+      "find": "B.missed===0 && this.sRun>=1 ?",
+      "replace": "B.missed===0 && this.sRun>=0 ?",
       "run": "verify"
     },
     {
-      "name": "s run: a fall keeps it",
+      "name": "run tag: counts the run, not the next",
       "file": "index.html",
-      "find": "    Sitting.broke(this);   // and a run of wins at S\n",
-      "replace": "",
+      "find": "🏅 an S here makes ${this.sRun+1} in a row",
+      "replace": "🏅 an S here makes ${this.sRun} in a row",
       "run": "verify"
     },
     {
-      "name": "s run: any mode's fall ends it",
+      "name": "run tag: off the line",
       "file": "index.html",
-      "find": "broke(B){ if(B && B.mode==='campaign'){",
-      "replace": "broke(B){ if(B){",
-      "run": "verify"
-    },
-    {
-      "name": "s run: said from the first",
-      "file": "index.html",
-      "find": "const on=B.graded==='S' && this.sRun>=2;",
-      "replace": "const on=B.graded==='S' && this.sRun>=1;",
-      "run": "verify"
-    },
-    {
-      "name": "s run: the end unsaid",
-      "file": "index.html",
-      "find": "if(!on && !(this.sEnded>=2)) return '';",
-      "replace": "if(!on) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "s run: best never kept",
-      "file": "index.html",
-      "find": "this.sTop=Math.max(this.sTop, this.sRun);",
-      "replace": "this.sTop=this.sTop;",
-      "run": "verify"
-    },
-    {
-      "name": "s run: off the card",
-      "file": "index.html",
-      "find": "          ${Sitting.sRunLine(this, counted)}\n",
+      "find": "    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line\n",
       "replace": "",
       "run": "verify"
     }
