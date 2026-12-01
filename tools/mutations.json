@@ -1,25 +1,25 @@
 {
-  "change": "The retry, reckoned",
+  "change": "The rule, in the yard",
   "mutations": [
     {
-      "name": "retry reckoned: the fall card leaves it out",
+      "name": "yard rule: the miss leaves the rule out",
       "file": "index.html",
-      "find": "        ${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}\n",
-      "replace": "",
+      "find": "${slipNote}${backNote}${this.ruleHtml(ok)}",
+      "replace": "${slipNote}${backNote}",
       "run": "verify"
     },
     {
-      "name": "retry reckoned: the rest reckoned at the health now",
+      "name": "yard rule: restated after a right answer too",
       "file": "index.html",
-      "find": "const after=rest ? this.of(f, {hp:g.maxHp}) : null;",
-      "replace": "const after=rest ? this.of(f, g) : null;",
+      "find": "const c=!ok && this.cur && this.cur.codex;",
+      "replace": "const c=this.cur && this.cur.codex;",
       "run": "verify"
     },
     {
-      "name": "retry reckoned: a rest offered that cannot be paid",
+      "name": "yard rule: misses counted across drills",
       "file": "index.html",
-      "find": "REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}",
-      "replace": "REALMS[this.ri].foes[this.fi], g, true)}",
+      "find": " this.redo=null; this.ruleShown={};\n",
+      "replace": " this.redo=null;\n",
       "run": "verify"
     }
   ]
