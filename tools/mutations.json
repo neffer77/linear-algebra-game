@@ -1,46 +1,39 @@
 {
-  "change": "Kind slips, counted",
+  "change": "The elite owed",
   "mutations": [
     {
-      "name": "kind count: never counted",
+      "name": "elite owed: the twist not forced",
       "file": "index.html",
-      "find": "if(s) this.slips++; return s; },",
-      "replace": "return s; },",
+      "find": "again(k, ri, fi){ if(this.KINDS[k]) this.force=k; Battle.begin(ri, fi); },",
+      "replace": "again(k, ri, fi){ Battle.begin(ri, fi); },",
       "run": "verify"
     },
     {
-      "name": "kind count: a plain miss counted too",
+      "name": "elite owed: offered after a duel",
       "file": "index.html",
-      "find": "if(s) this.slips++; return s; },",
-      "replace": "this.slips++; return s; },",
+      "find": "B.mode==='campaign' && !duel && B.foe",
+      "replace": "B.mode==='campaign' && B.foe",
       "run": "verify"
     },
     {
-      "name": "kind count: shown with none",
+      "name": "elite owed: offered for a plain foe",
       "file": "index.html",
-      "find": "return n>0 ? `<br><b class=\"kindSlips\"",
-      "replace": "return n>=0 ? `<br><b class=\"kindSlips\"",
+      "find": "B.foe && this.KINDS[B.foe.elite];\n",
+      "replace": "B.foe && (this.KINDS[B.foe.elite]||this.KINDS.swift);\n",
       "run": "verify"
     },
     {
-      "name": "kind count: two said as once",
+      "name": "elite owed: the wrong fight",
       "file": "index.html",
-      "find": "${n===1?'Once':n===2?'Twice':n+' times'}",
-      "replace": "${n<=2?'Once':n+' times'}",
+      "find": "onclick=\"Elite.again('${B.foe.elite}',${B.ri},${B.fi})\"",
+      "replace": "onclick=\"Elite.again('${B.foe.elite}',${B.fi},${B.ri})\"",
       "run": "verify"
     },
     {
-      "name": "kind count: left off the drill",
+      "name": "elite owed: left off the fall card",
       "file": "index.html",
-      "find": "a matrix or a formula${this.slipLine()}</span></button>`;",
-      "replace": "a matrix or a formula</span></button>`;",
-      "run": "verify"
-    },
-    {
-      "name": "kind count: the yard leaves it uncounted",
-      "file": "index.html",
-      "find": "${ok ? '' : KindUp.note(choice, st.a)}",
-      "replace": "${ok ? '' : KindUp.slip(choice, st.a)}",
+      "find": "        ${Elite.againBtn(this, duel)}\n",
+      "replace": "",
       "run": "verify"
     }
   ]

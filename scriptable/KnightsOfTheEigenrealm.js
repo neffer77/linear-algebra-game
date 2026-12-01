@@ -9574,6 +9574,15 @@ const Elite = {
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? \`\${K.ic} \${K.nm}\` : ''; },
+  /* The elite owed. Felled by an elite, the fall card offers it again, twist
+     and all, beside the plain retry, whose dice usually bring the foe back
+     plain. Its full reward and sure chest wait for the knight who comes back
+     for it. Nothing is saved: the twist is forced for the next fight only. */
+  again(k, ri, fi){ if(this.KINDS[k]) this.force=k; Battle.begin(ri, fi); },
+  againBtn(B, duel){
+    const K=B && B.mode==='campaign' && !duel && B.foe && this.KINDS[B.foe.elite];
+    return K ? \`<button class="btn" id="eliteAgain" onclick="Elite.again('\${B.foe.elite}',\${B.ri},\${B.fi})">⭐ Face the \${K.nm.toLowerCase()} \${B.foe.nm} again · its full reward and a sure chest</button>\` : '';
+  },
   /* The odds, said on the map. Under the realm the knight is in, once a foe of
      it is beaten: a rematch comes back as an elite one fight in so many, and
      an elite pays the first-clear gold again with a sure chest. The beaten
@@ -13448,6 +13457,7 @@ const Battle = {
              <button class="btn" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi}\${Rival.again(duel)})">⚔️ Try again at ❤️ \${g.hp}</button>\`
           : \`<button class="btn gold" id="tryAgain" onclick="Battle.begin(\${this.ri},\${this.fi}\${Rival.again(duel)})">⚔️ Try again</button>\`}
         \${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}
+        \${Elite.againBtn(this, duel)}
         \${Scout.fell(this)}
         \${fell.length?\`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${fell.length===1?TOPIC_LABEL[fell[0]]:\`\${fell.length} topics\`}</button>\`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>\`;

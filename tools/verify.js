@@ -12039,6 +12039,35 @@ const eliteBountyNotes = (() => {
   want(html.includes("    if(this.missed===0) Bounty.bump('flaw',1);\n    if(this.foe.elite) Bounty.bump('elite',1);\n"), 'bumped', 'an elite win does not move the hunt');
   return { checks };
 })();
+/* The elite owed. A fall to an elite offers it again, twist and all, on the
+   fall card under the retry's reckoning, and the button forces that twist. */
+const eliteOwedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('elite owed', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const begun = [];
+  const E = new Function('Battle', 'R', src + ';return Elite;')({ begin: (ri, fi) => begun.push([ri, fi]) }, { chance: () => false, pick: a => a[0] });
+  const B = (k, mode = 'campaign', nm = 'Bramble Goblin') => ({ mode, ri: 0, fi: 1, foe: { nm, elite: k } });
+  want(E.againBtn(B('swift'), false) === `<button class="btn" id="eliteAgain" onclick="Elite.again('swift',0,1)">⭐ Face the swift Bramble Goblin again · its full reward and a sure chest</button>`, 'swift', E.againBtn(B('swift'), false));
+  for (const k of E.ORDER) {
+    const h = E.againBtn(Object.assign(B(k, 'campaign', 'Slope Stalker'), { ri: 2, fi: 3 }), false);
+    want(h.includes(`onclick="Elite.again('${k}',2,3)"`) && h.includes(`⭐ Face the ${E.KINDS[k].nm.toLowerCase()} Slope Stalker again`), 'kind ' + k, h);
+    begun.length = 0; E.force = null; E.again(k, 2, 3);
+    want(E.force === k && begun.length === 1 && begun[0].join() === '2,3', 'again ' + k, JSON.stringify({ f: E.force, begun }));
+    want(E.roll({ nm: 'x', hp: 40, atk: 5 }, false).elite === k && E.force === null, 'forced ' + k, 'the forced twist is not the next fight, or not spent');
+  }
+  want(E.againBtn(B(undefined), false) === '', 'plain', 'a plain foe offers an elite');
+  want(E.againBtn(B('bogus'), false) === '', 'bogus', 'an unknown twist offered');
+  want(E.againBtn(B('swift'), true) === '', 'duel', 'a duel lost offers an elite');
+  for (const m of ['arena', 'dungeon', 'daily']) want(E.againBtn(B('swift', m), false) === '', 'mode ' + m, 'offered outside the campaign');
+  want(E.againBtn(null, false) === '' && E.againBtn({ mode: 'campaign', foe: null }, false) === '', 'none', 'offered with no fight');
+  begun.length = 0; E.force = null; E.again('bogus', 0, 0);
+  want(E.force === null && begun.length === 1, 'bogus again', 'an unknown twist forced');
+  const l = html.indexOf('\n  lose(){'), lsrc = html.slice(l, html.indexOf('\n  },', l)), at = lsrc.indexOf('${Elite.againBtn(this, duel)}');
+  want(at > lsrc.indexOf('${Reckon.retry(') && at < lsrc.indexOf('${Scout.fell(this)}'), 'wired', 'the fall card does not offer the elite under the retry');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36458,6 +36487,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);
 console.log(`  kind slips counted   (in the kind slip line: a sitting's kind slips, said on the What kind of answer? drill)`);
 console.log(`  elite bounty       ${pad(eliteBountyNotes.checks.toLocaleString(), 12)}  (once a foe is beaten the board can ask for elites felled, pointed at a beaten foe and said in an elite fight)`);
 console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a miss of another kind than the answer, in a fight or the yard, a number for a matrix or a value for a formula, says so)`);

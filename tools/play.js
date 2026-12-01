@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/eliteowed'),   // felled by an elite, the fall card offers it again
   require('./play/kindcount'),   // the kind slips of a sitting, counted on the drill
   require('./play/elitehunt'),   // the board can ask for elites felled
   require('./play/kindyard'),    // the yard names a miss of another kind too
