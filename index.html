@@ -11940,7 +11940,7 @@ const Sitting = {
   parts(t){ return t.split(' · ').map(s=>`<span class="sitPart" style="white-space:nowrap">${s}</span>`).join(' · '); },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S` : ''} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 

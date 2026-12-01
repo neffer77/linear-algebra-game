@@ -1,32 +1,25 @@
 {
-  "change": "The run, on the map",
+  "change": "The best run, in the tally",
   "mutations": [
     {
-      "name": "run ahead: off the card",
+      "name": "best run: unsaid",
       "file": "index.html",
-      "find": "${Hearth.ahead(g)}${Sitting.ahead()}<div",
-      "replace": "${Hearth.ahead(g)}<div",
+      "find": "${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "run ahead: said with no run",
+      "name": "best run: said from one",
       "file": "index.html",
-      "find": "const n=this.sRun; if(!(n>=1)) return '';",
-      "replace": "const n=this.sRun;",
+      "find": "at S${this.sTop>=2 ?",
+      "replace": "at S${this.sTop>=1 ?",
       "run": "verify"
     },
     {
-      "name": "run ahead: the chest a win early",
+      "name": "best run: the current run, not the best",
       "file": "index.html",
-      "find": "const chest=(n+1)%this.RUN===0;",
-      "replace": "const chest=n%this.RUN===0;",
-      "run": "verify"
-    },
-    {
-      "name": "run ahead: the next count wrong",
-      "file": "index.html",
-      "find": "an S next makes ${n+1}${chest",
-      "replace": "an S next makes ${n}${chest",
+      "find": ", <b>${this.sTop}</b> in a row at best",
+      "replace": ", <b>${this.sRun}</b> in a row at best",
       "run": "verify"
     }
   ]

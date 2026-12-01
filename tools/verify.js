@@ -11988,6 +11988,29 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* The best run, in the tally: the sitting's tally says the longest run of
+   wins at S this sitting beside the count of them, from a run of two; a
+   single S, or none in a row, says only the count. */
+const sittingBestRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting best run', key, msg); };
+  let a = 77; const rnd = n => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % n; };
+  let run = 0, top = 0, tops = 0, said = 0;
+  for (let step = 0; step < 2000; step++) {
+    if (rnd(10) === 0) { S.broke({ mode: 'campaign' }); run = 0; continue; }
+    const graded = rnd(3) ? 'S' : 'A';
+    S.won({ mode: 'campaign', graded, runBest: 1 }, 5);
+    if (graded === 'S') { run++; tops++; top = Math.max(top, run); } else run = 0;
+    const h = S.html(), part = ` · 🏅 <b>${tops}</b> at S${top >= 2 ? `, <b>${top}</b> in a row at best` : ''} · `;
+    if (top >= 2) said++;
+    want(h.includes(part) && (top >= 2 || !h.includes('in a row at best')), `step ${step}`, `${tops}/${top}: ${h}`);
+  }
+  want(said > 100 && top >= 4, 'enough', `too few runs to check: ${said}, best ${top}`);
+  return { checks };
+})();
 /* The run, on the map: the hero card says the run of wins at S behind the
    knight, from one, and what an S next makes of it, the sure chest named on
    each third; nothing with no run. */
@@ -12118,7 +12141,7 @@ const sittingTopNotes = (() => {
     if (mode === 'campaign' && graded === 'S') n++;
     if (mode === 'campaign' && foe.elite) e++;
     const h = S.html();
-    want(S.tops === n && (n ? h.includes(` · 🏅 <b>${n}</b> at S · 🎖️`) : !h.includes('🏅')), `step ${step}`, `${S.tops} of ${n}: ${h}`);
+    want(S.tops === n && (n ? h.includes(` · 🏅 <b>${n}</b> at S${S.sTop >= 2 ? `, <b>${S.sTop}</b> in a row at best` : ''} · 🎖️`) : !h.includes('🏅')), `step ${step}`, `${S.tops} of ${n}: ${h}`);
     if (n && e) want(h.includes(` · ⭐ <b>${e}</b> ${e === 1 ? 'elite' : 'elites'} · 🏅 <b>${n}</b> at S`), `order ${step}`, h);
   }
   want(n > 30, 'enough', 'too few wins at S were counted to check: ' + n);
@@ -36734,6 +36757,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);

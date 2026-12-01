@@ -21,6 +21,11 @@ module.exports = {
     t.ok('it wraps on a 320px phone', r.lines > 1, JSON.stringify(r));
     t.ok('and no part breaks across lines', r.one, JSON.stringify(r));
     t.ok('and it fits the screen', r.right <= r.vw + 1, JSON.stringify(r));
+    const run = await t.ev(() => { window.__sTop = Sitting.sTop; Object.assign(Sitting, { tops: 5, sTop: 3 }); UI.renderMap();
+      const e = document.getElementById('sittingTally'), p = e ? [...e.querySelectorAll('.sitPart')].find(x => x.textContent.includes('at S')) : null;
+      return { part: p ? p.textContent : '', one: !!p && p.getClientRects().length === 1, right: e ? e.getBoundingClientRect().right : 0, vw: innerWidth }; });
+    t.ok('the best run of wins at S sits in the same part, whole, on the phone', run.part === '🏅 5 at S, 3 in a row at best' && run.one && run.right <= run.vw + 1, JSON.stringify(run));
+    await t.ev(() => { Sitting.sTop = window.__sTop; });
     await t.ev(() => { const s = window.__sit; Object.assign(Sitting, { wins: s.wins, gold: s.gold, best: s.best, elites: s.elites, tops: s.tops }); Heaviest.best = s.heavy; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },
