@@ -9793,7 +9793,7 @@ const bossWeakNotes = (() => {
     const h = N.bossWeak(nx);
     if (!b || !k) { want(h === '', 'quiet ' + key, h); continue; }
     const pct = Math.round(m * 100), nm = LABEL[k] || k;
-    want(h === `<div class="small" id="bossWeak" data-k="${k}" data-pct="${pct}" style="margin:-4px 0 6px">🎯 ${boss.nm} cannot stand ${nm}: you are at ${pct}% <button class="lrnGo" id="bossWeakGo" onclick="Train.startPool('${k}')">Practise it</button></div>`, 'says ' + key, h);
+    want(h === `<div class="small" id="bossWeak" data-k="${k}" data-pct="${pct}" style="margin:-4px 0 6px">🎯 ${boss.nm} cannot stand ${nm}: you are at ${pct}% <button class="lrnGo" id="bossWeakGo" onclick="UI.go('s-train');Train.startPool('${k}')">Practise it</button></div>`, 'says ' + key, h);
   } }));
   // a boss whose topic no longer has questions is not offered as a drill
   const r = { foes: [{ nm: 'A' }, { nm: 'Z', boss: true }] }; Weak.OF.Z = 'gone';
