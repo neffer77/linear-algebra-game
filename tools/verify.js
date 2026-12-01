@@ -3263,7 +3263,7 @@ const overkillNotes = (() => {
 const quarryNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Quarry = {'), html.indexOf('const Grade = {'));
-  const Q = new Function(src + ';return Quarry;')();
+  const Q = new Function('Reckon', src + ';return Quarry;')({ line: (f, g) => `<div class="dt reckon">R ${f.nm} ${g.hp}</div>` });
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('quarry', key, msg); };
   const days = [];
@@ -3293,10 +3293,13 @@ const quarryNotes = (() => {
       }
       if (pool.length) want(seen.size === pool.length, `year ${sizes} ${t}`, `only ${seen.size} of ${pool.length} beaten foes came up as the quarry`);
     }
-    const n = Q.node('0:0', realms);
-    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('🪙 10 for a win today, not the usual 5') && n.includes('Battle.begin(0,0)'), `node ${sizes}`, n);
+    const n = Q.node('0:0', realms, null);
+    want(n.includes('id="quarryNode"') && n.includes("Today's quarry: F0") && n.includes('🪙 10 for a win today, not the usual 5') && n.includes('Battle.begin(0,0)') && !n.includes('reckon'), `node ${sizes}`, n);
+    // with a knight, the fight reckoned under its purse, as the map's open fights are
+    const nk = Q.node('0:0', realms, { hp: 77 }), at = nk.indexOf('not the usual 5</div>'), rk = nk.indexOf('<div class="dt reckon">R F0 77</div>');
+    want(at > 0 && rk > at && nk.split('reckon').length === 2 && nk.indexOf('</div>', rk + 30) < nk.indexOf('▶'), `reckoned ${sizes}`, nk);
   }
-  want(Q.node(null, []) === '' && Q.tag(false) === '' && Q.dt(false) === '' && Q.line(false) === '', 'off', 'something is said with no quarry');
+  want(Q.node(null, [], { hp: 1 }) === '' && Q.tag(false) === '' && Q.dt(false) === '' && Q.line(false) === '', 'off', 'something is said with no quarry');
   want(Q.tag(true).includes("today's quarry") && Q.dt(true).includes('full gold today') && Q.line(true).includes('id="quarryWon"'), 'on', 'the quarry is not said');
   const at = html.indexOf("this.over='win'"), win = html.slice(at, html.indexOf('Anim.stop();\n    },1200);', at));
   const read = win.indexOf("const quarry=this.mode==='campaign' && !first && Quarry.of(g.cleared, dayKey(new Date()))===key;");

@@ -82,11 +82,15 @@ module.exports = {
     t.ok('the quarry is a beaten foe and not a boss', q.key.startsWith('0:') && !q.boss, JSON.stringify(q));
     const map = await t.ev(() => {
       const n = document.getElementById('quarryNode');
+      const rk = n && n.querySelector('.reckon'), f = REALMS[0].foes[+Quarry.today().split(':')[1]], s = Reckon.of(f, Game.s);
       return { node: n ? n.innerText : null, tags: document.querySelectorAll('#quarryTag').length,
+        reckon: rk ? [+rk.dataset.blows, +rk.dataset.falls] : null, want: [s.blows, s.falls], fhp: f.hp, blow: s.blow,
         w: document.documentElement.scrollWidth, vw: innerWidth };
     });
     t.ok('the head of the campaign names today\'s quarry', map.node !== null && map.node.includes(q.nm) && /🪙 \d+ for a win today, not the usual \d+/.test(map.node), JSON.stringify(map));
     t.eq('and its own place on the map is marked, and no other', map.tags, 1);
+    t.ok('and weighs the fight, as the map\'s open fights are', map.reckon && map.reckon[0] === map.want[0] && map.reckon[1] === map.want[1] && map.reckon[0] === Math.ceil(map.fhp / map.blow)
+      && /🗡️ \d+ plain blows? fells? it · 💔 \d+ of its blows? fells? you/.test(map.node), JSON.stringify(map));
     t.ok('nothing runs off the side of a phone', map.w <= map.vw, JSON.stringify(map));
 
     let g = await win(t, q.other);

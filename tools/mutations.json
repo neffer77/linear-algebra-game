@@ -1,25 +1,25 @@
 {
-  "change": "The fight's tag row",
+  "change": "Today's quarry, weighed",
   "mutations": [
     {
-      "name": "fight tag row: the row cannot wrap",
+      "name": "quarry weighed: no reckoning under the purse",
       "file": "index.html",
-      "find": "#fightTags{display:flex; flex-wrap:wrap; align-items:center;",
-      "replace": "#fightTags{display:flex; align-items:center;",
+      "find": "          ${g?Reckon.line(f, g):''}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
+      "replace": "        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
       "run": "verify"
     },
     {
-      "name": "fight tag row: the speed may break",
+      "name": "quarry weighed: reckoned with no knight",
       "file": "index.html",
-      "find": "#speedTxt{margin-left:auto; white-space:nowrap}",
-      "replace": "#speedTxt{margin-left:auto}",
+      "find": "          ${g?Reckon.line(f, g):''}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
+      "replace": "          ${Reckon.line(f, g)}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
       "run": "verify"
     },
     {
-      "name": "fight tag row: the speed left of the pill's line",
+      "name": "quarry weighed: the reckoning above the purse",
       "file": "index.html",
-      "find": "#speedTxt{margin-left:auto; white-space:nowrap}",
-      "replace": "#speedTxt{white-space:nowrap}",
+      "find": "          <div class=\"dt\">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>\n          ${g?Reckon.line(f, g):''}",
+      "replace": "          ${g?Reckon.line(f, g):''}\n          <div class=\"dt\">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>",
       "run": "verify"
     }
   ]

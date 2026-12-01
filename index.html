@@ -10311,8 +10311,11 @@ const Quarry = {
   usual(f){ return Math.round(f.gold*this.REPLAY); },
   tag(on){ return on ? '<span class="tag" id="quarryTag" style="color:var(--gold);border-color:var(--gold-dk)">🎯 today\'s quarry</span>' : ''; },
   dt(on){ return on ? ' · <b style="color:var(--gold)">full gold today</b>' : ''; },
-  // a place at the head of the campaign, since the quarry's realm is often folded away
-  node(key, realms=REALMS){
+  /* a place at the head of the campaign, since the quarry's realm is often
+     folded away; under its purse, the reckoning every open fight on the map
+     carries, the plain blows that fell it and its blows that fell the knight,
+     so a fight picked for its gold is weighed as a fight too */
+  node(key, realms=REALMS, g=Game.s){
     if(!key) return '';
     const [ri,fi]=key.split(':').map(Number), r=realms[ri], f=r.foes[fi];
     return `<div class="node" id="quarryNode" style="margin:0 0 8px;border-color:var(--gold-dk)" onclick="Battle.begin(${ri},${fi})">
@@ -10320,6 +10323,7 @@ const Quarry = {
         <div style="flex:1">
           <div class="nm">Today's quarry: ${f.nm}</div>
           <div class="dt">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>
+          ${g?Reckon.line(f, g):''}
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>`;
