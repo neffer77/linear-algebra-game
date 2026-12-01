@@ -46129,7 +46129,14 @@ const RuleDrills = {
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is.</div>${b}</div>`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is.</div>${b}${this.sitting()}</div>`;
+  },
+  /* What this sitting's rule drills came to, under their buttons, so a knight
+     back from one sees all three at a glance. Only the drills played show. */
+  sitting(){
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked']].filter(([o])=>(o.n||0)>0)
+      .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
+    return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }
 };
 

@@ -11325,12 +11325,20 @@ const ruleDrillsNotes = (() => {
     want(ids === [nb && 'trainRule', fb && 'trainFind', cb && 'trainCheck'].filter(Boolean).join(), 'order ' + key, ids);
     want((out.match(/<div/g) || []).length === (out.match(/<\/div>/g) || []).length, 'closed ' + key, out);
   }
+  // what this sitting's drills came to, under the buttons, only the ones played
+  const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
+  for (let mask = 0; mask < 8; mask++) {
+    const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5));
+    const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
+    want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
+  }
   // the panel of drills that pick topics closes first, and holds none of them
   const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();");
   want(h > 0, 'placed', 'the rule drills do not follow the panel that picks topics');
   const body = html.slice(html.indexOf("let head = '<div class=\"panel\"><h2"), h);
   want(!/NameRule\.btn|FindQ\.btn|CheckWork\.btn/.test(body), 'apart', 'a rule drill is still in the panel that picks topics');
-  return { checks };
+  return { checks, sat: 8 };
 })();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -35751,6 +35759,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  rule drill sitting ${pad(ruleDrillsNotes.sat.toLocaleString(), 12)}  (the rule drills panel says what this sitting's drills came to, only the ones played)`);
 console.log(`  rule drills panel  ${pad(ruleDrillsNotes.checks.toLocaleString(), 12)}  (the three rule drills sit in a panel of their own, after the drills that pick topics)`);
 console.log(`  rule drill runs    ${pad(ruleRunNotes.checks.toLocaleString(), 12)}  (Name the rule, Find the question and Check the work say a run of right calls from three)`);
 console.log(`  check the work     ${pad(checkWorkNotes.checks.toLocaleString(), 12)}  (a squire's answer, right about half the time and otherwise a named slip, said right or slip before any sum)`);

@@ -1,25 +1,25 @@
 {
-  "change": "The rule drills, in a panel of their own",
+  "change": "What the rule drills came to",
   "mutations": [
     {
-      "name": "rule drills: back in the topic panel",
+      "name": "rule sitting: drills not played shown too",
       "file": "index.html",
-      "find": "    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();",
-      "replace": "    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';",
+      "find": ".filter(([o])=>(o.n||0)>0)",
+      "replace": ".filter(([o])=>true)",
       "run": "verify"
     },
     {
-      "name": "rule drills: an empty panel when none is offered",
+      "name": "rule sitting: right and asked swapped",
       "file": "index.html",
-      "find": "    if(!b) return '';\n    return `<div class=\"panel\" id=\"ruleDrills\">",
-      "replace": "    return `<div class=\"panel\" id=\"ruleDrills\">",
+      "find": ".map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);",
+      "replace": ".map(([o,w])=>`${w} ${o.n} of ${o.right||0}`);",
       "run": "verify"
     },
     {
-      "name": "rule drills: Check the work left out",
+      "name": "rule sitting: left off the panel",
       "file": "index.html",
-      "find": "const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();",
-      "replace": "const b=NameRule.btn()+FindQ.btn();",
+      "find": "${b}${this.sitting()}</div>`;",
+      "replace": "${b}</div>`;",
       "run": "verify"
     }
   ]
