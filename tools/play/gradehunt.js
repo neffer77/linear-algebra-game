@@ -53,7 +53,7 @@ module.exports = {
       Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
       Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
       const clean = document.body.innerText.includes('📜 an S here pays 🪙 160');
-      Battle.missed = 1; Battle.renderStep();
+      Battle.missed = 1; Battle.updateBars();
       const after = document.body.innerText.includes('an S here pays');
       Battle.flee(); return { clean, after };
     });
