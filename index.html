@@ -10825,12 +10825,27 @@ const Dicer = {
     const key=this.topic(B); if(!key) return null;
     return { at: wins, stake: purse, key };
   },
+  /* The odds, read. The dicer staked the whole purse on a topic by name and
+     left the knight to guess how they stood on it. Under his offer the card
+     now says it by the Tome's own measure and band, what a right answer pays
+     and what a miss costs, the purse or what is left in hand if less; and the
+     topic's rule and one worked example fold under one line, to be read
+     before the cup is thrown. Nothing is saved. */
+  odds(d){
+    const e=Mastery.eff(d.key), pct=Math.round(e*100), nm=TOPIC_LABEL[d.key]||d.key, cost=Math.min(d.stake, Game.s.gold);
+    return `<div class="small" id="dicerOdds" data-k="${d.key}" data-pct="${pct}" style="margin-top:4px">📖 On ${nm} you are at ${pct}%, ${Mastery.label(e)}. A right answer pays 🪙 ${d.stake}; a miss costs 🪙 ${cost}.</div>`;
+  },
+  read(k){
+    const c=FellRule.of(k); if(!c) return '';
+    return `<details class="fellRule" id="dicerRead"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, to read before you throw</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+  },
   html(d){
     this.cur=d||null; this.q=null;
     if(!d) return '';
     const nm=TOPIC_LABEL[d.key]||d.key;
     return `<div class="panel" id="dicer" style="text-align:left;margin:6px 0;border-color:#b98cff">
         <div class="small" id="dicerSays">🎲 A dicer at the roadside rattles his cup. “Double or nothing on your purse, 🪙 ${d.stake}? One question on <b>${nm}</b>. Answer it right and I pay it again. Miss, and it is mine.”</div>
+        ${this.odds(d)}${this.read(d.key)}
         <button class="btn" id="dicerGo" style="margin-top:6px" onclick="Dicer.ask()">🎲 Throw for 🪙 ${d.stake}</button>
         <div id="dicerAsk"></div>
       </div>`;

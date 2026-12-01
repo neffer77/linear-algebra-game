@@ -4329,9 +4329,9 @@ const dicerNotes = (() => {
   el('dicerAsk'); el('dicerChoices').appendChild = () => {};
   const Q = { key: 'vec', topic: 'Vectors', q: 'q?', a: 'right', choices: ['right', 'wrong'], ex: 'Because.', why: { wrong: 'Not so.' }, fig: null };
   const asked = [];
-  const D = new Function('Game', 'Sitting', 'Wayfarer', 'TOPIC_LABEL', 'Sfx', 'Haptic', 'document', 'buildQuestion', 'Lesson', 'Mastery', 'Figure', src + ';return Dicer;')(
+  const D = new Function('Game', 'Sitting', 'Wayfarer', 'TOPIC_LABEL', 'Sfx', 'Haptic', 'document', 'buildQuestion', 'Lesson', 'Mastery', 'Figure', 'FellRule', src + ';return Dicer;')(
     Game, Sitting, Wayfarer, { vec: 'Vectors', dot: 'Dot products' }, { coin() {}, bad() {} }, { hit() {} }, document,
-    (k, d) => { asked.push([k, d]); return Object.assign({}, Q, { key: k }); }, { diff: (k, d) => d }, { adjustDiff: (k, d) => d }, { render() {} });
+    (k, d) => { asked.push([k, d]); return Object.assign({}, Q, { key: k }); }, { diff: (k, d) => d }, { adjustDiff: (k, d) => d, eff: () => 0.5, label: () => 'shaky' }, { render() {} }, { of: () => null });
   const B = k => ({ cur: k ? { key: k } : null });
   // when the dicer is met
   for (let w = 0; w <= 40; w++) {
@@ -10864,6 +10864,51 @@ const peddlerForNotes = (() => {
     want(!f || withIt <= without, `rune ${blow} ${f && f.nm}`, 'the rune makes a fight longer');
   }
   want(saved > 10 && plain > 5, 'rune', `the rune saves a blow in ${saved} and not in ${plain}`);
+  return { checks };
+})();
+/* The dicer's odds, read. Before the cup is thrown the dicer's card says how
+   the knight stands on the topic he names, by the Tome's own measure and band,
+   what a right answer pays and what a miss costs, which is the purse or what
+   is left in hand if less; and folds the topic's rule and worked example under
+   one line, to be read before throwing. Worked here for many standings. */
+const dicerOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const RoadRule = {'), html.indexOf('/* A stance. Before the first answer'));
+  const ms = html.indexOf('  label(m){', html.indexOf('const Mastery')), label = new Function('return {' + html.slice(ms, html.indexOf('\n', ms)) + '}')().label;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('dicer odds', key, msg); };
+  const st = { eff: 0, rule: null };
+  const Game = { s: { gold: 0 }, save() {} };
+  const Mastery = { eff: () => st.eff, label, adjustDiff: (k, d) => d };
+  const FellRule = { of: () => st.rule };
+  const D = new Function('Game', 'Sitting', 'Wayfarer', 'TOPIC_LABEL', 'Sfx', 'Haptic', 'document', 'buildQuestion', 'Lesson', 'Mastery', 'Figure', 'FellRule', src + ';return Dicer;')(
+    Game, { gold: 0 }, { topics: () => ['dot'] }, { dot: 'Dot products' }, {}, {}, {}, () => null, {}, Mastery, {}, FellRule);
+  const bands = new Set();
+  for (const eff of [0, 0.1, 0.349, 0.35, 0.5, 0.599, 0.6, 0.7, 0.849, 0.85, 0.97, 1]) for (const gold of [0, 3, 37, 500]) for (const stake of [1, 37, 120]) {
+    st.eff = eff; Game.s.gold = gold;
+    const pct = Math.round(eff * 100), band = eff >= 0.85 ? 'solid' : eff >= 0.6 ? 'steady' : eff >= 0.35 ? 'shaky' : 'weak', cost = Math.min(stake, gold);
+    bands.add(band);
+    const line = D.odds({ at: 4, stake, key: 'dot' });
+    want(line === `<div class="small" id="dicerOdds" data-k="dot" data-pct="${pct}" style="margin-top:4px">📖 On Dot products you are at ${pct}%, ${band}. A right answer pays 🪙 ${stake}; a miss costs 🪙 ${cost}.</div>`,
+      `odds ${eff} ${gold} ${stake}`, line);
+    // the cost is what a miss takes, by the dicer's own settling
+    const g0 = Game.s.gold, S = { gold: 0 }; Game.s.gold = gold;
+    want(D.settle(false, stake) === cost, `cost ${gold} ${stake}`, 'the cost said is not what a miss takes');
+    Game.s.gold = g0;
+  }
+  want(bands.size === 4, 'bands', [...bands].join());
+  for (const [rule, has, eg] of [[{ rule: 'R1', eg: 'E1' }, true, true], [{ rule: 'R2' }, true, false], [null, false, false]]) {
+    st.rule = rule; st.eff = 0.4; Game.s.gold = 50;
+    const r = D.read('dot');
+    want(has ? r.startsWith('<details class="fellRule" id="dicerRead"><summary>📜 The rule for Dot products, to read before you throw</summary><div class="cxrule">' + rule.rule + '</div>') && r.endsWith('</details>') : r === '',
+      'read ' + JSON.stringify(rule), r);
+    want(r.includes('<div class="cxeg">' + (rule && rule.eg) + '</div>') === eg, 'eg ' + JSON.stringify(rule), r);
+    want(!r.includes('id="dicerRule"') && !r.includes('id="dicerEg"'), 'ids ' + JSON.stringify(rule), 'the rule before a throw takes the miss\'s ids');
+    const card = D.html({ at: 4, stake: 50, key: 'dot' });
+    const a = card.indexOf('id="dicerSays"'), b = card.indexOf('id="dicerOdds"'), c = card.indexOf('id="dicerRead"'), go = card.indexOf('id="dicerGo"');
+    want(a > 0 && b > a && go > b && (has ? c > b && c < go : c === -1), 'card ' + JSON.stringify(rule), card);
+  }
+  want(D.html(null) === '', 'none', 'a card with no dicer');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35284,6 +35329,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);
 console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);
 console.log(`  every claim weighed  ${pad(arcTurnNotes.checks.toLocaleString(), 12)}  (checks of four integrals claimed as curves' lengths, each called longer, exact or shorter in the arc length workshop, ${arcTurnNotes.wrongs} of them with one called wrong and caught, and ${arcTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);

@@ -1,25 +1,25 @@
 {
-  "change": "The peddler's ware, reckoned",
+  "change": "The dicer's odds, read",
   "mutations": [
     {
-      "name": "peddler's ware: the draught without the satchel",
+      "name": "dicer's odds: a miss said to cost the whole stake",
       "file": "index.html",
-      "find": "    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45*Apothecary.draughtMul());",
-      "replace": "    if(id==='potion'){ const max=g.maxHp, heal=Math.round(max*.45);",
+      "find": "cost=Math.min(d.stake, Game.s.gold);",
+      "replace": "cost=d.stake;",
       "run": "verify"
     },
     {
-      "name": "peddler's ware: the rune struck without its multiple",
+      "name": "dicer's odds: the band read off the percent",
       "file": "index.html",
-      "find": "      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, true, 1, 1), nx=UI.nextFoe();",
-      "replace": "      const b=Reckon.blow(), r=Combat.strike(b, 1, 0, false, false, 1, 1), nx=UI.nextFoe();",
+      "find": "you are at ${pct}%, ${Mastery.label(e)}.",
+      "replace": "you are at ${pct}%, ${Mastery.label(pct)}.",
       "run": "verify"
     },
     {
-      "name": "peddler's ware: the rune's own blow not counted",
+      "name": "dicer's odds: an empty rule folded anyway",
       "file": "index.html",
-      "find": "then=1+Math.ceil(Math.max(0, hp-r)/b);",
-      "replace": "then=Math.ceil(Math.max(0, hp-r)/b);",
+      "find": "    const c=FellRule.of(k); if(!c) return '';",
+      "replace": "    const c=FellRule.of(k)||{rule:''};",
       "run": "verify"
     }
   ]

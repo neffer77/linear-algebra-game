@@ -44,7 +44,10 @@ const win = async (t) => {
 };
 const card = (t) => t.ev(() => {
   const $ = id => document.getElementById(id), go = $('dicerGo'), done = $('dicerDone');
-  return { says: $('dicerSays') ? $('dicerSays').innerText : null, go: go ? go.innerText : null,
+  return { says: $('dicerSays') ? $('dicerSays').innerText : null, odds: $('dicerOdds') ? $('dicerOdds').innerText : null,
+    want: Dicer.cur ? `📖 On ${TOPIC_LABEL[Dicer.cur.key] || Dicer.cur.key} you are at ${Math.round(Mastery.eff(Dicer.cur.key) * 100)}%, ${Mastery.label(Mastery.eff(Dicer.cur.key))}. A right answer pays 🪙 ${Dicer.cur.stake}; a miss costs 🪙 ${Math.min(Dicer.cur.stake, Game.s.gold)}.` : null,
+    sum: $('dicerRead') ? $('dicerRead').querySelector('summary').textContent : null, read: $('dicerRead') ? $('dicerRead').querySelector('.cxrule').innerHTML : null,
+    rule: (() => { const r = Dicer.cur && FellRule.of(Dicer.cur.key); if (!r) return null; const x = document.createElement('div'); x.innerHTML = r.rule; return x.innerHTML; })(), go: go ? go.innerText : null,
     q: !!$('dicerQ'), done: done ? done.innerText : null, ok: done ? done.dataset.ok : null,
     purse: +($('rGold') || {}).textContent || 0, wins: Sitting.wins, tally: Sitting.gold, gold: Game.s.gold,
     seen: Object.values(Game.s.topicStats).reduce((n, s) => n + (s.seen || 0), 0),
@@ -79,6 +82,8 @@ module.exports = {
     t.ok('the fourth meets a dicer, staking the purse the card counts on one question',
       c.wins === 4 && /Double or nothing on your purse, 🪙 \d+\?/.test(c.says || '') && c.purse > 0 && c.go && c.go.includes(`Throw for 🪙 ${c.purse}`), JSON.stringify(c));
     t.ok('on a phone', c.wide);
+    t.eq('and says how the knight stands on its topic, what it pays and what a miss costs', c.odds, c.want);
+    t.ok('with the topic\'s rule folded to read before the throw', !c.rule ? c.read === null : /to read before you throw$/.test(c.sum || '') && c.read === c.rule, JSON.stringify([c.sum, c.read, c.rule]));
     const before = c;
     await throwIt(t, true);
     c = await card(t);
