@@ -9548,6 +9548,8 @@ const Elite = {
     const s=Game.s && Game.s.topicStats, met=pool.filter(k=>s && s[k] && s[k].seen), from=met.length ? met : pool;
     return from.reduce((a,k)=>Mastery.eff(k)<Mastery.eff(a) ? k : a, from[0]);
   },
+  // what a scholarly elite is asking on, named on its bar; nothing for any other foe
+  topic(B){ const k=B && B.foe && B.foe.elite==='scholarly' && B.cur && B.cur.key; return k && TOPIC_LABEL[k] ? TOPIC_LABEL[k] : ''; },
   // a cunning elite: how many steps harder its riddles come, and what a right answer lands for
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
@@ -12197,7 +12199,7 @@ const Battle = {
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
       ? '🎯 '+(Daily.chase||Daily.goal()).label+' <span class="pips">'+this.emax+'</span>'
-      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
+      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
     document.getElementById('comboTxt').textContent =
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +

@@ -1,32 +1,25 @@
 {
-  "change": "Scholarly elites",
+  "change": "The scholar's topic, named",
   "mutations": [
     {
-      "name": "scholarly: asks at random",
+      "name": "scholar's topic: not shown",
       "file": "index.html",
-      "find": "key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);",
-      "replace": "key=Mastery.pick(pool, prefer);",
+      "find": "+(Elite.topic(this)?' <span class=\"pips\" id=\"eScholar\"",
+      "replace": "+(false?' <span class=\"pips\" id=\"eScholar\"",
       "run": "verify"
     },
     {
-      "name": "scholarly: the strongest topic",
+      "name": "scholar's topic: on every elite",
       "file": "index.html",
-      "find": "Mastery.eff(k)<Mastery.eff(a) ? k : a",
-      "replace": "Mastery.eff(k)>Mastery.eff(a) ? k : a",
+      "find": "B && B.foe && B.foe.elite==='scholarly' && B.cur && B.cur.key;",
+      "replace": "B && B.foe && B.foe.elite && B.cur && B.cur.key;",
       "run": "verify"
     },
     {
-      "name": "scholarly: unmet topics too",
+      "name": "scholar's topic: the key, not its name",
       "file": "index.html",
-      "find": "from=met.length ? met : pool;",
-      "replace": "from=pool;",
-      "run": "verify"
-    },
-    {
-      "name": "scholarly: never rolled",
-      "file": "index.html",
-      "find": "'cunning','scholarly'],",
-      "replace": "'cunning'],",
+      "find": "return k && TOPIC_LABEL[k] ? TOPIC_LABEL[k] : ''; },",
+      "replace": "return k && TOPIC_LABEL[k] ? k : ''; },",
       "run": "verify"
     }
   ]

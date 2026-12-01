@@ -56,6 +56,10 @@ module.exports = {
     await know(t, pool[4]);
     got = await asks(t, 4);
     t.ok('and it follows the knight when another topic becomes the weakest', got.every(k => k === pool[4]), JSON.stringify(got));
+    const bar = await t.ev(() => { Battle.updateBars(); const e = document.getElementById('eScholar'); return { say: e ? e.textContent : null, want: '📚 ' + TOPIC_LABEL[Battle.cur.key] }; });
+    t.ok('its bar names the topic it is asking on', bar.say === bar.want, JSON.stringify(bar));
+    await fight(t, null);
+    t.ok('and a plain foe\'s bar names none', await t.ev(() => { Battle.updateBars(); return !document.getElementById('eScholar'); }));
     await sleep(300);
     const fit = await t.ev(() => ({ w: document.documentElement.scrollWidth, vw: innerWidth }));
     t.ok('nothing runs off the side of a phone', fit.w <= fit.vw, JSON.stringify(fit));

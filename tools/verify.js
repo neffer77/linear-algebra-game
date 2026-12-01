@@ -11753,8 +11753,9 @@ const scholarNotes = (() => {
   const src = html.slice(html.indexOf('const Elite = {'), html.indexOf('const Battle = {'));
   const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
   const G = { s: { topicStats: {} } }, M = { eff: k => { const r = G.s.topicStats[k]; return r && r.seen ? r.m : 0; } };
-  const E = new Function('R', 'Anim', 'Sfx', 'H', 'Game', 'Mastery', src + realms + ';return {Elite, REALMS};')(
-    { chance: () => false, pick: a => a[0] }, { float() {} }, { milestone() {} }, 600, G, M);
+  const TL = { dot: 'Dot product', mag: 'Magnitude' };
+  const E = new Function('R', 'Anim', 'Sfx', 'H', 'Game', 'Mastery', 'TOPIC_LABEL', src + realms + ';return {Elite, REALMS};')(
+    { chance: () => false, pick: a => a[0] }, { float() {} }, { milestone() {} }, 600, G, M, TL);
   const { Elite } = E;
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('scholarly', key, msg); };
@@ -11771,6 +11772,13 @@ const scholarNotes = (() => {
     want(got === best, r.nm + ' ' + i, `asked ${got}, not ${best}, of ${JSON.stringify(ts)}`);
     want(pool.join() === was, r.nm, 'choosing changed the lot');
   }
+  // its bar names the topic it asks on, and no other foe's does
+  for (const elite of [...Elite.ORDER, undefined]) for (const key of ['dot', 'mag', 'zzz', undefined]) {
+    const say = Elite.topic({ foe: { elite }, cur: key ? { key } : null }), w = elite === 'scholarly' && TL[key] ? TL[key] : '';
+    want(say === w, `topic ${elite} ${key}`, `the bar says "${say}"`);
+  }
+  want(Elite.topic(null) === '' && Elite.topic({}) === '', 'topic', 'no fight names a topic');
+  want(html.includes(`+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')`), 'topic shown', 'the bar does not name the scholar\'s topic');
   G.s = { topicStats: {} };
   want(Elite.weak(E.REALMS[0].pool) === E.REALMS[0].pool[0], 'none met', 'a knight who has met none is asked past the lot\'s first');
   want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
