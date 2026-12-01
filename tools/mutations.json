@@ -1,25 +1,25 @@
 {
-  "change": "A topic bounty, stood on",
+  "change": "Healed by a find",
   "mutations": [
     {
-      "name": "bounty stand: the row leaves it out",
+      "name": "healed: the chest leaves the warning",
       "file": "index.html",
-      "find": "${go?' ▸':''}</small>`:''}${Bounty.stand(b)}</span>",
-      "replace": "${go?' ▸':''}</small>`:''}</span>",
+      "find": "it.nm); NextFight.healed(); }\n    if(cb) cb();",
+      "replace": "it.nm); }\n    if(cb) cb();",
       "run": "verify"
     },
     {
-      "name": "bounty stand: every bounty says it",
+      "name": "healed: the warning goes while still low",
       "file": "index.html",
-      "find": "if(!b || b.id!=='topic' || !TOPIC_LABEL[b.k]) return '';",
-      "replace": "if(!b) return '';",
+      "find": "const g=Game.s; if(!g || g.hp<g.maxHp/2) return false;",
+      "replace": "const g=Game.s; if(!g) return false;",
       "run": "verify"
     },
     {
-      "name": "bounty stand: no band",
+      "name": "healed: the rest stays",
       "file": "index.html",
-      "find": "📖 You are at ${pct}% on it, ${Mastery.label(e)}</small>`;",
-      "replace": "📖 You are at ${pct}% on it</small>`;",
+      "find": "['nextLow','nextRest'].forEach(id=>",
+      "replace": "['nextLow'].forEach(id=>",
       "run": "verify"
     }
   ]

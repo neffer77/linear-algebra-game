@@ -10617,6 +10617,15 @@ const NextFight = {
            +(low.afford?\`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 \${low.cost}</button>\`:''):'')
       +\`<button class="btn gold" id="nextGo" onclick="Battle.begin(\${nx.ri},\${nx.fi})">⚔️ Fight \${f.nm}</button>\`;
   },
+  /* Healed by a find. A plate from the victory chest is worn at once and
+     its health added, which can lift the knight past half; the warning that
+     they were low, and the rest it offered, then go, as after a rest. */
+  healed(){
+    const g=Game.s; if(!g || g.hp<g.maxHp/2) return false;
+    let gone=false;
+    ['nextLow','nextRest'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.remove(); gone=true; } });
+    return gone;
+  },
   /* The title says where Continue leads: the next foe on the road and its
      realm, so a knight coming back knows what waits before pressing on. */
   title(nx){
@@ -14992,7 +15001,7 @@ const Chest = {
     const now=document.querySelector('.screen.on');
     if(!now || now.id!=='s-result'){ item.apply(); Game.save(); if(after) after(); return; }
     // A second drop must not silently discard the first.
-    if(this.pending){ this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); }
+    if(this.pending){ this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); NextFight.healed(); }
     this.pending=item; this.after=after||null;
     const col=RARITY[item.rar].col;
     const el=document.getElementById('chest');
@@ -15044,7 +15053,7 @@ const Chest = {
     el.classList.remove('on');
     const it=this.pending, cb=this.after;
     this.pending=null; this.after=null;
-    if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); }
+    if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); NextFight.healed(); }
     if(cb) cb();
   }
 };

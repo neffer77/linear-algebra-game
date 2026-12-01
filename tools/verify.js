@@ -11072,6 +11072,25 @@ const bountyStandNotes = (() => {
   want(html.includes('.bounty .bstand{display:block;font-size:11px;color:var(--dim);margin-top:1px}'), 'style', 'the line lost its place');
   return { checks };
 })();
+/* Healed by a find. Once a chest's plate lifts the knight to half health or
+   more, the victory card's low-health warning and its rest go; below half
+   they stay. */
+const healedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('\n  healed(){', html.indexOf('const NextFight = {')), src = html.slice(i, html.indexOf('\n  },', i) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('healed by a find', key, msg); };
+  for (const max of [40, 99, 100, 301]) for (let hp = 0; hp <= max; hp += 7) for (const has of [[], ['nextLow'], ['nextLow', 'nextRest']]) {
+    const gone = [], document = { getElementById: id => has.includes(id) ? { remove: () => gone.push(id) } : null };
+    const N = new Function('Game', 'document', 'return {' + src + '};')({ s: { hp, maxHp: max } }, document);
+    const r = N.healed(), up = hp >= max / 2;
+    want(r === (up && has.length > 0) && gone.join() === (up ? has.join() : ''), `${hp}/${max} ${has.join()}`, `${r} ${gone.join()}`);
+  }
+  want(new Function('Game', 'document', 'return {' + src + '};')({ s: null }, {}).healed() === false, 'none', 'no knight');
+  want(html.includes("it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); NextFight.healed(); }"), 'close', 'closing the chest leaves a stale warning');
+  want(html.includes("this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); NextFight.healed(); }"), 'second', 'a second chest leaves a stale warning');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35490,6 +35509,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
 console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);
 console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);
 console.log(`  the find, on the road ${pad(chestRoadNotes.checks.toLocaleString(), 9)}  (a blade or plate in the chest says what it does to the next fight, only when it helps)`);
