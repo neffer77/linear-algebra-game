@@ -1,25 +1,25 @@
 {
-  "change": "The rule bounty, counted in the drill",
+  "change": "A new bounty, marked",
   "mutations": [
     {
-      "name": "rule bounty line: said under a wrong call too",
+      "name": "new bounty: every bounty after a claim is marked",
       "file": "index.html",
-      "find": "b=ok && g && g.bounties ?",
-      "replace": "b=g && g.bounties ?",
+      "find": "g.bounties.forEach(b=>{ if(!was.has(b)) this.fresh.add(b); });",
+      "replace": "g.bounties.forEach(b=>{ this.fresh.add(b); });",
       "run": "verify"
     },
     {
-      "name": "rule bounty line: never says one to go",
+      "name": "new bounty: still marked once moved",
       "file": "index.html",
-      "find": "right calls${b.n-b.p===1?' · 1 to go':''}</div>",
-      "replace": "right calls</div>",
+      "find": "return b && b.p===0 && this.fresh.has(b) ?",
+      "replace": "return b && this.fresh.has(b) ?",
       "run": "verify"
     },
     {
-      "name": "rule bounty line: Find the question says nothing",
+      "name": "new bounty: not on the map",
       "file": "index.html",
-      "find": "the question in green.`}</div>${purse}${Bounty.drill(ok)}",
-      "replace": "the question in green.`}</div>${purse}",
+      "find": "<span>${Bounty.txt(b)}${Bounty.isNew(b)}${w?",
+      "replace": "<span>${Bounty.txt(b)}${w?",
       "run": "verify"
     }
   ]

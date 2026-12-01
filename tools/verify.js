@@ -11508,6 +11508,42 @@ const ruleBountyLineNotes = (() => {
   }
   return { checks };
 })();
+/* A new bounty, marked: the one that takes a paid bounty's place, until it
+   is first moved, and no other. */
+const bountyNewNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('new bounty', key, msg); };
+  let seed = 5;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const R = { pick: a => a[Math.floor(rand() * a.length)], i: (a, b) => a + Math.floor(rand() * (b - a + 1)) };
+  const game = { s: null, save() {} };
+  const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const mk = () => new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', 'NameRule', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} },
+    { nextFoe: () => ({ ri: 0, fi: 0 }) }, { unlocked: () => false }, { met: () => ['vec'] });
+  const MARK = ' <b class="bnew" style="color:var(--gold);font-size:11px">✨ new</b>';
+  for (let t = 0; t < 300; t++) {
+    const B = mk();
+    game.s = { gold: 0, bounties: [], topicStats: {}, cleared: {} };
+    B.ensure();
+    want(game.s.bounties.every(b => B.isNew(b) === ''), 'first ' + t, 'a first board marked new');
+    const old = game.s.bounties.slice(), k = t % 3, done = old[k], kept = old.filter(b => b !== done);
+    if (done.id === 'streak') B.bump('streak', done.n, done.k); else B.bump(done.id, done.n, done.k);
+    const now = game.s.bounties, added = now.filter(b => !old.includes(b));
+    want(!now.includes(done) && added.length === 1 && now.length === 3, 'refill ' + t, JSON.stringify(now));
+    want(added.every(b => B.isNew(b) === MARK) && kept.every(b => B.isNew(b) === ''), 'marked ' + t, 'the wrong bounty is marked new');
+    const nb = added[0];
+    nb.p = 1;
+    want(B.isNew(nb) === '', 'moved ' + t, 'still marked after it is moved');
+    want(B.isNew(null) === '' && B.isNew(undefined) === '', 'none ' + t, 'marked nothing');
+  }
+  // a fresh sitting knows none of them
+  const B2 = mk();
+  want(game.s.bounties.every(b => B2.isNew(Object.assign(b, { p: 0 })) === ''), 'sitting', 'a new sitting marks an old bounty new');
+  want(html.includes('<span>${Bounty.txt(b)}${Bounty.isNew(b)}${w?`<small class="bwhere">'), 'map', 'the map row does not mark it');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35927,6 +35963,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  new bounty marked  ${pad(bountyNewNotes.checks.toLocaleString(), 12)}  (the bounty that takes a paid one's place is marked new on the map until it is first moved)`);
 console.log(`  rule bounty line   ${pad(ruleBountyLineNotes.checks.toLocaleString(), 12)}  (a right call that moves the rule drills' bounty says how far it has come, under the call)`);
 console.log(`  rules bounty       ${pad(rulesBountyNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for right calls in the rule drills, once they are on offer)`);
 console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);
