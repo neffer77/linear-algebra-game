@@ -10452,6 +10452,189 @@ const lnTurnNotes = (() => {
   if (env.banners.join() !== 'SLOPE SENSE / every ln y weighed') fail('lnturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
+/* Climbing or descending? The path chain workshop's third mode, worked again
+   from scratch: every walker's climb or descent found from z itself, by
+   nudging t a hair either way along the path, dz/dt worked again from the
+   power rule, every trap checked to be one (two parts that cancel exactly,
+   a part that says one thing while the other wins, partials that, added
+   with the speeds forgotten, say the wrong thing), every round holding at
+   least two calls, every call and every readout, a slip on every pane both
+   other ways, each pane read back off the drawing before and after, and
+   the hunt for every goal. */
+const pathTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const PathChain = {render(){}};" +
+    cut('const PathTurn = {', '/* ---------- The path chain workshop') + 'return PathTurn;')(env, COL);
+  const L = 'ABCD', TRAPS = ['level', 'xOnly', 'yOnly', 'noSpeed'];
+  const WORD = { 1: 'climbing', 0: 'level', [-1]: 'descending' }, SIDE = { 1: 'above 0', 0: 'exactly 0', [-1]: 'below 0' };
+  const NAME = { 1: 'z is climbing', 0: 'z is level', [-1]: 'z is descending' };
+  const MARK = { 1: 'climbing ▲ climbing', 0: 'level = level', [-1]: 'descending ▼ descending' };
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const co = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const tail = b => (b ? (b < 0 ? ' − ' : ' + ') + Math.abs(b) : '');
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [k, m, n, al, be, ga, de, t, s] = q;
+    if (q.length !== 9 || ![k, m, n, al, be, ga, de, t].every(Number.isInteger) || !TRAPS.includes(s)) fail('pathturn', key, `${JSON.stringify(q)} is not a hill, a path, a moment and a trap`);
+    if (k < 1 || k > 3 || ![[1, 1], [2, 1], [1, 2]].some(([a, b]) => a === m && b === n) || !al || !ga || Math.abs(al) > 3 || Math.abs(ga) > 2 || ![-2, -1, 1, 2].includes(t)) fail('pathturn', key, `${JSON.stringify(q)} has a power, a speed or a moment out of range`);
+    const xt = u => al * u + be, yt = u => ga * u * u + de, z = u => k * xt(u) ** m * yt(u) ** n;
+    const X = xt(t), Y = yt(t);
+    if (!X || !Y) fail('pathturn', key, `${JSON.stringify(q)} sits where x or y is 0`);
+    // the power rule, and the path's own speeds by a nudge
+    const hh = 1e-5, dX = (xt(t + hh) - xt(t - hh)) / (2 * hh), dY = (yt(t + hh) - yt(t - hh)) / (2 * hh);
+    const Zx = k * m * X ** (m - 1) * Y ** n, Zy = k * n * X ** m * Y ** (n - 1);
+    if (Math.abs((k * (X + hh) ** m * Y ** n - k * (X - hh) ** m * Y ** n) / (2 * hh) - Zx) > 1e-4 || Math.abs((k * X ** m * (Y + hh) ** n - k * X ** m * (Y - hh) ** n) / (2 * hh) - Zy) > 1e-4) fail('pathturn', key, `${JSON.stringify(q)}'s partials are not the hill's`);
+    const P = Zx * Math.round(dX), Q = Zy * Math.round(dY), W = P + Q, N = Zx + Zy, tr = Math.sign(W);
+    if (Math.abs((z(t + hh) - z(t - hh)) / (2 * hh) - W) > 1e-4) fail('pathturn', key, `${JSON.stringify(q)}: z changes at ${(z(t + hh) - z(t - hh)) / (2 * hh)}, not ${W}`);
+    if (tr && Math.sign(z(t + 1e-4) - z(t - 1e-4)) !== tr) fail('pathturn', key, `${JSON.stringify(q)} is not ${WORD[tr]} by its own values`);
+    const sg = Math.sign;
+    const trap = { level: !tr && P !== 0, xOnly: tr && sg(P) !== tr && sg(Q) === tr, yOnly: tr && sg(Q) !== tr && sg(P) === tr, noSpeed: tr && sg(N) !== tr }[s];
+    if (!trap) fail('pathturn', key, `${JSON.stringify(q)} is not the trap ${s}`);
+    const sum = `${pn(Zx)} × ${pn(Math.round(dX))} + ${pn(Zy)} × ${pn(Math.round(dY))} = ${ng(P)} + ${pn(Q)} = ${ng(W)}`;
+    const why = `at t = ${ng(t)}, dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt) = ${sum}, ${SIDE[tr]}, so z is ${WORD[tr]} there.`;
+    return { k, m, n, t, s, X, Y, dX: Math.round(dX), dY: Math.round(dY), Zx, Zy, P, Q, W, N, tr, sum, why, z,
+      hill: `z = ${co(k)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y²' : 'y'}`, path: `x = ${co(al)}t${tail(be)}, y = ${co(ga)}t²${tail(de)}` };
+  });
+  if (S.ROUNDS.length !== 6) fail('pathturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>')) fail('pathturn', 'host', 'the tabs do not name the third');
+  const host = cut('const PathChain = {', '\n};\n');
+  if (!host.includes(",['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]")) fail('pathturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();")) fail('pathturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>')) fail('pathturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), trapsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (W, i) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, h = 0.5, z0 = W.z(W.t), vs = [];
+    for (let j = 0; j <= 40; j++) vs.push(W.z(W.t - h + 2 * h * j / 40));
+    vs.push(z0 - W.W * h / 2, z0 + W.W * h / 2);
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, h, z0, px: x => X + 14 + (x - (W.t - h)) / (2 * h) * 152, py: q => Y + 112 - (q - lo) / (hi - lo) * 44 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('pathturn', key, `it holds ${Q.length} walkers, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i].slice(0, 8)); if (seen.has(k)) fail('pathturn', key, `${L[i]} comes round twice`); seen.add(k);
+      trapsSeen.add(W.s + ' ' + W.tr);
+      if (S.truth(i) !== W.tr) fail('pathturn', key, `${L[i]} is called ${S.truth(i)}, not ${W.tr}`);
+      if (S.why(i) !== W.why) fail('pathturn', key, `${L[i]} is worked as ${S.why(i)}, not ${W.why}`);
+    });
+    if (new Set(truth).size < 2) fail('pathturn', key, 'it holds only one call');
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('pathturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(z|tan|pt|val|climbing|level|descending)"/.test(svg)) fail('pathturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or z is given away`);
+        if (S.solved || S.streak) fail('pathturn', key, 'a wrong set of calls is counted');
+        S.call(i, W.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('pathturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('pathturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('pathturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (/data-k="(z|tan|pt|val|climbing|level|descending)"/.test(pg)) fail('pathturn', key, `${L[i]} shows z before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="blue" font-size="11" text-anchor="middle">${W.hill} at t = ${ng(W.t)}</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">${W.path}</text>`)) fail('pathturn', key, `${L[i]}'s hill, moment and path are not written in`);
+    });
+    if (!/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('pathturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="PathTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('pathturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`PathTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('pathturn', key, `${L[i]} does not offer climbing, level and descending`);
+    });
+    if (S.calls.join() !== truth.join()) fail('pathturn', key, 'the buttons cannot make the right calls');
+    if (/id="pctCheck" disabled /.test(S.html())) fail('pathturn', key, 'the check stays shut with every walker called');
+    S.check(); checks++;
+    const look = v => WORD[Math.sign(v)];
+    const want = ['Yes: all four are called right.'];
+    for (const s of TRAPS) {
+      const i = Wk.findIndex(W => W.s === s); if (i < 0) continue; const W = Wk[i];
+      if (s === 'level') want.push(`In ${L[i]}, the two parts cancel: the x part is ${ng(W.P)} and the y part ${ng(W.Q)}, so z is level at t = ${ng(W.t)}: the walker crosses a contour.`);
+      if (s === 'xOnly') want.push(`In ${L[i]}, the y part wins: the x part alone, ${ng(W.P)}, would say z is ${look(W.P)}; with the y part, ${ng(W.Q)}, dz/dt is ${ng(W.W)}, ${look(W.W)}.`);
+      if (s === 'yOnly') want.push(`In ${L[i]}, the x part wins: the y part alone, ${ng(W.Q)}, would say z is ${look(W.Q)}; with the x part, ${ng(W.P)}, dz/dt is ${ng(W.W)}, ${look(W.W)}.`);
+      if (s === 'noSpeed') want.push(`In ${L[i]}, the speeds count: without them, ∂z/∂x + ∂z/∂y = ${ng(W.Zx)} + ${pn(W.Zy)} = ${ng(W.N)} would say z is ${look(W.N)}; with dx/dt = ${ng(W.dX)} and dy/dt = ${ng(W.dY)}, ${W.sum}, ${look(W.W)}.`);
+    }
+    want.push(`Each dz/dt: ${Wk.map((W, i) => `${L[i]} ${ng(W.W)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('pathturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('pathturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], fm = frame(W, i), { X, Y, h } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('pathturn', key, `${L[i]}'s pane is out of place`);
+      const pz = pts(pg, 'z');
+      if (pz.length !== 41 || !pz.every(([u, v], j) => { const t = W.t - h + 2 * h * j / 40; return near(u, fm.px(t)) && near(v, fm.py(W.z(t)), 0.02); }) || !inPane(pz, X, Y)) fail('pathturn', key, `${L[i]}'s z is not drawn against t near t = ${W.t}`);
+      const tm = pg.match(/data-k="tan" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="green"/);
+      if (!tm) fail('pathturn', key, `${L[i]} has no green tangent`);
+      else {
+        const [x1, y1, x2, y2] = tm.slice(1).map(Number);
+        const ok = near(x1, fm.px(W.t - h / 2)) && near(x2, fm.px(W.t + h / 2)) && near(y1, fm.py(fm.z0 - W.W * h / 2), 0.02) && near(y2, fm.py(fm.z0 + W.W * h / 2), 0.02);
+        const tilt = Math.abs(y2 - y1) < 0.02 ? 0 : y2 < y1 ? 1 : -1;
+        if (!ok || tilt !== W.tr) fail('pathturn', key, `${L[i]}'s tangent is not z + dz/dt·(t − ${W.t}), tilted ${WORD[W.tr]}`);
+      }
+      const pm = pg.match(/data-k="pt" cx="([^"]*)" cy="([^"]*)"/);
+      if (!pm || !near(+pm[1], fm.px(W.t)) || !near(+pm[2], fm.py(fm.z0), 0.02)) fail('pathturn', key, `${L[i]}'s point is not on z`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="11" text-anchor="end">dz/dt = ${ng(W.W)}</text>`)) fail('pathturn', key, `${L[i]}'s dz/dt is not written in`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(climbing|level|descending)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('pathturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="pctNext"') || /onclick="PathTurn\.call/.test(hh.replace(/disabled onclick="PathTurn\.call/g, ''))) fail('pathturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('pathturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('pathturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['level 0', 'xOnly 1', 'xOnly -1', 'yOnly 1', 'yOnly -1', 'noSpeed 1', 'noSpeed -1'])
+    if (!trapsSeen.has(s)) fail('pathturn', 'deal', `no walker is ${s}`);
+  reset(); S.html();
+  if (S.done.size) fail('pathturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(W => W.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,level,speed,tug'], [false, 'fix,level,one,speed,tug'], [false, 'fix,level,one,speed,tug'], [false, 'fix,level,one,speed,three,tug']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('pathturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Two parts, no climb · A tug of war · The speeds count · A slip caught and fixed | ✓ Right on the first check') fail('pathturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'CONTOUR READER / every walker weighed') fail('pathturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -34870,6 +35053,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F′ weighed  ${pad(growTurnNotes.checks.toLocaleString(), 12)}  (checks of four exponentials, each with an antiderivative tried for it, called more, exactly or less than f in the growth integral workshop, ${growTurnNotes.wrongs} of them with one called wrong and caught, and ${growTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the question named ${pad(wayTopicNotes.toLocaleString(), 11)}  (a wayfarer says the topic of the question and your mastery of it before you answer)`);

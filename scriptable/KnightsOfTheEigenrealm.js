@@ -2090,7 +2090,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ PATH CHAIN WORKSHOP ============ -->
   <div class="screen" id="s-pathchain">
     <div class="panel"><h2>🛤️ Path Chain Workshop</h2><div class="sub">A point walks along a path over a hill z = f(x, y). As t moves, x and y both move, so z changes for two reasons: the x part (∂z/∂x)(dx/dt) and the y part (∂z/∂y)(dy/dt). Step along and watch the two parts add up, then drop one or forget the speeds and catch each slip.</div></div>
-    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand or pick its rate"></div>
+    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>
     <div class="panel">
       <div id="rtBox"></div>
       <div id="pcSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which hill and path"></div>
@@ -19961,7 +19961,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛤️ Path Chain Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where the parts cancel, the top of a path, and a tug of war, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where the parts cancel, the top of a path, and a tug of war, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>
          <button class="btn sm" id="tomePathChain" style="width:auto;margin-top:8px" onclick="PathChain.open()">Open the path chain workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -40883,6 +40883,173 @@ const PathPick = {
     return out;
   }
 };
+/* ---------- Climbing or descending? The path chain workshop's third mode ----------
+   Four walkers, each on a hill z = k·xᵐ·yⁿ along a path x = αt + β,
+   y = γt² + δ, at a whole t. The player calls whether z is climbing there,
+   level, or descending. The rule comes first: dz/dt = (∂z/∂x)(dx/dt) +
+   (∂z/∂y)(dy/dt), and its sign is the call. Each walker holds a trap: two
+   parts that cancel exactly; an x part that says one thing while the y part
+   wins; a y part that says one thing while the x part wins; and the partials
+   added with the speeds forgotten, which say the wrong thing. A slip rings
+   that pane and works dz/dt through; once the round is right, z is drawn
+   against t near the moment with its tangent in green. Nothing is saved, and
+   there is no clock. */
+const PathTurn = {
+  // [k, m, n, α, β, γ, δ, t, the trap]
+  ROUNDS:[
+    [[2,2,1,1,-2,-1,-1,1,'yOnly'], [2,2,1,-1,0,-1,2,1,'level'], [1,1,2,-1,0,1,0,-1,'noSpeed'], [1,1,2,-1,2,2,-1,1,'xOnly']],
+    [[2,2,1,1,-2,1,0,1,'level'], [2,1,1,-1,0,-1,-2,-1,'noSpeed'], [1,1,2,2,1,-1,2,-1,'xOnly'], [1,2,1,1,2,-2,-2,-1,'yOnly']],
+    [[3,2,1,1,0,1,-2,1,'level'], [1,1,1,2,-1,2,0,-1,'noSpeed'], [3,2,1,1,-2,2,1,1,'yOnly'], [2,2,1,-1,-2,1,-2,1,'xOnly']],
+    [[1,2,1,-1,0,2,1,-1,'noSpeed'], [3,1,1,2,-1,-1,2,-1,'xOnly'], [3,2,1,1,0,-1,2,1,'level'], [2,2,1,1,2,1,2,-1,'yOnly']],
+    [[1,1,1,-1,-1,-2,-1,1,'noSpeed'], [3,2,1,2,1,-1,2,-1,'yOnly'], [2,1,2,1,-2,1,0,1,'xOnly'], [1,1,1,1,-2,2,2,1,'level']],
+    [[2,1,1,2,0,1,-2,1,'xOnly'], [1,1,2,-1,-2,-1,-1,1,'noSpeed'], [3,2,1,2,0,1,-2,-1,'level'], [3,2,1,1,2,-2,-1,-1,'yOnly']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',    t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'level',  t:'Call a walker whose two parts cancel, level at that moment.', toast:'Two parts, no climb',
+     ok:K=>K.kinds.has('level')},
+    {id:'tug',    t:'Call a walker where one part pulls against the other and wins.', toast:'A tug of war',
+     ok:K=>K.kinds.has('xOnly') && K.kinds.has('yOnly')},
+    {id:'speed',  t:'Call a walker where forgetting the speeds says the wrong thing.', toast:'The speeds count',
+     ok:K=>K.kinds.has('noSpeed')},
+    {id:'fix',    t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',  t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'A walker on a path moves both x and y, so z changes for two reasons: dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt). Find each partial by the power rule at the point, and each speed from the path. The sign of the sum is the call. Is z climbing at that moment, level, or descending?',
+  L:'ABCD',
+  WORD:{1:'climbing', 0:'level', [-1]:'descending'},
+  SIDE:{1:'above 0', 0:'exactly 0', [-1]:'below 0'},
+  NAMES:{1:'z is climbing', 0:'z is level', [-1]:'z is descending'},
+  co(n){ return n===1 ? '' : n===-1 ? '−' : neg(n); },
+  pn(n){ return n<0 ? \`(\${neg(n)})\` : String(n); },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [k,m,n,al,be,ga,de,t,s]=this.R()[i]; return {k,m,n,al,be,ga,de,t,s}; },
+  hill(S){ return \`z = \${this.co(S.k)}\${S.m===2?'x²':'x'}\${S.n===2?'y²':'y'}\`; },
+  path(S){ const tail=b=>b ? (b<0?' − ':' + ')+Math.abs(b) : '';
+    return \`x = \${this.co(S.al)}t\${tail(S.be)}, y = \${this.co(S.ga)}t²\${tail(S.de)}\`; },
+  // the point, the speeds, the partials, the two parts and the sum
+  at(S){ const X=S.al*S.t+S.be, Y=S.ga*S.t*S.t+S.de, dX=S.al, dY=2*S.ga*S.t;
+    const Zx=S.k*S.m*X**(S.m-1)*Y**S.n, Zy=S.k*S.n*X**S.m*Y**(S.n-1);
+    return {X, Y, dX, dY, Zx, Zy, P:Zx*dX, Q:Zy*dY, W:Zx*dX+Zy*dY, N:Zx+Zy}; },
+  sgn(v){ return Math.sign(v); },
+  truth(i){ return this.sgn(this.at(this.Q(i)).W); },
+  sum(S){ const A=this.at(S);
+    return \`\${this.pn(A.Zx)} × \${this.pn(A.dX)} + \${this.pn(A.Zy)} × \${this.pn(A.dY)} = \${neg(A.P)} + \${this.pn(A.Q)} = \${neg(A.W)}\`; },
+  why(i){ const S=this.Q(i), t=this.truth(i);
+    return \`at t = \${neg(S.t)}, dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt) = \${this.sum(S)}, \${this.SIDE[t]}, so z is \${this.WORD[t]} there.\`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  look(v){ return this.WORD[this.sgn(v)]; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        level:i=>{ const S=this.Q(i), A=this.at(S); return \`In \${this.L[i]}, the two parts cancel: the x part is \${neg(A.P)} and the y part \${neg(A.Q)}, so z is level at t = \${neg(S.t)}: the walker crosses a contour.\`; },
+        xOnly:i=>{ const A=this.at(this.Q(i)); return \`In \${this.L[i]}, the y part wins: the x part alone, \${neg(A.P)}, would say z is \${this.look(A.P)}; with the y part, \${neg(A.Q)}, dz/dt is \${neg(A.W)}, \${this.look(A.W)}.\`; },
+        yOnly:i=>{ const A=this.at(this.Q(i)); return \`In \${this.L[i]}, the x part wins: the y part alone, \${neg(A.Q)}, would say z is \${this.look(A.Q)}; with the x part, \${neg(A.P)}, dz/dt is \${neg(A.W)}, \${this.look(A.W)}.\`; },
+        noSpeed:i=>{ const S=this.Q(i), A=this.at(S); return \`In \${this.L[i]}, the speeds count: without them, ∂z/∂x + ∂z/∂y = \${neg(A.Zx)} + \${this.pn(A.Zy)} = \${neg(A.N)} would say z is \${this.look(A.N)}; with dx/dt = \${neg(A.dX)} and dy/dt = \${neg(A.dY)}, \${this.sum(S)}, \${this.look(A.W)}.\`; }
+      };
+      for(const s of ['level','xOnly','yOnly','noSpeed']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(\`Each dz/dt: \${[0,1,2,3].map(i=>\`\${this.L[i]} \${neg(this.at(this.Q(i)).W)}\`).join(', ')}.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad) out.push(\`In \${this.L[i]}, \${this.why(i)} You had it as \${this.WORD[this.calls[i]]}.\`);
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 called.\`);
+    }
+    out.push(\`\${this.wins} called right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  /* z against t near the moment, drawn only once the round is right: t runs
+     half a unit either side, and the scale takes in z and its tangent there,
+     so the tangent's tilt is the sign of dz/dt. */
+  z(S,t){ const X=S.al*t+S.be, Y=S.ga*t*t+S.de; return S.k*X**S.m*Y**S.n; },
+  frame(i){
+    const S=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, h=0.5, z0=this.z(S,S.t), W=this.at(S).W;
+    const vs=[];
+    for(let j=0;j<=40;j++) vs.push(this.z(S, S.t-h+2*h*j/40));
+    vs.push(z0-W*h/2, z0+W*h/2);
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, h, z0, W, px:t=>X+14+(t-(S.t-h))/(2*h)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  svg(){
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four walkers, each on a hill along a path: \${[0,1,2,3].map(i=>{ const S=this.Q(i); return \`\${this.L[i]}, \${this.hill(S)} along \${this.path(S)} at t = \${neg(S.t)}\`; }).join('; ')}\${this.solved ? \`. dz/dt is \${[0,1,2,3].map(i=>\`\${neg(this.at(this.Q(i)).W)} in \${this.L[i]}\`).join(', ')}\` : ''}">\`;
+    const f=v=>v.toFixed(2);
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), {X,Y,h,z0,W,px,py}=this.frame(i);
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<text x="\${X+14}" y="\${Y+21}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      out+=\`<text data-k="given" x="\${X+90}" y="\${Y+40}" fill="\${FIG_COL.a}" font-size="11" text-anchor="middle">\${this.hill(S)} at t = \${neg(S.t)}</text>\`;
+      out+=\`<text data-k="at" x="\${X+90}" y="\${Y+56}" fill="\${FIG_COL.ink}" font-size="11" text-anchor="middle">\${this.path(S)}</text>\`;
+      if(this.solved){ const tr=this.truth(i), pts=[];
+        for(let j=0;j<=40;j++){ const t=S.t-h+2*h*j/40; pts.push(\`\${f(px(t))},\${f(py(this.z(S,t)))}\`); }
+        out+=\`<polyline data-k="z" points="\${pts.join(' ')}" fill="none" stroke="\${FIG_COL.a}" stroke-width="2.5"/>\`;
+        out+=\`<line data-k="tan" x1="\${f(px(S.t-h/2))}" y1="\${f(py(z0-W*h/2))}" x2="\${f(px(S.t+h/2))}" y2="\${f(py(z0+W*h/2))}" stroke="\${FIG_COL.c}" stroke-width="2"/>\`;
+        out+=\`<circle data-k="pt" cx="\${f(px(S.t))}" cy="\${f(py(z0))}" r="3.5" fill="\${FIG_COL.b}"/>\`;
+        out+=\`<text data-k="val" x="\${X+172}" y="\${Y+21}" fill="\${FIG_COL.c}" font-size="11" text-anchor="end">dz/dt = \${neg(W)}</text>\`;
+        out+=\`<text data-k="\${this.WORD[tr]}" x="\${X+14}" y="\${Y+124}" fill="\${FIG_COL.c}" font-size="11" font-weight="700">\${{1:'▲ climbing',0:'= level',[-1]:'▼ descending'}[tr]}</text>\`; }
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+    }
+    return out+\`</svg>\`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    PathChain.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    PathChain.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; PathChain.render(); },
+  btn(i,c,b){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="\${c}" aria-pressed="\${this.calls[i]===c}" \${this.solved?'disabled ':''}onclick="PathTurn.call(\${i},\${c})" aria-label="\${this.L[i]}: \${this.NAMES[c]}">\${b}</button>\`;
+  },
+  html(){
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four walkers, each on a hill along a path. Is z climbing at that moment, level, or descending?</div>\`;
+    out+=\`<div id="pctFig">\${this.svg()}<div class="figcap">Each pane writes the hill and the moment, with the path. Once all four are called right, z is drawn against t near the moment in blue, with its tangent in green.</div></div>\`;
+    out+=\`<div id="pctStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return \`<div class="pctStop" data-i="\${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 4;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">z at t = \${neg(this.Q(i).t)}</span></b>\`+
+        this.btn(i,1,'▲ Climb')+this.btn(i,0,'= Level')+this.btn(i,-1,'▼ Down')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="pctRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="pctNext" onclick="PathTurn.deal()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="pctCheck" \${this.ready()?'':'disabled '}onclick="PathTurn.check()" aria-label="\${this.ready()?'Check the four calls':'Call all four to check them'}">\${this.ready()?'Check my calls':\`Call all four (\${this.count()} of 4)\`}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="pctGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="pctGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('CONTOUR READER','every walker weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
 /* ---------- The path chain workshop: z changes for two reasons ----------
    A point walks along a path x(t), y(t) over a hill z = f(x, y). As t moves,
    x and y both move, so dz/dt has two parts: how steep the hill is along x
@@ -41024,11 +41191,11 @@ const PathChain = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt']]
+    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt'],['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="PathChain.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['pcSets','pcFig','pcStep','pcModes','pcRead','pcGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('rtBox').innerHTML=pick ? PathPick.html() : '';
+    document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();
     if(pick) return;
     document.getElementById('pcSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="PathChain.pick(\${i})" aria-label="\${s.name}">\${s.btn}</button>\`).join('');
