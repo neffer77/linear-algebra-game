@@ -1,25 +1,25 @@
 {
-  "change": "The odds on the map card",
+  "change": "What a draught gives you",
   "mutations": [
     {
-      "name": "map card odds: dropped",
+      "name": "draught for you: half, not 45%",
       "file": "index.html",
-      "find": "${Hearth.ahead(g)}<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>",
-      "replace": "${Hearth.ahead(g)}",
+      "find": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);",
+      "replace": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.5*mul);",
       "run": "verify"
     },
     {
-      "name": "map card odds: the first foe reckoned",
+      "name": "draught for you: the satchel forgotten",
       "file": "index.html",
-      "find": "id=\"heroReckon\">${Reckon.line(nx.f, g)}",
-      "replace": "id=\"heroReckon\">${Reckon.line(REALMS[0].foes[0], g)}",
+      "find": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);",
+      "replace": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45);",
       "run": "verify"
     },
     {
-      "name": "map card odds: the line given an id",
+      "name": "draught for you: the feather at full",
       "file": "index.html",
-      "find": "return `<div class=\"dt reckon\" data-blows=",
-      "replace": "return `<div class=\"dt reckon\" id=\"rk\" data-blows=",
+      "find": "if(k==='feather'){ const back=Math.round(max*.5);",
+      "replace": "if(k==='feather'){ const back=max;",
       "run": "verify"
     }
   ]

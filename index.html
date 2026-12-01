@@ -19468,7 +19468,7 @@ const UI = {
       out.push(`<div class="item">
         <div class="ic">${it.ic}</div>
         <div style="flex:1"><div class="nm">${it.nm} <span class="tag">held ×${g.items[k]}</span></div>
-        <div class="ds">${it.ds}</div></div>
+        <div class="ds">${it.ds}</div>${Shop.forYou(k)}</div>
         ${Shop.price(`Shop.buyItem('${k}',${it.cost})`, it.cost)}
       </div>`);
     });
@@ -19941,6 +19941,20 @@ const UI = {
 };
 
 const Shop = {
+  /* What a draught or a feather comes to for this knight. The Smithy said
+     "45% of your maximum health" and left the sum to the knight; the row now
+     says it in health, by the sums the fight itself uses: a draught heals
+     45% of the most health, half again with the herbalist's satchel, and a
+     feather brings a fallen knight back at half. */
+  forYou(k){
+    const g=Game.s, max=g && Game.maxHp(); if(!max) return '';
+    if(k==='potion'){
+      const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);
+      return `<div class="ds forYou" data-hp="${heal}">❤️ +${heal} for you, of your ${max}${mul>1?' · the satchel adds half again':''}</div>`;
+    }
+    if(k==='feather'){ const back=Math.round(max*.5); return `<div class="ds forYou" data-hp="${back}">❤️ back up at ${back} of your ${max}</div>`; }
+    return '';
+  },
   /* A price button says whether the purse reaches it. In reach it is gold, as
      it always was; out of reach it is plain and says how far short, on a line
      of its own so a narrow phone row keeps its width. It still answers a tap,

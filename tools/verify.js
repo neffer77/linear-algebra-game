@@ -9591,6 +9591,33 @@ const heroReckonNotes = (() => {
   want(/#heroCard \.hd\{font-size:13px; color:var\(--dim\)/.test(html), 'style', 'the card\'s lines lost their size');
   return checks;
 })();
+/* What a draught gives you. The Smithy's draught and feather rows say what
+   they come to in this knight's health, by the same sums the fight uses. */
+const forYouNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('what a draught gives you', key, msg); };
+  const a = html.indexOf('\n  forYou(k){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
+  want(!!src, 'found', 'the Smithy cannot say what a draught gives');
+  if (!src) return checks;
+  const Game = { s: null, maxHp: () => Game.s.max }, Ap = { m: 1, draughtMul: () => Ap.m };
+  const S = new Function('Game', 'Apothecary', 'return {' + src + '};')(Game, Ap);
+  // the fight's own sums, read from its source
+  const up = html.indexOf('\n  usePotion(){'), usrc = html.slice(up, html.indexOf('\n  },\n', up));
+  want(usrc.includes('const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());'), 'potion sum', 'the draught heals by another sum than the Smithy says');
+  want(html.includes('Game.s.items.feather--; this.usedFeather=true;\n        Game.s.hp=Math.round(Game.s.maxHp*.5);'), 'feather sum', 'the feather revives by another sum than the Smithy says');
+  for (const m of [1, 1.5]) for (let max = 1; max <= 600; max++) {
+    Ap.m = m; Game.s = { max };
+    const heal = Math.round(max * .45 * m), back = Math.round(max * .5), key = m + ' ' + max;
+    want(S.forYou('potion') === `<div class="ds forYou" data-hp="${heal}">❤️ +${heal} for you, of your ${max}${m > 1 ? ' · the satchel adds half again' : ''}</div>`, 'potion ' + key, S.forYou('potion'));
+    if (m === 1) want(S.forYou('feather') === `<div class="ds forYou" data-hp="${back}">❤️ back up at ${back} of your ${max}</div>`, 'feather ' + key, S.forYou('feather'));
+  }
+  Game.s = { max: 120 };
+  for (const k of ['insight', 'rage', 'pick', 'nothing']) want(S.forYou(k) === '', k, 'a row that is not about health speaks of it');
+  Game.s = null; want(S.forYou('potion') === '', 'no knight', 'a line with no knight');
+  want(html.includes('<div class="ds">${it.ds}</div>${Shop.forYou(k)}</div>'), 'wired', 'the Smithy rows do not carry the line');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -34009,6 +34036,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  what a draught gives you  ${pad(forYouNotes.toLocaleString(), 10)}  (the Smithy's draught and feather say what they come to in your own health, by the fight's own sums)`);
 console.log(`  odds on the map card      ${pad(heroReckonNotes.toLocaleString(), 10)}  (the card the map opens on says how many blows fell the next foe, and how many of its fell you)`);
 console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);
 console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
