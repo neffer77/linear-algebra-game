@@ -6132,7 +6132,7 @@ const yardAgainNotes = (() => {
   want(T.againHtml(null) === '' && T.againHtml({ c: 1, n: 1 }) === '', 'bare', 'a summary with no drill to repeat offers one');
   // read before the summary is let go, and drawn right under it
   const rp = method('renderPick(){');
-  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
+  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
   want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
   want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
   return checks;
@@ -8905,7 +8905,7 @@ const drillSlipNotes = (() => {
   const ans = pick('answer(btn,choice){'), sp = pick('startPool(what){'), sm = pick('summary(){');
   want(ans.includes('else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }'), 'counted', 'a miss is not counted against its topic');
   want(sp.includes('this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};') && sm.includes('slip:this.slipOf(this.pool, this.missBy)'), 'kept', 'misses are not reset as a drill starts, or not read as it is left');
-  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last);'), 'drawn', 'leaving does not offer it');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving does not offer it');
   want(!/topicStats\[[^\]]*\]\.missBy|Game\.s\.missBy/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
@@ -11641,6 +11641,29 @@ const winBountyNotes = (() => {
   want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a campaign win and an arena wave
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);") && html.includes("if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    Bounty.bump('wins',1);"), 'pays', 'a win no longer pays where the line says');
+  return { checks };
+})();
+/* The slip, by hand: leaving a drill offers the workshop for the topic it
+   missed most, for every topic, when one is built for it, and nothing else. */
+const byHandNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slip by hand', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const wa = html.indexOf('const WORKSHOP_FOR = (() => {');
+  const WORKSHOP_FOR = new Function('return ' + html.slice(wa + 'const WORKSHOP_FOR = '.length, html.indexOf('\n})();\n', wa) + 5))();
+  const ts = html.indexOf('\nconst Train = {');
+  const a = html.indexOf('\n  byHandHtml(s){', ts), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  const T = new Function('TOPIC_LABEL', 'WORKSHOP_FOR', 'return {' + src + '};')(TOPIC_LABEL, WORKSHOP_FOR);
+  for (const k of Object.keys(TOPIC_LABEL)) for (const n of [1, 3]) {
+    const h = T.byHandHtml({ slip: { k, n } }), w = WORKSHOP_FOR[k];
+    if (!w) { want(h === '', 'none ' + k, h); continue; }
+    want(h.includes(`id="trainByHand" data-ws="${w.mod}" data-topic="${k}"`) && h.includes(`onclick="${w.mod}.open()"`) && h.includes(`🛠 See ${TOPIC_LABEL[k]} work by hand <span class="small" style="font-weight:400">· ${w.name}</span>`), 'said ' + k, h);
+    want(new RegExp('\nconst ' + w.mod + ' = \\{[\\s\\S]{0,20000}?\n  open\\(\\)\\{').test(html), 'opens ' + w.mod, 'no workshop to open');
+  }
+  want(T.byHandHtml(null) === '' && T.byHandHtml({}) === '' && T.byHandHtml({ slip: null }) === '', 'nothing', 'said with nothing slipped');
+  want(Object.keys(WORKSHOP_FOR).length > 40, 'built', 'the workshops are not read');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving a drill does not offer it');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36062,6 +36085,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  slip by hand       ${pad(byHandNotes.checks.toLocaleString(), 12)}  (leaving a drill offers the workshop for the topic it missed most)`);
 console.log(`  win bounty         ${pad(winBountyNotes.checks.toLocaleString(), 12)}  (a fight one win short of a wins bounty says this win pays it)`);
 console.log(`  clean-win bounty   ${pad(flawBountyNotes.checks.toLocaleString(), 12)}  (a fight with no miss yet says what a clean win brings, while a clean-win bounty is on the board)`);
 console.log(`  crit bounty        ${pad(critBountyNotes.checks.toLocaleString(), 12)}  (the line under the foe says how many more crits pay a crit bounty)`);

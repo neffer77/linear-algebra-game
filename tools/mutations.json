@@ -1,25 +1,25 @@
 {
-  "change": "The win that pays, in the fight",
+  "change": "The slip, by hand",
   "mutations": [
     {
-      "name": "win bounty: said further off",
+      "name": "slip by hand: not offered",
       "file": "index.html",
-      "find": "return b && b.n-b.p===1 ? `  ·  📜 this win pays",
-      "replace": "return b ? `  ·  📜 this win pays",
+      "find": "this.slipHtml(this.last)+this.byHandHtml(this.last);",
+      "replace": "this.slipHtml(this.last);",
       "run": "verify"
     },
     {
-      "name": "win bounty: said in fights that do not pay it",
+      "name": "slip by hand: the wrong workshop",
       "file": "index.html",
-      "find": "b=B && (B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='wins'",
-      "replace": "b=B && g && g.bounties ? g.bounties.find(x=>x.id==='wins'",
+      "find": "const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR[k];",
+      "replace": "const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR.dot;",
       "run": "verify"
     },
     {
-      "name": "win bounty: not under the foe",
+      "name": "slip by hand: names no topic",
       "file": "index.html",
-      "find": "Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)",
-      "replace": "Bounty.flawTag(this)+Parry.tag(this)",
+      "find": "🛠 See ${TOPIC_LABEL[k]} work by hand",
+      "replace": "🛠 See it work by hand",
       "run": "verify"
     }
   ]

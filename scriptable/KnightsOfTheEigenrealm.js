@@ -46304,7 +46304,7 @@ const Train = {
     }
     head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
 
-    const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
+    const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
     document.getElementById('trainPick').innerHTML = last + again + head +
       \`<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
@@ -46551,6 +46551,15 @@ const Train = {
     if(!s || !s.slip) return '';
     const {k, n}=s.slip;
     return \`<button class="btn sm" id="trainSlip" style="margin:-6px 0 12px" onclick="Train.startPool('\${k}')">🎯 Drill the one that slipped most: \${TOPIC_LABEL[k]} <span class="small" style="font-weight:400">· missed \${n===1?'once':n+' times'}</span></button>\`;
+  },
+  /* The slip, by hand. Leaving a drill offered the topic it missed most
+     again, which is more of the same asking. A fight that shows up a weakness
+     also offers the workshop that shows the idea working; leaving a drill now
+     does too, under the drill of the slip, for the topic one is built for. */
+  byHandHtml(s){
+    const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR[k];
+    if(!w) return '';
+    return \`<button class="btn sm ghost" id="trainByHand" data-ws="\${w.mod}" data-topic="\${k}" style="margin:-6px 0 12px" onclick="\${w.mod}.open()">🛠 See \${TOPIC_LABEL[k]} work by hand <span class="small" style="font-weight:400">· \${w.name}</span></button>\`;
   },
   /* The second goes, counted. Leaving a drill says how many of the questions
      asked again after a miss were landed, which is whether the explanation
