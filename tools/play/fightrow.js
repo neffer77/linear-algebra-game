@@ -43,7 +43,7 @@ module.exports = {
         if (b) b.click(); else Battle.answer(null, Battle.cur.a);
       });
       await sleep(500);
-      const p = await read();
+      const p = await read(t);
       t.ok(`a right answer names its speed at ${vw}px`, /strike ×1\.[0-5]/.test(p.speed), JSON.stringify(p));
       t.ok(`the speed keeps one line at ${vw}px`, p.sh <= p.lh * 1.5, JSON.stringify(p));
       t.ok(`beside the pill or under it, never over it, at ${vw}px`, p.sl >= p.cr - 1 || p.st >= p.cb - 1, JSON.stringify(p));
