@@ -165,6 +165,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .node .ico{width:44px;height:44px;flex:none;border-radius:10px;background:#171129;display:grid;place-items:center}
 .node .nm{font-weight:800;font-size:15px}
 .node .dt{font-size:12px;color:var(--dim)}
+.reckon .was{color:var(--gold);white-space:nowrap}
 .gauntlet{display:flex;align-items:center;gap:10px;padding:11px;margin:7px 0;border-radius:12px;cursor:pointer;
   border:1px solid #ffb347;border-left:3px solid #ffb347;background:linear-gradient(180deg,#2b2247,#211a39);box-shadow:0 4px 0 rgba(0,0,0,.4)}
 .gauntlet:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
@@ -525,6 +526,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .breroll:active{background:rgba(255,255,255,.08)}
 .bounty .bwhere{display:block;font-size:11px;color:var(--dim);margin-top:1px}
 .bounty.go .bwhere{color:var(--gold);opacity:.85}
+.bounty .bstand{display:block;font-size:11px;color:var(--dim);margin-top:1px}
 .fadeline{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
 #showwork .wpair{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
 #showwork .wpair .wbtn{margin:0; padding:8px 6px; line-height:1.25; font-size:13px;}
@@ -9429,7 +9431,24 @@ const Reckon = {
     if(!s) return '';
     const tip=\`\${f.hp} ÷ \${s.blow} = \${(f.hp/s.blow).toFixed(1)}, so \${s.blows}; your \${s.hp} ÷ its \${s.hit} = \${(s.hp/s.hit).toFixed(1)}, so \${s.falls}\`;
     const risk=s.falls<=s.blows ? ' style="color:#ff8f6b"' : '';
-    return \`<div class="dt reckon" data-blows="\${s.blows}" data-falls="\${s.falls}" title="\${tip}"\${risk}>🗡️ \${s.blows} plain \${s.blows===1?'blow fells':'blows fell'} it · 💔 \${s.falls} of its \${s.falls===1?'blow fells':'blows fell'} you</div>\`;
+    return \`<div class="dt reckon" data-blows="\${s.blows}" data-falls="\${s.falls}" data-hp="\${f.hp}" data-atk="\${f.atk}" title="\${tip}"\${risk}>🗡️ \${s.blows} plain \${s.blows===1?'blow fells':'blows fell'} it · 💔 \${s.falls} of its \${s.falls===1?'blow fells':'blows fell'} you</div>\`;
+  },
+  /* A find, reckoned. A blade or a plate from the victory chest is worn at
+     once, so the sums already on the card (the next fight, the rival's duel)
+     were the knight's before it. Closing the chest reckons each again and,
+     where a sum moved, says what it was before the find. */
+  again(d, g, why){
+    const f={hp:+d.hp, atk:+d.atk}, s=this.of(f, g);
+    if(!s || !(f.hp>0) || (s.blows===+d.blows && s.falls===+d.falls)) return '';
+    const was=[s.blows!==+d.blows ? \`🗡️ \${d.blows}\` : '', s.falls!==+d.falls ? \`💔 \${d.falls}\` : ''].filter(Boolean).join(' · ');
+    return this.line(f, g).replace('class="dt reckon"', 'class="dt reckon reckonNew"')
+      .replace(/<\\/div>$/, \` <span class="was">(before the \${why||'find'}: \${was})</span></div>\`);
+  },
+  refresh(root, why){
+    if(!root || !Game.s) return 0;
+    let n=0;
+    root.querySelectorAll('.reckon[data-hp]').forEach(el=>{ const h=this.again(el.dataset, Game.s, why); if(h){ el.outerHTML=h; n++; } });
+    return n;
   }
 };
 
@@ -10597,6 +10616,15 @@ const NextFight = {
       +(low?\`<div class="sub" id="nextLow" style="color:var(--red);margin-bottom:6px">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
            +(low.afford?\`<button class="btn" id="nextRest" onclick="NextFight.rest(this)">🔥 Rest first · 🪙 \${low.cost}</button>\`:''):'')
       +\`<button class="btn gold" id="nextGo" onclick="Battle.begin(\${nx.ri},\${nx.fi})">⚔️ Fight \${f.nm}</button>\`;
+  },
+  /* Healed by a find. A plate from the victory chest is worn at once and
+     its health added, which can lift the knight past half; the warning that
+     they were low, and the rest it offered, then go, as after a rest. */
+  healed(){
+    const g=Game.s; if(!g || g.hp<g.maxHp/2) return false;
+    let gone=false;
+    ['nextLow','nextRest'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.remove(); gone=true; } });
+    return gone;
   },
   /* The title says where Continue leads: the next foe on the road and its
      realm, so a knight coming back knows what waits before pressing on. */
@@ -14973,7 +15001,7 @@ const Chest = {
     const now=document.querySelector('.screen.on');
     if(!now || now.id!=='s-result'){ item.apply(); Game.save(); if(after) after(); return; }
     // A second drop must not silently discard the first.
-    if(this.pending){ this.pending.apply(); Game.save(); }
+    if(this.pending){ this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); NextFight.healed(); }
     this.pending=item; this.after=after||null;
     const col=RARITY[item.rar].col;
     const el=document.getElementById('chest');
@@ -14985,7 +15013,7 @@ const Chest = {
           <div class="crar">\${RARITY[item.rar].nm}</div>
           <div class="cic">\${item.ic}</div>
           <div class="cnm">\${item.nm}\${item.tagNew?' <span class="cnew">NEW</span>':''}</div>
-          <div class="cds">\${item.ds}</div>\${Ware.found(item)}
+          <div class="cds">\${item.ds}</div>\${Ware.found(item)}\${this.road(item)}
         </div>
         <div id="criddleBox"></div>
         <button class="btn gold" id="cbtn" style="display:none;max-width:16rem;margin:14px auto 0">Collect</button>
@@ -14998,6 +15026,16 @@ const Chest = {
     Sfx.chestShake();
     const wait = Prefs.d.motion ? 780 : 220;
     setTimeout(()=>this.burst(), wait);
+  },
+  /* The find, on the road. A blade or a plate in the chest says, on its card,
+     what it would do to the next fight on the road, by the Smithy's own
+     sums: fewer blows to fell that foe, or more of its blows to fell the
+     knight. Said only when it would help there. */
+  road(it){
+    const g=it && it.gear;
+    if(!g || typeof Game==='undefined' || !Game.s) return '';
+    const h = it.kind==='w' ? Reckon.vsBlade(g) : Reckon.vsPlate(g);
+    return h ? \`<div id="cRoad" style="margin-top:6px">\${h}</div>\` : '';
   },
   burst(){
     const el=document.getElementById('chest'); if(!el.classList.contains('on')) return;
@@ -15015,7 +15053,7 @@ const Chest = {
     el.classList.remove('on');
     const it=this.pending, cb=this.after;
     this.pending=null; this.after=null;
-    if(it){ it.apply(); Game.save(); }
+    if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); NextFight.healed(); }
     if(cb) cb();
   }
 };
@@ -15040,7 +15078,15 @@ const ChestRiddle = {
     return \`<div class="cxinline" id="lockRule" style="margin-top:6px;text-align:left"><b>The rule</b><br>\${c.rule}\${c.eg ? \`<div class="cxeg" id="lockEg"><b>A worked example</b><br>\${c.eg}</div>\` : ''}</div>\`;
   },
   can(it){ return !!(it && it.ctx && it.ctx.key && GEN[it.ctx.key] && this.next(it.rar)); },
-  button(it){ return \`<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it \${RARITY[this.next(it.rar)].nm}</button>\`; },
+  button(it){ return \`<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it \${RARITY[this.next(it.rar)].nm}\${this.odds(it.ctx.key)}</button>\`; },
+  /* The lock's odds, read. Under the offer, the riddle's topic and where the
+     knight stands on it, as the dicer and the wayfarer say theirs, so the
+     riddle is taken knowing what it is on. */
+  odds(k){
+    if(!k || !TOPIC_LABEL[k]) return '';
+    const e=Mastery.eff(k), pct=Math.round(e*100);
+    return \`<br><span class="small" id="lockOdds" data-k="\${k}" data-pct="\${pct}" style="font-weight:400">📖 On \${TOPIC_LABEL[k]}: you are at \${pct}%, \${Mastery.label(e)}</span>\`;
+  },
   ask(){
     const it=Chest.pending; if(!it || this.done || !this.can(it)) return;
     this.done=true;
@@ -15158,6 +15204,14 @@ const Bounty = {
     return b;
   },
   txt(b){ const k=this.kind(b.id); return k?k.txt(b):''; },
+  /* A topic bounty, stood on. Under "Solve 6 × Dot products", where the
+     knight stands on that topic, so a bounty on a weak topic reads as the
+     practice it is and one on a solid topic as easy gold. */
+  stand(b){
+    if(!b || b.id!=='topic' || !TOPIC_LABEL[b.k]) return '';
+    const e=Mastery.eff(b.k), pct=Math.round(e*100);
+    return \`<small class="bstand" data-k="\${b.k}" data-pct="\${pct}">📖 You are at \${pct}% on it, \${Mastery.label(e)}</small>\`;
+  },
   /* Where a bounty is earned, so its row on the map can be tapped to go
      there. A board of three goals said what to do and never where, and a
      topic bounty was the worst of it: "Solve 6 × Product Rule" named a topic
@@ -19447,7 +19501,7 @@ const UI = {
         const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
         return \`<div class="bounty\${go?' go':''}" data-bounty="\${b.id}"\${go?\` role="button" tabindex="0" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}"\`:''}\${w?\` title="\${w.tip.replace(/"/g,"&quot;")}"\`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span>\${Bounty.txt(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}</span>
+            <span>\${Bounty.txt(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}\${Bounty.stand(b)}</span>
             <span class="coin">🪙 \${b.gold} <span class="small">\${b.p}/\${b.n}\${Bounty.near(b)}</span>\${b.p?'':\`<button class="breroll" data-reroll="\${i}" onclick="event.stopPropagation();Bounty.reroll(\${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 \${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 \${Bounty.rerollCost(b)}">🎲 \${Bounty.rerollCost(b)}</button>\`}</span></div>
           <div class="track thin"><div class="fill" style="width:\${pct}%;background:var(--gold)"></div></div>
         </div>\`;}).join('')}

@@ -10941,6 +10941,156 @@ const fightTagNotes = (() => {
   want(!html.includes('<div style="display:flex;justify-content:space-between;margin-top:4px">\n      <span class="small" id="comboTxt">'), 'old', 'the old row that could not wrap is still drawn');
   return { checks };
 })();
+/* A find, reckoned. Closing the victory chest reckons each sum on the card
+   again with the find worn and says what a moved sum was before it; a sum
+   that did not move is left as it was, and the line keeps what it needs to be
+   reckoned again. */
+const findReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const s0 = html.indexOf('const Reckon = {'), src = html.slice(s0, html.indexOf('\n};\n', s0) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('find reckoned', key, msg); };
+  const st = { dmg: 10, def: 0, rune: 0 };
+  const Game = { s: null, weapon: () => ({ dmg: st.dmg }), armor: () => ({ def: st.def }) };
+  const ci = html.indexOf('  foeHit('), foeHit = new Function('return {' + html.slice(ci, html.indexOf('\n', ci)) + '}')().foeHit;
+  const R = new Function('Game', 'Combat', 'Runes', 'UI', src + ';return Reckon;')(Game, { foeHit }, { def: () => st.rune }, { nextFoe: () => null });
+  const parse = h => { const m = /data-blows="(\d+)" data-falls="(\d+)" data-hp="(\d+)" data-atk="(\d+)"/.exec(h); return m && { blows: m[1], falls: m[2], hp: m[3], atk: m[4] }; };
+  let moved = 0, held = 0;
+  for (const fhp of [1, 30, 77, 240]) for (const atk of [3, 14, 40]) for (const hp of [1, 25, 90, 300])
+    for (const [d0, d1] of [[10, 10], [10, 25], [4, 60]]) for (const [a0, a1] of [[0, 0], [0, 6], [2, 11]]) for (const gain of [0, 40]) {
+      st.dmg = d0; st.def = a0;
+      const g = { hp }, f = { hp: fhp, atk };
+      const was = R.line(f, g), d = parse(was);
+      want(d && +d.hp === fhp && +d.atk === atk, `carries ${fhp} ${atk}`, was);
+      st.dmg = d1; st.def = a1; const g1 = { hp: hp + gain };
+      const now = R.of(f, g1), h = R.again(d, g1, 'Iron Plate');
+      const db = now.blows !== +d.blows, df = now.falls !== +d.falls;
+      if (!db && !df) { held++; want(h === '', `held ${fhp} ${atk} ${hp}`, h); continue; }
+      moved++;
+      const plain = R.line(f, g1).replace('class="dt reckon"', 'class="dt reckon reckonNew"').replace(/<\/div>$/, '');
+      const say = [db ? `🗡️ ${d.blows}` : '', df ? `💔 ${d.falls}` : ''].filter(Boolean).join(' · ');
+      want(h === `${plain} <span class="was">(before the Iron Plate: ${say})</span></div>`, `moved ${fhp} ${atk} ${hp} ${d1} ${a1}`, h);
+      // what it says now is the fight as the knight stands with the find
+      const n = parse(h);
+      want(n && +n.blows === Math.ceil(fhp / Math.max(1, d1)) && +n.falls === Math.ceil(Math.max(1, Math.round(hp + gain)) / foeHit(atk, a1, 1)), `sum ${fhp} ${atk}`, h);
+      // and reckoned again with nothing changed, it stays as it is
+      want(R.again(n, g1, 'x') === '', `again ${fhp} ${atk}`, 'a sum that held was rewritten');
+    }
+  want(moved > 50 && held > 50, 'both', moved + ' ' + held);
+  want(R.again({ hp: '', atk: '', blows: '1', falls: '1' }, { hp: 10 }, 'x') === '', 'blank', 'a line with no foe was reckoned');
+  want(R.again({ hp: 10, atk: 3, blows: 9, falls: 9 }, null, 'x') === '', 'none', 'no knight was reckoned');
+  // it is run when the chest closes, on the victory card, after the find is worn
+  const cl = html.indexOf('\n  close(){', html.indexOf('const Chest = {')), csrc = html.slice(cl, html.indexOf('\n  }', cl));
+  want(/it\.apply\(\); Game\.save\(\); Reckon\.refresh\(document\.getElementById\('resultBody'\), it\.nm\);/.test(csrc), 'close', 'the chest does not reckon the card again when it closes');
+  const op = html.indexOf('\n  open(item, after){', html.indexOf('const Chest = {')), osrc = html.slice(op, html.indexOf('\n  burst(){', op));
+  want(osrc.includes("this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm);"), 'second', 'a second chest does not reckon the first find');
+  want(html.includes('.reckon .was{color:var(--gold);white-space:nowrap}'), 'style', 'the before note lost its colour');
+  return { checks };
+})();
+/* The find, on the road. A blade or a plate in the victory chest says on its
+   card what it does to the next fight, by the Smithy's sums, and only when it
+   helps; anything else in the chest says nothing of the road. */
+const chestRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const c0 = html.indexOf('const Chest = {'), cs = html.slice(c0, html.indexOf('\n};\n', c0) + 3);
+  const rs = cs.indexOf('\n  road(it){'), road = cs.slice(rs, cs.indexOf('\n  },', rs) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('chest road', key, msg); };
+  const seen = [];
+  const Reckon = { vsBlade: g => (seen.push(['w', g.id]), g.say || ''), vsPlate: g => (seen.push(['a', g.id]), g.say || '') };
+  for (const s of [null, { k: 1 }]) {
+    const C = new Function('Game', 'Reckon', 'return {' + road + '};')({ s }, Reckon);
+    for (const kind of ['w', 'a']) for (const say of ['', '<div class="ds vsfoe">X</div>']) {
+      seen.length = 0;
+      const h = C.road({ kind, gear: { id: kind + '9', say } });
+      if (!s) { want(h === '' && !seen.length, 'no knight ' + kind, h); continue; }
+      want(seen.length === 1 && seen[0][0] === kind && seen[0][1] === kind + '9', 'asks ' + kind, JSON.stringify(seen));
+      want(h === (say ? `<div id="cRoad" style="margin-top:6px">${say}</div>` : ''), 'says ' + kind + ' ' + !!say, h);
+    }
+    for (const it of [null, {}, { kind: 'w' }, { rar: 'rare', nm: 'Buried Purse' }]) {
+      seen.length = 0; want(C.road(it) === '' && !seen.length, 'no gear ' + JSON.stringify(it), 'a find with no gear spoke of the road');
+    }
+  }
+  want(cs.includes('<div class="cds">${item.ds}</div>${Ware.found(item)}${this.road(item)}'), 'wired', 'the chest card does not carry the road line under the find');
+  // the Smithy's lines say nothing unless the gear helps, and use the next foe
+  for (const fn of ['vsBlade(w){', 'vsPlate(a){']) {
+    const i = html.indexOf('  ' + fn), b = html.slice(i, html.indexOf('\n  },', i));
+    want(i > 0 && b.includes('UI.nextFoe()') && /if\(then(>=now|<=now)\) return '';/.test(b), fn, 'the Smithy line changed what it weighs');
+  }
+  return { checks };
+})();
+/* The lock's odds, read. The chest riddle's offer names its topic and the
+   knight's mastery of it and band, by the mastery the drills use. */
+const lockOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const c0 = html.indexOf('const ChestRiddle = {'), cs = html.slice(c0, html.indexOf('\n};\n', c0) + 3);
+  const ms = html.indexOf('  label(m){', html.indexOf('const Mastery')), label = new Function('return {' + html.slice(ms, html.indexOf('\n', ms)) + '}')().label;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('lock odds', key, msg); };
+  const st = { eff: 0 };
+  const RARITY = { common: { nm: 'Common' }, uncommon: { nm: 'Uncommon' }, rare: { nm: 'Rare' }, epic: { nm: 'Epic' }, legendary: { nm: 'Legendary' } };
+  const C = new Function('Mastery', 'TOPIC_LABEL', 'RARITY', 'GEN', 'buildQuestion', 'document', cs + ';return ChestRiddle;')(
+    { eff: () => st.eff, label }, { dot: 'Dot products', det2: '2×2 determinants' }, RARITY, { dot: 1, det2: 1 }, () => null, {});
+  const bands = new Set();
+  for (const k of ['dot', 'det2']) for (const eff of [0, 0.2, 0.349, 0.35, 0.5, 0.6, 0.84, 0.85, 1]) for (const rar of ['common', 'uncommon', 'rare', 'epic']) {
+    st.eff = eff;
+    const pct = Math.round(eff * 100), band = label(eff), nm = k === 'dot' ? 'Dot products' : '2×2 determinants';
+    bands.add(band);
+    const b = C.button({ rar, ctx: { key: k } });
+    const up = RARITY[C.next(rar)].nm;
+    want(b === `<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it ${up}<br><span class="small" id="lockOdds" data-k="${k}" data-pct="${pct}" style="font-weight:400">📖 On ${nm}: you are at ${pct}%, ${band}</span></button>`, `${k} ${eff} ${rar}`, b);
+  }
+  want(bands.size === 4, 'bands', [...bands].join());
+  want(C.odds('') === '' && C.odds('nope') === '' && C.odds(undefined) === '', 'none', 'a topic with no name was read');
+  // the odds go with the button, so asking the riddle takes them away with it
+  want(cs.includes("document.getElementById('criddle').remove();"), 'gone', 'asking the riddle leaves its offer behind');
+  return { checks };
+})();
+/* A topic bounty, stood on. Its row on the map says where the knight stands
+   on its topic, by the mastery the drills use; no other bounty does. */
+const bountyStandNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('\n  stand(b){', html.indexOf('const Bounty = {')), src = html.slice(i, html.indexOf('\n  },', i) + 4);
+  const ms = html.indexOf('  label(m){', html.indexOf('const Mastery')), label = new Function('return {' + html.slice(ms, html.indexOf('\n', ms)) + '}')().label;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bounty stand', key, msg); };
+  const st = { eff: 0, asked: [] };
+  const B = new Function('TOPIC_LABEL', 'Mastery', 'return {' + src + '};')({ dot: 'Dot products', det2: '2×2 determinants' },
+    { eff: k => (st.asked.push(k), st.eff), label });
+  const bands = new Set();
+  for (const k of ['dot', 'det2']) for (const eff of [0, 0.12, 0.349, 0.35, 0.599, 0.6, 0.849, 0.85, 1]) {
+    st.eff = eff; st.asked = [];
+    const pct = Math.round(eff * 100), h = B.stand({ id: 'topic', k, n: 5, p: 1 });
+    bands.add(label(eff));
+    want(st.asked.join() === k && h === `<small class="bstand" data-k="${k}" data-pct="${pct}">📖 You are at ${pct}% on it, ${label(eff)}</small>`, `${k} ${eff}`, h);
+  }
+  want(bands.size === 4, 'bands', [...bands].join());
+  for (const b of [null, { id: 'wins', n: 3 }, { id: 'solve', n: 20 }, { id: 'topic', k: 'nosuch' }, { id: 'topic' }]) {
+    st.asked = []; want(B.stand(b) === '' && !st.asked.length, 'none ' + JSON.stringify(b), 'a bounty with no topic said where you stand');
+  }
+  want(html.includes("${w?`<small class=\"bwhere\">${w.ic} ${w.txt}${go?' ▸':''}</small>`:''}${Bounty.stand(b)}</span>"), 'wired', 'the bounty row does not say where you stand, under where it is earned');
+  want(html.includes('.bounty .bstand{display:block;font-size:11px;color:var(--dim);margin-top:1px}'), 'style', 'the line lost its place');
+  return { checks };
+})();
+/* Healed by a find. Once a chest's plate lifts the knight to half health or
+   more, the victory card's low-health warning and its rest go; below half
+   they stay. */
+const healedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('\n  healed(){', html.indexOf('const NextFight = {')), src = html.slice(i, html.indexOf('\n  },', i) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('healed by a find', key, msg); };
+  for (const max of [40, 99, 100, 301]) for (let hp = 0; hp <= max; hp += 7) for (const has of [[], ['nextLow'], ['nextLow', 'nextRest']]) {
+    const gone = [], document = { getElementById: id => has.includes(id) ? { remove: () => gone.push(id) } : null };
+    const N = new Function('Game', 'document', 'return {' + src + '};')({ s: { hp, maxHp: max } }, document);
+    const r = N.healed(), up = hp >= max / 2;
+    want(r === (up && has.length > 0) && gone.join() === (up ? has.join() : ''), `${hp}/${max} ${has.join()}`, `${r} ${gone.join()}`);
+  }
+  want(new Function('Game', 'document', 'return {' + src + '};')({ s: null }, {}).healed() === false, 'none', 'no knight');
+  want(html.includes("it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); NextFight.healed(); }"), 'close', 'closing the chest leaves a stale warning');
+  want(html.includes("this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); NextFight.healed(); }"), 'second', 'a second chest leaves a stale warning');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -11821,7 +11971,7 @@ const riddleNotes = (() => {
   const RARITY = { common: { nm: 'Common' }, uncommon: { nm: 'Uncommon' }, rare: { nm: 'Rare' }, epic: { nm: 'Epic' }, legendary: { nm: 'Legendary' } };
   const GEN = { deriv: () => ({}), eigen: () => ({}) };
   const csrc = html.slice(html.indexOf('const ChestRiddle = {'), html.indexOf('/* ------------------------------- bounties'));
-  const C = new Function('RARITY', 'GEN', csrc + ';return ChestRiddle;')(RARITY, GEN);
+  const C = new Function('RARITY', 'GEN', 'TOPIC_LABEL', 'Mastery', csrc + ';return ChestRiddle;')(RARITY, GEN, { deriv: 'Derivatives', eigen: 'Eigenvalues' }, { eff: () => 0.5, label: () => 'shaky' });
   const ord = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
   ord.forEach((r, i) => want(C.next(r) === (ord[i + 1] || null), `next ${r}`, `${r} rises to ${C.next(r)}`));
   want(C.next('mythic') === null, 'next unknown', 'an unknown rarity rises');
@@ -35359,6 +35509,11 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
+console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);
+console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);
+console.log(`  the find, on the road ${pad(chestRoadNotes.checks.toLocaleString(), 9)}  (a blade or plate in the chest says what it does to the next fight, only when it helps)`);
+console.log(`  a find, reckoned   ${pad(findReckonNotes.checks.toLocaleString(), 12)}  (closing the victory chest reckons the card's sums again with the find worn and says what a moved sum was)`);
 console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 12)}  (the combo pill and the strike's speed share a row that wraps, the speed on one line at its right)`);
 console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);
 console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);

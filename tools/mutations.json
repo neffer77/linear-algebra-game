@@ -1,25 +1,25 @@
 {
-  "change": "The fading purse, said whole",
+  "change": "Healed by a find",
   "mutations": [
     {
-      "name": "fading purse: the lot left out",
+      "name": "healed: the chest leaves the warning",
       "file": "index.html",
-      "find": "all(n){ return n*this.EACH+this.LOT; },",
-      "replace": "all(n){ return n*this.EACH; },",
+      "find": "it.nm); NextFight.healed(); }\n    if(cb) cb();",
+      "replace": "it.nm); }\n    if(cb) cb();",
       "run": "verify"
     },
     {
-      "name": "fading purse: one topic said without the lot",
+      "name": "healed: the warning goes while still low",
       "file": "index.html",
-      "find": "is fading · 🪙 ${this.all(1)} to bring back`",
-      "replace": "is fading · 🪙 ${this.EACH} to bring back`",
+      "find": "const g=Game.s; if(!g || g.hp<g.maxHp/2) return false;",
+      "replace": "const g=Game.s; if(!g) return false;",
       "run": "verify"
     },
     {
-      "name": "fading purse: all counted one short",
+      "name": "healed: the rest stays",
       "file": "index.html",
-      "find": "🪙 ${this.all(n)} for all of them`",
-      "replace": "🪙 ${this.all(n-1)} for all of them`",
+      "find": "['nextLow','nextRest'].forEach(id=>",
+      "replace": "['nextLow'].forEach(id=>",
       "run": "verify"
     }
   ]

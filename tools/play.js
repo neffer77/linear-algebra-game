@@ -84,6 +84,8 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
+  require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
