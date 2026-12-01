@@ -46012,7 +46012,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the four are worth 🪙 80 at most; it pays only
+     sitting for each drill, so the five are worth 🪙 100 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46366,6 +46366,71 @@ const SizeUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* What sign? One riddle of a met topic and one question: will its answer be
+   positive, negative or zero? Calling the sign before working a riddle is the
+   cheapest check there is, and the one Which is bigger? starts from: a length
+   is never negative, a determinant can come out as any of the three. Only
+   topics whose answers are plain numbers are asked. The reveal gives the
+   answer and its working. Nothing is recorded and nothing saved: the tally is
+   the sitting's. */
+const SignUp = {
+  n:0, right:0, run:0, cur:null,
+  SIGNS:['positive','negative','zero'],
+  sign(v){ return v>0 ? 'positive' : v<0 ? 'negative' : 'zero'; },
+  word(s){ return s==='positive' ? 'Positive' : s==='negative' ? 'Negative' : 'Zero'; },
+  make(k){ const a=SizeUp.one(k); return a ? {k, a, sign:this.sign(a.v), done:false} : null; },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainSign" onclick="SignUp.ask()">➕ What sign?
+        <span class="small" style="font-weight:400"><br>One riddle: call its answer positive, negative or zero before you work it</span></button>\`;
+  },
+  tally(){ return this.n ? \`Signed \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="signDrill"><h2 style="font-size:15px;color:var(--gold)">➕ What sign?</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}. Will the answer be positive, negative or zero? Call it from the question; you need not work it out.</div>
+        <div class="cxeg signQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
+        <div id="signOpts" style="margin-top:8px;display:flex;gap:8px">
+          \${this.SIGNS.map(s=>\`<button class="btn choice signOpt" data-s="\${s}"\${c.sign===s?' data-correct="1"':''} onclick="SignUp.pick('\${s}')">\${this.word(s)}</button>\`).join('')}
+        </div>
+        <div id="signOut"></div>
+        <div class="small" id="signTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="signBack" onclick="SignUp.close()">← Other drills</button>\`;
+  },
+  // what the reveal says: the sign, and the answer that has it
+  verdict(c, s){ return \`\${s===c.sign ? \`➕ Right: it is \${c.sign}.\` : \`Not so: it is \${c.sign}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
+  pick(s){
+    const c=this.cur; if(!c || c.done || this.SIGNS.indexOf(s)<0) return;
+    c.done=true;
+    const ok=s===c.sign;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('sign', this.run);
+    document.querySelectorAll('#signOpts .signOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(b.dataset.s===s && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('signOut').innerHTML=\`<div id="signSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, s)}</div>\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
+      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="SignUp.ask()">Next riddle</button>
+      \${ok ? '' : \`<button class="btn sm" id="signDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('signTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
@@ -46374,7 +46439,7 @@ const SizeUp = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${this.sitting()}</div>\`;
@@ -46382,7 +46447,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }

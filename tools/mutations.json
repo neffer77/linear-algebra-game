@@ -1,32 +1,32 @@
 {
-  "change": "A scholar's challenge",
+  "change": "What sign?",
   "mutations": [
     {
-      "name": "scholar's challenge: not offered",
+      "name": "what sign: zero counted positive",
       "file": "index.html",
-      "find": "        ${Heroic.button(this)}\n        ${Scholar.button(this)}\n",
-      "replace": "        ${Heroic.button(this)}\n",
+      "find": "sign(v){ return v>0 ? 'positive' : v<0 ? 'negative' : 'zero'; },",
+      "replace": "sign(v){ return v>=0 ? 'positive' : 'negative'; },",
       "run": "verify"
     },
     {
-      "name": "scholar's challenge: offered on solid",
+      "name": "what sign: not offered",
       "file": "index.html",
-      "find": "Mastery.label(Mastery.eff(k))!=='solid' ? k : null;",
-      "replace": "Mastery.label(Mastery.eff(k))!=='never' ? k : null;",
+      "find": "SizeUp.btn()+SignUp.btn();",
+      "replace": "SizeUp.btn();",
       "run": "verify"
     },
     {
-      "name": "scholar's challenge: a plain rematch",
+      "name": "what sign: right call says wrong",
       "file": "index.html",
-      "find": "go(ri, fi){ Elite.force='scholarly'; Battle.begin(ri, fi); },",
-      "replace": "go(ri, fi){ Battle.begin(ri, fi); },",
+      "find": "`${s===c.sign ? `➕ Right: it is ${c.sign}.`",
+      "replace": "`${s!==c.sign ? `➕ Right: it is ${c.sign}.`",
       "run": "verify"
     },
     {
-      "name": "scholar's challenge: unbeaten foes too",
+      "name": "what sign: no purse",
       "file": "index.html",
-      "find": "|| !(Game.s.cleared||{})[B.ri+':'+B.fi]) return null;",
-      "replace": ") return null;",
+      "find": "RuleRun.pay('sign', this.run);",
+      "replace": "'';",
       "run": "verify"
     }
   ]
