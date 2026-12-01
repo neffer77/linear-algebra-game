@@ -1,25 +1,25 @@
 {
-  "change": "A bounty for the rule drills",
+  "change": "The rule bounty, counted in the drill",
   "mutations": [
     {
-      "name": "rules bounty: Check the work does not count",
+      "name": "rule bounty line: said under a wrong call too",
       "file": "index.html",
-      "find": "if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('check'",
-      "replace": "const purse=RuleRun.pay('check'",
+      "find": "b=ok && g && g.bounties ?",
+      "replace": "b=g && g.bounties ?",
       "run": "verify"
     },
     {
-      "name": "rules bounty: rolled before the drills are on offer",
+      "name": "rule bounty line: never says one to go",
       "file": "index.html",
-      "find": "const kinds=BOUNTY_KINDS.filter(k=>!k.when || k.when());",
-      "replace": "const kinds=BOUNTY_KINDS;",
+      "find": "right calls${b.n-b.p===1?' · 1 to go':''}</div>",
+      "replace": "right calls</div>",
       "run": "verify"
     },
     {
-      "name": "rules bounty: row sends to the next fight",
+      "name": "rule bounty line: Find the question says nothing",
       "file": "index.html",
-      "find": "if(b.id==='rules') return",
-      "replace": "if(false) return",
+      "find": "the question in green.`}</div>${purse}${Bounty.drill(ok)}",
+      "replace": "the question in green.`}</div>${purse}",
       "run": "verify"
     }
   ]

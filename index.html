@@ -15262,6 +15262,13 @@ const Bounty = {
   /* A bounty one short of paying says so on the map, in gold beside its
      count, so the purse nearest to hand stands out from the list. A bounty
      not yet begun, or of only one, has nothing to say. */
+  /* The rule drills' bounty, counted where it is earned. A right call moved
+     it, but only the map said so, and the drill went on as if nothing had
+     been gained. Under a right call that moved it and did not finish it, the
+     drill now says how far it has come; the call that finishes it says
+     nothing here, as the banner pays it. */
+  drill(ok){ const g=Game.s, b=ok && g && g.bounties ? g.bounties.find(x=>x.id==='rules' && x.p>0 && x.p<x.n) : null;
+    return b ? `<div class="small" id="ruleBounty" style="margin-top:4px;color:var(--gold)">📜 Bounty: ${b.p} of ${b.n} right calls${b.n-b.p===1?' · 1 to go':''}</div>` : ''; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The
@@ -45995,7 +46002,7 @@ const NameRule = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>${purse}
+    document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>${purse}${Bounty.drill(ok)}
       ${ok ? '' : this.mixHtml(c.opts[i].k)}
       ${c.eg ? `<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>${c.eg}</div>` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>${c.st.a}</b></div>
@@ -46065,7 +46072,7 @@ const FindQ = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k, was=TOPIC_LABEL[c.qs[i].k]||c.qs[i].k;
-    document.getElementById('findOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔎 Found: the rule for ${nm}.` : `Not that one. The rule is for ${nm}, the question in green.`}</div>${purse}
+    document.getElementById('findOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔎 Found: the rule for ${nm}.` : `Not that one. The rule is for ${nm}, the question in green.`}</div>${purse}${Bounty.drill(ok)}
       ${ok ? '' : `<div class="small" id="findMix" style="margin-top:4px">The question you picked is ${was}.</div>`}
       <button class="btn gold" id="findNext" style="margin-top:8px" onclick="FindQ.ask()">Next rule</button>
       ${ok ? '' : `<button class="btn sm" id="findDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
@@ -46152,7 +46159,7 @@ const CheckWork = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('checkOut').innerHTML=`<div id="checkSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, saysRight)}</div>${purse}
+    document.getElementById('checkOut').innerHTML=`<div id="checkSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, saysRight)}</div>${purse}${Bounty.drill(ok)}
       <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">${c.st.ex||''}</div>
       <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="CheckWork.ask()">Next answer</button>
       ${ok ? '' : `<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
