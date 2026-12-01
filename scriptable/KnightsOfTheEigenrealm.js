@@ -15181,7 +15181,13 @@ const BOUNTY_KINDS = [
   {id:'solve',  mk:()=>({n:R.i(15,30)}),
    txt:b=>\`Solve \${b.n} riddles\`,                            gold:b=>7*b.n},
   {id:'topic',  mk:()=>({n:R.i(4,8), k:R.pick(Bounty.topics())}),
-   txt:b=>\`Solve \${b.n} × \${TOPIC_LABEL[b.k]||b.k}\`,         gold:b=>18*b.n}
+   txt:b=>\`Solve \${b.n} × \${TOPIC_LABEL[b.k]||b.k}\`,         gold:b=>18*b.n},
+  /* A bounty for the rule drills: right calls in Name the rule, Find the
+     question and Check the work, counted together. It is rolled only once the
+     knight has met a topic, when the drills are on offer, and its row on the
+     map sends them to the Training Grounds. */
+  {id:'rules',  mk:()=>({n:R.pick([8,10,12])}), when:()=>NameRule.met().length>0,
+   txt:b=>\`Make \${b.n} right calls in the rule drills\`,      gold:b=>12*b.n}
 ];
 
 const Bounty = {
@@ -15217,7 +15223,8 @@ const Bounty = {
   },
   make(existing){
     let kind, guard=0;
-    do{ kind=R.pick(BOUNTY_KINDS); } while(existing.some(b=>b.id===kind.id) && guard++<25);
+    const kinds=BOUNTY_KINDS.filter(k=>!k.when || k.when());
+    do{ kind=R.pick(kinds); } while(existing.some(b=>b.id===kind.id) && guard++<25);
     const b=Object.assign({id:kind.id, p:0}, kind.mk());
     b.gold=kind.gold(b);
     return b;
@@ -15255,6 +15262,8 @@ const Bounty = {
         tip:\`\${TOPIC_LABEL[b.k]||b.k} is not asked in any realm you have reached; the Deep draws on everything you have met\`};
       return null;
     }
+    if(b.id==='rules') return {ic:'🎯', txt:'in the Training Grounds', go:"UI.go('s-train')",
+      tip:'Name the rule, Find the question and Check the work all count'};
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
@@ -45996,6 +46005,7 @@ const NameRule = {
     const ok=c.opts[i].k===c.k;
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('name', this.run);
     document.querySelectorAll('#ruleOpts .ruleOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
@@ -46065,6 +46075,7 @@ const FindQ = {
     const ok=c.qs[i].k===c.k;
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('find', this.run);
     document.querySelectorAll('#findOpts .findOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
@@ -46151,6 +46162,7 @@ const CheckWork = {
     const ok=saysRight===(c.slip===null);
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('check', this.run);
     document.querySelectorAll('#checkOpts .checkOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');

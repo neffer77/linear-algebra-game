@@ -8359,8 +8359,8 @@ const bountyMovedNotes = (() => {
   const R = { pick: a => a[rnd(a.length)], i: (a, b) => a + rnd(b - a + 1) };
   const game = { s: null, save() {} };
   const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
-  const B = new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', src + ';return Bounty;')(
-    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} }, {}, {});
+  const B = new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', 'NameRule', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} }, {}, {}, { met: () => [] });
   const ids = ['wins', 'streak', 'crit', 'flaw', 'solve', 'topic'];
   let moved = 0, finished = 0;
   for (let step = 0; step < 3000; step++) {
@@ -8434,6 +8434,9 @@ globalThis.RuleRun = (() => {
   // its purse pays into a knight of its own here, so the drills' harnesses can run long
   return new Function('Game', 'Sfx', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleRun;')({ s: { gold: 0 }, save() {} }, { coin() {} });
 })();
+/* The rule drills move a bounty on each right call. Their harnesses here
+   build a drill on its own, so they find a board that only listens. */
+globalThis.Bounty = { bump() {} };
 const nameRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -11371,7 +11374,7 @@ const runPurseNotes = (() => {
   // each drill reckons it on its own run, and says it under the call
   for (const [obj, d, after] of [['NameRule', 'name', 'its rule is the one in green.`}</div>${purse}'], ['FindQ', 'find', 'the question in green.`}</div>${purse}'], ['CheckWork', 'check', '${this.verdict(c, saysRight)}</div>${purse}']]) {
     const s = html.slice(html.indexOf('const ' + obj + ' = {'), html.indexOf('\n};\n', html.indexOf('const ' + obj + ' = {')));
-    want(s.includes(`    this.run=ok ? (this.run||0)+1 : 0;\n    const purse=RuleRun.pay('${d}', this.run);\n`), 'reckoned ' + obj, 'the drill does not reckon the purse on its run');
+    want(s.includes(`    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('${d}', this.run);\n`), 'reckoned ' + obj, 'the drill does not reckon the purse on its run');
     want(s.includes(after), 'said ' + obj, 'the purse is not said under the call');
   }
   want(html.includes('Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>'), 'promised', 'the Rule drills panel does not say the purse');
@@ -11433,6 +11436,52 @@ const ownSlipNotes = (() => {
     {}, buildQuestion, R, TOPIC_LABEL, { s: {} }, {}, quiet, quiet, {}, {}, fresh);
   let same = 0; for (let i = 0; i < 400; i++) if (CW0.topic(['a', 'b']) === 'a') same++;
   want(same > 150 && same < 250, 'even', `${same} of 400`);
+  return { checks };
+})();
+/* A bounty for the rule drills: right calls across the three drills, rolled
+   only once the drills are on offer, sent to the Training Grounds. */
+const rulesBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rules bounty', key, msg); };
+  let seed = 11;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const R = { pick: a => a[Math.floor(rand() * a.length)], i: (a, b) => a + Math.floor(rand() * (b - a + 1)) };
+  const game = { s: null, save() {} }, met = { list: [] }, banners = [];
+  const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const B = new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', 'NameRule', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner(a, b) { banners.push(b); } }, { milestone() {} }, { win() {} },
+    { nextFoe: () => ({ ri: 0, fi: 0 }) }, { unlocked: () => false }, { met: () => met.list });
+  const fresh = () => { game.s = { gold: 0, bounties: [], topicStats: {}, cleared: {} }; B.ensure(); return game.s.bounties; };
+  // nothing met: never rolled
+  let rolled = 0;
+  for (let i = 0; i < 400; i++) if (fresh().some(b => b.id === 'rules')) rolled++;
+  want(rolled === 0, 'unmet', `rolled ${rolled} times with no drill on offer`);
+  // met: rolled, as written
+  met.list = ['vec'];
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) for (const b of fresh()) if (b.id === 'rules') {
+    rolled++; seen.add(b.n);
+    want([8, 10, 12].includes(b.n) && b.gold === 12 * b.n && b.p === 0 && B.txt(b) === `Make ${b.n} right calls in the rule drills`, 'made ' + i, JSON.stringify(b));
+    const w = B.where(b);
+    want(w && w.go === "UI.go('s-train')" && w.txt === 'in the Training Grounds' && w.ic === '🎯', 'where ' + i, JSON.stringify(w));
+  }
+  want(rolled > 60 && seen.size === 3, 'rolled', `${rolled} rolls, sizes ${[...seen]}`);
+  // right calls move it and only it; the last pays and leaves the board
+  for (let t = 0; t < 40; t++) {
+    let bs; do { bs = fresh(); } while (!bs.some(b => b.id === 'rules'));
+    const r = bs.find(b => b.id === 'rules'), others = bs.filter(b => b !== r).map(b => [b, b.p]);
+    for (let k = 1; k < r.n; k++) { B.bump('rules', 1); want(r.p === k && game.s.bounties.includes(r), `count ${t} ${k}`, `${r.p}`); }
+    const gold = game.s.gold; banners.length = 0;
+    B.bump('rules', 1);
+    want(!game.s.bounties.includes(r) && game.s.gold === gold + r.gold && banners.length === 1, 'paid ' + t, `${game.s.gold - gold} ${banners}`);
+    want(others.every(([b, p]) => b.p === p), 'only ' + t, 'a right call moved another bounty');
+  }
+  // each drill moves it on a right call, beside its run
+  for (const obj of ['NameRule', 'FindQ', 'CheckWork']) {
+    const a = html.indexOf('const ' + obj + ' = {'), s = html.slice(a, html.indexOf('\n};\n', a));
+    want(s.includes("    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n"), 'drill ' + obj, 'the drill does not move the bounty on a right call');
+  }
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35854,6 +35903,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  rules bounty       ${pad(rulesBountyNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for right calls in the rule drills, once they are on offer)`);
 console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);
 console.log(`  rule run purse     ${pad(runPurseNotes.checks.toLocaleString(), 12)}  (the first run of five in each rule drill pays 🪙 20, once a sitting)`);
 console.log(`  rule drill sitting ${pad(ruleDrillsNotes.sat.toLocaleString(), 12)}  (the rule drills panel says what this sitting's drills came to, only the ones played)`);
