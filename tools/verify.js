@@ -11988,6 +11988,25 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* A sure chest on the road: the next fight's line on the victory card says
+   that an S there pays a sure chest when it would make the third win at S in
+   a row, or the sixth and on; nothing at any other count. */
+const nextSChestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const NextFight = {'), html.indexOf('const Battle = {'));
+  const UI = { nextFoe: () => null }, WarPath = { n: 0, pct: () => 0 }, Game = { lowFor: () => null, s: {} }, Reckon = { line: () => '' };
+  const [N, Sitting] = new Function('UI', 'WarPath', 'Game', 'document', 'Reckon', src + ';return [NextFight, Sitting];')(UI, WarPath, Game, {}, Reckon);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next s chest', key, msg); };
+  const f = { nm: 'Meadow Slime', hp: 52, atk: 9 };
+  for (let r = 0; r < 16; r++) {
+    Sitting.sRun = r;
+    const h = N.html({ ri: 0, fi: 1, f }), say = ` An S there makes <b>${r + 1}</b> wins at S in a row: a sure chest.</div>`;
+    want(r >= 1 && (r + 1) % 3 === 0 ? h.includes('⚔️ 9.' + say) : !h.includes('sure chest'), `run ${r}`, h.slice(0, 200));
+  }
+  want(html.split('this.sChest()').length === 2, 'place', 'the next fight\'s line does not say the sure chest');
+  return { checks };
+})();
 /* The best run, in the tally: the sitting's tally says the longest run of
    wins at S this sitting beside the count of them, from a run of two; a
    single S, or none in a row, says only the count. */
@@ -36757,6 +36776,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);

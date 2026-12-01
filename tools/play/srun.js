@@ -26,7 +26,7 @@ const win = async (t, clean) => {
   await sleep(300);
   return t.ev(() => { const e = document.getElementById('sRunLine'), b = e && e.getBoundingClientRect();
     return { grade: (document.getElementById('gradeLet') || {}).textContent || null,
-      line: e ? e.textContent : '', fits: !e || b.right <= innerWidth + 1 }; });
+      line: e ? e.textContent : '', fits: !e || b.right <= innerWidth + 1, next: (document.getElementById('nextFight') || {}).textContent || '' }; });
 };
 
 module.exports = {
@@ -46,6 +46,7 @@ module.exports = {
     t.ok('a first win at S says no run', a.grade === 'S' && a.line === '', JSON.stringify(a));
     const b = await win(t, true);
     t.eq('a second says the run', b.line, '🏅 2 wins at S in a row');
+    t.ok('and the next fight\'s line says an S there pays a sure chest', b.next.endsWith('An S there makes 3 wins at S in a row: a sure chest.') && !a.next.includes('sure chest'), JSON.stringify([a.next, b.next]));
     const hero = await t.ev(() => { UI.go('s-map'); UI.renderMap(); const e = document.getElementById('heroRun'), r = e && e.getBoundingClientRect();
       return { line: e ? e.textContent : '', fits: !!e && r.right <= innerWidth + 1 }; });
     t.ok('the map\'s card says the run and that an S next pays a sure chest', hero.line === '🏅 2 wins at S in a row behind you · an S next makes 3: a sure chest' && hero.fits, JSON.stringify(hero));

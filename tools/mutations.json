@@ -1,25 +1,25 @@
 {
-  "change": "The best run, in the tally",
+  "change": "A sure chest on the road",
   "mutations": [
     {
-      "name": "best run: unsaid",
+      "name": "road chest: unsaid",
       "file": "index.html",
-      "find": "${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}",
-      "replace": "",
+      "find": "${path}${this.sChest()}</div>",
+      "replace": "${path}</div>",
       "run": "verify"
     },
     {
-      "name": "best run: said from one",
+      "name": "road chest: every run",
       "file": "index.html",
-      "find": "at S${this.sTop>=2 ?",
-      "replace": "at S${this.sTop>=1 ?",
+      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
+      "replace": "r>=1 ?",
       "run": "verify"
     },
     {
-      "name": "best run: the current run, not the best",
+      "name": "road chest: a win early",
       "file": "index.html",
-      "find": ", <b>${this.sTop}</b> in a row at best",
-      "replace": ", <b>${this.sRun}</b> in a row at best",
+      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
+      "replace": "r>=1 && r%Sitting.RUN===0 ?",
       "run": "verify"
     }
   ]

@@ -10635,12 +10635,18 @@ const NextFight = {
     const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;
     return `<div class="small" id="bossWeak" data-k="${k}" data-pct="${pct}" style="margin:-4px 0 6px">🎯 ${b.nm} cannot stand ${nm}: you are at ${pct}% <button class="lrnGo" id="bossWeakGo" onclick="UI.go('s-train');Train.startPool('${k}')">Practise it</button></div>`;
   },
+  /* A sure chest on the road: when an S in the next fight would make a third
+     win at S in a row (or a sixth, and so on), the next fight's line says so. */
+  sChest(){
+    const r=typeof Sitting!=='undefined' ? Sitting.sRun : 0;
+    return r>=1 && (r+1)%Sitting.RUN===0 ? ` An S there makes <b>${r+1}</b> wins at S in a row: a sure chest.` : '';
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
     const path=n>=1 ? ` Win it for <b>+${WarPath.pct(n+1)}%</b> gold on your war path.` : '';
     const low=Game.lowFor(f);
-    return `<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · ⚔️ ${f.atk}.${path}</div>`
+    return `<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp} · ⚔️ ${f.atk}.${path}${this.sChest()}</div>`
       +this.bossLine(nx)   // and how far past it the realm's champion waits
       +this.bossWeak(nx)   // and what it cannot stand
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
