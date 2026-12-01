@@ -5949,11 +5949,15 @@ const Rekindle = {
   },
   /* The title offers it too, so a knight coming back after days away is
      asked first for what is slipping, with the purse said, and one press
-     starts the drill. Nothing fading, nothing shown. */
+     starts the drill. Nothing fading, nothing shown. The purse is said whole,
+     as the yard pays it: each topic brought back, and the lot on the last, so
+     one topic fading is worth both and many are worth all of them together. */
+  all(n){ return n*this.EACH+this.LOT; },
   title(list){
     const n=(list||[]).length; if(!n) return '';
-    const what = n===1 ? `${TOPIC_LABEL[list[0]]} is` : `${n} topics are`;
-    return `<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ ${what} fading · 🪙 ${this.EACH} each to bring back</button>`;
+    const purse = n===1 ? `${TOPIC_LABEL[list[0]]} is fading · 🪙 ${this.all(1)} to bring back`
+      : `${n} topics are fading · 🪙 ${this.EACH} each, 🪙 ${this.all(n)} for all of them`;
+    return `<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ ${purse}</button>`;
   }
 };
 

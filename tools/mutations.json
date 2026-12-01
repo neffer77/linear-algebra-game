@@ -1,25 +1,25 @@
 {
-  "change": "Today's quarry, weighed",
+  "change": "The fading purse, said whole",
   "mutations": [
     {
-      "name": "quarry weighed: no reckoning under the purse",
+      "name": "fading purse: the lot left out",
       "file": "index.html",
-      "find": "          ${g?Reckon.line(f, g):''}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
-      "replace": "        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
+      "find": "all(n){ return n*this.EACH+this.LOT; },",
+      "replace": "all(n){ return n*this.EACH; },",
       "run": "verify"
     },
     {
-      "name": "quarry weighed: reckoned with no knight",
+      "name": "fading purse: one topic said without the lot",
       "file": "index.html",
-      "find": "          ${g?Reckon.line(f, g):''}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
-      "replace": "          ${Reckon.line(f, g)}\n        </div>\n        <div style=\"font-size:20px;color:var(--dim)\">▶</div>",
+      "find": "is fading · 🪙 ${this.all(1)} to bring back`",
+      "replace": "is fading · 🪙 ${this.EACH} to bring back`",
       "run": "verify"
     },
     {
-      "name": "quarry weighed: the reckoning above the purse",
+      "name": "fading purse: all counted one short",
       "file": "index.html",
-      "find": "          <div class=\"dt\">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>\n          ${g?Reckon.line(f, g):''}",
-      "replace": "          ${g?Reckon.line(f, g):''}\n          <div class=\"dt\">${r.nm} · 🪙 ${f.gold} for a win today, not the usual ${this.usual(f)}</div>",
+      "find": "🪙 ${this.all(n)} for all of them`",
+      "replace": "🪙 ${this.all(n-1)} for all of them`",
       "run": "verify"
     }
   ]

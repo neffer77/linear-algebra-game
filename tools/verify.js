@@ -5902,15 +5902,24 @@ const titleFadingNotes = (() => {
   const rs = html.indexOf('\nconst Rekindle = {'), re = html.indexOf('\n};\n', rs);
   const a = html.indexOf('\n  title(list){', rs);
   want(a > rs && a < re, 'found', 'the title does not offer what is fading');
-  const R = new Function('TOPIC_LABEL', 'return {EACH:10,' + html.slice(a, re) + '};')({ dot: 'Dot product', det: 'Determinants' });
+  const s0 = html.indexOf('\n  all(n){', rs);
+  const R = new Function('TOPIC_LABEL', 'return {EACH:10,LOT:25,' + html.slice(s0 > rs && s0 < a ? s0 : a, re) + '};')({ dot: 'Dot product', det: 'Determinants' });
   const strip = x => x.replace(/<[^>]+>/g, '');
   want(R.title([]) === '' && R.title(null) === '', 'none', 'a title with nothing fading offers a drill');
-  want(strip(R.title(['dot'])) === '⟳ Dot product is fading · 🪙 10 each to bring back', 'one', strip(R.title(['dot'])));
-  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · 🪙 10 each to bring back', 'many', strip(R.title(['dot', 'det', 'x'])));
+  want(strip(R.title(['dot'])) === '⟳ Dot product is fading · 🪙 35 to bring back', 'one', strip(R.title(['dot'])));
+  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · 🪙 10 each, 🪙 55 for all of them', 'many', strip(R.title(['dot', 'det', 'x'])));
+  // the whole purse said is what the yard pays, bringing every one back in turn
+  const ps = html.indexOf('\n  pay(last){', rs), pay = html.slice(ps, html.indexOf('\n  },\n', ps) + 5);
+  for (let n = 1; n <= 40; n++) {
+    const g = { gold: 0 }, P = new Function('Game', 'Sfx', 'return {EACH:10,LOT:25,' + pay + '};')({ s: g, save() {} }, { coin() {} });
+    for (let i = 1; i <= n; i++) P.pay(i === n);
+    const said = strip(R.title(Array.from({ length: n }, (_, i) => i ? 'k' + i : 'dot')));
+    want(said === (n === 1 ? `⟳ Dot product is fading · 🪙 ${g.gold} to bring back` : `⟳ ${n} topics are fading · 🪙 10 each, 🪙 ${g.gold} for all of them`) && g.gold === R.all(n), 'whole ' + n, said + ' / ' + g.gold);
+  }
   want(R.title(['dot']).includes(`onclick="UI.go('s-train');Train.startPool('fading')"`), 'press', 'the offer does not start the drill');
   want((R.title(['dot']).match(/id="titleFading"/g) || []).length === 1, 'one id', 'the offer is written twice');
   // the purse said is the purse paid
-  want(html.slice(rs, re).includes('EACH:10, LOT:25,') && html.slice(a, re).includes('🪙 ${this.EACH} each'), 'purse', 'the title promises a purse the yard does not pay');
+  want(html.slice(rs, re).includes('EACH:10, LOT:25,') && html.slice(a, re).includes('🪙 ${this.EACH} each') && html.slice(rs, re).includes('all(n){ return n*this.EACH+this.LOT; },'), 'purse', 'the title promises a purse the yard does not pay');
   return checks;
 })();
 
