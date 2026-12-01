@@ -1,25 +1,32 @@
 {
-  "change": "The scholar's topic, named",
+  "change": "A scholar's challenge",
   "mutations": [
     {
-      "name": "scholar's topic: not shown",
+      "name": "scholar's challenge: not offered",
       "file": "index.html",
-      "find": "+(Elite.topic(this)?' <span class=\"pips\" id=\"eScholar\"",
-      "replace": "+(false?' <span class=\"pips\" id=\"eScholar\"",
+      "find": "        ${Heroic.button(this)}\n        ${Scholar.button(this)}\n",
+      "replace": "        ${Heroic.button(this)}\n",
       "run": "verify"
     },
     {
-      "name": "scholar's topic: on every elite",
+      "name": "scholar's challenge: offered on solid",
       "file": "index.html",
-      "find": "B && B.foe && B.foe.elite==='scholarly' && B.cur && B.cur.key;",
-      "replace": "B && B.foe && B.foe.elite && B.cur && B.cur.key;",
+      "find": "Mastery.label(Mastery.eff(k))!=='solid' ? k : null;",
+      "replace": "Mastery.label(Mastery.eff(k))!=='never' ? k : null;",
       "run": "verify"
     },
     {
-      "name": "scholar's topic: the key, not its name",
+      "name": "scholar's challenge: a plain rematch",
       "file": "index.html",
-      "find": "return k && TOPIC_LABEL[k] ? TOPIC_LABEL[k] : ''; },",
-      "replace": "return k && TOPIC_LABEL[k] ? k : ''; },",
+      "find": "go(ri, fi){ Elite.force='scholarly'; Battle.begin(ri, fi); },",
+      "replace": "go(ri, fi){ Battle.begin(ri, fi); },",
+      "run": "verify"
+    },
+    {
+      "name": "scholar's challenge: unbeaten foes too",
+      "file": "index.html",
+      "find": "|| !(Game.s.cleared||{})[B.ri+':'+B.fi]) return null;",
+      "replace": ") return null;",
       "run": "verify"
     }
   ]

@@ -11784,6 +11784,37 @@ const scholarNotes = (() => {
   want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
   return { checks };
 })();
+/* A scholar's challenge: offered on a campaign win over a foe already beaten,
+   exactly while the realm's weakest met topic is short of solid, naming that
+   topic, and its button starts a scholarly elite on the same foe. */
+const scholarGoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Scholar = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: null }, label = m => m >= 0.85 ? 'solid' : m >= 0.6 ? 'steady' : m >= 0.35 ? 'shaky' : 'weak';
+  const TL = { dot: 'Dot Product', mag: 'Vector Length', orth: 'Orthogonality' };
+  const M = { eff: k => { const r = G.s.topicStats[k]; return r && r.seen ? r.m : 0; }, label };
+  const E = { force: null, weak: pool => { const met = pool.filter(k => G.s.topicStats[k] && G.s.topicStats[k].seen), from = met.length ? met : pool; return from.reduce((x, k) => M.eff(k) < M.eff(x) ? k : x, from[0]); } };
+  const began = [];
+  const S = new Function('Game', 'Elite', 'Mastery', 'TOPIC_LABEL', 'Battle', src + ';return Scholar;')(G, E, M, TL, { begin: (ri, fi) => began.push([ri, fi, E.force]) });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('scholar go', key, msg); };
+  const pool = ['dot', 'mag', 'orth'];
+  for (const mode of ['campaign', 'arena', 'daily']) for (const beaten of [true, false]) for (const m of [0, 0.2, 0.59, 0.6, 0.84, 0.85, 0.95]) for (const seen of [0, 3]) {
+    G.s = { cleared: beaten ? { '1:2': true } : {}, topicStats: { dot: { m, seen }, mag: { m: 0.95, seen: 4 }, orth: { m: 0.9, seen: 2 } } };
+    const B = { mode, realm: { pool }, ri: 1, fi: 2 }, k = S.topic(B), btn = S.button(B);
+    const weak = seen ? 'dot' : 'orth', wm = seen ? m : 0.9;
+    const exp = mode === 'campaign' && beaten && label(wm) !== 'solid' ? weak : null;
+    const key = [mode, beaten, m, seen].join(' ');
+    want(k === exp, key, `offered ${k}, not ${exp}`);
+    want(exp ? btn === `<button class="btn" id="scholarGo" data-k="${exp}" onclick="Scholar.go(1,2)">📚 Face a scholar: every riddle on ${TL[exp]}</button>` : btn === '', 'button ' + key, btn);
+  }
+  want(S.topic(null) === null && S.topic({}) === null, 'none', 'no fight offers a scholar');
+  S.go(3, 4);
+  want(began.length === 1 && began[0].join() === '3,4,scholarly', 'go', 'the challenge does not start a scholarly elite on that foe: ' + JSON.stringify(began));
+  want(html.includes('        ${Heroic.button(this)}\n        ${Scholar.button(this)}\n'), 'card', 'the victory card does not offer the scholar');
+  want(html.includes("label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },"), 'label', 'the mastery model\'s words moved; this check copies them');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36203,6 +36234,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
 console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);

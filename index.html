@@ -11689,6 +11689,22 @@ const Heroic = {
   line(B){ return this.on(B) ? `<div id="heroicWon" style="color:#ff9f6b;font-weight:800;margin-top:6px">⚔️ A heroic victory over ${B.foe.nm}: double gold and half again the experience.</div>` : ''; }
 };
 
+/* A scholar's challenge. A campaign victory over a foe already beaten offers
+   to fight it again as a scholarly elite, asked for rather than rolled: every
+   riddle on the topic of the realm the knight knows least, for an elite's full
+   reward and a sure chest. It is offered only while that topic is short of
+   solid, by the mastery model's own word for solid, so the challenge is always
+   practice where it is needed. Nothing is saved: the twist is the fight's. */
+const Scholar = {
+  topic(B){
+    if(!B || B.mode!=='campaign' || !B.realm || !Game.s || !(Game.s.cleared||{})[B.ri+':'+B.fi]) return null;
+    const k=Elite.weak(B.realm.pool), r=Game.s.topicStats[k];
+    return k && TOPIC_LABEL[k] && r && r.seen && Mastery.label(Mastery.eff(k))!=='solid' ? k : null;
+  },
+  go(ri, fi){ Elite.force='scholarly'; Battle.begin(ri, fi); },
+  button(B){ const k=this.topic(B); return k ? `<button class="btn" id="scholarGo" data-k="${k}" onclick="Scholar.go(${B.ri},${B.fi})">📚 Face a scholar: every riddle on ${TOPIC_LABEL[k]}</button>` : ''; }
+};
+
 /* An oath. Before the first answer of a campaign fight the knight may swear
    to win it with no miss. Kept, the victory pays half again the gold and a
    sure chest, an epic find at the least. Broken by any miss, the oath costs
@@ -13326,6 +13342,7 @@ const Battle = {
         ${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Heroic.button(this)}
+        ${Scholar.button(this)}
         ${WinRow.html(this, nx)}`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
       Folio.paint(folio);   // and the new page's likeness
