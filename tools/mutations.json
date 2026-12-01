@@ -1,25 +1,25 @@
 {
-  "change": "Healed by a find",
+  "change": "The retry, reckoned",
   "mutations": [
     {
-      "name": "healed: the chest leaves the warning",
+      "name": "retry reckoned: the fall card leaves it out",
       "file": "index.html",
-      "find": "it.nm); NextFight.healed(); }\n    if(cb) cb();",
-      "replace": "it.nm); }\n    if(cb) cb();",
+      "find": "        ${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "healed: the warning goes while still low",
+      "name": "retry reckoned: the rest reckoned at the health now",
       "file": "index.html",
-      "find": "const g=Game.s; if(!g || g.hp<g.maxHp/2) return false;",
-      "replace": "const g=Game.s; if(!g) return false;",
+      "find": "const after=rest ? this.of(f, {hp:g.maxHp}) : null;",
+      "replace": "const after=rest ? this.of(f, g) : null;",
       "run": "verify"
     },
     {
-      "name": "healed: the rest stays",
+      "name": "retry reckoned: a rest offered that cannot be paid",
       "file": "index.html",
-      "find": "['nextLow','nextRest'].forEach(id=>",
-      "replace": "['nextLow'].forEach(id=>",
+      "find": "REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}",
+      "replace": "REALMS[this.ri].foes[this.fi], g, true)}",
       "run": "verify"
     }
   ]

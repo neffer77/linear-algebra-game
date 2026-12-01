@@ -9425,6 +9425,16 @@ const Reckon = {
     return this.line(f, g).replace('class="dt reckon"', 'class="dt reckon reckonNew"')
       .replace(/<\/div>$/, ` <span class="was">(before the ${why||'find'}: ${was})</span></div>`);
   },
+  /* The retry, reckoned. Felled, the knight is offered the same fight again
+     at the health the retreat left, or after a paid rest. Under the two
+     buttons, how many of the foe's blows would fell them each way, by the
+     map's own sum, so the rest is weighed by what it buys. */
+  retry(f, g, rest){
+    const now=this.of(f, g); if(!now) return '';
+    const word=n=>n===1?'blow fells':'blows fell';
+    const after=rest ? this.of(f, {hp:g.maxHp}) : null;
+    return `<div class="small" id="retryReckon" data-now="${now.falls}"${after?` data-rest="${after.falls}"`:''} style="margin:4px 0 6px">💔 ${now.falls} of its ${word(now.falls)} you at ❤️ ${now.hp}${after?` · ${after.falls} after a rest`:''}</div>`;
+  },
   refresh(root, why){
     if(!root || !Game.s) return 0;
     let n=0;
@@ -13364,6 +13374,7 @@ const Battle = {
           ? `<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 ${Game.restCost()}</button>
              <button class="btn" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again at ❤️ ${g.hp}</button>`
           : `<button class="btn gold" id="tryAgain" onclick="Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})">⚔️ Try again</button>`}
+        ${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}
         ${Scout.fell(this)}
         ${fell.length?`<button class="btn" id="drillFell" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · ${fell.length===1?TOPIC_LABEL[fell[0]]:`${fell.length} topics`}</button>`:''}
         <div class="btnRow" id="fellWays"><button class="btn" onclick="UI.go('s-tome')">📖 The Tome</button><button class="btn ghost" onclick="UI.go('s-map')">🗺️ The map</button></div>`;

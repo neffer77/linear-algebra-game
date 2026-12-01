@@ -9599,7 +9599,7 @@ const heroReckonNotes = (() => {
   want(at > hsrc.indexOf('${Hearth.ahead(g)}') && at < hsrc.indexOf('id="heroGo" data-hero="fight"'), 'place', 'the reckoning is not under what the fight pays, above the Fight button');
   want(html.split('id="heroReckon"').length === 2, 'once', 'the id is used elsewhere');
   // the line it carries is the one each open fight's row carries, so its sums are checked there
-  const rs = html.indexOf('\n  line(f, g){'), rsrc = html.slice(rs, html.indexOf('\n  }\n', rs));
+  const rs = html.indexOf('\n  line(f, g){'), rsrc = html.slice(rs, html.indexOf('\n  },', rs));
   want(/class="dt reckon" data-blows=/.test(rsrc) && !/ id=/.test(rsrc), 'line', 'the reckoning line changed shape');
   want(/#heroCard \.hd\{font-size:13px; color:var\(--dim\)/.test(html), 'style', 'the card\'s lines lost their size');
   return checks;
@@ -11089,6 +11089,36 @@ const healedNotes = (() => {
   want(new Function('Game', 'document', 'return {' + src + '};')({ s: null }, {}).healed() === false, 'none', 'no knight');
   want(html.includes("it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); NextFight.healed(); }"), 'close', 'closing the chest leaves a stale warning');
   want(html.includes("this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); NextFight.healed(); }"), 'second', 'a second chest leaves a stale warning');
+  return { checks };
+})();
+/* The retry, reckoned. The fall card says how many of the foe's blows fell
+   the knight at the health the retreat left and, where a rest is offered,
+   after it, by the map's own sum. */
+const retryReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const s0 = html.indexOf('const Reckon = {'), src = html.slice(s0, html.indexOf('\n};\n', s0) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('retry reckoned', key, msg); };
+  const st = { dmg: 10, def: 0 };
+  const ci = html.indexOf('  foeHit('), foeHit = new Function('return {' + html.slice(ci, html.indexOf('\n', ci)) + '}')().foeHit;
+  const R = new Function('Game', 'Combat', 'Runes', 'UI', src + ';return Reckon;')({ weapon: () => ({ dmg: st.dmg }), armor: () => ({ def: st.def }) }, { foeHit }, { def: () => 0 }, { nextFoe: () => null });
+  const word = n => n === 1 ? 'blow fells' : 'blows fell';
+  for (const atk of [3, 9, 14, 40, 90]) for (const def of [0, 4, 11]) for (const max of [100, 157, 400]) for (const hp of [1, Math.round(max * 0.4), max]) for (const rest of [false, true]) {
+    st.def = def;
+    const g = { hp, maxHp: max }, f = { hp: 50, atk }, hit = foeHit(atk, def, 1);
+    const now = Math.ceil(Math.max(1, hp) / hit), after = Math.ceil(max / hit);
+    const h = R.retry(f, g, rest);
+    want(h === `<div class="small" id="retryReckon" data-now="${now}"${rest ? ` data-rest="${after}"` : ''} style="margin:4px 0 6px">💔 ${now} of its ${word(now)} you at ❤️ ${hp}${rest ? ` · ${after} after a rest` : ''}</div>`, `${atk} ${def} ${hp}/${max} ${rest}`, h);
+    // it agrees with the line the map draws for the same fight
+    want(R.line(f, g).includes(`data-falls="${now}"`), `map ${atk} ${def} ${hp}`, 'the fall card and the map disagree');
+    if (rest) want(after >= now, `rest helps ${atk} ${hp}`, 'a rest made it worse');
+  }
+  want(R.retry(null, { hp: 5, maxHp: 9 }, true) === '' && R.retry({ hp: 9, atk: 3 }, null, true) === '', 'none', 'reckoned with nothing');
+  const l = html.indexOf('\n  lose(){'), lsrc = html.slice(l, html.indexOf('\n  },', l));
+  const at = lsrc.indexOf("${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}");
+  want(at > lsrc.indexOf('id="tryAgain"') && at < lsrc.indexOf('${Scout.fell(this)}'), 'wired', 'the fall card does not reckon the retry under its buttons');
+  // a rest is reckoned exactly when the rest is offered
+  want(lsrc.includes('${g.gold>=Game.restCost()\n'), 'offer', 'the rest button changed its test');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35509,6 +35539,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
 console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);
 console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);
