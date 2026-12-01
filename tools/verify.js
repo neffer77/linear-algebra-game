@@ -10941,6 +10941,52 @@ const fightTagNotes = (() => {
   want(!html.includes('<div style="display:flex;justify-content:space-between;margin-top:4px">\n      <span class="small" id="comboTxt">'), 'old', 'the old row that could not wrap is still drawn');
   return { checks };
 })();
+/* A find, reckoned. Closing the victory chest reckons each sum on the card
+   again with the find worn and says what a moved sum was before it; a sum
+   that did not move is left as it was, and the line keeps what it needs to be
+   reckoned again. */
+const findReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const s0 = html.indexOf('const Reckon = {'), src = html.slice(s0, html.indexOf('\n};\n', s0) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('find reckoned', key, msg); };
+  const st = { dmg: 10, def: 0, rune: 0 };
+  const Game = { s: null, weapon: () => ({ dmg: st.dmg }), armor: () => ({ def: st.def }) };
+  const ci = html.indexOf('  foeHit('), foeHit = new Function('return {' + html.slice(ci, html.indexOf('\n', ci)) + '}')().foeHit;
+  const R = new Function('Game', 'Combat', 'Runes', 'UI', src + ';return Reckon;')(Game, { foeHit }, { def: () => st.rune }, { nextFoe: () => null });
+  const parse = h => { const m = /data-blows="(\d+)" data-falls="(\d+)" data-hp="(\d+)" data-atk="(\d+)"/.exec(h); return m && { blows: m[1], falls: m[2], hp: m[3], atk: m[4] }; };
+  let moved = 0, held = 0;
+  for (const fhp of [1, 30, 77, 240]) for (const atk of [3, 14, 40]) for (const hp of [1, 25, 90, 300])
+    for (const [d0, d1] of [[10, 10], [10, 25], [4, 60]]) for (const [a0, a1] of [[0, 0], [0, 6], [2, 11]]) for (const gain of [0, 40]) {
+      st.dmg = d0; st.def = a0;
+      const g = { hp }, f = { hp: fhp, atk };
+      const was = R.line(f, g), d = parse(was);
+      want(d && +d.hp === fhp && +d.atk === atk, `carries ${fhp} ${atk}`, was);
+      st.dmg = d1; st.def = a1; const g1 = { hp: hp + gain };
+      const now = R.of(f, g1), h = R.again(d, g1, 'Iron Plate');
+      const db = now.blows !== +d.blows, df = now.falls !== +d.falls;
+      if (!db && !df) { held++; want(h === '', `held ${fhp} ${atk} ${hp}`, h); continue; }
+      moved++;
+      const plain = R.line(f, g1).replace('class="dt reckon"', 'class="dt reckon reckonNew"').replace(/<\/div>$/, '');
+      const say = [db ? `🗡️ ${d.blows}` : '', df ? `💔 ${d.falls}` : ''].filter(Boolean).join(' · ');
+      want(h === `${plain} <span class="was">(before the Iron Plate: ${say})</span></div>`, `moved ${fhp} ${atk} ${hp} ${d1} ${a1}`, h);
+      // what it says now is the fight as the knight stands with the find
+      const n = parse(h);
+      want(n && +n.blows === Math.ceil(fhp / Math.max(1, d1)) && +n.falls === Math.ceil(Math.max(1, Math.round(hp + gain)) / foeHit(atk, a1, 1)), `sum ${fhp} ${atk}`, h);
+      // and reckoned again with nothing changed, it stays as it is
+      want(R.again(n, g1, 'x') === '', `again ${fhp} ${atk}`, 'a sum that held was rewritten');
+    }
+  want(moved > 50 && held > 50, 'both', moved + ' ' + held);
+  want(R.again({ hp: '', atk: '', blows: '1', falls: '1' }, { hp: 10 }, 'x') === '', 'blank', 'a line with no foe was reckoned');
+  want(R.again({ hp: 10, atk: 3, blows: 9, falls: 9 }, null, 'x') === '', 'none', 'no knight was reckoned');
+  // it is run when the chest closes, on the victory card, after the find is worn
+  const cl = html.indexOf('\n  close(){', html.indexOf('const Chest = {')), csrc = html.slice(cl, html.indexOf('\n  }', cl));
+  want(/it\.apply\(\); Game\.save\(\); Reckon\.refresh\(document\.getElementById\('resultBody'\), it\.nm\);/.test(csrc), 'close', 'the chest does not reckon the card again when it closes');
+  const op = html.indexOf('\n  open(item, after){', html.indexOf('const Chest = {')), osrc = html.slice(op, html.indexOf('\n  burst(){', op));
+  want(osrc.includes("this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm);"), 'second', 'a second chest does not reckon the first find');
+  want(html.includes('.reckon .was{color:var(--gold);white-space:nowrap}'), 'style', 'the before note lost its colour');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35359,6 +35405,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  a find, reckoned   ${pad(findReckonNotes.checks.toLocaleString(), 12)}  (closing the victory chest reckons the card's sums again with the find worn and says what a moved sum was)`);
 console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 12)}  (the combo pill and the strike's speed share a row that wraps, the speed on one line at its right)`);
 console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);
 console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);

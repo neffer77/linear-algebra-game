@@ -1,25 +1,25 @@
 {
-  "change": "The fading purse, said whole",
+  "change": "A find, reckoned",
   "mutations": [
     {
-      "name": "fading purse: the lot left out",
+      "name": "find reckoned: the chest closes without reckoning",
       "file": "index.html",
-      "find": "all(n){ return n*this.EACH+this.LOT; },",
-      "replace": "all(n){ return n*this.EACH; },",
+      "find": "if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); }",
+      "replace": "if(it){ it.apply(); Game.save(); }",
       "run": "verify"
     },
     {
-      "name": "fading purse: one topic said without the lot",
+      "name": "find reckoned: says the sum now as the sum before",
       "file": "index.html",
-      "find": "is fading · 🪙 ${this.all(1)} to bring back`",
-      "replace": "is fading · 🪙 ${this.EACH} to bring back`",
+      "find": "s.falls!==+d.falls ? `💔 ${d.falls}` : ''",
+      "replace": "s.falls!==+d.falls ? `💔 ${s.falls}` : ''",
       "run": "verify"
     },
     {
-      "name": "fading purse: all counted one short",
+      "name": "find reckoned: rewrites a sum that held",
       "file": "index.html",
-      "find": "🪙 ${this.all(n)} for all of them`",
-      "replace": "🪙 ${this.all(n-1)} for all of them`",
+      "find": "if(!s || !(f.hp>0) || (s.blows===+d.blows && s.falls===+d.falls)) return '';",
+      "replace": "if(!s || !(f.hp>0)) return '';",
       "run": "verify"
     }
   ]

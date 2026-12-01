@@ -146,6 +146,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .node .ico{width:44px;height:44px;flex:none;border-radius:10px;background:#171129;display:grid;place-items:center}
 .node .nm{font-weight:800;font-size:15px}
 .node .dt{font-size:12px;color:var(--dim)}
+.reckon .was{color:var(--gold);white-space:nowrap}
 .gauntlet{display:flex;align-items:center;gap:10px;padding:11px;margin:7px 0;border-radius:12px;cursor:pointer;
   border:1px solid #ffb347;border-left:3px solid #ffb347;background:linear-gradient(180deg,#2b2247,#211a39);box-shadow:0 4px 0 rgba(0,0,0,.4)}
 .gauntlet:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
@@ -9410,7 +9411,24 @@ const Reckon = {
     if(!s) return '';
     const tip=`${f.hp} ÷ ${s.blow} = ${(f.hp/s.blow).toFixed(1)}, so ${s.blows}; your ${s.hp} ÷ its ${s.hit} = ${(s.hp/s.hit).toFixed(1)}, so ${s.falls}`;
     const risk=s.falls<=s.blows ? ' style="color:#ff8f6b"' : '';
-    return `<div class="dt reckon" data-blows="${s.blows}" data-falls="${s.falls}" title="${tip}"${risk}>🗡️ ${s.blows} plain ${s.blows===1?'blow fells':'blows fell'} it · 💔 ${s.falls} of its ${s.falls===1?'blow fells':'blows fell'} you</div>`;
+    return `<div class="dt reckon" data-blows="${s.blows}" data-falls="${s.falls}" data-hp="${f.hp}" data-atk="${f.atk}" title="${tip}"${risk}>🗡️ ${s.blows} plain ${s.blows===1?'blow fells':'blows fell'} it · 💔 ${s.falls} of its ${s.falls===1?'blow fells':'blows fell'} you</div>`;
+  },
+  /* A find, reckoned. A blade or a plate from the victory chest is worn at
+     once, so the sums already on the card (the next fight, the rival's duel)
+     were the knight's before it. Closing the chest reckons each again and,
+     where a sum moved, says what it was before the find. */
+  again(d, g, why){
+    const f={hp:+d.hp, atk:+d.atk}, s=this.of(f, g);
+    if(!s || !(f.hp>0) || (s.blows===+d.blows && s.falls===+d.falls)) return '';
+    const was=[s.blows!==+d.blows ? `🗡️ ${d.blows}` : '', s.falls!==+d.falls ? `💔 ${d.falls}` : ''].filter(Boolean).join(' · ');
+    return this.line(f, g).replace('class="dt reckon"', 'class="dt reckon reckonNew"')
+      .replace(/<\/div>$/, ` <span class="was">(before the ${why||'find'}: ${was})</span></div>`);
+  },
+  refresh(root, why){
+    if(!root || !Game.s) return 0;
+    let n=0;
+    root.querySelectorAll('.reckon[data-hp]').forEach(el=>{ const h=this.again(el.dataset, Game.s, why); if(h){ el.outerHTML=h; n++; } });
+    return n;
   }
 };
 
@@ -14954,7 +14972,7 @@ const Chest = {
     const now=document.querySelector('.screen.on');
     if(!now || now.id!=='s-result'){ item.apply(); Game.save(); if(after) after(); return; }
     // A second drop must not silently discard the first.
-    if(this.pending){ this.pending.apply(); Game.save(); }
+    if(this.pending){ this.pending.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), this.pending.nm); }
     this.pending=item; this.after=after||null;
     const col=RARITY[item.rar].col;
     const el=document.getElementById('chest');
@@ -14996,7 +15014,7 @@ const Chest = {
     el.classList.remove('on');
     const it=this.pending, cb=this.after;
     this.pending=null; this.after=null;
-    if(it){ it.apply(); Game.save(); }
+    if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); }
     if(cb) cb();
   }
 };
