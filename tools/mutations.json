@@ -1,32 +1,39 @@
 {
-  "change": "The wrong kind of answer, named",
+  "change": "An elite hunt",
   "mutations": [
     {
-      "name": "kind slip: said on a right answer too",
+      "name": "elite hunt: rolled before any foe is beaten",
       "file": "index.html",
-      "find": "      (ok ? '' : KindUp.slip(picked, st.a))+\n",
-      "replace": "      KindUp.slip(picked, st.a)+\n",
+      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
+      "replace": "when:()=>!!Game.s,",
       "run": "verify"
     },
     {
-      "name": "kind slip: said for the same kind",
+      "name": "elite hunt: an elite win does not move it",
       "file": "index.html",
-      "find": "    if(!p || !k || p===k) return '';",
-      "replace": "    if(!p || !k) return '';",
+      "find": "    if(this.foe.elite) Bounty.bump('elite',1);\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "kind slip: word phrases count as formulas",
+      "name": "elite hunt: points at the next fight",
       "file": "index.html",
-      "find": "!/[^\\W\\dxytλeCz]/.test(v) ? 'formula'",
-      "replace": "true ? 'formula'",
+      "find": "    if(b.id==='elite'){\n      const cl=g.cleared||{};",
+      "replace": "    if(b.id==='eliteX'){\n      const cl=g.cleared||{};",
       "run": "verify"
     },
     {
-      "name": "kind slip: the answer's reason dropped",
+      "name": "elite hunt: said off an elite too",
       "file": "index.html",
-      "find": "${this.WORD[k].toLowerCase()}: ${this.WHY[k]}.</div>`;",
-      "replace": "${this.WORD[k].toLowerCase()}.</div>`;",
+      "find": "B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
+      "replace": "B.mode==='campaign' && B.foe && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
+      "run": "verify"
+    },
+    {
+      "name": "elite hunt: not in the fight line",
+      "file": "index.html",
+      "find": "+Bounty.winTag(this)+Bounty.eliteTag(this)+",
+      "replace": "+Bounty.winTag(this)+",
       "run": "verify"
     }
   ]
