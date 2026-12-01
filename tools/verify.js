@@ -11745,6 +11745,37 @@ const sizeUpNotes = (() => {
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
+/* A scholarly elite: every riddle it asks is on the topic of the fight's lot
+   the knight knows least now, met topics before unmet ones, worked on every
+   realm's lot with stand-in knights whose topics are known by chance. */
+const scholarNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Elite = {'), html.indexOf('const Battle = {'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const G = { s: { topicStats: {} } }, M = { eff: k => { const r = G.s.topicStats[k]; return r && r.seen ? r.m : 0; } };
+  const E = new Function('R', 'Anim', 'Sfx', 'H', 'Game', 'Mastery', src + realms + ';return {Elite, REALMS};')(
+    { chance: () => false, pick: a => a[0] }, { float() {} }, { milestone() {} }, 600, G, M);
+  const { Elite } = E;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('scholarly', key, msg); };
+  want(Elite.ORDER.includes('scholarly') && !!Elite.KINDS.scholarly && Elite.KINDS.scholarly.nm === 'Scholarly', 'kind', 'the dice never bring a scholarly elite');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const r of E.REALMS) for (let i = 0; i < 300; i++) {
+    const pool = r.pool, was = pool.join(), ts = {};
+    for (const k of pool) if (rnd() < 0.7) ts[k] = { m: Math.round(rnd() * 20) / 20, seen: 1 + Math.floor(rnd() * 9) };
+    if (i % 50 === 0) for (const k of pool) if (ts[k] && rnd() < 0.5) ts[k].seen = 0;
+    G.s = { topicStats: ts };
+    const met = pool.filter(k => ts[k] && ts[k].seen), from = met.length ? met : pool;
+    let best = from[0]; for (const k of from) if (M.eff(k) < M.eff(best)) best = k;
+    const got = Elite.weak(pool);
+    want(got === best, r.nm + ' ' + i, `asked ${got}, not ${best}, of ${JSON.stringify(ts)}`);
+    want(pool.join() === was, r.nm, 'choosing changed the lot');
+  }
+  G.s = { topicStats: {} };
+  want(Elite.weak(E.REALMS[0].pool) === E.REALMS[0].pool[0], 'none met', 'a knight who has met none is asked past the lot\'s first');
+  want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36164,6 +36195,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
 console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);
 console.log(`  slip by hand       ${pad(byHandNotes.checks.toLocaleString(), 12)}  (leaving a drill offers the workshop for the topic it missed most)`);

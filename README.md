@@ -93,7 +93,8 @@ prefilled — tap through it and you need never touch a keyboard again.
   **Vampiric** heals by the blow it lands each time you miss. **Swift** winds up its slam a
   turn sooner, so bracing matters more. **Frenzied** hits half again as hard on a quarter
   less health. **Cunning** asks its riddles two steps harder, as hard as you are ready for,
-  and every right answer against it lands half again as hard. Each twist rewards a habit the game is teaching: a streak, accuracy, or
+  and every right answer against it lands half again as hard. **Scholarly** asks every riddle on
+  the topic you know least of the ones the fight draws on. Each twist rewards a habit the game is teaching: a streak, accuracy, or
   answering when it counts. An elite has a quarter more health than the foe it was, and
   felling one pays the first clear's gold and experience again with a sure chest, where
   a plain rematch pays under half and drops loot only sometimes. So replaying old ground
@@ -1113,6 +1114,7 @@ The game is built so that losing teaches you as much as winning.
 - **📱 The fight's tag row.** Under the scene the combo pill and the strike's speed, "⚡ Swift strike ×1.5", shared a row that could not wrap, so on a phone, once the pill carried the crit chance, the streak, the satchel and the egg, both were squeezed and each broke over two lines. Now the row wraps: the speed keeps its one line, beside the pill when there is room and under it at the right when not.
 - **🎯 Today's quarry, weighed.** The quarry at the head of the campaign said what a win over it pays today, but not what the fight would take, while every open fight on the map carried that reckoning. Under its purse it now carries the same line: "🗡️ 3 plain blows fell it · 💔 9 of its blows fell you", so a fight picked for its gold is weighed as a fight too.
 - **⟳ The fading purse, said whole.** The title's offer to bring back what is fading said "🪙 10 each" and left out the 🪙 25 the yard adds for the last one. It now says the purse whole, as the yard pays it: "⟳ 3 topics are fading · 🪙 10 each, 🪙 55 for all of them", and one topic alone, which is also the last, as "🪙 35 to bring back".
+- **📚 Scholarly elites.** A sixth elite twist: a beaten foe can come back Scholarly, and every riddle it asks is on the topic of its realm you know least right now (topics you have met, never one you have not). So the elite is a fight against your weakest spot, aimed where practice pays most.
 - **🧭 What settled it.** Under the reveal in Which is bigger?, one line says whether the sign settled it ("A is negative, B is positive: the sign settled it"), or only the size, and that of two negatives the one nearer zero is bigger.
 - **⚖️ Which is bigger?** A fourth rule drill. Two riddles of one topic you have met, side by side: whose answer is bigger? Judged by size and sign, before working either out, which is the check that catches a slip a sum hides. Only topics whose answers are plain numbers are asked, and the reveal gives both answers with the working.
 - **📜 The last riddle of a riddle bounty.** When "Solve 20 riddles" is one short, the riddle that would pay it says so beside its topic: "📜 last riddle · 🪙 140". Further off it says nothing, so the heading stays short on a phone.

@@ -1,25 +1,32 @@
 {
-  "change": "What settled it",
+  "change": "Scholarly elites",
   "mutations": [
     {
-      "name": "what settled it: not said",
+      "name": "scholarly: asks at random",
       "file": "index.html",
-      "find": "${this.verdict(c, i)}</div>${this.settled(c)}${purse}",
-      "replace": "${this.verdict(c, i)}</div>${purse}",
+      "find": "key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);",
+      "replace": "key=Mastery.pick(pool, prefer);",
       "run": "verify"
     },
     {
-      "name": "what settled it: zero counted as positive",
+      "name": "scholarly: the strongest topic",
       "file": "index.html",
-      "find": "const sg=v=>v>0 ? 'positive' : v<0 ? 'negative' : 'zero'",
-      "replace": "const sg=v=>v>=0 ? 'positive' : 'negative'",
+      "find": "Mastery.eff(k)<Mastery.eff(a) ? k : a",
+      "replace": "Mastery.eff(k)>Mastery.eff(a) ? k : a",
       "run": "verify"
     },
     {
-      "name": "what settled it: two negatives said as size",
+      "name": "scholarly: unmet topics too",
       "file": "index.html",
-      "find": "a==='negative' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive",
-      "replace": "a==='nothing' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive",
+      "find": "from=met.length ? met : pool;",
+      "replace": "from=pool;",
+      "run": "verify"
+    },
+    {
+      "name": "scholarly: never rolled",
+      "file": "index.html",
+      "find": "'cunning','scholarly'],",
+      "replace": "'cunning'],",
       "run": "verify"
     }
   ]
