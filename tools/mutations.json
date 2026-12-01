@@ -1,25 +1,25 @@
 {
-  "change": "A find, reckoned",
+  "change": "The find, on the road",
   "mutations": [
     {
-      "name": "find reckoned: the chest closes without reckoning",
+      "name": "chest road: the card leaves it out",
       "file": "index.html",
-      "find": "if(it){ it.apply(); Game.save(); Reckon.refresh(document.getElementById('resultBody'), it.nm); }",
-      "replace": "if(it){ it.apply(); Game.save(); }",
+      "find": "${Ware.found(item)}${this.road(item)}",
+      "replace": "${Ware.found(item)}",
       "run": "verify"
     },
     {
-      "name": "find reckoned: says the sum now as the sum before",
+      "name": "chest road: a blade weighed as a plate",
       "file": "index.html",
-      "find": "s.falls!==+d.falls ? `💔 ${d.falls}` : ''",
-      "replace": "s.falls!==+d.falls ? `💔 ${s.falls}` : ''",
+      "find": "const h = it.kind==='w' ? Reckon.vsBlade(g) : Reckon.vsPlate(g);",
+      "replace": "const h = Reckon.vsPlate(g);",
       "run": "verify"
     },
     {
-      "name": "find reckoned: rewrites a sum that held",
+      "name": "chest road: an empty box when it does not help",
       "file": "index.html",
-      "find": "if(!s || !(f.hp>0) || (s.blows===+d.blows && s.falls===+d.falls)) return '';",
-      "replace": "if(!s || !(f.hp>0)) return '';",
+      "find": "return h ? `<div id=\"cRoad\" style=\"margin-top:6px\">${h}</div>` : '';",
+      "replace": "return `<div id=\"cRoad\" style=\"margin-top:6px\">${h}</div>`;",
       "run": "verify"
     }
   ]

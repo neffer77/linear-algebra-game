@@ -10987,6 +10987,38 @@ const findReckonNotes = (() => {
   want(html.includes('.reckon .was{color:var(--gold);white-space:nowrap}'), 'style', 'the before note lost its colour');
   return { checks };
 })();
+/* The find, on the road. A blade or a plate in the victory chest says on its
+   card what it does to the next fight, by the Smithy's sums, and only when it
+   helps; anything else in the chest says nothing of the road. */
+const chestRoadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const c0 = html.indexOf('const Chest = {'), cs = html.slice(c0, html.indexOf('\n};\n', c0) + 3);
+  const rs = cs.indexOf('\n  road(it){'), road = cs.slice(rs, cs.indexOf('\n  },', rs) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('chest road', key, msg); };
+  const seen = [];
+  const Reckon = { vsBlade: g => (seen.push(['w', g.id]), g.say || ''), vsPlate: g => (seen.push(['a', g.id]), g.say || '') };
+  for (const s of [null, { k: 1 }]) {
+    const C = new Function('Game', 'Reckon', 'return {' + road + '};')({ s }, Reckon);
+    for (const kind of ['w', 'a']) for (const say of ['', '<div class="ds vsfoe">X</div>']) {
+      seen.length = 0;
+      const h = C.road({ kind, gear: { id: kind + '9', say } });
+      if (!s) { want(h === '' && !seen.length, 'no knight ' + kind, h); continue; }
+      want(seen.length === 1 && seen[0][0] === kind && seen[0][1] === kind + '9', 'asks ' + kind, JSON.stringify(seen));
+      want(h === (say ? `<div id="cRoad" style="margin-top:6px">${say}</div>` : ''), 'says ' + kind + ' ' + !!say, h);
+    }
+    for (const it of [null, {}, { kind: 'w' }, { rar: 'rare', nm: 'Buried Purse' }]) {
+      seen.length = 0; want(C.road(it) === '' && !seen.length, 'no gear ' + JSON.stringify(it), 'a find with no gear spoke of the road');
+    }
+  }
+  want(cs.includes('<div class="cds">${item.ds}</div>${Ware.found(item)}${this.road(item)}'), 'wired', 'the chest card does not carry the road line under the find');
+  // the Smithy's lines say nothing unless the gear helps, and use the next foe
+  for (const fn of ['vsBlade(w){', 'vsPlate(a){']) {
+    const i = html.indexOf('  ' + fn), b = html.slice(i, html.indexOf('\n  },', i));
+    want(i > 0 && b.includes('UI.nextFoe()') && /if\(then(>=now|<=now)\) return '';/.test(b), fn, 'the Smithy line changed what it weighs');
+  }
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35405,6 +35437,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the find, on the road ${pad(chestRoadNotes.checks.toLocaleString(), 9)}  (a blade or plate in the chest says what it does to the next fight, only when it helps)`);
 console.log(`  a find, reckoned   ${pad(findReckonNotes.checks.toLocaleString(), 12)}  (closing the victory chest reckons the card's sums again with the find worn and says what a moved sum was)`);
 console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 12)}  (the combo pill and the strike's speed share a row that wraps, the speed on one line at its right)`);
 console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);

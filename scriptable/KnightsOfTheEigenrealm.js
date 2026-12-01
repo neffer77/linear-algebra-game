@@ -15003,7 +15003,7 @@ const Chest = {
           <div class="crar">\${RARITY[item.rar].nm}</div>
           <div class="cic">\${item.ic}</div>
           <div class="cnm">\${item.nm}\${item.tagNew?' <span class="cnew">NEW</span>':''}</div>
-          <div class="cds">\${item.ds}</div>\${Ware.found(item)}
+          <div class="cds">\${item.ds}</div>\${Ware.found(item)}\${this.road(item)}
         </div>
         <div id="criddleBox"></div>
         <button class="btn gold" id="cbtn" style="display:none;max-width:16rem;margin:14px auto 0">Collect</button>
@@ -15016,6 +15016,16 @@ const Chest = {
     Sfx.chestShake();
     const wait = Prefs.d.motion ? 780 : 220;
     setTimeout(()=>this.burst(), wait);
+  },
+  /* The find, on the road. A blade or a plate in the chest says, on its card,
+     what it would do to the next fight on the road, by the Smithy's own
+     sums: fewer blows to fell that foe, or more of its blows to fell the
+     knight. Said only when it would help there. */
+  road(it){
+    const g=it && it.gear;
+    if(!g || typeof Game==='undefined' || !Game.s) return '';
+    const h = it.kind==='w' ? Reckon.vsBlade(g) : Reckon.vsPlate(g);
+    return h ? \`<div id="cRoad" style="margin-top:6px">\${h}</div>\` : '';
   },
   burst(){
     const el=document.getElementById('chest'); if(!el.classList.contains('on')) return;
