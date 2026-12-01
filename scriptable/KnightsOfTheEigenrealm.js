@@ -45907,8 +45907,15 @@ const Optim = {
    question, and the tally is the sitting's.
    A miss also says what the rule picked is for, since two rules mixed up are
    the lesson: telling them apart is the skill the drill trains. */
+/* A run in the rule drills. Name the rule, Find the question and Check the
+   work each count right calls in a row this sitting, said on the tally from
+   three, as the yard's score line does; a wrong call ends it. Never saved. */
+const RuleRun = {
+  say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; }
+};
+
 const NameRule = {
-  n:0, right:0, cur:null,
+  n:0, right:0, run:0, cur:null,
   // a topic's rule and worked example, as the fall screen reads them
   rule(k){ const c=FellRule.of(k); return c && c.rule ? c : null; },
   strand(k){ const s=STRANDS.find(x=>x[1].includes(k)); return s ? s[1] : []; },
@@ -45945,7 +45952,7 @@ const NameRule = {
     return \`<button class="btn sm" id="trainRule" onclick="NameRule.open()">📜 Name the rule
         <span class="small" style="font-weight:400"><br>See a question and pick the rule that solves it, before any sum</span></button>\`;
   },
-  tally(){ return this.n ? \`Named \${this.right} of \${this.n} this sitting\` : ''; },
+  tally(){ return this.n ? \`Named \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   open(){ this.ask(); },
   ask(){
     const met=this.met(); if(!met.length) return;
@@ -45970,6 +45977,7 @@ const NameRule = {
     c.done=true;
     const ok=c.opts[i].k===c.k;
     this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
     document.querySelectorAll('#ruleOpts .ruleOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -45996,7 +46004,7 @@ const NameRule = {
    twin by name, its strand's first. Picking names the topic of the question
    picked and the one the rule is for, and records nothing. */
 const FindQ = {
-  n:0, right:0, cur:null,
+  n:0, right:0, run:0, cur:null,
   make(k){
     const opts=NameRule.options(k); if(!opts) return null;
     const qs=[], seen=new Set();
@@ -46014,7 +46022,7 @@ const FindQ = {
     return \`<button class="btn sm" id="trainFind" onclick="FindQ.ask()">🔎 Find the question
         <span class="small" style="font-weight:400"><br>See a rule and pick the question it solves</span></button>\`;
   },
-  tally(){ return this.n ? \`Found \${this.right} of \${this.n} this sitting\` : ''; },
+  tally(){ return this.n ? \`Found \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
@@ -46037,6 +46045,7 @@ const FindQ = {
     c.done=true;
     const ok=c.qs[i].k===c.k;
     this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
     document.querySelectorAll('#findOpts .findOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -46061,7 +46070,7 @@ const FindQ = {
    the one a knight needs on their own work. Nothing is recorded and nothing
    saved: the tally is the sitting's. */
 const CheckWork = {
-  n:0, right:0, cur:null,
+  n:0, right:0, run:0, cur:null,
   make(k){
     let st=null;
     try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
@@ -46076,7 +46085,7 @@ const CheckWork = {
     return \`<button class="btn sm" id="trainCheck" onclick="CheckWork.ask()">🧐 Check the work
         <span class="small" style="font-weight:400"><br>See a squire's answer and say if it is right or a slip</span></button>\`;
   },
-  tally(){ return this.n ? \`Checked \${this.right} of \${this.n} rightly this sitting\` : ''; },
+  tally(){ return this.n ? \`Checked \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
@@ -46111,6 +46120,7 @@ const CheckWork = {
     c.done=true;
     const ok=saysRight===(c.slip===null);
     this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
     document.querySelectorAll('#checkOpts .checkOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -46125,6 +46135,21 @@ const CheckWork = {
     document.getElementById('checkTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
+};
+
+/* The rule drills, in a panel of their own. Name the rule, Find the question
+   and Check the work sat under "Sharpen where it counts" with the drills that
+   pick topics for you, so on a phone that panel ran to eight tall buttons and
+   the three that train the rules themselves looked like more of the same.
+   They get their own heading and one line on what they are: rounds on the
+   rules that leave the record as it is. Their buttons keep their ids. */
+const RuleDrills = {
+  html(){
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
+    if(!b) return '';
+    return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is.</div>\${b}</div>\`;
+  }
 };
 
 const Train = {
@@ -46183,7 +46208,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';
+    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

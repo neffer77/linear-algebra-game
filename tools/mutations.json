@@ -1,25 +1,25 @@
 {
-  "change": "Check the work",
+  "change": "The rule drills, in a panel of their own",
   "mutations": [
     {
-      "name": "check the work: never a slip shown",
+      "name": "rule drills: back in the topic panel",
       "file": "index.html",
-      "find": "const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;",
-      "replace": "const slip=null;",
+      "find": "    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();",
+      "replace": "    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';",
       "run": "verify"
     },
     {
-      "name": "check the work: the named slip passed over",
+      "name": "rule drills: an empty panel when none is offered",
       "file": "index.html",
-      "find": "pool=named.length ? named : wrong;",
-      "replace": "pool=wrong;",
+      "find": "    if(!b) return '';\n    return `<div class=\"panel\" id=\"ruleDrills\">",
+      "replace": "    return `<div class=\"panel\" id=\"ruleDrills\">",
       "run": "verify"
     },
     {
-      "name": "check the work: a slip called right counts",
+      "name": "rule drills: Check the work left out",
       "file": "index.html",
-      "find": "    const ok=saysRight===(c.slip===null);\n    this.n++;",
-      "replace": "    const ok=saysRight;\n    this.n++;",
+      "find": "const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();",
+      "replace": "const b=NameRule.btn()+FindQ.btn();",
       "run": "verify"
     }
   ]
