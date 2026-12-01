@@ -5243,7 +5243,7 @@ const bountyChipNotes = (() => {
   want(make({ bounties: [{ id: 'topic', k: 'a', n: 4, p: 4, gold: 72 }, { id: 'topic', k: 'a', n: 6, p: 1, gold: 108 }] }).chip('a').includes('📜 1/6'), 'open', 'a met bounty hides an open one on the same topic');
   // the fight draws it beside the topic, but not over a rite's steps
   const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));"), 'wired', 'the riddle heading does not carry the bounty mark');
+  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not carry the bounty mark');
   // and a right answer is what moves it
   want(/Bounty\.bump\('topic',1,this\.cur\.key\)/.test(html), 'bump', 'a right answer no longer counts toward a topic bounty');
   want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
@@ -11664,6 +11664,33 @@ const byHandNotes = (() => {
   want(T.byHandHtml(null) === '' && T.byHandHtml({}) === '' && T.byHandHtml({ slip: null }) === '', 'nothing', 'said with nothing slipped');
   want(Object.keys(WORKSHOP_FOR).length > 40, 'built', 'the workshops are not read');
   want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving a drill does not offer it');
+  return { checks };
+})();
+/* The last riddle of a riddle bounty: said beside the topic when a solve
+   bounty is one short, and not otherwise, nor over a rite's steps. */
+const solveChipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('last riddle', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const a = html.indexOf('\n  solveChip(){', bs), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  want(a > bs, 'found', 'Bounty.solveChip is missing');
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + ' txt(b){ return `Solve ${b.n} riddles`; }};')(game);
+  for (let n = 15; n <= 30; n++) for (let p = 0; p <= n; p++) for (const others of [false, true]) {
+    game.s = { bounties: (others ? [{ id: 'topic', k: 'dot', p: 3, n: 4, gold: 72 }, { id: 'wins', p: 1, n: 2, gold: 140 }] : []).concat([{ id: 'solve', p, n, gold: 7 * n }]) };
+    const got = B.solveChip();
+    want(n - p === 1 ? got === ` <span class="rev bchip last" id="solveChip" title="Bounty: Solve ${n} riddles · 🪙 ${7 * n}">📜 last riddle · 🪙 ${7 * n}</span>` : got === '', `${p}/${n}`, got);
+  }
+  game.s = { bounties: [{ id: 'topic', k: 'dot', p: 3, n: 4, gold: 72 }] };
+  want(B.solveChip() === '', 'none', 'said with no riddle bounty');
+  game.s = null;
+  want(B.solveChip() === '', 'no knight', 'said with no knight');
+  game.s = {};
+  want(B.solveChip() === '', 'no board', 'said with no board');
+  const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("(this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not say it, or says it over a rite');
+  want(/Bounty\.bump\('solve',1\);/.test(html), 'pays', 'a right answer no longer counts toward a riddle bounty');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36085,6 +36112,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);
 console.log(`  slip by hand       ${pad(byHandNotes.checks.toLocaleString(), 12)}  (leaving a drill offers the workshop for the topic it missed most)`);
 console.log(`  win bounty         ${pad(winBountyNotes.checks.toLocaleString(), 12)}  (a fight one win short of a wins bounty says this win pays it)`);
 console.log(`  clean-win bounty   ${pad(flawBountyNotes.checks.toLocaleString(), 12)}  (a fight with no miss yet says what a clean win brings, while a clean-win bounty is on the board)`);

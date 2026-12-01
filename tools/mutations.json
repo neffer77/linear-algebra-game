@@ -1,25 +1,25 @@
 {
-  "change": "The slip, by hand",
+  "change": "The last riddle of a riddle bounty",
   "mutations": [
     {
-      "name": "slip by hand: not offered",
+      "name": "last riddle: said further off",
       "file": "index.html",
-      "find": "this.slipHtml(this.last)+this.byHandHtml(this.last);",
-      "replace": "this.slipHtml(this.last);",
+      "find": "return b && b.n-b.p===1 ? ` <span class=\"rev bchip last\" id=\"solveChip\"",
+      "replace": "return b ? ` <span class=\"rev bchip last\" id=\"solveChip\"",
       "run": "verify"
     },
     {
-      "name": "slip by hand: the wrong workshop",
+      "name": "last riddle: not beside the topic",
       "file": "index.html",
-      "find": "const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR[k];",
-      "replace": "const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR.dot;",
+      "find": "Bounty.chip(this.cur.key)+Bounty.solveChip());",
+      "replace": "Bounty.chip(this.cur.key));",
       "run": "verify"
     },
     {
-      "name": "slip by hand: names no topic",
+      "name": "last riddle: the wrong purse",
       "file": "index.html",
-      "find": "🛠 See ${TOPIC_LABEL[k]} work by hand",
-      "replace": "🛠 See it work by hand",
+      "find": "📜 last riddle · 🪙 ${b.gold}",
+      "replace": "📜 last riddle · 🪙 ${b.n}",
       "run": "verify"
     }
   ]

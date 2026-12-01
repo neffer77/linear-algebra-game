@@ -12510,7 +12510,7 @@ const Battle = {
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
-      (this.rite ? '' : Bounty.chip(this.cur.key));
+      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -15284,6 +15284,15 @@ const Bounty = {
     if(!b) return '';
     const last=b.p>=b.n-1;
     return \` <span class="rev bchip\${last?' last':''}" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📜 \${last?\`last one · 🪙 \${b.gold}\`:\`\${b.p}/\${b.n}\`}</span>\`;
+  },
+  /* The last riddle of a riddle bounty. "Solve 20 riddles" counts every
+     right answer, and the one that would pay it looked like the rest. When
+     such a bounty is one short, the riddle says so beside its topic, in the
+     same gold as a topic bounty's last one. Further off it says nothing, so
+     the heading stays short on a phone. */
+  solveChip(){
+    const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;
+    return b && b.n-b.p===1 ? \` <span class="rev bchip last" id="solveChip" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📜 last riddle · 🪙 \${b.gold}</span>\` : '';
   },
   /* A bounty one short of paying says so on the map, in gold beside its
      count, so the purse nearest to hand stands out from the list. A bounty
