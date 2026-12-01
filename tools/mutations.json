@@ -1,25 +1,25 @@
 {
-  "change": "Workshops for the road ahead",
+  "change": "The duel, reckoned",
   "mutations": [
     {
-      "name": "road workshops: strongest first",
+      "name": "duel odds: the foe he rides, not him",
       "file": "index.html",
-      "find": "    ws.sort((a,b)=>low(a)-low(b));\n    return `<div class=\"panel\" id=\"wsRoad\"",
-      "replace": "    ws.sort((a,b)=>low(b)-low(a));\n    return `<div class=\"panel\" id=\"wsRoad\"",
+      "find": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(foe, Game.s)}</div>",
+      "replace": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(REALMS[B.ri].foes[this.fi(B.ri)], Game.s)}</div>",
       "run": "verify"
     },
     {
-      "name": "road workshops: any workshop at all",
+      "name": "duel odds: dropped",
       "file": "index.html",
-      "find": "ws=this.groups().flatMap(g=>g.items).filter(w=>w.topics.some(k=>pool.includes(k)));",
-      "replace": "ws=this.groups().flatMap(g=>g.items);",
+      "find": "<div class=\"small\" id=\"rivalReckon\">${Reckon.line(foe, Game.s)}</div>",
+      "replace": "<div class=\"small\" id=\"rivalReckon\"></div>",
       "run": "verify"
     },
     {
-      "name": "road workshops: weakness read over every topic",
+      "name": "duel purse: the foe's own gold",
       "file": "index.html",
-      "find": "const low=w=>Math.min(...w.topics.filter(k=>pool.includes(k)).map(k=>Mastery.eff(k)));",
-      "replace": "const low=w=>Math.min(...w.topics.map(k=>Mastery.eff(k)));",
+      "find": "Duel ${this.NM}: 🪙 ${foe.gold}, double gold",
+      "replace": "Duel ${this.NM}: 🪙 ${REALMS[B.ri].foes[this.fi(B.ri)].gold}, double gold",
       "run": "verify"
     }
   ]

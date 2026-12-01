@@ -11201,11 +11201,16 @@ const Rival = {
   // at a victory: a duel won leaves the realm be for the sitting
   won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; return true; },
   intro(){ return \`🛡️ \${this.NM} lowers his visor: “Let us see what you have learned.”\`; },
+  /* The duel, reckoned: under his challenge, the odds of the fight as the
+     knight stands now, by the sums the map gives every fight, and on the
+     button the purse he pays. */
   offer(B){
     if(!this.waits(B)) return '';
+    const foe=this.make(B.ri);
     return \`<div class="panel" id="rival" style="text-align:left;margin:6px 0">
         <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${R.pick(this.WAIT)}</div>
-        <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: double gold</button>
+        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>
+        <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
   line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.</div>\` : ''; }

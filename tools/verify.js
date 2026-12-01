@@ -9690,6 +9690,35 @@ const wsRoadNotes = (() => {
   want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
 })();
+/* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
+   map's reckoning of the duel as the knight stands, and his purse. */
+const rivalReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the duel reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const REALMS = new Function(realms + ';return REALMS;')();
+  const Game = { s: null }, seen = [];
+  const Reckon = { line: (f, g) => { seen.push([f, g]); return `<R ${f.nm} ${f.hp} ${f.atk} ${g.hp}>`; } };
+  const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[0] }, Game, REALMS, Reckon);
+  for (let ri = 0; ri < REALMS.length; ri++) for (const hp of [1, 37, 100, 260]) {
+    const fi = V.fi(ri), f = REALMS[ri].foes[fi], key = `${ri} ${hp}`;
+    V.beat = {};
+    Game.s = { hp, cleared: { [ri + ':' + fi]: 'B' } };
+    seen.length = 0;
+    const o = V.offer({ mode: 'campaign', ri, foe: REALMS[ri].foes[0] });
+    const atk = Math.round(f.atk * 1.1), gold = Math.round(f.gold * 2);
+    want(seen.length === 1 && seen[0][1] === Game.s, 'reads the knight ' + key, 'the duel is reckoned against another knight, or twice');
+    want(o.includes(`<div class="small" id="rivalReckon"><R Sir Corvin ${f.hp} ${atk} ${hp}></div>`), 'reckoned ' + key, o);
+    want(o.includes(`🛡️ Duel Sir Corvin: 🪙 ${gold}, double gold</button>`), 'purse ' + key, o);
+    want(o.indexOf('id="rivalReckon"') > o.indexOf('waits on the road') && o.indexOf('id="rivalReckon"') < o.indexOf('id="rivalGo"'), 'place ' + key, 'the odds are not between his challenge and the button');
+    Game.s.cleared = {}; seen.length = 0;
+    want(V.offer({ mode: 'campaign', ri, foe: REALMS[ri].foes[0] }) === '' && seen.length === 0, 'none ' + key, 'a duel reckoned before he waits');
+  }
+  want(html.split('id="rivalReckon"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -10294,7 +10323,7 @@ const rivalNotes = (() => {
   for (let step = 0; step < 6000; step++) {
     const REALMS = [...Array(1 + rnd(4))].map(() => ({ foes: [...Array(1 + rnd(7))].map((_, i) =>
       ({ nm: 'f' + i, art: 'slime', hp: 10 + rnd(500), atk: 5 + rnd(100), gold: 10 + rnd(300), xp: 5 + rnd(200), col: '#fff', boss: !rnd(4) })) }));
-    const V = new Function('R', 'Game', 'REALMS', src + ';return Rival;')({ pick: a => a[rnd(a.length)] }, Game, REALMS);
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[rnd(a.length)] }, Game, REALMS, { line: () => '' });
     const ri = rnd(REALMS.length), fs = REALMS[ri].foes;
     const plain = fs.map((f, i) => i).filter(i => !fs[i].boss);
     const best = plain.reduce((b, i) => b < 0 || fs[i].hp > fs[b].hp ? i : b, -1);
@@ -34108,6 +34137,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
 console.log(`  the gauntlet reckoned     ${pad(gReckonNotes.toLocaleString(), 10)}  (under the map's gauntlet, the plain blows that fell every foe still to come and the health you take in)`);
 console.log(`  what a draught gives you  ${pad(forYouNotes.toLocaleString(), 10)}  (the Smithy's draught and feather say what they come to in your own health, by the fight's own sums)`);
