@@ -7650,7 +7650,7 @@ const heavyNotes = (() => {
   T.best = 0;
   want(T.tally() === '', 'tally none', T.tally());
   for (const n of [1, 9, 44, 230]) { T.best = n; want(strip(T.tally()) === ` · 💥 heaviest blow ${n}`, 'tally ' + n, T.tally()); }
-  want(html.includes("best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️"), 'tally place', 'the map\'s tally does not name the heaviest blow');
+  want(html.includes("best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ?"), 'tally place', 'the map\'s tally does not name the heaviest blow');
   want(html.includes("Heaviest.note(this, hit, crit, this.cur.key);\n      this.ehp=Math.max(0,this.ehp-hit);"), 'note place', 'the strike does not note its blow');
   want(html.includes("this.heavy=null;   // nor any heaviest blow"), 'reset', 'a fight keeps the last one\'s blow');
   want(html.includes("${Heaviest.line(this.heavy, hb0, counted)}") && html.indexOf('const hb0=Heaviest.won(this, counted);') > html.indexOf('const counted=Sitting.won('), 'card place', 'the victory card does not name the blow');
@@ -11923,6 +11923,29 @@ const kindUpNotes = (() => {
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('kind', this.run);") && pk.includes('${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(src.includes(`data-s="\${s}"\${c.kind===s?' data-correct="1"':''}`), 'marked', 'the right button is not the one with the answer\'s kind');
   want(!/Game\.s\.kind/i.test(html) && !/topicStats[^;\n]*KindUp/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+/* Elites in the sitting's tally: a campaign win over an elite counts one, any
+   other win or mode counts none, and the map says them only once there is
+   one, in the right number. Nothing is saved. */
+const sittingEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting elites', key, msg); };
+  let n = 0;
+  const foes = [null, {}, { elite: 'swift' }, { elite: 'scholarly', boss: true }, { greedy: true }];
+  for (let step = 0; step < 300; step++) {
+    const mode = ['campaign', 'campaign', 'arena', 'daily'][step % 4], foe = foes[(step * 7) % 5];
+    const B = { mode, runBest: 2 }; if (foe) B.foe = foe;
+    S.won(B, 10);
+    if (mode === 'campaign' && foe && foe.elite) n++;
+    const h = S.html(), part = n ? ` · ⭐ <b>${n}</b> ${n === 1 ? 'elite' : 'elites'} · 🎖️` : '';
+    want(S.elites === n && (n ? h.includes(part) : !h.includes('⭐')), `step ${step}`, `${S.elites} of ${n}: ${h}`);
+  }
+  want(n > 20, 'enough', 'too few elites were counted to check: ' + n);
+  want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36344,6 +36367,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);
 console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);

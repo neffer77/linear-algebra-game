@@ -11859,12 +11859,16 @@ const Revenge = {
    The first victory of a sitting pays its experience twice, a welcome back.
    A victory before the one that meets a peddler or a dicer on the road says
    who waits there, so the next fight has a meeting to reach as well as a foe.
+   The elites felled this sitting are counted beside the rest, once there is
+   one: they are the rematches worth coming back for, and a run of them is
+   something to show for a session.
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
-  wins: 0, gold: 0, best: 0, EVERY: 5,
+  wins: 0, gold: 0, best: 0, elites: 0, EVERY: 5,
   won(B, gold){
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
+    if(B.foe && B.foe.elite) this.elites++;
     return true;
   },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
@@ -11897,7 +11901,7 @@ const Sitting = {
   line(on){ return on ? \`<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your \${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>\` : ''; },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''} · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
   }
 };
 

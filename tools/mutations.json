@@ -1,32 +1,25 @@
 {
-  "change": "What kind of answer?",
+  "change": "Elites, in the sitting's tally",
   "mutations": [
     {
-      "name": "what kind: vectors counted numbers",
+      "name": "sitting elites: not counted",
       "file": "index.html",
-      "find": "    if(t.includes('⟨')) return 'vector';\n",
-      "replace": "    if(t.includes('⟨')) return 'number';\n",
+      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "what kind: yes or no asked",
+      "name": "sitting elites: every win counted",
       "file": "index.html",
-      "find": "if(/^(Yes|No)\\b/.test(t) || /[=∫°π]| and |m\\/s|m²/.test(t)) return null;",
-      "replace": "if(/[=∫°π]| and |m\\/s|m²/.test(t)) return null;",
+      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
+      "replace": "    this.elites++;\n",
       "run": "verify"
     },
     {
-      "name": "what kind: not offered",
+      "name": "sitting elites: not shown",
       "file": "index.html",
-      "find": "SignUp.btn()+KindUp.btn();",
-      "replace": "SignUp.btn();",
-      "run": "verify"
-    },
-    {
-      "name": "what kind: no purse",
-      "file": "index.html",
-      "find": "RuleRun.pay('kind', this.run);",
-      "replace": "'';",
+      "find": "${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}",
+      "replace": "",
       "run": "verify"
     }
   ]
