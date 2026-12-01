@@ -84,6 +84,8 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/runpurse'),    // five right in a row in a rule drill pays 🪙 20, once a sitting
+  require('./play/rulesitting'), // the Rule drills panel says what this sitting came to
   require('./play/ruledrills'),  // the three rule drills sit in a panel of their own
   require('./play/rulerun'),     // the rule drills say a run of right calls from three
   require('./play/checkwork'),   // a squire's answer, said right or a slip

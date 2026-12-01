@@ -1,25 +1,25 @@
 {
-  "change": "The rule drills, in a panel of their own",
+  "change": "A purse for a run",
   "mutations": [
     {
-      "name": "rule drills: back in the topic panel",
+      "name": "run purse: paid every fifth and after",
       "file": "index.html",
-      "find": "    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();",
-      "replace": "    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';",
+      "find": "if(n!==this.AT || this.paid[d] || !Game.s) return '';",
+      "replace": "if(n<this.AT || !Game.s) return '';",
       "run": "verify"
     },
     {
-      "name": "rule drills: an empty panel when none is offered",
+      "name": "run purse: one drill's run pays all three",
       "file": "index.html",
-      "find": "    if(!b) return '';\n    return `<div class=\"panel\" id=\"ruleDrills\">",
-      "replace": "    return `<div class=\"panel\" id=\"ruleDrills\">",
+      "find": "const purse=RuleRun.pay('find', this.run);",
+      "replace": "const purse=RuleRun.pay('name', this.run);",
       "run": "verify"
     },
     {
-      "name": "rule drills: Check the work left out",
+      "name": "run purse: paid but not said",
       "file": "index.html",
-      "find": "const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();",
-      "replace": "const b=NameRule.btn()+FindQ.btn();",
+      "find": "${this.verdict(c, saysRight)}</div>${purse}",
+      "replace": "${this.verdict(c, saysRight)}</div>",
       "run": "verify"
     }
   ]
