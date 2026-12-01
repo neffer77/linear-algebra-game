@@ -13253,6 +13253,7 @@ const Battle = {
     const marks=Grade.marks(this.missed, this.runBest||0, g.hp, g.maxHp);
     // the foe's best grade is kept in its clear, and a realm all at S is crowned
     g.cleared[key]=Grade.keep(had, Grade.of(marks));
+    if(Grade.of(marks)==='S') Bounty.bump('grade',1);
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
@@ -15241,7 +15242,13 @@ const BOUNTY_KINDS = [
      beaten foe of the realm the knight is in. Kept last: the save code stores
      a bounty by its place in this list. */
   {id:'elite',  mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
-   txt:b=>`Fell ${b.n} elite${b.n>1?'s':''}`,                 gold:b=>150*b.n}
+   txt:b=>`Fell ${b.n} elite${b.n>1?'s':''}`,                 gold:b=>150*b.n},
+  /* A hunt for the top grade: wins at S, with no answer missed, a streak of
+     five and over half the knight's health left. The grade card names the
+     mark still open, so this bounty says which fight to play cleanly. Kept
+     after the elite hunt: new kinds go last, for the save code. */
+  {id:'grade',  mk:()=>({n:R.i(1,2)}),
+   txt:b=>`Win ${b.n} fight${b.n>1?'s':''} at grade S`,        gold:b=>160*b.n}
 ];
 
 const Bounty = {
@@ -15338,6 +15345,7 @@ const Bounty = {
     }
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
+    if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`An S is a win with no answer missed, a streak of five and over half your health left: next is ${w.foe}`});
     return Object.assign(w, {txt:w.foe, tip:`Any fight counts: next is ${w.foe}`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board

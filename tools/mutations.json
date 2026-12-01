@@ -1,46 +1,39 @@
 {
-  "change": "The wrong kind, after a fall",
+  "change": "A hunt for the top grade",
   "mutations": [
     {
-      "name": "kind fell: the start not noted",
+      "name": "grade hunt: never moved",
       "file": "index.html",
-      "find": "    this.kind0=KindUp.slips;         // and the kind slips counted before it\n",
+      "find": "    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "kind fell: earlier slips counted",
+      "name": "grade hunt: moved by any grade",
       "file": "index.html",
-      "find": "? this.slips-B.kind0 : 0;",
-      "replace": "? this.slips : 0;",
+      "find": "    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n",
+      "replace": "    Bounty.bump('grade',1);\n",
       "run": "verify"
     },
     {
-      "name": "kind fell: offered with none",
+      "name": "grade hunt: one fight said as many",
       "file": "index.html",
-      "find": "if(!(n>0) || !this.topics().length) return '';",
-      "replace": "if(!(n>=0) || !this.topics().length) return '';",
+      "find": "txt:b=>`Win ${b.n} fight${b.n>1?'s':''} at grade S`",
+      "replace": "txt:b=>`Win ${b.n} fights at grade S`",
       "run": "verify"
     },
     {
-      "name": "kind fell: offered with no drill",
+      "name": "grade hunt: pays the elite's purse",
       "file": "index.html",
-      "find": "if(!(n>0) || !this.topics().length) return '';",
-      "replace": "if(!(n>0)) return '';",
+      "find": "at grade S`,        gold:b=>160*b.n}",
+      "replace": "at grade S`,        gold:b=>150*b.n}",
       "run": "verify"
     },
     {
-      "name": "kind fell: twice as once",
+      "name": "grade hunt: its row says any fight",
       "file": "index.html",
-      "find": "the wrong kind ${n===1?'once':n===2?'twice':n+' times'} in this fight",
-      "replace": "the wrong kind ${n<=2?'once':n+' times'} in this fight",
-      "run": "verify"
-    },
-    {
-      "name": "kind fell: left off the fall card",
-      "file": "index.html",
-      "find": "        ${KindUp.fellBtn(this)}\n",
-      "replace": "",
+      "find": "    if(b.id==='grade') return Object.assign(w, {ic:'🏅',",
+      "replace": "    if(b.id==='grades') return Object.assign(w, {ic:'🏅',",
       "run": "verify"
     }
   ]

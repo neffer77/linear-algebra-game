@@ -12012,12 +12012,12 @@ const eliteBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('elite bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'elite', 'last', 'the elite hunt is not the last kind: the save code indexes by place');
+  const K = mk({ cleared: {} }), e = K.find(x => x.id === 'elite');
+  want(K.indexOf(e) === 7, 'place', 'the elite hunt moved: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when(), 'unbeaten', 'an elite hunt can be rolled before any foe is beaten');
-  want(mk({ cleared: { '0:0': true } }).slice(-1)[0].when(), 'beaten', 'an elite hunt cannot be rolled once a foe is beaten');
-  want(mk(null).slice(-1)[0].when() === false, 'none', 'no knight, yet an elite hunt');
+  want(mk({ cleared: { '0:0': true } }).find(x => x.id === 'elite').when(), 'beaten', 'an elite hunt cannot be rolled once a foe is beaten');
+  want(mk(null).find(x => x.id === 'elite').when() === false, 'none', 'no knight, yet an elite hunt');
   want(e.txt({ n: 1 }) === 'Fell 1 elite' && e.txt({ n: 2 }) === 'Fell 2 elites', 'words', e.txt({ n: 2 }));
   want(e.gold({ n: 2 }) === 300, 'gold', e.gold({ n: 2 }));
   for (let i = 0; i < 40; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'elite',  mk:(\(\)=>\(\{n:R\.i\(1,2\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n === 1 || n === 2, 'n', n); }
@@ -12041,6 +12041,39 @@ const eliteBountyNotes = (() => {
 })();
 /* The elite owed. A fall to an elite offers it again, twist and all, on the
    fall card under the retry's reckoning, and the button forces that twist. */
+/* A hunt for the top grade. The board can ask for wins at S; it is the last
+   kind, a win graded S moves it, and its row points at the next fight. */
+const gradeBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade bounty', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), e = K[K.length - 1];
+  want(e.id === 'grade' && K.length === 9, 'last', 'the grade hunt is not the ninth and last kind: the save code indexes by place');
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade', 'order', K.map(k => k.id).join());
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!e.when, 'always', 'the grade hunt is held back');
+  want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
+  want(e.gold({ n: 1 }) === 160 && e.gold({ n: 2 }) === 320, 'gold', e.gold({ n: 2 }));
+  for (let i = 0; i < 40; i++) { const n = mk(null, { i: (a, b) => a + (i % (b - a + 1)) })[8].mk().n; want(n === 1 || n === 2, 'n', n); }
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1' }] }, { nm: 'B', foes: [{ nm: 'b0' }] }];
+  const mkB = (g, nx) => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: g }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'grade', n: 2, p: 0, gold: 320 };
+  for (const [ri, fi, nm] of [[0, 0, 'a0'], [0, 1, 'a1'], [1, 0, 'b0']]) {
+    const w = mkB({ cleared: {}, bounties: [hunt] }, { ri, fi }).where(hunt);
+    want(w && w.go === `Battle.begin(${ri},${fi})` && w.ic === '🏅' && w.txt === nm &&
+      w.tip === `An S is a win with no answer missed, a streak of five and over half your health left: next is ${nm}`, 'where ' + nm, JSON.stringify(w));
+  }
+  want(mkB({ cleared: {}, bounties: [hunt] }, null).where(hunt) === null, 'nowhere', 'points at a fight with none left');
+  const plain = mkB({ cleared: {}, bounties: [] }, { ri: 0, fi: 1 }).where({ id: 'wins', n: 2, p: 0 });
+  want(plain && plain.ic === '⚔️' && plain.tip === 'Any fight counts: next is a1', 'others', JSON.stringify(plain));
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.includes("    g.cleared[key]=Grade.keep(had, Grade.of(marks));\n    if(Grade.of(marks)==='S') Bounty.bump('grade',1);\n"), 'bumped', 'a win at S does not move the grade hunt');
+  want(wsrc.split("Bounty.bump('grade'").length === 2, 'once', 'the grade hunt is moved more than once a win');
+  return { checks };
+})();
 const eliteOwedNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -36512,6 +36545,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
 console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);
 console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);
 console.log(`  kind slips counted   (in the kind slip line: a sitting's kind slips, said on the What kind of answer? drill)`);
