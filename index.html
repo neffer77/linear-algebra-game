@@ -11867,12 +11867,32 @@ const Revenge = {
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  /* Wins at S in a row. A campaign win at S adds one to the run, any other
+     campaign win or a campaign fall ends it; a retreat leaves it as it was.
+     The best run of the sitting is kept beside it, and nothing is saved. */
+  sRun: 0, sTop: 0, sPrev: 0, sEnded: 0,
   won(B, gold){
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
     if(B.graded==='S') this.tops++;
+    this.sEnded=0; this.sPrev=this.sTop;
+    if(B.graded==='S'){ this.sRun++; this.sTop=Math.max(this.sTop, this.sRun); }
+    else { if(this.sRun>=2) this.sEnded=this.sRun; this.sRun=0; }
     return true;
+  },
+  // a campaign fall ends a run of wins at S
+  broke(B){ if(B && B.mode==='campaign'){ this.sRun=0; this.sEnded=0; } },
+  /* On the victory card under the grade: the second win at S in a row and on
+     says the run and the sitting's best, and a win short of S that ends a run
+     of two or more says so. */
+  sRunLine(B, counted){
+    if(!counted || !B) return '';
+    const on=B.graded==='S' && this.sRun>=2;
+    if(!on && !(this.sEnded>=2)) return '';
+    const tail = this.sRun>this.sPrev ? (this.sPrev>=2 ? ' · <b style="color:var(--gold)">a new best this sitting</b>' : '') : ` · best this sitting ${this.sTop}`;
+    const text = on ? `🏅 ${this.sRun} wins at S in a row${tail}` : `🏅 Your run of ${this.sEnded} wins at S in a row ends here.`;
+    return `<div class="small" id="sRunLine" data-run="${on?this.sRun:0}" style="color:${on?'var(--gold)':'var(--dim)'};margin-top:4px">${text}</div>`;
   },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
   mile(){ return this.wins>0 && this.wins%this.EVERY===0; },
@@ -13370,6 +13390,7 @@ const Battle = {
           ${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           ${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}
           ${Sitting.streakLine(this.runBest, sb0, counted)}
+          ${Sitting.sRunLine(this, counted)}
           ${Heaviest.line(this.heavy, hb0, counted)}
           ${Familiar.line(this)}
           ${Letters.soon(g)}
@@ -13416,6 +13437,7 @@ const Battle = {
     const g=Game.s;
     const path=WarPath.broke(); March.broke();
     Gauntlet.end();   // a fall breaks off a gauntlet run
+    Sitting.broke(this);   // and a run of wins at S
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;

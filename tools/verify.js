@@ -11948,6 +11948,46 @@ const sittingEliteNotes = (() => {
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
   return { checks };
 })();
+/* Wins at S in a row: a campaign win at S adds to the run, any other campaign
+   win ends it (said when it was two or more), a campaign fall ends it, other
+   modes leave it, and the card's line says the run and the sitting's best. */
+const sittingRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run', key, msg); };
+  let seed = 41;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  let run = 0, top = 0, news = 0, ends = 0;
+  for (let step = 0; step < 3000; step++) {
+    const r = rnd(10), mode = r < 7 ? 'campaign' : r < 8 ? 'arena' : 'daily';
+    if (rnd(9) === 0) { const prev = run; S.broke({ mode }); if (mode === 'campaign') run = 0;
+      want(S.sRun === run, `fall ${step}`, `${S.sRun} after a ${mode} fall from ${prev}`); continue; }
+    const graded = rnd(3) ? 'S' : ['A', 'B', 'C'][rnd(3)];
+    const B = { mode, graded, runBest: 1 }, counted = S.won(B, 5), prevTop = top;
+    let ended = 0;
+    if (mode === 'campaign') { if (graded === 'S') { run++; top = Math.max(top, run); } else { if (run >= 2) ended = run; run = 0; } }
+    want(S.sRun === run && S.sTop === top, `run ${step}`, `${S.sRun}/${S.sTop}, not ${run}/${top}`);
+    const line = S.sRunLine(B, counted);
+    if (mode !== 'campaign') want(line === '', `mode ${step}`, line);
+    else if (graded === 'S' && run >= 2) {
+      want(line.includes(`🏅 ${run} wins at S in a row`) && line.includes(`data-run="${run}"`), `said ${step}`, line);
+      const isNew = run > prevTop;
+      if (isNew && prevTop >= 2) news++;
+      want(isNew ? (line.includes('a new best this sitting') === (prevTop >= 2) && !line.includes('best this sitting ' + top))
+        : line.includes(` · best this sitting ${top}</div>`), `best ${step}`, `${run}/${prevTop}: ${line}`);
+    } else if (ended) { ends++; want(line.includes(`Your run of ${ended} wins at S in a row ends here.`), `ends ${step}`, line); }
+    else want(line === '', `quiet ${step}`, `${graded} ${run}: ${line}`);
+  }
+  want(news > 3 && ends > 30, 'enough', `${news} new bests, ${ends} ends`);
+  want(S.sRunLine({ mode: 'campaign', graded: 'S' }, false) === '', 'uncounted', 'an uncounted win speaks');
+  const lo = html.indexOf('\n  lose(){'), lsrc = html.slice(lo, html.indexOf('setTimeout(()=>{', lo + 400));
+  want(lsrc.includes('Sitting.broke(this);'), 'fall', 'a fall does not end the run');
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
+  return { checks };
+})();
 /* The sitting's tally, kept in parts: every part of the tally is one span
    that does not wrap, the dots fall between spans, and the words are the same
    as the plain tally's. */
@@ -36604,6 +36644,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
 console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
