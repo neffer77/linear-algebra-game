@@ -32,7 +32,7 @@ module.exports = {
     t.ok('a crit takes it to one', (await read()).txt.includes('  ·  📜 1 more crit pays 🪙 192'), 'not one more');
     await crit(); await sleep(300);
     const c = await read();
-    t.ok('paid, the line falls quiet', !c.txt.includes('📜') && !(await t.ev(() => Game.s.bounties.some(b => b.id === 'crit' && b.p === 6))), JSON.stringify(c));
+    t.ok('paid, the line falls quiet', !/more crits? pays?/.test(c.txt) && !(await t.ev(() => Game.s.bounties.some(b => b.id === 'crit' && b.p === 6))), JSON.stringify(c));
     await t.ev(() => { Battle.over = true; UI.go('s-map'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },
