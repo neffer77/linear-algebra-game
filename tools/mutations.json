@@ -1,25 +1,25 @@
 {
-  "change": "The retry, reckoned",
+  "change": "One like it, in the yard",
   "mutations": [
     {
-      "name": "retry reckoned: the fall card leaves it out",
+      "name": "yard redo: the miss sets no second go",
       "file": "index.html",
-      "find": "        ${Reckon.retry(duel ? Rival.make(this.ri) : REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}\n",
+      "find": "    this.redo=this.redoOf(ok);\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "retry reckoned: the rest reckoned at the health now",
+      "name": "yard redo: a second go brings a third",
       "file": "index.html",
-      "find": "const after=rest ? this.of(f, {hp:g.maxHp}) : null;",
-      "replace": "const after=rest ? this.of(f, g) : null;",
+      "find": "(!ok && this.cur && !this.cur.redo && !(this.lesson",
+      "replace": "(!ok && this.cur && !(this.lesson",
       "run": "verify"
     },
     {
-      "name": "retry reckoned: a rest offered that cannot be paid",
+      "name": "yard redo: the second go asked at a new rung",
       "file": "index.html",
-      "find": "REALMS[this.ri].foes[this.fi], g, g.gold>=Game.restCost())}",
-      "replace": "REALMS[this.ri].foes[this.fi], g, true)}",
+      "find": "const diff = again ? again.diff :",
+      "replace": "const diff = false ? again.diff :",
       "run": "verify"
     }
   ]

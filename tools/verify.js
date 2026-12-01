@@ -11121,6 +11121,33 @@ const retryReckonNotes = (() => {
   want(lsrc.includes('${g.gold>=Game.restCost()\n'), 'offer', 'the rest button changed its test');
   return { checks };
 })();
+/* One like it, in the yard. A miss in a drill asks the same topic again at
+   the same rung, and a second go is never followed by a third. */
+const yardRedoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard redo', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const T = new Function('return {' + method('redoOf(ok){') + ',' + method('redoHtml(ok){') + '};')();
+  for (const ok of [true, false]) for (const redo of [false, true]) for (const fmt of [null, 'meet', 'tf', 'build']) for (const diff of [1, 2, 3]) {
+    T.cur = { key: 'dot', redo }; T.curDiff = diff; T.lesson = fmt ? { format: fmt } : null;
+    const r = T.redoOf(ok), owed = !ok && !redo && fmt !== 'meet';
+    want(owed ? !!r && r.key === 'dot' && r.diff === diff : r === null, `${ok} ${redo} ${fmt} ${diff}`, JSON.stringify(r));
+    T.redo = r;
+    const h = T.redoHtml(ok);
+    want(owed ? h.includes('id="trainRedo"') && h.includes('<b>The next one is like it</b>')
+      : ok && redo ? h.includes('id="trainRedone"') && h.includes('<b>Got it this time.</b>') : h === '', `say ${ok} ${redo} ${fmt}`, h);
+  }
+  T.cur = null; T.redo = null;
+  want(T.redoOf(false) === null && T.redoHtml(true) === '', 'none', 'a redo with no question');
+  const nx = method('next(){'), an = method('answer(btn,choice){'), sp = method('startPool(what){');
+  want(nx.includes('const again=this.redo; this.redo=null;') && nx.includes('const key = again ? again.key :') && nx.includes('const diff = again ? again.diff :'), 'next', 'the next question does not follow the miss');
+  want(nx.includes('this.curDiff=diff;') && nx.includes('if(again) this.cur.redo=true;') && nx.includes(`(this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '')`), 'mark', 'the second go is not marked');
+  want(an.includes('this.redo=this.redoOf(ok);') && an.indexOf('this.redo=this.redoOf(ok);') < an.indexOf('this.redoHtml(ok)') && an.includes("${this.redo?'One like it ▶':'Next riddle ▶'}"), 'answer', 'the miss does not set or say the second go');
+  want(sp.includes('this.redo=null;'), 'start', 'a new drill inherits the last one\'s second go');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35540,6 +35567,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  one like it, yard ${pad(yardRedoNotes.checks.toLocaleString(), 12)}  (a miss in the Training Grounds asks the same topic again at the same rung, once)`);
 console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
 console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);
 console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);

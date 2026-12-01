@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/yardredo'),    // a miss in a drill asks the same topic again, once
   require('./play/retryreckon'), // the fall card reckons the retry now and after a rest
   require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
   require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
