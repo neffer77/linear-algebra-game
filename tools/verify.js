@@ -5551,7 +5551,7 @@ const drillSummaryNotes = (() => {
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
   const Mastery = { eff: k => now[k], label: () => 'steady' };   // no band crossed: what climbed a band is checked on its own
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')(TOPIC_LABEL, Mastery);
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -5860,7 +5860,7 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
   want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
@@ -9173,8 +9173,8 @@ const bandClimbNotes = (() => {
     want(exp.slice(3).every(x => !h.includes(LBL[x.k] + ' now')) && (exp.length > 3 ? h.includes(`· and ${exp.length - 3} more</div>`) : !h.includes('more</div>')), 'three ' + run, h);
   }
   want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
-  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from)};"), 'kept', 'the summary does not keep the climb');
-  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
+  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos};"), 'kept', 'the summary does not keep the climb');
+  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
 /* What a level adds. A victory that brings a level says how much more health
@@ -11175,6 +11175,31 @@ const yardRuleNotes = (() => {
   T.cur = null; want(T.ruleHtml(false) === '', 'none', 'a rule with no question');
   want(method('startPool(what){').includes('this.ruleShown={};'), 'start', 'a new drill counts the last drill\'s misses');
   want(method('answer(btn,choice){').includes('${slipNote}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}'), 'wired', 'the miss does not restate the rule');
+  return { checks };
+})();
+/* The second goes, counted. Leaving a drill says how many of the questions
+   asked again after a miss were landed. */
+const redoSumNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('second goes counted', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const T = new Function('return {' + method('redoSumHtml(s){') + '};')();
+  want(T.redoSumHtml(null) === '' && T.redoSumHtml({}) === '' && T.redoSumHtml({ redos: { n: 0, l: 0 } }) === '', 'none', 'a drill with no second go counts them');
+  want(T.redoSumHtml({ redos: { n: 1, l: 1 } }).endsWith('>↺ the second go landed</span>') && T.redoSumHtml({ redos: { n: 1, l: 0 } }).endsWith('>↺ the second go missed</span>'), 'one', 'a single second go is miscounted');
+  for (let n = 2; n < 9; n++) for (let l = 0; l <= n; l++) {
+    const h = T.redoSumHtml({ redos: { n, l } });
+    want(h === ` · <span id="trainRedos" data-n="${n}" data-l="${l}" style="white-space:nowrap">↺ ${l} of ${n} second goes landed</span>`, `${l}/${n}`, h);
+  }
+  // counted only on a second go, landed only when right, before the next one is owed
+  const an = method('answer(btn,choice){');
+  const cnt = "    if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }\n";
+  want(an.includes(cnt) && an.indexOf(cnt) < an.indexOf('this.redo=this.redoOf(ok);'), 'count', 'second goes are not counted as they are answered');
+  const Tc = new Function('return { redos:{n:0,l:0}, step(ok){' + cnt + '} };')();
+  for (const [redo, ok, n, l] of [[false, false, 0, 0], [true, false, 1, 0], [false, true, 1, 0], [true, true, 2, 1]]) { Tc.cur = { redo }; Tc.step(ok); want(Tc.redos.n === n && Tc.redos.l === l, `seq ${redo} ${ok}`, JSON.stringify(Tc.redos)); }
+  want(method('startPool(what){').includes('this.redos={n:0, l:0};') && method('summary(){').includes('redos:this.redos}'), 'start', 'second goes are not counted per drill');
+  want(method('summaryHtml(s){').includes('${this.redoSumHtml(s)}${this.climbHtml(s)}'), 'said', 'leaving a drill does not count its second goes');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35596,6 +35621,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  second goes counted ${pad(redoSumNotes.checks.toLocaleString(), 11)}  (leaving a drill says how many questions asked again after a miss were landed)`);
 console.log(`  the rule, in the yard ${pad(yardRuleNotes.checks.toLocaleString(), 9)}  (a miss in a drill restates the rule; the second on a topic brings its worked example)`);
 console.log(`  one like it, yard ${pad(yardRedoNotes.checks.toLocaleString(), 12)}  (a miss in the Training Grounds asks the same topic again at the same rung, once)`);
 console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
