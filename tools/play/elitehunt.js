@@ -21,8 +21,8 @@ module.exports = {
       Game.s.cleared['0:0'] = true;
       Game.s.bounties = [{ id: 'elite', n: 1, p: 0, gold: 150 }, { id: 'solve', n: 30, p: 0, gold: 210 }, { id: 'crit', n: 9, p: 0, gold: 288 }];
       UI.go('s-map'); UI.renderMap();
-      const all = [...document.querySelectorAll('#s-map *')].filter(e => e.children.length === 0 || e.tagName === 'LI');
-      const row = all.map(e => e.textContent).find(x => /Fell 1 elite/.test(x)) || null;
+      const el = document.querySelector('.bounty[data-bounty="elite"]');
+      const row = el && /Fell 1 elite/.test(el.textContent) ? el.textContent.replace(/\s+/g, ' ').trim() : null;
       return { row, wide: document.documentElement.scrollWidth <= innerWidth + 1, rolled: BOUNTY_KINDS.filter(k => !k.when || k.when()).some(k => k.id === 'elite') };
     });
     t.ok('the board names the hunt', !!map.row, JSON.stringify(map));
