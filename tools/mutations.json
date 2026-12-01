@@ -1,25 +1,25 @@
 {
-  "change": "A purse for a run",
+  "change": "Your own slips, checked",
   "mutations": [
     {
-      "name": "run purse: paid every fifth and after",
+      "name": "own slips: the squire never makes yours",
       "file": "index.html",
-      "find": "if(n!==this.AT || this.paid[d] || !Game.s) return '';",
-      "replace": "if(n<this.AT || !Game.s) return '';",
+      "find": "const pool=mine.length ? mine : named.length ? named : wrong;",
+      "replace": "const pool=named.length ? named : wrong;",
       "run": "verify"
     },
     {
-      "name": "run purse: one drill's run pays all three",
+      "name": "own slips: not named as yours",
       "file": "index.html",
-      "find": "const purse=RuleRun.pay('find', this.run);",
-      "replace": "const purse=RuleRun.pay('name', this.run);",
+      "find": "(c.mine ? ` It was a slip you made earlier this sitting: ${c.slip}.` :",
+      "replace": "(false ? ` It was a slip you made earlier this sitting: ${c.slip}.` :",
       "run": "verify"
     },
     {
-      "name": "run purse: paid but not said",
+      "name": "own slips: topics drawn evenly",
       "file": "index.html",
-      "find": "${this.verdict(c, saysRight)}</div>${purse}",
-      "replace": "${this.verdict(c, saysRight)}</div>",
+      "find": "return own.length && R.chance(0.5) ? R.pick(own) : R.pick(met);",
+      "replace": "return R.pick(met);",
       "run": "verify"
     }
   ]
