@@ -45892,7 +45892,17 @@ const Optim = {
    work each count right calls in a row this sitting, said on the tally from
    three, as the yard's score line does; a wrong call ends it. Never saved. */
 const RuleRun = {
-  say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; }
+  say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
+  /* A purse for a run. The first time a run in one of the rule drills reaches
+     five in a sitting, that drill pays 🪙 20, said under the call. Once a
+     sitting for each drill, so the three are worth 🪙 60 at most; it pays only
+     gold, and the sitting's marks are never saved. */
+  AT:5, PURSE:20, paid:{},
+  pay(d, n){
+    if(n!==this.AT || this.paid[d] || !Game.s) return '';
+    this.paid[d]=1; Game.s.gold+=this.PURSE; Game.save(); Sfx.coin(2);
+    return `<div class="small" id="runPurse" style="margin-top:4px;font-weight:800;color:var(--gold)">🔥 Five in a row · 🪙 ${this.PURSE}, once a sitting for this drill</div>`;
+  }
 };
 
 const NameRule = {
@@ -45959,6 +45969,7 @@ const NameRule = {
     const ok=c.opts[i].k===c.k;
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    const purse=RuleRun.pay('name', this.run);
     document.querySelectorAll('#ruleOpts .ruleOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -45966,7 +45977,7 @@ const NameRule = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>
+    document.getElementById('ruleOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Named: this is ${nm}.` : `Not that one. This is ${nm}, and its rule is the one in green.`}</div>${purse}
       ${ok ? '' : this.mixHtml(c.opts[i].k)}
       ${c.eg ? `<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>${c.eg}</div>` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>${c.st.a}</b></div>
@@ -46027,6 +46038,7 @@ const FindQ = {
     const ok=c.qs[i].k===c.k;
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    const purse=RuleRun.pay('find', this.run);
     document.querySelectorAll('#findOpts .findOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -46034,7 +46046,7 @@ const FindQ = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k, was=TOPIC_LABEL[c.qs[i].k]||c.qs[i].k;
-    document.getElementById('findOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔎 Found: the rule for ${nm}.` : `Not that one. The rule is for ${nm}, the question in green.`}</div>
+    document.getElementById('findOut').innerHTML=`<div style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔎 Found: the rule for ${nm}.` : `Not that one. The rule is for ${nm}, the question in green.`}</div>${purse}
       ${ok ? '' : `<div class="small" id="findMix" style="margin-top:4px">The question you picked is ${was}.</div>`}
       <button class="btn gold" id="findNext" style="margin-top:8px" onclick="FindQ.ask()">Next rule</button>
       ${ok ? '' : `<button class="btn sm" id="findDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
@@ -46102,6 +46114,7 @@ const CheckWork = {
     const ok=saysRight===(c.slip===null);
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
+    const purse=RuleRun.pay('check', this.run);
     document.querySelectorAll('#checkOpts .checkOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -46109,7 +46122,7 @@ const CheckWork = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('checkOut').innerHTML=`<div id="checkSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, saysRight)}</div>
+    document.getElementById('checkOut').innerHTML=`<div id="checkSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, saysRight)}</div>${purse}
       <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">${c.st.ex||''}</div>
       <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="CheckWork.ask()">Next answer</button>
       ${ok ? '' : `<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
@@ -46129,7 +46142,7 @@ const RuleDrills = {
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is.</div>${b}${this.sitting()}</div>`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${this.sitting()}</div>`;
   },
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */

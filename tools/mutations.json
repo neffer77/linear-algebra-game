@@ -1,25 +1,25 @@
 {
-  "change": "What the rule drills came to",
+  "change": "A purse for a run",
   "mutations": [
     {
-      "name": "rule sitting: drills not played shown too",
+      "name": "run purse: paid every fifth and after",
       "file": "index.html",
-      "find": ".filter(([o])=>(o.n||0)>0)",
-      "replace": ".filter(([o])=>true)",
+      "find": "if(n!==this.AT || this.paid[d] || !Game.s) return '';",
+      "replace": "if(n<this.AT || !Game.s) return '';",
       "run": "verify"
     },
     {
-      "name": "rule sitting: right and asked swapped",
+      "name": "run purse: one drill's run pays all three",
       "file": "index.html",
-      "find": ".map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);",
-      "replace": ".map(([o,w])=>`${w} ${o.n} of ${o.right||0}`);",
+      "find": "const purse=RuleRun.pay('find', this.run);",
+      "replace": "const purse=RuleRun.pay('name', this.run);",
       "run": "verify"
     },
     {
-      "name": "rule sitting: left off the panel",
+      "name": "run purse: paid but not said",
       "file": "index.html",
-      "find": "${b}${this.sitting()}</div>`;",
-      "replace": "${b}</div>`;",
+      "find": "${this.verdict(c, saysRight)}</div>${purse}",
+      "replace": "${this.verdict(c, saysRight)}</div>",
       "run": "verify"
     }
   ]

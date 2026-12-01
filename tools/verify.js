@@ -8429,7 +8429,8 @@ const rematchNotes = (() => {
    builds one of them finds it, as the page does. */
 globalThis.RuleRun = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), a = html.indexOf('const RuleRun = {');
-  return new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleRun;')();
+  // its purse pays into a knight of its own here, so the drills' harnesses can run long
+  return new Function('Game', 'Sfx', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return RuleRun;')({ s: { gold: 0 }, save() {} }, { coin() {} });
 })();
 const nameRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -11339,6 +11340,39 @@ const ruleDrillsNotes = (() => {
   const body = html.slice(html.indexOf("let head = '<div class=\"panel\"><h2"), h);
   want(!/NameRule\.btn|FindQ\.btn|CheckWork\.btn/.test(body), 'apart', 'a rule drill is still in the panel that picks topics');
   return { checks, sat: 8 };
+})();
+/* A purse for a run: the first run of five in a sitting in each rule drill
+   pays 🪙 20 once, said under the call, and only gold. */
+const runPurseNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule run purse', key, msg); };
+  const a = html.indexOf('const RuleRun = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const make = () => { const g = { s: { gold: 7, topicStats: {} }, saves: 0, save() { this.saves++; } }, coins = [];
+    return { g, coins, R: new Function('Game', 'Sfx', src + ';return RuleRun;')(g, { coin(n) { coins.push(n); } }) }; };
+  const { g, coins, R } = make();
+  want(R.AT === 5 && R.PURSE === 20, 'sums', `${R.AT} ${R.PURSE}`);
+  // runs of every length, in every drill: the fifth pays once, nothing else does
+  const paidAt = [];
+  for (const d of ['name', 'find', 'check']) for (let round = 0; round < 3; round++) for (let n = 0; n <= 12; n++) {
+    const before = g.s.gold, out = R.pay(d, n);
+    if (out) paidAt.push(`${d}${n}`);
+    want(out ? g.s.gold === before + 20 && out.includes('id="runPurse"') && out.includes('🔥 Five in a row · 🪙 20, once a sitting for this drill') : g.s.gold === before, `pay ${d} ${round} ${n}`, out);
+  }
+  want(paidAt.join() === 'name5,find5,check5', 'once each', paidAt.join());
+  want(g.s.gold === 67 && g.saves === 3 && coins.join() === '2,2,2', 'paid', `${g.s.gold} ${g.saves} ${coins}`);
+  want(JSON.stringify(Object.keys(g.s).sort()) === '["gold","topicStats"]', 'only gold', Object.keys(g.s).join());
+  // no knight, no purse
+  const m = make(); m.g.s = null;
+  want(m.R.pay('name', 5) === '' && m.coins.length === 0 && !m.R.paid.name, 'no knight', 'paid with no knight');
+  // each drill reckons it on its own run, and says it under the call
+  for (const [obj, d, after] of [['NameRule', 'name', 'its rule is the one in green.`}</div>${purse}'], ['FindQ', 'find', 'the question in green.`}</div>${purse}'], ['CheckWork', 'check', '${this.verdict(c, saysRight)}</div>${purse}']]) {
+    const s = html.slice(html.indexOf('const ' + obj + ' = {'), html.indexOf('\n};\n', html.indexOf('const ' + obj + ' = {')));
+    want(s.includes(`    this.run=ok ? (this.run||0)+1 : 0;\n    const purse=RuleRun.pay('${d}', this.run);\n`), 'reckoned ' + obj, 'the drill does not reckon the purse on its run');
+    want(s.includes(after), 'said ' + obj, 'the purse is not said under the call');
+  }
+  want(html.includes('Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>'), 'promised', 'the Rule drills panel does not say the purse');
+  return { checks };
 })();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -35759,6 +35793,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  rule run purse     ${pad(runPurseNotes.checks.toLocaleString(), 12)}  (the first run of five in each rule drill pays 🪙 20, once a sitting)`);
 console.log(`  rule drill sitting ${pad(ruleDrillsNotes.sat.toLocaleString(), 12)}  (the rule drills panel says what this sitting's drills came to, only the ones played)`);
 console.log(`  rule drills panel  ${pad(ruleDrillsNotes.checks.toLocaleString(), 12)}  (the three rule drills sit in a panel of their own, after the drills that pick topics)`);
 console.log(`  rule drill runs    ${pad(ruleRunNotes.checks.toLocaleString(), 12)}  (Name the rule, Find the question and Check the work say a run of right calls from three)`);
