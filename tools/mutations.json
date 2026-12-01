@@ -1,25 +1,25 @@
 {
-  "change": "The Bestiary reckons",
+  "change": "The best your gold reaches",
   "mutations": [
     {
-      "name": "bestiary reckoning: left off",
+      "name": "gold reaches: the cheapest named again",
       "file": "index.html",
-      "find": "             ${Game.s?Reckon.line(f, Game.s):''}\n",
-      "replace": "",
+      "find": ".sort((a,b)=>f(b)-f(a))[0];\n    return best||null;",
+      "replace": ".sort((a,b)=>f(a)-f(b))[0];\n    return best||null;",
       "run": "verify"
     },
     {
-      "name": "bestiary reckoning: the shadows reckoned",
+      "name": "gold reaches: past the purse",
       "file": "index.html",
-      "find": "${f.boss?'👑 ':''}???</div></div>`).join('')",
-      "replace": "${f.boss?'👑 ':''}???${Reckon.line(f, Game.s)}</div></div>`).join('')",
+      "find": "!has(v) && v.cost<=g.gold && f(v)>f(x))",
+      "replace": "!has(v) && v.cost<=g.gold+200 && f(v)>f(x))",
       "run": "verify"
     },
     {
-      "name": "bestiary reckoning: blows rounded down",
+      "name": "gold reaches: what is owned offered",
       "file": "index.html",
-      "find": "blows:Math.ceil(f.hp/blow),",
-      "replace": "blows:Math.floor(f.hp/blow),",
+      "find": "v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))",
+      "replace": "v.cost>0 && !v.forge && v.cost<=g.gold && f(v)>f(x))",
       "run": "verify"
     }
   ]

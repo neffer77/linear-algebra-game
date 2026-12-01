@@ -226,6 +226,14 @@ const SUITES = [
   require('./play/vsplate'),       // a Smithy plate says how many blows the next foe needs to fell you in it
   require('./play/besttopic'),     // a Bestiary realm's topics are chips that open a drill
   require('./play/bestreckon'),    // a beaten foe in the Bestiary is reckoned against the knight
+  require('./play/learngo'),       // a topic under what a fight taught opens a drill of it
+  require('./play/brag'),          // a boss felled offers a line to share
+  require('./play/tosolid'),       // a drill says how many right in a row make its topic solid
+  require('./play/vsrune'),        // a rune says how many blows the next foe needs to fell you with it on
+  require('./play/totrophy'),      // the trophy shelf says how many fights to the next trophy
+  require('./play/dailybrag'),     // a Daily Skirmish run offers its score to share
+  require('./play/holds'),         // a drill on a solid topic says how long it stays solid
+  require('./play/reachbest'),     // the map's ready card names the best the purse reaches
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

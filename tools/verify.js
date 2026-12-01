@@ -9311,6 +9311,265 @@ const bestReckonNotes = (() => {
   }
   return checks;
 })();
+const learnedGoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('taught, to drill', key, msg); };
+  const a = html.indexOf('\n  learnedName(k){', html.indexOf('\nconst Battle = {')), src = html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  const ls = html.indexOf('const TOPIC_LABEL = {'), TOPIC_LABEL = new Function(html.slice(ls, html.indexOf('\n};', ls) + 3) + 'return TOPIC_LABEL;')();
+  want(Object.keys(TOPIC_LABEL).length >= 20, 'labels', 'the topic names could not be read');
+  const B = new Function('TOPIC_LABEL', 'return {' + src + '};')(TOPIC_LABEL);
+  for (const [k, nm] of Object.entries(TOPIC_LABEL)) {
+    const h = B.learnedName(k);
+    want(h === `<button class="lrnGo" data-k="${k}" onclick="UI.go('s-train');Train.startPool('${k}')" aria-label="Practise ${nm}">${nm}</button>`, k, h);
+  }
+  for (const k of ['oddKey', 'x1', '']) want(B.learnedName(k) === k, 'plain ' + k, 'a key with no name is offered as a drill: ' + B.learnedName(k));
+  const l = html.indexOf('\n  learnedHtml(){'), tpl = html.slice(l, html.indexOf('\n  },\n', l));
+  want(tpl.includes('<span>${this.learnedName(k)}${st!==\'free\'?') && !tpl.includes('<span>${TOPIC_LABEL[k]||k}'), 'drawn', 'what a fight taught does not offer its topics to drill');
+  want(html.includes('.lrnGo{background:none;border:0;padding:0;') && html.includes('text-decoration:underline dotted;'), 'css', 'a topic to drill does not read as a link in its line');
+  return checks;
+})();
+const bragNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('share a win', key, msg); };
+  const a = html.indexOf('\nconst Brag = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  let toast = null; const UI = { toast: m => { toast = m; } };
+  const nav = {}, doc = { createElement: () => ({ setAttribute() {}, select() {}, remove() {}, style: {} }), body: { appendChild() {} }, execCommand: () => false };
+  const B = new Function('UI', 'navigator', 'document', src + ';return Brag;')(UI, nav, doc);
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];\n', rs) + 4, REALMS = new Function(html.slice(rs, re) + 'return REALMS;')();
+  const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const r of REALMS) for (const f of r.foes) for (const grade of ['S', 'A', 'C', 'D']) for (const lvl of [1, 7, 30]) {
+    const h = B.button(f, grade, lvl), key = `${f.nm} ${grade} ${lvl}`;
+    if (!f.boss) { want(h === '', key, 'a foe that is not a boss offers a share'); continue; }
+    const m = h.match(/^<button class="btn sm ghost" id="bragBtn" style="width:auto;margin-top:6px" data-say="([^"]*)" onclick="Brag\.share\(this\)">📣 Share this win<\/button>$/);
+    want(m && un(m[1]) === `⚔️ I felled ${f.nm} in Knights of the Eigenrealm · grade ${grade} · level ${lvl}`, key, h);
+  }
+  const odd = B.button({ boss: 1, nm: 'A "Q" <b>&' }, 'S', 2);
+  want(!/<b>/.test(odd) && /data-say="[^"]*A &quot;Q&quot; &lt;b>&amp;/.test(odd), 'escaped', 'a name with marks breaks the button: ' + odd);
+  want(B.button(null, 'S', 1) === '', 'none', 'no foe, yet a share');
+  // the phone's share sheet when it has one, else copied, else shown
+  let sent = null; nav.share = o => { sent = o; return Promise.resolve(); };
+  want(B.share({ dataset: { say: 'hi' } }) === 'shared' && sent && sent.text === 'hi', 'sheet', 'the share sheet is not used');
+  delete nav.share; toast = null;
+  want(B.share({ dataset: { say: 'hi' } }) === 'shown' && toast === 'hi', 'shown', 'with no way to copy, the line is not shown');
+  doc.execCommand = () => true; toast = null;
+  want(B.share({ dataset: { say: 'hi' } }) === 'copied' && toast === 'Copied: paste it anywhere.', 'copied', 'a copy is not said');
+  let clip = null; doc.execCommand = () => false; nav.clipboard = { writeText: t => { clip = t; return Promise.resolve(); } };
+  want(B.share({ dataset: { say: 'yo' } }) === 'copied' && clip === 'yo', 'clipboard', 'the clipboard is not used');
+  want(html.includes("${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}"), 'drawn', 'the victory card does not offer a boss win to share');
+  return checks;
+})();
+const toSolidNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('right to solid', key, msg); };
+  const ms = html.indexOf('\nconst Mastery = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const Game = { s: { topicStats: {}, qCount: 0 } };
+  const M = new Function('Game', 'clamp', 'return {' + pick('rec(key){') + pick('update(key, ok, weight, quality){') + pick('toSolid(r){') + '};')(Game, clamp);
+  // run the real update forward and count the hits it takes to latch mastered
+  const real = (m, seen, mastered) => {
+    Game.s.topicStats = { k: { c: 0, w: 0, m, seen, last: 0, mastered } };
+    if (mastered) return 0;
+    for (let n = 1; n <= 60; n++) if (M.update('k', true, 1, 1).mastered) return n;
+    return 0;
+  };
+  for (let m = 0; m <= 1.0001; m += 0.05) for (const seen of [0, 1, 2, 3, 4, 5, 8, 12, 20, 40, 90]) for (const mastered of [0, 1]) {
+    const mm = Math.min(1, m), r = { m: mm, seen, mastered }, n = M.toSolid(r), key = `${mm.toFixed(2)} ${seen} ${mastered}`;
+    want(n === real(mm, seen, mastered), key, 'says ' + n + ' right, the model takes ' + real(mm, seen, mastered));
+    want(r.m === mm && r.seen === seen, 'pure ' + key, 'counting changed the topic');
+  }
+  want(M.toSolid(null) === 0 && M.toSolid({ m: 0, seen: 0 }) === 6, 'fresh', 'a topic never met is not six right from solid');
+  // the drill says it only for a full answer
+  const ts = html.indexOf('\n  toSolidLine(key){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 4);
+  let fmt = null;
+  const Lesson = { weight: f => ({ meet: 0.25, tf: 0.5 })[f] || 1 };
+  M.holdsDays = () => -1;            // how long solid holds is checked on its own
+  const T = new Function('Game', 'Mastery', 'Lesson', 'return {' + src + '};')(Game, M, Lesson);
+  for (const [f, says] of [[null, true], ['meet', false], ['tf', false], ['pick', true]]) {
+    T.lesson = f ? { format: f } : null; Game.s.topicStats = { k: { m: 0.5, seen: 3, c: 0, w: 0 } };
+    const n = M.toSolid(Game.s.topicStats.k), h = T.toSolidLine('k');
+    want(says ? h === ` <span class="toSolid" data-n="${n}">⭐ ${n === 1 ? 'one more right' : n + ' right'} to solid</span>` : h === '', 'fmt ' + f, h);
+  }
+  T.lesson = null; Game.s.topicStats = { k: { m: 0.84, seen: 9, c: 0, w: 0 } };
+  want(T.toSolidLine('k') === ' <span class="toSolid" data-n="1">⭐ one more right to solid</span>', 'one', T.toSolidLine('k'));
+  Game.s.topicStats.k.mastered = 1; want(T.toSolidLine('k') === '', 'done', 'a mastered topic still counts');
+  want(html.includes('Lesson.chip(this.lesson) + this.toSolidLine(key) +'), 'drawn', 'the drill does not say how far to solid');
+  return checks;
+})();
+/* A rune against the next fight. A rune at the Rune Bench not yet worn says
+   how many of the next foe's blows would fell the knight at full health with
+   it on, beside the count now, exactly when it would take more; and the rune
+   is off again afterwards, the save as it was. */
+const vsRuneNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rune vs foe', key, msg); };
+  const at = html.indexOf('\nconst Reckon = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const line = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n', a + 1) + 1); };
+  const RS = new Function(html.slice(html.indexOf('const RUNES = ['), html.indexOf('];', html.indexOf('const RUNES = [')) + 2) + 'return RUNES;')();
+  const ru = html.slice(html.indexOf('\nconst Runes = {'), html.indexOf('\n  // Bought once', html.indexOf('\nconst Runes = {')));
+  let next = null, lvl = 1, plate = 0;
+  const Game = { s: { runes: {} }, armor: () => ({ def: plate }), maxHp: () => 100 + (lvl - 1) * 18 + plate * 5 };
+  const UI = { nextFoe: () => next }, Combat = { foeHit: (atk, def, j) => Math.max(4, Math.round(atk * j - def)) };
+  const Runes = new Function('Game', 'RUNES', ru.replace('const Runes = ', 'return ') + '};')(Game, RS);
+  const R = new Function('Game', 'UI', 'Runes', 'Combat', 'return {' + line('def(){') + pick('vsRune(r){') + '};')(Game, UI, Runes, Combat);
+  const hide = id => (id === 'r_hide' ? 3 : 0);
+  want(RS.length >= 3 && RS.some(r => r.id === 'r_hide'), 'runes', 'the runes did not load');
+  for (const atk of [1, 6, 9, 12, 20, 35, 60, 110]) for (lvl of [1, 4, 12]) for (plate of [0, 2, 8, 24]) for (const on of [[], ['r_edge'], ['r_hide'], ['r_edge', 'r_depth'], ['r_hide', 'r_depth']]) for (const r of RS) {
+    Game.s = { runes: {} }; on.forEach(id => { Game.s.runes[id] = 1; }); next = { f: { nm: 'Foe', atk } };
+    const before = JSON.stringify(Game.s.runes), h = R.vsRune(r), key = `${atk} ${lvl} ${plate} ${on} ${r.id}`;
+    want(JSON.stringify(Game.s.runes) === before, 'kept ' + key, 'reckoning a rune left it worn');
+    const hp = 100 + (lvl - 1) * 18 + plate * 5, d0 = plate + on.reduce((s, id) => s + hide(id), 0);
+    const now = Math.ceil(hp / Math.max(4, Math.round(atk - d0))), then = Math.ceil(hp / Math.max(4, Math.round(atk - d0 - hide(r.id))));
+    if (on.includes(r.id) || then <= now) { want(h === '', key, h); continue; }
+    want(h.includes(`data-then="${then}" data-now="${now}"`) && h.includes(`🛡️ Foe, next on your road, needs ${then} ${then === 1 ? 'blow' : 'blows'} to fell you with this · ${now} now</div>`), key, h);
+  }
+  Game.s = { runes: { r_hide: 0 } }; next = { f: { nm: 'F', atk: 30 } };
+  const was = R.vsRune(RS.find(r => r.id === 'r_hide'));
+  want(was.includes('data-then') && Game.s.runes.r_hide === 0, 'a nought kept', 'a nought left in the save was lost');
+  Game.s = { runes: {} }; next = null; want(R.vsRune(RS[1]) === '', 'no road', 'a count with no next fight');
+  Game.s = null; next = { f: { nm: 'F', atk: 30 } }; want(R.vsRune(RS[1]) === '', 'no knight', 'a count with no knight');
+  want(html.includes('<div class="ds">${r.ds}</div>${Reckon.vsRune(r)}</div>'), 'drawn', 'the Rune Bench does not reckon its runes');
+  return checks;
+})();
+/* Fights to the next trophy. The shelf in the knight's quarters says how many
+   fights stand between them and the trophy whose place is empty: the unbeaten
+   foes of the first realm whose champion is still up, the champion counted. */
+const toTrophyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fights to a trophy', key, msg); };
+  const rs = html.indexOf('const REALMS = ['), re = html.indexOf('\n];', rs) + 3;
+  const REALMS = new Function(html.slice(rs, re) + 'return REALMS;')();
+  const at = html.indexOf('\nconst Quarters = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, at); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const Q = new Function('REALMS', 'return {' + pick('trophies(g){') + pick('fightsToTrophy(g){') + pick('trophyLine(g){') + '};')(REALMS);
+  const keys = []; REALMS.forEach((r, ri) => r.foes.forEach((f, fi) => keys.push(ri + ':' + fi)));
+  let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const road = n => { const c = {}; keys.slice(0, n).forEach(k => { c[k] = 1; }); return c; };
+  const worlds = [];
+  for (let n = 0; n <= keys.length; n++) worlds.push(road(n));
+  for (let i = 0; i < 400; i++) { const c = {}; keys.forEach(k => { if (rnd() < i / 400) c[k] = rnd() < 0.5 ? 1 : true; }); worlds.push(c); }
+  worlds.forEach((cleared, i) => {
+    const g = { cleared }, tr = Q.trophies(g), next = tr.find(t => !t.won), ri = tr.indexOf(next);
+    const n = ri < 0 ? 0 : REALMS[ri].foes.filter((f, fi) => !cleared[ri + ':' + fi]).length;
+    want(Q.fightsToTrophy(g) === n, 'count ' + i, `${Q.fightsToTrophy(g)} for ${n}`);
+    want(!next || n >= 1, 'a champion counted ' + i, 'an empty place with no fight to it');
+    const h = Q.trophyLine(g);
+    if (!n) { want(h === '', 'full ' + i, h); return; }
+    want(h === ` <span class="toTrophy" data-n="${n}">🏆 ${n === 1 ? 'One fight to it: the champion.' : n + ' fights to it, the champion last.'}</span>`, 'line ' + i, h);
+  });
+  want(Q.fightsToTrophy({ cleared: {} }) === REALMS[0].foes.length, 'fresh', 'a fresh knight is not the whole first realm from a trophy');
+  want(Q.fightsToTrophy({ cleared: road(keys.length) }) === 0, 'all', 'a full shelf still counts fights');
+  want(html.includes("in ${next.realm}.${this.trophyLine(g)}` : 'the shelf is full.'}"), 'drawn', 'the shelf does not count its fights');
+  return checks;
+})();
+/* Share today's score. A Daily Skirmish run that scored offers its score to
+   share on the result, with a clean run said as one; a run that scored
+   nothing offers none. */
+const dailyBragNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('share a daily score', key, msg); };
+  const a = html.indexOf('\nconst Brag = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const B = new Function('UI', 'navigator', 'document', src + ';return Brag;')({ toast() {} }, {}, {});
+  const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const score of [-5, 0, 1, 20, 159, 1840, 99999, NaN, undefined]) for (const clean of [true, false]) for (const len of [12, 5]) {
+    const h = B.dailyButton(score, clean, len), key = `${score} ${clean} ${len}`;
+    if (!(score > 0)) { want(h === '', key, 'a run that scored nothing offers a share: ' + h); continue; }
+    const m = h.match(/^<button class="btn sm ghost" id="dBrag" style="width:auto;margin-top:8px" data-say="([^"]*)" onclick="Brag\.share\(this\)">📣 Share today's score<\/button>$/);
+    want(m && un(m[1]) === `🗡️ I scored ${score} in today's Daily Skirmish in Knights of the Eigenrealm${clean ? ', a clean run' : ''} · the same ${len} riddles for everyone`, key, h);
+  }
+  want(!/'/.test(B.dailyButton(10, true, 12).match(/data-say="([^"]*)"/)[1].replace(/today's/, '')), 'quote', 'a stray quote in the line');
+  const at = html.indexOf('\nconst Daily = {'), fin = html.slice(html.indexOf('\n  finish(){', at), html.indexOf('\n  }\n};', html.indexOf('\n  finish(){', at)));
+  want(fin.includes("${this.everLine(this.score, prior, record)}\n        ${Brag.dailyButton(this.score, !miss.length, this.LEN)}"), 'drawn', 'the Daily result does not offer its score to share');
+  want(fin.indexOf('const miss=') < fin.indexOf('Brag.dailyButton'), 'missed first', 'the clean run is read before the misses are');
+  return checks;
+})();
+/* How long solid holds. A drill question on a topic already solid says how
+   many whole days it stays solid unmet: the day the game's own fade, read as
+   eff() reads it, takes it under 0.85. */
+const holdsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('how long solid holds', key, msg); };
+  const ms = html.indexOf('\nconst Mastery = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const line = nm => { const a = html.indexOf('\n  ' + nm, ms); return html.slice(a, html.indexOf('\n', a + 1) + 1); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const Game = { s: { topicStats: {}, qCount: 0 } };
+  const M = new Function('Game', 'clamp', 'return {' + pick('toSolid(r){') + pick('holdsDays(r){') + line('daysSince(r){') + line('strength(r){') + line('_plain:') + pick('memory(){') + pick('retention(r){') + pick('eff(key){') + '};')(Game, clamp);
+  const day = 864e5, now = Date.now();
+  for (const m of [0.5, 0.84, 0.85, 0.86, 0.9, 0.95, 0.99, 1]) for (const seen of [0, 1, 3, 5, 9, 20, 60]) for (const ago of [0, 0.4, 1, 2.5, 7, 30]) {
+    const r = { m, seen, t: now - ago * day }, d = M.holdsDays(r), key = `${m} ${seen} ${ago}`;
+    const effAt = later => { Game.s.topicStats = { k: { m, seen, t: now - (ago + later) * day } }; return M.eff('k'); };
+    if (!seen || effAt(0) < 0.85 - 1e-9) { want(d === -1, key, 'a topic not solid now holds ' + d); continue; }
+    // exactly on the line, the clock moving a millisecond decides it: either answer is right
+    if (Math.abs(effAt(0) - 0.85) < 1e-6) { want(d === -1 || d < 1e-6, 'edge ' + key, 'a topic on the edge of solid holds ' + d); continue; }
+    want(d >= 0 && Math.abs(effAt(d) - 0.85) < 1e-6, key, `holds ${d} days, but the fade reads ${effAt(d)} then`);
+    want(effAt(Math.floor(d)) >= 0.85 - 1e-9, 'floor ' + key, 'the whole days said are not all solid');
+    want(r.m === m && r.seen === seen, 'pure ' + key, 'reading changed the topic');
+  }
+  want(M.holdsDays(null) === -1 && M.holdsDays({ m: 0.9, seen: 4 }) === -1, 'unmet', 'a topic with no date holds');
+  // the drill says it once there is no count to solid left
+  const ts = html.indexOf('\n  toSolidLine(key){'), src = html.slice(ts, html.indexOf('\n  },\n', ts) + 4);
+  const Lesson = { weight: f => ({ meet: 0.25 })[f] || 1 };
+  const T = new Function('Game', 'Mastery', 'Lesson', 'return {' + src + '};')(Game, M, Lesson);
+  for (const [m, seen, mastered, ago] of [[0.95, 20, 1, 0], [0.95, 20, 1, 3], [0.9, 5, 1, 0], [0.99, 60, 1, 10], [0.86, 5, 1, 0.5], [0.95, 20, 1, 400], [0.6, 3, 0, 0]]) {
+    Game.s.topicStats = { k: { m, seen, mastered, t: now - ago * day, c: 0, w: 0 } };
+    const r = Game.s.topicStats.k, n = M.toSolid(r), d = M.holdsDays(r), h = T.toSolidLine('k'), key = `${m} ${seen} ${ago}`;
+    if (n) { want(/data-n=/.test(h) && !/holds/.test(h), 'count ' + key, h); continue; }
+    if (d < 0) { want(h === '', 'gone ' + key, h); continue; }
+    const w = Math.floor(d);
+    want(h === ` <span class="toSolid holds" data-days="${w}">🧠 ${w < 1 ? 'solid, fading within a day' : `solid for ${w} more ${w === 1 ? 'day' : 'days'}`}</span>`, 'line ' + key, h);
+  }
+  T.lesson = { format: 'meet' }; Game.s.topicStats = { k: { m: 0.95, seen: 20, mastered: 1, t: now } };
+  want(T.toSolidLine('k') === '', 'rung', 'a lesson rung says how long solid holds');
+  return checks;
+})();
+/* The best your gold reaches. The map's ready card names the strongest piece
+   of the same kind the purse already pays for, when that is not the cheapest
+   one it names. Checked against every purse and every way of owning gear. */
+const reachBestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best your gold reaches', key, msg); };
+  const tbl = nm => { const a = html.indexOf('const ' + nm + ' = ['); return html.slice(a, html.indexOf('\n];\n', a) + 3); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, bs); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
+  const Game = { s: null };
+  const B = new Function('Game', tbl('WEAPONS') + '\n' + tbl('ARMORS') + '\nreturn {WEAPONS, ARMORS, B:{' + pick('nextUnlock(){') + pick('reaches(x){') + pick('reachLine(x){') + '}};')(Game);
+  const { WEAPONS, ARMORS } = B, all = WEAPONS.concat(ARMORS);
+  want(Game.s === null && B.B.reaches(WEAPONS[1]) === null, 'no knight', 'a line with no knight');
+  const kits = [['w0', 'a0', []], ['w1', 'a0', []], ['w0', 'a2', []], ['wD', 'a0', ['wD']], ['w0', 'aD', ['aD']], ['w3', 'a3', ['w1', 'w2']], ['w0', 'a0', ['w5']], ['w9', 'a8', []]];
+  for (const [w, a, own] of kits) for (const gold of [0, 59, 60, 70, 149, 150, 170, 300, 420, 620, 1121, 2600, 9000]) {
+    const owned = {}; own.forEach(id => owned[id] = 1);
+    Game.s = { gold, owned, weapon: w, armor: a };
+    const key = `${w} ${a} ${own.join('+')} ${gold}`, has = v => !!owned[v.id] || v.id === w || v.id === a;
+    for (const x of all.filter(v => v.cost > 0 && !v.forge)) {
+      const blade = WEAPONS.includes(x), f = blade ? v => v.dmg : v => v.def, list = blade ? WEAPONS : ARMORS;
+      let best = null;
+      if (gold >= x.cost) for (const v of list) if (v.cost > 0 && !v.forge && !has(v) && v.cost <= gold && f(v) > f(x) && (!best || f(v) > f(best))) best = v;
+      const got = B.B.reaches(x), line = B.B.reachLine(x), k = key + ' ' + x.id;
+      want(got === best, k, `reaches ${got && got.id}, want ${best && best.id}`);
+      if (!best) { want(line === '', 'line ' + k, line); continue; }
+      want(best.cost <= gold && !has(best) && f(best) > f(x), 'sound ' + k, best.id);
+      want(line === `<div class="dt reachBest" data-id="${best.id}">✨ Your gold reaches further: ${best.ic} ${best.nm}, 🪙 ${best.cost}, ${blade ? `hits for ${best.dmg}` : `blocks ${best.def} a blow`}</div>`, 'line ' + k, line);
+    }
+    const nx = B.B.nextUnlock();
+    if (nx && gold >= nx.cost && B.B.reaches(nx)) want(B.B.reaches(nx).cost > nx.cost, 'dearer ' + key, 'the line names something no dearer than the card');
+    want(Object.keys(Game.s).join() === 'gold,owned,weapon,armor' && Game.s.gold === gold, 'pure ' + key, 'reading changed the knight');
+  }
+  Game.s = { gold: 1121, owned: {}, weapon: 'w0', armor: 'a0' };
+  const nx = B.B.nextUnlock();
+  want(nx.id === 'w1' && B.B.reaches(nx).id === 'w5', 'example', `${nx.id} then ${B.B.reaches(nx) && B.B.reaches(nx).id}`);
+  want(html.includes('${Bounty.gain(nx)}</div>${Bounty.reachLine(nx)}</div>'), 'card', 'the ready card does not carry the line');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -33729,6 +33988,14 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);
+console.log(`  how long solid holds      ${pad(holdsNotes.toLocaleString(), 10)}  (a drill on a solid topic says how many whole days it stays solid unmet, by the game's own fade)`);
+console.log(`  share today's score       ${pad(dailyBragNotes.toLocaleString(), 10)}  (a Daily Skirmish run that scored offers its score to share, a clean run said as one; a run that scored nothing offers none)`);
+console.log(`  fights to the next trophy ${pad(toTrophyNotes.toLocaleString(), 10)}  (the shelf says how many fights stand between the knight and the empty place, the champion counted, along every road)`);
+console.log(`  a rune against the road   ${pad(vsRuneNotes.toLocaleString(), 10)}  (a rune not yet worn says how many of the next foe's blows fell the knight at full health with it on, beside now, only when more, and is taken off again)`);
+console.log(`  right answers to solid    ${pad(toSolidNotes.toLocaleString(), 10)}  (a drill question asked plainly says how many right in a row make its topic solid, the count the mastery model itself takes)`);
+console.log(`  share a boss win          ${pad(bragNotes.toLocaleString(), 10)}  (a campaign boss felled offers its name, grade and the knight's level to share, by the share sheet, a copy, or shown; no other foe does)`);
+console.log(`  taught, to drill          ${pad(learnedGoNotes.toLocaleString(), 10)}  (each topic named under what a fight taught opens a drill of it; a key with no name stays plain)`);
 console.log(`  the Bestiary reckons      ${pad(bestReckonNotes.toLocaleString(), 10)}  (a beaten foe in the Bestiary says how many plain blows fell it and how many of its blows fell the knight as they stand, under its numbers; a shadow never does)`);
 console.log(`  a realm's topics, to drill ${pad(bestTopicNotes.toLocaleString(), 10)}  (the topics under a Bestiary realm are chips, one a name, each with its band and opening a drill of that topic)`);
 console.log(`  a plate against the road  ${pad(vsPlateNotes.toLocaleString(), 10)}  (a Smithy plate not worn says how many of the next foe's blows fell the knight at full health in it, beside the worn plate's, only when more, and is put back)`);

@@ -38,7 +38,7 @@ const win = async (t, fi, hp = 1000) => {
   return t.ev(() => {
     const txt = id => { const e = document.getElementById(id); return e ? e.innerText : null; };
     const map = [...document.querySelectorAll('#resultBody button')].find(b => /Map|map|Onward/.test(b.innerText));
-    const btns = [...document.querySelectorAll('#resultBody button')].map(b => b.id || b.innerText.trim());
+    const btns = [...document.querySelectorAll('#resultBody button:not(.lrnGo)')].map(b => b.id || b.innerText.trim());
     return { next: txt('nextFight'), go: txt('nextGo'), low: txt('nextLow'), rest: txt('nextRest'),
       map: map ? map.innerText.trim() : null, mapGold: map ? map.classList.contains('gold') : null, btns,
       reckon: (() => { const e = document.querySelector('#resultBody .reckon'), nf = document.getElementById('nextFight');

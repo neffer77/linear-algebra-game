@@ -134,6 +134,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
 .pips{font-size:11px;color:var(--red);letter-spacing:1px}
 .mtag{float:right;font-size:11px;font-weight:800;opacity:.85}
+.toSolid{white-space:nowrap;color:var(--gold);font-weight:700}
 .bestTopic{width:auto;display:inline-block;padding:3px 8px;margin:3px 4px 0 0;font-size:12px}
 .bestTopic .mtag{float:none;margin-left:6px}
 .rev.bchip{border-color:#8a6d2a;color:#e9c46a}
@@ -558,6 +559,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
   border-radius:9px; padding:8px 10px; margin:8px 0; font-size:14px; line-height:1.55;}
 .cxinline b{color:var(--gold); font-size:11px; letter-spacing:.14em; text-transform:uppercase;}
 /* ---- lessons: the ladder a topic is taught up ---- */
+.lrnGo{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .lsn{display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:999px;
   background:#1f3350; border:1px solid #3d6a9c; color:#bfe0ff; font-size:10px; font-weight:800;
   letter-spacing:.06em; margin-left:6px; white-space:nowrap; font-family:var(--serif);}
@@ -5655,6 +5657,24 @@ const Mastery = {
     else if(r.m<0.6) r.mastered=0;            // it can be lost, and re-earned
     return {mastered:justMastered, was};
   },
+  /* How many right answers in a row, each a full one, would carry a topic to
+     solid: the same moving average as update, run forward on paper until it
+     crosses 0.85 with five answers seen, the latch that celebrates a topic
+     mastered. 0 when it is already mastered, or more than sixty away. */
+  toSolid(r){
+    if(!r || r.mastered) return 0;
+    let m=r.m||0, s=r.seen||0;
+    for(let n=1;n<=60;n++){ m=clamp(m+clamp(1/(2+s),0,1)*(1-m),0,1); s+=1; if(m>=0.85 && s>=5) return n; }
+    return 0;
+  },
+  /* How long a solid topic stays solid if it is left alone: the days until its
+     effective mastery, fading as eff() reads it, falls under 0.85, counted
+     from now. -1 when it is not solid now. Reads the topic, writes nothing. */
+  holdsDays(r){
+    if(!r || !r.seen || !(r.m>=0.85)) return -1;
+    const left=this.strength(r)*Math.log(r.m/0.85)-this.daysSince(r);
+    return left>=0 ? left : -1;
+  },
   // Within a session, spacing is counted in questions.
   dueIn(r){ return 3 + Math.round(r.m*r.m*22); },
   // Across sessions it has to be counted in days, or a topic answered
@@ -9366,6 +9386,21 @@ const Reckon = {
     if(then<=now) return '';
     return \`<div class="ds vsfoe vsplate" data-then="\${then}" data-now="\${now}">🛡️ \${f.nm}, next on your road, needs \${then} \${then===1?'blow':'blows'} to fell you in this · \${now} now</div>\`;
   },
+  /* A rune at the Rune Bench, reckoned against the same next fight: how many
+     of that foe's blows it would take to fell the knight at full health with
+     it worn, beside how many now. Said only when it would take more, so the
+     runes that sharpen or deepen say nothing they cannot promise. The rune is
+     worn for the sum alone and taken off again. */
+  vsRune(r){
+    const g=Game.s, nx=g && g.runes && UI.nextFoe();
+    if(!nx || !r || Runes.worn(r.id)) return '';
+    const f=nx.f, falls=()=>Math.ceil(Math.max(1, Game.maxHp())/Combat.foeHit(f.atk, this.def(), 1));
+    const now=falls(), had=Object.prototype.hasOwnProperty.call(g.runes, r.id), was=g.runes[r.id];
+    let then; g.runes[r.id]=1;
+    try { then=falls(); } finally { if(had) g.runes[r.id]=was; else delete g.runes[r.id]; }
+    if(then<=now) return '';
+    return \`<div class="ds vsfoe vsrune" data-then="\${then}" data-now="\${now}">🛡️ \${f.nm}, next on your road, needs \${then} \${then===1?'blow':'blows'} to fell you with this · \${now} now</div>\`;
+  },
   line(f, g){
     const s=this.of(f, g);
     if(!s) return '';
@@ -9816,6 +9851,37 @@ const Folio = {
    It also says how many more wins like this one the next level is, by the
    experience this foe pays, a sitting's first-win bonus left out since it
    comes once: a near goal reads as a number of fights, not of points. */
+/* A boss felled is worth telling someone. Its victory card offers a line to
+   share, the boss, the grade and the knight's level, through the phone's own
+   share sheet, or copied where there is none. The game sends nothing itself
+   and nothing is saved. */
+const Brag = {
+  text(f, grade, lvl){ return \`⚔️ I felled \${f.nm} in Knights of the Eigenrealm · grade \${grade} · level \${lvl}\`; },
+  esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); },
+  button(f, grade, lvl){
+    if(!f || !f.boss) return '';
+    return \`<button class="btn sm ghost" id="bragBtn" style="width:auto;margin-top:6px" data-say="\${this.esc(this.text(f, grade, lvl))}" onclick="Brag.share(this)">📣 Share this win</button>\`;
+  },
+  /* The Daily Skirmish asks everyone the same riddles on the same day, so its
+     score is the one worth comparing: a run that scored offers it to share,
+     with a clean run said as one. */
+  dailyText(score, clean, len){ return \`🗡️ I scored \${score} in today's Daily Skirmish in Knights of the Eigenrealm\${clean?', a clean run':''} · the same \${len} riddles for everyone\`; },
+  dailyButton(score, clean, len){
+    if(!(score>0)) return '';
+    return \`<button class="btn sm ghost" id="dBrag" style="width:auto;margin-top:8px" data-say="\${this.esc(this.dailyText(score, clean, len))}" onclick="Brag.share(this)">📣 Share today's score</button>\`;
+  },
+  share(btn){
+    const t=btn.dataset.say;
+    if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return 'shared'; }
+    let ok=false;
+    try{ const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0';
+      document.body.appendChild(a); a.select(); ok=document.execCommand('copy'); a.remove(); }catch(e){}
+    if(navigator.clipboard){ navigator.clipboard.writeText(t).catch(()=>{}); ok=true; }
+    UI.toast(ok ? 'Copied: paste it anywhere.' : t);
+    return ok ? 'copied' : 'shown';
+  }
+};
+
 const LevelBar = {
   read(g){ return g ? {lvl:g.lvl, xp:g.xp, need:60+(g.lvl-1)*45} : null; },
   pct(x, n){ return n>0 ? Math.max(0, Math.min(100, Math.round(x/n*100))) : 0; },
@@ -12899,9 +12965,17 @@ const Battle = {
       \${rows.map(({k,d})=>{
         const up=d.to>d.from, st=Lesson.stage(k);
         return \`<div class="small" data-learned="\${k}" style="display:flex;justify-content:space-between;gap:8px;line-height:1.9">
-          <span>\${TOPIC_LABEL[k]||k}\${st!=='free'?\` <span class="lsn">\${Lesson.ICON[st]} \${Lesson.LABEL[st]} next</span>\`:''}</span>
+          <span>\${this.learnedName(k)}\${st!=='free'?\` <span class="lsn">\${Lesson.ICON[st]} \${Lesson.LABEL[st]} next</span>\`:''}</span>
           <b style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${Math.round(d.from*100)}% → \${Math.round(d.to*100)}%\${this.bandText(d)}</b></div>\`;
       }).join('')}\${this.handsOnHtml(rows)}</div>\`;
+  },
+  /* A topic the fight moved is a way into practising it: its name on the
+     card opens a drill of just that topic, risen or fallen, so the one that
+     nearly went solid can be pushed over while it is fresh. A key with no
+     name in the Tome stays plain text. */
+  learnedName(k){
+    if(!TOPIC_LABEL[k]) return k;
+    return \`<button class="lrnGo" data-k="\${k}" onclick="UI.go('s-train');Train.startPool('\${k}')" aria-label="Practise \${TOPIC_LABEL[k]}">\${TOPIC_LABEL[k]}</button>\`;
   },
   /* A band crossed. A topic's percent moved on the card, but the word the
      rest of the game reads it by (weak, shaky, steady, solid) is what changes
@@ -13072,6 +13146,7 @@ const Battle = {
           \${Sitting.road(counted)}
           \${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           \${this.learnedHtml()}
+          \${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}
         \${Letters.card(letter)}
@@ -15061,6 +15136,23 @@ const Bounty = {
     all.sort((a,b)=>a.cost-b.cost);
     return all[0]||null;
   },
+  /* The best the purse reaches. The map's ready card named the cheapest piece
+     that beats what is worn, so a knight with 1,121 gold in a tunic was sent to
+     buy a 70-gold Leather Jerkin. This names the strongest piece of the same
+     kind the gold already pays for, when it is not that one: unowned, on sale,
+     better than the cheapest and no dearer than the purse. Null otherwise. */
+  reaches(x){
+    const g=Game.s; if(!g || !x || g.gold<x.cost) return null;
+    const blade=WEAPONS.includes(x), list=blade?WEAPONS:ARMORS, f=blade?(v=>v.dmg):(v=>v.def);
+    const has=v=>!!g.owned[v.id] || v.id===g.weapon || v.id===g.armor;
+    const best=list.filter(v=>v.cost>0 && !v.forge && !has(v) && v.cost<=g.gold && f(v)>f(x))
+      .sort((a,b)=>f(b)-f(a))[0];
+    return best||null;
+  },
+  reachLine(x){
+    const b=this.reaches(x); if(!b) return '';
+    return \`<div class="dt reachBest" data-id="\${b.id}">✨ Your gold reaches further: \${b.ic} \${b.nm}, 🪙 \${b.cost}, \${WEAPONS.includes(b)?\`hits for \${b.dmg}\`:\`blocks \${b.def} a blow\`}</div>\`;
+  },
   /* How far off the next unlock is, said in fights rather than a bare
      fraction. The bar read "10/60" and left the knight to work out what that
      meant; the line under it names what is missing and what the next fight on
@@ -15205,6 +15297,7 @@ const Daily = {
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
         \${this.everLine(this.score, prior, record)}
+        \${Brag.dailyButton(this.score, !miss.length, this.LEN)}
         <hr>
         <div class="small">All-time best: \${st.allTimeBest} · runs today: \${st.runs}</div>
         \${miss.length?\`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>
@@ -19218,7 +19311,7 @@ const UI = {
       \${nx && g.gold>=nx.cost?\`<hr><div class="node" id="unlockReady" onclick="UI.go('s-shop')">
           <div class="ico" style="font-size:24px">\${nx.ic}</div>
           <div style="flex:1"><div class="nm">\${nx.nm} is ready at the Smithy</div>
-            <div class="dt">🪙 \${nx.cost} of your \${g.gold} · \${Bounty.gain(nx)}</div></div>
+            <div class="dt">🪙 \${nx.cost} of your \${g.gold} · \${Bounty.gain(nx)}</div>\${Bounty.reachLine(nx)}</div>
           <div style="font-size:20px;color:var(--dim)">▶</div></div>\`
       : nx?\`<hr><div style="display:flex;justify-content:space-between;font-size:12px">
           <span>Next unlock: <b>\${nx.ic} \${nx.nm}</b></span>
@@ -20206,7 +20299,7 @@ const Rooms = {
           const worn=Runes.worn(r.id), can=!worn && g.mats.essence>=r.cost;
           return \`<div class="item \${worn?'equipped':''}">
             <div class="ic">\${r.ic}</div>
-            <div style="flex:1"><div class="nm">\${r.nm}</div><div class="ds">\${r.ds}</div></div>
+            <div style="flex:1"><div class="nm">\${r.nm}</div><div class="ds">\${r.ds}</div>\${Reckon.vsRune(r)}</div>
             \${worn ? '<span class="pill">worn</span>'
                    : \`<button class="btn sm \${can?'gold':''}" style="width:auto"
                         onclick="Runes.buy('\${r.id}')">🜄 \${r.cost}</button>\`}
@@ -20496,6 +20589,19 @@ const Quarters = {
 
   open(){ UI.go('s-quarters'); },
 
+  /* How many fights stand between the knight and the next trophy: the foes of
+     the first realm whose champion is still up that have not fallen yet, the
+     champion counted. Nought once the shelf is full. */
+  fightsToTrophy(g){
+    const ri=REALMS.findIndex((r,i)=>!g.cleared[i+':'+(r.foes.length-1)]);
+    return ri<0 ? 0 : REALMS[ri].foes.filter((f,fi)=>!g.cleared[ri+':'+fi]).length;
+  },
+  trophyLine(g){
+    const n=this.fightsToTrophy(g);
+    if(!n) return '';
+    return \` <span class="toTrophy" data-n="\${n}">🏆 \${n===1?'One fight to it: the champion.':n+' fights to it, the champion last.'}</span>\`;
+  },
+
   /* The knight, standing. The same figure the battle draws, in the same
      colours it will be drawn in there — which is the point of showing it. */
   figure(col){
@@ -20572,7 +20678,7 @@ const Quarters = {
       </div>
       <div class="panel" id="qTrophies"><h2>🏆 The shelf</h2>
         <div class="sub"><b>\${won.length}</b> of \${tr.length} champions put down. Each leaves a trophy;
-          \${next ? \`the empty place is for <b>\${next.boss}</b>, in \${next.realm}.\` : 'the shelf is full.'}</div>
+          \${next ? \`the empty place is for <b>\${next.boss}</b>, in \${next.realm}.\${this.trophyLine(g)}\` : 'the shelf is full.'}</div>
         \${won.map(t=>\`<div class="item"><div class="ic" style="color:\${t.col}">🏆</div>
           <div style="flex:1"><div class="nm">\${t.boss}</div><div class="ds" style="color:\${t.col}">\${t.realm}</div></div></div>\`).join('')}
       </div>
@@ -44899,6 +45005,19 @@ const Train = {
      slipped says so here too, with ↓ once it has slipped as far as the map and
      the Ledger call fading; and "new" for a topic never met, so an open strand
      shows what is still untouched in it. */
+  /* Asked plainly, a drill question says how many right answers in a row
+     would make its topic solid, so each one is a step toward a mark. A lesson's
+     easier rungs count for less, so they say nothing rather than a wrong count. */
+  toSolidLine(key){
+    if(!Game.s || Lesson.weight(this.lesson && this.lesson.format)!==1) return '';
+    const r=Game.s.topicStats[key] || {m:0, seen:0}, n=Mastery.toSolid(r);
+    if(n) return \` <span class="toSolid" data-n="\${n}">⭐ \${n===1?'one more right':n+' right'} to solid</span>\`;
+    /* Solid already: how long it stays so unmet, which is what spacing is. */
+    const d=Mastery.holdsDays(r);
+    if(d<0) return '';
+    const w=Math.floor(d);
+    return \` <span class="toSolid holds" data-days="\${w}">🧠 \${w<1?'solid, fading within a day':\`solid for \${w} more \${w===1?'day':'days'}\`}</span>\`;
+  },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];
     if(!r || !r.seen) return \`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>\`;
@@ -44968,7 +45087,7 @@ const Train = {
     const st=this.step();
     document.getElementById('tTopic').innerHTML =
       (this.pool.length>1 ? this.title+' — ' : '') + this.cur.topic +
-      Lesson.chip(this.lesson) +
+      Lesson.chip(this.lesson) + this.toSolidLine(key) +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
     document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);
     document.getElementById('tQ').innerHTML=st.q;
