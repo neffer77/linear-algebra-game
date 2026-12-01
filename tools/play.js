@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/flawb'),       // a fight with no miss yet says what a clean win brings to a clean-win bounty
   require('./play/critb'),       // the line under the foe says how many more crits pay a crit bounty
   require('./play/streakb'),     // the streak counter says how many more right answers pay a streak bounty
   require('./play/bnew'),        // the bounty that takes a paid one's place is marked new on the map

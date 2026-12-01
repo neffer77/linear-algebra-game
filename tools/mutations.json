@@ -1,25 +1,25 @@
 {
-  "change": "A crit bounty, in the fight",
+  "change": "A clean-win bounty, in the fight",
   "mutations": [
     {
-      "name": "crit bounty: counts the whole bounty",
+      "name": "clean-win bounty: still said after a miss",
       "file": "index.html",
-      "find": "const more = b ? b.n-b.p : 0;",
-      "replace": "const more = b ? b.n : 0;",
+      "find": "b=B && !B.missed && (B.mode==='campaign'",
+      "replace": "b=B && (B.mode==='campaign'",
       "run": "verify"
     },
     {
-      "name": "crit bounty: one more crits pay",
+      "name": "clean-win bounty: said in fights that do not pay it",
       "file": "index.html",
-      "find": "📜 ${more} more crit${more>1?'s':''} pay${more>1?'':'s'} 🪙",
-      "replace": "📜 ${more} more crits pay 🪙",
+      "find": "(B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='flaw'",
+      "replace": "g && g.bounties ? g.bounties.find(x=>x.id==='flaw'",
       "run": "verify"
     },
     {
-      "name": "crit bounty: not under the foe",
+      "name": "clean-win bounty: not under the foe",
       "file": "index.html",
-      "find": "Bounty.streakTag(this)+Bounty.critTag(this)+Parry.tag(this)",
-      "replace": "Bounty.streakTag(this)+Parry.tag(this)",
+      "find": "Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)",
+      "replace": "Bounty.critTag(this)+Parry.tag(this)",
       "run": "verify"
     }
   ]
