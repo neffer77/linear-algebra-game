@@ -1,25 +1,25 @@
 {
-  "change": "A duel lost, a duel owed",
+  "change": "The wayfarer's question, named",
   "mutations": [
     {
-      "name": "duel owed: the retry fights the plain foe",
+      "name": "question named: the mastery left a fraction",
       "file": "index.html",
-      "find": "  again(on){ return on ? ',false,true' : ''; }",
-      "replace": "  again(on){ return ''; }",
+      "find": "    const pct=Math.round(Mastery.eff(w.key)*100), nm=TOPIC_LABEL[w.key]||w.key;",
+      "replace": "    const pct=Math.round(Mastery.eff(w.key)), nm=TOPIC_LABEL[w.key]||w.key;",
       "run": "verify"
     },
     {
-      "name": "duel owed: a plain foe counted as the rival",
+      "name": "question named: the line not drawn",
       "file": "index.html",
-      "find": "  fell(B){ if(!this.on(B)) return false;",
-      "replace": "  fell(B){ if(!B || B.mode!=='campaign') return false;",
+      "find": "        ${this.topic(w)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "duel owed: his challenge forgets the duel he won",
+      "name": "question named: the topic's key, not its name",
       "file": "index.html",
-      "find": "  say(ri){ return (this.lost[ri]||0)>0 ?",
-      "replace": "  say(ri){ return (this.lost[ri]||0)>1 ?",
+      "find": "📖 The question is on ${nm}: you are at",
+      "replace": "📖 The question is on ${w.key}: you are at",
       "run": "verify"
     }
   ]

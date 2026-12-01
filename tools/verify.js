@@ -10039,6 +10039,31 @@ const rivalFellNotes = (() => {
   want(html.split('id="rivalGloat"').length === 2, 'once', 'the id is used elsewhere');
   return checks;
 })();
+/* The wayfarer's question, named. The meeting says, before the knight
+   answers, the topic the question is on and the knight's mastery of it,
+   between the meeting and the button. */
+const wayTopicNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the wayfarer\'s question, named', key, msg); };
+  const src = html.slice(html.indexOf('const Wayfarer = {'), html.indexOf('/* Scouting. The victory card'));
+  const eff = {}, LABEL = { vecAdd: 'Vector Addition', dot: 'Dot Products' };
+  const W = new Function('R', 'Game', 'GEN', 'Mastery', 'TOPIC_LABEL', src + ';return Wayfarer;')(
+    { chance: () => true, pick: a => a[0] }, { s: null }, {}, { eff: k => eff[k] || 0 }, LABEL);
+  for (const key of ['vecAdd', 'dot', 'unlabelled']) for (const m of [0, 0.004, 0.005, 0.333, 0.5, 0.995, 1]) for (const kind of W.KINDS) {
+    eff[key] = m;
+    const w = { kind, ri: 2, key }, pct = Math.round(m * 100), nm = LABEL[key] || key, k = `${key} ${m} ${kind.id}`;
+    const t = W.topic(w);
+    want(t === `<div class="small" id="wayTopic" data-k="${key}" data-pct="${pct}" style="margin-top:4px">📖 The question is on ${nm}: you are at ${pct}%</div>`, 'says ' + k, t);
+    const h = W.html(w), at = h.indexOf('id="wayTopic"');
+    want(at > h.indexOf(kind.say) && at < h.indexOf('id="wayGo"') && h.split('id="wayTopic"').length === 2, 'place ' + k, h);
+  }
+  want(W.topic(null) === '' && W.topic({ kind: W.KINDS[0] }) === '' && W.html(null) === '', 'none', 'a line with no meeting or no topic');
+  // the question it names is the one it asks
+  want(src.includes('const q=this.q=buildQuestion(w.key,'), 'same', 'the question asked is not on the topic named');
+  want(html.split('id="wayTopic"').length === 2, 'once', 'the id is used elsewhere');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -10748,7 +10773,7 @@ const wayNotes = (() => {
   const rnd = n => Math.floor(rand() * n);
   const Game = { s: null };
   const GEN = { a: 1, b: 1, c: 1, d: 1 };
-  const W = new Function('R', 'Game', 'GEN', src + ';return Wayfarer;')({ chance: p => rand() < p, pick: a => a[rnd(a.length)] }, Game, GEN);
+  const W = new Function('R', 'Game', 'GEN', 'Mastery', 'TOPIC_LABEL', src + ';return Wayfarer;')({ chance: p => rand() < p, pick: a => a[rnd(a.length)] }, Game, GEN, { eff: () => 0.5 }, {});
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('wayfarer', key, msg); };
   const modes = ['campaign', 'campaign', 'campaign', 'arena', 'daily', 'dungeon'];
@@ -34457,6 +34482,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the question named ${pad(wayTopicNotes.toLocaleString(), 11)}  (a wayfarer says the topic of the question and your mastery of it before you answer)`);
 console.log(`  a duel owed       ${pad(rivalFellNotes.toLocaleString(), 12)}  (felled by Sir Corvin: he gloats, both retries duel him again, and his challenge counts the duels he has won)`);
 console.log(`  every y weighed   ${pad(doublingTurnNotes.checks.toLocaleString(), 12)}  (checks of four stories under y′ = ky called more, exactly or less than a number in the doubling workshop, ${doublingTurnNotes.wrongs} of them with one called wrong and caught, and ${doublingTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);

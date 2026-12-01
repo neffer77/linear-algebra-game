@@ -11322,11 +11322,20 @@ const Wayfarer = {
     const ks=this.topics(B); if(!ks.length) return null;
     return {kind:R.pick(this.KINDS), key:R.pick(ks), ri:B.ri};
   },
+  /* The question, named. Before the knight chooses to answer, the meeting
+     says what the question will be on and where the knight stands on it, so
+     answering for the prize is a choice made knowing the odds. */
+  topic(w){
+    if(!w || !w.key) return '';
+    const pct=Math.round(Mastery.eff(w.key)*100), nm=TOPIC_LABEL[w.key]||w.key;
+    return `<div class="small" id="wayTopic" data-k="${w.key}" data-pct="${pct}" style="margin-top:4px">📖 The question is on ${nm}: you are at ${pct}%</div>`;
+  },
   html(w){
     this.cur=w||null; this.q=null;
     if(!w) return '';
     return `<div class="panel" id="wayfarer" style="text-align:left;margin:6px 0">
         <div class="small">${w.kind.ic} ${w.kind.say}</div>
+        ${this.topic(w)}
         <button class="btn" id="wayGo" style="margin-top:6px" onclick="Wayfarer.ask()">${w.kind.ic} Answer for ${w.kind.prize(w)}</button>
         <div id="wayAsk"></div>
       </div>`;
