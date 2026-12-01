@@ -1,32 +1,25 @@
 {
-  "change": "The elite odds, on the map",
+  "change": "Elites, in the sitting's tally",
   "mutations": [
     {
-      "name": "elite hint: not on the map",
+      "name": "sitting elites: not counted",
       "file": "index.html",
-      "find": "      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again\n",
+      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "elite hint: shown with nothing beaten",
+      "name": "sitting elites: every win counted",
       "file": "index.html",
-      "find": "!r.foes.some((f,fi)=>g.cleared[ri+':'+fi])) return '';",
-      "replace": "false) return '';",
+      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
+      "replace": "    this.elites++;\n",
       "run": "verify"
     },
     {
-      "name": "elite hint: every realm",
+      "name": "sitting elites: not shown",
       "file": "index.html",
-      "find": "if(!g || !r || ri!==cur || !(this.CHANCE>0)",
-      "replace": "if(!g || !r || !(this.CHANCE>0)",
-      "run": "verify"
-    },
-    {
-      "name": "elite hint: odds wrong",
-      "file": "index.html",
-      "find": "1 fight in ${Math.round(1/this.CHANCE)}:",
-      "replace": "1 fight in ${Math.round(this.CHANCE*10)}:",
+      "find": "${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}",
+      "replace": "",
       "run": "verify"
     }
   ]
