@@ -2068,7 +2068,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LOG SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-logdiff">
     <div class="panel"><h2>🪵 Log Slope Workshop</h2><div class="sub">In xˣ, x is in the base and in the power at once, so neither the power rule nor the exponent rule fits. Take ln of both sides to bring the power down, differentiate, then multiply back by y. Then try each wrong rule, catch it out, and add the two together.</div></div>
-    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand or pick the slope of ln y"></div>
+    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>
     <div class="panel">
       <div id="lqBox"></div>
       <div id="lgSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -11219,7 +11219,12 @@ const Rival = {
     return fi>=0 && !!c[B.ri+':'+fi];
   },
   // at a victory: a duel won leaves the realm be for the sitting
-  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; return true; },
+  /* A duel won back: beaten after he has won duels in this realm, his yield
+     says the score is settled, and the count he greeted the knight with is
+     cleared. */
+  paid:0,
+  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; return true; },
+  settled(){ const n=this.paid; return n ? \`<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles \${n===1 ? 'the one duel' : \`all \${n} duels\`} he won from you in this realm.</div>\` : ''; },
   intro(){ return \`🛡️ \${this.NM} lowers his visor: “Let us see what you have learned.”\`; },
   /* The duel, reckoned: under his challenge, the odds of the fight as the
      knight stands now, by the sums the map gives every fight, and on the
@@ -11233,7 +11238,7 @@ const Rival = {
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
-  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.</div>\` : ''; },
+  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.\${this.settled()}</div>\` : ''; },
   /* A duel lost, a duel owed. Felled by him, the knight hears him gloat on
      the fall card, and its retries, the plain one and the one after a rest,
      challenge him again, not the foe whose road he rides. Until he is beaten
@@ -19951,7 +19956,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪵 Log Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln of both sides first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln of both sides first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>
          <button class="btn sm" id="tomeLogDiff" style="width:auto;margin-top:8px" onclick="LogDiff.open()">Open the log slope workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -40418,6 +40423,191 @@ const LnPick = {
   }
 };
 
+/* ---------- Up, flat or down? The log slope workshop's third mode ----------
+   Four curves y = xᵃ·(mx + b)ᶜ ÷ (x + d)ᵉ, each at a whole point x where
+   every inside is above 0, so y is above 0 too. The player calls whether y
+   is rising there, level, or falling. The rule comes first: y′ = y times the
+   slope of ln y, so with y above 0, y′ has the sign of a/x + c·m/(mx + b) −
+   e/(x + d). Each curve holds a trap: three pieces that cancel exactly; an
+   m inside that, left out, would make a rising y look level or falling; the
+   piece that divides, which, added, would make a falling y look rising; and
+   powers each over their insides, where dropping the ÷ turns the sign
+   round. A slip rings that pane and works the slope of ln y through; once
+   the round is right, y is drawn near the point with its tangent in green.
+   Nothing is saved, and there is no clock. */
+const LnTurn = {
+  // [a, c, e, m, b, d, x, the trap]
+  ROUNDS:[
+    [[3,4,3,3,-1,-1,3,'chain'], [3,1,4,1,1,2,1,'noDiv'], [2,1,4,1,4,1,2,'plus'], [4,4,3,1,2,-1,2,'flat']],
+    [[2,2,4,1,1,-1,2,'noDiv'], [1,1,4,1,1,2,2,'plus'], [3,1,4,1,5,2,1,'noDiv'], [1,2,3,3,1,1,1,'chain']],
+    [[1,1,2,1,3,1,3,'flat'], [3,3,2,3,-3,-2,3,'chain'], [1,1,4,1,-2,-1,3,'plus'], [3,2,2,2,-2,-2,3,'flat']],
+    [[3,2,2,1,-1,-2,3,'flat'], [1,1,4,2,-3,2,2,'noDiv'], [2,4,3,2,2,-1,3,'chain'], [1,3,3,1,4,-1,2,'noDiv']],
+    [[2,4,2,2,1,-1,2,'chain'], [1,1,3,3,4,-1,2,'noDiv'], [1,2,3,1,-1,2,2,'noDiv'], [1,1,4,2,-3,-2,3,'plus']],
+    [[4,4,4,3,-2,-1,2,'chain'], [1,2,2,2,4,-1,2,'noDiv'], [1,1,4,2,-1,-1,2,'plus'], [2,2,1,1,3,-2,3,'flat']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'flat',  t:'Call a curve whose three pieces cancel, level at its point.', toast:'Three pieces, no slope',
+     ok:K=>K.kinds.has('flat')},
+    {id:'chain', t:'Call a curve that rises only because of the m inside.', toast:'The m inside counts',
+     ok:K=>K.kinds.has('chain')},
+    {id:'plus',  t:'Call a curve pulled down by the piece that divides.', toast:'The divisor pulls down',
+     ok:K=>K.kinds.has('plus')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'Take ln: ln y = a·ln x + c·ln(mx + b) − e·ln(x + d), so the slope of ln y is a/x + c·m/(mx + b) − e/(x + d), with a minus for the piece that divides. Then y′ = y × that slope, and at each point here every inside is above 0, so y is too: y′ has the sign of the slope of ln y. Is y rising at its point, level, or falling?',
+  L:'ABCD',
+  WORD:{1:'rising', 0:'level', [-1]:'falling'},
+  SIDE:{1:'above 0', 0:'exactly 0', [-1]:'below 0'},
+  NAMES:{1:'y is rising', 0:'y is level', [-1]:'y is falling'},
+  SUP:{'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'},
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  add(f,g){ return this.frac(f[0]*g[1]+g[0]*f[1],f[1]*g[1]); },
+  fs(f){ return f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`; },
+  sp(n){ return n===1 ? '' : String(n).split('').map(d=>this.SUP[d]).join(''); },
+  lin(m,b){ return \`\${m===1?'':m}x\${b===0?'':b<0?' − '+(-b):' + '+b}\`; },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [a,c,e,m,b,d,x,s]=this.R()[i]; return {a,c,e,m,b,d,x,s}; },
+  curve(S){ return \`x\${this.sp(S.a)}·(\${this.lin(S.m,S.b)})\${this.sp(S.c)} ÷ (\${this.lin(1,S.d)})\${this.sp(S.e)}\`; },
+  ins(S){ return [S.x, S.m*S.x+S.b, S.x+S.d]; },
+  // the three pieces' slopes, as the rule takes them and as each slip would
+  terms(S,k='right'){
+    const {a,c,e,m}=S, [u,v,w]=this.ins(S);
+    return {right:[[a,u],[c*m,v],[-e,w]], noChain:[[a,u],[c,v],[-e,w]], plus:[[a,u],[c*m,v],[e,w]], noDiv:[[a,1],[c*m,1],[-e,1]]}[k]
+      .map(([p,q])=>this.frac(p,q));
+  },
+  val(S,k='right'){ const t=this.terms(S,k); return this.add(this.add(t[0],t[1]),t[2]); },
+  sgn(v){ return Math.sign(v[0]); },
+  truth(i){ return this.sgn(this.val(this.Q(i))); },
+  // the slope of ln y as written, then each piece reduced where that is shorter, then the sum
+  // the middle piece's slope as written: c·m over its inside
+  mid(S){ const v=this.ins(S)[1]; return S.m===1 ? \`\${S.c}/\${v}\` : S.c===1 ? \`\${S.m}/\${v}\` : \`\${S.c} × \${S.m}/\${v}\`; },
+  sum(S){
+    const [u,v,w]=this.ins(S), t=this.terms(S), T=this.val(S);
+    const as=\`\${S.a}/\${u} + \${this.mid(S)} − \${S.e}/\${w}\`;
+    const red=\`\${this.fs(t[0])} + \${this.fs(t[1])} − \${this.fs([-t[2][0],t[2][1]])}\`;
+    return \`\${as}\${red===as ? '' : \` = \${red}\`} = \${this.fs(T)}\`;
+  },
+  why(i){ const S=this.Q(i), t=this.truth(i);
+    return \`the slope of ln y at x = \${S.x} is \${this.sum(S)}, \${this.SIDE[t]}, so y is \${this.WORD[t]} there.\`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  look(v){ return this.WORD[this.sgn(v)]; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        flat:i=>{ const S=this.Q(i), [u,v,w]=this.ins(S); return \`In \${this.L[i]}, the three pieces cancel: \${S.a}/\${u} + \${this.mid(S)} − \${S.e}/\${w} = 0, so y is level at x = \${S.x}: its tangent is flat.\`; },
+        chain:i=>{ const S=this.Q(i), v=this.ins(S)[1], N=this.val(S,'noChain'); return \`In \${this.L[i]}, the m inside counts: \${this.mid(S)}, not \${S.c}/\${v}. Left out, the slope of ln y would be \${this.fs(N)}, and y would look \${this.look(N)}; with it, \${this.fs(this.val(S))}, rising.\`; },
+        plus:i=>{ const S=this.Q(i), w=this.ins(S)[2], P=this.val(S,'plus'); return \`In \${this.L[i]}, the piece that divides comes off: − \${S.e}/\${w}. Added, the slope of ln y would be \${this.fs(P)}, and y would look rising; taken off, \${this.fs(this.val(S))}, falling.\`; },
+        noDiv:i=>{ const S=this.Q(i), N=this.val(S,'noDiv'); return \`In \${this.L[i]}, each piece is over its inside. Without the ÷, \${S.a} + \${S.c*S.m} − \${S.e} = \${this.fs(N)} would say y is \${this.look(N)}; over the insides, \${this.sum(S)}, \${this.WORD[this.truth(i)]}.\`; }
+      };
+      for(const s of ['flat','chain','plus','noDiv']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(\`Each slope of ln y: \${[0,1,2,3].map(i=>\`\${this.L[i]} \${this.fs(this.val(this.Q(i)))}\`).join(', ')}.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad) out.push(\`In \${this.L[i]}, \${this.why(i)} You had it as \${this.WORD[this.calls[i]]}.\`);
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 called.\`);
+    }
+    out.push(\`\${this.wins} called right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  /* y near its point, drawn only once the round is right: x runs half a
+     unit or less either side, never as far as halfway to where an inside
+     reaches 0, and the scale takes in y and its tangent across the middle
+     half, so the tangent's tilt is the slope's sign. */
+  y(S,x){ return Math.pow(x,S.a)*Math.pow(S.m*x+S.b,S.c)/Math.pow(x+S.d,S.e); },
+  frame(i){
+    const S=this.Q(i), [u,v,w]=this.ins(S), X=(i%2)*180, Y=Math.floor(i/2)*130;
+    const h=Math.min(0.5, 0.5*Math.min(u, v/S.m, w)), y0=this.y(S,S.x), T=this.val(S), t=T[0]/T[1];
+    const vs=[];
+    for(let j=0;j<=40;j++) vs.push(this.y(S, S.x-h+2*h*j/40));
+    vs.push(y0*(1-t*h/2), y0*(1+t*h/2));
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, h, y0, t, px:x=>X+14+(x-(S.x-h))/(2*h)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  svg(){
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four curves, each at a point: \${[0,1,2,3].map(i=>\`\${this.L[i]}, y = \${this.curve(this.Q(i))} at x = \${this.Q(i).x}\`).join('; ')}\${this.solved ? \`. The slope of ln y is \${[0,1,2,3].map(i=>\`\${this.fs(this.val(this.Q(i)))} in \${this.L[i]}\`).join(', ')}\` : ''}">\`;
+    const f=v=>v.toFixed(2);
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), [u,v,w]=this.ins(S), {X,Y,h,y0,t,px,py}=this.frame(i);
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<text x="\${X+14}" y="\${Y+21}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      out+=\`<text data-k="given" x="\${X+90}" y="\${Y+40}" fill="\${FIG_COL.a}" font-size="11" text-anchor="middle">y = \${this.curve(S)}</text>\`;
+      out+=\`<text data-k="at" x="\${X+90}" y="\${Y+56}" fill="\${FIG_COL.ink}" font-size="11" text-anchor="middle">at x = \${S.x}: insides \${u}, \${v} and \${w}</text>\`;
+      if(this.solved){ const tr=this.truth(i), pts=[];
+        for(let j=0;j<=40;j++){ const x=S.x-h+2*h*j/40; pts.push(\`\${f(px(x))},\${f(py(this.y(S,x)))}\`); }
+        out+=\`<polyline data-k="y" points="\${pts.join(' ')}" fill="none" stroke="\${FIG_COL.a}" stroke-width="2.5"/>\`;
+        out+=\`<line data-k="tan" x1="\${f(px(S.x-h/2))}" y1="\${f(py(y0*(1-t*h/2)))}" x2="\${f(px(S.x+h/2))}" y2="\${f(py(y0*(1+t*h/2)))}" stroke="\${FIG_COL.c}" stroke-width="2"/>\`;
+        out+=\`<circle data-k="pt" cx="\${f(px(S.x))}" cy="\${f(py(y0))}" r="3.5" fill="\${FIG_COL.b}"/>\`;
+        out+=\`<text data-k="val" x="\${X+172}" y="\${Y+21}" fill="\${FIG_COL.c}" font-size="11" text-anchor="end">(ln y)′ = \${this.fs(this.val(S))}</text>\`;
+        out+=\`<text data-k="\${this.WORD[tr]}" x="\${X+14}" y="\${Y+124}" fill="\${FIG_COL.c}" font-size="11" font-weight="700">\${{1:'▲ rising',0:'= level',[-1]:'▼ falling'}[tr]}</text>\`; }
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+    }
+    return out+\`</svg>\`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    LogDiff.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    LogDiff.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; LogDiff.render(); },
+  btn(i,c,b){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="\${c}" aria-pressed="\${this.calls[i]===c}" \${this.solved?'disabled ':''}onclick="LnTurn.call(\${i},\${c})" aria-label="\${this.L[i]}: \${this.NAMES[c]}">\${b}</button>\`;
+  },
+  html(){
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four curves, each at a point. Is y rising there, level, or falling?</div>\`;
+    out+=\`<div id="lntFig">\${this.svg()}<div class="figcap">Each pane writes y and its point, with the three insides there. Once all four are called right, y is drawn near its point in blue, with its tangent in green.</div></div>\`;
+    out+=\`<div id="lntStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return \`<div class="lntStop" data-i="\${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 4;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">y at x = \${this.Q(i).x}</span></b>\`+
+        this.btn(i,1,'▲ Rising')+this.btn(i,0,'= Level')+this.btn(i,-1,'▼ Falling')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="lntRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="lntNext" onclick="LnTurn.deal()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="lntCheck" \${this.ready()?'':'disabled '}onclick="LnTurn.check()" aria-label="\${this.ready()?'Check the four calls':'Call all four to check them'}">\${this.ready()?'Check my calls':\`Call all four (\${this.count()} of 4)\`}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="lntGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="lntGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('SLOPE SENSE','every ln y weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
+
 /* ---------- The log slope workshop: when x is in the base and the power ----------
    y = xˣ fits neither the power rule (a fixed power) nor the exponent rule (a
    fixed base). Taking ln of both sides brings the power down, the product
@@ -40547,11 +40737,11 @@ const LogDiff = {
   moveX(by){ const v=this.k+by; if(v<0 || v>=this.set().X.length) return; this.k=v; this.touched=true; this.render(); },
   setMode(m){ this.mode=m; this.touched=true; this.render(); },
   render(){
-    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y']]
+    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="LogDiff.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lqBox').innerHTML=pick ? LnPick.html() : '';
+    document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();
     if(pick) return;
     document.getElementById('lgSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="LogDiff.pick(\${i})" aria-label="y = \${s.name}">\${s.btn}</button>\`).join('');

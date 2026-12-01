@@ -1,25 +1,46 @@
 {
-  "change": "More or less? in the growth integral workshop",
+  "change": "A duel won back; Up, flat or down? in the log slope workshop",
   "mutations": [
     {
-      "name": "more or less (growth): F′ taken as c·e^(kx), the k left out",
+      "name": "duel won back: the duels he won are not counted",
       "file": "index.html",
-      "find": "  truth(i){ const {a,ck}=this.Q(i), d=ck[0]-a*ck[1]; return d>0 ? 1 : d<0 ? -1 : 0; },",
-      "replace": "  truth(i){ const {a,c}=this.Q(i), d=c[0]-a*c[1]; return d>0 ? 1 : d<0 ? -1 : 0; },",
+      "find": "this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0;",
+      "replace": "this.beat[B.ri]=true; this.paid=0;",
       "run": "verify"
     },
     {
-      "name": "more or less (growth): the power rule's try divides by k − 1",
+      "name": "duel won back: his count is not cleared",
       "file": "index.html",
-      "find": "      : s==='sign' ? this.frac(-a,k) : this.frac(a,k+1);",
-      "replace": "      : s==='sign' ? this.frac(-a,k) : this.frac(a,k-1);",
+      "find": "this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; return true;",
+      "replace": "this.paid=this.lost[B.ri]||0; return true;",
       "run": "verify"
     },
     {
-      "name": "more or less (growth): the scale hints at F′ before the call",
+      "name": "duel won back: one duel worded as all 1 duels",
       "file": "index.html",
-      "find": "    if(this.solved){ const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }",
-      "replace": "    { const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }",
+      "find": "n===1 ? 'the one duel' :",
+      "replace": "n===1 ? 'all 1 duels' :",
+      "run": "verify"
+    },
+    {
+      "name": "up, flat or down (log slopes): the m inside left out of the slope of ln y",
+      "file": "index.html",
+      "find": "    return {right:[[a,u],[c*m,v],[-e,w]], noChain:",
+      "replace": "    return {right:[[a,u],[c,v],[-e,w]], noChain:",
+      "run": "verify"
+    },
+    {
+      "name": "up, flat or down (log slopes): the tangent tilted the wrong way",
+      "file": "index.html",
+      "find": "x2=\"${f(px(S.x+h/2))}\" y2=\"${f(py(y0*(1+t*h/2)))}\"",
+      "replace": "x2=\"${f(px(S.x+h/2))}\" y2=\"${f(py(y0*(1-t*h/2)))}\"",
+      "run": "verify"
+    },
+    {
+      "name": "up, flat or down (log slopes): a changed call keeps its red ring",
+      "file": "index.html",
+      "find": "    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;\n    if(this.marks) this.marks[i]=null;\n    LogDiff.render();",
+      "replace": "    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;\n    LogDiff.render();",
       "run": "verify"
     }
   ]

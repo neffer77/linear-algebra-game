@@ -246,6 +246,7 @@ const SUITES = [
   require('./play/rivalfell'),     // felled by Sir Corvin: he gloats, and the retries duel him again
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
+  require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

@@ -10026,8 +10026,15 @@ const rivalFellNotes = (() => {
       want(V.again(true) === ',false,true', 'again', V.again(true));
       // another realm's wins are its own
       if (ri + 1 < REALMS.length) want(!V.lost[ri + 1], 'own ' + ri, JSON.stringify(V.lost));
-      // beaten, he waits no more, whatever he won
+      // beaten, he waits no more, whatever he won, and the yield settles the score
       V.won(rv); want(V.offer(B) === '', 'beaten ' + ri, V.offer(B));
+      want(V.paid === 3 && !V.lost[ri] && V.line(true) === `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ Sir Corvin yields: ${V.YIELD[at]} Double gold and half again the experience.<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles all 3 duels he won from you in this realm.</div></div>`, 'settled ' + ri, V.line(true));
+      // one duel lost, then won: the one duel; none lost: nothing to settle
+      V.beat = {}; V.fell(rv); V.won(rv);
+      want(V.settled() === '<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles the one duel he won from you in this realm.</div>', 'one ' + ri, V.settled());
+      V.beat = {}; V.won(rv);
+      want(V.paid === 0 && V.settled() === '' && !V.line(true).includes('rivalPaid'), 'none ' + ri, V.line(true));
+      V.beat = { [ri]: true };
     }
   }
   // the wiring: the fall counts the duel, gloats under the fall, and both retries duel him again
@@ -10036,7 +10043,8 @@ const rivalFellNotes = (() => {
   want(lose.includes("You are dragged back to camp.</div>\n          ${Rival.gloat(duel, this.ri)}\n          ${this.closeHtml("), 'gloats', 'the fall card does not have him gloat under the fall');
   want(lose.split('Battle.begin(${this.ri},${this.fi}${Rival.again(duel)})').length === 3 && lose.split('Battle.begin(${this.ri},${this.fi})').length === 1, 'retries', 'a retry does not duel him again');
   want(html.includes("  restAgain(){ if(Game.rest()) this.begin(this.ri,this.fi,false,Rival.on(this)); },"), 'rest', 'the retry after a rest does not duel him again');
-  want(html.split('id="rivalGloat"').length === 2, 'once', 'the id is used elsewhere');
+  want(html.split('id="rivalGloat"').length === 2 && html.split('id="rivalPaid"').length === 2, 'once', 'the id is used elsewhere');
+  want(html.includes('          ${Rival.line(rival)}'), 'yield', 'the victory card does not carry his yield');
   return checks;
 })();
 /* The wayfarer's question, named. The meeting says, before the knight
@@ -10244,6 +10252,204 @@ const growTurnNotes = (() => {
   plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('growturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
   if (env.toasts.join(' | ') !== '✓ That differentiates again · The minus comes along · A slip caught and fixed | ✓ Right on the first check · Exponentials keep their exponent') fail('growturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
   if (env.banners.join() !== 'FRONT WEIGHER / every F′ weighed') fail('growturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
+/* Up, flat or down? The log slope workshop's third mode, worked again from
+   scratch: every curve's rise or fall found from y itself, by the slope of
+   ln y taken numerically on either side of its point, every inside above 0
+   there, the slope of ln y worked again as an exact fraction, every trap
+   checked to be one (a flat that is exactly 0, an m inside that turns a
+   rise round when left out, a divisor that turns a fall round when added, a
+   ÷ that turns the sign round when dropped), every round holding at least
+   two calls, every call and every readout, a slip on every pane both other
+   ways, each pane read back off the drawing before and after, and the hunt
+   for every goal. */
+const lnTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const LogDiff = {render(){}};" +
+    cut('const LnTurn = {', '/* ---------- The log slope workshop: when x is in the base and the power') + 'return LnTurn;')(env, COL);
+  const L = 'ABCD', TRAPS = ['flat', 'chain', 'plus', 'noDiv'];
+  const WORD = { 1: 'rising', 0: 'level', [-1]: 'falling' }, SIDE = { 1: 'above 0', 0: 'exactly 0', [-1]: 'below 0' };
+  const NAME = { 1: 'y is rising', 0: 'y is level', [-1]: 'y is falling' };
+  const MARK = { 1: 'rising ▲ rising', 0: 'level = level', [-1]: 'falling ▼ falling' };
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const add = (...fs) => fs.reduce((s, f) => fr(s[0] * f[1] + f[0] * s[1], s[1] * f[1]), [0, 1]);
+  const fst = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const sg = f => Math.sign(f[0]);
+  const sp = n => (n === 1 ? '' : String(n).split('').map(d => SUP[d]).join(''));
+  const lin = (m, b) => `${m === 1 ? '' : m}x${b === 0 ? '' : b < 0 ? ' − ' + -b : ' + ' + b}`;
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [a, c, e, m, b, d, x, s] = q;
+    if (q.length !== 8 || ![a, c, e, m, b, d, x].every(Number.isInteger) || !TRAPS.includes(s)) fail('lnturn', key, `${JSON.stringify(q)} is not a curve, a point and a trap`);
+    const u = x, v = m * x + b, w = x + d;
+    if (a < 1 || c < 1 || e < 1 || m < 1 || a > 4 || c > 4 || e > 4 || m > 3 || x < 1 || x > 3) fail('lnturn', key, `${JSON.stringify(q)} has a power or a point out of range`);
+    if (v < 1 || w < 1) fail('lnturn', key, `${JSON.stringify(q)} has an inside at or below 0 at its point`);
+    if (!b || !d || b === m * d) fail('lnturn', key, `${JSON.stringify(q)} has two pieces that are the same thing`);
+    const f = t => a * Math.log(t) + c * Math.log(m * t + b) - e * Math.log(t + d);
+    const h = 1e-5, num = (f(x + h) - f(x - h)) / (2 * h);
+    // y itself, rising or falling across its point, by its values
+    const yy = t => Math.pow(t, a) * Math.pow(m * t + b, c) / Math.pow(t + d, e);
+    const T = add(fr(a, u), fr(c * m, v), fr(-e, w)), tr = sg(T);
+    if (Math.abs(num - T[0] / T[1]) > 1e-6) fail('lnturn', key, `${JSON.stringify(q)}: the slope of ln y is ${num}, not ${fst(T)}`);
+    if (tr && Math.sign(yy(x + 1e-4) - yy(x - 1e-4)) !== tr) fail('lnturn', key, `${JSON.stringify(q)} is not ${WORD[tr]} by its own values`);
+    if (!tr && Math.abs(yy(x + 1e-4) - yy(x - 1e-4)) > 1e-6 * yy(x)) fail('lnturn', key, `${JSON.stringify(q)} is not level by its own values`);
+    const noChain = add(fr(a, u), fr(c, v), fr(-e, w)), plus = add(fr(a, u), fr(c * m, v), fr(e, w)), noDiv = fr(a + c * m - e, 1);
+    const trap = { flat: tr === 0, chain: m > 1 && tr === 1 && sg(noChain) !== 1, plus: tr === -1 && sg(plus) === 1, noDiv: tr !== 0 && sg(noDiv) !== tr }[s];
+    if (!trap) fail('lnturn', key, `${JSON.stringify(q)} is not the trap ${s}`);
+    const mid = m === 1 ? `${c}/${v}` : c === 1 ? `${m}/${v}` : `${c} × ${m}/${v}`;
+    const as = `${a}/${u} + ${mid} − ${e}/${w}`, red = `${fst(fr(a, u))} + ${fst(fr(c * m, v))} − ${fst(fr(e, w))}`;
+    const sum = `${as}${red === as ? '' : ` = ${red}`} = ${fst(T)}`;
+    const why = `the slope of ln y at x = ${x} is ${sum}, ${SIDE[tr]}, so y is ${WORD[tr]} there.`;
+    return { a, c, e, m, b, d, x, s, u, v, w, T, tr, noChain, plus, noDiv, why, as, sum, mid, yy, curve: `x${sp(a)}·(${lin(m, b)})${sp(c)} ÷ (${lin(1, d)})${sp(e)}` };
+  });
+  if (S.ROUNDS.length !== 6) fail('lnturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>')) fail('lnturn', 'host', 'the tabs do not name the third');
+  const host = cut('const LogDiff = {', '\n};\n');
+  if (!host.includes(",['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]")) fail('lnturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();")) fail('lnturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>')) fail('lnturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set(), trapsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (W, i) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, h = Math.min(0.5, 0.5 * Math.min(W.u, W.v / W.m, W.w));
+    const y0 = W.yy(W.x), t = W.T[0] / W.T[1], vs = [];
+    for (let j = 0; j <= 40; j++) vs.push(W.yy(W.x - h + 2 * h * j / 40));
+    vs.push(y0 * (1 - t * h / 2), y0 * (1 + t * h / 2));
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, h, y0, t, px: x => X + 14 + (x - (W.x - h)) / (2 * h) * 152, py: q => Y + 112 - (q - lo) / (hi - lo) * 44 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('lnturn', key, `it holds ${Q.length} curves, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i].slice(0, 7)); if (seen.has(k)) fail('lnturn', key, `${L[i]} comes round twice`); seen.add(k);
+      trapsSeen.add(W.s + ' ' + W.tr);
+      if (S.truth(i) !== W.tr) fail('lnturn', key, `${L[i]} is called ${S.truth(i)}, not ${W.tr}`);
+      if (S.why(i) !== W.why) fail('lnturn', key, `${L[i]} is worked as ${S.why(i)}, not ${W.why}`);
+    });
+    if (new Set(truth).size < 2) fail('lnturn', key, 'it holds only one call');
+    // every curve called wrong, one at a time, both wrong ways
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('lnturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(y|tan|pt|val|rising|level|falling)"/.test(svg)) fail('lnturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or y is given away`);
+        if (S.solved || S.streak) fail('lnturn', key, 'a wrong set of calls is counted');
+        S.call(i, W.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('lnturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('lnturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('lnturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    // the panes before anything is called: y written and its point, nothing drawn
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (/data-k="(y|tan|pt|val|rising|level|falling)"/.test(pg)) fail('lnturn', key, `${L[i]} shows y before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="blue" font-size="11" text-anchor="middle">y = ${W.curve}</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">at x = ${W.x}: insides ${W.u}, ${W.v} and ${W.w}</text>`)) fail('lnturn', key, `${L[i]}'s y and its point are not written in`);
+    });
+    // all four right on the first check, called with the buttons
+    if (!/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('lnturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="LnTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('lnturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`LnTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('lnturn', key, `${L[i]} does not offer rising, level and falling`);
+    });
+    if (S.calls.join() !== truth.join()) fail('lnturn', key, 'the buttons cannot make the right calls');
+    if (/id="lntCheck" disabled /.test(S.html())) fail('lnturn', key, 'the check stays shut with every curve called');
+    S.check(); checks++;
+    const look = v => WORD[sg(v)];
+    const want = ['Yes: all four are called right.'];
+    for (const s of TRAPS) {
+      const i = Wk.findIndex(W => W.s === s); if (i < 0) continue; const W = Wk[i];
+      if (s === 'flat') want.push(`In ${L[i]}, the three pieces cancel: ${W.as} = 0, so y is level at x = ${W.x}: its tangent is flat.`);
+      if (s === 'chain') want.push(`In ${L[i]}, the m inside counts: ${W.mid}, not ${W.c}/${W.v}. Left out, the slope of ln y would be ${fst(W.noChain)}, and y would look ${look(W.noChain)}; with it, ${fst(W.T)}, rising.`);
+      if (s === 'plus') want.push(`In ${L[i]}, the piece that divides comes off: − ${W.e}/${W.w}. Added, the slope of ln y would be ${fst(W.plus)}, and y would look rising; taken off, ${fst(W.T)}, falling.`);
+      if (s === 'noDiv') want.push(`In ${L[i]}, each piece is over its inside. Without the ÷, ${W.a} + ${W.c * W.m} − ${W.e} = ${fst(W.noDiv)} would say y is ${look(W.noDiv)}; over the insides, ${W.sum}, ${WORD[W.tr]}.`);
+    }
+    want.push(`Each slope of ln y: ${Wk.map((W, i) => `${L[i]} ${fst(W.T)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('lnturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    // the panes once called: y near its point in blue, its tangent in green, tilted as called
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('lnturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], fm = frame(W, i), { X, Y, h } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('lnturn', key, `${L[i]}'s pane is out of place`);
+      const py = pts(pg, 'y');
+      if (py.length !== 41 || !py.every(([u, v], j) => { const x = W.x - h + 2 * h * j / 40; return near(u, fm.px(x)) && near(v, fm.py(W.yy(x)), 0.02); }) || !inPane(py, X, Y)) fail('lnturn', key, `${L[i]}'s y is not drawn as itself near x = ${W.x}`);
+      const tm = pg.match(/data-k="tan" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="green"/);
+      if (!tm) fail('lnturn', key, `${L[i]} has no green tangent`);
+      else {
+        const [x1, y1, x2, y2] = tm.slice(1).map(Number);
+        const ok = near(x1, fm.px(W.x - h / 2)) && near(x2, fm.px(W.x + h / 2)) && near(y1, fm.py(fm.y0 * (1 - fm.t * h / 2)), 0.02) && near(y2, fm.py(fm.y0 * (1 + fm.t * h / 2)), 0.02);
+        // on the page y runs down, so a rising y's tangent ends higher, that is smaller
+        const tilt = Math.abs(y2 - y1) < 0.02 ? 0 : y2 < y1 ? 1 : -1;
+        if (!ok || tilt !== W.tr) fail('lnturn', key, `${L[i]}'s tangent is not y + y·(ln y)′·(x − ${W.x}), tilted ${WORD[W.tr]}`);
+      }
+      const pm = pg.match(/data-k="pt" cx="([^"]*)" cy="([^"]*)"/);
+      if (!pm || !near(+pm[1], fm.px(W.x)) || !near(+pm[2], fm.py(fm.y0), 0.02)) fail('lnturn', key, `${L[i]}'s point is not on y`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="11" text-anchor="end">(ln y)′ = ${fst(W.T)}</text>`)) fail('lnturn', key, `${L[i]}'s slope of ln y is not written in`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(rising|level|falling)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('lnturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="lntNext"') || /onclick="LnTurn\.call/.test(hh.replace(/disabled onclick="LnTurn\.call/g, ''))) fail('lnturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('lnturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('lnturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['flat 0', 'chain 1', 'plus -1', 'noDiv 1', 'noDiv -1'])
+    if (!trapsSeen.has(s)) fail('lnturn', 'deal', `no curve is ${s}`);
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('lnturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(W => W.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'chain,fix,flat,plus'], [false, 'chain,fix,flat,one,plus'], [false, 'chain,fix,flat,one,plus'], [false, 'chain,fix,flat,one,plus,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('lnturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Three pieces, no slope · The m inside counts · The divisor pulls down · A slip caught and fixed | ✓ Right on the first check') fail('lnturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'SLOPE SENSE / every ln y weighed') fail('lnturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
 const titleWayNotes = (() => {
@@ -21151,13 +21357,13 @@ const lnPickNotes = (() => {
     cut('const LnPick = {', '/* ---------- The log slope workshop: when x is in the base') + 'return LnPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const LogDiff = {', '\n};\n');
-  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand or pick the slope of ln y"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['lgXRow', 'lgGoalPanel']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('lnpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('lnpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="LogDiff.setTab(\'${t}\')"')) fail('lnpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],") || !host.includes('aria-pressed="${this.tab===t}" onclick="LogDiff.setTab(\'${t}\')"')) fail('lnpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('lnpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("document.getElementById('lqBox').innerHTML=pick ? LnPick.html() : '';\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y.</div>')) fail('lnpick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it:')) fail('lnpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
@@ -34664,6 +34870,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F′ weighed  ${pad(growTurnNotes.checks.toLocaleString(), 12)}  (checks of four exponentials, each with an antiderivative tried for it, called more, exactly or less than f in the growth integral workshop, ${growTurnNotes.wrongs} of them with one called wrong and caught, and ${growTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the question named ${pad(wayTopicNotes.toLocaleString(), 11)}  (a wayfarer says the topic of the question and your mastery of it before you answer)`);
 console.log(`  a duel owed       ${pad(rivalFellNotes.toLocaleString(), 12)}  (felled by Sir Corvin: he gloats, both retries duel him again, and his challenge counts the duels he has won)`);
