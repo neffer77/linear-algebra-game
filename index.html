@@ -2246,7 +2246,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ GROWTH INTEGRAL WORKSHOP ============ -->
   <div class="screen" id="s-expint">
     <div class="panel"><h2>🪴 Growth Integral Workshop</h2><div class="sub">The short dashes show the slope of f(x) = e^(kx) wherever you stand. An antiderivative F has to run along every one. Pick the number in front of F and a lift + C, and see whether F fits the field. Then multiply by k or raise the exponent, as the power rule would, and catch each slip.</div></div>
-    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand or pick the number in front"></div>
+    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>
     <div class="panel">
       <div id="gwBox"></div>
       <div id="xiSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which exponential"></div>
@@ -19942,7 +19942,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪴 Growth Integral Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>
          <button class="btn sm" id="tomeExpInt" style="width:auto;margin-top:8px" onclick="ExpInt.open()">Open the growth integral workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -44209,11 +44209,11 @@ const ExpInt = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative']]
+    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="ExpInt.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['xiSets','xiFig','xiStep','xiForms','xiRead','xiGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gwBox').innerHTML=pick ? GrowPick.html() : '';
+    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();
     if(pick) return;
     document.getElementById('xiSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="ExpInt.pick(${i})" aria-label="${s.name}">${s.btn}</button>`).join('');
@@ -44239,6 +44239,182 @@ const ExpInt = {
         Celebrate.banner('MASTER OF LOGS','every exponential undone','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- More or less? The growth integral workshop's third mode ----------
+   Four exponentials f = a·e^(kx), each with an antiderivative tried for it,
+   F = c·e^(kx). The player calls whether F′ is more than f, exactly f, or
+   less. The rule comes first: F′ = c·k·e^(kx), and e^(kx) is never
+   negative, so the call is c·k against a, the same at every x. The tries
+   are the slips people make: multiplying by k instead of dividing, leaving
+   k out, losing its sign, and raising the exponent as the power rule would,
+   with a negative a turning a slip that overshoots into one that falls
+   short. Once the round is right, F′ is drawn in green beside each f, with
+   its number written in and the call marked. A slip rings that pane and
+   works c·k through. Nothing is saved, and there is no clock. */
+const GrowTurn = {
+  // [a, k, the try]: the try is c = a/k, a·k, a, −a/k or a/(k + 1)
+  ROUNDS:[
+    [[6,2,'mult'], [6,2,'right'], [-4,2,'mult'], [3,-3,'sign']],
+    [[5,3,'noK'], [8,-2,'right'], [2,4,'up'], [-6,3,'noK']],
+    [[-9,3,'sign'], [4,-4,'noK'], [10,5,'right'], [-3,2,'up']],
+    [[7,-2,'mult'], [12,3,'up'], [-8,-4,'right'], [5,5,'sign']],
+    [[-2,-3,'mult'], [9,-3,'up'], [4,6,'noK'], [-10,-5,'sign']],
+    [[1,2,'up'], [-6,-2,'noK'], [3,6,'right'], [2,-5,'mult']]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'mult',  t:'Call a try that multiplies by k instead of dividing.', toast:'That differentiates again',
+     ok:K=>K.kinds.has('mult')},
+    {id:'sign',  t:'Call a try that has lost the sign it should have.', toast:'The minus comes along',
+     ok:K=>K.kinds.has('sign')},
+    {id:'up',    t:'Call a try that raises the exponent as the power rule does.', toast:'Exponentials keep their exponent',
+     ok:K=>K.kinds.has('up')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'The slope of F = c·e^(kx) is F′ = c·k·e^(kx): the k inside comes out in front, and the exponent stays as it is. Set beside f = a·e^(kx), that leaves c·k against a, and e^(kx) is never negative, so F′ is more than f at every x when c·k is more than a, exactly f when c·k = a, and less when it is less. Is F′ more than f, exactly f, or less?',
+  L:'ABCD',
+  WORD:{1:'more than f', 0:'exactly f', [-1]:'less than f'},
+  REL:{1:'more than', 0:'equal to', [-1]:'less than'},
+  NAMES:{1:'F′ is more than f', 0:'F′ is exactly f', [-1]:'F′ is less than f'},
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pf(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },
+  pn(n){ return n<0 ? `(${neg(n)})` : String(n); },
+  // a number in front of e^(kx): 1 and −1 unwritten, a fraction in brackets
+  co(f){ return f[1]!==1 ? `(${this.fs(f)})` : f[0]===1 ? '' : f[0]===-1 ? '−' : neg(f[0]); },
+  ex(k){ return `e^(${neg(k)}x)`; },
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){
+    const [a,k,s]=this.R()[i];
+    const c=s==='right' ? this.frac(a,k) : s==='mult' ? this.frac(a*k,1) : s==='noK' ? this.frac(a,1)
+      : s==='sign' ? this.frac(-a,k) : this.frac(a,k+1);
+    return {a, k, s, c, ck:this.frac(c[0]*k, c[1])};
+  },
+  // 1 more, 0 exactly, −1 less: c·k against a
+  truth(i){ const {a,ck}=this.Q(i), d=ck[0]-a*ck[1]; return d>0 ? 1 : d<0 ? -1 : 0; },
+  f(i){ const {a,k}=this.Q(i); return `${this.co([a,1])}${this.ex(k)}`; },
+  F(i){ const {c,k}=this.Q(i); return `${this.co(c)}${this.ex(k)}`; },
+  dF(i){ const {ck,k}=this.Q(i); return `${this.co(ck)}${this.ex(k)}`; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  // a/k as written, and reduced when that is shorter
+  over(a,d,c){ const raw=`${neg(a)}/${this.pn(d)}`; return raw===this.fs(c) ? raw : `${raw} = ${this.fs(c)}`; },
+  first(s){ return [0,1,2,3].find(i=>this.Q(i).s===s); },
+  why(i){ const {a,k,c,ck}=this.Q(i), t=this.truth(i);
+    return `F′ = ${this.pf(c)} × ${this.pn(k)} · ${this.ex(k)} = ${this.dF(i)}, and ${this.fs(ck)} is ${this.REL[t]} ${neg(a)}, so F′ is ${this.WORD[t]} at every x.`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const say={
+        mult:i=>{ const {a,k,ck}=this.Q(i); return `In ${this.L[i]}, c = ${neg(a)} × ${this.pn(k)} multiplies by k where it should divide, so c·k = a × k² = ${this.fs(ck)}, ${this.REL[this.truth(i)]} ${neg(a)}: that differentiates again instead of undoing it${a<0?', and with a negative a, the overshoot lands below f':''}.`; },
+        sign:i=>{ const {a,c,ck}=this.Q(i); return `In ${this.L[i]}, c = ${this.fs(c)} has the wrong sign, so c·k = ${this.fs(ck)}, the opposite of a = ${neg(a)}.`; },
+        up:i=>{ const {a,k,c,ck}=this.Q(i); return `In ${this.L[i]}, raising the exponent as the power rule does gives c = ${this.over(a,k+1,c)}, and c·k = ${this.fs(ck)} is not ${neg(a)}: an exponential keeps its exponent, so divide by k alone.`; },
+        noK:i=>{ const {a,k,ck}=this.Q(i); return `In ${this.L[i]}, c = ${neg(a)} leaves the k out, so c·k = ${neg(a)} × ${this.pn(k)} = ${this.fs(ck)}.`; },
+        right:i=>{ const {a,k,c}=this.Q(i); return `In ${this.L[i]}, c = ${this.over(a,k,c)}, so c·k = ${neg(a)} and F fits: F′ is f.`; }
+      };
+      for(const s of ['right','mult','sign','up','noK']){ const i=this.first(s); if(i!==undefined) out.push(say[s](i)); }
+      out.push(`Each F′: ${[0,1,2,3].map(i=>`${this.L[i]} ${this.dF(i)}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`In ${this.L[i]}, ${this.why(i)} You had it as ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* each pane runs kx from −1.2 to 1.2, so every exponential has the same
+     shape. Before the round is right it draws f alone in blue, on a scale
+     set by f and 0, so it never hints at F′. Once it is right F′ is drawn
+     in green beside it, on a scale that takes both in. */
+  W:1.2,
+  frame(i){
+    const {a,k,ck}=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, w=this.W/Math.abs(k);
+    const vs=[0, a*Math.exp(-this.W), a*Math.exp(this.W)];
+    if(this.solved){ const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, w, px:x=>X+14+(x+w)/(2*w)*152, py:v=>Y+114-(v-lo)/(hi-lo)*62};
+  },
+  svg(){
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four exponentials, each with an antiderivative tried for it: ${[0,1,2,3].map(i=>`${this.L[i]}, f = ${this.f(i)} and F = ${this.F(i)}`).join('; ')}${this.solved ? `. F′ is ${[0,1,2,3].map(i=>`${this.dF(i)} in ${this.L[i]}`).join(', ')}` : ''}">`;
+    for(let i=0;i<4;i++){
+      const {a,k,ck}=this.Q(i), {X,Y,w,px,py}=this.frame(i), f=v=>v.toFixed(2);
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="given" x="${X+172}" y="${Y+19}" fill="${FIG_COL.a}" font-size="11" text-anchor="end">f = ${this.f(i)}</text>`;
+      out+=`<text data-k="try" x="${X+172}" y="${Y+33}" fill="${FIG_COL.b}" font-size="11" text-anchor="end">F = ${this.F(i)}</text>`;
+      out+=`<line data-k="zero" x1="${f(px(-w))}" y1="${f(py(0))}" x2="${f(px(w))}" y2="${f(py(0))}" stroke="${FIG_COL.axis}" stroke-width="1"/>`;
+      out+=`<line data-k="axis" x1="${f(px(0))}" y1="${Y+50}" x2="${f(px(0))}" y2="${Y+116}" stroke="${FIG_COL.grid}" stroke-width="1" stroke-dasharray="2 3"/>`;
+      const curve=(m,k2,col,wd,dash)=>{ const pts=[]; for(let j=0;j<=40;j++){ const x=-w+2*w*j/40; pts.push(`${f(px(x))},${f(py(m*Math.exp(k2*x)))}`); }
+        return `<polyline data-k="${dash}" points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${wd}"/>`; };
+      out+=curve(a, k, FIG_COL.a, 2.5, 'f');
+      if(this.solved){ const tr=this.truth(i);
+        out+=curve(ck[0]/ck[1], k, FIG_COL.c, 2, 'dF');
+        out+=`<text data-k="val" x="${X+172}" y="${Y+47}" fill="${FIG_COL.c}" font-size="11" text-anchor="end">F′ = ${this.dF(i)}</text>`;
+        out+=`<text data-k="${{1:'more',0:'exactly',[-1]:'less'}[tr]}" x="${X+14}" y="${Y+124}" fill="${FIG_COL.c}" font-size="11" font-weight="700">${{1:'▲ more',0:'= exactly',[-1]:'▼ less'}[tr]}</text>`; }
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    ExpInt.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++) this.kinds.add(this.Q(i).s);
+    } else this.streak=0;
+    ExpInt.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; ExpInt.render(); },
+  btn(i,c,b){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="${c}" aria-pressed="${this.calls[i]===c}" ${this.solved?'disabled ':''}onclick="GrowTurn.call(${i},${c})" aria-label="${this.L[i]}: ${this.NAMES[c]}">${b}</button>`;
+  },
+  html(){
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four exponentials, each with an antiderivative F tried for it. Is F′ more than f, exactly f, or less?</div>`;
+    out+=`<div id="gwtFig">${this.svg()}<div class="figcap">Each pane draws f in blue and writes the F tried for it in gold. Once all four are called right, F′ is drawn in green beside f, with its number written in.</div></div>`;
+    out+=`<div id="gwtStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return `<div class="gwtStop" data-i="${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">F′ against f</span></b>`+
+        this.btn(i,1,'▲ More')+this.btn(i,0,'= Exactly')+this.btn(i,-1,'▼ Less')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="gwtRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="gwtNext" onclick="GrowTurn.deal()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="gwtCheck" ${this.ready()?'':'disabled '}onclick="GrowTurn.check()" aria-label="${this.ready()?'Check the four calls':'Call all four to check them'}">${this.ready()?'Check my calls':`Call all four (${this.count()} of 4)`}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="gwtGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="gwtGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('FRONT WEIGHER','every F′ weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 

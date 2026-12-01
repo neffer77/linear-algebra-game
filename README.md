@@ -1103,6 +1103,7 @@ The game is built so that losing teaches you as much as winning.
 - **⚖️ More or less?** The Doubling Workshop's third mode: four stories under y′ = ky, each with y(0), y one stretch on and a number at a later time, and you call whether y then is more than the number, exactly it, or less. The numbers are the traps: what a straight line through the two values gives (100 to 200 in an hour puts the line at 250 at 1.5 hours, but y ≈ 282.8427), a fading y against a line that has run below zero, and a square factor that half a stretch lands on exactly (×4 in two days, so 3 becomes 24 by day 3).
 - **🛡️ A duel lost, a duel owed.** Felled by Sir Corvin, a knight's retries used to start the realm's strongest plain foe, a fight already won, while the fall card said Sir Corvin held the gold lost. Now he gloats on the fall card, both retries, the plain one and the one after a rest, duel him again, and until he is beaten his challenge on the victory card greets the knight as the one who won the last duel and counts the duels he has won in that realm. Nothing new is saved.
 - **📖 The wayfarer's question, named.** A wayfarer on the road offered a prize for an answer and kept the question hidden until the knight agreed. The meeting now says, above the button, which topic the question is on and where the knight stands on it, so answering for the prize is a choice made knowing the odds. Nothing new is saved.
+- **⚖️ More or less? (growth integrals)** The growth integral workshop's third mode: four exponentials f = a·e^(kx), each with an antiderivative F = c·e^(kx) tried for it, and you call whether F′ is more than f, exactly f, or less. The tries are the usual slips: 6e^(2x) integrated as 12e^(2x) multiplies by k and gives F′ = 24e^(2x), four times too much, while the same slip on −4e^(2x) lands below it; a lost minus, a missing k, and the power rule's e^(kx)/(k + 1) are weighed the same way, by c·k against a.
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3332,6 +3333,21 @@ The game is built so that losing teaches you as much as winning.
   back off its button as an exact fraction, checks it against the slip it is
   named as, checks the right one alone by nudging c·e^(kx) and comparing its
   slope with the exponential, and works every check in the readout again.
+
+  **⚖️ More or less?** weighs a tried antiderivative against its exponential:
+  four exponentials f = a·e^(kx), each with an F = c·e^(kx) tried for it, and
+  the player calls whether F′ is more than f, exactly f, or less. The rule
+  comes first: F′ = c·k·e^(kx), and e^(kx) is never negative, so the call is
+  c·k against a, the same at every x. The tries are the slips people make:
+  multiplying by k instead of dividing, leaving k out, losing the sign, and
+  raising the exponent as the power rule would, with a negative a turning a
+  slip that overshoots into one that falls short. A slip rings that pane and
+  works c·k through; once the round is right, F′ is drawn in green beside
+  each f with its number written in. Six rounds and six things to find.
+  Nothing is saved, and there is no clock. `npm test` finds every c again
+  from the slip it is named as, weighs F′ against f at many x on both sides
+  of 0, calls every try wrong both ways, and reads every pane back, with a
+  scale before the call that never hints at F′.
 - **👣 Euler Step Workshop** — walk a differential equation by hand. Pick
   y′ = y, y′ = −2y, y′ = x or y′ = y² and a step h of 1, 1/2, 1/4 or 1/8, then take
   Euler's steps one tap at a time: the readout reads the slope where you
@@ -4038,6 +4054,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `dbturn` | the Tome says each story can be weighed; the mode is pressed and the stories, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; four panes dot y(0) and y one stretch on, run the straight line and mark the number, with no curve; the check stays shut until all four are called; a slip rings just that pane and works y through as a power of r; fixed and checked again, each curve is drawn in green with y written in and the line and the square explained; three first checks in a row find every goal and bring GROWTH WEIGHER; every button is named, it fits a phone, walking by hand comes back, and the save is unchanged |
 | `rivalfell` | A knight on a phone duels Sir Corvin and falls: he gloats under the fall with the one duel he has won, the plain retry duels him again, a second fall counts two, the retry after a rest duels him again too, his challenge on the victory card greets the knight as the one who lost, and nothing new is saved |
 | `waytopic` | A knight on a phone meets each kind of wayfarer on a topic already met and reads, between the meeting and the button, the topic's name and the knight's mastery of it; the question the button asks is on that topic, the line fits a phone, and nothing new is saved |
+| `gtturn` | the Tome says each slope can be weighed; the mode is pressed and the slope field, the steppers, the readout and the goals step aside; the rule comes first; four panes draw f alone and write the F tried, with no F′; the check stays shut until all four are called; a slip rings just that pane and works c·k through; fixed and checked again, each F′ is drawn in green with its number written in, and the one that fits runs along f; three first checks in a row find every goal and bring FRONT WEIGHER; every button is named, it fits a phone, fitting by hand comes back, and the save is unchanged |
 | `critrun` | Real right answers with the crit roll fixed: a crit says so in the verdict with its odds, a second in a row counts the run, a plain blow or a miss starts it again; fits a phone and nothing new is saved |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |

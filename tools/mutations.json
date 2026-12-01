@@ -1,25 +1,25 @@
 {
-  "change": "The wayfarer's question, named",
+  "change": "More or less? in the growth integral workshop",
   "mutations": [
     {
-      "name": "question named: the mastery left a fraction",
+      "name": "more or less (growth): F′ taken as c·e^(kx), the k left out",
       "file": "index.html",
-      "find": "    const pct=Math.round(Mastery.eff(w.key)*100), nm=TOPIC_LABEL[w.key]||w.key;",
-      "replace": "    const pct=Math.round(Mastery.eff(w.key)), nm=TOPIC_LABEL[w.key]||w.key;",
+      "find": "  truth(i){ const {a,ck}=this.Q(i), d=ck[0]-a*ck[1]; return d>0 ? 1 : d<0 ? -1 : 0; },",
+      "replace": "  truth(i){ const {a,c}=this.Q(i), d=c[0]-a*c[1]; return d>0 ? 1 : d<0 ? -1 : 0; },",
       "run": "verify"
     },
     {
-      "name": "question named: the line not drawn",
+      "name": "more or less (growth): the power rule's try divides by k − 1",
       "file": "index.html",
-      "find": "        ${this.topic(w)}\n",
-      "replace": "",
+      "find": "      : s==='sign' ? this.frac(-a,k) : this.frac(a,k+1);",
+      "replace": "      : s==='sign' ? this.frac(-a,k) : this.frac(a,k-1);",
       "run": "verify"
     },
     {
-      "name": "question named: the topic's key, not its name",
+      "name": "more or less (growth): the scale hints at F′ before the call",
       "file": "index.html",
-      "find": "📖 The question is on ${nm}: you are at",
-      "replace": "📖 The question is on ${w.key}: you are at",
+      "find": "    if(this.solved){ const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }",
+      "replace": "    { const m=ck[0]/ck[1]; vs.push(m*Math.exp(-this.W), m*Math.exp(this.W)); }",
       "run": "verify"
     }
   ]
