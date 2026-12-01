@@ -13773,6 +13773,14 @@ const Slips = {
     return (b[g]=(b[g]||0)+1);
   },
   who(){ return (typeof Profiles!=='undefined' && Profiles.activeKey && Profiles.activeKey()) || '_'; },
+  // how often this slip has caught the knight on this topic this sitting, read without booking a page
+  made(key, reason){
+    if(!key || !reason) return 0;
+    const b=(this.log[this.who()]||{})[key];
+    return b ? (b[this.sig(reason)]||0) : 0;
+  },
+  // the topics where a slip has caught the knight this sitting
+  topics(){ const b=this.log[this.who()]||{}; return Object.keys(b).filter(k=>Object.keys(b[k]).length); },
   /* The slip to watch for. Once one slip has caught a player twice on a
      topic, and they have not walked past it since, the next question on that
      topic names it above the choices, in its own words from last time, so
@@ -46069,9 +46077,19 @@ const CheckWork = {
     try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
     if(!st || !st.q || st.a==null) return null;
     const why=st.why||{}, wrong=(st.choices||[]).filter(c=>c!==st.a);
-    const named=wrong.filter(c=>why[c]), pool=named.length ? named : wrong;
+    const named=wrong.filter(c=>why[c]), mine=named.filter(c=>Slips.made(k, why[c])>0);
+    const pool=mine.length ? mine : named.length ? named : wrong;
     const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;
-    return {k, st, shown: slip===null ? st.a : slip, slip: slip===null ? null : (why[slip]||''), done:false};
+    return {k, st, shown: slip===null ? st.a : slip, slip: slip===null ? null : (why[slip]||''), mine: slip!==null && mine.includes(slip), done:false};
+  },
+  /* Your own slips, checked. A slip that caught the knight this sitting comes
+     back here as the squire's: half the time the topic is one where a slip
+     caught them, and a squire who slips there makes that very slip, named on
+     the reveal as theirs. Seeing your own mistake made by someone else is the
+     easiest place to catch it. It reads the sitting's slips; nothing is saved. */
+  topic(met){
+    const own=Slips.topics().filter(k=>met.includes(k));
+    return own.length && R.chance(0.5) ? R.pick(own) : R.pick(met);
   },
   btn(){
     if(!Game.s || !NameRule.met().length) return '';
@@ -46082,7 +46100,7 @@ const CheckWork = {
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(let i=0; i<12 && !c; i++) c=this.make(this.topic(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
@@ -46105,7 +46123,7 @@ const CheckWork = {
   verdict(c, saysRight){
     const ok=saysRight===(c.slip===null), a=`The answer is <b>${c.st.a}</b>.`;
     if(c.slip===null) return ok ? `🧐 Right: that is the answer.` : `That one was right. ${a}`;
-    const why=c.slip ? ` It was a slip: ${c.slip}.` : '';
+    const why=c.slip ? (c.mine ? ` It was a slip you made earlier this sitting: ${c.slip}.` : ` It was a slip: ${c.slip}.`) : '';
     return (ok ? `🧐 Caught: that was not the answer.` : `That was not the answer.`)+why+` ${a}`;
   },
   pick(saysRight){

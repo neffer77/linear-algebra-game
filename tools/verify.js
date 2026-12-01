@@ -11234,8 +11234,9 @@ const checkWorkNotes = (() => {
   const doc = { getElementById: el, querySelectorAll: () => opts };
   const quiet = { good() {}, bad() {}, hit() {} };
   const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
-  const CW = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Figure', html.slice(c0, html.indexOf('\n};\n', c0) + 3) + ';return CheckWork;')(
-    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, { render() {} });
+  const noSlips = { made: () => 0, topics: () => [] };
+  const CW = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Figure', 'Slips', html.slice(c0, html.indexOf('\n};\n', c0) + 3) + ';return CheckWork;')(
+    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, { render() {} }, noSlips);
   const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
   let made = 0, shownRight = 0, slipNamed = 0, slipShown = 0;
   for (const k of keys) for (let r = 0; r < 12; r++) {
@@ -11374,6 +11375,64 @@ const runPurseNotes = (() => {
     want(s.includes(after), 'said ' + obj, 'the purse is not said under the call');
   }
   want(html.includes('Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>'), 'promised', 'the Rule drills panel does not say the purse');
+  return { checks };
+})();
+/* Your own slips, checked: a slip that caught the knight this sitting comes
+   back in Check the work as the squire's, named on the reveal as theirs. */
+const ownSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('own slips checked', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)], chance: p => Math.random() < p };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}');
+  const s0 = html.indexOf('const Slips = {'), c0 = html.indexOf('const CheckWork = {');
+  const Slips = new Function(html.slice(s0, html.indexOf('\n};\n', s0) + 3) + ';return Slips;')();
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const CW = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Figure', 'Slips', html.slice(c0, html.indexOf('\n};\n', c0) + 3) + ';return CheckWork;')(
+    {}, buildQuestion, R, TOPIC_LABEL, { s: {} }, {}, quiet, quiet, {}, {}, Slips);
+  // a slip only read leaves no page behind
+  want(Slips.made('nope', 'the sign flipped') === 0 && Slips.topics().length === 0 && JSON.stringify(Slips.log) === '{}', 'read only', JSON.stringify(Slips.log));
+  // topics with a named slip on their questions
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k]);
+  let tried = 0, mineSeen = 0, otherSeen = 0;
+  for (const k of keys) {
+    let st = null; try { st = buildQuestion(k, 2); } catch (e) { st = null; }
+    if (!st || !st.why) continue;
+    const named = (st.choices || []).filter(x => x !== st.a && st.why[x]);
+    if (named.length < 2) continue;
+    // before any slip, none is the knight's own
+    for (let r = 0; r < 6; r++) { const c = CW.make(k); if (c) want(!c.mine, 'none yet ' + k, c.shown); }
+    const reason = st.why[named[0]], sig = Slips.sig(reason);
+    Slips.slip(k, reason);
+    want(Slips.made(k, reason) === 1 && Slips.topics().includes(k), 'booked ' + k, JSON.stringify(Slips.log));
+    tried++;
+    for (let r = 0; r < 30; r++) {
+      const c = CW.make(k); if (!c || c.slip === null) continue;
+      const own = Slips.sig(c.slip) === sig;
+      if (c.mine) mineSeen++; else otherSeen++;
+      // a slip shown on a question that has the knight's own is that one
+      const ownHere = (c.st.choices || []).some(x => x !== c.st.a && c.st.why && c.st.why[x] && Slips.sig(c.st.why[x]) === sig);
+      want(c.mine === own && (!ownHere || own), 'own ' + k + ' ' + r, `${c.shown} ${c.slip}`);
+      if (c.mine) want(CW.verdict(c, false) === `🧐 Caught: that was not the answer. It was a slip you made earlier this sitting: ${c.slip}. The answer is <b>${c.st.a}</b>.`, 'said ' + k, CW.verdict(c, false));
+      else want(CW.verdict(c, false).includes(` It was a slip: ${c.slip}.`), 'plain ' + k, CW.verdict(c, false));
+    }
+    if (tried >= 12) break;
+  }
+  want(tried >= 6 && mineSeen > 0, 'tried', `${tried} topics, ${mineSeen} own slips shown`);
+  // half the topics are drawn from those slipped on, the rest from all met
+  const met = keys.slice(0, 20), own = Slips.topics().filter(k => met.includes(k));
+  if (own.length) {
+    let hits = 0; const N = 2000;
+    for (let i = 0; i < N; i++) { const k = CW.topic(met); want(met.includes(k), 'met', k); if (own.includes(k)) hits++; }
+    const expect = 0.5 + 0.5 * own.length / met.length;
+    want(Math.abs(hits / N - expect) < 0.06, 'drawn', `${hits} of ${N}, expected about ${expect}`);
+  }
+  const fresh = new Function(html.slice(s0, html.indexOf('\n};\n', s0) + 3) + ';return Slips;')();
+  const CW0 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Figure', 'Slips', html.slice(c0, html.indexOf('\n};\n', c0) + 3) + ';return CheckWork;')(
+    {}, buildQuestion, R, TOPIC_LABEL, { s: {} }, {}, quiet, quiet, {}, {}, fresh);
+  let same = 0; for (let i = 0; i < 400; i++) if (CW0.topic(['a', 'b']) === 'a') same++;
+  want(same > 150 && same < 250, 'even', `${same} of 400`);
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35795,6 +35854,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);
 console.log(`  rule run purse     ${pad(runPurseNotes.checks.toLocaleString(), 12)}  (the first run of five in each rule drill pays 🪙 20, once a sitting)`);
 console.log(`  rule drill sitting ${pad(ruleDrillsNotes.sat.toLocaleString(), 12)}  (the rule drills panel says what this sitting's drills came to, only the ones played)`);
 console.log(`  rule drills panel  ${pad(ruleDrillsNotes.checks.toLocaleString(), 12)}  (the three rule drills sit in a panel of their own, after the drills that pick topics)`);
