@@ -9618,6 +9618,42 @@ const forYouNotes = (() => {
   want(html.includes('<div class="ds">${it.ds}</div>${Shop.forYou(k)}</div>'), 'wired', 'the Smithy rows do not carry the line');
   return checks;
 })();
+/* The gauntlet, reckoned. Under the map's gauntlet, the plain blows of the
+   blade worn that fell every foe still to come, and the health taken in. */
+const gReckonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the gauntlet reckoned', key, msg); };
+  const src = html.slice(html.indexOf('const Gauntlet = {'), html.indexOf('/* A treasure map.'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const Game = { s: null, maxHp: () => Game.s.max }, Reckon = { blow: () => Math.max(1, Game.s.dmg) };
+  const mk = new Function('Game', 'Reckon', 'Battle', 'Celebrate', 'Sfx', realms + src + ';return {Gauntlet, REALMS};');
+  const { Gauntlet: G, REALMS } = mk(Game, Reckon, { begin() {} }, { banner() {} }, { milestone() {} });
+  const all = ri => { const c = {}; REALMS[ri].foes.forEach((f, fi) => c[ri + ':' + fi] = 'A'); return c; };
+  for (let ri = 0; ri < REALMS.length; ri++) for (const dmg of [0, 9, 14, 27, 45, 122]) for (const [hp, max] of [[100, 100], [37.4, 120], [1, 300], [500, 200]]) {
+    const n = REALMS[ri].foes.length, key = `${ri} ${dmg} ${hp}`, blow = Math.max(1, dmg), h = Math.min(max, Math.round(hp));
+    const sum = from => REALMS[ri].foes.slice(from).reduce((a, f) => a + Math.ceil(f.hp / blow), 0);
+    G.run = null; G.paid = {};
+    Game.s = { cleared: {}, dmg, hp, max };
+    want(G.reckon(ri) === '', 'none ' + key, 'a realm not all beaten reckons a gauntlet');
+    Game.s.cleared = all(ri);
+    let l = G.reckon(ri);
+    want(l === `<div class="small gReckon" id="gReckon-${ri}" data-blows="${sum(0)}" style="margin:-3px 0 8px;color:#ffb347">🗡️ ${sum(0)} plain blows fell all ${n} · you start at ❤️ ${h} of ${max}</div>`, 'offer ' + key, l);
+    let tot = 0; for (const f of REALMS[ri].foes) { tot += Math.ceil(f.hp / blow); want((Math.ceil(f.hp / blow) - 1) * blow < f.hp && Math.ceil(f.hp / blow) * blow >= f.hp, 'blow ' + key, f.nm); }
+    want(tot === sum(0), 'sum ' + key, tot);
+    for (let i = 1; i < n; i++) {
+      G.run = { ri, i };
+      l = G.reckon(ri);
+      want(l.includes(`data-blows="${sum(i)}"`) && l.includes(`🗡️ ${sum(i)} plain blows fell the ${n - i} left · you carry ❤️ ${h} of ${max}</div>`), `run ${key} ${i}`, l);
+      if (ri + 1 < REALMS.length) want(G.reckon(ri + 1) === '', `other ${key} ${i}`, 'a realm the run is not in reckons it');
+    }
+    G.run = null; G.paid[ri] = 1;
+    want(G.reckon(ri) === '', 'paid ' + key, 'a gauntlet run this sitting is still reckoned');
+  }
+  Game.s = null; want(G.reckon(0) === '', 'no knight', 'a line with no knight');
+  want(html.includes("      realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way\n      realm+=Gauntlet.reckon(ri);   // and what it will take\n"), 'wired', 'the map does not reckon its gauntlet');
+  return checks;
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -34036,6 +34072,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the gauntlet reckoned     ${pad(gReckonNotes.toLocaleString(), 10)}  (under the map's gauntlet, the plain blows that fell every foe still to come and the health you take in)`);
 console.log(`  what a draught gives you  ${pad(forYouNotes.toLocaleString(), 10)}  (the Smithy's draught and feather say what they come to in your own health, by the fight's own sums)`);
 console.log(`  odds on the map card      ${pad(heroReckonNotes.toLocaleString(), 10)}  (the card the map opens on says how many blows fell the next foe, and how many of its fell you)`);
 console.log(`  best your gold reaches    ${pad(reachBestNotes.toLocaleString(), 10)}  (the map's ready card names the strongest piece of its kind the purse already pays for)`);

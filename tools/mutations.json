@@ -1,25 +1,25 @@
 {
-  "change": "What a draught gives you",
+  "change": "The gauntlet, reckoned",
   "mutations": [
     {
-      "name": "draught for you: half, not 45%",
+      "name": "gauntlet reckoned: the beaten counted again",
       "file": "index.html",
-      "find": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);",
-      "replace": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.5*mul);",
+      "find": "const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(from)",
+      "replace": "const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(0)",
       "run": "verify"
     },
     {
-      "name": "draught for you: the satchel forgotten",
+      "name": "gauntlet reckoned: blows rounded down",
       "file": "index.html",
-      "find": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45*mul);",
-      "replace": "const mul=Apothecary.draughtMul(), heal=Math.round(max*.45);",
+      "find": "const blows=left.reduce((a,f)=>a+Math.ceil(f.hp/blow), 0)",
+      "replace": "const blows=left.reduce((a,f)=>a+Math.floor(f.hp/blow), 0)",
       "run": "verify"
     },
     {
-      "name": "draught for you: the feather at full",
+      "name": "gauntlet reckoned: said after the run is paid",
       "file": "index.html",
-      "find": "if(k==='feather'){ const back=Math.round(max*.5);",
-      "replace": "if(k==='feather'){ const back=max;",
+      "find": "if(!g || !r || !(this.on(ri) || this.can(ri))) return '';\n    const from=",
+      "replace": "if(!g || !r) return '';\n    const from=",
       "run": "verify"
     }
   ]

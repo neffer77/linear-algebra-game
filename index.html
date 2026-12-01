@@ -10949,6 +10949,17 @@ const Gauntlet = {
     const f=REALMS[t.ri].foes[t.step];
     return `<button class="btn gold" id="gauntletGo" onclick="Battle.begin(${t.ri},${t.step})">⚔️ On to ${f.nm} · ${t.step+1} of ${t.n}</button>`;
   },
+  /* The gauntlet, reckoned. Under its place on the map, how many plain blows
+     of the blade worn fell every foe still to come, and the health the knight
+     takes into it, since health carries on and no camp comes between. Said
+     only where the map offers a run or keeps one. Nothing is saved. */
+  reckon(ri){
+    const g=Game.s, r=REALMS[ri];
+    if(!g || !r || !(this.on(ri) || this.can(ri))) return '';
+    const from=this.on(ri) ? this.run.i : 0, left=r.foes.slice(from), blow=Reckon.blow();
+    const blows=left.reduce((a,f)=>a+Math.ceil(f.hp/blow), 0), max=Game.maxHp(), hp=Math.min(max, Math.round(g.hp));
+    return `<div class="small gReckon" id="gReckon-${ri}" data-blows="${blows}" style="margin:-3px 0 8px;color:#ffb347">🗡️ ${blows} plain blows fell ${from?`the ${left.length} left`:`all ${left.length}`} · you ${from?'carry':'start at'} ❤️ ${hp} of ${max}</div>`;
+  },
   // the map's place for it under a realm: a run to go on with, or one to start
   node(ri){
     const r=REALMS[ri];
@@ -19357,6 +19368,7 @@ const UI = {
         </div>`;
       });
       realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way
+      realm+=Gauntlet.reckon(ri);   // and what it will take
       realm+='</details>';
       if(folded){ far.push(realm); farNames.push(r.nm); } else realms+=realm;
     });
