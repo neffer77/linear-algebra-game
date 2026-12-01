@@ -3363,7 +3363,7 @@ const parryNotes = (() => {
   want(html.includes('this.parry=false; this.parryTold=false; this.parried=false;'), 'start', 'a fight starts with the last fight\'s parry');
   want(html.includes('this.lastRiposte=false; this.lastCoup=false; this.parried=false;'), 'reset', 'a parry is said again on the next answer');
   want(html.includes('Parry.line(!inRite && this.parried)+'), 'said', 'the explanation does not say the parry');
-  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
+  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
   return checks;
 })();
 
@@ -5243,7 +5243,7 @@ const bountyChipNotes = (() => {
   want(make({ bounties: [{ id: 'topic', k: 'a', n: 4, p: 4, gold: 72 }, { id: 'topic', k: 'a', n: 6, p: 1, gold: 108 }] }).chip('a').includes('📜 1/6'), 'open', 'a met bounty hides an open one on the same topic');
   // the fight draws it beside the topic, but not over a rite's steps
   const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key));"), 'wired', 'the riddle heading does not carry the bounty mark');
+  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not carry the bounty mark');
   // and a right answer is what moves it
   want(/Bounty\.bump\('topic',1,this\.cur\.key\)/.test(html), 'bump', 'a right answer no longer counts toward a topic bounty');
   want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
@@ -6132,7 +6132,7 @@ const yardAgainNotes = (() => {
   want(T.againHtml(null) === '' && T.againHtml({ c: 1, n: 1 }) === '', 'bare', 'a summary with no drill to repeat offers one');
   // read before the summary is let go, and drawn right under it
   const rp = method('renderPick(){');
-  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
+  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
   want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
   want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
   return checks;
@@ -7677,7 +7677,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -8905,7 +8905,7 @@ const drillSlipNotes = (() => {
   const ans = pick('answer(btn,choice){'), sp = pick('startPool(what){'), sm = pick('summary(){');
   want(ans.includes('else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }'), 'counted', 'a miss is not counted against its topic');
   want(sp.includes('this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};') && sm.includes('slip:this.slipOf(this.pool, this.missBy)'), 'kept', 'misses are not reset as a drill starts, or not read as it is left');
-  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last);'), 'drawn', 'leaving does not offer it');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving does not offer it');
   want(!/topicStats\[[^\]]*\]\.missBy|Game\.s\.missBy/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
@@ -11298,7 +11298,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11323,7 +11323,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'));
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11336,7 +11336,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11591,7 +11591,7 @@ const critBountyNotes = (() => {
   want(B.critTag(null) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.critTag({ combo: 1 }) === '', 'no knight', 'said with no knight');
-  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   return { checks };
 })();
 /* A clean-win bounty, in the fight: said while the fight has no miss, in the
@@ -11613,9 +11613,270 @@ const flawBountyNotes = (() => {
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '', 'none', 'said with no clean-win bounty');
   game.s = null;
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '' && B.flawTag(null) === '', 'no knight', 'said with no knight or fight');
-  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a clean campaign win and a clean arena win
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);\n    if(this.missed===0) Bounty.bump('flaw',1);") && html.includes("if(Battle.missed===0) Bounty.bump('flaw',1);"), 'pays', 'a clean win no longer pays where the line says');
+  return { checks };
+})();
+/* The win that pays, in the fight: said when a wins bounty is one short, in
+   the fights that count it, and not otherwise. */
+const winBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('win bounty', key, msg); };
+  const a = html.indexOf('\n  winTag(B){'), src = html.slice(a, html.indexOf('\n  near(b){', a));
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + '};')(game);
+  for (let n = 2; n <= 4; n++) for (let p = 0; p <= n; p++) for (const mode of ['campaign', 'arena', 'daily', 'dungeon']) for (const others of [false, true]) {
+    game.s = { bounties: (others ? [{ id: 'crit', p: 1, n: 5, gold: 160 }] : []).concat([{ id: 'wins', p, n, gold: 70 * n }], others ? [{ id: 'flaw', p: 0, n: 1, gold: 170 }] : []) };
+    const got = B.winTag({ mode, missed: 0 }), counts = mode === 'campaign' || mode === 'arena';
+    want(counts && n - p === 1 ? got === `  ·  📜 this win pays 🪙 ${70 * n}` : got === '', `${p}/${n} ${mode}`, JSON.stringify(got));
+  }
+  game.s = { bounties: [{ id: 'crit', p: 4, n: 5, gold: 160 }, { id: 'flaw', p: 0, n: 1, gold: 170 }] };
+  want(B.winTag({ mode: 'campaign' }) === '', 'none', 'said with no wins bounty');
+  game.s = { bounties: [{ id: 'wins', p: 1, n: 2, gold: 140 }] };
+  want(B.winTag(null) === '' && B.winTag({}) === '', 'no fight', 'said with no fight');
+  game.s = null;
+  want(B.winTag({ mode: 'campaign' }) === '', 'no knight', 'said with no knight');
+  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  // the line follows what pays: a campaign win and an arena wave
+  want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);") && html.includes("if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    Bounty.bump('wins',1);"), 'pays', 'a win no longer pays where the line says');
+  return { checks };
+})();
+/* The slip, by hand: leaving a drill offers the workshop for the topic it
+   missed most, for every topic, when one is built for it, and nothing else. */
+const byHandNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slip by hand', key, msg); };
+  const TOPIC_LABEL = new Function('return ' + html.slice(html.indexOf('const TOPIC_LABEL = {') + 'const TOPIC_LABEL = '.length, html.indexOf('\n};\n', html.indexOf('const TOPIC_LABEL = {')) + 2))();
+  const wa = html.indexOf('const WORKSHOP_FOR = (() => {');
+  const WORKSHOP_FOR = new Function('return ' + html.slice(wa + 'const WORKSHOP_FOR = '.length, html.indexOf('\n})();\n', wa) + 5))();
+  const ts = html.indexOf('\nconst Train = {');
+  const a = html.indexOf('\n  byHandHtml(s){', ts), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  const T = new Function('TOPIC_LABEL', 'WORKSHOP_FOR', 'return {' + src + '};')(TOPIC_LABEL, WORKSHOP_FOR);
+  for (const k of Object.keys(TOPIC_LABEL)) for (const n of [1, 3]) {
+    const h = T.byHandHtml({ slip: { k, n } }), w = WORKSHOP_FOR[k];
+    if (!w) { want(h === '', 'none ' + k, h); continue; }
+    want(h.includes(`id="trainByHand" data-ws="${w.mod}" data-topic="${k}"`) && h.includes(`onclick="${w.mod}.open()"`) && h.includes(`🛠 See ${TOPIC_LABEL[k]} work by hand <span class="small" style="font-weight:400">· ${w.name}</span>`), 'said ' + k, h);
+    want(new RegExp('\nconst ' + w.mod + ' = \\{[\\s\\S]{0,20000}?\n  open\\(\\)\\{').test(html), 'opens ' + w.mod, 'no workshop to open');
+  }
+  want(T.byHandHtml(null) === '' && T.byHandHtml({}) === '' && T.byHandHtml({ slip: null }) === '', 'nothing', 'said with nothing slipped');
+  want(Object.keys(WORKSHOP_FOR).length > 40, 'built', 'the workshops are not read');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving a drill does not offer it');
+  return { checks };
+})();
+/* The last riddle of a riddle bounty: said beside the topic when a solve
+   bounty is one short, and not otherwise, nor over a rite's steps. */
+const solveChipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('last riddle', key, msg); };
+  const bs = html.indexOf('\nconst Bounty = {');
+  const a = html.indexOf('\n  solveChip(){', bs), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  want(a > bs, 'found', 'Bounty.solveChip is missing');
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + ' txt(b){ return `Solve ${b.n} riddles`; }};')(game);
+  for (let n = 15; n <= 30; n++) for (let p = 0; p <= n; p++) for (const others of [false, true]) {
+    game.s = { bounties: (others ? [{ id: 'topic', k: 'dot', p: 3, n: 4, gold: 72 }, { id: 'wins', p: 1, n: 2, gold: 140 }] : []).concat([{ id: 'solve', p, n, gold: 7 * n }]) };
+    const got = B.solveChip();
+    want(n - p === 1 ? got === ` <span class="rev bchip last" id="solveChip" title="Bounty: Solve ${n} riddles · 🪙 ${7 * n}">📜 last riddle · 🪙 ${7 * n}</span>` : got === '', `${p}/${n}`, got);
+  }
+  game.s = { bounties: [{ id: 'topic', k: 'dot', p: 3, n: 4, gold: 72 }] };
+  want(B.solveChip() === '', 'none', 'said with no riddle bounty');
+  game.s = null;
+  want(B.solveChip() === '', 'no knight', 'said with no knight');
+  game.s = {};
+  want(B.solveChip() === '', 'no board', 'said with no board');
+  const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
+  want(rsrc.includes("(this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not say it, or says it over a rite');
+  want(/Bounty\.bump\('solve',1\);/.test(html), 'pays', 'a right answer no longer counts toward a riddle bounty');
+  return { checks };
+})();
+/* Which is bigger? The number reader against every form an answer takes,
+   and the pairs it makes for every topic: two different riddles of one
+   topic, plain numbers both, never equal, the bigger one marked, and the
+   reveal naming it. */
+const sizeUpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('which is bigger', key, msg); };
+  const a = html.indexOf('\nconst SizeUp = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const SU = new Function('buildQuestion', 'R', src + ';return SizeUp;')(buildQuestion, { pick: a => a[Math.floor(Math.random() * a.length)] });
+  const fr = (p, q) => `<span class="frac"><span>${p}</span><span>${q}</span></span>`;
+  for (let p = -40; p <= 40; p++) {
+    const neg = String(p).replace('-', '−');
+    want(SU.num(String(p)) === p && SU.num(neg) === p && SU.num(p) === p, 'int ' + p, String(SU.num(neg)));
+    for (const q of [1, 2, 3, 7, 12]) {
+      want(Math.abs(SU.num(fr(neg, q)) - p / q) < 1e-12 && Math.abs(SU.num(neg + '/' + q) - p / q) < 1e-12, `frac ${p}/${q}`, String(SU.num(fr(neg, q))));
+      if (p > 0) want(Math.abs(SU.num('−' + fr(p, q)) + p / q) < 1e-12, `-frac ${p}/${q}`, String(SU.num('−' + fr(p, q))));
+    }
+  }
+  for (const s of ['', null, undefined, '⟨1, 2⟩', 'x = 2', '3x + 1', '98 m²', 'Diverges', fr(1, 0), fr('x', 2), '2/0', '1.', '--3', 'Yes — they are perpendicular', fr(8, 3) + 'π'])
+    want(SU.num(s) === null, 'not ' + s, String(SU.num(s)));
+  want(SU.num('2.5') === 2.5 && SU.num('−0.25') === -0.25, 'decimal', 'a decimal is misread');
+  let asked = 0;
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 30; i++) {
+    const c = SU.make(k);
+    if (!c) continue;
+    asked++;
+    const ok = c.k === k && c.a.v === SU.num(c.a.st.a) && c.b.v === SU.num(c.b.st.a) && c.a.v !== c.b.v
+      && String(c.a.st.q) !== String(c.b.st.q) && !c.a.st.fig && !c.b.st.fig && c.big === (c.a.v > c.b.v ? 0 : 1);
+    want(ok, `${k} ${i}`, JSON.stringify([c.a.st.a, c.b.st.a, c.big]));
+    const w = 'AB'[c.big];
+    want(SU.verdict(c, c.big).startsWith(`⚖️ Right: ${w} is bigger.`) && SU.verdict(c, 1 - c.big).startsWith(`Not so: ${w} is bigger.`)
+      && SU.verdict(c, 0).endsWith(`A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`), 'verdict ' + k, SU.verdict(c, 0));
+  }
+  want(asked > 500, 'asked', 'too few topics give pairs: ' + asked);
+  // what settled it, for every pair of signs
+  const sg = v => v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero';
+  for (const va of [-7, -2, -0.5, 0, 0.5, 3, 9]) for (const vb of [-7, -2, -0.5, 0, 0.5, 3, 9]) {
+    if (va === vb) continue;
+    const got = SU.settled({ a: { v: va }, b: { v: vb } }), m = got.match(/^<div class="small" id="sizeSettled" style="margin-top:4px">(.*)<\/div>$/);
+    const say = sg(va) !== sg(vb) ? `🧭 A is ${sg(va)}, B is ${sg(vb)}: the sign settled it.` : va < 0 ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive: the size settled it.';
+    want(!!m && m[1] === say, `settled ${va} ${vb}`, got);
+  }
+  want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
+  for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
+  // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  const pk = src.slice(src.indexOf('\n  pick(i){'));
+  want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
+  want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+/* A scholarly elite: every riddle it asks is on the topic of the fight's lot
+   the knight knows least now, met topics before unmet ones, worked on every
+   realm's lot with stand-in knights whose topics are known by chance. */
+const scholarNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Elite = {'), html.indexOf('const Battle = {'));
+  const realms = html.slice(html.indexOf('const REALMS'), html.indexOf('\n];', html.indexOf('const REALMS')) + 3);
+  const G = { s: { topicStats: {} } }, M = { eff: k => { const r = G.s.topicStats[k]; return r && r.seen ? r.m : 0; } };
+  const TL = { dot: 'Dot product', mag: 'Magnitude' };
+  const E = new Function('R', 'Anim', 'Sfx', 'H', 'Game', 'Mastery', 'TOPIC_LABEL', src + realms + ';return {Elite, REALMS};')(
+    { chance: () => false, pick: a => a[0] }, { float() {} }, { milestone() {} }, 600, G, M, TL);
+  const { Elite } = E;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('scholarly', key, msg); };
+  want(Elite.ORDER.includes('scholarly') && !!Elite.KINDS.scholarly && Elite.KINDS.scholarly.nm === 'Scholarly', 'kind', 'the dice never bring a scholarly elite');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const r of E.REALMS) for (let i = 0; i < 300; i++) {
+    const pool = r.pool, was = pool.join(), ts = {};
+    for (const k of pool) if (rnd() < 0.7) ts[k] = { m: Math.round(rnd() * 20) / 20, seen: 1 + Math.floor(rnd() * 9) };
+    if (i % 50 === 0) for (const k of pool) if (ts[k] && rnd() < 0.5) ts[k].seen = 0;
+    G.s = { topicStats: ts };
+    const met = pool.filter(k => ts[k] && ts[k].seen), from = met.length ? met : pool;
+    let best = from[0]; for (const k of from) if (M.eff(k) < M.eff(best)) best = k;
+    const got = Elite.weak(pool);
+    want(got === best, r.nm + ' ' + i, `asked ${got}, not ${best}, of ${JSON.stringify(ts)}`);
+    want(pool.join() === was, r.nm, 'choosing changed the lot');
+  }
+  // its bar names the topic it asks on, and no other foe's does
+  for (const elite of [...Elite.ORDER, undefined]) for (const key of ['dot', 'mag', 'zzz', undefined]) {
+    const say = Elite.topic({ foe: { elite }, cur: key ? { key } : null }), w = elite === 'scholarly' && TL[key] ? TL[key] : '';
+    want(say === w, `topic ${elite} ${key}`, `the bar says "${say}"`);
+  }
+  want(Elite.topic(null) === '' && Elite.topic({}) === '', 'topic', 'no fight names a topic');
+  want(html.includes(`+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')`), 'topic shown', 'the bar does not name the scholar\'s topic');
+  G.s = { topicStats: {} };
+  want(Elite.weak(E.REALMS[0].pool) === E.REALMS[0].pool[0], 'none met', 'a knight who has met none is asked past the lot\'s first');
+  want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
+  return { checks };
+})();
+/* A scholar's challenge: offered on a campaign win over a foe already beaten,
+   exactly while the realm's weakest met topic is short of solid, naming that
+   topic, and its button starts a scholarly elite on the same foe. */
+const scholarGoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Scholar = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: null }, label = m => m >= 0.85 ? 'solid' : m >= 0.6 ? 'steady' : m >= 0.35 ? 'shaky' : 'weak';
+  const TL = { dot: 'Dot Product', mag: 'Vector Length', orth: 'Orthogonality' };
+  const M = { eff: k => { const r = G.s.topicStats[k]; return r && r.seen ? r.m : 0; }, label };
+  const E = { force: null, weak: pool => { const met = pool.filter(k => G.s.topicStats[k] && G.s.topicStats[k].seen), from = met.length ? met : pool; return from.reduce((x, k) => M.eff(k) < M.eff(x) ? k : x, from[0]); } };
+  const began = [];
+  const S = new Function('Game', 'Elite', 'Mastery', 'TOPIC_LABEL', 'Battle', src + ';return Scholar;')(G, E, M, TL, { begin: (ri, fi) => began.push([ri, fi, E.force]) });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('scholar go', key, msg); };
+  const pool = ['dot', 'mag', 'orth'];
+  for (const mode of ['campaign', 'arena', 'daily']) for (const beaten of [true, false]) for (const m of [0, 0.2, 0.59, 0.6, 0.84, 0.85, 0.95]) for (const seen of [0, 3]) {
+    G.s = { cleared: beaten ? { '1:2': true } : {}, topicStats: { dot: { m, seen }, mag: { m: 0.95, seen: 4 }, orth: { m: 0.9, seen: 2 } } };
+    const B = { mode, realm: { pool }, ri: 1, fi: 2 }, k = S.topic(B), btn = S.button(B);
+    const weak = seen ? 'dot' : 'orth', wm = seen ? m : 0.9;
+    const exp = mode === 'campaign' && beaten && label(wm) !== 'solid' ? weak : null;
+    const key = [mode, beaten, m, seen].join(' ');
+    want(k === exp, key, `offered ${k}, not ${exp}`);
+    want(exp ? btn === `<button class="btn" id="scholarGo" data-k="${exp}" onclick="Scholar.go(1,2)">📚 Face a scholar: every riddle on ${TL[exp]}</button>` : btn === '', 'button ' + key, btn);
+  }
+  want(S.topic(null) === null && S.topic({}) === null, 'none', 'no fight offers a scholar');
+  S.go(3, 4);
+  want(began.length === 1 && began[0].join() === '3,4,scholarly', 'go', 'the challenge does not start a scholarly elite on that foe: ' + JSON.stringify(began));
+  want(html.includes('        ${Heroic.button(this)}\n        ${Scholar.button(this)}\n'), 'card', 'the victory card does not offer the scholar');
+  want(html.includes("label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },"), 'label', 'the mastery model\'s words moved; this check copies them');
+  return { checks };
+})();
+/* What sign? One riddle of a met topic: positive, negative or zero. Its sign
+   is the sign of the riddle's own answer, read as a number, on every topic
+   that gives plain numbers; the reveal says it and the answer; a right call
+   counts, pays the run purse and the rule bounty; nothing is saved. */
+const signUpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('what sign', key, msg); };
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const pick = { pick: a => a[Math.floor(Math.random() * a.length)] };
+  const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
+  const src = cut('SignUp');
+  const SG = new Function('SizeUp', 'R', src + ';return SignUp;')(SU, pick);
+  for (const [v, s] of [[3, 'positive'], [0.25, 'positive'], [-2, 'negative'], [-0.5, 'negative'], [0, 'zero'], [-0, 'zero']]) want(SG.sign(v) === s, 'sign ' + v, SG.sign(v));
+  want(SG.SIGNS.join() === 'positive,negative,zero' && SG.SIGNS.map(s => SG.word(s)).join() === 'Positive,Negative,Zero', 'buttons', SG.SIGNS.join());
+  let asked = 0; const seen = { positive: 0, negative: 0, zero: 0 };
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 20; i++) {
+    const c = SG.make(k);
+    if (!c) continue;
+    asked++; seen[c.sign]++;
+    const v = SU.num(c.a.st.a), truth = v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero';
+    want(c.k === k && v !== null && c.a.v === v && c.sign === truth && !c.a.st.fig, `${k} ${i}`, JSON.stringify([c.a.st.a, c.sign]));
+    for (const s of SG.SIGNS) {
+      const say = SG.verdict(c, s);
+      want(say === `${s === truth ? `➕ Right: it is ${truth}.` : `Not so: it is ${truth}.`} The answer is <b>${c.a.st.a}</b>.`, `verdict ${k} ${s}`, say);
+    }
+  }
+  want(asked > 500, 'asked', 'too few topics give a sign: ' + asked);
+  want(seen.positive > 0 && seen.negative > 0 && seen.zero > 0, 'all three', 'some sign never comes up: ' + JSON.stringify(seen));
+  for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SG.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was asked');
+  const pk = src.slice(src.indexOf('\n  pick(s){'));
+  want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('sign', this.run);") && pk.includes('${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
+  want(src.includes(`data-s="\${s}"\${c.sign===s?' data-correct="1"':''}`), 'marked', 'the right button is not the one with the answer\'s sign');
+  want(!/Game\.s\.(sign|signed)/i.test(html) && !/topicStats[^;\n]*SignUp/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+/* The elite odds, on the map: under the realm the knight is in, once a foe of
+   it is beaten, the odds of an elite rematch and what one pays; nowhere else,
+   and never when elites are off. Nothing is saved. */
+const eliteHintNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('\nconst Elite = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const Game = { s: null }, REALMS = [{ foes: [{}, {}, {}] }, { foes: [{}, {}] }];
+  const E = new Function('Game', 'REALMS', 'R', 'Mastery', 'TOPIC_LABEL', src + ';return Elite;')(Game, REALMS, {}, {}, {});
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('elite hint', key, msg); };
+  const line = ri => `<div class="small eliteHint" id="eliteHint-${ri}" style="margin:-3px 0 8px;color:#ffd166">⭐ A foe you have beaten comes back as an elite 1 fight in 4: its first-clear gold again and a sure chest.</div>`;
+  want(E.CHANCE === 0.25, 'odds', 'the elite odds moved from one in four; this check copies them');
+  want(E.hint(0, 0) === '', 'no knight', 'a hint with no knight');
+  for (const ri of [0, 1, 2]) for (const cur of [0, 1]) for (const n of [0, 1, 2]) {
+    const cleared = {};
+    for (let fi = 0; fi < n; fi++) cleared[ri + ':' + fi] = 'B';
+    cleared['5:0'] = 'A';
+    Game.s = { cleared };
+    const got = E.hint(ri, cur), exp = REALMS[ri] && ri === cur && n > 0 ? line(ri) : '';
+    want(got === exp, [ri, cur, n].join(' '), got);
+  }
+  Game.s = { cleared: { '0:1': 'A' } };
+  E.CHANCE = 0; want(E.hint(0, 0) === '', 'off', 'a hint while elites are off');
+  E.CHANCE = 0.5; want(E.hint(0, 0).includes('1 fight in 2:'), 'half', E.hint(0, 0));
+  want(html.includes("      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again\n      realm+=Gauntlet.node(ri);"), 'map', 'the map does not carry the hint');
+  want(html.includes('const full=first || !!this.foe.elite || quarry;') && html.includes('R.chance(this.foe.boss || this.foe.elite ||'), 'pay', 'an elite no longer pays a first clear with a sure chest, as the hint says');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36037,6 +36298,14 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
+console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
+console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
+console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
+console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);
+console.log(`  slip by hand       ${pad(byHandNotes.checks.toLocaleString(), 12)}  (leaving a drill offers the workshop for the topic it missed most)`);
+console.log(`  win bounty         ${pad(winBountyNotes.checks.toLocaleString(), 12)}  (a fight one win short of a wins bounty says this win pays it)`);
 console.log(`  clean-win bounty   ${pad(flawBountyNotes.checks.toLocaleString(), 12)}  (a fight with no miss yet says what a clean win brings, while a clean-win bounty is on the board)`);
 console.log(`  crit bounty        ${pad(critBountyNotes.checks.toLocaleString(), 12)}  (the line under the foe says how many more crits pay a crit bounty)`);
 console.log(`  streak bounty      ${pad(streakBountyNotes.checks.toLocaleString(), 12)}  (the streak counter under the foe says how many more right answers in a row pay a streak bounty)`);

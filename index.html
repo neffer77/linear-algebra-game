@@ -9519,14 +9519,15 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
     vampiric:{ic:'🩸', nm:'Vampiric', say:'every miss feeds it, healing it by the blow it lands.'},
     swift:   {ic:'💨', nm:'Swift',    say:'it winds up its slam a turn sooner, so brace for it.'},
     frenzied:{ic:'🔥', nm:'Frenzied', say:'it hits half again as hard, on a quarter less health.'},
-    cunning: {ic:'🎭', nm:'Cunning',  say:'its riddles come two steps harder, but every right answer lands half again as hard.'}
+    cunning: {ic:'🎭', nm:'Cunning',  say:'its riddles come two steps harder, but every right answer lands half again as hard.'},
+    scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'}
   },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
@@ -9539,10 +9540,29 @@ const Elite = {
     const hp=Math.round(foe.hp*1.25*(k==='frenzied'?0.75:1));
     return Object.assign({}, foe, {hp, atk:k==='frenzied' ? Math.round(foe.atk*1.5) : foe.atk, elite:k});
   },
+  /* A scholarly elite: of the topics a fight draws on, the one the knight knows
+     least now, by the same reckoning of fading the map and the Ledger use. Topics
+     met come before ones never met, which belong to a lesson and not a test; with
+     none met, the lot's first. Ties go to the lot's own order. */
+  weak(pool){
+    const s=Game.s && Game.s.topicStats, met=pool.filter(k=>s && s[k] && s[k].seen), from=met.length ? met : pool;
+    return from.reduce((a,k)=>Mastery.eff(k)<Mastery.eff(a) ? k : a, from[0]);
+  },
+  // what a scholarly elite is asking on, named on its bar; nothing for any other foe
+  topic(B){ const k=B && B.foe && B.foe.elite==='scholarly' && B.cur && B.cur.key; return k && TOPIC_LABEL[k] ? TOPIC_LABEL[k] : ''; },
   // a cunning elite: how many steps harder its riddles come, and what a right answer lands for
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? `${K.ic} ${K.nm}` : ''; },
+  /* The odds, said on the map. Under the realm the knight is in, once a foe of
+     it is beaten: a rematch comes back as an elite one fight in so many, and
+     an elite pays the first-clear gold again with a sure chest. The beaten
+     rows say only their gold, and that gold is the reason to go back. */
+  hint(ri, cur){
+    const g=typeof Game!=='undefined' && Game.s, r=REALMS[ri];
+    if(!g || !r || ri!==cur || !(this.CHANCE>0) || !r.foes.some((f,fi)=>g.cleared[ri+':'+fi])) return '';
+    return `<div class="small eliteHint" id="eliteHint-${ri}" style="margin:-3px 0 8px;color:#ffd166">⭐ A foe you have beaten comes back as an elite 1 fight in ${Math.round(1/this.CHANCE)}: its first-clear gold again and a sure chest.</div>`;
+  },
   // the line that opens an elite fight
   intro(f){ const K=this.KINDS[f.elite]; return `⭐ Elite! ${K.ic} ${K.nm} ${f.nm}: ${K.say}`; },
   // right answers in a row still to land, the cracking one counted, before an armour breaks; none once it has
@@ -11678,6 +11698,22 @@ const Heroic = {
   line(B){ return this.on(B) ? `<div id="heroicWon" style="color:#ff9f6b;font-weight:800;margin-top:6px">⚔️ A heroic victory over ${B.foe.nm}: double gold and half again the experience.</div>` : ''; }
 };
 
+/* A scholar's challenge. A campaign victory over a foe already beaten offers
+   to fight it again as a scholarly elite, asked for rather than rolled: every
+   riddle on the topic of the realm the knight knows least, for an elite's full
+   reward and a sure chest. It is offered only while that topic is short of
+   solid, by the mastery model's own word for solid, so the challenge is always
+   practice where it is needed. Nothing is saved: the twist is the fight's. */
+const Scholar = {
+  topic(B){
+    if(!B || B.mode!=='campaign' || !B.realm || !Game.s || !(Game.s.cleared||{})[B.ri+':'+B.fi]) return null;
+    const k=Elite.weak(B.realm.pool), r=Game.s.topicStats[k];
+    return k && TOPIC_LABEL[k] && r && r.seen && Mastery.label(Mastery.eff(k))!=='solid' ? k : null;
+  },
+  go(ri, fi){ Elite.force='scholarly'; Battle.begin(ri, fi); },
+  button(B){ const k=this.topic(B); return k ? `<button class="btn" id="scholarGo" data-k="${k}" onclick="Scholar.go(${B.ri},${B.fi})">📚 Face a scholar: every riddle on ${TOPIC_LABEL[k]}</button>` : ''; }
+};
+
 /* An oath. Before the first answer of a campaign fight the knight may swear
    to win it with no miss. Kept, the victory pays half again the gold and a
    sure chest, an epic find at the least. Broken by any miss, the oath costs
@@ -12188,12 +12224,12 @@ const Battle = {
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
       ? '🎯 '+(Daily.chase||Daily.goal()).label+' <span class="pips">'+this.emax+'</span>'
-      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
+      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
     document.getElementById('comboTxt').textContent =
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -12386,7 +12422,7 @@ const Battle = {
       const prefer = !wide ? null
                    : (settingTopics(setNow) ||
                       (REALMS[Game.s.realm] ? REALMS[Game.s.realm].pool : null));
-      key=Mastery.pick(pool, prefer);
+      key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12491,7 +12527,7 @@ const Battle = {
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
-      (this.rite ? '' : Bounty.chip(this.cur.key));
+      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -13315,6 +13351,7 @@ const Battle = {
         ${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Heroic.button(this)}
+        ${Scholar.button(this)}
         ${WinRow.html(this, nx)}`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
       Folio.paint(folio);   // and the new page's likeness
@@ -15266,6 +15303,15 @@ const Bounty = {
     const last=b.p>=b.n-1;
     return ` <span class="rev bchip${last?' last':''}" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 ${last?`last one · 🪙 ${b.gold}`:`${b.p}/${b.n}`}</span>`;
   },
+  /* The last riddle of a riddle bounty. "Solve 20 riddles" counts every
+     right answer, and the one that would pay it looked like the rest. When
+     such a bounty is one short, the riddle says so beside its topic, in the
+     same gold as a topic bounty's last one. Further off it says nothing, so
+     the heading stays short on a phone. */
+  solveChip(){
+    const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;
+    return b && b.n-b.p===1 ? ` <span class="rev bchip last" id="solveChip" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 last riddle · 🪙 ${b.gold}</span>` : '';
+  },
   /* A bounty one short of paying says so on the map, in gold beside its
      count, so the purse nearest to hand stands out from the list. A bounty
      not yet begun, or of only one, has nothing to say. */
@@ -15298,6 +15344,12 @@ const Bounty = {
   flawTag(B){ const g=Game.s, b=B && !B.missed && (B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='flaw' && x.p<x.n) : null;
     const more = b ? b.n-b.p : 0;
     return more>0 ? `  ·  📜 ${more>1 ? more+' more clean wins pay' : 'a clean win pays'} 🪙 ${b.gold}` : ''; },
+  /* The win that pays, in the fight. "Win 3 battles" counts across fights,
+     and the fight that would pay it looked like any other. While such a
+     bounty is one win short, a campaign or arena fight says so under the foe,
+     "📜 this win pays 🪙 210". Further off, the map's count says enough. */
+  winTag(B){ const g=Game.s, b=B && (B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='wins' && x.p<x.n) : null;
+    return b && b.n-b.p===1 ? `  ·  📜 this win pays 🪙 ${b.gold}` : ''; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The
@@ -19619,6 +19671,7 @@ const UI = {
           <div style="font-size:20px;color:var(--dim)">${open?'▶':'🔒'}</div>
         </div>`;
       });
+      realm+=Elite.hint(ri, cur);   // why a beaten foe is worth fighting again
       realm+=Gauntlet.node(ri);   // a gauntlet to run, or one under way
       realm+=Gauntlet.reckon(ri);   // and what it will take
       realm+='</details>';
@@ -45950,7 +46003,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the three are worth 🪙 60 at most; it pays only
+     sitting for each drill, so the five are worth 🪙 100 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46199,6 +46252,176 @@ const CheckWork = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Which is bigger? Two riddles of one met topic, side by side, and one
+   question: which answer is bigger? Judging the size and sign of an answer
+   before working it is the check that catches a slip a sum hides: a
+   determinant that cannot be negative, a dot product of vectors pointing
+   apart. Only topics whose answers are plain numbers are asked, and two
+   riddles with the same answer are never paired. The reveal gives both
+   answers with the working. Nothing is recorded and nothing saved: the
+   tally is the sitting's. */
+const SizeUp = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  // a plain number, a fraction drawn as one, or nothing: "−10", "3/4", "<span class="frac">…</span>"
+  num(a){
+    const s=String(a==null?'':a).replace(/−/g,'-').replace(/\s+/g,'');
+    let m=s.match(/^-?\d+(\.\d+)?$/);
+    if(m) return +s;
+    m=s.match(/^(-?)<spanclass="frac"><span>(-?\d+)<\/span><span>(\d+)<\/span><\/span>$/) || s.match(/^(-?)(-?\d+)\/(\d+)$/);
+    if(m && +m[3]>0) return (m[1]?-1:1)*(+m[2])/(+m[3]);
+    return null;
+  },
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    if(!st || !st.q || st.fig) return null;
+    const v=this.num(st.a);
+    return v===null || !isFinite(v) ? null : {st, v};
+  },
+  make(k){
+    const a=this.one(k); if(!a) return null;
+    for(let i=0; i<8; i++){
+      const b=this.one(k);
+      if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q)) return {k, a, b, big: a.v>b.v ? 0 : 1, done:false};
+    }
+    return null;
+  },
+  // a topic whose answers come out as plain numbers, tried once a sitting
+  can(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<4 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.can(k)); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainSize" onclick="SizeUp.ask()">⚖️ Which is bigger?
+        <span class="small" style="font-weight:400"><br>Two riddles of one topic: judge whose answer is bigger before you work it</span></button>`;
+  },
+  tally(){ return this.n ? `Sized ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    const card=(x,i)=>`<div class="cxeg sizeQ" data-i="${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">${'AB'[i]}</b> · ${x.st.q}</div>`;
+    el.innerHTML=`<div class="panel" id="sizeDrill"><h2 style="font-size:15px;color:var(--gold)">⚖️ Which is bigger?</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}. Whose answer is bigger? Judge it by size and sign; you need not work either out.</div>
+        ${card(c.a,0)}${card(c.b,1)}
+        <div id="sizeOpts" style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn choice sizeOpt" data-i="0"${c.big===0?' data-correct="1"':''} onclick="SizeUp.pick(0)">A is bigger</button>
+          <button class="btn choice sizeOpt" data-i="1"${c.big===1?' data-correct="1"':''} onclick="SizeUp.pick(1)">B is bigger</button>
+        </div>
+        <div id="sizeOut"></div>
+        <div class="small" id="sizeTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="sizeBack" onclick="SizeUp.close()">← Other drills</button>`;
+  },
+  // what the reveal says: both answers, and which was bigger
+  verdict(c, i){
+    const ok=i===c.big, w='AB'[c.big];
+    return `${ok ? `⚖️ Right: ${w} is bigger.` : `Not so: ${w} is bigger.`} A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`;
+  },
+  /* What settled it. The reveal gave both answers and left the knight to see
+     why one was bigger. Under it, one line says whether the sign settled it
+     (one answer below zero, or zero, and the other above) or only the size,
+     which is the habit the drill is for: look at the sign first. */
+  settled(c){
+    const sg=v=>v>0 ? 'positive' : v<0 ? 'negative' : 'zero', a=sg(c.a.v), b=sg(c.b.v);
+    const say = a!==b ? `🧭 A is ${a}, B is ${b}: the sign settled it.` : a==='negative' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive: the size settled it.';
+    return `<div class="small" id="sizeSettled" style="margin-top:4px">${say}</div>`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || (i!==0 && i!==1)) return;
+    c.done=true;
+    const ok=i===c.big;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('size', this.run);
+    document.querySelectorAll('#sizeOpts .sizeOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('sizeOut').innerHTML=`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, i)}</div>${this.settled(c)}${purse}${Bounty.drill(ok)}
+      <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> ${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> ${c.b.st.ex||''}</div></details>
+      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="SizeUp.ask()">Next pair</button>
+      ${ok ? '' : `<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('sizeTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
+/* What sign? One riddle of a met topic and one question: will its answer be
+   positive, negative or zero? Calling the sign before working a riddle is the
+   cheapest check there is, and the one Which is bigger? starts from: a length
+   is never negative, a determinant can come out as any of the three. Only
+   topics whose answers are plain numbers are asked. The reveal gives the
+   answer and its working. Nothing is recorded and nothing saved: the tally is
+   the sitting's. */
+const SignUp = {
+  n:0, right:0, run:0, cur:null,
+  SIGNS:['positive','negative','zero'],
+  sign(v){ return v>0 ? 'positive' : v<0 ? 'negative' : 'zero'; },
+  word(s){ return s==='positive' ? 'Positive' : s==='negative' ? 'Negative' : 'Zero'; },
+  make(k){ const a=SizeUp.one(k); return a ? {k, a, sign:this.sign(a.v), done:false} : null; },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainSign" onclick="SignUp.ask()">➕ What sign?
+        <span class="small" style="font-weight:400"><br>One riddle: call its answer positive, negative or zero before you work it</span></button>`;
+  },
+  tally(){ return this.n ? `Signed ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="signDrill"><h2 style="font-size:15px;color:var(--gold)">➕ What sign?</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}. Will the answer be positive, negative or zero? Call it from the question; you need not work it out.</div>
+        <div class="cxeg signQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
+        <div id="signOpts" style="margin-top:8px;display:flex;gap:8px">
+          ${this.SIGNS.map(s=>`<button class="btn choice signOpt" data-s="${s}"${c.sign===s?' data-correct="1"':''} onclick="SignUp.pick('${s}')">${this.word(s)}</button>`).join('')}
+        </div>
+        <div id="signOut"></div>
+        <div class="small" id="signTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="signBack" onclick="SignUp.close()">← Other drills</button>`;
+  },
+  // what the reveal says: the sign, and the answer that has it
+  verdict(c, s){ return `${s===c.sign ? `➕ Right: it is ${c.sign}.` : `Not so: it is ${c.sign}.`} The answer is <b>${c.a.st.a}</b>.`; },
+  pick(s){
+    const c=this.cur; if(!c || c.done || this.SIGNS.indexOf(s)<0) return;
+    c.done=true;
+    const ok=s===c.sign;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('sign', this.run);
+    document.querySelectorAll('#signOpts .signOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(b.dataset.s===s && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('signOut').innerHTML=`<div id="signSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}
+      <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
+      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="SignUp.ask()">Next riddle</button>
+      ${ok ? '' : `<button class="btn sm" id="signDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('signTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
@@ -46207,7 +46430,7 @@ const CheckWork = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${this.sitting()}</div>`;
@@ -46215,7 +46438,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }
@@ -46279,7 +46502,7 @@ const Train = {
     }
     head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
 
-    const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
+    const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
     document.getElementById('trainPick').innerHTML = last + again + head +
       `<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
@@ -46526,6 +46749,15 @@ const Train = {
     if(!s || !s.slip) return '';
     const {k, n}=s.slip;
     return `<button class="btn sm" id="trainSlip" style="margin:-6px 0 12px" onclick="Train.startPool('${k}')">🎯 Drill the one that slipped most: ${TOPIC_LABEL[k]} <span class="small" style="font-weight:400">· missed ${n===1?'once':n+' times'}</span></button>`;
+  },
+  /* The slip, by hand. Leaving a drill offered the topic it missed most
+     again, which is more of the same asking. A fight that shows up a weakness
+     also offers the workshop that shows the idea working; leaving a drill now
+     does too, under the drill of the slip, for the topic one is built for. */
+  byHandHtml(s){
+    const k=s && s.slip && s.slip.k, w=k && WORKSHOP_FOR[k];
+    if(!w) return '';
+    return `<button class="btn sm ghost" id="trainByHand" data-ws="${w.mod}" data-topic="${k}" style="margin:-6px 0 12px" onclick="${w.mod}.open()">🛠 See ${TOPIC_LABEL[k]} work by hand <span class="small" style="font-weight:400">· ${w.name}</span></button>`;
   },
   /* The second goes, counted. Leaving a drill says how many of the questions
      asked again after a miss were landed, which is whether the explanation

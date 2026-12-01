@@ -84,6 +84,14 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays
+  require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
+  require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic
+  require('./play/scholar'),     // a scholarly elite asks every riddle on the knight's weakest topic
+  require('./play/sizeup'),      // a fourth rule drill: two riddles of one topic, which answer is bigger
+  require('./play/lastriddle'),  // the riddle that would pay a riddle bounty says so beside its topic
+  require('./play/byhand'),      // leaving a drill offers the workshop for the topic it missed most
+  require('./play/winb'),        // a fight one win short of a wins bounty says this win pays it
   require('./play/flawb'),       // a fight with no miss yet says what a clean win brings to a clean-win bounty
   require('./play/critb'),       // the line under the foe says how many more crits pay a crit bounty
   require('./play/streakb'),     // the streak counter says how many more right answers pay a streak bounty
