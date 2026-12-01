@@ -11148,6 +11148,35 @@ const yardRedoNotes = (() => {
   want(sp.includes('this.redo=null;'), 'start', 'a new drill inherits the last one\'s second go');
   return { checks };
 })();
+/* The rule, in the yard. A miss in a drill restates the topic's rule, and the
+   second miss on one topic in the drill brings its worked example. */
+const yardRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yard rule', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const r0 = html.indexOf('const RuleAgain = {'), RuleAgain = new Function(html.slice(r0, html.indexOf('\n};\n', r0) + 3) + ';return RuleAgain;')();
+  const T = new Function('RuleAgain', 'return {' + method('ruleHtml(ok){') + '};')(RuleAgain);
+  const cx = { rule: 'R', eg: 'E' };
+  for (const plan of [[['a', 0], ['a', 0], ['a', 1]], [['a', 0], ['b', 0], ['a', 0], ['b', 1], ['b', 0]], [['a', 1], ['a', 0], ['a', 1], ['a', 0]]]) {
+    T.ruleShown = {}; const missed = {};
+    for (const [k, ok] of plan) {
+      T.cur = { key: k, codex: cx };
+      const h = T.ruleHtml(!!ok);
+      if (ok) { want(h === '', 'right ' + k, 'a right answer restates the rule'); continue; }
+      missed[k] = (missed[k] || 0) + 1;
+      want(h.startsWith('<div class="cxinline" id="yardRule"><b>The rule</b><br>R') && h.includes('id="ruleEg"') === (missed[k] >= 2), `miss ${k} ${missed[k]}`, h);
+    }
+  }
+  T.ruleShown = {}; T.cur = { key: 'a', codex: { rule: 'R' } };
+  T.ruleHtml(false); want(!T.ruleHtml(false).includes('ruleEg'), 'no eg', 'an example is drawn for a topic without one');
+  T.cur = { key: 'a' }; want(T.ruleHtml(false) === '', 'no rule', 'a rule is drawn for a topic without a card');
+  T.cur = null; want(T.ruleHtml(false) === '', 'none', 'a rule with no question');
+  want(method('startPool(what){').includes('this.ruleShown={};'), 'start', 'a new drill counts the last drill\'s misses');
+  want(method('answer(btn,choice){').includes('${slipNote}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}'), 'wired', 'the miss does not restate the rule');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -35567,6 +35596,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  the rule, in the yard ${pad(yardRuleNotes.checks.toLocaleString(), 9)}  (a miss in a drill restates the rule; the second on a topic brings its worked example)`);
 console.log(`  one like it, yard ${pad(yardRedoNotes.checks.toLocaleString(), 12)}  (a miss in the Training Grounds asks the same topic again at the same rung, once)`);
 console.log(`  healed by a find   ${pad(healedNotes.checks.toLocaleString(), 12)}  (a chest plate that lifts the knight past half takes the low-health warning and its rest away)`);
 console.log(`  bounty, stood on   ${pad(bountyStandNotes.checks.toLocaleString(), 12)}  (a topic bounty's row says where the knight stands on its topic)`);

@@ -46171,7 +46171,7 @@ const Train = {
     else if(/^strand:\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null;
+    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={};
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -46269,7 +46269,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}
-      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}${this.redoHtml(ok)}
+      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;
@@ -46280,6 +46280,13 @@ const Train = {
   redoOf(ok){
     return (!ok && this.cur && !this.cur.redo && !(this.lesson && this.lesson.format==='meet'))
       ? {key:this.cur.key, diff:this.curDiff} : null;
+  },
+  /* The rule, in the yard. A miss restates the topic's rule, as a fight does,
+     and the second miss on one topic in a drill brings its worked example,
+     counted for the drill alone. */
+  ruleHtml(ok){
+    const c=!ok && this.cur && this.cur.codex;
+    return c && c.rule ? `<div class="cxinline" id="yardRule"><b>The rule</b><br>${c.rule}${RuleAgain.eg(this, this.cur.key, c)}</div>` : '';
   },
   redoHtml(ok){
     if(this.redo) return `<div class="miss again" id="trainRedo">↺ <b>The next one is like it</b>, so you can use this straight away.</div>`;

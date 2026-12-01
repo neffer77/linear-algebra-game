@@ -1,25 +1,25 @@
 {
-  "change": "One like it, in the yard",
+  "change": "The rule, in the yard",
   "mutations": [
     {
-      "name": "yard redo: the miss sets no second go",
+      "name": "yard rule: the miss leaves the rule out",
       "file": "index.html",
-      "find": "    this.redo=this.redoOf(ok);\n",
-      "replace": "",
+      "find": "${slipNote}${backNote}${this.ruleHtml(ok)}",
+      "replace": "${slipNote}${backNote}",
       "run": "verify"
     },
     {
-      "name": "yard redo: a second go brings a third",
+      "name": "yard rule: restated after a right answer too",
       "file": "index.html",
-      "find": "(!ok && this.cur && !this.cur.redo && !(this.lesson",
-      "replace": "(!ok && this.cur && !(this.lesson",
+      "find": "const c=!ok && this.cur && this.cur.codex;",
+      "replace": "const c=this.cur && this.cur.codex;",
       "run": "verify"
     },
     {
-      "name": "yard redo: the second go asked at a new rung",
+      "name": "yard rule: misses counted across drills",
       "file": "index.html",
-      "find": "const diff = again ? again.diff :",
-      "replace": "const diff = false ? again.diff :",
+      "find": " this.redo=null; this.ruleShown={};\n",
+      "replace": " this.redo=null;\n",
       "run": "verify"
     }
   ]
