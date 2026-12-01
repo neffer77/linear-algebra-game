@@ -1,46 +1,32 @@
 {
-  "change": "Three at S, a sure chest",
+  "change": "The run, on the map",
   "mutations": [
     {
-      "name": "run chest: every S pays",
+      "name": "run ahead: off the card",
       "file": "index.html",
-      "find": "this.sRun>0 && this.sRun%this.RUN===0; },",
-      "replace": "this.sRun>0; },",
+      "find": "${Hearth.ahead(g)}${Sitting.ahead()}<div",
+      "replace": "${Hearth.ahead(g)}<div",
       "run": "verify"
     },
     {
-      "name": "run chest: a lower grade pays",
+      "name": "run ahead: said with no run",
       "file": "index.html",
-      "find": "!!B && B.graded==='S' && this.sRun>0",
-      "replace": "!!B && this.sRun>0",
+      "find": "const n=this.sRun; if(!(n>=1)) return '';",
+      "replace": "const n=this.sRun;",
       "run": "verify"
     },
     {
-      "name": "run chest: no drop",
+      "name": "run ahead: the chest a win early",
       "file": "index.html",
-      "find": "|| march || mile || vow || sChest ? 1 :",
-      "replace": "|| march || mile || vow ? 1 :",
+      "find": "const chest=(n+1)%this.RUN===0;",
+      "replace": "const chest=n%this.RUN===0;",
       "run": "verify"
     },
     {
-      "name": "run chest: a plain find",
+      "name": "run ahead: the next count wrong",
       "file": "index.html",
-      "find": "(ctx.satchel || ctx.mile || ctx.srun) &&",
-      "replace": "(ctx.satchel || ctx.mile) &&",
-      "run": "verify"
-    },
-    {
-      "name": "run chest: unsaid",
-      "file": "index.html",
-      "find": "${this.runChest(B, counted) ? ': a sure chest, a rare find at the least' : ''}",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "run chest: the fight says it a win early",
-      "file": "index.html",
-      "find": "(this.sRun+1)%this.RUN===0 ? ': a sure chest'",
-      "replace": "this.sRun%this.RUN===0 ? ': a sure chest'",
+      "find": "an S next makes ${n+1}${chest",
+      "replace": "an S next makes ${n}${chest",
       "run": "verify"
     }
   ]

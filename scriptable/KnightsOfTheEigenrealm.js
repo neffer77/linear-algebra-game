@@ -11900,6 +11900,11 @@ const Sitting = {
     else { if(this.sRun>=2) this.sEnded=this.sRun; this.sRun=0; }
     return true;
   },
+  /* On the map's card, under what the next fight pays: the run of wins at S
+     behind the knight and what an S next makes of it, a sure chest included. */
+  ahead(){ const n=this.sRun; if(!(n>=1)) return '';
+    const chest=(n+1)%this.RUN===0;
+    return \`<div class="hd" id="heroRun" style="color:var(--gold)">🏅 \${n===1 ? 'A win at S' : n+' wins at S in a row'} behind you · an S next makes \${n+1}\${chest ? ': a sure chest' : ' in a row'}</div>\`; },
   // every third win at S in a row pays a sure chest, a rare find at the least
   runChest(B, counted){ return !!counted && !!B && B.graded==='S' && this.sRun>0 && this.sRun%this.RUN===0; },
   // a campaign fall ends a run of wins at S, and gives back the run it ended
@@ -19635,7 +19640,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');

@@ -11988,6 +11988,26 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* The run, on the map: the hero card says the run of wins at S behind the
+   knight, from one, and what an S next makes of it, the sure chest named on
+   each third; nothing with no run. */
+const sittingRunAheadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run ahead', key, msg); };
+  for (let n = 0; n < 13; n++) {
+    S.sRun = n;
+    const h = S.ahead();
+    if (!n) { want(h === '', 'none', h); continue; }
+    const say = `🏅 ${n === 1 ? 'A win at S' : n + ' wins at S in a row'} behind you · an S next makes ${n + 1}${(n + 1) % 3 === 0 ? ': a sure chest' : ' in a row'}</div>`;
+    want(h.includes('id="heroRun"') && h.endsWith(say), `run ${n}`, h);
+  }
+  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}<div class="hd" id="heroReckon">');
+  want(at > 0 && html.split('Sitting.ahead(').length === 2, 'place', 'the map\'s card does not say the run under what the fight pays');
+  return { checks };
+})();
 /* Three at S, a sure chest: the third, sixth, ninth win at S in a row of a
    counted campaign win, and no other, pays a sure chest, a rare find at the
    least, said on the card's run line; the drop and its floor take it. */
@@ -36714,6 +36734,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
