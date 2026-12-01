@@ -9803,6 +9803,198 @@ const bossWeakNotes = (() => {
   want(html.split('id="bossWeak"').length === 2 && html.split('id="bossWeakGo"').length === 2, 'once', 'the ids are used elsewhere');
   return checks;
 })();
+/* More or less? The doubling workshop's third mode, worked again from
+   scratch: every y found as y(0) × e^(kt) with k = ln r ÷ T, never as a
+   power of r, and set against its number; every round holding all three
+   calls, a number off the straight line and a square that half a stretch
+   lands on; every call and every readout, a slip on every pane both other
+   ways, each pane read back off the drawing before and after, a scale
+   before the round is right that never hints at y, and the hunt for every
+   goal. */
+const doublingTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const S = new Function('env', 'COL',
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Doubling = {render(){ env.renders++; }};" +
+    cut('const DoublingTurn = {', "/* ---------- Left or right? The chord workshop's third mode") + 'return DoublingTurn;')(env, COL);
+  const L = 'ABCD', UNITS = ['hours', 'days', 'minutes', 'years'];
+  const WD = { 1: 'more', 0: 'exactly it', [-1]: 'less' };
+  const REL = { 1: 'more than', 0: 'exactly', [-1]: 'less than' };
+  const NAME = { 1: 'y is more', 0: 'y is exactly it', [-1]: 'y is less' };
+  const MARK = { 1: 'more ▲ more', 0: 'exactly = exactly', [-1]: 'less ▼ less' };
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  // a value to four places with a true minus, said as = when it is exact there and ≈ when not
+  const dec = v => { const q = Math.round(v * 1e4) / 1e4; return (q < 0 ? '−' : '') + String(Math.abs(q) || 0); };
+  const is = v => (Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-5 ? '= ' : '≈ ') + dec(v);
+  // the factor as a fraction in lowest terms, found by trying every denominator to 12
+  const fr = v => { for (let d = 1; d <= 12; d++) { const n = Math.round(v * d); if (Math.abs(v * d - n) < 1e-9) return d === 1 ? String(n) : `${n}/${d}`; } return null; };
+  const pf = v => (fr(v).includes('/') ? `(${fr(v)})` : fr(v));
+  const W = ['', 'one', 'two', 'three', 'four'];
+  const one = (v, u) => (v === 1 ? u.replace(/s$/, '') : u);
+  const work = ri => S.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [y0, y1, T, u, h, M] = q;
+    if (q.length !== 6 || [y0, y1, T, h, M].some(v => typeof v !== 'number' || !isFinite(v)) || !UNITS.includes(u)) fail('doublingturn', key, `${JSON.stringify(q)} is not a story and a number`);
+    if (!(y0 > 0 && y1 > 0 && y0 !== y1 && T > 0)) fail('doublingturn', key, `${JSON.stringify(q)} does not grow or fade from above 0`);
+    if (!Number.isInteger(h) || h < 1 || h > 8 || h === 2) fail('doublingturn', key, `${JSON.stringify(q)} asks after ${h} half stretches, not 1, or 3 to 8`);
+    const r = y1 / y0, k = Math.log(r) / T, t = h * T / 2, Y = y0 * Math.exp(k * t);
+    if (fr(r) === null || fr(r).split('/').some(n => +n > 200)) fail('doublingturn', key, `the factor ${r} is not a simple fraction`);
+    if (Math.abs(M * 1e4 - Math.round(M * 1e4)) > 1e-6) fail('doublingturn', key, `the number ${M} runs past four places`);
+    const tr = Math.abs(Y - M) < 1e-7 * Math.max(1, Math.abs(M)) ? 0 : Y > M ? 1 : -1;
+    if (tr && Math.abs(Y - M) < 0.01 * Math.max(1, Math.abs(M))) fail('doublingturn', key, `y = ${Y} is within 1% of ${M}, too close to call by reasoning`);
+    const line = y0 + (y1 - y0) * h / 2;
+    const isLine = Math.abs(M - line) < 1e-9, never = isLine && r < 1 && M <= 0, root = h % 2 === 1 && tr === 0;
+    const f = Math.floor(h / 2), of = ` of ${T} ${one(T, u)}`;
+    const st = h % 2 === 0 ? `${W[h / 2]} stretches${of}` : f ? `${W[f]} and a half stretches${of}` : `half a stretch${of}`;
+    const pw = h % 2 ? `^(${h}/2)` : '⁰¹²³⁴'[h / 2];
+    const why = `r = ${dec(y1)} ÷ ${dec(y0)} = ${fr(r)}, and t = ${t} ${one(t, u)} is ${st}: y(${t}) = ${dec(y0)} × ${pf(r)}${pw} ${is(Y)}, which is ${REL[tr]} ${dec(M)}.`;
+    return { y0, y1, T, u, h, M, r, k, t, Y, tr, line, isLine, never, root, why };
+  });
+  if (S.ROUNDS.length !== 6) fail('doublingturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>')) fail('doublingturn', 'host', 'the tabs do not name the third mode');
+  const host = cut('const Doubling = {', '\n};\n');
+  if (!host.includes(",['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]")) fail('doublingturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();")) fail('doublingturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>')) fail('doublingturn', 'tome', 'the Tome does not tell of the calls');
+  const seen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const circ = (pg, k) => [...pg.matchAll(new RegExp(`<circle data-k="${k}" cx="([^"]*)" cy="([^"]*)"`, 'g'))].map(m => [+m[1], +m[2]]);
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const frame = (w, i, solved) => {
+    const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, end = Math.max(w.T, w.t);
+    const vs = [0, w.y0, w.y1, w.M, w.y0 + (w.y1 - w.y0) * end / w.T];
+    if (solved) vs.push(w.Y, w.y0 * Math.exp(w.k * end));
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, end, px: u => X + 14 + u / end * 152, py: v => Y + 114 - (v - lo) / (hi - lo) * 62 };
+  };
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  S.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (Q.length !== 4) { fail('doublingturn', key, `it holds ${Q.length} stories, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(w => w.tr);
+    Wk.forEach((w, i) => {
+      const k = JSON.stringify(Q[i]); if (seen.has(k)) fail('doublingturn', key, `${L[i]} comes round twice`); seen.add(k);
+      if (S.truth(i) !== w.tr) fail('doublingturn', key, `${L[i]} is called ${S.truth(i)}, not ${w.tr}`);
+      if (S.why(i) !== w.why) fail('doublingturn', key, `${L[i]} is worked as ${S.why(i)}, not ${w.why}`);
+    });
+    if (new Set(truth).size < 3) fail('doublingturn', key, 'it does not hold all three calls');
+    const ln = [], rt = [], nv = [];
+    Wk.forEach((w, i) => { if (w.isLine && !w.never) ln.push(i); if (w.root) rt.push(i); if (w.never) nv.push(i); });
+    if (!ln.length || !rt.length) fail('doublingturn', key, 'it does not hold a number off the straight line and a square that half a stretch lands on');
+    nv.forEach(i => { if (Wk[i].tr !== 1) fail('doublingturn', key, `${L[i]} fades yet is not more than the line at or below 0`); });
+    const tags = [ln.length ? 'line' : null, rt.length ? 'root' : null, nv.length ? 'never' : null].filter(Boolean);
+    if (S.tags().join() !== tags.join()) fail('doublingturn', key, `it is told as holding ${S.tags().join() || 'nothing'}, not ${tags.join()}`);
+    // every story called wrong, one at a time, both wrong ways
+    Wk.forEach((w, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === w.tr) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = c; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${w.why} You had it as ${WD[c]}.`, '0 called right on the first check this visit.'];
+        const got = S.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('doublingturn', key, `with ${L[i]} called ${WD[c]} the readout is ${got.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(curve|y|val|more|exactly|less)"/.test(svg)) fail('doublingturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or y is given away`);
+        if (S.solved || S.streak) fail('doublingturn', key, 'a wrong set of calls is counted');
+        S.call(i, w.tr);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('doublingturn', key, `changing ${L[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('doublingturn', key, `after changing ${L[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('doublingturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    // the panes before anything is called: the two values, the line, the number, on a scale that leaves y out
+    reset(); S.ri = ri;
+    const pre = S.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((w, i) => {
+      const pg = pre[i] || '', fm = frame(w, i, false), { X, Y } = fm;
+      const p = circ(pg, 'pt'), mk = circ(pg, 'mark');
+      if (p.length !== 2 || !near(p[0][0], fm.px(0)) || !near(p[0][1], fm.py(w.y0)) || !near(p[1][0], fm.px(w.T)) || !near(p[1][1], fm.py(w.y1)) || !inPane(p, X, Y)) fail('doublingturn', key, `${L[i]}'s two values are not dotted where they are`);
+      if (mk.length !== 1 || !near(mk[0][0], fm.px(w.t)) || !near(mk[0][1], fm.py(w.M)) || !inPane(mk, X, Y)) fail('doublingturn', key, `${L[i]}'s number is not marked at its time`);
+      const m = pg.match(/data-k="line" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)"/);
+      if (!m || !near(+m[1], fm.px(0)) || !near(+m[2], fm.py(w.y0)) || !near(+m[3], fm.px(fm.end)) || !near(+m[4], fm.py(w.y0 + (w.y1 - w.y0) * fm.end / w.T))) fail('doublingturn', key, `${L[i]}'s straight line does not run through its two values`);
+      else if (w.isLine && Math.abs((+m[2] + (+m[4] - +m[2]) * w.t / fm.end) - mk[0][1]) > 0.02) fail('doublingturn', key, `${L[i]}'s number is off the straight line it was taken from`);
+      if (/data-k="(curve|y|val|more|exactly|less)"/.test(pg)) fail('doublingturn', key, `${L[i]} shows y before it is called`);
+      if (!pg.includes(`>y(0) = ${dec(w.y0)}, y(${w.T}) = ${dec(w.y1)}</text>`) || !pg.includes(`>y(${w.t}) against ${dec(w.M)}?</text>`)) fail('doublingturn', key, `${L[i]}'s values and its number are not written in`);
+      if (!pg.includes(`data-k="given" x="${X + 172}" y="${Y + 19}" fill="blue"`) || !pg.includes('<circle data-k="mark"') || !/<circle data-k="mark" [^>]*fill="gold"/.test(pg)) fail('doublingturn', key, `${L[i]}'s values are not blue and its number not gold, as the caption says`);
+    });
+    // all four right on the first check, called with the buttons
+    if (!/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, `the check opens with ${L[skip]} uncalled`);
+      S.check();
+      if (S.tries || S.marks) fail('doublingturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="DoublingTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('doublingturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`DoublingTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('doublingturn', key, `${L[i]} does not offer more, exactly and less`);
+    });
+    if (S.calls.join() !== truth.join()) fail('doublingturn', key, 'the buttons cannot make the right calls');
+    if (/id="dbtCheck" disabled /.test(S.html())) fail('doublingturn', key, 'the check stays shut with every story called');
+    S.check(); checks++;
+    const want = ['Yes: all four are called right.'];
+    { const i = ln[0], w = Wk[i];
+      want.push(`In ${L[i]}, ${dec(w.M)} is where the straight line through y(0) and y(${w.T}) stands at t = ${w.t}. ` +
+        (w.h < 2 ? `Between those two values y′ = ky sags below the line, so y ${is(w.Y)} is less.`
+         : w.r > 1 ? `Past y(${w.T}) a growing y pulls away above the line, so y ${is(w.Y)} is more.`
+         : `Past y(${w.T}) the line takes away the same amount every stretch, but y′ = ky takes away the same share, so y ${is(w.Y)} stays above it.`));
+      if ((w.h < 2 ? -1 : 1) !== w.tr) fail('doublingturn', key, `${L[i]} is told against the straight line the wrong way`); }
+    { const i = rt[0], w = Wk[i], s = Math.sqrt(w.r);
+      if (fr(s) === null) fail('doublingturn', key, `${L[i]} lands exactly though ${fr(w.r)} is not a square`);
+      want.push(`In ${L[i]}, ${fr(w.r)} = ${pf(s)}², so half a stretch multiplies by ${fr(s)} and y lands exactly on ${dec(w.Y)}.`); }
+    if (nv.length) { const i = nv[0], w = Wk[i];
+      want.push(`In ${L[i]}, the straight line ${w.M < 0 ? `runs below zero, to ${dec(w.M)},` : 'reaches 0'} at t = ${w.t}, but a fading y keeps a share of itself every stretch and never reaches 0: y ${is(w.Y)}.`); }
+    want.push(`Each y: ${Wk.map((w, i) => `${L[i]} ${is(w.Y)}`).join(', ')}.`);
+    want.push('1 called right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('doublingturn', key, `once called the readout is ${S.working().join(' | ')}`);
+    // the panes once called: y′ = ky in green through both values, y dotted at its time
+    const parts = S.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('doublingturn', key, 'not every pane is drawn');
+    else Wk.forEach((w, i) => {
+      const pg = parts[i], fm = frame(w, i, true), { X, Y } = fm;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('doublingturn', key, `${L[i]}'s pane is out of place`);
+      const pc = pts(pg, 'curve'), us = Array.from({ length: 41 }, (_, j) => fm.end * j / 40);
+      if (pc.length !== 41 || pc.some(([u, v], j) => !near(u, fm.px(us[j])) || !near(v, fm.py(w.y0 * Math.exp(w.k * us[j])), 0.02)) || !inPane(pc, X, Y)) fail('doublingturn', key, `${L[i]}'s curve is not y(0) × e^(kt)`);
+      const yd = circ(pg, 'y');
+      if (yd.length !== 1 || !near(yd[0][0], fm.px(w.t)) || !near(yd[0][1], fm.py(w.Y), 0.02)) fail('doublingturn', key, `${L[i]}'s y is not dotted at its time`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 47}" fill="green" font-size="11" text-anchor="end">y ${is(w.Y)}</text>`)) fail('doublingturn', key, `${L[i]}'s y is not written in as ${is(w.Y)}`);
+      panes++;
+    });
+    const marks = [...S.svg().matchAll(/data-k="(more|exactly|less)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(w => MARK[w.tr]).join()) fail('doublingturn', key, `the panes are marked ${marks.join()}`);
+    const hh = S.html();
+    if (!hh.includes('id="dbtNext"') || /onclick="DoublingTurn\.call/.test(hh.replace(/disabled onclick="DoublingTurn\.call/g, ''))) fail('doublingturn', key, 'once called, Next is not offered or a call still opens');
+    const before = S.calls.join(); S.call(0, truth[0] === 1 ? 0 : 1);
+    if (S.calls.join() !== before) fail('doublingturn', key, 'a call moves after the round is right');
+    S.deal();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('doublingturn', key, 'Next does not deal the next round fresh');
+  });
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('doublingturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(S.ri).map(w => w.tr);
+    S.calls = right.slice(); if (slip) S.calls[1] = right[1] === 1 ? -1 : 1;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, right[1]); S.html(); S.check(); S.html(); } S.deal(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,line,never,root'], [false, 'fix,line,never,one,root'], [false, 'fix,line,never,one,root'], [false, 'fix,line,never,one,root,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('doublingturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ The straight line weighed · √r, exactly · A share, never the whole · A slip caught and fixed | ✓ Right on the first check') fail('doublingturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'GROWTH WEIGHER / every y weighed') fail('doublingturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -27585,13 +27777,13 @@ const stretchPickNotes = (() => {
     cut('const StretchPick = {', '/* ---------- The doubling workshop: y′ = ky one stretch at a time') + 'return StretchPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const Doubling = {', '\n};\n');
-  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand or pick which number is y"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['dbWalkRow', 'dbGoalPanel', 'ypBox', 'dbTab']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('stretchpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('stretchpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('stretchpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("document.getElementById('ypBox').innerHTML=pick ? StretchPick.html() : '';\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later.</div>')) fail('stretchpick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it:')) fail('stretchpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
@@ -34221,6 +34413,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  every y weighed   ${pad(doublingTurnNotes.checks.toLocaleString(), 12)}  (checks of four stories under y′ = ky called more, exactly or less than a number in the doubling workshop, ${doublingTurnNotes.wrongs} of them with one called wrong and caught, and ${doublingTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);

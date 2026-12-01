@@ -2112,7 +2112,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOUBLING WORKSHOP ============ -->
   <div class="screen" id="s-double">
     <div class="panel"><h2>⏳ Doubling Workshop</h2><div class="sub">y′ = ky says y grows at a rate in step with itself, and that makes the same length of time always multiply y by the same factor. Pick a story, walk it a whole stretch or half a stretch at a time, and watch the curve against the straight line through its first two points.</div></div>
-    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand or pick which number is y"></div>
+    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>
     <div class="panel">
       <div id="ypBox"></div>
       <div id="dbSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which story"></div>
@@ -19968,7 +19968,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⏳ Doubling Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">y′ = ky multiplies y by the same factor over every stretch of the same length. Walk a doubling, a halving and a quadrupling a whole or half stretch at a time: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">y′ = ky multiplies y by the same factor over every stretch of the same length. Walk a doubling, a halving and a quadrupling a whole or half stretch at a time: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>
          <button class="btn sm" id="tomeDoubling" style="width:auto;margin-top:8px" onclick="Doubling.open()">Open the doubling workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -41112,11 +41112,11 @@ const Doubling = {
   halfStep(){ if(!this.canHalf()) return; this.moves.push(0.5); this.touched=true; this.render(); },
   again(){ this.moves=[]; this.touched=true; this.render(); },
   render(){
-    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time']]
+    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Doubling.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
-    const pick=this.tab==='pick';
+    const pick=this.tab!=='hand';
     for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('ypBox').innerHTML=pick ? StretchPick.html() : '';
+    document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();
     if(pick) return;
     document.getElementById('dbSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Doubling.pick(\${i})" aria-label="y \${s.name}">\${s.btn}</button>\`).join('');
@@ -41137,6 +41137,193 @@ const Doubling = {
         Celebrate.banner('MASTER OF GROWTH','every stretch walked','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- More or less? The doubling workshop's third mode ----------
+   Four stories under y′ = ky, each with y(0), y one stretch on, a later
+   time some half stretches on and a number to weigh y against. The player
+   calls whether y then is more than the number, exactly it, or less. The
+   rule comes first: read the factor r off the two values, and every half
+   stretch multiplies by √r. The numbers are the ones a straight line
+   through the two values gives, a fading y set against a line at or below
+   0, and squares that half a stretch lands on exactly. Once the round is
+   right, each curve is drawn through its two values in green, with y at
+   its time written in and the call marked. A slip rings that pane and
+   works y through. Nothing is saved, and there is no clock. */
+const DoublingTurn = {
+  // [y(0), y one stretch on, the stretch's length, the unit, half stretches to the time asked, the number]
+  ROUNDS:[
+    [[100,200,1,'hours',3,250], [3,12,2,'days',3,24], [1,4,2,'minutes',1,2.5], [16,8,3,'hours',4,0]],
+    [[2,18,4,'days',1,6], [10,20,5,'minutes',6,40], [81,27,2,'hours',4,10], [64,32,1,'days',3,20]],
+    [[1,3,2,'hours',3,4], [54,18,1,'days',4,-18], [9,36,3,'minutes',1,18], [7,14,2,'years',6,60]],
+    [[4,8,3,'days',5,24], [100,25,2,'hours',1,50], [6,12,1,'minutes',1,9], [12,36,2,'years',4,100]],
+    [[32,16,5,'hours',6,-16], [2,8,1,'days',3,16], [20,30,1,'years',4,40], [1,2,4,'minutes',7,12]],
+    [[16,144,6,'hours',1,48], [8,4,1,'days',3,2], [5,10,3,'years',8,81], [81,54,2,'hours',4,30]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'line',  t:'Call y against a number the straight line through the two values gives.', toast:'The straight line weighed',
+     ok:K=>K.kinds.has('line')},
+    {id:'root',  t:'Call a y that half a stretch brings exactly to its number.', toast:'√r, exactly',
+     ok:K=>K.kinds.has('root')},
+    {id:'never', t:'Call a fading y against a straight line at or below 0.', toast:'A share, never the whole',
+     ok:K=>K.kinds.has('never')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'y′ = ky multiplies y by the same factor r over every stretch of time of the same length. Read r off y(0) and y one stretch on: each whole stretch multiplies by r again, and half a stretch by √r. A straight line through the two values adds the same amount every stretch instead, so it is not y.',
+  L:'ABCD',
+  WORD:{1:'more', 0:'exactly it', [-1]:'less'},
+  REL:{1:'more than', 0:'exactly', [-1]:'less than'},
+  NAMES:{1:'y is more', 0:'y is exactly it', [-1]:'y is less'},
+  N:['','one','two','three','four'],
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [y0,y1,T,u,h,M]=this.R()[i]; return {y0, y1, T, u, h, M, r:y1/y0, t:h*T/2}; },
+  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h/2); },
+  line(i,h=this.Q(i).h){ const {y0,y1}=this.Q(i); return y0+(y1-y0)*h/2; },
+  // a value to four places, exact or about
+  dec(v){ const q=Math.round(v*1e4)/1e4; return (q<0?'−':'')+Math.abs(Object.is(q,-0)?0:q); },
+  exact(v){ return Math.abs(v-Math.round(v*1e4)/1e4)<1e-9; },
+  is(v){ return (this.exact(v)?'= ':'≈ ')+this.dec(v); },
+  // the factor as a fraction
+  fr(v){ const d=[1,2,3,4,9].find(d=>Math.abs(v*d-Math.round(v*d))<1e-9), n=Math.round(v*d); return d===1 ? String(n) : \`\${n}/\${d}\`; },
+  pf(v){ const s=this.fr(v); return s.includes('/') ? \`(\${s})\` : s; },
+  pw(h){ return h%2 ? \`^(\${h}/2)\` : h===2 ? '' : '⁰¹²³⁴'[h/2]; },
+  unit(v,u){ return v===1 ? u.slice(0,-1) : u; },
+  when(i){ const {t,u}=this.Q(i); return \`\${t} \${this.unit(t,u)}\`; },
+  stretches(i){ const {h,T,u}=this.Q(i), f=Math.floor(h/2), of=\` of \${T} \${this.unit(T,u)}\`;
+    return h%2===0 ? \`\${this.N[h/2]} stretch\${h===2?'':'es'}\${of}\` : f ? \`\${this.N[f]} and a half stretches\${of}\` : \`half a stretch\${of}\`; },
+  // 1 more, 0 exactly, −1 less
+  truth(i){ const Y=this.y(i), M=this.Q(i).M; return Math.abs(Y-M)<1e-9 ? 0 : Y>M ? 1 : -1; },
+  isLine(i){ const {h,M}=this.Q(i); return h!==2 && Math.abs(M-this.line(i))<1e-9; },
+  isNever(i){ const {r,M}=this.Q(i); return this.isLine(i) && r<1 && M<=0; },
+  isRoot(i){ return this.Q(i).h%2===1 && this.truth(i)===0; },
+  lines(){ return [0,1,2,3].filter(i=>this.isLine(i) && !this.isNever(i)); },
+  roots(){ return [0,1,2,3].filter(i=>this.isRoot(i)); },
+  nevers(){ return [0,1,2,3].filter(i=>this.isNever(i)); },
+  tags(){ const t=[]; if(this.lines().length) t.push('line'); if(this.roots().length) t.push('root'); if(this.nevers().length) t.push('never'); return t; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  why(i){ const {y0,y1,r,t,h,M}=this.Q(i), Y=this.y(i);
+    return \`r = \${this.dec(y1)} ÷ \${this.dec(y0)} = \${this.fr(r)}, and t = \${this.when(i)} is \${this.stretches(i)}: y(\${t}) = \${this.dec(y0)} × \${this.pf(r)}\${this.pw(h)} \${this.is(Y)}, which is \${this.REL[this.truth(i)]} \${this.dec(M)}.\`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const ln=this.lines(), rt=this.roots(), nv=this.nevers();
+      if(ln.length){ const i=ln[0], {T,t,h,r,M}=this.Q(i), Y=this.y(i);
+        out.push(\`In \${this.L[i]}, \${this.dec(M)} is where the straight line through y(0) and y(\${T}) stands at t = \${t}. \`+
+          (h<2 ? \`Between those two values y′ = ky sags below the line, so y \${this.is(Y)} is less.\`
+           : r>1 ? \`Past y(\${T}) a growing y pulls away above the line, so y \${this.is(Y)} is more.\`
+           : \`Past y(\${T}) the line takes away the same amount every stretch, but y′ = ky takes away the same share, so y \${this.is(Y)} stays above it.\`)); }
+      if(rt.length){ const i=rt[0], {r}=this.Q(i), s=Math.sqrt(r);
+        out.push(\`In \${this.L[i]}, \${this.fr(r)} = \${this.pf(s)}², so half a stretch multiplies by \${this.fr(s)} and y lands exactly on \${this.dec(this.y(i))}.\`); }
+      if(nv.length){ const i=nv[0], {t,M}=this.Q(i);
+        out.push(\`In \${this.L[i]}, the straight line \${M<0 ? \`runs below zero, to \${this.dec(M)},\` : 'reaches 0'} at t = \${t}, but a fading y keeps a share of itself every stretch and never reaches 0: y \${this.is(this.y(i))}.\`); }
+      out.push(\`Each y: \${[0,1,2,3].map(i=>\`\${this.L[i]} \${this.is(this.y(i))}\`).join(', ')}.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad) out.push(\`In \${this.L[i]}, \${this.why(i)} You had it as \${this.WORD[this.calls[i]]}.\`);
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 called.\`);
+    }
+    out.push(\`\${this.wins} called right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  /* each pane runs t from 0 to the time asked, or one stretch if that is
+     later. Before the round is right it dots y(0) and y one stretch on in
+     blue, runs the straight line through them dashed, and marks the number
+     in gold at its time; the scale is set by those alone, so it never
+     hints at y. Once it is right, the curve is drawn in green on a scale
+     that takes it in, with y written in and the call marked. */
+  span(i){ const {T,t}=this.Q(i); return Math.max(T,t); },
+  frame(i){
+    const {y0,y1,T,M}=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, end=this.span(i);
+    const vs=[0,y0,y1,M,this.line(i,2*end/T)];
+    if(this.solved) vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, px:u=>X+14+u/end*152, py:v=>Y+114-(v-lo)/(hi-lo)*62};
+  },
+  svg(){
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four stories under y′ = ky: \${[0,1,2,3].map(i=>{ const {y0,y1,T,u,M}=this.Q(i); return \`\${this.L[i]}, y(0) = \${this.dec(y0)} and y = \${this.dec(y1)} at \${T} \${this.unit(T,u)}, weighed against \${this.dec(M)} at \${this.when(i)}\`; }).join('; ')}\${this.solved ? '. Each curve is drawn through its two values' : ''}">\`;
+    for(let i=0;i<4;i++){
+      const {y0,y1,T,t,M}=this.Q(i), {X,Y,px,py}=this.frame(i), f=v=>v.toFixed(2), end=this.span(i);
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<text x="\${X+14}" y="\${Y+21}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      out+=\`<text data-k="given" x="\${X+172}" y="\${Y+19}" fill="\${FIG_COL.a}" font-size="11" text-anchor="end">y(0) = \${this.dec(y0)}, y(\${T}) = \${this.dec(y1)}</text>\`;
+      out+=\`<text data-k="ask" x="\${X+172}" y="\${Y+33}" fill="\${FIG_COL.b}" font-size="11" text-anchor="end">y(\${t}) against \${this.dec(M)}?</text>\`;
+      out+=\`<line data-k="zero" x1="\${f(px(0))}" y1="\${f(py(0))}" x2="\${f(px(end))}" y2="\${f(py(0))}" stroke="\${FIG_COL.axis}" stroke-width="1"/>\`;
+      out+=\`<line data-k="when" x1="\${f(px(t))}" y1="\${Y+50}" x2="\${f(px(t))}" y2="\${Y+116}" stroke="\${FIG_COL.grid}" stroke-width="1" stroke-dasharray="2 3"/>\`;
+      out+=\`<line data-k="line" x1="\${f(px(0))}" y1="\${f(py(y0))}" x2="\${f(px(end))}" y2="\${f(py(this.line(i,2*end/T)))}" stroke="\${FIG_COL.dim}" stroke-width="1.5" stroke-dasharray="4 4"/>\`;
+      if(this.solved){
+        const pts=[]; for(let j=0;j<=40;j++){ const u=end*j/40; pts.push(\`\${f(px(u))},\${f(py(y0*Math.pow(y1/y0,u/T)))}\`); }
+        out+=\`<polyline data-k="curve" points="\${pts.join(' ')}" fill="none" stroke="\${FIG_COL.c}" stroke-width="2.5"/>\`;
+      }
+      for(const [u,v] of [[0,y0],[T,y1]]) out+=\`<circle data-k="pt" cx="\${f(px(u))}" cy="\${f(py(v))}" r="3.5" fill="\${FIG_COL.a}" stroke="\${FIG_COL.ink}" stroke-width="1"/>\`;
+      out+=\`<circle data-k="mark" cx="\${f(px(t))}" cy="\${f(py(M))}" r="4" fill="\${FIG_COL.b}" stroke="\${FIG_COL.ink}" stroke-width="1"/>\`;
+      if(this.solved){ const tr=this.truth(i), Yv=this.y(i);
+        out+=\`<circle data-k="y" cx="\${f(px(t))}" cy="\${f(py(Yv))}" r="3.5" fill="\${FIG_COL.c}" stroke="\${FIG_COL.ink}" stroke-width="1"/>\`;
+        out+=\`<text data-k="val" x="\${X+172}" y="\${Y+47}" fill="\${FIG_COL.c}" font-size="11" text-anchor="end">y \${this.is(Yv)}</text>\`;
+        out+=\`<text data-k="\${{1:'more',0:'exactly',[-1]:'less'}[tr]}" x="\${X+14}" y="\${Y+124}" fill="\${FIG_COL.c}" font-size="11" font-weight="700">\${{1:'▲ more',0:'= exactly',[-1]:'▼ less'}[tr]}</text>\`; }
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+    }
+    return out+\`</svg>\`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Doubling.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(const t of this.tags()) this.kinds.add(t);
+    } else this.streak=0;
+    Doubling.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Doubling.render(); },
+  btn(i,c,b){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="\${c}" aria-pressed="\${this.calls[i]===c}" \${this.solved?'disabled ':''}onclick="DoublingTurn.call(\${i},\${c})" aria-label="\${this.L[i]}: \${this.NAMES[c]}">\${b}</button>\`;
+  },
+  html(){
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four stories under y′ = ky, each with a number at a later time. Is y then more than the number, exactly it, or less?</div>\`;
+    out+=\`<div id="dbtFig">\${this.svg()}<div class="figcap">Each pane dots y(0) and y one stretch on in blue, runs the straight line through them dashed, and marks the number to weigh in gold at its time. Once all four are called right, y′ = ky is drawn through them in green.</div></div>\`;
+    out+=\`<div id="dbtStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null, {u}=this.Q(i);
+      return \`<div class="dbtStop" data-i="\${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 4;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">t in \${u}</span></b>\`+
+        this.btn(i,1,'▲ More')+this.btn(i,0,'= Exactly')+this.btn(i,-1,'▼ Less')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="dbtRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dbtNext" onclick="DoublingTurn.deal()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dbtCheck" \${this.ready()?'':'disabled '}onclick="DoublingTurn.check()" aria-label="\${this.ready()?'Check the four calls':'Call all four to check them'}">\${this.ready()?'Check my calls':\`Call all four (\${this.count()} of 4)\`}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="dbtGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="dbtGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('GROWTH WEIGHER','every y weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 

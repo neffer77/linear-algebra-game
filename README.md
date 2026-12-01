@@ -1100,6 +1100,7 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 The rest, reckoned.** The campfire offered to mend half your wounds, ❤️ +N, without saying what that buys. It now says what the mend does to the next fight on the road, in the map's own sums: a new knight at 40 of 100 after a win, with the Bramble Goblin next (blows of 12), reads "⚔️ Bramble Goblin, next on your road: 💔 4 of its blows fell you now · 6 after the rest". Said only when the rest buys a blow or more.
 - **🎯 The weak point, reckoned.** The victory card's offer to scout the next foe said strikes on its weak point land twice as hard once scouted, without saying what that is worth. Over the offer it now counts it in plain blows of the blade worn, as the map does: struck anywhere, struck on the weak point, and struck there once scouted. With the Rusted Trainer and the Bramble Goblin next it reads "🎯 9 plain blows fell it · 6 on its weak point · 5 once scouted".
 - **🎯 The champion's weak point.** A victory says how many fights stand between the next one and the realm's boss. Under that line it now names the topic the boss cannot stand, where the knight stands on it, and a button that drills it: a new knight's first win in the Vale reads "🎯 The Vector Wyrm cannot stand Linear Combinations: you are at 0%" with Practise it beside it. The road to the crown fight runs through its mathematics.
+- **⚖️ More or less?** The Doubling Workshop's third mode: four stories under y′ = ky, each with y(0), y one stretch on and a number at a later time, and you call whether y then is more than the number, exactly it, or less. The numbers are the traps: what a straight line through the two values gives (100 to 200 in an hour puts the line at 250 at 1.5 hours, but y ≈ 282.8427), a fading y against a line that has run below zero, and a square factor that half a stretch lands on exactly (×4 in two days, so 3 becomes 24 by day 3).
 - **📜 A shorter Saga.** Every chapter not yet read had a card of its own saying which boss to beat, seven of them
   for a new knight. Now only the next chapter keeps its card, and the ones further on wait in one short list, a line
   each ("Chapter 3 of 8 · after the boss of Cliffs of Change"), so the chapters read sit near the top.
@@ -3396,6 +3397,21 @@ The game is built so that losing teaches you as much as winning.
   slip it is named as, and the right one alone against y(0) × r^(t/T) taken
   again in floating point.
 
+  **⚖️ More or less?** weighs y against a number: four stories, each with y(0),
+  y one stretch on, a time some half stretches later and a number, and the
+  player calls whether y then is more than it, exactly it, or less. The rule
+  comes first: read r off the two values, multiply by r for every whole
+  stretch and by √r for half of one. Every round holds a number the straight
+  line through the two values gives, which a growing y outruns and which y
+  sags below between them, and a factor that is a square, so half a stretch
+  lands exactly; half the rounds set a fading y against a line at or below 0.
+  A slip rings that pane and works y through; once the round is right, each
+  curve is drawn in green through its two values with y written in. Six
+  rounds and six things to find. Nothing is saved, and there is no clock.
+  `npm test` finds every y again as y(0) × e^(kt), never as a power of r,
+  calls every story wrong both ways, and reads every pane back, with a scale
+  before the call that never hints at y.
+
 - **📐 Chord Workshop** — the mean value theorem by hand. Pick a curve (x² on
   [0, 4], x³ on [0, 3], 4/x on [1, 4]) and walk a point along it a quarter or a
   twentieth at a time. The readout works the chord's slope from the two ends,
@@ -4017,6 +4033,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `campodds` | A wounded knight on a phone with a slip by the fire reads how many of the next foe's blows fell them now and after the rest, by the fight's own sums; answers the slip right; and finds the promised number true of the health they now have; nothing new is saved |
 | `scoutodds` | A knight on a phone reads, over the offer to scout the next foe, its plain blows anywhere, on its weak point and once scouted, by the fight's own blade and the weak point's own multipliers; a better blade takes fewer; the line stays over the word once prepared; nothing new is saved |
 | `bossweak` | A knight on a phone wins in the Vale and reads under the champion-ahead line the topic The Vector Wyrm cannot stand and their mastery of it; mastery raised, the number follows; Practise it starts a drill of that topic; with the boss next, nothing is said; nothing new is saved |
+| `dbturn` | the Tome says each story can be weighed; the mode is pressed and the stories, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; four panes dot y(0) and y one stretch on, run the straight line and mark the number, with no curve; the check stays shut until all four are called; a slip rings just that pane and works y through as a power of r; fixed and checked again, each curve is drawn in green with y written in and the line and the square explained; three first checks in a row find every goal and bring GROWTH WEIGHER; every button is named, it fits a phone, walking by hand comes back, and the save is unchanged |
 | `critrun` | Real right answers with the crit roll fixed: a crit says so in the verdict with its odds, a second in a row counts the run, a plain blow or a miss starts it again; fits a phone and nothing new is saved |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |

@@ -1,25 +1,25 @@
 {
-  "change": "The champion's weak point",
+  "change": "More or less? in the doubling workshop",
   "mutations": [
     {
-      "name": "boss weak: the next foe's weak point instead",
+      "name": "more or less: the straight line taken for y",
       "file": "index.html",
-      "find": "k=boss && Weak.OF[boss.nm];\n    if(!k || !GEN[k]) return '';",
-      "replace": "k=boss && Weak.OF[nx.f.nm];\n    if(!k || !GEN[k]) return '';",
+      "find": "  truth(i){ const Y=this.y(i), M=this.Q(i).M;",
+      "replace": "  truth(i){ const Y=this.line(i), M=this.Q(i).M;",
       "run": "verify"
     },
     {
-      "name": "boss weak: mastery read as a fraction",
+      "name": "more or less: r to the whole count of half stretches",
       "file": "index.html",
-      "find": "const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
-      "replace": "const pct=Math.round(Mastery.eff(k)), nm=TOPIC_LABEL[k]||k;\n    return `<div class=\"small\" id=\"bossWeak\"",
+      "find": "  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h/2); },",
+      "replace": "  y(i){ const {y0,r,h}=this.Q(i); return y0*Math.pow(r,h); },",
       "run": "verify"
     },
     {
-      "name": "boss weak: drill not offered",
+      "name": "more or less: the scale hints at y before the call",
       "file": "index.html",
-      "find": " <button class=\"lrnGo\" id=\"bossWeakGo\" onclick=\"UI.go('s-train');Train.startPool('${k}')\">Practise it</button></div>`;",
-      "replace": "</div>`;",
+      "find": "    if(this.solved) vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));",
+      "replace": "    vs.push(this.y(i), y0*Math.pow(y1/y0,end/T));",
       "run": "verify"
     }
   ]
