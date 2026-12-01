@@ -12263,7 +12263,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -13249,6 +13249,7 @@ const Battle = {
     g.cleared[key]=true; g.stats.wins++;
     Bounty.bump('wins',1);
     if(this.missed===0) Bounty.bump('flaw',1);
+    if(this.foe.elite) Bounty.bump('elite',1);
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -15240,7 +15241,14 @@ const BOUNTY_KINDS = [
      knight has met a topic, when the drills are on offer, and its row on the
      map sends them to the Training Grounds. */
   {id:'rules',  mk:()=>({n:R.pick([8,10,12])}), when:()=>NameRule.met().length>0,
-   txt:b=>\`Make \${b.n} right calls in the rule drills\`,      gold:b=>12*b.n}
+   txt:b=>\`Make \${b.n} right calls in the rule drills\`,      gold:b=>12*b.n},
+  /* An elite hunt. Once a campaign foe is beaten, the board can ask for
+     elites felled: a beaten foe comes back as one now and then, so the bounty
+     is a reason to go back over the road. Its row on the map points at a
+     beaten foe of the realm the knight is in. Kept last: the save code stores
+     a bounty by its place in this list. */
+  {id:'elite',  mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
+   txt:b=>\`Fell \${b.n} elite\${b.n>1?'s':''}\`,                 gold:b=>150*b.n}
 ];
 
 const Bounty = {
@@ -15324,6 +15332,17 @@ const Bounty = {
     }
     if(b.id==='rules') return {ic:'🎯', txt:'in the Training Grounds', go:"UI.go('s-train')",
       tip:'Name the rule, Find the question and Check the work all count'};
+    /* An elite is a beaten foe come back, so the row points at the last foe
+       beaten on the road in the realm the knight is in, or the realm before. */
+    if(b.id==='elite'){
+      const cl=g.cleared||{};
+      for(let ri=cur; ri>=0; ri--) for(let fi=REALMS[ri].foes.length-1; fi>=0; fi--){
+        if(!cl[ri+':'+fi]) continue;
+        const w=fight(ri, fi);
+        return Object.assign(w, {ic:'⭐', txt:w.foe, tip:\`A foe you have beaten comes back as an elite 1 fight in \${Math.round(1/Elite.CHANCE)}: fight \${w.foe} again\`});
+      }
+      return null;
+    }
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
@@ -15385,6 +15404,10 @@ const Bounty = {
      "📜 this win pays 🪙 210". Further off, the map's count says enough. */
   winTag(B){ const g=Game.s, b=B && (B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='wins' && x.p<x.n) : null;
     return b && b.n-b.p===1 ? \`  ·  📜 this win pays 🪙 \${b.gold}\` : ''; },
+  /* An elite hunt, in the fight. Facing an elite while the board asks for
+     them, the line under the foe says what felling it does for the bounty. */
+  eliteTag(B){ const g=Game.s, b=B && B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite' && x.p<x.n) : null;
+    return !b ? '' : b.n-b.p===1 ? \`  ·  📜 felling it pays 🪙 \${b.gold}\` : \`  ·  📜 elite \${b.p+1} of \${b.n} for 🪙 \${b.gold}\`; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The

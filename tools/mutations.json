@@ -1,11 +1,39 @@
 {
-  "change": "The wrong kind, named in the yard",
+  "change": "An elite hunt",
   "mutations": [
     {
-      "name": "yard kind slip: not said",
+      "name": "elite hunt: rolled before any foe is beaten",
       "file": "index.html",
-      "find": "${slipNote}${ok ? '' : KindUp.slip(choice, st.a)}${backNote}",
-      "replace": "${slipNote}${backNote}",
+      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
+      "replace": "when:()=>!!Game.s,",
+      "run": "verify"
+    },
+    {
+      "name": "elite hunt: an elite win does not move it",
+      "file": "index.html",
+      "find": "    if(this.foe.elite) Bounty.bump('elite',1);\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "elite hunt: points at the next fight",
+      "file": "index.html",
+      "find": "    if(b.id==='elite'){\n      const cl=g.cleared||{};",
+      "replace": "    if(b.id==='eliteX'){\n      const cl=g.cleared||{};",
+      "run": "verify"
+    },
+    {
+      "name": "elite hunt: said off an elite too",
+      "file": "index.html",
+      "find": "B.mode==='campaign' && B.foe && B.foe.elite && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
+      "replace": "B.mode==='campaign' && B.foe && g && g.bounties ? g.bounties.find(x=>x.id==='elite'",
+      "run": "verify"
+    },
+    {
+      "name": "elite hunt: not in the fight line",
+      "file": "index.html",
+      "find": "+Bounty.winTag(this)+Bounty.eliteTag(this)+",
+      "replace": "+Bounty.winTag(this)+",
       "run": "verify"
     }
   ]
