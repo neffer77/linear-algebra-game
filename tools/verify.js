@@ -11896,7 +11896,7 @@ const kindUpNotes = (() => {
   for (const [a, k] of [['−39', 'number'], ['<span class="frac"><span>3</span><span>4</span></span>', 'number'], ['⟨3, −2⟩', 'vector'],
     ['<span class="frac"><span>1</span><span>5</span></span>⟨−3, −4⟩', 'vector'], ['<span class="mtx"><span class="col"><span>1</span></span></span>', 'matrix'],
     ['12x² + 18x', 'formula'], ['λ² − 4λ + 18', 'formula'], ['6t⁵', 'formula'], ['Yes — they are perpendicular', null], ['x = −4, y = −2', null],
-    ['−4 and 4', null], ['180°', null], ['9π', null], ['−3 m/s', null], ['128 m²', null], ['∫<sub>0</sub><sup>1</sup> x dx', null], ['z = 8 − 12(x + 2)', null]])
+    ['−4 and 4', null], ['180°', null], ['9π', null], ['Does not exist', null], ['Diverges', null], ['−2sin(2x)', 'formula'], ['10xy + 5y³', 'formula'], ['3x⁵ + C', 'formula'], ['2e<sup>2x</sup>', 'formula'], ['−3 m/s', null], ['128 m²', null], ['∫<sub>0</sub><sup>1</sup> x dx', null], ['z = 8 − 12(x + 2)', null]])
     want(KU.kind(a) === k, 'kind ' + a, String(KU.kind(a)));
   want(KU.KINDS.join() === 'number,vector,matrix,formula' && KU.KINDS.map(s => KU.WORD[s]).join() === 'A number,A vector,A matrix,A formula' && KU.KINDS.every(s => KU.WHY[s]), 'buttons', KU.KINDS.join());
   let asked = 0; const seen = { number: 0, vector: 0, matrix: 0, formula: 0 };
@@ -11946,6 +11946,53 @@ const sittingEliteNotes = (() => {
   }
   want(n > 20, 'enough', 'too few elites were counted to check: ' + n);
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
+  return { checks };
+})();
+/* The elite twists, in the Bestiary: once a foe is beaten, every twist the
+   fight can roll, in its order, with its sign, name and words; nothing before.
+   Nothing is saved. */
+const bestEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const E = new Function('R', 'Mastery', 'TOPIC_LABEL', 'Game', cut('Elite') + ';return Elite;')({}, {}, {}, {});
+  const src = cut('Bestiary'), m = src.slice(src.indexOf('  elitesHtml(beaten){'), src.indexOf('  render(){'));
+  const B = new Function('Elite', 'return {' + m + '};')(E);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bestiary elites', key, msg); };
+  for (const n of [0, -1, undefined, NaN]) want(B.elitesHtml(n) === '', 'none ' + n, 'the twists show before any foe is beaten');
+  for (const n of [1, 2, 31]) {
+    const h = B.elitesHtml(n), rows = h.match(/<div class="bestElite" data-k="(\w+)"/g) || [];
+    want(h.startsWith(`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The ${E.ORDER.length} elite twists a beaten foe can come back with</summary>`), 'head ' + n, h.slice(0, 200));
+    want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
+    for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
+  }
+  want(E.ORDER.length === 6 && E.ORDER.every(k => E.KINDS[k]), 'six', 'the twists the fight rolls moved; this check copies six');
+  want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
+  return { checks };
+})();
+/* The wrong kind of answer, named: a fight's miss says so only when the pick
+   and the answer are both plainly a kind and the kinds differ, and the note
+   names both with the answer's reason; real riddles give such picks. */
+const kindSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, {});
+  const KU = new Function('SizeUp', 'R', 'buildQuestion', cut('KindUp') + ';return KindUp;')(SU, {}, buildQuestion);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('kind slip', key, msg); };
+  const eg = { number: '12', vector: '⟨3, −2⟩', matrix: '<span class="mtx"><span class="col"><span>1</span></span></span>', formula: '12x² + 18x' };
+  for (const p of KU.KINDS) for (const k of KU.KINDS) {
+    const s = KU.slip(eg[p], eg[k]);
+    want(p === k ? s === '' : s === `<div class="miss kindSlip">🧩 You chose ${KU.WORD[p].toLowerCase()}, but this comes out as ${KU.WORD[k].toLowerCase()}: ${KU.WHY[k]}.</div>`, `${p} ${k}`, s);
+  }
+  for (const [p, a] of [['Does not exist', '12'], ['12', 'Does not exist'], ['Yes', '12'], ['x = 2', '3'], [null, '12'], ['12', null]]) want(KU.slip(p, a) === '', `none ${p} ${a}`, 'a note on a pick or answer of no plain kind');
+  let seen = 0;
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 30; i++) {
+    let q; try { q = buildQuestion(k, 1 + i % 3); } catch (e) { continue; }
+    for (const c of q.choices || []) { const s = KU.slip(c, q.a); if (s) { seen++; want(KU.kind(c) && KU.kind(q.a) && KU.kind(c) !== KU.kind(q.a), `real ${k}`, s); } }
+  }
+  want(seen > 50, 'real', 'riddles hardly ever offer a pick of another kind: ' + seen);
+  want(html.includes("slipNote +\n      (ok ? '' : KindUp.slip(picked, st.a))+\n"), 'shown', 'a miss does not say the kind slip');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36367,6 +36414,8 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  kind slip          ${pad(kindSlipNotes.checks.toLocaleString(), 12)}  (a fight's miss of another kind than the answer, a number for a matrix or a value for a formula, says so)`);
+console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 12)}  (once a foe is beaten, the Bestiary folds every elite twist with its sign and words)`);
 console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);
 console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);

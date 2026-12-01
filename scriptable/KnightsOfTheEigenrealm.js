@@ -1006,6 +1006,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div id="bestOrder"></div>
       <div class="track" style="margin-top:6px;height:10px"><div class="fill" id="bestBar" style="background:var(--gold);height:100%"></div></div>
       <div id="bestS" class="small" style="margin-top:6px"></div>
+      <div id="bestElites"></div>
       <div id="bestJump" class="bestJump"></div>
     </div>
     <div id="bestList"></div>
@@ -9817,9 +9818,19 @@ const Bestiary = {
     if(!nx || nx.ri!==ri) return '';
     return \`<button type="button" class="btn sm ghost bestDarkGo" style="width:auto;margin-top:6px" data-ri="\${ri}" data-fi="\${nx.fi}" onclick="Battle.begin(\${ri},\${nx.fi})" aria-label="Fight the next foe still in the dark in \${REALMS[ri].nm}">⚔️ Bring the next one into the light</button>\`;
   },
+  /* The twists an elite can come back with, folded under the count once a foe
+     is beaten: each with its sign and what it does, read off the fight's own
+     list. An elite arrives with a toast that is gone in a moment; here a
+     knight can read ahead and meet an armoured foe knowing to keep a streak. */
+  elitesHtml(beaten){
+    if(!(beaten>0)) return '';
+    const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}</div>\`; }).join('');
+    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with</summary>\${rows}</details>\`;
+  },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
     const {beaten, total}=this.count();
+    document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);
     document.getElementById('bestCount').textContent=\`\${beaten} of \${total} foes beaten\`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
     document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);
@@ -13030,6 +13041,7 @@ const Battle = {
       (Talk.turn && !inRite ? \`<div class="foesay" aria-hidden="true"><b>\${this.foe.nm}:</b> “\${Talk.turn.text}”</div>\` : '')+
       ((ok || st.quiet)?'':\`<div style="margin-bottom:6px">The answer was <b style="color:var(--gold)">\${st.a}</b>.</div>\`)+
       (miss?\`<div class="miss">You chose <b>\${picked}</b>: \${miss}.</div>\`:'')+ slipNote +
+      (ok ? '' : KindUp.slip(picked, st.a))+
       (!inRite && ok && this.lastMastery && this.lastMastery.mastered ? Mastery.solidLine(this.cur.key) : '')+
       (!inRite && ok ? Lesson.climb(this.lesson, this.cur.key, !!(this.lastMastery && this.lastMastery.mastered)) : '')+
       (!inRite && ok ? CritRun.line(this) : '')+
@@ -46471,7 +46483,18 @@ const KindUp = {
     if(s.includes('class="mtx"')) return 'matrix';
     if(t.includes('⟨')) return 'vector';
     if(SizeUp.num(s)!==null) return 'number';
-    return /[xytλ]/.test(t) ? 'formula' : null;
+    // a formula: once function names are set aside, its only letters are its
+    // variables, e and the C of an antiderivative, so "Does not exist" is none
+    const v=t.replace(/arcsin|arctan|sin|cos|tan|sec|csc|cot|ln|log/g,'');
+    return /[xytλ]/.test(v) && !/[^\\W\\dxytλeCz]/.test(v) ? 'formula' : null;
+  },
+  /* A fight's miss whose pick is another kind of thing than the answer: a
+     number for a matrix product, a value for a derivative. That is the slip
+     of a wrong rule rather than of a sum, and saying so names it. */
+  slip(picked, a){
+    const p=this.kind(picked), k=this.kind(a);
+    if(!p || !k || p===k) return '';
+    return \`<div class="miss kindSlip">🧩 You chose \${this.WORD[p].toLowerCase()}, but this comes out as \${this.WORD[k].toLowerCase()}: \${this.WHY[k]}.</div>\`;
   },
   make(k){
     let st=null;
