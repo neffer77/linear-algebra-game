@@ -45965,7 +45965,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the three are worth 🪙 60 at most; it pays only
+     sitting for each drill, so the four are worth 🪙 80 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46214,6 +46214,102 @@ const CheckWork = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Which is bigger? Two riddles of one met topic, side by side, and one
+   question: which answer is bigger? Judging the size and sign of an answer
+   before working it is the check that catches a slip a sum hides: a
+   determinant that cannot be negative, a dot product of vectors pointing
+   apart. Only topics whose answers are plain numbers are asked, and two
+   riddles with the same answer are never paired. The reveal gives both
+   answers with the working. Nothing is recorded and nothing saved: the
+   tally is the sitting's. */
+const SizeUp = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  // a plain number, a fraction drawn as one, or nothing: "−10", "3/4", "<span class="frac">…</span>"
+  num(a){
+    const s=String(a==null?'':a).replace(/−/g,'-').replace(/\s+/g,'');
+    let m=s.match(/^-?\d+(\.\d+)?$/);
+    if(m) return +s;
+    m=s.match(/^(-?)<spanclass="frac"><span>(-?\d+)<\/span><span>(\d+)<\/span><\/span>$/) || s.match(/^(-?)(-?\d+)\/(\d+)$/);
+    if(m && +m[3]>0) return (m[1]?-1:1)*(+m[2])/(+m[3]);
+    return null;
+  },
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    if(!st || !st.q || st.fig) return null;
+    const v=this.num(st.a);
+    return v===null || !isFinite(v) ? null : {st, v};
+  },
+  make(k){
+    const a=this.one(k); if(!a) return null;
+    for(let i=0; i<8; i++){
+      const b=this.one(k);
+      if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q)) return {k, a, b, big: a.v>b.v ? 0 : 1, done:false};
+    }
+    return null;
+  },
+  // a topic whose answers come out as plain numbers, tried once a sitting
+  can(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<4 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.can(k)); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainSize" onclick="SizeUp.ask()">⚖️ Which is bigger?
+        <span class="small" style="font-weight:400"><br>Two riddles of one topic: judge whose answer is bigger before you work it</span></button>`;
+  },
+  tally(){ return this.n ? `Sized ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    const card=(x,i)=>`<div class="cxeg sizeQ" data-i="${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">${'AB'[i]}</b> · ${x.st.q}</div>`;
+    el.innerHTML=`<div class="panel" id="sizeDrill"><h2 style="font-size:15px;color:var(--gold)">⚖️ Which is bigger?</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}. Whose answer is bigger? Judge it by size and sign; you need not work either out.</div>
+        ${card(c.a,0)}${card(c.b,1)}
+        <div id="sizeOpts" style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn choice sizeOpt" data-i="0"${c.big===0?' data-correct="1"':''} onclick="SizeUp.pick(0)">A is bigger</button>
+          <button class="btn choice sizeOpt" data-i="1"${c.big===1?' data-correct="1"':''} onclick="SizeUp.pick(1)">B is bigger</button>
+        </div>
+        <div id="sizeOut"></div>
+        <div class="small" id="sizeTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="sizeBack" onclick="SizeUp.close()">← Other drills</button>`;
+  },
+  // what the reveal says: both answers, and which was bigger
+  verdict(c, i){
+    const ok=i===c.big, w='AB'[c.big];
+    return `${ok ? `⚖️ Right: ${w} is bigger.` : `Not so: ${w} is bigger.`} A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || (i!==0 && i!==1)) return;
+    c.done=true;
+    const ok=i===c.big;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('size', this.run);
+    document.querySelectorAll('#sizeOpts .sizeOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('sizeOut').innerHTML=`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, i)}</div>${purse}${Bounty.drill(ok)}
+      <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> ${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> ${c.b.st.ex||''}</div></details>
+      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="SizeUp.ask()">Next pair</button>
+      ${ok ? '' : `<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('sizeTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
@@ -46222,7 +46318,7 @@ const CheckWork = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${this.sitting()}</div>`;
@@ -46230,7 +46326,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }

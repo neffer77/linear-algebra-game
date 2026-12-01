@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/sizeup'),      // a fourth rule drill: two riddles of one topic, which answer is bigger
   require('./play/lastriddle'),  // the riddle that would pay a riddle bounty says so beside its topic
   require('./play/byhand'),      // leaving a drill offers the workshop for the topic it missed most
   require('./play/winb'),        // a fight one win short of a wins bounty says this win pays it

@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11298,7 +11298,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11323,7 +11323,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'));
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11336,7 +11336,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11691,6 +11691,49 @@ const solveChipNotes = (() => {
   const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
   want(rsrc.includes("(this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not say it, or says it over a rite');
   want(/Bounty\.bump\('solve',1\);/.test(html), 'pays', 'a right answer no longer counts toward a riddle bounty');
+  return { checks };
+})();
+/* Which is bigger? The number reader against every form an answer takes,
+   and the pairs it makes for every topic: two different riddles of one
+   topic, plain numbers both, never equal, the bigger one marked, and the
+   reveal naming it. */
+const sizeUpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('which is bigger', key, msg); };
+  const a = html.indexOf('\nconst SizeUp = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const SU = new Function('buildQuestion', 'R', src + ';return SizeUp;')(buildQuestion, { pick: a => a[Math.floor(Math.random() * a.length)] });
+  const fr = (p, q) => `<span class="frac"><span>${p}</span><span>${q}</span></span>`;
+  for (let p = -40; p <= 40; p++) {
+    const neg = String(p).replace('-', '−');
+    want(SU.num(String(p)) === p && SU.num(neg) === p && SU.num(p) === p, 'int ' + p, String(SU.num(neg)));
+    for (const q of [1, 2, 3, 7, 12]) {
+      want(Math.abs(SU.num(fr(neg, q)) - p / q) < 1e-12 && Math.abs(SU.num(neg + '/' + q) - p / q) < 1e-12, `frac ${p}/${q}`, String(SU.num(fr(neg, q))));
+      if (p > 0) want(Math.abs(SU.num('−' + fr(p, q)) + p / q) < 1e-12, `-frac ${p}/${q}`, String(SU.num('−' + fr(p, q))));
+    }
+  }
+  for (const s of ['', null, undefined, '⟨1, 2⟩', 'x = 2', '3x + 1', '98 m²', 'Diverges', fr(1, 0), fr('x', 2), '2/0', '1.', '--3', 'Yes — they are perpendicular', fr(8, 3) + 'π'])
+    want(SU.num(s) === null, 'not ' + s, String(SU.num(s)));
+  want(SU.num('2.5') === 2.5 && SU.num('−0.25') === -0.25, 'decimal', 'a decimal is misread');
+  let asked = 0;
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 30; i++) {
+    const c = SU.make(k);
+    if (!c) continue;
+    asked++;
+    const ok = c.k === k && c.a.v === SU.num(c.a.st.a) && c.b.v === SU.num(c.b.st.a) && c.a.v !== c.b.v
+      && String(c.a.st.q) !== String(c.b.st.q) && !c.a.st.fig && !c.b.st.fig && c.big === (c.a.v > c.b.v ? 0 : 1);
+    want(ok, `${k} ${i}`, JSON.stringify([c.a.st.a, c.b.st.a, c.big]));
+    const w = 'AB'[c.big];
+    want(SU.verdict(c, c.big).startsWith(`⚖️ Right: ${w} is bigger.`) && SU.verdict(c, 1 - c.big).startsWith(`Not so: ${w} is bigger.`)
+      && SU.verdict(c, 0).endsWith(`A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`), 'verdict ' + k, SU.verdict(c, 0));
+  }
+  want(asked > 500, 'asked', 'too few topics give pairs: ' + asked);
+  for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
+  // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  const pk = src.slice(src.indexOf('\n  pick(i){'));
+  want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
+  want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36112,6 +36155,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
 console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);
 console.log(`  slip by hand       ${pad(byHandNotes.checks.toLocaleString(), 12)}  (leaving a drill offers the workshop for the topic it missed most)`);
 console.log(`  win bounty         ${pad(winBountyNotes.checks.toLocaleString(), 12)}  (a fight one win short of a wins bounty says this win pays it)`);

@@ -1,25 +1,32 @@
 {
-  "change": "The last riddle of a riddle bounty",
+  "change": "Which is bigger?",
   "mutations": [
     {
-      "name": "last riddle: said further off",
+      "name": "which is bigger: equal answers paired",
       "file": "index.html",
-      "find": "return b && b.n-b.p===1 ? ` <span class=\"rev bchip last\" id=\"solveChip\"",
-      "replace": "return b ? ` <span class=\"rev bchip last\" id=\"solveChip\"",
+      "find": "if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q))",
+      "replace": "if(b && String(b.st.q)!==String(a.st.q))",
       "run": "verify"
     },
     {
-      "name": "last riddle: not beside the topic",
+      "name": "which is bigger: the smaller marked",
       "file": "index.html",
-      "find": "Bounty.chip(this.cur.key)+Bounty.solveChip());",
-      "replace": "Bounty.chip(this.cur.key));",
+      "find": "big: a.v>b.v ? 0 : 1",
+      "replace": "big: a.v>b.v ? 1 : 0",
       "run": "verify"
     },
     {
-      "name": "last riddle: the wrong purse",
+      "name": "which is bigger: a fraction's sign dropped",
       "file": "index.html",
-      "find": "📜 last riddle · 🪙 ${b.gold}",
-      "replace": "📜 last riddle · 🪙 ${b.n}",
+      "find": "if(m && +m[3]>0) return (m[1]?-1:1)*(+m[2])/(+m[3]);",
+      "replace": "if(m && +m[3]>0) return (+m[2])/(+m[3]);",
+      "run": "verify"
+    },
+    {
+      "name": "which is bigger: not offered",
+      "file": "index.html",
+      "find": "CheckWork.btn()+SizeUp.btn();",
+      "replace": "CheckWork.btn();",
       "run": "verify"
     }
   ]
