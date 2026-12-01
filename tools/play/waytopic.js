@@ -18,7 +18,7 @@ module.exports = {
     const keys = await t.ev(() => { UI.go('s-map'); return Object.keys(Game.s).sort().join(); });
     const key = await t.ev(() => REALMS[0].pool.find(k => GEN[k]));
     for (let i = 0; i < 4; i++) {
-      const got = await t.ev((i, key) => {
+      const got = await t.ev(({ i, key }) => {
         UI.go('s-result');
         const w = { kind: Wayfarer.KINDS[i], ri: 0, key };
         document.getElementById('resultBody').innerHTML = Wayfarer.html(w);
@@ -26,7 +26,7 @@ module.exports = {
         return { text: el.innerText.trim(), pct: Math.round(Mastery.eff(key) * 100), nm: TOPIC_LABEL[key] || key,
           above: !!(el.compareDocumentPosition(go) & Node.DOCUMENT_POSITION_FOLLOWING),
           fits: r.left >= 0 && r.right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
-      }, i, key);
+      }, { i, key });
       t.ok(`meeting ${i + 1} names the topic and your mastery above the button`, got.text === `📖 The question is on ${got.nm}: you are at ${got.pct}%` && got.above, JSON.stringify(got));
       t.ok(`and it fits a phone`, got.fits && got.wide, JSON.stringify(got));
     }
