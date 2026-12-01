@@ -46305,6 +46305,15 @@ const SizeUp = {
     const ok=i===c.big, w='AB'[c.big];
     return \`\${ok ? \`⚖️ Right: \${w} is bigger.\` : \`Not so: \${w} is bigger.\`} A is <b>\${c.a.st.a}</b>, B is <b>\${c.b.st.a}</b>.\`;
   },
+  /* What settled it. The reveal gave both answers and left the knight to see
+     why one was bigger. Under it, one line says whether the sign settled it
+     (one answer below zero, or zero, and the other above) or only the size,
+     which is the habit the drill is for: look at the sign first. */
+  settled(c){
+    const sg=v=>v>0 ? 'positive' : v<0 ? 'negative' : 'zero', a=sg(c.a.v), b=sg(c.b.v);
+    const say = a!==b ? \`🧭 A is \${a}, B is \${b}: the sign settled it.\` : a==='negative' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive: the size settled it.';
+    return \`<div class="small" id="sizeSettled" style="margin-top:4px">\${say}</div>\`;
+  },
   pick(i){
     const c=this.cur; if(!c || c.done || (i!==0 && i!==1)) return;
     c.done=true;
@@ -46320,7 +46329,7 @@ const SizeUp = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('sizeOut').innerHTML=\`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${purse}\${Bounty.drill(ok)}
+    document.getElementById('sizeOut').innerHTML=\`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${this.settled(c)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> \${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> \${c.b.st.ex||''}</div></details>
       <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="SizeUp.ask()">Next pair</button>
       \${ok ? '' : \`<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;

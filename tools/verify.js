@@ -11728,6 +11728,15 @@ const sizeUpNotes = (() => {
       && SU.verdict(c, 0).endsWith(`A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`), 'verdict ' + k, SU.verdict(c, 0));
   }
   want(asked > 500, 'asked', 'too few topics give pairs: ' + asked);
+  // what settled it, for every pair of signs
+  const sg = v => v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero';
+  for (const va of [-7, -2, -0.5, 0, 0.5, 3, 9]) for (const vb of [-7, -2, -0.5, 0, 0.5, 3, 9]) {
+    if (va === vb) continue;
+    const got = SU.settled({ a: { v: va }, b: { v: vb } }), m = got.match(/^<div class="small" id="sizeSettled" style="margin-top:4px">(.*)<\/div>$/);
+    const say = sg(va) !== sg(vb) ? `🧭 A is ${sg(va)}, B is ${sg(vb)}: the sign settled it.` : va < 0 ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive: the size settled it.';
+    want(!!m && m[1] === say, `settled ${va} ${vb}`, got);
+  }
+  want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
   want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized']]"), 'offered', 'the rule drills do not offer it, or do not count it');

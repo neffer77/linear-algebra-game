@@ -1,32 +1,25 @@
 {
-  "change": "Which is bigger?",
+  "change": "What settled it",
   "mutations": [
     {
-      "name": "which is bigger: equal answers paired",
+      "name": "what settled it: not said",
       "file": "index.html",
-      "find": "if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q))",
-      "replace": "if(b && String(b.st.q)!==String(a.st.q))",
+      "find": "${this.verdict(c, i)}</div>${this.settled(c)}${purse}",
+      "replace": "${this.verdict(c, i)}</div>${purse}",
       "run": "verify"
     },
     {
-      "name": "which is bigger: the smaller marked",
+      "name": "what settled it: zero counted as positive",
       "file": "index.html",
-      "find": "big: a.v>b.v ? 0 : 1",
-      "replace": "big: a.v>b.v ? 1 : 0",
+      "find": "const sg=v=>v>0 ? 'positive' : v<0 ? 'negative' : 'zero'",
+      "replace": "const sg=v=>v>=0 ? 'positive' : 'negative'",
       "run": "verify"
     },
     {
-      "name": "which is bigger: a fraction's sign dropped",
+      "name": "what settled it: two negatives said as size",
       "file": "index.html",
-      "find": "if(m && +m[3]>0) return (m[1]?-1:1)*(+m[2])/(+m[3]);",
-      "replace": "if(m && +m[3]>0) return (+m[2])/(+m[3]);",
-      "run": "verify"
-    },
-    {
-      "name": "which is bigger: not offered",
-      "file": "index.html",
-      "find": "CheckWork.btn()+SizeUp.btn();",
-      "replace": "CheckWork.btn();",
+      "find": "a==='negative' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive",
+      "replace": "a==='nothing' ? '🧭 Both negative: the one nearer zero is bigger.' : '🧭 Both positive",
       "run": "verify"
     }
   ]

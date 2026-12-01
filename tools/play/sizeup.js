@@ -37,10 +37,12 @@ module.exports = {
     t.ok('the bigger one is marked', a.big === (a.va > a.vb ? 0 : 1), JSON.stringify(a));
     await t.ev(i => document.querySelectorAll('#sizeOpts .sizeOpt')[i].click(), a.big);
     await sleep(200);
-    const r = await t.ev(() => ({ say: (document.getElementById('sizeSay') || {}).textContent || '', tally: document.getElementById('sizeTally').textContent,
+    const r = await t.ev(() => ({ say: (document.getElementById('sizeSay') || {}).textContent || '', settled: (document.getElementById('sizeSettled') || {}).textContent || '', tally: document.getElementById('sizeTally').textContent,
       why: !!document.getElementById('sizeWhy'), next: !!document.getElementById('sizeNext'), wide: document.documentElement.scrollWidth <= innerWidth + 1 }));
     const w = 'AB'[a.big];
     t.ok('a right call says so, with both answers', r.say.startsWith(`⚖️ Right: ${w} is bigger.`) && r.say.includes('A is ') && r.say.includes(', B is '), JSON.stringify(r));
+    const sg = v => v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero';
+    t.ok('it says what settled it', sg(a.va) !== sg(a.vb) ? r.settled === `🧭 A is ${sg(a.va)}, B is ${sg(a.vb)}: the sign settled it.` : r.settled.startsWith('🧭 Both '), JSON.stringify(r));
     t.ok('the tally counts it, the working is a tap away, and it fits', r.tally === 'Sized 1 of 1 rightly this sitting' && r.why && r.next && r.wide, JSON.stringify(r));
     await t.ev(() => document.getElementById('sizeNext').click());
     await sleep(250);
