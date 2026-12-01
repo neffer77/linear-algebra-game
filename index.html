@@ -11862,14 +11862,16 @@ const Revenge = {
    who waits there, so the next fight has a meeting to reach as well as a foe.
    The elites felled this sitting are counted beside the rest, once there is
    one: they are the rematches worth coming back for, and a run of them is
-   something to show for a session.
+   something to show for a session. So are the wins graded S, once there is
+   one: the top grade, and the one the grade hunt asks for.
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
-  wins: 0, gold: 0, best: 0, elites: 0, EVERY: 5,
+  wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   won(B, gold){
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
+    if(B.graded==='S') this.tops++;
     return true;
   },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
@@ -11902,7 +11904,7 @@ const Sitting = {
   line(on){ return on ? `<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your ${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>` : ''; },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''} · 🎖️ a sure chest at <b>${this.next()}</b></div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S` : ''} · 🎖️ a sure chest at <b>${this.next()}</b></div>`;
   }
 };
 
@@ -13254,6 +13256,7 @@ const Battle = {
     // the foe's best grade is kept in its clear, and a realm all at S is crowned
     g.cleared[key]=Grade.keep(had, Grade.of(marks));
     if(Grade.of(marks)==='S') Bounty.bump('grade',1);
+    this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);

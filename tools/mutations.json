@@ -1,32 +1,32 @@
 {
-  "change": "The grade hunt, in the fight",
+  "change": "Wins at S, in the sitting's tally",
   "mutations": [
     {
-      "name": "grade tag: promised after a miss",
+      "name": "sitting tops: never counted",
       "file": "index.html",
-      "find": "B.mode==='campaign' && B.missed===0 && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
-      "replace": "B.mode==='campaign' && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
+      "find": "    if(B.graded==='S') this.tops++;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "grade tag: a paid hunt still said",
+      "name": "sitting tops: any grade counted",
       "file": "index.html",
-      "find": "g.bounties.find(x=>x.id==='grade' && x.p<x.n)",
-      "replace": "g.bounties.find(x=>x.id==='grade')",
+      "find": "if(B.graded==='S') this.tops++;",
+      "replace": "if(B.graded) this.tops++;",
       "run": "verify"
     },
     {
-      "name": "grade tag: the last said as far",
+      "name": "sitting tops: shown with none",
       "file": "index.html",
-      "find": "b.n-b.p===1 ? `  ·  📜 an S here pays",
-      "replace": "b.n-b.p===0 ? `  ·  📜 an S here pays",
+      "find": "this.tops>0 ?",
+      "replace": "this.tops>=0 ?",
       "run": "verify"
     },
     {
-      "name": "grade tag: left off the fight line",
+      "name": "sitting tops: the win not graded",
       "file": "index.html",
-      "find": "+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)",
-      "replace": "+Bounty.eliteTag(this)+Parry.tag(this)",
+      "find": "    this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S\n",
+      "replace": "",
       "run": "verify"
     }
   ]

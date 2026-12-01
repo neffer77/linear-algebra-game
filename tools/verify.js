@@ -11948,6 +11948,31 @@ const sittingEliteNotes = (() => {
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
   return { checks };
 })();
+/* Wins at S in the sitting's tally: a campaign win graded S counts one, any
+   other grade or mode none, and the map says them once there is one. */
+const sittingTopNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting tops', key, msg); };
+  let n = 0, e = 0;
+  const grades = ['S', 'A', undefined, 'B', 'S', 'C'], foes = [{}, { elite: 'swift' }, {}];
+  for (let step = 0; step < 300; step++) {
+    const mode = ['campaign', 'campaign', 'arena', 'daily', 'campaign'][step % 5], graded = grades[(step * 5) % 6], foe = foes[step % 3];
+    S.won({ mode, runBest: 3, graded, foe }, 10);
+    if (mode === 'campaign' && graded === 'S') n++;
+    if (mode === 'campaign' && foe.elite) e++;
+    const h = S.html();
+    want(S.tops === n && (n ? h.includes(` · 🏅 <b>${n}</b> at S · 🎖️`) : !h.includes('🏅')), `step ${step}`, `${S.tops} of ${n}: ${h}`);
+    if (n && e) want(h.includes(` · ⭐ <b>${e}</b> ${e === 1 ? 'elite' : 'elites'} · 🏅 <b>${n}</b> at S`), `order ${step}`, h);
+  }
+  want(n > 30, 'enough', 'too few wins at S were counted to check: ' + n);
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  const g = wsrc.indexOf('this.graded=Grade.of(marks);'), c = wsrc.indexOf('const counted=Sitting.won(this,');
+  want(g > 0 && c > g, 'graded first', 'the win is not graded before the sitting counts it');
+  return { checks };
+})();
 /* The elite twists, in the Bestiary: once a foe is beaten, every twist the
    fight can roll, in its order, with its sign, name and words; nothing before.
    Nothing is saved. */
@@ -36554,6 +36579,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
 console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);
 console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);
