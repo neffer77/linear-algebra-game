@@ -1,25 +1,46 @@
 {
-  "change": "A sure chest on the road",
+  "change": "Fortune turns",
   "mutations": [
     {
-      "name": "road chest: unsaid",
+      "name": "dry: never turns",
       "file": "index.html",
-      "find": "${path}${this.sChest()}</div>",
-      "replace": "${path}</div>",
+      "find": "if(turned) rar='rare';",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "road chest: every run",
+      "name": "dry: a turn early",
       "file": "index.html",
-      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
-      "replace": "r>=1 ?",
+      "find": "dry(){ return this.plainRun>=this.DRY; },",
+      "replace": "dry(){ return this.plainRun>=this.DRY-1; },",
       "run": "verify"
     },
     {
-      "name": "road chest: a win early",
+      "name": "dry: a fine find keeps the count",
       "file": "index.html",
-      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
-      "replace": "r>=1 && r%Sitting.RUN===0 ?",
+      "find": "it.rar==='uncommon' ? this.plainRun+1 : 0; },",
+      "replace": "it.rar==='uncommon' ? this.plainRun+1 : this.plainRun; },",
+      "run": "verify"
+    },
+    {
+      "name": "dry: uncommon not plain",
+      "file": "index.html",
+      "find": "if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ?",
+      "replace": "if(it) this.plainRun = it.rar==='common' ?",
+      "run": "verify"
+    },
+    {
+      "name": "dry: never counted",
+      "file": "index.html",
+      "find": "if(this.mode==='campaign') Loot.note(drop);",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "dry: unsaid",
+      "file": "index.html",
+      "find": "${item.turned ? `<div id=\"cDry\"",
+      "replace": "${false ? `<div id=\"cDry\"",
       "run": "verify"
     }
   ]

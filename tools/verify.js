@@ -11988,6 +11988,37 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* Fortune turns: three plain finds in a row of campaign chests, and the next
+   finds rare at the least, said on its card; a finer find starts the count
+   again; a roll without it is the roll it always was. */
+const lootDryNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const lsrc = html.slice(html.indexOf('const Loot = {'), html.indexOf('/* The reveal.'));
+  let a = 501; const rand = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const game = { s: { owned: {}, items: { potion: 0, insight: 0, rage: 0, feather: 0 }, gold: 0 } };
+  const L = new Function('WEAPONS', 'ARMORS', 'Game', 'R', 'Sweep', 'Math', lsrc + ';return Loot;')([{ id: 'w0' }], [{ id: 'a0' }], game,
+    { chance: p => rand() < p, pick: arr => arr[Math.floor(rand() * arr.length)] }, { LUCK: 1.6 }, Object.assign(Object.create(Math), { random: rand }));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('loot dry', key, msg); };
+  const plain = r => r === 'common' || r === 'uncommon';
+  let run = 0, turns = 0, plainRolls = 0;
+  for (let step = 0; step < 4000; step++) {
+    const dry = L.dry(), ctx = { tier: 2, dry };
+    want(dry === (run >= 3), `dry ${step}`, `${L.plainRun} plain, dry ${dry}`);
+    const it = L.roll(ctx);
+    if (dry) { want(!plain(it.rar) && it.turned === (it.rar === 'rare' && it.turned), `floor ${step}`, it.rar); if (it.turned) turns++; }
+    else want(!it.turned, `unturned ${step}`, it.rar);
+    if (plain(it.rar)) plainRolls++;
+    L.note(it); run = plain(it.rar) ? run + 1 : 0;
+    want(L.plainRun === run, `count ${step}`, `${L.plainRun}, not ${run}`);
+    if (step % 7 === 0) { L.note(null); want(L.plainRun === run, `no chest ${step}`, 'a fight with no chest moved the count'); }
+  }
+  want(turns > 100 && plainRolls > 1000, 'enough', `too few turns to check: ${turns} of ${plainRolls}`);
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.includes("const dry=this.mode==='campaign' && Loot.dry();") && wsrc.includes("if(this.mode==='campaign') Loot.note(drop);"), 'win', 'a campaign win does not count plain finds or turn fortune');
+  want(html.includes("${item.turned ? `<div id=\"cDry\"") && html.includes('plain finds in a row, and fortune turns: a rare find at the least.'), 'card', 'the chest does not say fortune turned');
+  return { checks };
+})();
 /* A sure chest on the road: the next fight's line on the victory card says
    that an S there pays a sure chest when it would make the third win at S in
    a row, or the sixth and on; nothing at any other count. */
@@ -12077,7 +12108,7 @@ const sittingRunChestNotes = (() => {
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   const c = wsrc.indexOf('const sChest=Sitting.runChest(this, counted);'), d = wsrc.indexOf('const drop = R.chance(');
   want(c > wsrc.indexOf('const counted=Sitting.won(') && d > c, 'order', 'the chest is not decided between the count and the drop');
-  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest})'), 'drop', 'a third S in a row does not drop a sure chest');
+  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest, dry})'), 'drop', 'a third S in a row does not drop a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'floor', 'a third S in a row can find something plain');
   return { checks };
 })();
@@ -13269,7 +13300,7 @@ const riddleNotes = (() => {
     want(r && r.ctx === ctx && ord.includes(r.rar), `roll ${step}`, 'a rolled find lost its context');
   }
   // the wiring
-  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest})"), 'campaign', 'the campaign drop carries no topic');
+  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry})"), 'campaign', 'the campaign drop carries no topic');
   want(html.includes("Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))})"), 'arena', 'the arena drop carries a topic');
   const ask = csrc.slice(csrc.indexOf('  ask(){'), csrc.indexOf('  answer('));
   want(ask.includes('if(!it || this.done || !this.can(it)) return;') && ask.includes('this.done=true;'), 'once', 'a chest offers its riddle more than once');
@@ -36776,6 +36807,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);

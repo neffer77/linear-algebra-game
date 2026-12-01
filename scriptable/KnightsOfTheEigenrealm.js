@@ -13362,9 +13362,11 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
+    const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
-      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest}) : null;
+      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry}) : null;
+    if(this.mode==='campaign') Loot.note(drop);   // and the run of plain finds is counted
     const loot = drop ? \`<span style="color:\${RARITY[drop.rar].col}">\${drop.ic} \${drop.nm}</span>\` : null;
     // now and then someone on the road asks a question for a small prize
     const way=Wayfarer.roll(this);
@@ -15061,6 +15063,13 @@ const RARITY = {
 };
 
 const Loot = {
+  /* Fortune turns. Each campaign chest of a sitting that finds something
+     plain (common or uncommon) is counted, and after three in a row the next
+     chest finds rare at the least, said on its card. A finer find starts the
+     count again. It lasts the sitting: nothing is saved. */
+  plainRun: 0, DRY: 3,
+  dry(){ return this.plainRun>=this.DRY; },
+  note(it){ if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ? this.plainRun+1 : 0; },
   // Gear the player does not yet own, capped so realm one cannot drop the best blade.
   gearPool(tier){
     const out=[];
@@ -15080,7 +15089,10 @@ const Loot = {
     if((ctx.boss || ctx.sweep) && rar==='common') rar='uncommon';     // a boss, or a clean sweep, always gives something
     if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
     if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
+    const turned=!!ctx.dry && (rar==='common' || rar==='uncommon');   // three plain finds in a row: fortune turns
+    if(turned) rar='rare';
     const it=this.make(rar, ctx);
+    it.turned=turned;
     it.ctx=ctx;      // kept so that a chest riddle can raise the find
     return it;
   },
@@ -15150,7 +15162,7 @@ const Chest = {
           <div class="crar">\${RARITY[item.rar].nm}</div>
           <div class="cic">\${item.ic}</div>
           <div class="cnm">\${item.nm}\${item.tagNew?' <span class="cnew">NEW</span>':''}</div>
-          <div class="cds">\${item.ds}</div>\${Ware.found(item)}\${this.road(item)}
+          <div class="cds">\${item.ds}</div>\${Ware.found(item)}\${this.road(item)}\${item.turned ? \`<div id="cDry" style="margin-top:6px">🍀 \${Loot.DRY} plain finds in a row, and fortune turns: a rare find at the least.</div>\` : ''}
         </div>
         <div id="criddleBox"></div>
         <button class="btn gold" id="cbtn" style="display:none;max-width:16rem;margin:14px auto 0">Collect</button>
