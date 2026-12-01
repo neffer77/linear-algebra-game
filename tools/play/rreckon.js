@@ -64,6 +64,8 @@ module.exports = {
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
     await t.ev(() => {
       window.__keep = [Bounty.bump, Bounty.claim, Quarry.of, UI.toast];
+      // no chest: gear it brings changes the knight's standing after the card is drawn
+      window.__loot = Loot.roll; Loot.roll = () => null;
       Bounty.bump = () => {}; Bounty.claim = () => {}; Quarry.of = () => null;
     });
     const ri = await t.ev(() => Rival.fi(0));
@@ -91,7 +93,7 @@ module.exports = {
     const s = await t.ev(() => ({ rival: !!Battle.foe.rival, gold: Battle.foe.gold }));
     t.ok('the duel pays the purse the button named', s.rival && s.gold === c.gold, JSON.stringify([s, c.gold]));
 
-    await t.ev(() => { Battle.flee(); [Bounty.bump, Bounty.claim, Quarry.of, UI.toast] = window.__keep; UI.go('s-title'); });
+    await t.ev(() => { Battle.flee(); [Bounty.bump, Bounty.claim, Quarry.of, UI.toast] = window.__keep; Loot.roll = window.__loot; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };
