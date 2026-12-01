@@ -1,25 +1,25 @@
 {
-  "change": "The second goes, counted",
+  "change": "Check the work",
   "mutations": [
     {
-      "name": "second goes: leaving leaves them out",
+      "name": "check the work: never a slip shown",
       "file": "index.html",
-      "find": "${this.redoSumHtml(s)}${this.climbHtml(s)}",
-      "replace": "${this.climbHtml(s)}",
+      "find": "const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;",
+      "replace": "const slip=null;",
       "run": "verify"
     },
     {
-      "name": "second goes: a miss counted as landed",
+      "name": "check the work: the named slip passed over",
       "file": "index.html",
-      "find": "r.n++; if(ok) r.l++; }",
-      "replace": "r.n++; r.l++; }",
+      "find": "pool=named.length ? named : wrong;",
+      "replace": "pool=wrong;",
       "run": "verify"
     },
     {
-      "name": "second goes: counted across drills",
+      "name": "check the work: a slip called right counts",
       "file": "index.html",
-      "find": " this.ruleShown={}; this.redos={n:0, l:0};\n",
-      "replace": " this.ruleShown={};\n",
+      "find": "    const ok=saysRight===(c.slip===null);\n    this.n++;",
+      "replace": "    const ok=saysRight;\n    this.n++;",
       "run": "verify"
     }
   ]

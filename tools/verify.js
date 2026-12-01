@@ -8490,7 +8490,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';"), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8708,7 +8708,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("NameRule.btn()+FindQ.btn()+'</div>'"), 'offered', 'the training yard does not offer it');
+  want(html.includes("NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>'"), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11200,6 +11200,82 @@ const redoSumNotes = (() => {
   for (const [redo, ok, n, l] of [[false, false, 0, 0], [true, false, 1, 0], [false, true, 1, 0], [true, true, 2, 1]]) { Tc.cur = { redo }; Tc.step(ok); want(Tc.redos.n === n && Tc.redos.l === l, `seq ${redo} ${ok}`, JSON.stringify(Tc.redos)); }
   want(method('startPool(what){').includes('this.redos={n:0, l:0};') && method('summary(){').includes('redos:this.redos}'), 'start', 'second goes are not counted per drill');
   want(method('summaryHtml(s){').includes('${this.redoSumHtml(s)}${this.climbHtml(s)}'), 'said', 'leaving a drill does not count its second goes');
+  return { checks };
+})();
+/* Check the work. A met topic's question with a squire's answer under it,
+   right about half the time and otherwise a wrong choice, a named slip where
+   the topic has them; the knight says right or slip, and the reveal says
+   which, names the slip and records nothing. */
+const checkWorkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('check the work', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)], chance: p => Math.random() < p,
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const n0 = html.indexOf('const NameRule = {'), c0 = html.indexOf('const CheckWork = {');
+  want(c0 > 0, 'found', 'there is no check-the-work drill');
+  const Game = { s: { topicStats: {} } };
+  const els = {}, opts = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const opt = v => ({ dataset: { v }, classList: { s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } }, onclick: 1 });
+  const doc = { getElementById: el, querySelectorAll: () => opts };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const CW = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Figure', html.slice(c0, html.indexOf('\n};\n', c0) + 3) + ';return CheckWork;')(
+    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, { render() {} });
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  let made = 0, shownRight = 0, slipNamed = 0, slipShown = 0;
+  for (const k of keys) for (let r = 0; r < 12; r++) {
+    const c = CW.make(k);
+    if (!c) continue;
+    made++;
+    const why = c.st.why || {}, wrong = (c.st.choices || []).filter(x => x !== c.st.a), named = wrong.filter(x => why[x]);
+    if (c.slip === null) { shownRight++; want(c.shown === c.st.a, 'right ' + k, c.shown); continue; }
+    slipShown++;
+    want(c.shown !== c.st.a && wrong.includes(c.shown), 'wrong ' + k, c.shown);
+    // a named slip is shown whenever the topic has one
+    want(named.length ? named.includes(c.shown) && c.slip === why[c.shown] : c.slip === '', 'named ' + k, c.shown);
+    if (c.slip) slipNamed++;
+  }
+  want(made >= keys.length * 12 * 0.95, 'made', `${made} of ${keys.length * 12}`);
+  // about half and half, and most slips are named
+  want(shownRight > made * 0.35 && slipShown > made * 0.35, 'half', `${shownRight} right, ${slipShown} slips of ${made}`);
+  want(slipNamed > slipShown * 0.5, 'named', `${slipNamed} of ${slipShown} slips named`);
+  // every verdict
+  const st = { a: '7' };
+  for (const slip of [null, '', 'the sign flipped']) for (const says of [true, false]) {
+    const v = CW.verdict({ st, slip }, says), ok = says === (slip === null);
+    const expect = slip === null ? (ok ? '🧐 Right: that is the answer.' : 'That one was right. The answer is <b>7</b>.')
+      : (ok ? '🧐 Caught: that was not the answer.' : 'That was not the answer.') + (slip ? ` It was a slip: ${slip}.` : '') + ' The answer is <b>7</b>.';
+    want(v === expect, `verdict ${slip} ${says}`, v);
+  }
+  // only for a knight who has met a topic, and answering records nothing
+  want(CW.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  Game.s.topicStats = { [keys[0]]: { seen: 1, c: 1, w: 0 } };
+  want(CW.btn().includes('id="trainCheck"') && CW.btn().includes('Check the work'), 'met', CW.btn());
+  const stats = JSON.stringify(Game.s.topicStats);
+  const play = says => {
+    CW.ask();
+    const c = CW.cur, truth = c.slip === null;
+    opts.length = 0; for (const v of ['1', '0']) { const b = opt(v); if ((v === '1') === truth) b.dataset.correct = '1'; opts.push(b); }
+    const page = el('trainPick').innerHTML;
+    want(c.k === keys[0] && page.includes(`The squire's answer: <b>${c.shown}</b>`) && (page.match(/data-correct="1"/g) || []).length === 1
+      && page.includes(truth ? 'data-v="1" data-correct="1"' : 'data-v="0" data-correct="1"') && el('trainRun').style.display === 'none', 'drawn', page.slice(0, 300));
+    CW.pick(says);
+    const ok = says === truth, out = el('checkOut').innerHTML;
+    want(out.includes(CW.verdict(c, says)) && out.includes(c.st.ex || '') && out.includes('id="checkNext"') && out.includes(`Train.startPool('${c.k}')`) === !ok, 'out ' + says, out);
+    want(opts[truth ? 0 : 1].classList.s.has('right') && opts[truth ? 1 : 0].classList.s.has(ok ? 'faded' : 'wrong'), 'marks ' + says, JSON.stringify(opts.map(o => [...o.classList.s])));
+    CW.pick(!says);
+    return ok;
+  };
+  let n = 0, right = 0;
+  for (let i = 0; i < 40; i++) { const says = i % 2 === 0; if (play(says)) right++; n++;
+    want(CW.n === n && CW.right === right && el('checkTally').textContent === `Checked ${right} of ${n} rightly this sitting`, 'tally ' + i, el('checkTally').textContent); }
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35621,6 +35697,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  check the work     ${pad(checkWorkNotes.checks.toLocaleString(), 12)}  (a squire's answer, right about half the time and otherwise a named slip, said right or slip before any sum)`);
 console.log(`  second goes counted ${pad(redoSumNotes.checks.toLocaleString(), 11)}  (leaving a drill says how many questions asked again after a miss were landed)`);
 console.log(`  the rule, in the yard ${pad(yardRuleNotes.checks.toLocaleString(), 9)}  (a miss in a drill restates the rule; the second on a topic brings its worked example)`);
 console.log(`  one like it, yard ${pad(yardRedoNotes.checks.toLocaleString(), 12)}  (a miss in the Training Grounds asks the same topic again at the same rung, once)`);
