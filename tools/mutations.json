@@ -1,25 +1,25 @@
 {
-  "change": "A run in the rule drills",
+  "change": "The rule drills, in a panel of their own",
   "mutations": [
     {
-      "name": "rule run: said from the first right call",
+      "name": "rule drills: back in the topic panel",
       "file": "index.html",
-      "find": "say(n){ return n>=3 ?",
-      "replace": "say(n){ return n>=1 ?",
+      "find": "    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();",
+      "replace": "    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';",
       "run": "verify"
     },
     {
-      "name": "rule run: a wrong call keeps it",
+      "name": "rule drills: an empty panel when none is offered",
       "file": "index.html",
-      "find": "    this.run=ok ? (this.run||0)+1 : 0;\n    document.querySelectorAll('#findOpts",
-      "replace": "    this.run=(this.run||0)+1;\n    document.querySelectorAll('#findOpts",
+      "find": "    if(!b) return '';\n    return `<div class=\"panel\" id=\"ruleDrills\">",
+      "replace": "    return `<div class=\"panel\" id=\"ruleDrills\">",
       "run": "verify"
     },
     {
-      "name": "rule run: Check the work leaves it off its tally",
+      "name": "rule drills: Check the work left out",
       "file": "index.html",
-      "find": "rightly this sitting${RuleRun.say(this.run)}",
-      "replace": "rightly this sitting",
+      "find": "const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();",
+      "replace": "const b=NameRule.btn()+FindQ.btn();",
       "run": "verify"
     }
   ]

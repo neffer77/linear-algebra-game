@@ -46137,6 +46137,21 @@ const CheckWork = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* The rule drills, in a panel of their own. Name the rule, Find the question
+   and Check the work sat under "Sharpen where it counts" with the drills that
+   pick topics for you, so on a phone that panel ran to eight tall buttons and
+   the three that train the rules themselves looked like more of the same.
+   They get their own heading and one line on what they are: rounds on the
+   rules that leave the record as it is. Their buttons keep their ids. */
+const RuleDrills = {
+  html(){
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn();
+    if(!b) return '';
+    return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is.</div>\${b}</div>\`;
+  }
+};
+
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   /* Something new, met here first. Every drill on offer was for ground
@@ -46193,7 +46208,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+NameRule.btn()+FindQ.btn()+CheckWork.btn()+'</div>';
+    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
