@@ -32,7 +32,8 @@ module.exports = {
     t.ok('a crit takes it to one', (await read()).txt.includes('  ·  📜 1 more crit pays 🪙 192'), 'not one more');
     await crit(); await sleep(300);
     const c = await read();
-    t.ok('paid, the line falls quiet', !/more crits? pays?/.test(c.txt) && !(await t.ev(() => Game.s.bounties.some(b => b.id === 'crit' && b.p === 6))), JSON.stringify(c));
+    // a fresh crit bounty may replace the paid one; it starts at 0 of at least 4, so the line never says 2 or fewer
+    t.ok('paid, the line falls quiet', !/📜 [0-2] more crits? pays?/.test(c.txt) && !(await t.ev(() => Game.s.bounties.some(b => b.id === 'crit' && b.p === 6))), JSON.stringify(c));
     await t.ev(() => { Battle.over = true; UI.go('s-map'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },
