@@ -80,6 +80,9 @@ module.exports = {
     t.ok('beside the plain Collect', c.collect, JSON.stringify(c));
     t.ok('and the chest fits a phone', c.fits);
     const key = c.key, was = await seen(t, key);
+    const odds = await t.ev(key => { const el = document.getElementById('lockOdds'), e = Mastery.eff(key), p = Math.round(e * 100);
+      return { text: el ? el.textContent : '', want: `📖 On ${TOPIC_LABEL[key]}: you are at ${p}%, ${Mastery.label(e)}`, inBtn: !!(el && el.closest('#criddle')) }; }, key);
+    t.ok('the offer names the riddle\'s topic and where you stand on it', odds.inBtn && odds.text === odds.want, JSON.stringify(odds));
     await t.ev(() => document.getElementById('criddle').click());
     await sleep(300);
     c = await look(t);

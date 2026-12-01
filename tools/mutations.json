@@ -1,25 +1,25 @@
 {
-  "change": "The find, on the road",
+  "change": "The lock's odds, read",
   "mutations": [
     {
-      "name": "chest road: the card leaves it out",
+      "name": "lock odds: the offer leaves them out",
       "file": "index.html",
-      "find": "${Ware.found(item)}${this.road(item)}",
-      "replace": "${Ware.found(item)}",
+      "find": "make it ${RARITY[this.next(it.rar)].nm}${this.odds(it.ctx.key)}</button>",
+      "replace": "make it ${RARITY[this.next(it.rar)].nm}</button>",
       "run": "verify"
     },
     {
-      "name": "chest road: a blade weighed as a plate",
+      "name": "lock odds: the raw mastery, not the percent",
       "file": "index.html",
-      "find": "const h = it.kind==='w' ? Reckon.vsBlade(g) : Reckon.vsPlate(g);",
-      "replace": "const h = Reckon.vsPlate(g);",
+      "find": "const e=Mastery.eff(k), pct=Math.round(e*100);\n    return `<br><span",
+      "replace": "const e=Mastery.eff(k), pct=e;\n    return `<br><span",
       "run": "verify"
     },
     {
-      "name": "chest road: an empty box when it does not help",
+      "name": "lock odds: no band",
       "file": "index.html",
-      "find": "return h ? `<div id=\"cRoad\" style=\"margin-top:6px\">${h}</div>` : '';",
-      "replace": "return `<div id=\"cRoad\" style=\"margin-top:6px\">${h}</div>`;",
+      "find": "you are at ${pct}%, ${Mastery.label(e)}</span>`;",
+      "replace": "you are at ${pct}%</span>`;",
       "run": "verify"
     }
   ]

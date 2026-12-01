@@ -15049,7 +15049,15 @@ const ChestRiddle = {
     return `<div class="cxinline" id="lockRule" style="margin-top:6px;text-align:left"><b>The rule</b><br>${c.rule}${c.eg ? `<div class="cxeg" id="lockEg"><b>A worked example</b><br>${c.eg}</div>` : ''}</div>`;
   },
   can(it){ return !!(it && it.ctx && it.ctx.key && GEN[it.ctx.key] && this.next(it.rar)); },
-  button(it){ return `<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it ${RARITY[this.next(it.rar)].nm}</button>`; },
+  button(it){ return `<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it ${RARITY[this.next(it.rar)].nm}${this.odds(it.ctx.key)}</button>`; },
+  /* The lock's odds, read. Under the offer, the riddle's topic and where the
+     knight stands on it, as the dicer and the wayfarer say theirs, so the
+     riddle is taken knowing what it is on. */
+  odds(k){
+    if(!k || !TOPIC_LABEL[k]) return '';
+    const e=Mastery.eff(k), pct=Math.round(e*100);
+    return `<br><span class="small" id="lockOdds" data-k="${k}" data-pct="${pct}" style="font-weight:400">📖 On ${TOPIC_LABEL[k]}: you are at ${pct}%, ${Mastery.label(e)}</span>`;
+  },
   ask(){
     const it=Chest.pending; if(!it || this.done || !this.can(it)) return;
     this.done=true;

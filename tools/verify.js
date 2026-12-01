@@ -11019,6 +11019,33 @@ const chestRoadNotes = (() => {
   }
   return { checks };
 })();
+/* The lock's odds, read. The chest riddle's offer names its topic and the
+   knight's mastery of it and band, by the mastery the drills use. */
+const lockOddsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const c0 = html.indexOf('const ChestRiddle = {'), cs = html.slice(c0, html.indexOf('\n};\n', c0) + 3);
+  const ms = html.indexOf('  label(m){', html.indexOf('const Mastery')), label = new Function('return {' + html.slice(ms, html.indexOf('\n', ms)) + '}')().label;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('lock odds', key, msg); };
+  const st = { eff: 0 };
+  const RARITY = { common: { nm: 'Common' }, uncommon: { nm: 'Uncommon' }, rare: { nm: 'Rare' }, epic: { nm: 'Epic' }, legendary: { nm: 'Legendary' } };
+  const C = new Function('Mastery', 'TOPIC_LABEL', 'RARITY', 'GEN', 'buildQuestion', 'document', cs + ';return ChestRiddle;')(
+    { eff: () => st.eff, label }, { dot: 'Dot products', det2: '2×2 determinants' }, RARITY, { dot: 1, det2: 1 }, () => null, {});
+  const bands = new Set();
+  for (const k of ['dot', 'det2']) for (const eff of [0, 0.2, 0.349, 0.35, 0.5, 0.6, 0.84, 0.85, 1]) for (const rar of ['common', 'uncommon', 'rare', 'epic']) {
+    st.eff = eff;
+    const pct = Math.round(eff * 100), band = label(eff), nm = k === 'dot' ? 'Dot products' : '2×2 determinants';
+    bands.add(band);
+    const b = C.button({ rar, ctx: { key: k } });
+    const up = RARITY[C.next(rar)].nm;
+    want(b === `<button class="btn" id="criddle" style="display:none;max-width:16rem;margin:8px auto 0">🗝️ Riddle the lock: make it ${up}<br><span class="small" id="lockOdds" data-k="${k}" data-pct="${pct}" style="font-weight:400">📖 On ${nm}: you are at ${pct}%, ${band}</span></button>`, `${k} ${eff} ${rar}`, b);
+  }
+  want(bands.size === 4, 'bands', [...bands].join());
+  want(C.odds('') === '' && C.odds('nope') === '' && C.odds(undefined) === '', 'none', 'a topic with no name was read');
+  // the odds go with the button, so asking the riddle takes them away with it
+  want(cs.includes("document.getElementById('criddle').remove();"), 'gone', 'asking the riddle leaves its offer behind');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -11899,7 +11926,7 @@ const riddleNotes = (() => {
   const RARITY = { common: { nm: 'Common' }, uncommon: { nm: 'Uncommon' }, rare: { nm: 'Rare' }, epic: { nm: 'Epic' }, legendary: { nm: 'Legendary' } };
   const GEN = { deriv: () => ({}), eigen: () => ({}) };
   const csrc = html.slice(html.indexOf('const ChestRiddle = {'), html.indexOf('/* ------------------------------- bounties'));
-  const C = new Function('RARITY', 'GEN', csrc + ';return ChestRiddle;')(RARITY, GEN);
+  const C = new Function('RARITY', 'GEN', 'TOPIC_LABEL', 'Mastery', csrc + ';return ChestRiddle;')(RARITY, GEN, { deriv: 'Derivatives', eigen: 'Eigenvalues' }, { eff: () => 0.5, label: () => 'shaky' });
   const ord = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
   ord.forEach((r, i) => want(C.next(r) === (ord[i + 1] || null), `next ${r}`, `${r} rises to ${C.next(r)}`));
   want(C.next('mythic') === null, 'next unknown', 'an unknown rarity rises');
@@ -35437,6 +35464,7 @@ console.log(`  vampire's drink           ${pad(drinkNotes.toLocaleString(), 10)}
 console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(), 10)}  (a wind-up says what the slam costs braced and on a plain miss, by the formulas the turn lands, and a miss always costs more)`);
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
+console.log(`  the lock's odds    ${pad(lockOddsNotes.checks.toLocaleString(), 12)}  (the chest riddle's offer names its topic and where the knight stands on it)`);
 console.log(`  the find, on the road ${pad(chestRoadNotes.checks.toLocaleString(), 9)}  (a blade or plate in the chest says what it does to the next fight, only when it helps)`);
 console.log(`  a find, reckoned   ${pad(findReckonNotes.checks.toLocaleString(), 12)}  (closing the victory chest reckons the card's sums again with the find worn and says what a moved sum was)`);
 console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 12)}  (the combo pill and the strike's speed share a row that wraps, the speed on one line at its right)`);
