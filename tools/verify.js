@@ -3363,7 +3363,7 @@ const parryNotes = (() => {
   want(html.includes('this.parry=false; this.parryTold=false; this.parried=false;'), 'start', 'a fight starts with the last fight\'s parry');
   want(html.includes('this.lastRiposte=false; this.lastCoup=false; this.parried=false;'), 'reset', 'a parry is said again on the next answer');
   want(html.includes('Parry.line(!inRite && this.parried)+'), 'said', 'the explanation does not say the parry');
-  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
+  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
   return checks;
 })();
 
@@ -7677,7 +7677,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -11591,7 +11591,7 @@ const critBountyNotes = (() => {
   want(B.critTag(null) === '', 'no fight', 'said with no fight');
   game.s = null;
   want(B.critTag({ combo: 1 }) === '', 'no knight', 'said with no knight');
-  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   return { checks };
 })();
 /* A clean-win bounty, in the fight: said while the fight has no miss, in the
@@ -11613,9 +11613,34 @@ const flawBountyNotes = (() => {
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '', 'none', 'said with no clean-win bounty');
   game.s = null;
   want(B.flawTag({ missed: 0, mode: 'campaign' }) === '' && B.flawTag(null) === '', 'no knight', 'said with no knight or fight');
-  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  want(html.includes("Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
   // the line follows what pays: a clean campaign win and a clean arena win
   want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);\n    if(this.missed===0) Bounty.bump('flaw',1);") && html.includes("if(Battle.missed===0) Bounty.bump('flaw',1);"), 'pays', 'a clean win no longer pays where the line says');
+  return { checks };
+})();
+/* The win that pays, in the fight: said when a wins bounty is one short, in
+   the fights that count it, and not otherwise. */
+const winBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('win bounty', key, msg); };
+  const a = html.indexOf('\n  winTag(B){'), src = html.slice(a, html.indexOf('\n  near(b){', a));
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + '};')(game);
+  for (let n = 2; n <= 4; n++) for (let p = 0; p <= n; p++) for (const mode of ['campaign', 'arena', 'daily', 'dungeon']) for (const others of [false, true]) {
+    game.s = { bounties: (others ? [{ id: 'crit', p: 1, n: 5, gold: 160 }] : []).concat([{ id: 'wins', p, n, gold: 70 * n }], others ? [{ id: 'flaw', p: 0, n: 1, gold: 170 }] : []) };
+    const got = B.winTag({ mode, missed: 0 }), counts = mode === 'campaign' || mode === 'arena';
+    want(counts && n - p === 1 ? got === `  ·  📜 this win pays 🪙 ${70 * n}` : got === '', `${p}/${n} ${mode}`, JSON.stringify(got));
+  }
+  game.s = { bounties: [{ id: 'crit', p: 4, n: 5, gold: 160 }, { id: 'flaw', p: 0, n: 1, gold: 170 }] };
+  want(B.winTag({ mode: 'campaign' }) === '', 'none', 'said with no wins bounty');
+  game.s = { bounties: [{ id: 'wins', p: 1, n: 2, gold: 140 }] };
+  want(B.winTag(null) === '' && B.winTag({}) === '', 'no fight', 'said with no fight');
+  game.s = null;
+  want(B.winTag({ mode: 'campaign' }) === '', 'no knight', 'said with no knight');
+  want(html.includes("Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)"), 'counter', 'the line under the foe does not say it');
+  // the line follows what pays: a campaign win and an arena wave
+  want(html.includes("g.cleared[key]=true; g.stats.wins++;\n    Bounty.bump('wins',1);") && html.includes("if(this.wave>(Game.s.arenaBest||0)) Game.s.arenaBest=this.wave;\n    Bounty.bump('wins',1);"), 'pays', 'a win no longer pays where the line says');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -36037,6 +36062,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  win bounty         ${pad(winBountyNotes.checks.toLocaleString(), 12)}  (a fight one win short of a wins bounty says this win pays it)`);
 console.log(`  clean-win bounty   ${pad(flawBountyNotes.checks.toLocaleString(), 12)}  (a fight with no miss yet says what a clean win brings, while a clean-win bounty is on the board)`);
 console.log(`  crit bounty        ${pad(critBountyNotes.checks.toLocaleString(), 12)}  (the line under the foe says how many more crits pay a crit bounty)`);
 console.log(`  streak bounty      ${pad(streakBountyNotes.checks.toLocaleString(), 12)}  (the streak counter under the foe says how many more right answers in a row pay a streak bounty)`);

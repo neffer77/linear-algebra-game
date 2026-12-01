@@ -1,25 +1,25 @@
 {
-  "change": "A clean-win bounty, in the fight",
+  "change": "The win that pays, in the fight",
   "mutations": [
     {
-      "name": "clean-win bounty: still said after a miss",
+      "name": "win bounty: said further off",
       "file": "index.html",
-      "find": "b=B && !B.missed && (B.mode==='campaign'",
-      "replace": "b=B && (B.mode==='campaign'",
+      "find": "return b && b.n-b.p===1 ? `  ·  📜 this win pays",
+      "replace": "return b ? `  ·  📜 this win pays",
       "run": "verify"
     },
     {
-      "name": "clean-win bounty: said in fights that do not pay it",
+      "name": "win bounty: said in fights that do not pay it",
       "file": "index.html",
-      "find": "(B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='flaw'",
-      "replace": "g && g.bounties ? g.bounties.find(x=>x.id==='flaw'",
+      "find": "b=B && (B.mode==='campaign' || B.mode==='arena') && g && g.bounties ? g.bounties.find(x=>x.id==='wins'",
+      "replace": "b=B && g && g.bounties ? g.bounties.find(x=>x.id==='wins'",
       "run": "verify"
     },
     {
-      "name": "clean-win bounty: not under the foe",
+      "name": "win bounty: not under the foe",
       "file": "index.html",
-      "find": "Bounty.critTag(this)+Bounty.flawTag(this)+Parry.tag(this)",
-      "replace": "Bounty.critTag(this)+Parry.tag(this)",
+      "find": "Bounty.flawTag(this)+Bounty.winTag(this)+Parry.tag(this)",
+      "replace": "Bounty.flawTag(this)+Parry.tag(this)",
       "run": "verify"
     }
   ]
