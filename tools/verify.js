@@ -3363,7 +3363,7 @@ const parryNotes = (() => {
   want(html.includes('this.parry=false; this.parryTold=false; this.parried=false;'), 'start', 'a fight starts with the last fight\'s parry');
   want(html.includes('this.lastRiposte=false; this.lastCoup=false; this.parried=false;'), 'reset', 'a parry is said again on the next answer');
   want(html.includes('Parry.line(!inRite && this.parried)+'), 'said', 'the explanation does not say the parry');
-  want(html.includes('streak ${this.combo}`+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
+  want(html.includes('streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)'), 'shown', 'the parry is not shown beside the streak');
   return checks;
 })();
 
@@ -7677,7 +7677,7 @@ const critOddsNotes = (() => {
   }
   want(C.of(null) === 0 && C.tag({}) === '', 'none', 'odds with no fight');
   want(html.includes('const critP = CritOdds.of(this), crit = R.chance(critP);') && !html.includes('R.chance(w.crit + this.combo*0.02)'), 'roll', 'the strike does not roll the odds it shows');
-  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
+  want(html.includes("toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)"), 'place', 'the line under the scene does not show the odds');
   return checks;
 })();
 /* The slip to watch for. A slip made twice on a topic, not walked past
@@ -11506,6 +11506,68 @@ const ruleBountyLineNotes = (() => {
     const s = html.slice(html.indexOf('const ' + obj + ' = {'), html.indexOf('\n};\n', html.indexOf('const ' + obj + ' = {')));
     want(s.includes(d) && s.indexOf("Bounty.bump('rules',1)") < s.indexOf('Bounty.drill(ok)'), 'drill ' + obj, 'the drill does not say the bounty under its call, after moving it');
   }
+  return { checks };
+})();
+/* A new bounty, marked: the one that takes a paid bounty's place, until it
+   is first moved, and no other. */
+const bountyNewNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('new bounty', key, msg); };
+  let seed = 5;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const R = { pick: a => a[Math.floor(rand() * a.length)], i: (a, b) => a + Math.floor(rand() * (b - a + 1)) };
+  const game = { s: null, save() {} };
+  const src = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const mk = () => new Function('Game', 'R', 'TOPIC_LABEL', 'REALMS', 'Celebrate', 'Sfx', 'Haptic', 'UI', 'Dungeon', 'NameRule', src + ';return Bounty;')(
+    game, R, { vec: 'Vectors', dot: 'Dot products' }, [{ pool: ['vec', 'dot'], foes: [{ nm: 'F' }] }], { banner() {} }, { milestone() {} }, { win() {} },
+    { nextFoe: () => ({ ri: 0, fi: 0 }) }, { unlocked: () => false }, { met: () => ['vec'] });
+  const MARK = ' <b class="bnew" style="color:var(--gold);font-size:11px">✨ new</b>';
+  for (let t = 0; t < 300; t++) {
+    const B = mk();
+    game.s = { gold: 0, bounties: [], topicStats: {}, cleared: {} };
+    B.ensure();
+    want(game.s.bounties.every(b => B.isNew(b) === ''), 'first ' + t, 'a first board marked new');
+    const old = game.s.bounties.slice(), k = t % 3, done = old[k], kept = old.filter(b => b !== done);
+    if (done.id === 'streak') B.bump('streak', done.n, done.k); else B.bump(done.id, done.n, done.k);
+    const now = game.s.bounties, added = now.filter(b => !old.includes(b));
+    want(!now.includes(done) && added.length === 1 && now.length === 3, 'refill ' + t, JSON.stringify(now));
+    want(added.every(b => B.isNew(b) === MARK) && kept.every(b => B.isNew(b) === ''), 'marked ' + t, 'the wrong bounty is marked new');
+    const nb = added[0];
+    nb.p = 1;
+    want(B.isNew(nb) === '', 'moved ' + t, 'still marked after it is moved');
+    want(B.isNew(null) === '' && B.isNew(undefined) === '', 'none ' + t, 'marked nothing');
+  }
+  // a fresh sitting knows none of them
+  const B2 = mk();
+  want(game.s.bounties.every(b => B2.isNew(Object.assign(b, { p: 0 })) === ''), 'sitting', 'a new sitting marks an old bounty new');
+  want(html.includes('<span>${Bounty.txt(b)}${Bounty.isNew(b)}${w?`<small class="bwhere">'), 'map', 'the map row does not mark it');
+  return { checks };
+})();
+/* A streak bounty, in the fight: the counter says how many more right
+   answers in a row pay it, while it is on the board and unpaid. */
+const streakBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('streak bounty', key, msg); };
+  const a = html.indexOf('\n  streakTag(B){'), src = html.slice(a, html.indexOf('\n  near(b){', a));
+  const game = { s: null };
+  const B = new Function('Game', 'return {' + src + '};')(game);
+  for (const n of [8, 12, 16]) for (let p = 0; p <= n; p++) for (let combo = 0; combo <= n + 2; combo++) for (const others of [false, true]) {
+    const b = { id: 'streak', p, n, gold: 20 * n };
+    game.s = { bounties: (others ? [{ id: 'crit', p: 1, n: 5, gold: 160 }] : []).concat([b], others ? [{ id: 'topic', k: 'dot', p: 0, n: 4, gold: 72 }] : []) };
+    const got = B.streakTag({ combo }), more = n - combo;
+    want(p < n && more > 0 ? got === `  ·  📜 ${more} more pays 🪙 ${20 * n}` : got === '', `${p}/${n} at ${combo}`, JSON.stringify(got));
+  }
+  game.s = { bounties: [{ id: 'crit', p: 1, n: 5, gold: 160 }, { id: 'wins', p: 0, n: 2, gold: 140 }] };
+  want(B.streakTag({ combo: 3 }) === '', 'none', 'said with no streak bounty');
+  game.s = { bounties: [{ id: 'streak', p: 0, n: 8, gold: 160 }] };
+  want(B.streakTag(null) === '' && B.streakTag({}) === '  ·  📜 8 more pays 🪙 160', 'no fight', 'wrong with no fight or no streak yet');
+  game.s = null;
+  want(B.streakTag({ combo: 1 }) === '', 'no knight', 'said with no knight');
+  want(html.includes("${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)"), 'counter', 'the streak counter does not say it');
+  const ans = html.indexOf("Bounty.bump('streak',this.combo);"), bars = html.indexOf("Bounty.streakTag(this)");
+  want(ans > 0 && bars > 0, 'wired', 'the streak bounty is not moved, or not said');
   return { checks };
 })();
 const titleWayNotes = (() => {
@@ -35927,6 +35989,8 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  streak bounty      ${pad(streakBountyNotes.checks.toLocaleString(), 12)}  (the streak counter under the foe says how many more right answers in a row pay a streak bounty)`);
+console.log(`  new bounty marked  ${pad(bountyNewNotes.checks.toLocaleString(), 12)}  (the bounty that takes a paid one's place is marked new on the map until it is first moved)`);
 console.log(`  rule bounty line   ${pad(ruleBountyLineNotes.checks.toLocaleString(), 12)}  (a right call that moves the rule drills' bounty says how far it has come, under the call)`);
 console.log(`  rules bounty       ${pad(rulesBountyNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for right calls in the rule drills, once they are on offer)`);
 console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);

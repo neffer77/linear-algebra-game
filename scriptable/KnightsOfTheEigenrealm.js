@@ -12212,7 +12212,7 @@ const Battle = {
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
-      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -15192,6 +15192,13 @@ const BOUNTY_KINDS = [
 
 const Bounty = {
   kind(id){ return BOUNTY_KINDS.find(k=>k.id===id); },
+  /* A new bounty, marked. When one is paid, another takes its place on the
+     board at once, but on the map it looked like the rest, so the knight
+     coming back from the banner could not tell what had just been offered.
+     The one that took a paid bounty's place is marked new on the map until
+     it is first moved. The mark lasts the sitting: nothing is saved. */
+  fresh: new WeakSet(),
+  isNew(b){ return b && b.p===0 && this.fresh.has(b) ? ' <b class="bnew" style="color:var(--gold);font-size:11px">✨ new</b>' : ''; },
   /* The topics a bounty may name: any the knight has already met, and the
      pools of every realm up to the one being fought through. It used to be any
      of the seventy, so a knight in the second realm was asked for five
@@ -15288,6 +15295,13 @@ const Bounty = {
      nothing here, as the banner pays it. */
   drill(ok){ const g=Game.s, b=ok && g && g.bounties ? g.bounties.find(x=>x.id==='rules' && x.p>0 && x.p<x.n) : null;
     return b ? \`<div class="small" id="ruleBounty" style="margin-top:4px;color:var(--gold)">📜 Bounty: \${b.p} of \${b.n} right calls\${b.n-b.p===1?' · 1 to go':''}</div>\` : ''; },
+  /* A streak bounty, in the fight. "Reach a streak of 12" was earned only in
+     a fight but said only on the map, so the streak counter under the foe
+     never said how far it was from paying. While such a bounty is on the
+     board, the counter says how many more right answers in a row pay it. */
+  streakTag(B){ const g=Game.s, b=B && g && g.bounties ? g.bounties.find(x=>x.id==='streak' && x.p<x.n) : null;
+    const more = b ? b.n-(B.combo||0) : 0;
+    return more>0 ? \`  ·  📜 \${more} more pays 🪙 \${b.gold}\` : ''; },
   near(b){ return b && b.p>0 && b.p<b.n && b.n-b.p===1 ? ' <b class="bnear" style="color:var(--gold)">· 1 to go</b>' : ''; },
   /* What a fight did for the board. A bounty moved in a fight was seen only
      on the map, so a win said nothing of the goals it carried forward. The
@@ -15345,8 +15359,10 @@ const Bounty = {
     if(!done.length) return;
     const gold=done.reduce((s,b)=>s+b.gold,0);
     g.gold+=gold;
+    const was=new Set(g.bounties);
     g.bounties=g.bounties.filter(b=>b.p<b.n);
     this.ensure();
+    g.bounties.forEach(b=>{ if(!was.has(b)) this.fresh.add(b); });
     Game.save();
     /* The banner names what was done, so a purse paid out mid-fight says
        what it was for; two at once are counted rather than listed. */
@@ -19536,7 +19552,7 @@ const UI = {
         const pct=Math.round(b.p/b.n*100), w=Bounty.where(b), go=w&&w.go;
         return \`<div class="bounty\${go?' go':''}" data-bounty="\${b.id}"\${go?\` role="button" tabindex="0" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}"\`:''}\${w?\` title="\${w.tip.replace(/"/g,"&quot;")}"\`:''}>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span>\${Bounty.txt(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}\${Bounty.stand(b)}</span>
+            <span>\${Bounty.txt(b)}\${Bounty.isNew(b)}\${w?\`<small class="bwhere">\${w.ic} \${w.txt}\${go?' ▸':''}</small>\`:''}\${Bounty.stand(b)}</span>
             <span class="coin">🪙 \${b.gold} <span class="small">\${b.p}/\${b.n}\${Bounty.near(b)}</span>\${b.p?'':\`<button class="breroll" data-reroll="\${i}" onclick="event.stopPropagation();Bounty.reroll(\${i})" onkeydown="event.stopPropagation()" aria-label="Swap for another bounty, 🪙 \${Bounty.rerollCost(b)}" title="Swap for another bounty · 🪙 \${Bounty.rerollCost(b)}">🎲 \${Bounty.rerollCost(b)}</button>\`}</span></div>
           <div class="track thin"><div class="fill" style="width:\${pct}%;background:var(--gold)"></div></div>
         </div>\`;}).join('')}

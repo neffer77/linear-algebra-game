@@ -1,25 +1,25 @@
 {
-  "change": "The rule bounty, counted in the drill",
+  "change": "A streak bounty, in the fight",
   "mutations": [
     {
-      "name": "rule bounty line: said under a wrong call too",
+      "name": "streak bounty: counts from the bounty, not the streak",
       "file": "index.html",
-      "find": "b=ok && g && g.bounties ?",
-      "replace": "b=g && g.bounties ?",
+      "find": "const more = b ? b.n-(B.combo||0) : 0;",
+      "replace": "const more = b ? b.n : 0;",
       "run": "verify"
     },
     {
-      "name": "rule bounty line: never says one to go",
+      "name": "streak bounty: said after it is paid",
       "file": "index.html",
-      "find": "right calls${b.n-b.p===1?' · 1 to go':''}</div>",
-      "replace": "right calls</div>",
+      "find": "g.bounties.find(x=>x.id==='streak' && x.p<x.n)",
+      "replace": "g.bounties.find(x=>x.id==='streak')",
       "run": "verify"
     },
     {
-      "name": "rule bounty line: Find the question says nothing",
+      "name": "streak bounty: not under the foe",
       "file": "index.html",
-      "find": "the question in green.`}</div>${purse}${Bounty.drill(ok)}",
-      "replace": "the question in green.`}</div>${purse}",
+      "find": "streak ${this.combo}`+Bounty.streakTag(this)+Parry.tag(this)",
+      "replace": "streak ${this.combo}`+Parry.tag(this)",
       "run": "verify"
     }
   ]
