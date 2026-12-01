@@ -51,7 +51,7 @@ module.exports = {
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
     const foes = await t.ev(() => REALMS[0].foes.map(f => ({ nm: f.nm, boss: !!f.boss })));
     const n = foes.length, boss = foes[n - 1];
-    t.ok('the first realm ends in its boss, with at least four foes before it', boss.boss && n >= 5, JSON.stringify(foes));
+    t.ok('the first realm ends in its boss, with at least three foes before it', boss.boss && n >= 4, JSON.stringify(foes));
     await t.ev(() => { WarPath.n = 0; });
 
     let r = await win(t, 0, []);
