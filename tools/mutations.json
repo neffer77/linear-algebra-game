@@ -1,24 +1,24 @@
 {
-  "change": "Elites, in the sitting's tally",
+  "change": "The elite twists, in the Bestiary",
   "mutations": [
     {
-      "name": "sitting elites: not counted",
+      "name": "bestiary elites: shown before any win",
       "file": "index.html",
-      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
-      "replace": "",
+      "find": "    if(!(beaten>0)) return '';\n    const rows=Elite.ORDER",
+      "replace": "    const rows=Elite.ORDER",
       "run": "verify"
     },
     {
-      "name": "sitting elites: every win counted",
+      "name": "bestiary elites: one twist dropped",
       "file": "index.html",
-      "find": "    if(B.foe && B.foe.elite) this.elites++;\n",
-      "replace": "    this.elites++;\n",
+      "find": "const rows=Elite.ORDER.map(k=>",
+      "replace": "const rows=Elite.ORDER.slice(1).map(k=>",
       "run": "verify"
     },
     {
-      "name": "sitting elites: not shown",
+      "name": "bestiary elites: not rendered",
       "file": "index.html",
-      "find": "${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}` : ''}",
+      "find": "    document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);\n",
       "replace": "",
       "run": "verify"
     }

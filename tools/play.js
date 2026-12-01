@@ -84,6 +84,7 @@ const SUITES = [
   require('./play/flourish'),    // eight right in a row can be spent for one blow three times as hard
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
+  require('./play/bestelite'),   // the Bestiary lists the elite twists once a foe is beaten
   require('./play/sittingelite'), // the sitting's tally counts the elites felled
   require('./play/kindup'),      // a sixth rule drill: call a riddle's answer a number, a vector, a matrix or a formula
   require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays

@@ -11948,6 +11948,28 @@ const sittingEliteNotes = (() => {
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
   return { checks };
 })();
+/* The elite twists, in the Bestiary: once a foe is beaten, every twist the
+   fight can roll, in its order, with its sign, name and words; nothing before.
+   Nothing is saved. */
+const bestEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const E = new Function('R', 'Mastery', 'TOPIC_LABEL', 'Game', cut('Elite') + ';return Elite;')({}, {}, {}, {});
+  const src = cut('Bestiary'), m = src.slice(src.indexOf('  elitesHtml(beaten){'), src.indexOf('  render(){'));
+  const B = new Function('Elite', 'return {' + m + '};')(E);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bestiary elites', key, msg); };
+  for (const n of [0, -1, undefined, NaN]) want(B.elitesHtml(n) === '', 'none ' + n, 'the twists show before any foe is beaten');
+  for (const n of [1, 2, 31]) {
+    const h = B.elitesHtml(n), rows = h.match(/<div class="bestElite" data-k="(\w+)"/g) || [];
+    want(h.startsWith(`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The ${E.ORDER.length} elite twists a beaten foe can come back with</summary>`), 'head ' + n, h.slice(0, 200));
+    want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
+    for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
+  }
+  want(E.ORDER.length === 6 && E.ORDER.every(k => E.KINDS[k]), 'six', 'the twists the fight rolls moved; this check copies six');
+  want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
+  return { checks };
+})();
 const titleWayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const ts = html.indexOf('const TITLES = ['), te = html.indexOf('\n];\n', ts) + 4;
@@ -36367,6 +36389,7 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 12)}  (once a foe is beaten, the Bestiary folds every elite twist with its sign and words)`);
 console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);
 console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
