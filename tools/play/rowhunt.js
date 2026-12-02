@@ -25,7 +25,7 @@ const win = async (t, clean) => {
   for (let i = 0; i < 30 && !(await t.ev(() => !!document.getElementById('gradeLet'))); i++) await sleep(250);
   await sleep(300);
   return t.ev(() => ({ grade: (document.getElementById('gradeLet') || {}).textContent || null,
-    hunt: Game.s.bounties.find(b => b.id === 'row' && b.n === 2 && b.gold === 400) || null, gold: Game.s.gold }));
+    hunt: Game.s.bounties.includes(window.__rowB) ? window.__rowB : null, gold: Game.s.gold }));
 };
 
 module.exports = {
@@ -41,6 +41,7 @@ module.exports = {
       window.__eliteChance = Elite.CHANCE; Elite.CHANCE = 0;
       Object.assign(Sitting, { sRun: 0, sTop: 0, sDone: 0, sEnded: 0 });
       Game.s.bounties = [{ id: 'row', n: 2, p: 0, gold: 400 }, { id: 'solve', n: 30, p: 0, gold: 210 }, { id: 'crit', n: 9, p: 0, gold: 288 }];
+      window.__rowB = Game.s.bounties[0];   // the same hunt, by reference: a paid board may roll a fresh one just like it
       UI.go('s-map'); UI.renderMap();
       const el = document.querySelector('.bounty[data-bounty="row"]');
       const row = el && /Win 2 fights in a row at grade S/.test(el.textContent) ? el.textContent.replace(/\s+/g, ' ').trim() : null;

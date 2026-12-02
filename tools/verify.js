@@ -6132,7 +6132,7 @@ const yardAgainNotes = (() => {
   want(T.againHtml(null) === '' && T.againHtml({ c: 1, n: 1 }) === '', 'bare', 'a summary with no drill to repeat offers one');
   // read before the summary is let go, and drawn right under it
   const rp = method('renderPick(){');
-  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
+  want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
   want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
   want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
   return checks;
@@ -8905,7 +8905,7 @@ const drillSlipNotes = (() => {
   const ans = pick('answer(btn,choice){'), sp = pick('startPool(what){'), sm = pick('summary(){');
   want(ans.includes('else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }'), 'counted', 'a miss is not counted against its topic');
   want(sp.includes('this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={};') && sm.includes('slip:this.slipOf(this.pool, this.missBy)'), 'kept', 'misses are not reset as a drill starts, or not read as it is left');
-  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving does not offer it');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);'), 'drawn', 'leaving does not offer it');
   want(!/topicStats\[[^\]]*\]\.missBy|Game\.s\.missBy/.test(html), 'saved', 'something new is kept in the save');
   return checks;
 })();
@@ -11663,7 +11663,7 @@ const byHandNotes = (() => {
   }
   want(T.byHandHtml(null) === '' && T.byHandHtml({}) === '' && T.byHandHtml({ slip: null }) === '', 'nothing', 'said with nothing slipped');
   want(Object.keys(WORKSHOP_FOR).length > 40, 'built', 'the workshops are not read');
-  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last);'), 'drawn', 'leaving a drill does not offer it');
+  want(html.includes('const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);'), 'drawn', 'leaving a drill does not offer it');
   return { checks };
 })();
 /* The last riddle of a riddle bounty: said beside the topic when a solve
@@ -12108,6 +12108,26 @@ const sittingBestRunNotes = (() => {
     want(h.includes(part) && (top >= 2 || !h.includes('in a row at best')), `step ${step}`, `${tops}/${top}: ${h}`);
   }
   want(said > 100 && top >= 4, 'enough', `too few runs to check: ${said}, best ${top}`);
+  return { checks };
+})();
+/* The slip's rule: leaving a drill folds the rule for the topic that slipped
+   most, closed, and nothing when nothing slipped or it has no rule. */
+const trainRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ts = html.indexOf('\nconst Train = {');
+  const a = html.indexOf('\n  slipRuleHtml(s){', ts), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  const RULES = { a: { rule: 'Rule A', eg: 'eg A' }, b: { rule: 'Rule B' } }, TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' };
+  const FellRule = { of: k => RULES[k] || null };
+  const T = new Function('TOPIC_LABEL', 'FellRule', 'return {' + src + '};')(TOPIC_LABEL, FellRule);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('train rule', key, msg); };
+  for (const k of ['a', 'b', 'c']) for (const n of [1, 4]) {
+    const h = T.slipRuleHtml({ slip: { k, n } });
+    if (!RULES[k]) { want(h === '', 'none ' + k, h); continue; }
+    want(h.includes(`id="trainSlipRule" data-k="${k}"`) && h.includes(`<summary>📜 The rule for ${TOPIC_LABEL[k]}, before you drill it again</summary><div class="cxrule">${RULES[k].rule}</div>`) && h.includes('cxeg') === !!RULES[k].eg && !/<details[^>]* open/.test(h), 'said ' + k, h);
+  }
+  want(T.slipRuleHtml(null) === '' && T.slipRuleHtml({}) === '' && T.slipRuleHtml({ slip: null }) === '', 'nothing', 'folded with nothing slipped');
+  want(html.split('this.slipRuleHtml(this.last)').length === 2, 'drawn', 'leaving a drill does not fold the rule');
   return { checks };
 })();
 /* Fortune, in the tally: the sitting's tally counts each chest that fortune
@@ -36922,6 +36942,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  train rule           ${String(trainRuleNotes.checks).padStart(5)}  (leaving a drill folds the rule for the topic that slipped most)`);
 console.log(`  fortune tally        ${String(fortuneTallyNotes.checks).padStart(5)}  (the sitting's tally counts the chests that fortune turned rare)`);
 console.log(`  slip rule            ${String(slipRuleNotes.checks).padStart(5)}  (a won fight with a slip folds the rule for the topic that fell furthest)`);
 console.log(`  next fortune         ${String(nextFortuneNotes.checks).padStart(5)}  (the next fight's line says a chest there finds rare at the least once fortune has turned)`);
