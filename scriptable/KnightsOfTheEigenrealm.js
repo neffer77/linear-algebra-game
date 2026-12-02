@@ -112,6 +112,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .choice{font-size:17px;text-align:center;font-weight:800}
 .choice.right{background:linear-gradient(180deg,#3fa564,#2b7a49);border-color:#59d089;color:#eafff1}
 .choice.wrong{background:linear-gradient(180deg,#b3383c,#7d2427);border-color:#e5484d;color:#ffe9ea}
+.rankOpt.sel{border-color:var(--gold);color:var(--gold)}
 .choice.faded{opacity:.25;pointer-events:none}
 
 /* matrices & math */
@@ -46197,7 +46198,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the seven are worth 🪙 140 at most; it pays only
+     sitting for each drill, so the eight are worth 🪙 160 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46616,6 +46617,104 @@ const SignUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Smallest first. Three riddles of one met topic, and one task: put them in
+   order, smallest answer first, before working any of them. Which is bigger?
+   weighs two answers; three need the sign and the size read together, and a
+   riddle placed wrong says which pair was swapped. The knight taps A, B or C,
+   smallest first; the last tap can be taken back until the second is made,
+   and the third falls into place. Only topics whose answers are plain numbers
+   are asked, and the three answers always differ. Nothing is recorded and
+   nothing saved: the tally is the sitting's. */
+const RankUp = {
+  n:0, right:0, run:0, cur:null,
+  NTH:['1st','2nd','3rd'],
+  make(k){
+    const xs=[];
+    for(let i=0; i<16 && xs.length<3; i++){
+      const x=SizeUp.one(k);
+      if(x && xs.every(y=>Math.abs(y.v-x.v)>1e-9 && String(y.st.q)!==String(x.st.q))) xs.push(x);
+    }
+    if(xs.length<3) return null;
+    return {k, xs, order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v), picks:[], done:false};
+  },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainRank" onclick="RankUp.ask()">🪜 Smallest first
+        <span class="small" style="font-weight:400"><br>Three riddles of one topic: put their answers in order before you work them</span></button>\`;
+  },
+  tally(){ return this.n ? \`Ordered \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  hint(n){ return ['Tap the riddle with the smallest answer.','Now the next smallest. Tap it again to take it back.'][n]||''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    const card=(x,i)=>\`<div class="cxeg rankQ" data-i="\${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">\${'ABC'[i]}</b> · \${x.st.q}</div>\`;
+    el.innerHTML=\`<div class="panel" id="rankDrill"><h2 style="font-size:15px;color:var(--gold)">🪜 Smallest first</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.xs[0].st.topic}. Put the three in order of their answers, smallest first. Judge them by sign and size; you need not work them out.</div>
+        \${c.xs.map(card).join('')}
+        <div id="rankOpts" style="margin-top:8px;display:flex;gap:8px">
+          \${[0,1,2].map(i=>\`<button class="btn choice rankOpt" data-i="\${i}" data-at="\${c.order.indexOf(i)}" onclick="RankUp.pick(\${i})">\${'ABC'[i]}</button>\`).join('')}
+        </div>
+        <div class="small" id="rankHint" style="margin-top:4px">\${this.hint(0)}</div>
+        <div id="rankOut"></div>
+        <div class="small" id="rankTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="rankBack" onclick="RankUp.close()">← Other drills</button>\`;
+  },
+  ok(c, p){ return p.join()===c.order.join(); },
+  // what the reveal says: the right order, and every answer
+  verdict(c, p){
+    const w=c.order.map(i=>'ABC'[i]).join(', ');
+    return \`\${this.ok(c, p) ? \`🪜 Right: \${w}.\` : \`Not so: smallest first is \${w}.\`} \${c.xs.map((x,i)=>\`\${'ABC'[i]} is <b>\${x.st.a}</b>\`).join(', ')}.\`;
+  },
+  /* The first pair put the wrong way round: the riddle tapped in a place
+     whose rightful riddle is smaller, said with both answers. */
+  slip(c, p){
+    const j=p.findIndex((x,i)=>x!==c.order[i]); if(j<0) return '';
+    const x=p[j], y=c.order[j], L='ABC';
+    return \`<div class="small" id="rankSlip" style="margin-top:4px">🧭 \${L[x]} went before \${L[y]}, but \${L[y]} is \${c.xs[y].st.a} and \${L[x]} is \${c.xs[x].st.a}: \${L[y]} is smaller.</div>\`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !(i in c.xs)) return;
+    const at=c.picks.indexOf(i);
+    if(at>=0){ if(at===c.picks.length-1) c.picks.pop(); else return; }
+    else c.picks.push(i);
+    if(c.picks.length===2) c.picks.push([0,1,2].find(x=>!c.picks.includes(x)));
+    document.querySelectorAll('#rankOpts .rankOpt').forEach(b=>{
+      const j=c.picks.indexOf(+b.dataset.i);
+      b.textContent=(j>=0 ? \`\${this.NTH[j]} · \` : '')+'ABC'[+b.dataset.i];
+      b.classList.toggle('sel', j>=0);
+    });
+    document.getElementById('rankHint').textContent=this.hint(c.picks.length);
+    if(c.picks.length===3) this.judge(c);
+  },
+  judge(c){
+    c.done=true;
+    const p=c.picks, ok=this.ok(c, p);
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('rank', this.run);
+    document.querySelectorAll('#rankOpts .rankOpt').forEach(b=>{
+      const i=+b.dataset.i; b.onclick=null; b.classList.remove('sel');
+      b.classList.add(p.indexOf(i)===c.order.indexOf(i) ? 'right' : 'wrong');
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('rankOut').innerHTML=\`<div id="rankSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, p)}</div>\${this.slip(c, p)}\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="rankWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary>\${c.xs.map((x,i)=>\`<div style="margin-top:4px"><b>\${'ABC'[i]}.</b> \${x.st.ex||''}</div>\`).join('')}</details>
+      <button class="btn gold" id="rankNext" style="margin-top:8px" onclick="RankUp.ask()">Next three</button>
+      \${ok ? '' : \`<button class="btn sm" id="rankDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('rankTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* How big? One riddle of a met topic and one question: about how big will
    its answer be, sign aside? Under 1, 1 up to 10, 10 up to 100, or 100 or
    more. Sizing an answer before working it is the check that catches a slip
@@ -46811,7 +46910,7 @@ const KindUp = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${this.sitting()}</div>\`;
@@ -46819,7 +46918,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }

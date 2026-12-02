@@ -1,39 +1,39 @@
 {
-  "change": "The grade, as it stands",
+  "change": "Smallest first",
   "mutations": [
     {
-      "name": "grade now: unsaid",
+      "name": "smallest first: biggest first",
       "file": "index.html",
-      "find": "    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands\n",
-      "replace": "",
+      "find": "order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v)",
+      "replace": "order:[0,1,2].sort((i,j)=>xs[j].v-xs[i].v)",
       "run": "verify"
     },
     {
-      "name": "grade now: streak of the past only",
+      "name": "smallest first: two alike",
       "file": "index.html",
-      "find": "const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(",
-      "replace": "const best=B.runBest||0, m=this.marks(",
+      "find": "if(x && xs.every(y=>Math.abs(y.v-x.v)>1e-9 && String(y.st.q)!==String(x.st.q))) xs.push(x);",
+      "replace": "if(x && xs.every(y=>String(y.st.q)!==String(x.st.q))) xs.push(x);",
       "run": "verify"
     },
     {
-      "name": "grade now: every mode",
+      "name": "smallest first: not offered",
       "file": "index.html",
-      "find": "if(!B || B.mode!=='campaign' || B.over) return '';\n    const best=",
-      "replace": "if(!B || B.over) return '';\n    const best=",
+      "find": "+MagUp.btn()+RankUp.btn();",
+      "replace": "+MagUp.btn();",
       "run": "verify"
     },
     {
-      "name": "grade now: streak uncounted",
+      "name": "smallest first: no swapped pair",
       "file": "index.html",
-      "find": "i===1 ? `${Math.min(best, 4)}/5` : '○'",
-      "replace": "'○'",
+      "find": "${this.verdict(c, p)}</div>${this.slip(c, p)}${purse}",
+      "replace": "${this.verdict(c, p)}</div>${purse}",
       "run": "verify"
     },
     {
-      "name": "grade now: wraps",
+      "name": "smallest first: unpaid",
       "file": "index.html",
-      "find": "#gradeNow{white-space:nowrap}\n",
-      "replace": "",
+      "find": "const purse=RuleRun.pay('rank', this.run);",
+      "replace": "const purse='';",
       "run": "verify"
     }
   ]
