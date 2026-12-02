@@ -38039,6 +38039,59 @@ const trainHoodNotes = (() => {
   return { checks };
 })();
 console.log(`  hooded practice    ${pad(trainHoodNotes.checks.toLocaleString(), 12)}  (one button hoods a drill's answers for the sitting, so the working comes first)`);
+/* Name it as you go: one button under a drill turns it on or off for the
+   sitting; while on, a right answer to a whole riddle is followed by four
+   rules, the topic's own among them, and a pick says which was the topic's,
+   marks all four and counts the sitting's tally once. A miss, a ladder's
+   step, a first meeting, a topic with no four rules and the button off add
+   nothing. Nothing is saved. */
+const nameItNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('name it as you go', key, msg); };
+  const t0 = html.indexOf('  nameIt:false, named:null, nameOn:null,'), body = html.slice(t0, html.indexOf('  startPool(what){', t0));
+  const btns = [0, 1, 2, 3].map(() => ({ cls: [], onclick: 1, classList: { add(c) { this.o.cls.push(c); } } }));
+  btns.forEach(b => { b.classList.o = b; });
+  const els = { tName: { textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, tNameSay: { innerHTML: '' } };
+  const doc = { getElementById: id => els[id] || null, querySelectorAll: s => s === '#tNameOpts .tNameOpt' ? btns : [] };
+  const sounds = [];
+  const Sfx = { good: () => sounds.push('good'), bad: () => sounds.push('bad') };
+  const TOPIC_LABEL = { dot: 'Dot Product', cross: 'Cross Product', mag: 'Vector Length', orth: 'Orthogonality' };
+  let none = false;
+  const NameRule = { options: k => none ? null : [{ k: 'cross', rule: 'R-cross' }, { k, rule: 'R-' + k }, { k: 'mag', rule: 'R-mag' }, { k: 'orth', rule: 'R-orth' }] };
+  const T = new Function('NameRule', 'TOPIC_LABEL', 'document', 'Sfx', 'return {' + body + '};')(NameRule, TOPIC_LABEL, doc, Sfx);
+  const cur = { key: 'dot', a: '3' };
+  want(T.nameIt === false && T.nameLabel() === '📜 Name the rule after: off', 'off', T.nameLabel());
+  T.cur = cur; T.lesson = null;
+  want(T.nameHtml(true, cur) === '' && T.nameOn === null, 'off adds nothing', 'asked with the button off');
+  T.toggleName();
+  want(T.nameIt && els.tName.textContent === '📜 Name the rule after: on' && els.tName.attrs['aria-pressed'] === 'true', 'on', JSON.stringify(els.tName));
+  for (const [nm, args, set] of [['a miss', [false, cur]], ['a ladder step', [true, { a: 'True' }]], ['a first meeting', [true, cur], () => { T.lesson = { format: 'meet' }; }],
+    ['no question', [true, cur], () => { T.cur = null; }], ['no four rules', [true, cur], () => { none = true; }]]) {
+    T.cur = cur; T.lesson = null; none = false; if (set) set();
+    want(T.nameHtml(...args) === '' && T.nameOn === null, 'not ' + nm, 'asked after ' + nm);
+  }
+  T.cur = cur; T.lesson = null; none = false;
+  const h = T.nameHtml(true, cur);
+  want(h.includes('id="tNameIt"') && h.includes('📜 Which rule did that?') && (h.match(/class="btn choice tNameOpt"/g) || []).length === 4, 'drawn', h);
+  want(h.includes('data-correct="1" onclick="Train.pickName(1)">R-dot</button>') && (h.match(/data-correct="1"/g) || []).length === 1, 'own rule', h);
+  want(T.pickName(1) === true && T.named.n === 1 && T.named.r === 1 && sounds.join() === 'good', 'right', JSON.stringify([T.named, sounds]));
+  want(btns[1].cls.join() === 'right' && btns[0].cls.join() === 'faded' && btns.every(b => b.onclick === null), 'marked', JSON.stringify(btns.map(b => b.cls)));
+  want(els.tNameSay.innerHTML.includes('📜 Right: that is the rule for Dot Product.') && els.tNameSay.innerHTML.includes('Named 1 of 1 as you went this sitting'), 'said', els.tNameSay.innerHTML);
+  want(T.pickName(2) === false && T.named.n === 1, 'once', JSON.stringify(T.named));
+  btns.forEach(b => { b.cls = []; b.onclick = 1; }); sounds.length = 0;
+  T.nameHtml(true, cur);
+  want(T.pickName(2) === false && T.named.n === 2 && T.named.r === 1 && sounds.join() === 'bad', 'wrong', JSON.stringify([T.named, sounds]));
+  want(btns[2].cls.join() === 'wrong' && btns[1].cls.join() === 'right' && btns[3].cls.join() === 'faded', 'wrong marked', JSON.stringify(btns.map(b => b.cls)));
+  want(els.tNameSay.innerHTML.includes('That one is the rule for Vector Length. The rule for Dot Product is marked.') && els.tNameSay.innerHTML.includes('Named 1 of 2 as you went'), 'wrong said', els.tNameSay.innerHTML);
+  T.toggleName();
+  want(!T.nameIt && els.tName.textContent === '📜 Name the rule after: off' && els.tName.attrs['aria-pressed'] === 'false', 'off again', JSON.stringify(els.tName));
+  want(html.includes('${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}\n      <div>${st.ex}</div>'), 'wired', 'a right answer is not followed by the rules');
+  want(html.includes('<button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>'), 'button', 'the drill has no button');
+  want(!/Game\.s\.(named|nameIt)|Prefs\.d\.nameIt/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  name it as you go  ${pad(nameItNotes.checks.toLocaleString(), 12)}  (one button asks for the rule after each right answer in a drill)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
    topic; every fresh riddle after is on it, said above, until a fresh one is
    answered right; the riddle asked again after a miss does not end it, and a

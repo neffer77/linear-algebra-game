@@ -1151,6 +1151,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
       <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>
+      <button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>
       <button class="btn ghost" onclick="Train.quit()">← Leave the yard</button>
     </div>
     <button class="btn ghost" id="trainBack" onclick="UI.back()">← Back</button>
@@ -47648,6 +47649,38 @@ const Train = {
     if(!this.hood) Elite.unhood(box);
     else if(this.canHood()) Elite.cover(box);
   },
+  /* Name it as you go. One more button under a drill: with it on, a right
+     answer is followed by four rules, the topic's own and three others, and
+     the knight says which one did the work. Getting a riddle right by feel is
+     not the same as knowing the rule behind it, and naming it straight after
+     is when it is easiest to fix. A first meeting and a ladder's steps are
+     left as they are, and a miss already shows the rule. The tally is the
+     sitting's; nothing is recorded and nothing saved. */
+  nameIt:false, named:null, nameOn:null,
+  nameLabel(){ return `📜 Name the rule after: ${this.nameIt ? 'on' : 'off'}`; },
+  showName(){ const b=document.getElementById('tName'); if(b){ b.textContent=this.nameLabel(); b.setAttribute('aria-pressed', this.nameIt ? 'true' : 'false'); } },
+  toggleName(){ this.nameIt=!this.nameIt; this.showName(); },
+  nameTally(){ const t=this.named; return t && t.n ? `Named ${t.r} of ${t.n} as you went this sitting` : ''; },
+  nameHtml(ok, st){
+    this.nameOn=null;
+    if(!this.nameIt || !ok || !this.cur || st!==this.cur || (this.lesson && this.lesson.format==='meet') || typeof NameRule==='undefined') return '';
+    const k=this.cur.key, opts=NameRule.options(k); if(!opts) return '';
+    this.nameOn={k, opts, done:false};
+    return `<div class="cxinline" id="tNameIt"><b>📜 Which rule did that?</b>
+        <div id="tNameOpts" style="margin-top:6px">${opts.map((o,i)=>`<button class="btn choice tNameOpt" data-correct="${o.k===k?1:0}" onclick="Train.pickName(${i})">${o.rule}</button>`).join('')}</div>
+        <div id="tNameSay"></div></div>`;
+  },
+  pickName(i){
+    const c=this.nameOn; if(!c || c.done || !c.opts[i]) return false;
+    c.done=true;
+    const o=c.opts[i], ok=o.k===c.k, t=this.named=this.named||{n:0, r:0};
+    t.n++; if(ok) t.r++;
+    document.querySelectorAll('#tNameOpts .tNameOpt').forEach((b,j)=>{ b.onclick=null; b.classList.add(c.opts[j].k===c.k ? 'right' : j===i ? 'wrong' : 'faded'); });
+    if(ok) Sfx.good(); else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k, say=document.getElementById('tNameSay');
+    if(say) say.innerHTML=`<div style="margin-top:6px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📜 Right: that is the rule for ${nm}.` : `That one is the rule for ${TOPIC_LABEL[o.k]||o.k}. The rule for ${nm} is marked.`}</div><div class="small" id="tNameTally" style="color:var(--dim)">${this.nameTally()}</div>`;
+    return ok;
+  },
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
@@ -47759,7 +47792,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}
-      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}
+      ${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;

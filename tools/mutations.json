@@ -1,53 +1,53 @@
 {
-  "change": "Call out an elite",
+  "change": "Name it as you go",
   "mutations": [
     {
-      "name": "call out: after any win",
+      "name": "name it: asked when off",
       "file": "index.html",
-      "find": "if(!counted || !B || B.mode!=='campaign' || !B.foe || !B.foe.elite || ",
-      "replace": "if(!counted || !B || B.mode!=='campaign' || !B.foe || ",
+      "find": "    if(!this.nameIt || !ok || !this.cur || ",
+      "replace": "    if(!ok || !this.cur || ",
       "run": "verify"
     },
     {
-      "name": "call out: names a felled twist",
+      "name": "name it: asked after a miss",
       "file": "index.html",
-      "find": "    return {ri:B.ri, fi:B.fi, k:R.pick(left), left:left.length};",
-      "replace": "    return {ri:B.ri, fi:B.fi, k:R.pick(this.ORDER), left:left.length};",
+      "find": "    if(!this.nameIt || !ok || !this.cur || st!==this.cur",
+      "replace": "    if(!this.nameIt || !this.cur || st!==this.cur",
       "run": "verify"
     },
     {
-      "name": "call out: with every twist felled",
+      "name": "name it: asked on a ladder step",
       "file": "index.html",
-      "find": "    if(!left.length) return null;\n    return {ri:B.ri",
-      "replace": "    return {ri:B.ri",
+      "find": "!this.cur || st!==this.cur || (this.lesson",
+      "replace": "!this.cur || (this.lesson",
       "run": "verify"
     },
     {
-      "name": "call out: never forced",
+      "name": "name it: picked twice",
       "file": "index.html",
-      "find": "    this.called=null; this.force=c.k;\n",
-      "replace": "    this.called=null;\n",
+      "find": "    const c=this.nameOn; if(!c || c.done || !c.opts[i]) return false;",
+      "replace": "    const c=this.nameOn; if(!c || !c.opts[i]) return false;",
       "run": "verify"
     },
     {
-      "name": "call out: begins twice",
+      "name": "name it: every pick right",
       "file": "index.html",
-      "find": "    const c=this.called; if(!c) return false;\n",
-      "replace": "    const c=this.called; if(!c) return false;\n    Battle.begin(c.ri, c.fi);\n",
+      "find": "    const o=c.opts[i], ok=o.k===c.k, t=",
+      "replace": "    const o=c.opts[i], ok=true, t=",
       "run": "verify"
     },
     {
-      "name": "call out: not on the card",
+      "name": "name it: never drawn",
       "file": "index.html",
-      "find": "Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),",
-      "replace": "Rival.offer(this), Scout.html(nx),",
+      "find": "${this.redoHtml(ok)}${this.nameHtml(ok, st)}",
+      "replace": "${this.redoHtml(ok)}",
       "run": "verify"
     },
     {
-      "name": "call out: stale call kept",
+      "name": "name it: label stuck",
       "file": "index.html",
-      "find": "    const c=this.called=this.callable(B, counted); if(!c) return '';",
-      "replace": "    const c=this.callable(B, counted); if(!c) return ''; this.called=c;",
+      "find": "  nameLabel(){ return `📜 Name the rule after: ${this.nameIt ? 'on' : 'off'}`; },",
+      "replace": "  nameLabel(){ return `📜 Name the rule after: off`; },",
       "run": "verify"
     }
   ]

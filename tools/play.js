@@ -141,6 +141,7 @@ const SUITES = [
   require('./play/shifting'),    // a ninth elite twist: never the same topic twice running
   require('./play/hooded'),      // a tenth elite twist: the answers stay hooded until asked
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
+  require('./play/trainname'),   // a drill can ask for the rule after each right answer
   require('./play/twistsfelled'), // the elite twists felled this sitting, on the card and in the Bestiary
   require('./play/freshtwists'), // an elite comes with a twist not yet felled this sitting
   require('./play/fullset'), // the last of the ten twists felled this sitting drops an epic find
