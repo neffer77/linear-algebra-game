@@ -1,32 +1,46 @@
 {
-  "change": "The relentless foe, read back",
+  "change": "Match up",
   "mutations": [
     {
-      "name": "relentless card: never counts a run",
+      "name": "match up: right on any pairing",
       "file": "index.html",
-      "find": "if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }",
-      "replace": "if(!ok){ B.hound=B.cur.key; }",
+      "find": "return c.pair.map((j,i)=>j!==null && c.order[j]===i); },",
+      "replace": "return c.pair.map((j,i)=>j!==null); },",
       "run": "verify"
     },
     {
-      "name": "relentless card: every miss a run",
+      "name": "match up: an answer used twice",
       "file": "index.html",
-      "find": "if(!ok){ if(!B.hound) B.houndRuns",
-      "replace": "if(!ok){ if(true) B.houndRuns",
+      "find": "|| c.pair.includes(j)) return;",
+      "replace": ") return;",
       "run": "verify"
     },
     {
-      "name": "relentless card: never shaken",
+      "name": "match up: a pair never undone",
       "file": "index.html",
-      "find": "B.hound=null; B.houndShook=(B.houndShook||0)+1; }",
-      "replace": "B.hound=null; }",
-      "run": "verify"
-    },
-    {
-      "name": "relentless card: not on the card",
-      "file": "index.html",
-      "find": "          ${Elite.houndLine(this)}\n",
+      "find": "if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "match up: answers in riddle order",
+      "file": "index.html",
+      "find": "order:R.shuffle([0,1,2]), sel:null",
+      "replace": "order:[0,1,2], sel:null",
+      "run": "verify"
+    },
+    {
+      "name": "match up: no rule bounty",
+      "file": "index.html",
+      "find": "    const purse=RuleRun.pay('match', this.run);\n",
+      "replace": "    const purse='';\n",
+      "run": "verify"
+    },
+    {
+      "name": "match up: not in the mix",
+      "file": "index.html",
+      "find": "RankUp,OddOne,MatchUp]; },",
+      "replace": "RankUp,OddOne]; },",
       "run": "verify"
     }
   ]

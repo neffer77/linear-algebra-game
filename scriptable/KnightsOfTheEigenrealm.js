@@ -5846,6 +5846,24 @@ const Mastery = {
     return !!(r && r.seen>=3 && this.eff(key)<0.6);
   },
   label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },
+  /* The topics a fight carried up a band, read off its own record of what
+     moved (where each topic began the fight and where it ended), so one that
+     dipped and came back counts nothing. A hunt for topics lifted counts them
+     as the fight is won. */
+  /* The band an answer carried a topic up into, said over the knight the
+     moment it happens ("UP TO STEADY"), so a band is felt as it is earned and
+     not only read on the card. Solid has its own banner, MASTERED, and a fall
+     is left to the card. '' when the band did not rise. */
+  bandUp(was, now){
+    const B=['weak','shaky','steady','solid'];
+    if(typeof was!=='number' || typeof now!=='number') return '';
+    const a=B.indexOf(this.label(was)), b=B.indexOf(this.label(now));
+    return b>a && B[b]!=='solid' ? B[b] : '';
+  },
+  lifted(learned){
+    const B=['weak','shaky','steady','solid'], at=m=>B.indexOf(this.label(m));
+    return Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return !!d && typeof d.from==='number' && typeof d.to==='number' && at(d.to)>at(d.from); }).length;
+  },
   /* One right answer from solid. A topic short of solid that one right
      answer would carry over the line is the quickest win the yard has, and
      nothing pointed to it: the drills offered were for what was weak, fading
@@ -12762,7 +12780,7 @@ const Battle = {
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
-      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());
+      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -12956,6 +12974,8 @@ const Battle = {
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
     }
+    const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
+    if(bandUp) Anim.float(220, H-355, 'UP TO '+bandUp.toUpperCase(), '#f2c14e', true);   // a topic carried up a band, said as it happens
 
     // --- a step of a Rite: teach, chip in a little damage, move on ---
     if(this.rite){
@@ -13453,6 +13473,7 @@ const Battle = {
     Bounty.bump('wins',1);
     if(this.missed===0) Bounty.bump('flaw',1);
     if(this.foe.elite) Bounty.bump('elite',1);
+    const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -15495,7 +15516,14 @@ const BOUNTY_KINDS = [
      beaten, so the knight is where old riddles come. Kept last, for the save
      code. */
   {id:'old',    mk:()=>({n:R.i(2,4)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).some(k=>+k.split(':')[0]>0)),
-   txt:b=>\`Remember \${b.n} old riddles from earlier realms\`,   gold:b=>60*b.n}
+   txt:b=>\`Remember \${b.n} old riddles from earlier realms\`,   gold:b=>60*b.n},
+  /* A hunt for topics lifted: a fight won that carries a topic up a band
+     (weak, shaky, steady, solid) counts that topic, once a fight. Every other
+     kind asks for more riddles or cleaner wins; this one asks for getting
+     better at something. It is rolled once the knight has met a topic. Kept
+     last, for the save code. */
+  {id:'lift',   mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.topicStats||{}).length),
+   txt:b=>\`Lift \${b.n} topics up a band in fights you win\`,    gold:b=>90*b.n}
 ];
 
 const Bounty = {
@@ -15601,6 +15629,7 @@ const Bounty = {
     const w=fight(nx.ri, nx.fi);
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`An S is a win with no answer missed, a streak of five and over half your health left: next is \${w.foe}\`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`Win at S fight after fight, with no fall and no lower grade between: next is \${w.foe}\`});
+    if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:\`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is \${w.foe}\`});
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board
@@ -15618,6 +15647,21 @@ const Bounty = {
      such a bounty is one short, the riddle says so beside its topic, in the
      same gold as a topic bounty's last one. Further off it says nothing, so
      the heading stays short on a phone. */
+  /* While a hunt for topics lifted stands, a riddle whose right answer would
+     carry its topic up a band, past where it began this fight, says so on the
+     question: "📈 a right answer lifts it to steady". The hunt is felt in the
+     fight, and the bands stop being a number on the card. Only a full answer
+     moves it that far, and a topic one right from solid already says so. */
+  liftChip(B, full){
+    const g=Game.s; if(!full || !g || !g.bounties || !B || !B.cur || !B.cur.key) return '';
+    const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n); if(!b) return '';
+    const k=B.cur.key, r=(g.topicStats||{})[k]; if(!r || !TOPIC_LABEL[k]) return '';
+    const BANDS=['weak','shaky','steady','solid'], at=m=>BANDS.indexOf(Mastery.label(m));
+    const d=B.learned && B.learned[k], from=d && typeof d.from==='number' ? d.from : (r.m||0);
+    const to=Mastery.afterRight(r), nb=Mastery.label(to);
+    if(at(to)<=at(from) || at(to)<=at(r.m||0) || (nb==='solid' && Mastery.shy(k))) return '';
+    return \` <span class="rev bchip" id="liftChip" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📈 a right answer lifts it to \${nb}</span>\`;
+  },
   solveChip(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;
     return b && b.n-b.p===1 ? \` <span class="rev bchip last" id="solveChip" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">📜 last riddle · 🪙 \${b.gold}</span>\` : '';
@@ -46322,7 +46366,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the nine are worth 🪙 180 at most; it pays only
+     sitting for each drill, so the ten are worth 🪙 200 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -47100,13 +47144,112 @@ const OddOne = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Match up. Three riddles of three different topics, one of them met, and
+   their three answers shuffled under them. Tap a riddle, then the answer it
+   gives. A knight who can tell which answer belongs to which riddle, by its
+   kind, its size or its sign, before working them knows what each rule gives
+   back. A pair can be undone by tapping its riddle again until the third is
+   made; all three right is one right round, and every riddle shows its own
+   answer after. Riddles drawn with a figure are left out. Nothing is recorded
+   and nothing saved: the tally is the sitting's. */
+const MatchUp = {
+  n:0, right:0, run:0, cur:null,
+  // one riddle of a topic and its answer, read without a figure, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const q=st && !st.fig && String(st.q||'').trim(), a=st && st.a!=null && String(st.a).trim();
+    return q && a ? {k, q, a} : null;
+  },
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const ks=[k].concat(R.shuffle(opts.map(o=>o.k).filter(j=>j!==k)).slice(0, 2));
+    if(ks.length<3) return null;
+    const xs=[], qs=new Set(), as=new Set();
+    for(const j of ks){
+      let x=null;
+      for(let i=0; i<6 && !x; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)) x=y; }
+      if(!x) return null;
+      qs.add(x.q); as.add(x.a); xs.push(x);
+    }
+    return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return \`<button class="btn sm" id="trainMatch" onclick="MatchUp.ask()">🔗 Match up
+        <span class="small" style="font-weight:400"><br>Three riddles, three answers: say which answer is whose</span></button>\`;
+  },
+  tally(){ return this.n ? \`Matched \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="matchDrill"><h2 style="font-size:15px;color:var(--gold)">🔗 Match up</h2>
+        <div class="sub" style="margin-top:4px">Tap a riddle, then the answer it gives: one answer each. Tap a riddle again to undo its pair.</div>
+        <div id="matchQs" style="margin-top:8px">\${c.xs.map((x,i)=>\`<button class="btn choice matchQ" data-i="\${i}" style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="MatchUp.pickQ(\${i})"><b>\${i+1}.</b> \${x.q}<span class="matchTo" style="color:var(--gold);font-weight:800"></span></button>\`).join('')}</div>
+        <div class="small" style="margin-top:6px;color:var(--dim)">The answers</div>
+        <div id="matchAs">\${c.order.map((r,j)=>\`<button class="btn choice matchA" data-j="\${j}" data-for="\${r}" style="font-size:14px;overflow-x:auto" onclick="MatchUp.pickA(\${j})"><b>\${'ABC'[j]}.</b> \${c.xs[r].a}</button>\`).join('')}</div>
+        <div id="matchOut"></div>
+        <div class="small" id="matchTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="matchBack" onclick="RuleMix.stop(); MatchUp.close()">← Other drills</button>\`;
+  },
+  // a riddle and an answer shown paired, or apart again
+  mark(i, j, on){
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{
+      if(+b.dataset.i!==i) return;
+      if(on) b.classList.add('faded'); else b.classList.remove('faded');
+      const t=b.querySelector('.matchTo'); if(t) t.textContent=on ? ' → '+'ABC'[j] : '';
+    });
+    document.querySelectorAll('#matchAs .matchA').forEach(b=>{ if(+b.dataset.j===j){ if(on) b.classList.add('faded'); else b.classList.remove('faded'); } });
+  },
+  pickQ(i){
+    const c=this.cur; if(!c || c.done || !c.xs[i]) return;
+    if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }
+    c.sel=i;
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.style.outline=+b.dataset.i===i ? '2px solid var(--gold)' : ''; });
+  },
+  pickA(j){
+    const c=this.cur; if(!c || c.done || c.sel===null || !(j>=0 && j<3) || c.pair.includes(j)) return;
+    const i=c.sel; c.pair[i]=j; c.sel=null;
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.style.outline=''; });
+    this.mark(i, j, true);
+    if(c.pair.every(p=>p!==null)) this.check();
+  },
+  // the riddles matched rightly, of the three paired
+  hits(c){ return c.pair.map((j,i)=>j!==null && c.order[j]===i); },
+  check(){
+    const c=this.cur; if(!c || c.done) return;
+    c.done=true;
+    const hit=this.hits(c), r=hit.filter(Boolean).length, ok=r===3;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('match', this.run);
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.onclick=null; b.style.outline=''; b.classList.remove('faded'); b.classList.add(hit[+b.dataset.i] ? 'right' : 'wrong'); });
+    document.querySelectorAll('#matchAs .matchA').forEach(b=>{ b.onclick=null; b.classList.add('faded'); });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const miss=hit.indexOf(false), mk=miss<0 ? null : c.xs[miss].k, L='ABC';
+    document.getElementById('matchOut').innerHTML=\`<div id="matchSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? '🔗 All three matched.' : \`Matched \${r} of 3. Each riddle's own answer is below.\`}</div>\${purse}\${Bounty.drill(ok)}
+      <div class="cxeg" id="matchKey" style="text-align:left">\${c.xs.map((x,i)=>\`\${hit[i] ? '✅' : '❌'} <b>\${i+1} · \${TOPIC_LABEL[x.k]||x.k}</b>: \${L[c.order.indexOf(i)]}, <b>\${x.a}</b>\${hit[i] ? '' : \`, not \${L[c.pair[i]]}\`}\`).join('<br>')}</div>
+      <button class="btn gold" id="matchNext" style="margin-top:8px" onclick="RuleMix.next(MatchUp)">Next three</button>
+      \${ok ? '' : \`<button class="btn sm" id="matchDrillIt" onclick="Train.startPool('\${mk}')">🎯 Practise \${TOPIC_LABEL[mk]||mk}</button>\`}\`;
+    document.getElementById('matchTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Nine rule drills, each a button of its own, and a
+/* Rule drills, mixed. Ten rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -47115,7 +47258,7 @@ const OddOne = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47144,7 +47287,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.sitting()}</div>\`;
@@ -47152,7 +47295,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }

@@ -103,6 +103,7 @@ const SUITES = [
   require('./play/rulemix'),     // the rule drills, mixed: each round dealt at random
   require('./play/rankup'),      // an eighth rule drill: put three riddles in order of their answers
   require('./play/oddone'),      // a ninth rule drill: four riddles, spot the one that needs another rule
+  require('./play/matchup'),     // a tenth rule drill: three riddles, three answers, say which is whose
   require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic
@@ -131,6 +132,7 @@ const SUITES = [
   require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
   require('./play/gradenow'),    // a campaign fight's tag row says its grade so far and each mark
   require('./play/oldhunt'),     // the bounty board can ask for old riddles remembered
+  require('./play/lifthunt'),    // the bounty board can ask for topics carried up a band
   require('./play/oldriddle'),   // now and then a fight past the first realm asks on an earlier realm's topic
   require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
   require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
