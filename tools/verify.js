@@ -11988,6 +11988,40 @@ const sittingRunNotes = (() => {
   want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
   return { checks };
 })();
+/* Fortune turns: three plain finds in a row of campaign chests, and the next
+   finds rare at the least, said on its card; a finer find starts the count
+   again; a roll without it is the roll it always was. */
+const lootDryNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const lsrc = html.slice(html.indexOf('const Loot = {'), html.indexOf('/* The reveal.'));
+  let a = 501; const rand = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const game = { s: { owned: {}, items: { potion: 0, insight: 0, rage: 0, feather: 0 }, gold: 0 } };
+  const L = new Function('WEAPONS', 'ARMORS', 'Game', 'R', 'Sweep', 'Math', lsrc + ';return Loot;')([{ id: 'w0' }], [{ id: 'a0' }], game,
+    { chance: p => rand() < p, pick: arr => arr[Math.floor(rand() * arr.length)] }, { LUCK: 1.6 }, Object.assign(Object.create(Math), { random: rand }));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('loot dry', key, msg); };
+  const plain = r => r === 'common' || r === 'uncommon';
+  let run = 0, turns = 0, plainRolls = 0;
+  for (let step = 0; step < 4000; step++) {
+    const dry = L.dry(), ctx = { tier: 2, dry };
+    want(dry === (run >= 3), `dry ${step}`, `${L.plainRun} plain, dry ${dry}`);
+    const it = L.roll(ctx);
+    if (dry) { want(!plain(it.rar) && it.turned === (it.rar === 'rare' && it.turned), `floor ${step}`, it.rar); if (it.turned) turns++; }
+    else want(!it.turned, `unturned ${step}`, it.rar);
+    if (plain(it.rar)) plainRolls++;
+    L.note(it); run = plain(it.rar) ? run + 1 : 0;
+    want(L.plainRun === run, `count ${step}`, `${L.plainRun}, not ${run}`);
+    if (step % 7 === 0) { L.note(null); want(L.plainRun === run, `no chest ${step}`, 'a fight with no chest moved the count'); }
+  }
+  for (let n = 0; n < 9; n++) { L.plainRun = n; const h = L.ahead();
+    want(n >= 3 ? h.includes('id="heroDry"') && h.endsWith('🍀 Fortune has turned: your next chest finds rare at the least</div>') : h === '', `ahead ${n}`, h); }
+  want(html.split('Loot.ahead()').length === 2 && html.includes('${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">'), 'ahead place', 'the map\'s card does not say fortune has turned');
+  want(turns > 100 && plainRolls > 1000, 'enough', `too few turns to check: ${turns} of ${plainRolls}`);
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.includes("const dry=this.mode==='campaign' && Loot.dry();") && wsrc.includes("if(this.mode==='campaign') Loot.note(drop);"), 'win', 'a campaign win does not count plain finds or turn fortune');
+  want(html.includes("${item.turned ? `<div id=\"cDry\"") && html.includes('plain finds in a row, and fortune turns: a rare find at the least.'), 'card', 'the chest does not say fortune turned');
+  return { checks };
+})();
 /* A sure chest on the road: the next fight's line on the victory card says
    that an S there pays a sure chest when it would make the third win at S in
    a row, or the sixth and on; nothing at any other count. */
@@ -12005,6 +12039,26 @@ const nextSChestNotes = (() => {
     want(r >= 1 && (r + 1) % 3 === 0 ? h.includes('⚔️ 9.' + say) : !h.includes('sure chest'), `run ${r}`, h.slice(0, 200));
   }
   want(html.split('this.sChest()').length === 2, 'place', 'the next fight\'s line does not say the sure chest');
+  return { checks };
+})();
+/* Fortune on the road: the next fight's line says a chest there finds rare
+   at the least exactly while fortune has turned, after any sure chest. */
+const nextFortuneNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const NextFight = {'), html.indexOf('const Battle = {'));
+  const UI = { nextFoe: () => null }, WarPath = { n: 0, pct: () => 0 }, Game = { lowFor: () => null, s: {} }, Reckon = { line: () => '' };
+  const Loot = { plainRun: 0, DRY: 3, dry() { return this.plainRun >= this.DRY; } };
+  const [N, Sitting] = new Function('UI', 'WarPath', 'Game', 'document', 'Reckon', 'Loot', src + ';return [NextFight, Sitting];')(UI, WarPath, Game, {}, Reckon, Loot);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next fortune', key, msg); };
+  const f = { nm: 'Meadow Slime', hp: 52, atk: 9 }, say = ' 🍀 A chest there finds rare at the least.</div>';
+  for (let p = 0; p < 7; p++) for (let r = 0; r < 4; r++) {
+    Loot.plainRun = p; Sitting.sRun = r;
+    const h = N.html({ ri: 0, fi: 1, f });
+    want(p >= 3 ? h.includes(say) && h.split('🍀').length === 2 : !h.includes('🍀'), `plain ${p} run ${r}`, h.slice(0, 260));
+    if (p >= 3 && r === 2) want(h.includes('a sure chest.' + say), `order ${p}`, h.slice(0, 260));
+  }
+  want(html.split('this.fortune()').length === 2 && html.includes('${this.sChest()}${this.fortune()}</div>`'), 'place', 'the next fight\'s line does not say fortune has turned');
   return { checks };
 })();
 /* The best run, in the tally: the sitting's tally says the longest run of
@@ -12046,7 +12100,7 @@ const sittingRunAheadNotes = (() => {
     const say = `🏅 ${n === 1 ? 'A win at S' : n + ' wins at S in a row'} behind you · an S next makes ${n + 1}${(n + 1) % 3 === 0 ? ': a sure chest' : ' in a row'}</div>`;
     want(h.includes('id="heroRun"') && h.endsWith(say), `run ${n}`, h);
   }
-  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}<div class="hd" id="heroReckon">');
+  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">');
   want(at > 0 && html.split('Sitting.ahead(').length === 2, 'place', 'the map\'s card does not say the run under what the fight pays');
   return { checks };
 })();
@@ -12077,7 +12131,7 @@ const sittingRunChestNotes = (() => {
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   const c = wsrc.indexOf('const sChest=Sitting.runChest(this, counted);'), d = wsrc.indexOf('const drop = R.chance(');
   want(c > wsrc.indexOf('const counted=Sitting.won(') && d > c, 'order', 'the chest is not decided between the count and the drop');
-  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest})'), 'drop', 'a third S in a row does not drop a sure chest');
+  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest, dry})'), 'drop', 'a third S in a row does not drop a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'floor', 'a third S in a row can find something plain');
   return { checks };
 })();
@@ -12262,6 +12316,44 @@ const eliteBountyNotes = (() => {
 })();
 /* The elite owed. A fall to an elite offers it again, twist and all, on the
    fall card under the retry's reckoning, and the button forces that twist. */
+/* A hunt for a run at S: the tenth and last kind, two or three wins at S in
+   a row, counted as the longest run reached while it stands; a campaign win
+   moves it by the sitting's run, and its row points at the next fight. */
+const rowBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('row bounty', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), e = K[K.length - 1];
+  want(e.id === 'row' && K.length === 10, 'last', 'the run hunt is not the tenth and last kind: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!e.when && e.peak === true, 'peak', 'the run hunt is held back, or counts runs added up rather than the longest');
+  want(e.txt({ n: 2 }) === 'Win 2 fights in a row at grade S' && e.txt({ n: 3 }) === 'Win 3 fights in a row at grade S', 'words', e.txt({ n: 3 }));
+  want(e.gold({ n: 2 }) === 400 && e.gold({ n: 3 }) === 600, 'gold', e.gold({ n: 3 }));
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) { const n = mk(null, { i: (a, b) => a, pick: a => a[i % a.length] })[9].mk().n; seen.add(n); want(n === 2 || n === 3, 'n', n); }
+  want(seen.size === 2, 'both', [...seen].join());
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1' }] }, { nm: 'B', foes: [{ nm: 'b0' }] }];
+  const mkB = (g, nx) => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: g }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'row', n: 3, p: 0, gold: 600 };
+  for (const [ri, fi, nm] of [[0, 0, 'a0'], [0, 1, 'a1'], [1, 0, 'b0']]) {
+    const w = mkB({ cleared: {}, bounties: [hunt] }, { ri, fi }).where(hunt);
+    want(w && w.go === `Battle.begin(${ri},${fi})` && w.ic === '🏅' && w.txt === nm &&
+      w.tip === `Win at S fight after fight, with no fall and no lower grade between: next is ${nm}`, 'where ' + nm, JSON.stringify(w));
+  }
+  want(mkB({ cleared: {}, bounties: [hunt] }, null).where(hunt) === null, 'nowhere', 'points at a fight with none left');
+  // the count is the longest run reached: a broken run keeps what it reached
+  const g = { bounties: [{ id: 'row', n: 3, p: 0, gold: 600 }] }, B = mkB(g, null);
+  let paid = 0; B.claim = () => { paid++; g.bounties = g.bounties.filter(b => b.p < b.n); };
+  for (const [r, p] of [[1, 1], [2, 2], [0, 2], [1, 2], [2, 2]]) { B.bump('row', r); want(g.bounties[0].p === p && !paid, `peak ${r}`, JSON.stringify(g.bounties)); }
+  B.bump('row', 3); want(paid === 1 && !g.bounties.length, 'paid', 'a run of three does not pay the hunt');
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  const c = wsrc.indexOf('const counted=Sitting.won(this,'), b = wsrc.indexOf("    if(counted) Bounty.bump('row', Sitting.sRun);");
+  want(c > 0 && b > c && b - c < 900 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
+  return { checks };
+})();
 /* A hunt for the top grade. The board can ask for wins at S; it is the last
    kind, a win graded S moves it, and its row points at the next fight. */
 const gradeBountyNotes = (() => {
@@ -12270,9 +12362,9 @@ const gradeBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('grade bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'grade' && K.length === 9, 'last', 'the grade hunt is not the ninth and last kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade', 'order', K.map(k => k.id).join());
+  const K = mk({ cleared: {} }), e = K[8];
+  want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -13269,7 +13361,7 @@ const riddleNotes = (() => {
     want(r && r.ctx === ctx && ord.includes(r.rar), `roll ${step}`, 'a rolled find lost its context');
   }
   // the wiring
-  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest})"), 'campaign', 'the campaign drop carries no topic');
+  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry})"), 'campaign', 'the campaign drop carries no topic');
   want(html.includes("Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))})"), 'arena', 'the arena drop carries a topic');
   const ask = csrc.slice(csrc.indexOf('  ask(){'), csrc.indexOf('  answer('));
   want(ask.includes('if(!it || this.done || !this.can(it)) return;') && ask.includes('this.done=true;'), 'once', 'a chest offers its riddle more than once');
@@ -36776,7 +36868,10 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
+console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  next fortune         ${String(nextFortuneNotes.checks).padStart(5)}  (the next fight's line says a chest there finds rare at the least once fortune has turned)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);

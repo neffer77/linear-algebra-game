@@ -1,25 +1,32 @@
 {
-  "change": "A sure chest on the road",
+  "change": "Fortune, on the road",
   "mutations": [
     {
-      "name": "road chest: unsaid",
+      "name": "road fortune: unsaid",
       "file": "index.html",
-      "find": "${path}${this.sChest()}</div>",
-      "replace": "${path}</div>",
+      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
+      "replace": "${path}${this.sChest()}</div>`",
       "run": "verify"
     },
     {
-      "name": "road chest: every run",
+      "name": "road fortune: always",
       "file": "index.html",
-      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
-      "replace": "r>=1 ?",
+      "find": "typeof Loot!=='undefined' && Loot.dry() ? ' 🍀",
+      "replace": "typeof Loot!=='undefined' ? ' 🍀",
       "run": "verify"
     },
     {
-      "name": "road chest: a win early",
+      "name": "road fortune: a plain find early",
       "file": "index.html",
-      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
-      "replace": "r>=1 && r%Sitting.RUN===0 ?",
+      "find": "  fortune(){ return typeof Loot!=='undefined' && Loot.dry()",
+      "replace": "  fortune(){ return typeof Loot!=='undefined' && Loot.plainRun>=2",
+      "run": "verify"
+    },
+    {
+      "name": "road fortune: before the sure chest",
+      "file": "index.html",
+      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
+      "replace": "${path}${this.fortune()}${this.sChest()}</div>`",
       "run": "verify"
     }
   ]

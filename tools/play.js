@@ -85,8 +85,10 @@ const SUITES = [
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
   require('./play/srun'),   // wins at S in a row, said on the victory card
+  require('./play/lootdry'),   // three plain finds in a row, and fortune turns
   require('./play/sittingwrap'),   // the sitting's tally breaks only between its parts
   require('./play/gradehunt'),   // the board can ask for wins at grade S
+  require('./play/rowhunt'),   // and for wins at S in a row
   require('./play/kindfell'),    // a fall with kind slips offers the kind drill
   require('./play/eliteowed'),   // felled by an elite, the fall card offers it again
   require('./play/kindcount'),   // the kind slips of a sitting, counted on the drill
