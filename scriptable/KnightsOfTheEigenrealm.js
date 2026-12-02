@@ -9586,6 +9586,20 @@ const Elite = {
     const rest=(pool||[]).filter(k=>k!==key);
     return rest.length ? Mastery.pick(rest, prefer) : key;
   },
+  /* The victory card over a shifting elite says how often it moved the
+     knight off a topic and how often the first answer on the new one was
+     right, so the twist is read back as the practice it was. A fight it
+     never moved says nothing. */
+  shiftNote(B, ok){
+    if(!B || !B.cur || !B.cur.shifted) return;
+    B.cur.shifted=false;
+    B.shiftN=(B.shiftN||0)+1; if(ok) B.shiftRight=(B.shiftRight||0)+1;
+  },
+  shiftLine(B){
+    const n=B && B.shiftN; if(!(n>0)) return '';
+    const r=B.shiftRight||0;
+    return \`<div id="shiftLine" style="color:#9ec9ff;font-weight:800;margin-top:6px">🌀 The shifting foe moved you to a new topic \${n===1 ? 'once' : n+' times'}, and \${r>=n ? (n===1 ? 'you got the first answer on it right' : 'you got the first answer right every time') : r===0 ? (n===1 ? 'the first answer on it slipped' : 'the first answer slipped every time') : 'you got the first answer right '+r+' of '+n+' times'}.</div>\`;
+  },
   /* A relentless elite. A miss in a fight brings the same riddle back once,
      and then the fight moves on, so a topic that tripped the knight can slip
      away still shaky. A relentless elite will not let it: once a riddle is
@@ -12417,6 +12431,7 @@ const Battle = {
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
     this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on
+    this.shiftN=0; this.shiftRight=0;   // nor a topic a shifting elite moved to
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12662,7 +12677,7 @@ const Battle = {
     this.nudged=null;
     const ex=document.getElementById('explain');
     ex.style.display='none'; ex.innerHTML='';     // drop the stale Continue button
-    let key, diff;
+    let key, diff, moved=false;
     this.old=null;
     if(this.mode==='daily'){
       // Fixed pool, fixed difficulty, seeded draw — the run has to be identical
@@ -12686,7 +12701,9 @@ const Battle = {
       this.old=OldRiddle.roll(this);
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
       key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
+      const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
+      moved=key!==k0;
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12700,6 +12717,7 @@ const Battle = {
     this.curDiff = diff;
     this.cur = buildQuestion(key, diff);
     if(again) this.cur.redo = true;
+    else if(moved) this.cur.shifted = true;   // a topic a shifting elite moved to, read back on the card
     // A complex topic arrives as a ladder until it has been cleared enough
     // times; after that the whole problem is offered for far more damage.
     this.rite = null;
@@ -13051,6 +13069,7 @@ const Battle = {
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
     if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
     Elite.dog(this, ok);   // a relentless elite takes up a topic missed, and lets it go at a fresh one right
+    Elite.shiftNote(this, ok);   // and a topic a shifting elite moved to, first answer right or not
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -13601,6 +13620,7 @@ const Battle = {
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
+          \${Elite.shiftLine(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}

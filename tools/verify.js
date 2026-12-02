@@ -12644,7 +12644,7 @@ const oldRiddleNotes = (() => {
   want(!O.note(B(2, { cur: { key: 'e' } }), true), 'plain', 'a plain riddle is counted as old');
   want(O.line(b) === '<div id="oldLine" style="color:#c9b7ff;font-weight:800;margin-top:6px">🕰️ Old riddles from earlier realms: you remembered 2 of 3.</div>', 'card', O.line(b));
   want(html.includes("      this.old=OldRiddle.roll(this);\n      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);\n"), 'asked', 'a fight never asks an old riddle');
-  want(html.includes("    let key, diff;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
+  want(html.includes("    let key, diff, moved=false;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
   want(html.includes("+OldRiddle.tele(this.old); tg.style.display='block'; }"), 'said', 'an old riddle is not said above it');
   want(html.includes("    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
   want(html.includes('          ${OldRiddle.line(this)}\n') && html.includes('this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle'), 'card wired', 'the card does not count a fight\'s old riddles');
@@ -37625,9 +37625,21 @@ const shiftingNotes = (() => {
     B.cur = { key }; prev = key;
   }
   want(run === 0, 'never twice', run + ' repeats');
-  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n"), 'wired', 'the fight does not ask a shifting elite\'s topic through it, or an old riddle is moved');
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const k0=key;\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      moved=key!==k0;\n"), 'wired', 'the fight does not ask a shifting elite\'s topic through it, or an old riddle is moved');
   const ri = html.indexOf('      if(!this.old) key=Elite.shift('), rd = html.indexOf('      if(this.redo){ key=this.redo.key; diff=this.redo.diff; }');
   want(ri > 0 && rd > ri, 'asked again', 'the riddle asked again after a miss can be moved');
+  // the card reads it back: how often it moved the knight, how often the first answer on the new topic was right
+  const C = { foe: { elite: 'shifting' }, cur: { key: 'dot', shifted: true } };
+  E.shiftNote(C, true); E.shiftNote(C, false);
+  want(C.shiftN === 1 && C.shiftRight === 1 && C.cur.shifted === false, 'counted once', JSON.stringify(C));
+  C.cur = { key: 'det2' }; E.shiftNote(C, false); want(C.shiftN === 1, 'unmoved', 'a riddle it did not move was counted');
+  C.cur = { key: 'mag', shifted: true }; E.shiftNote(C, false); want(C.shiftN === 2 && C.shiftRight === 1, 'missed', JSON.stringify(C));
+  E.shiftNote(null, true); E.shiftNote({}, true);
+  const L = (n, r) => E.shiftLine({ shiftN: n, shiftRight: r }), head = '<div id="shiftLine" style="color:#9ec9ff;font-weight:800;margin-top:6px">🌀 The shifting foe moved you to a new topic ';
+  want(L(0, 0) === '' && E.shiftLine(null) === '' && E.shiftLine({}) === '', 'card none', L(0, 0));
+  want(L(1, 1) === head + 'once, and you got the first answer on it right.</div>' && L(1, 0) === head + 'once, and the first answer on it slipped.</div>', 'card once', L(1, 0));
+  want(L(4, 4) === head + '4 times, and you got the first answer right every time.</div>' && L(4, 3) === head + '4 times, and you got the first answer right 3 of 4 times.</div>' && L(4, 0) === head + '4 times, and the first answer slipped every time.</div>', 'card many', L(4, 3));
+  want(html.includes("    else if(moved) this.cur.shifted = true;") && html.includes("    Elite.shiftNote(this, ok);   // and a topic") && html.includes("    this.shiftN=0; this.shiftRight=0;") && html.includes('          ${Elite.houndLine(this)}\n          ${Elite.shiftLine(this)}\n'), 'card wired', 'the fight does not count it, or the card does not read it back');
   return { checks };
 })();
 console.log(`  shifting elite     ${pad(shiftingNotes.checks.toLocaleString(), 12)}  (a ninth twist: never the same topic twice running)`);
@@ -37661,7 +37673,7 @@ const relentlessNotes = (() => {
     want(took === null && E.hound(P, 'dot') === 'dot' && E.houndTele(P) === '', 'other ' + el, 'another foe keeps on a topic');
   }
   for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
-  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const k0=key;\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      moved=key!==k0;\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
   want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
   // the card reads it back: how often it took up a topic, how often it was shaken off
   want(B.houndRuns === 2 && B.houndShook === 1, 'counted', JSON.stringify([B.houndRuns, B.houndShook]));

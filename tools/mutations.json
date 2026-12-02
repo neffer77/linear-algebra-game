@@ -1,39 +1,32 @@
 {
-  "change": "Shifting elites",
+  "change": "The shifting foe, read back",
   "mutations": [
     {
-      "name": "shifting: never moves a topic",
+      "name": "shift card: counted twice",
       "file": "index.html",
-      "find": "    return rest.length ? Mastery.pick(rest, prefer) : key;\n",
-      "replace": "    return key;\n",
+      "find": "    B.cur.shifted=false;\n    B.shiftN",
+      "replace": "    B.shiftN",
       "run": "verify"
     },
     {
-      "name": "shifting: moves the first riddle too",
+      "name": "shift card: misses count right",
       "file": "index.html",
-      "find": "B.foe.elite!=='shifting' || !(B.asked>1) || !B.cur",
-      "replace": "B.foe.elite!=='shifting' || !B.cur",
+      "find": "B.shiftN=(B.shiftN||0)+1; if(ok) B.shiftRight",
+      "replace": "B.shiftN=(B.shiftN||0)+1; if(true) B.shiftRight",
       "run": "verify"
     },
     {
-      "name": "shifting: moves every riddle",
+      "name": "shift card: never marked",
       "file": "index.html",
-      "find": "|| !B.cur.key || key!==B.cur.key) return key;",
-      "replace": "|| !B.cur.key) return key;",
-      "run": "verify"
-    },
-    {
-      "name": "shifting: not wired",
-      "file": "index.html",
-      "find": "      if(!this.old) key=Elite.shift(this, key, pool, prefer);",
+      "find": "    else if(moved) this.cur.shifted = true;",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "shifting: never rolled",
+      "name": "shift card: not on the card",
       "file": "index.html",
-      "find": "'veiled','relentless','shifting'],",
-      "replace": "'veiled','relentless'],",
+      "find": "          ${Elite.shiftLine(this)}\n",
+      "replace": "",
       "run": "verify"
     }
   ]

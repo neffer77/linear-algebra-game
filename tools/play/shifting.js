@@ -4,7 +4,8 @@
  * twice running. These checks fight a shifting foe on a phone with the topic
  * picker set to ask one topic over and over, answer five riddles right and
  * read that no two in a row share a topic, then miss one and read that the
- * riddle asked again is the same riddle. Nothing new is saved.
+ * riddle asked again is the same riddle, and that the moves are counted for
+ * the victory card. Nothing new is saved.
  */
 'use strict';
 
@@ -52,6 +53,8 @@ module.exports = {
     await answer(t, false);
     const b = await read(t);
     t.ok('a miss still brings the same riddle back, on a phone', b.redo && b.key === a.key && b.wide, JSON.stringify([a, b]));
+    const tally = await t.ev(() => [Battle.shiftN, Battle.shiftRight]);
+    t.eq('it counts the topics it moved to, and the first answers on them right, for the card', tally.join(), '3,2');
     await t.ev(() => { Battle.flee(); Mastery.pick = window.__pick; UI.go('s-map'); });
     await sleep(150);
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
