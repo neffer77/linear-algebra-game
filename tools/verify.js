@@ -12583,7 +12583,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 8 && E.ORDER.every(k => E.KINDS[k]), 'eight', 'the twists the fight rolls moved; this check copies eight');
+  want(E.ORDER.length === 9 && E.ORDER.every(k => E.KINDS[k]), 'nine', 'the twists the fight rolls moved; this check copies nine');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -37591,6 +37591,46 @@ console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(),
 console.log(`  lift hunt          ${pad(liftHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for topics carried up a band in fights won)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
+/* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
+   the topic just asked is moved to another topic of the fight's lot, picked
+   as the fight picks, wherever the lot holds another; a lot of one keeps it;
+   the first riddle, any other foe, a riddle asked again and an old riddle
+   are left as they are. Over a long fight no topic comes twice running. */
+const shiftingNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('shifting', key, msg); };
+  const picks = [];
+  const M = { pick(p, prefer) { picks.push([p.join(), prefer]); return p[Math.floor(Math.random() * p.length)]; } };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, M, {});
+  want(E.ORDER[E.ORDER.length - 1] === 'shifting' && E.KINDS.shifting.nm === 'Shifting' && E.KINDS.shifting.ic === '🌀' && E.KINDS.shifting.say.endsWith('.'), 'kind', 'the dice never bring a shifting elite');
+  const fight = (elite, asked, cur) => ({ foe: { nm: 'Meadow Slime', elite }, asked, cur: cur === undefined ? null : { key: cur } });
+  const pool = ['dot', 'det2', 'mag', 'vecAdd'];
+  picks.length = 0;
+  const k = E.shift(fight('shifting', 3, 'dot'), 'dot', pool, ['mag']);
+  want(k !== 'dot' && pool.includes(k) && picks.length === 1 && picks[0][0] === 'det2,mag,vecAdd' && picks[0][1].join() === 'mag', 'moved', JSON.stringify([k, picks]));
+  want(E.shift(fight('shifting', 3, 'det2'), 'dot', pool) === 'dot', 'other topic', 'a riddle on another topic was moved');
+  want(E.shift(fight('shifting', 1, 'dot'), 'dot', pool) === 'dot', 'first', 'the first riddle of a fight was moved off the last fight\'s topic');
+  want(E.shift(fight('shifting', 3), 'dot', pool) === 'dot' && E.shift(fight('shifting', 3, 'dot'), 'dot', ['dot']) === 'dot' && E.shift(fight('shifting', 3, 'dot'), 'dot', null) === 'dot', 'nowhere', 'a lot of one, or no riddle before, was moved');
+  want(E.shift(null, 'dot', pool) === 'dot', 'no fight', 'no fight moved a topic');
+  for (const el of [...E.ORDER.filter(x => x !== 'shifting'), undefined]) want(E.shift(fight(el, 3, 'dot'), 'dot', pool) === 'dot', 'other ' + el, 'another foe moves a topic');
+  // a long fight, with a picker that would ask one topic over and over: never twice running
+  const B = fight('shifting', 0);
+  let run = 0, prev = null;
+  for (let i = 0; i < 300; i++) {
+    B.asked++;
+    const want0 = i % 3 ? 'dot' : pool[i % 4];
+    const key = E.shift(B, want0, pool);
+    if (key === prev) run++;
+    B.cur = { key }; prev = key;
+  }
+  want(run === 0, 'never twice', run + ' repeats');
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n"), 'wired', 'the fight does not ask a shifting elite\'s topic through it, or an old riddle is moved');
+  const ri = html.indexOf('      if(!this.old) key=Elite.shift('), rd = html.indexOf('      if(this.redo){ key=this.redo.key; diff=this.redo.diff; }');
+  want(ri > 0 && rd > ri, 'asked again', 'the riddle asked again after a miss can be moved');
+  return { checks };
+})();
+console.log(`  shifting elite     ${pad(shiftingNotes.checks.toLocaleString(), 12)}  (a ninth twist: never the same topic twice running)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
    topic; every fresh riddle after is on it, said above, until a fresh one is
    answered right; the riddle asked again after a miss does not end it, and a
@@ -37600,7 +37640,7 @@ const relentlessNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('relentless', key, msg); };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, { dot: 'Dot Product', det2: '2×2 Determinant' });
-  want(E.ORDER[E.ORDER.length - 1] === 'relentless' && E.KINDS.relentless.nm === 'Relentless' && E.KINDS.relentless.ic === '🔂', 'kind', 'the dice never bring a relentless elite');
+  want(E.ORDER.includes('relentless') && E.KINDS.relentless.nm === 'Relentless' && E.KINDS.relentless.ic === '🔂', 'kind', 'the dice never bring a relentless elite');
   const fight = elite => ({ foe: { nm: 'Meadow Slime', elite }, hound: null, rite: null, cur: null });
   const B = fight('relentless');
   const ask = (k, redo) => { B.cur = { key: E.hound(B, k), redo: !!redo }; return B.cur.key; };
@@ -37621,7 +37661,7 @@ const relentlessNotes = (() => {
     want(took === null && E.hound(P, 'dot') === 'dot' && E.houndTele(P) === '', 'other ' + el, 'another foe keeps on a topic');
   }
   for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
-  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
   want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
   // the card reads it back: how often it took up a topic, how often it was shaken off
   want(B.houndRuns === 2 && B.houndShook === 1, 'counted', JSON.stringify([B.houndRuns, B.houndShook]));

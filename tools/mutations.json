@@ -1,46 +1,39 @@
 {
-  "change": "Match up",
+  "change": "Shifting elites",
   "mutations": [
     {
-      "name": "match up: right on any pairing",
+      "name": "shifting: never moves a topic",
       "file": "index.html",
-      "find": "return c.pair.map((j,i)=>j!==null && c.order[j]===i); },",
-      "replace": "return c.pair.map((j,i)=>j!==null); },",
+      "find": "    return rest.length ? Mastery.pick(rest, prefer) : key;\n",
+      "replace": "    return key;\n",
       "run": "verify"
     },
     {
-      "name": "match up: an answer used twice",
+      "name": "shifting: moves the first riddle too",
       "file": "index.html",
-      "find": "|| c.pair.includes(j)) return;",
-      "replace": ") return;",
+      "find": "B.foe.elite!=='shifting' || !(B.asked>1) || !B.cur",
+      "replace": "B.foe.elite!=='shifting' || !B.cur",
       "run": "verify"
     },
     {
-      "name": "match up: a pair never undone",
+      "name": "shifting: moves every riddle",
       "file": "index.html",
-      "find": "if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }",
+      "find": "|| !B.cur.key || key!==B.cur.key) return key;",
+      "replace": "|| !B.cur.key) return key;",
+      "run": "verify"
+    },
+    {
+      "name": "shifting: not wired",
+      "file": "index.html",
+      "find": "      if(!this.old) key=Elite.shift(this, key, pool, prefer);",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "match up: answers in riddle order",
+      "name": "shifting: never rolled",
       "file": "index.html",
-      "find": "order:R.shuffle([0,1,2]), sel:null",
-      "replace": "order:[0,1,2], sel:null",
-      "run": "verify"
-    },
-    {
-      "name": "match up: no rule bounty",
-      "file": "index.html",
-      "find": "    const purse=RuleRun.pay('match', this.run);\n",
-      "replace": "    const purse='';\n",
-      "run": "verify"
-    },
-    {
-      "name": "match up: not in the mix",
-      "file": "index.html",
-      "find": "RankUp,OddOne,MatchUp]; },",
-      "replace": "RankUp,OddOne]; },",
+      "find": "'veiled','relentless','shifting'],",
+      "replace": "'veiled','relentless'],",
       "run": "verify"
     }
   ]
