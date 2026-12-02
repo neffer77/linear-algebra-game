@@ -46413,7 +46413,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the ten are worth 🪙 200 at most; it pays only
+     sitting for each drill, so the eleven are worth 🪙 220 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -47290,13 +47290,89 @@ const MatchUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Same rule? Two riddles side by side: does one rule answer both? Half the
+   time both are of one met topic, with different numbers; otherwise the
+   second is of a topic near it with a rule of its own, from its strand where
+   it can be, so the pair often looks alike and is not. A knight who can say
+   same or different before working either knows a rule by its shape and not
+   its surface. The reveal names both topics and their rules. Riddles drawn
+   with a figure are left out. Nothing is recorded and nothing saved: the
+   tally is the sitting's. */
+const SameRule = {
+  n:0, right:0, run:0, cur:null,
+  // one riddle of a topic, read without a figure, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const q=st && !st.fig && String(st.q||'').trim();
+    return q ? {k, q} : null;
+  },
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const own=opts.find(o=>o.k===k), others=opts.filter(o=>o.k!==k);
+    if(!own || !others.length) return null;
+    const same=R.chance(0.5), two=same ? own : R.pick(others);
+    const a=this.one(k); if(!a) return null;
+    let b=null;
+    for(let i=0; i<6 && !b; i++){ const y=this.one(two.k); if(y && y.q!==a.q) b=y; }
+    if(!b) return null;
+    a.rule=own.rule; b.rule=two.rule;
+    return {k, same, xs:R.shuffle([a, b]), done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return `<button class="btn sm" id="trainSame" onclick="SameRule.ask()">🪞 Same rule?
+        <span class="small" style="font-weight:400"><br>Two riddles: say if one rule answers both</span></button>`;
+  },
+  tally(){ return this.n ? `Called ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="sameDrill"><h2 style="font-size:15px;color:var(--gold)">🪞 Same rule?</h2>
+        <div class="sub" style="margin-top:4px">Does one rule answer both riddles? Say before working either.</div>
+        <div id="sameQs" style="margin-top:8px">${c.xs.map((x,i)=>`<div class="cxeg sameQ" data-i="${i}" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto"><b>${i+1}.</b> ${x.q}</div>`).join('')}</div>
+        <div id="sameOpts" style="margin-top:6px"><button class="btn choice" id="sameYes" data-correct="${c.same?1:0}" onclick="SameRule.pick(true)">One rule answers both</button><button class="btn choice" id="sameNo" data-correct="${c.same?0:1}" onclick="SameRule.pick(false)">Each needs its own rule</button></div>
+        <div id="sameOut"></div>
+        <div class="small" id="sameTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="sameBack" onclick="RuleMix.stop(); SameRule.close()">← Other drills</button>`;
+  },
+  pick(yes){
+    const c=this.cur; if(!c || c.done) return;
+    c.done=true;
+    const ok=!!yes===c.same;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('same', this.run);
+    const mine=yes ? 'sameYes' : 'sameNo';
+    document.querySelectorAll('#sameOpts .choice').forEach(b=>{ b.onclick=null; b.classList.add(b.id===mine ? (ok ? 'right' : 'wrong') : (ok ? 'faded' : 'right')); });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const say=c.same ? 'one rule answers both' : 'each needs its own rule';
+    const key=c.same ? `<b>Both · ${TOPIC_LABEL[c.k]||c.k}</b>: ${c.xs[0].rule}`
+      : c.xs.map((x,i)=>`<b>${i+1} · ${TOPIC_LABEL[x.k]||x.k}</b>: ${x.rule}`).join('<br>');
+    const other=c.xs.find(x=>x.k!==c.k), mk=other ? other.k : c.k;
+    document.getElementById('sameOut').innerHTML=`<div id="sameSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🪞 Right: ${say}.` : `Not quite: ${say}.`}</div>${purse}${Bounty.drill(ok)}
+      <div class="cxeg" id="sameKey" style="text-align:left">${key}</div>
+      <button class="btn gold" id="sameNext" style="margin-top:8px" onclick="RuleMix.next(SameRule)">Next pair</button>
+      ${ok ? '' : `<button class="btn sm" id="sameDrillIt" onclick="Train.startPool('${mk}')">🎯 Practise ${TOPIC_LABEL[mk]||mk}</button>`}`;
+    document.getElementById('sameTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Ten rule drills, each a button of its own, and a
+/* Rule drills, mixed. Eleven rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -47305,7 +47381,7 @@ const MatchUp = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47334,7 +47410,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;
@@ -47342,7 +47418,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }

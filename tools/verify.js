@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11369,7 +11369,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched'], ['SameRule', 'Called']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11394,7 +11394,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), { btn: () => '', stop() {} });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11407,7 +11407,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11810,7 +11810,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -11932,7 +11932,7 @@ const ruleMixNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
   const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
-  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp'];
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule'];
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
   const asked = [];
@@ -11940,7 +11940,7 @@ const ruleMixNotes = (() => {
   const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
   const doc = { querySelector: () => panel };
   const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
-  for (let open = 0; open <= 10; open++) {
+  for (let open = 0; open <= 11; open++) {
     const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
     want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
     if (open < 1) continue;
@@ -11957,7 +11957,7 @@ const ruleMixNotes = (() => {
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 1</div>'), 'first tag', panel.html);
   ds[2].n = 2; ds[2].right = 1; ds[5].n = 1; ds[5].right = 1; M.next(ds[2]);
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 2 · 2 of 3 right so far</div>'), 'counts its own', panel.html);
-  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match']]) {
+  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match'], ['SameRule', 'same']]) {
     want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
     want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
   }
@@ -37497,11 +37497,104 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  match up           ${pad(matchUpNotes.checks.toLocaleString(), 12)}  (three riddles of three topics and their answers, shuffled: say which answer is whose)`);
+/* Same rule? For every topic with a rule, many draws: two different riddles
+   without a figure, the met topic's among them; about half the time both of
+   that topic, otherwise the second of a topic with a different rule of its
+   own. Calling it counts the sitting's tally, pays the run purse and the
+   rule bounty when right, names the rule or both rules, offers practice on
+   the other topic when wrong, and records nothing. */
+const sameRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('same rule', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)], chance: p => Math.random() < p,
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const n0 = html.indexOf('const NameRule = {'), s0 = html.indexOf('\nconst SameRule = {') + 1;
+  const Game = { s: { topicStats: {} } };
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const cls = () => ({ s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } });
+  let opts = [];
+  const lay = () => { opts = ['sameYes', 'sameNo'].map(id => ({ id, classList: cls(), onclick: 1 })); };
+  const doc = { getElementById: el, querySelectorAll: s => s === '#sameOpts .choice' ? opts : [] };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const bumps = [], paid = [];
+  const Bounty = { bump(id, n) { bumps.push(id + n); }, drill: ok => ok ? '<i>drill</i>' : '' };
+  const Run = { say: RuleRun.say, pay(d, n) { paid.push(d + n); return n === 5 ? '<i>purse</i>' : ''; } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const src = html.slice(s0, html.indexOf('\n};\n', s0) + 3);
+  const SR = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return SameRule;')(
+    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  let made = 0, tried = 0, same = 0;
+  for (const k of keys) {
+    const own = FellRule.of(k).rule;
+    for (let r = 0; r < 10; r++) {
+      tried++;
+      const c = SR.make(k);
+      if (!c) continue;
+      made++; if (c.same) same++;
+      const ks = c.xs.map(x => x.k), qs = c.xs.map(x => x.q);
+      want(c.k === k && c.xs.length === 2 && ks.includes(k) && qs[0] !== qs[1] && qs.every(q => q.length > 0) && !c.done, 'two ' + k, JSON.stringify(ks));
+      if (c.same) want(ks.every(j => j === k) && c.xs.every(x => x.rule === own), 'same ' + k, JSON.stringify(c.xs.map(x => x.rule)));
+      else {
+        const o = c.xs.find(x => x.k !== k);
+        want(!!o && ks.filter(j => j === k).length === 1 && o.rule === FellRule.of(o.k).rule && o.rule !== own && c.xs.find(x => x.k === k).rule === own, 'apart ' + k, JSON.stringify(c.xs.map(x => [x.k, x.rule])));
+      }
+    }
+  }
+  // most draws can be made, and the two calls come about as often as each other
+  want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
+  want(Math.abs(same / made - 0.5) < 0.1, 'half', `${same} of ${made} the same`);
+  want(SR.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (SR.make(k)) return true; return false; });
+  Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
+  want(SR.btn().includes('id="trainSame" onclick="SameRule.ask()">🪞 Same rule?'), 'met', SR.btn());
+  const stats = JSON.stringify(Game.s.topicStats);
+  // a round of the kind asked for
+  const draw = s => { let c = null; for (let i = 0; i < 60; i++) { SR.ask(); if (SR.cur && SR.cur.same === s && SR.cur !== draw.last) { c = SR.cur; break; } } draw.last = c; lay(); return c; };
+  const c = draw(false), drawn = el('trainPick').innerHTML;
+  want(!!c && (drawn.match(/class="cxeg sameQ"/g) || []).length === 2 && c.xs.every((x, i) => drawn.includes(`<b>${i + 1}.</b> ${x.q}</div>`))
+    && drawn.includes('id="sameYes" data-correct="0" onclick="SameRule.pick(true)">One rule answers both</button>') && drawn.includes('id="sameNo" data-correct="1" onclick="SameRule.pick(false)">Each needs its own rule</button>')
+    && drawn.includes('id="sameBack" onclick="RuleMix.stop(); SameRule.close()">') && el('trainRun').style.display === 'none', 'drawn', drawn.slice(0, 300));
+  SR.pick(true);
+  const out = el('sameOut').innerHTML, o = c.xs.find(x => x.k !== c.k);
+  want(c.done && SR.n === 1 && SR.right === 0 && out.includes('Not quite: each needs its own rule.</div>') && !out.includes('<i>drill</i>'), 'miss', out.slice(0, 300));
+  want(c.xs.every((x, i) => out.includes(`<b>${i + 1} · ${TOPIC_LABEL[x.k]}</b>: ${x.rule}`)), 'key', out);
+  want(opts[0].classList.s.has('wrong') && opts[1].classList.s.has('right') && opts.every(b => b.onclick === null), 'miss marks', JSON.stringify(opts.map(b => [...b.classList.s])));
+  want(out.includes(`Train.startPool('${o.k}')">🎯 Practise ${TOPIC_LABEL[o.k]}</button>`) && out.includes('id="sameNext" style="margin-top:8px" onclick="RuleMix.next(SameRule)">Next pair') && el('sameTally').textContent === 'Called 0 of 1 this sitting', 'miss offers', el('sameTally').textContent);
+  want(bumps.length === 0 && paid.join() === 'same0', 'miss pays', JSON.stringify([bumps, paid]));
+  SR.pick(false);
+  want(SR.n === 1, 'once', 'a done round counted again');
+  // a pair of one rule, called different
+  const s = draw(true);
+  SR.pick(false);
+  const so = el('sameOut').innerHTML;
+  want(so.includes('Not quite: one rule answers both.</div>') && so.includes(`<b>Both · ${TOPIC_LABEL[s.k]}</b>: ${s.xs[0].rule}</div>`) && opts[1].classList.s.has('wrong') && opts[0].classList.s.has('right') && so.includes(`Train.startPool('${s.k}')`), 'same miss', so.slice(0, 400));
+  for (let n = 1; n <= 5; n++) {
+    const d = draw(n % 2 === 0);
+    SR.pick(d.same);
+    const r = el('sameOut').innerHTML;
+    want(r.includes(d.same ? '🪞 Right: one rule answers both.</div>' : '🪞 Right: each needs its own rule.</div>') && !r.includes('sameDrillIt') && r.includes('<i>drill</i>') && r.includes('<i>purse</i>') === (n === 5)
+      && opts[d.same ? 0 : 1].classList.s.has('right') && opts[d.same ? 1 : 0].classList.s.has('faded'), 'right ' + n, r.slice(0, 300));
+    want(el('sameTally').textContent === `Called ${n} of ${n + 2} this sitting${RuleRun.say(n)}`, 'tally ' + n, el('sameTally').textContent);
+  }
+  want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  same rule?         ${pad(sameRuleNotes.checks.toLocaleString(), 12)}  (two riddles: say if one rule answers both, before working either)`);
 /* Odd one out. For every topic with a rule, many draws: four riddles, all
    different and none with a figure, three of the topic and one of another
    with a different rule and no word of its name shared, that one marked.
@@ -37581,7 +37674,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();

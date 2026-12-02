@@ -31,15 +31,15 @@ module.exports = {
         head: p.querySelector('h2').textContent.trim(),
         ids: [...p.querySelectorAll('button')].map(b => b.id).join(),
         after: !!sharpen && panels.indexOf(p) === panels.indexOf(sharpen) + 1,
-        apart: !!sharpen && !sharpen.querySelector('#trainRule,#trainFind,#trainCheck,#trainSize,#trainSign,#trainKind,#trainMag,#trainRank,#trainOdd,#trainMatch'),
+        apart: !!sharpen && !sharpen.querySelector('#trainRule,#trainFind,#trainCheck,#trainSize,#trainSign,#trainKind,#trainMag,#trainRank,#trainOdd,#trainMatch,#trainSame'),
         wide: document.documentElement.scrollWidth <= innerWidth + 1,
       };
     });
     t.ok('the rule drills have a panel of their own', !!seen && seen.head === 'Rule drills', JSON.stringify(seen));
-    t.eq('it holds all ten, in order, and the mix', seen && seen.ids, 'trainRule,trainFind,trainCheck,trainSize,trainSign,trainKind,trainMag,trainRank,trainOdd,trainMatch,trainMix');
+    t.eq('it holds all eleven, in order, and the mix', seen && seen.ids, 'trainRule,trainFind,trainCheck,trainSize,trainSign,trainKind,trainMag,trainRank,trainOdd,trainMatch,trainSame,trainMix');
     t.ok('it follows the drills that pick topics, which hold none of them', !!seen && seen.after && seen.apart, JSON.stringify(seen));
     t.ok('it fits a phone', !!seen && seen.wide, JSON.stringify(seen));
-    for (const [btn, panel, back] of [['trainRule', 'ruleDrill', 'ruleBack'], ['trainFind', 'findDrill', 'findBack'], ['trainCheck', 'checkDrill', 'checkBack'], ['trainSize', 'sizeDrill', 'sizeBack'], ['trainSign', 'signDrill', 'signBack'], ['trainKind', 'kindDrill', 'kindBack'], ['trainMag', 'magDrill', 'magBack'], ['trainRank', 'rankDrill', 'rankBack'], ['trainOdd', 'oddDrill', 'oddBack'], ['trainMatch', 'matchDrill', 'matchBack']]) {
+    for (const [btn, panel, back] of [['trainRule', 'ruleDrill', 'ruleBack'], ['trainFind', 'findDrill', 'findBack'], ['trainCheck', 'checkDrill', 'checkBack'], ['trainSize', 'sizeDrill', 'sizeBack'], ['trainSign', 'signDrill', 'signBack'], ['trainKind', 'kindDrill', 'kindBack'], ['trainMag', 'magDrill', 'magBack'], ['trainRank', 'rankDrill', 'rankBack'], ['trainOdd', 'oddDrill', 'oddBack'], ['trainMatch', 'matchDrill', 'matchBack'], ['trainSame', 'sameDrill', 'sameBack']]) {
       await t.ev(id => document.getElementById(id).click(), btn);
       await sleep(250);
       t.ok(`${btn} still opens its drill`, await t.ev(id => !!document.getElementById(id), panel), btn);

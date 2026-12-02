@@ -1,39 +1,60 @@
 {
-  "change": "The full set",
+  "change": "Same rule?",
   "mutations": [
     {
-      "name": "full set: never raised",
+      "name": "same rule: always the same",
       "file": "index.html",
-      "find": "if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';",
-      "replace": "if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';",
+      "find": "    const same=R.chance(0.5), two=same ? own : R.pick(others);\n",
+      "replace": "    const same=true, two=same ? own : R.pick(others);\n",
       "run": "verify"
     },
     {
-      "name": "full set: not passed on",
+      "name": "same rule: the other's rule wrong",
       "file": "index.html",
-      "find": "srun:sChest, dry, fullset}) : null;",
-      "replace": "srun:sChest, dry}) : null;",
+      "find": "    a.rule=own.rule; b.rule=two.rule;\n",
+      "replace": "    a.rule=own.rule; b.rule=own.rule;\n",
       "run": "verify"
     },
     {
-      "name": "full set: one short",
+      "name": "same rule: answer flipped",
       "file": "index.html",
-      "find": "this.twists.length===E.ORDER.length && this.twists[",
-      "replace": "this.twists.length>=E.ORDER.length-1 && this.twists[",
+      "find": "    const ok=!!yes===c.same;\n",
+      "replace": "    const ok=!yes===c.same;\n",
       "run": "verify"
     },
     {
-      "name": "full set: uncounted",
+      "name": "same rule: counted twice",
       "file": "index.html",
-      "find": "return !!counted && !!E && this.twists",
-      "replace": "return !!E && this.twists",
+      "find": "    const c=this.cur; if(!c || c.done) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
+      "replace": "    const c=this.cur; if(!c) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
       "run": "verify"
     },
     {
-      "name": "full set: card silent",
+      "name": "same rule: bounty unpaid",
       "file": "index.html",
-      "find": " The full set: an epic find at the least.` : `A twist new",
-      "replace": "` : `A twist new",
+      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('same', this.run);",
+      "replace": "    const purse=RuleRun.pay('same', this.run);",
+      "run": "verify"
+    },
+    {
+      "name": "same rule: practise the wrong topic",
+      "file": "index.html",
+      "find": "const other=c.xs.find(x=>x.k!==c.k), mk=other ? other.k : c.k;",
+      "replace": "const other=c.xs.find(x=>x.k===c.k), mk=other ? other.k : c.k;",
+      "run": "verify"
+    },
+    {
+      "name": "same rule: left out of the mix",
+      "file": "index.html",
+      "find": "RankUp,OddOne,MatchUp,SameRule]; },",
+      "replace": "RankUp,OddOne,MatchUp]; },",
+      "run": "verify"
+    },
+    {
+      "name": "same rule: offered unmet",
+      "file": "index.html",
+      "find": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "replace": "    if(!Game.s) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
       "run": "verify"
     }
   ]
