@@ -623,7 +623,7 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .tiles .choice.wrong::before{content:'✗'; background:#ff8b8b; color:#2a0a0f;}
 .tiles.grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px;}
 .tiles.grid2 .choice{margin:0; min-height:64px; font-size:19px;}
-#choices.hooded .choice{display:none;}
+#choices.hooded .choice, #tChoices.hooded .choice{display:none;}
 .hoodBtn{width:100%; min-height:64px; font-size:17px; font-weight:800; color:#e8d7ff; border-color:#9b7fd1; grid-column:1/-1;}
 .bars{align-items:flex-end;}
 .bar .lbl{align-items:baseline;}
@@ -1169,6 +1169,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       </div>
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
+      <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>
       <button class="btn ghost" onclick="Train.quit()">← Leave the yard</button>
     </div>
     <button class="btn ghost" id="trainBack" onclick="UI.back()">← Back</button>
@@ -9588,6 +9589,11 @@ const Elite = {
   hooded(B, st){ return this.HOOD && !!B && !!B.foe && B.foe.elite==='hooded' && !B.rite && !B.answered && !!st && st===B.cur; },
   hood(B, st, box){
     if(!box || !this.hooded(B, st)) return false;
+    return this.cover(box);
+  },
+  // hood a box of answers under one button; the Training Grounds hood theirs with it too
+  cover(box){
+    if(!box || box.classList.contains('hooded') || !box.querySelector('.choice')) return false;
     box.classList.add('hooded');
     const b=document.createElement('button');
     b.className='btn hoodBtn'; b.id='hoodShow'; b.type='button';
@@ -47610,6 +47616,26 @@ const Train = {
     UI.go('s-train');
     this.startPool('fading');
   },
+  /* Hooded practice. A hooded elite keeps a fight's answers under one button
+     until the knight asks to see them, so the working comes first; the yard
+     can do the same for any drill. One button under the drill turns it on or
+     off for the sitting: while it is on, each question's four answers are
+     hooded until asked for. A ladder's easier forms and a built answer are
+     left as they are, and an answered question is never hooded. Nothing is
+     saved. */
+  hood:false,
+  hoodLabel(){ return \`🙈 Hood the answers: \${this.hood ? 'on' : 'off'}\`; },
+  canHood(){
+    const e=document.getElementById('tExplain');
+    return this.hood && !!this.cur && this.step()===this.cur && !(this.lesson && this.lesson.format==='build') && !(e && e.style.display==='block');
+  },
+  showHood(){ const b=document.getElementById('tHood'); if(b){ b.textContent=this.hoodLabel(); b.setAttribute('aria-pressed', this.hood ? 'true' : 'false'); } },
+  toggleHood(){
+    this.hood=!this.hood; this.showHood();
+    const box=document.getElementById('tChoices');
+    if(!this.hood) Elite.unhood(box);
+    else if(this.canHood()) Elite.cover(box);
+  },
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
@@ -47668,7 +47694,9 @@ const Train = {
         box.appendChild(b);
       });
       Tiles.lay(box, offered);
+      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked
     }
+    this.showHood();
     document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){

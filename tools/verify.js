@@ -37908,7 +37908,7 @@ const hoodedNotes = (() => {
     classList: null, textContent: '', id: '', className: '',
     insertBefore(k, ref) { k.parent = this; const i = this.kids.indexOf(ref); if (i < 0) this.kids.push(k); else this.kids.splice(i, 0, k); },
     get firstChild() { return this.kids[0] || null; },
-    querySelector(s) { return s === '.hoodBtn' ? this.kids.find(k => k.className.split(' ').includes('hoodBtn')) || null : null; },
+    querySelector(s) { const c = s.slice(1); return this.kids.find(k => k.className.split(' ').includes(c)) || null; },
     remove() { if (this.parent) this.parent.kids.splice(this.parent.kids.indexOf(this), 1); this.parent = null; } });
   const el = tag => { const e = mkEl(tag); e.classList = { add: x => e.cls.add(x), remove: x => e.cls.delete(x), contains: x => e.cls.has(x) }; return e; };
   const doc = { createElement: el };
@@ -37930,24 +37930,63 @@ const hoodedNotes = (() => {
   hb.onclick();
   want(!box.cls.has('hooded') && box.kids.length === 4 && box.kids.every(k => k.className === 'btn choice'), 'lifted', 'the button does not lift the hood');
   want(E.unhood(box) === false && E.unhood(null) === false, 'lift twice', 'a box with no hood was lifted');
-  const box2 = el('div');
-  want(E.hood(fight('swift'), cur, box2) === false && !box2.cls.has('hooded') && box2.kids.length === 0, 'other foe', 'another foe\'s box was hooded');
+  const box2 = el('div'); { const c = el('button'); c.className = 'btn choice'; box2.insertBefore(c, null); }
+  want(E.hood(fight('swift'), cur, box2) === false && !box2.cls.has('hooded') && box2.kids.length === 1, 'other foe', 'another foe\'s box was hooded');
   want(E.hood(fight('hooded'), cur, null) === false, 'no box', 'a missing box was hooded');
   E.hood(fight('hooded'), cur, box2);
-  want(E.unhood(box2) === true && !box2.cls.has('hooded') && box2.kids.length === 0, 'unhood', 'unhood leaves the hood or its button');
+  want(E.cover(box2) === false && box2.kids.length === 2, 'cover twice', 'a hooded box got a second button');
+  want(E.unhood(box2) === true && !box2.cls.has('hooded') && box2.kids.length === 1, 'unhood', 'unhood leaves the hood or its button');
+  want(E.cover(el('div')) === false, 'empty', 'a box with no answers was hooded');
   // the wiring: the step hoods after the answers are laid, an answer and a key lift it, the CSS hides the answers
   want(html.includes("    Tiles.lay(box, choices);\n    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked\n"), 'step', 'the riddle never hoods its answers');
   const an = html.indexOf('  answer(btn, choice){\n    if(this.answered) return;\n    this.answered=true; clearInterval(this.timer);\n    Talk.turn=null;\n    Elite.unhood(document.getElementById(\'choices\'));');
   want(an > 0 && an < html.indexOf("document.querySelectorAll('#choices .choice').forEach(b=>{", an), 'answer', 'an answer leaves the answers hooded');
   const ky = html.indexOf("    if(box && typeof Elite!=='undefined' && Elite.unhood(box)){ e.preventDefault(); return; }");
   want(ky > 0 && ky < html.indexOf("    const b=box && box.querySelectorAll('.choice')[i];", ky) && ky > html.indexOf("const box=on.querySelector(on.id==='s-battle' ? '#choices' : '#tChoices');"), 'key', 'a key picks an answer it cannot see');
-  want(html.includes('#choices.hooded .choice{display:none;}') && html.includes('.hoodBtn{width:100%;'), 'css', 'the answers show under the hood');
+  want(html.includes('#choices.hooded .choice, #tChoices.hooded .choice{display:none;}') && html.includes('.hoodBtn{width:100%;'), 'css', 'the answers show under the hood');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;") && hz.includes('hooded: !!suite.hooded'), 'harness', 'play suites meet hooded answers they did not ask for');
   want(!/Game\.s\.hood/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  hooded elite       ${pad(hoodedNotes.checks.toLocaleString(), 12)}  (a tenth twist: the answers stay hooded until asked, so the working comes first)`);
+/* Hooded practice: one button under a drill turns the hood on or off for the
+   sitting; while on, a question's answers are hooded when drawn, and turning
+   it on mid-question hoods them unless the question is answered, a ladder's
+   easier form or a built answer; turning it off lifts it. Nothing is saved. */
+const trainHoodNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hooded practice', key, msg); };
+  const t0 = html.indexOf('  hood:false,\n  hoodLabel(){'), body = html.slice(t0, html.indexOf('  startPool(what){', t0));
+  const els = { tExplain: { style: { display: 'none' } }, tHood: { textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, tChoices: { id: 'tChoices' } };
+  const log = [];
+  const Elite = { cover: b => { log.push('cover ' + b.id); return true; }, unhood: b => { log.push('unhood ' + b.id); return true; } };
+  const doc = { getElementById: id => els[id] || null };
+  const T = new Function('Elite', 'document', 'return {' + body + ' step(){ return (this.lesson && this.lesson.step) || this.cur; } };')(Elite, doc);
+  const cur = { key: 'dot', a: '3' };
+  want(T.hood === false && T.hoodLabel() === '🙈 Hood the answers: off', 'off', T.hoodLabel());
+  T.cur = cur; T.lesson = null;
+  T.toggleHood();
+  want(T.hood && els.tHood.textContent === '🙈 Hood the answers: on' && els.tHood.attrs['aria-pressed'] === 'true' && log.join() === 'cover tChoices', 'on', JSON.stringify([els.tHood, log]));
+  log.length = 0; T.toggleHood();
+  want(!T.hood && els.tHood.textContent === '🙈 Hood the answers: off' && els.tHood.attrs['aria-pressed'] === 'false' && log.join() === 'unhood tChoices', 'off again', JSON.stringify(log));
+  for (const [nm, set] of [['answered', () => { els.tExplain.style.display = 'block'; }], ['a ladder step', () => { T.lesson = { step: { a: 'True' } }; }],
+    ['a built answer', () => { T.lesson = { format: 'build' }; }], ['no question', () => { T.cur = null; }]]) {
+    T.hood = false; T.cur = cur; T.lesson = null; els.tExplain.style.display = 'none'; set(); log.length = 0;
+    T.toggleHood();
+    want(T.hood && log.length === 0 && T.canHood() === false, 'not ' + nm, 'hooded ' + nm);
+  }
+  T.hood = true; T.cur = cur; T.lesson = null; els.tExplain.style.display = 'none';
+  want(T.canHood() === true, 'can', 'a plain question with the hood on is not hooded');
+  // drawn hooded, labelled on every question, laid out under the drill, and styled
+  want(html.includes("      Tiles.lay(box, offered);\n      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked\n    }\n    this.showHood();\n"), 'drawn', 'a drawn question is not hooded');
+  want(html.includes('<div class="center small" id="tScore"></div>\n      <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>'), 'button', 'the drill has no hood button');
+  want(html.includes('#choices.hooded .choice, #tChoices.hooded .choice{display:none;}'), 'css', 'the yard\'s answers show under the hood');
+  want(!/Game\.s\.hood|Prefs\.d\.hood/i.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  hooded practice    ${pad(trainHoodNotes.checks.toLocaleString(), 12)}  (one button hoods a drill's answers for the sitting, so the working comes first)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
    topic; every fresh riddle after is on it, said above, until a fresh one is
    answered right; the riddle asked again after a miss does not end it, and a

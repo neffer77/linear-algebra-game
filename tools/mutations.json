@@ -1,53 +1,46 @@
 {
-  "change": "Hooded elites",
+  "change": "Hooded practice",
   "mutations": [
     {
-      "name": "hooded: never rolled",
+      "name": "hooded practice: never drawn hooded",
       "file": "index.html",
-      "find": "'relentless','shifting','hooded'],",
-      "replace": "'relentless','shifting'],",
-      "run": "verify"
-    },
-    {
-      "name": "hooded: never hoods",
-      "file": "index.html",
-      "find": "    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked\n",
+      "find": "      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked\n",
       "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "hooded: hoods every foe",
+      "name": "hooded practice: off leaves it",
       "file": "index.html",
-      "find": "!!B && !!B.foe && B.foe.elite==='hooded' && !B.rite",
-      "replace": "!!B && !!B.foe && !B.rite",
+      "find": "    if(!this.hood) Elite.unhood(box);\n    else if(this.canHood()) Elite.cover(box);",
+      "replace": "    if(this.canHood()) Elite.cover(box);",
       "run": "verify"
     },
     {
-      "name": "hooded: hoods ladder steps",
+      "name": "hooded practice: hoods answered",
       "file": "index.html",
-      "find": "!B.answered && !!st && st===B.cur; },",
-      "replace": "!B.answered && !!st; },",
+      "find": " && !(e && e.style.display==='block');\n  },",
+      "replace": ";\n  },",
       "run": "verify"
     },
     {
-      "name": "hooded: button never lifts",
+      "name": "hooded practice: hoods ladder steps",
       "file": "index.html",
-      "find": "    b.onclick=()=>this.unhood(box);\n",
-      "replace": "    b.onclick=()=>{};\n",
+      "find": "return this.hood && !!this.cur && this.step()===this.cur && ",
+      "replace": "return this.hood && !!this.cur && ",
       "run": "verify"
     },
     {
-      "name": "hooded: key picks blind",
+      "name": "hooded practice: label stuck",
       "file": "index.html",
-      "find": "    if(box && typeof Elite!=='undefined' && Elite.unhood(box)){ e.preventDefault(); return; }   // a key lifts a hood before it picks\n",
-      "replace": "\n",
+      "find": "  hoodLabel(){ return `🙈 Hood the answers: ${this.hood ? 'on' : 'off'}`; },",
+      "replace": "  hoodLabel(){ return `🙈 Hood the answers: off`; },",
       "run": "verify"
     },
     {
-      "name": "hooded: button left behind",
+      "name": "hooded practice: empty box hooded",
       "file": "index.html",
-      "find": "    const b=box.querySelector('.hoodBtn'); if(b) b.remove();\n",
-      "replace": "\n",
+      "find": "box.classList.contains('hooded') || !box.querySelector('.choice')) return false;",
+      "replace": "box.classList.contains('hooded')) return false;",
       "run": "verify"
     }
   ]
