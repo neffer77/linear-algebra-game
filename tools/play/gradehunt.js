@@ -23,7 +23,7 @@ const win = async (t, clean) => {
   for (let i = 0; i < 30 && !(await t.ev(() => !!document.getElementById('gradeLet'))); i++) await sleep(250);
   await sleep(300);
   return t.ev(() => ({ grade: (document.getElementById('gradeLet') || {}).textContent || null,
-    hunt: Game.s.bounties.find(b => b.id === 'grade' && b.n === 1 && b.gold === 160) || null, gold: Game.s.gold }));
+    hunt: Game.s.bounties.includes(window.__gradeB) ? window.__gradeB : null, gold: Game.s.gold }));
 };
 
 module.exports = {
@@ -39,6 +39,7 @@ module.exports = {
       window.__eliteChance = Elite.CHANCE; Elite.CHANCE = 0;
       Sitting.tops = 0;
       Game.s.bounties = [{ id: 'grade', n: 1, p: 0, gold: 160 }, { id: 'solve', n: 30, p: 0, gold: 210 }, { id: 'crit', n: 9, p: 0, gold: 288 }];
+      window.__gradeB = Game.s.bounties[0];   // followed by itself: once paid, a fresh grade hunt of the same size can take its place
       UI.go('s-map'); UI.renderMap();
       const el = document.querySelector('.bounty[data-bounty="grade"]');
       const row = el && /Win 1 fight at grade S/.test(el.textContent) ? el.textContent.replace(/\s+/g, ' ').trim() : null;

@@ -50,7 +50,7 @@ module.exports = {
       Game.s.maxHp = Game.s.hp = 1000; Battle.beastLeft = 0; Battle.wardUp = false;
     });
     const s = await t.ev(() => ({ elite: Battle.foe.elite, name: document.getElementById('foeName').textContent }));
-    t.ok('the foe comes back relentless, said on its bar', s.elite === 'relentless' && s.name.includes('🔂 Relentless'), JSON.stringify(s));
+    t.ok('the foe comes back relentless, said on its bar', s.elite === 'relentless' && s.name.includes('⭐ Relentless'), JSON.stringify(s));
     const a = await read(t);
     t.ok('before any miss it keeps on nothing', !a.hound && a.told === null, JSON.stringify(a));
     await t.ev(k => { window.__last = k; }, a.key);

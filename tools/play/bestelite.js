@@ -33,8 +33,8 @@ module.exports = {
     t.ok('with nothing beaten, the Bestiary lists no twists', !p.has, JSON.stringify(p));
     await t.ev(() => { Game.s.cleared['0:0'] = 'B'; });
     p = await look();
-    t.ok('one foe beaten, it folds every twist in order', p.has && p.summary === '⭐ The 6 elite twists a beaten foe can come back with' && p.ks === p.order, JSON.stringify(p));
-    t.ok('each with its sign, name and what it does', p.texts.length === 6 && p.texts.every((x, i) => x === p.want[i]), JSON.stringify(p.texts));
+    t.ok('one foe beaten, it folds every twist in order', p.has && p.summary === `⭐ The ${p.want.length} elite twists a beaten foe can come back with` && p.ks === p.order, JSON.stringify(p));
+    t.ok('each with its sign, name and what it does', p.texts.length === p.want.length && p.want.length >= 6 && p.texts.every((x, i) => x === p.want[i]), JSON.stringify(p.texts));
     t.ok('and it fits the phone', p.fits && p.wide, JSON.stringify(p));
     await t.ev(() => { delete Game.s.cleared['0:0']; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

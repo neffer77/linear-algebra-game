@@ -30,7 +30,7 @@ module.exports = {
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
     await t.ev(() => { Game.s.cleared['0:0'] = true; });
     const v = await fight(t, 'veiled');
-    t.ok('the foe comes back veiled, said on its bar', v.elite === 'veiled' && v.name.includes('🌫️ Veiled'), JSON.stringify(v));
+    t.ok('the foe comes back veiled, said on its bar', v.elite === 'veiled' && v.name.includes('⭐ Veiled'), JSON.stringify(v));
     t.ok('its riddle says only that it is veiled, on a phone', v.head.startsWith('🌫️ Veiled: name its rule yourself') && !v.head.toUpperCase().includes(String(v.topic).toUpperCase()) && v.fits && v.wide, JSON.stringify(v));
     await t.ev(() => { if (!Battle.over) Battle.flee(); UI.go('s-map'); });
     await sleep(150);
