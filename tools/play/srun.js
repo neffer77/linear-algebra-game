@@ -65,7 +65,7 @@ module.exports = {
       Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
       const clean = document.getElementById('comboTxt').textContent.includes('🏅 an S here makes 4 in a row');
       Battle.missed = 1; Battle.updateBars();
-      const after = document.getElementById('comboTxt').textContent.includes('in a row');
+      const after = document.getElementById('comboTxt').textContent.includes('an S here makes');   // the win streak's own "in a row" stays
       Battle.flee(); return { clean, after, run: Sitting.sRun };
     });
     t.ok('in the next fight the line says what an S makes of the run, until a miss', line.clean && !line.after, JSON.stringify(line));
