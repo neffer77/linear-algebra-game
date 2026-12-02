@@ -12244,6 +12244,35 @@ const sittingRunTagNotes = (() => {
   want(html.includes("    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line\n    document.getElementById('comboTxt').textContent += Familiar.tag(this);"), 'line', 'the fight line does not say the run');
   return { checks };
 })();
+/* The run hunt, in the fight: when an S here makes a run long enough to fill
+   a hunt for a run at S on the board, the line says what the hunt pays; a
+   paid hunt, a shorter run, another kind of hunt or no board says nothing. */
+const sittingHuntTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const G = { s: null };
+  const S = new Function('Game', src + ';return Sitting;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting hunt tag', key, msg); };
+  want(S.huntTag(2) === '', 'no knight', JSON.stringify(S.huntTag(2)));
+  G.s = { bounties: [{ id: 'solve', n: 30, p: 0, gold: 210 }] };
+  want(S.huntTag(5) === '', 'other hunt', 'a hunt of another kind is named');
+  for (const n of [2, 3]) for (let p = 0; p <= n; p++) for (let run = 1; run <= 4; run++) {
+    G.s = { bounties: [{ id: 'crit', n: 9, p: 0, gold: 288 }, { id: 'row', n, p, gold: 400 }] };
+    const t = S.huntTag(run);
+    want(p < n && run >= n ? t === ' · fills the run hunt, 🪙 400' : t === '', `${n} ${p} ${run}`, JSON.stringify(t));
+  }
+  G.s = { bounties: [{ id: 'row', n: 2, p: 1, gold: 400 }] };
+  S.sRun = 1;
+  want(S.runTag({ mode: 'campaign', missed: 0 }) === '  ·  🏅 an S here makes 2 in a row · fills the run hunt, 🪙 400', 'tag', JSON.stringify(S.runTag({ mode: 'campaign', missed: 0 })));
+  want(S.runTag({ mode: 'campaign', missed: 1 }) === '', 'missed', 'a miss still rules the S out');
+  G.s = { bounties: [{ id: 'row', n: 3, p: 2, gold: 520 }] };
+  S.sRun = 2;
+  want(S.runTag({ mode: 'campaign', missed: 0 }) === '  ·  🏅 an S here makes 3 in a row: a sure chest · fills the run hunt, 🪙 520', 'chest', JSON.stringify(S.runTag({ mode: 'campaign', missed: 0 })));
+  G.s = { };
+  want(S.huntTag(3) === '', 'no board', 'a knight with no board is told of a hunt');
+  return { checks };
+})();
 /* The sitting's tally, kept in parts: every part of the tally is one span
    that does not wrap, the dots fall between spans, and the words are the same
    as the plain tally's. */
@@ -36951,6 +36980,7 @@ console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padSta
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
+console.log(`  sitting hunt tag     ${String(sittingHuntTagNotes.checks).padStart(5)}  (when an S here fills a run hunt on the board, the fight's line says what the hunt pays)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
 console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);

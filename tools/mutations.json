@@ -1,32 +1,32 @@
 {
-  "change": "The slip's rule, in the yard",
+  "change": "The run hunt, in the fight",
   "mutations": [
     {
-      "name": "train rule: unsaid",
+      "name": "hunt tag: unsaid",
       "file": "index.html",
-      "find": "+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);",
-      "replace": "+this.byHandHtml(this.last);",
+      "find": ": a sure chest' : ''}${this.huntTag(this.sRun+1)}` : ''; },",
+      "replace": ": a sure chest' : ''}` : ''; },",
       "run": "verify"
     },
     {
-      "name": "train rule: open",
+      "name": "hunt tag: paid still named",
       "file": "index.html",
-      "find": "<details class=\"fellRule\" id=\"trainSlipRule\"",
-      "replace": "<details open class=\"fellRule\" id=\"trainSlipRule\"",
+      "find": "x.id==='row' && x.p<x.n && n>=x.n",
+      "replace": "x.id==='row' && n>=x.n",
       "run": "verify"
     },
     {
-      "name": "train rule: no example",
+      "name": "hunt tag: too soon",
       "file": "index.html",
-      "find": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
-      "replace": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div></details>`;",
+      "find": "x.id==='row' && x.p<x.n && n>=x.n",
+      "replace": "x.id==='row' && x.p<x.n && n>=x.n-1",
       "run": "verify"
     },
     {
-      "name": "train rule: with nothing slipped",
+      "name": "hunt tag: wrong purse",
       "file": "index.html",
-      "find": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '';",
-      "replace": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '<details id=\"trainSlipRule\"></details>';",
+      "find": "` · fills the run hunt, 🪙 ${b.gold}`",
+      "replace": "` · fills the run hunt, 🪙 ${b.gold*2}`",
       "run": "verify"
     }
   ]

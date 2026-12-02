@@ -11928,7 +11928,11 @@ const Sitting = {
   },
   /* In the fight: once there is a win at S to build on, the line under the
      foe says what an S here makes of the run, until a miss rules the S out. */
-  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? `  ·  🏅 an S here makes ${this.sRun+1} in a row${(this.sRun+1)%this.RUN===0 ? ': a sure chest' : ''}` : ''; },
+  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? `  ·  🏅 an S here makes ${this.sRun+1} in a row${(this.sRun+1)%this.RUN===0 ? ': a sure chest' : ''}${this.huntTag(this.sRun+1)}` : ''; },
+  /* ... and when a run that long fills a hunt for a run at S on the bounty
+     board, the line says what the hunt pays, so the S is worth its purse. */
+  huntTag(n){ const g=typeof Game!=='undefined' && Game.s, b=g && (g.bounties||[]).find(x=>x.id==='row' && x.p<x.n && n>=x.n);
+    return b ? ` · fills the run hunt, 🪙 ${b.gold}` : ''; },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
   mile(){ return this.wins>0 && this.wins%this.EVERY===0; },
   // the first victory of a sitting pays double experience

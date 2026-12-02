@@ -57,6 +57,15 @@ module.exports = {
     t.ok('a win short of S breaks the run but keeps the count', b.grade !== 'S' && !!b.hunt && b.hunt.p === 1, JSON.stringify(b));
     const c = await win(t, true);
     t.ok('a new run of one leaves it at one', c.grade === 'S' && !!c.hunt && c.hunt.p === 1, JSON.stringify(c));
+    const tag = await t.ev(() => {
+      Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
+      const clean = document.getElementById('comboTxt').textContent.includes('🏅 an S here makes 2 in a row · fills the run hunt, 🪙 400');
+      Battle.missed = 1; Battle.updateBars();
+      const after = document.getElementById('comboTxt').textContent.includes('fills the run hunt');
+      Battle.flee(); return { clean, after, run: Sitting.sRun };
+    });
+    t.ok('in the next fight the line says an S fills the hunt, until a miss', tag.clean && !tag.after && tag.run === 1, JSON.stringify(tag));
     const d = await win(t, true);
     t.ok('a second win at S in a row pays the hunt', d.grade === 'S' && !d.hunt && d.gold >= c.gold + 400, JSON.stringify(d));
     await t.ev(() => { if (Chest.pending) Chest.close(); Elite.CHANCE = window.__eliteChance; UI.go('s-title'); });
