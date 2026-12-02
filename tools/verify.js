@@ -12041,6 +12041,26 @@ const nextSChestNotes = (() => {
   want(html.split('this.sChest()').length === 2, 'place', 'the next fight\'s line does not say the sure chest');
   return { checks };
 })();
+/* Fortune on the road: the next fight's line says a chest there finds rare
+   at the least exactly while fortune has turned, after any sure chest. */
+const nextFortuneNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const NextFight = {'), html.indexOf('const Battle = {'));
+  const UI = { nextFoe: () => null }, WarPath = { n: 0, pct: () => 0 }, Game = { lowFor: () => null, s: {} }, Reckon = { line: () => '' };
+  const Loot = { plainRun: 0, DRY: 3, dry() { return this.plainRun >= this.DRY; } };
+  const [N, Sitting] = new Function('UI', 'WarPath', 'Game', 'document', 'Reckon', 'Loot', src + ';return [NextFight, Sitting];')(UI, WarPath, Game, {}, Reckon, Loot);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next fortune', key, msg); };
+  const f = { nm: 'Meadow Slime', hp: 52, atk: 9 }, say = ' 🍀 A chest there finds rare at the least.</div>';
+  for (let p = 0; p < 7; p++) for (let r = 0; r < 4; r++) {
+    Loot.plainRun = p; Sitting.sRun = r;
+    const h = N.html({ ri: 0, fi: 1, f });
+    want(p >= 3 ? h.includes(say) && h.split('🍀').length === 2 : !h.includes('🍀'), `plain ${p} run ${r}`, h.slice(0, 260));
+    if (p >= 3 && r === 2) want(h.includes('a sure chest.' + say), `order ${p}`, h.slice(0, 260));
+  }
+  want(html.split('this.fortune()').length === 2 && html.includes('${this.sChest()}${this.fortune()}</div>`'), 'place', 'the next fight\'s line does not say fortune has turned');
+  return { checks };
+})();
 /* The best run, in the tally: the sitting's tally says the longest run of
    wins at S this sitting beside the count of them, from a run of two; a
    single S, or none in a row, says only the count. */
@@ -36851,6 +36871,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  next fortune         ${String(nextFortuneNotes.checks).padStart(5)}  (the next fight's line says a chest there finds rare at the least once fortune has turned)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);

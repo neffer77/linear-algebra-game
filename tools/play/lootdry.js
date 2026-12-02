@@ -2,7 +2,9 @@
  *
  * On a phone, with every rarity roll forced to common: after three plain finds
  * in a row, a clean win's chest finds rare and its card says fortune turned,
- * and the count starts again; the next chest is plain and says nothing.
+ * and the count starts again; the next chest is plain and says nothing. After
+ * a third plain find, the victory card's line for the next fight says a chest
+ * there finds rare at the least.
  * Nothing new is saved.
  */
 'use strict';
@@ -21,11 +23,12 @@ const win = async t => {
     Battle.ehp = 1; Battle.answered = false; Battle.answer(null, Battle.step().a);
   });
   await sleep(500);
+  const next = await t.ev(() => { const e = document.getElementById('nextFight'); return e ? e.textContent : ''; });
   await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
   for (let i = 0; i < 40 && !(await t.ev(() => !!Chest.pending && !!document.getElementById('ccard'))); i++) await sleep(250);
   await sleep(400);
-  return t.ev(() => { const e = document.getElementById('cDry'), r = e && e.getBoundingClientRect();
-    return { rar: Chest.pending ? Chest.pending.rar : null, line: e ? e.textContent : '', fits: !e || r.right <= innerWidth + 1, run: Loot.plainRun }; });
+  return t.ev(next => { const e = document.getElementById('cDry'), r = e && e.getBoundingClientRect();
+    return { rar: Chest.pending ? Chest.pending.rar : null, line: e ? e.textContent : '', fits: !e || r.right <= innerWidth + 1, run: Loot.plainRun, next }; }, next);
 };
 
 module.exports = {
@@ -52,7 +55,10 @@ module.exports = {
     t.ok('and the map\'s card no longer says it', await t.ev(() => { UI.go('s-map'); UI.renderMap(); return !document.getElementById('heroDry'); }));
     await t.ev(() => { Sitting.sRun = 0; });
     const b = await win(t);
-    t.ok('the next chest is plain and says nothing of fortune', b.rar !== 'rare' && b.line === '' && b.run === 1, JSON.stringify(b));
+    t.ok('the next chest is plain and says nothing of fortune', b.rar !== 'rare' && b.line === '' && b.run === 1 && !b.next.includes('🍀'), JSON.stringify(b));
+    await t.ev(() => { Sitting.sRun = 0; Loot.plainRun = 2; });
+    const c = await win(t);
+    t.ok('a third plain find in a row, and the next fight\'s line says a chest there finds rare', c.rar !== 'rare' && c.run === 3 && c.next.endsWith('🍀 A chest there finds rare at the least.'), JSON.stringify(c));
     await t.ev(() => { if (Chest.pending) Chest.close(); Loot.rollRarity = window.__rr; Elite.CHANCE = window.__eliteChance; Loot.plainRun = 0; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },

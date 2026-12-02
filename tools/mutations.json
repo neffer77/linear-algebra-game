@@ -1,39 +1,32 @@
 {
-  "change": "A hunt for a run at S",
+  "change": "Fortune, on the road",
   "mutations": [
     {
-      "name": "row hunt: never counted",
+      "name": "road fortune: unsaid",
       "file": "index.html",
-      "find": "    if(counted) Bounty.bump('row', Sitting.sRun);",
-      "replace": "",
+      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
+      "replace": "${path}${this.sChest()}</div>`",
       "run": "verify"
     },
     {
-      "name": "row hunt: runs added up",
+      "name": "road fortune: always",
       "file": "index.html",
-      "find": "mk:()=>({n:R.pick([2,3])}), peak:true,",
-      "replace": "mk:()=>({n:R.pick([2,3])}),",
+      "find": "typeof Loot!=='undefined' && Loot.dry() ? ' 🍀",
+      "replace": "typeof Loot!=='undefined' ? ' 🍀",
       "run": "verify"
     },
     {
-      "name": "row hunt: points nowhere special",
+      "name": "road fortune: a plain find early",
       "file": "index.html",
-      "find": "    if(b.id==='row') return Object.assign(w, {ic:'🏅',",
-      "replace": "    if(b.id==='rowX') return Object.assign(w, {ic:'🏅',",
+      "find": "  fortune(){ return typeof Loot!=='undefined' && Loot.dry()",
+      "replace": "  fortune(){ return typeof Loot!=='undefined' && Loot.plainRun>=2",
       "run": "verify"
     },
     {
-      "name": "row hunt: pays less",
+      "name": "road fortune: before the sure chest",
       "file": "index.html",
-      "find": "gold:b=>200*b.n}",
-      "replace": "gold:b=>160*b.n}",
-      "run": "verify"
-    },
-    {
-      "name": "row hunt: counts wins, not the run",
-      "file": "index.html",
-      "find": "Bounty.bump('row', Sitting.sRun);",
-      "replace": "Bounty.bump('row', Sitting.wins);",
+      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
+      "replace": "${path}${this.fortune()}${this.sChest()}</div>`",
       "run": "verify"
     }
   ]
