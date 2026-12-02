@@ -1,60 +1,46 @@
 {
-  "change": "Same rule?",
+  "change": "Hooded practice",
   "mutations": [
     {
-      "name": "same rule: always the same",
+      "name": "hooded practice: never drawn hooded",
       "file": "index.html",
-      "find": "    const same=R.chance(0.5), two=same ? own : R.pick(others);\n",
-      "replace": "    const same=true, two=same ? own : R.pick(others);\n",
+      "find": "      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "same rule: the other's rule wrong",
+      "name": "hooded practice: off leaves it",
       "file": "index.html",
-      "find": "    a.rule=own.rule; b.rule=two.rule;\n",
-      "replace": "    a.rule=own.rule; b.rule=own.rule;\n",
+      "find": "    if(!this.hood) Elite.unhood(box);\n    else if(this.canHood()) Elite.cover(box);",
+      "replace": "    if(this.canHood()) Elite.cover(box);",
       "run": "verify"
     },
     {
-      "name": "same rule: answer flipped",
+      "name": "hooded practice: hoods answered",
       "file": "index.html",
-      "find": "    const ok=!!yes===c.same;\n",
-      "replace": "    const ok=!yes===c.same;\n",
+      "find": " && !(e && e.style.display==='block');\n  },",
+      "replace": ";\n  },",
       "run": "verify"
     },
     {
-      "name": "same rule: counted twice",
+      "name": "hooded practice: hoods ladder steps",
       "file": "index.html",
-      "find": "    const c=this.cur; if(!c || c.done) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
-      "replace": "    const c=this.cur; if(!c) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
+      "find": "return this.hood && !!this.cur && this.step()===this.cur && ",
+      "replace": "return this.hood && !!this.cur && ",
       "run": "verify"
     },
     {
-      "name": "same rule: bounty unpaid",
+      "name": "hooded practice: label stuck",
       "file": "index.html",
-      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('same', this.run);",
-      "replace": "    const purse=RuleRun.pay('same', this.run);",
+      "find": "  hoodLabel(){ return `🙈 Hood the answers: ${this.hood ? 'on' : 'off'}`; },",
+      "replace": "  hoodLabel(){ return `🙈 Hood the answers: off`; },",
       "run": "verify"
     },
     {
-      "name": "same rule: practise the wrong topic",
+      "name": "hooded practice: empty box hooded",
       "file": "index.html",
-      "find": "const other=c.xs.find(x=>x.k!==c.k), mk=other ? other.k : c.k;",
-      "replace": "const other=c.xs.find(x=>x.k===c.k), mk=other ? other.k : c.k;",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: left out of the mix",
-      "file": "index.html",
-      "find": "RankUp,OddOne,MatchUp,SameRule]; },",
-      "replace": "RankUp,OddOne,MatchUp]; },",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: offered unmet",
-      "file": "index.html",
-      "find": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    if(!Game.s) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "find": "box.querySelector('.hoodBtn') || !box.querySelector('.choice')) return false;",
+      "replace": "box.querySelector('.hoodBtn')) return false;",
       "run": "verify"
     }
   ]

@@ -1,7 +1,7 @@
 /* Fresh twists first.
  *
- * With eight of the nine twists felled this sitting, every elite rolled
- * comes with the ninth. These checks roll a beaten foe's rematch as an elite
+ * With all but one of the twists felled this sitting, every elite rolled
+ * comes with the last one. These checks roll a beaten foe's rematch as an elite
  * five times on a phone and read its twist each time, then open the Bestiary
  * and read the line saying one is left. Nothing new is saved.
  */

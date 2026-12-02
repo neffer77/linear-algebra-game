@@ -623,6 +623,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .tiles .choice.wrong::before{content:'✗'; background:#ff8b8b; color:#2a0a0f;}
 .tiles.grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px;}
 .tiles.grid2 .choice{margin:0; min-height:64px; font-size:19px;}
+#choices.hooded .choice, #tChoices.hooded .choice{display:none;}
+.hoodBtn{width:100%; min-height:64px; font-size:17px; font-weight:800; color:#e8d7ff; border-color:#9b7fd1; grid-column:1/-1;}
 .bars{align-items:flex-end;}
 .bar .lbl{align-items:baseline;}
 #foeName{font-family:var(--serif); font-size:13px;}
@@ -1167,6 +1169,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       </div>
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
+      <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>
       <button class="btn ghost" onclick="Train.quit()">← Leave the yard</button>
     </div>
     <button class="btn ghost" id="trainBack" onclick="UI.back()">← Back</button>
@@ -9561,7 +9564,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9572,7 +9575,39 @@ const Elite = {
     scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'},
     veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'},
     relentless:{ic:'🔂', nm:'Relentless', say:'once you miss a topic, it asks on that topic until you answer a fresh riddle on it right.'},
-    shifting:{ic:'🌀', nm:'Shifting', say:'it never asks the same topic twice running, so every riddle needs its rule found afresh.'}
+    shifting:{ic:'🌀', nm:'Shifting', say:'it never asks the same topic twice running, so every riddle needs its rule found afresh.'},
+    hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'}
+  },
+  /* A hooded elite. Four answers on show let a knight pick the one that looks
+     right without working the riddle, and recognising an answer is not the
+     same as reaching it. A hooded elite keeps its riddle's answers hooded
+     under one button until the knight asks to see them, so the working comes
+     first and the answers only check it. A ladder's steps, a rite's motes and
+     a riddle already answered are left as they are; a key pressed for an
+     answer lifts the hood first. */
+  HOOD:true,
+  hooded(B, st){ return this.HOOD && !!B && !!B.foe && B.foe.elite==='hooded' && !B.rite && !B.answered && !!st && st===B.cur; },
+  hood(B, st, box){
+    if(!box) return false;
+    if(!this.hooded(B, st)){ this.unhood(box); return false; }   // a box drawn again keeps its class: lift a stale hood
+    return this.cover(box);
+  },
+  // hood a box of answers under one button; the Training Grounds hood theirs with it too
+  cover(box){
+    if(!box || box.querySelector('.hoodBtn') || !box.querySelector('.choice')) return false;   // answers drawn afresh lose the button, not the class
+    box.classList.add('hooded');
+    const b=document.createElement('button');
+    b.className='btn hoodBtn'; b.id='hoodShow'; b.type='button';
+    b.textContent='🙈 Worked it out? Show the answers';
+    b.onclick=()=>this.unhood(box);
+    box.insertBefore(b, box.firstChild);
+    return true;
+  },
+  unhood(box){
+    if(!box || !box.classList.contains('hooded')) return false;
+    box.classList.remove('hooded');
+    const b=box.querySelector('.hoodBtn'); if(b) b.remove();
+    return true;
   },
   /* A shifting elite. The fight's topic picker can ask one topic two or three
      times running, and the second is then answered on the first one's rule
@@ -9632,9 +9667,9 @@ const Elite = {
     return this.make(foe, R.pick(this.fresh()));
   },
   /* Fresh twists first. While the sitting has twists still to fell, an elite
-     comes with one of those, so a sitting can collect all nine in nine elite
-     wins, not the twenty-five or so the dice take on average; once all nine
-     have fallen, any of the nine. */
+     comes with one of those, so a sitting can collect all ten in ten elite
+     wins, not the thirty or so the dice take on average; once all ten have
+     fallen, any of the ten. */
   fresh(){
     const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
     return left.length ? left : this.ORDER;
@@ -12085,7 +12120,7 @@ const Sitting = {
     const n=this.twists.length, all=E.ORDER.length;
     return \`<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ \${n>=all ? \`Every twist felled this sitting, all \${all}: the last was \${K.ic} \${K.nm}. The full set: an epic find at the least.\` : \`A twist new to this sitting: \${K.ic} \${K.nm}, \${n} of \${all} felled.\`}</div>\`;
   },
-  /* The full set. The win that fells the last of the nine twists this
+  /* The full set. The win that fells the last of the ten twists this
      sitting drops an epic find at the least, as a realm march does. Only
      that win: the set is complete once, and a twist felled again is not new. */
   fullSet(counted){
@@ -12172,9 +12207,18 @@ const Sitting = {
   parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
+  /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
+     how many of the ten twists the sitting has felled, or that it has all of
+     them, so the set can be followed from the map between fights. */
+  twistTally(){
+    const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;
+    if(!n || !E) return '';
+    const all=E.ORDER.length;
+    return n>=all ? \`, all <b>\${all}</b> twists\` : \`, <b>\${n}</b> of \${all} twists\`;
+  },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
@@ -12879,6 +12923,7 @@ const Battle = {
       box.appendChild(b);
     });
     Tiles.lay(box, choices);
+    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked
     this.renderPerfect();
     this.renderWork();
     // The power bar is re-read here because more than one ability's readiness
@@ -13012,6 +13057,7 @@ const Battle = {
     if(this.answered) return;
     this.answered=true; clearInterval(this.timer);
     Talk.turn=null;
+    Elite.unhood(document.getElementById('choices'));   // an answer built on the keypad shows the answers it was marked against
     const st = this.step();
     const ok = choice===st.a;
     const el = performance.now()-this.qStart;
@@ -13594,7 +13640,7 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
-    const fullset=Sitting.fullSet(counted);   // the last of the nine twists felled this sitting: an epic find at the least
+    const fullset=Sitting.fullSet(counted);   // the last of the ten twists felled this sitting: an epic find at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
@@ -14247,6 +14293,7 @@ const Tiles = {
     const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
     if(i<0) return;
     const box=on.querySelector(on.id==='s-battle' ? '#choices' : '#tChoices');
+    if(box && typeof Elite!=='undefined' && Elite.unhood(box)){ e.preventDefault(); return; }   // a key lifts a hood before it picks
     const b=box && box.querySelectorAll('.choice')[i];
     if(b && b.onclick && !b.classList.contains('faded')){ e.preventDefault(); b.click(); }
   }
@@ -47229,15 +47276,15 @@ const MatchUp = {
   },
   make(k){
     const opts=NameRule.options(k); if(!opts) return null;
-    const ks=[k].concat(R.shuffle(opts.map(o=>o.k).filter(j=>j!==k)).slice(0, 2));
-    if(ks.length<3) return null;
     const xs=[], qs=new Set(), as=new Set();
-    for(const j of ks){
-      let x=null;
-      for(let i=0; i<6 && !x; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)) x=y; }
-      if(!x) return null;
-      qs.add(x.q); as.add(x.a); xs.push(x);
-    }
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    const take=j=>{
+      for(let i=0; i<6; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)){ qs.add(y.q); as.add(y.a); xs.push(y); return true; } }
+      return false;
+    };
+    if(!take(k)) return null;
+    for(const j of R.shuffle(opts.map(o=>o.k).filter(j=>j!==k))) if(xs.length<3) take(j);
+    if(xs.length<3) return null;
     return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
   },
   btn(){
@@ -47570,6 +47617,26 @@ const Train = {
     UI.go('s-train');
     this.startPool('fading');
   },
+  /* Hooded practice. A hooded elite keeps a fight's answers under one button
+     until the knight asks to see them, so the working comes first; the yard
+     can do the same for any drill. One button under the drill turns it on or
+     off for the sitting: while it is on, each question's four answers are
+     hooded until asked for. A ladder's easier forms and a built answer are
+     left as they are, and an answered question is never hooded. Nothing is
+     saved. */
+  hood:false,
+  hoodLabel(){ return \`🙈 Hood the answers: \${this.hood ? 'on' : 'off'}\`; },
+  canHood(){
+    const e=document.getElementById('tExplain');
+    return this.hood && !!this.cur && this.step()===this.cur && !(this.lesson && this.lesson.format==='build') && !(e && e.style.display==='block');
+  },
+  showHood(){ const b=document.getElementById('tHood'); if(b){ b.textContent=this.hoodLabel(); b.setAttribute('aria-pressed', this.hood ? 'true' : 'false'); } },
+  toggleHood(){
+    this.hood=!this.hood; this.showHood();
+    const box=document.getElementById('tChoices');
+    if(!this.hood) Elite.unhood(box);
+    else if(this.canHood()) Elite.cover(box);
+  },
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
@@ -47628,7 +47695,9 @@ const Train = {
         box.appendChild(b);
       });
       Tiles.lay(box, offered);
+      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked
     }
+    this.showHood();
     document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){

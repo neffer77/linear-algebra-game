@@ -1,8 +1,8 @@
 /* The full set.
  *
- * With eight of the nine twists felled this sitting, these checks win an
- * elite with the ninth on a phone and read the card's line and the find,
- * which is epic at the least; then win the ninth again and read that the
+ * With all but one of the twists felled this sitting, these checks win an
+ * elite with the last on a phone and read the card's line and the find,
+ * which is epic at the least; then win the last again and read that the
  * card says nothing and the find is not raised by the set. Nothing new is
  * saved.
  */
@@ -42,7 +42,7 @@ const finish = async (t) => {
 
 module.exports = {
   name: 'fullset',
-  title: 'The full set · the last of the nine twists felled this sitting drops an epic find at the least',
+  title: 'The full set · the last of the ten twists felled this sitting drops an epic find at the least',
   viewport: { width: 360, height: 780 },
   async run(t) {
     await t.newKnight('Ada');
@@ -55,7 +55,7 @@ module.exports = {
     });
     await win(t, 'cunning');
     let r = await finish(t);
-    t.ok('the ninth twist says the full set on the card, on a phone', r.text === '⭐ Every twist felled this sitting, all 9: the last was 🎭 Cunning. The full set: an epic find at the least.' && r.fits && r.wide, JSON.stringify(r));
+    t.ok('the last twist says the full set on the card, on a phone', r.text === '⭐ Every twist felled this sitting, all 10: the last was 🎭 Cunning. The full set: an epic find at the least.' && r.fits && r.wide, JSON.stringify(r));
     t.ok('and drops an epic find at the least', r.rolls.length === 1 && r.rolls[0].fullset && ['epic', 'legendary'].includes(r.rolls[0].rar), JSON.stringify(r.rolls));
     await win(t, 'cunning');
     r = await finish(t);

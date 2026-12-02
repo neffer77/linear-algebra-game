@@ -12583,7 +12583,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 9 && E.ORDER.every(k => E.KINDS[k]), 'nine', 'the twists the fight rolls moved; this check copies nine');
+  want(E.ORDER.length === 10 && E.ORDER.every(k => E.KINDS[k]), 'ten', 'the twists the fight rolls moved; this check copies ten');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -37702,14 +37702,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 9 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 10 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 9 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 10 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 9 && S.twistLine(true) === head + 'Every twist felled this sitting, all 9: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 10 && S.twistLine(true) === head + 'Every twist felled this sitting, all 10: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -37724,9 +37724,40 @@ const twistsFelledNotes = (() => {
   return { checks };
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
+/* Twists, in the tally: once a twist has fallen the sitting's tally says how
+   many of the ten it has felled beside the elites, all ten once they are,
+   and a repeat or a plain win leaves the count as it was. */
+const twistTallyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('twist tally', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function('Elite', src + ';return Sitting;')(Elite); S.parts = t => t;
+  const win = elite => S.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite } }, 10);
+  win(undefined);
+  want(S.twistTally() === '' && !S.html().includes('⭐'), 'none', S.html());
+  const seen = [];
+  const order = Elite.ORDER.slice().reverse();
+  order.forEach((k, i) => {
+    win(k); seen.push(k);
+    const N = Elite.ORDER.length, part = i + 1 >= N ? `, all <b>${N}</b> twists` : `, <b>${i + 1}</b> of ${N} twists`;
+    want(S.twistTally() === part && S.html().includes(` · ⭐ <b>${S.elites}</b> ${S.elites === 1 ? 'elite' : 'elites'}${part} · `), 'after ' + k, S.html());
+    // a repeat and a plain win leave it
+    win(order[0]); win(undefined);
+    want(S.twistTally() === part, 'again ' + k, S.twistTally());
+  });
+  want(S.elites === 2 * Elite.ORDER.length && S.twists.length === Elite.ORDER.length, 'counts', `${S.elites} ${S.twists.length}`);
+  const S0 = new Function(src + ';return Sitting;')(); S0.parts = t => t;
+  S0.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite: 'swift' } }, 10);
+  want(S0.twistTally() === '' && S0.html().includes(' · ⭐ <b>1</b> elite · '), 'no elites known', S0.html());
+  want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the ten twists are felled)`);
 /* Fresh twists first. While the sitting has twists still to fell, an elite
    rolls one of those; with every twist felled, or no sitting, any of the
-   nine. A first meeting is never an elite, the odds are as they were, and
+   ten. A first meeting is never an elite, the odds are as they were, and
    a twist owed is still the one owed. The Bestiary says how many are left. */
 const freshTwistsNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -37766,14 +37797,14 @@ const freshTwistsNotes = (() => {
   const b0 = html.indexOf('  elitesHtml(beaten){'), bb = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
   const best = tw => new Function('Elite', 'Sitting', 'return {' + bb + '};')(E, { twists: tw }).elitesHtml(3);
   const line = n => `<div class="small" id="twistNext" style="margin-top:6px;color:var(--gold)">⭐ An elite comes with a twist you have not felled this sitting while any are left: ${n} to go.</div></details>`;
-  want(best(['swift', 'veiled']).endsWith(line(7)), 'bestiary two', best(['swift', 'veiled']).slice(-220));
+  want(best(['swift', 'veiled']).endsWith(line(E.ORDER.length - 2)), 'bestiary two', best(['swift', 'veiled']).slice(-220));
   want(best(E.ORDER.filter(k => k !== 'swift')).endsWith(line(1)), 'bestiary one left', 'the last twist left is not said');
   want(!best([]).includes('twistNext') && !best(E.ORDER.slice()).includes('twistNext'), 'bestiary none', 'the line shows with none felled, or all');
   want(!/Game\.s\.(fresh|twist)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the nine twists this sitting
+/* The full set. The win that fells the last of the ten twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -37785,13 +37816,14 @@ const fullSetNotes = (() => {
   const S = new Function('Elite', src + ';return Sitting;')(Elite);
   const win = elite => S.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite } }, 10);
   want(S.fullSet(true) === false, 'none', 'a sitting with nothing felled has the set');
-  Elite.ORDER.slice(0, 8).forEach(k => { win(k); want(S.fullSet(true) === false, 'short ' + k, 'the set came early'); });
+  const N = Elite.ORDER.length;
+  Elite.ORDER.slice(0, N - 1).forEach(k => { win(k); want(S.fullSet(true) === false, 'short ' + k, 'the set came early'); });
   win(Elite.ORDER[0]);
   want(S.fullSet(true) === false, 'a repeat', 'a twist felled again finished the set');
   win(undefined);
   want(S.fullSet(true) === false, 'plain', 'a plain win finished the set');
-  win(Elite.ORDER[8]);
-  want(S.twists.length === 9 && S.fullSet(true) === true, 'ninth', 'the ninth twist does not finish the set');
+  win(Elite.ORDER[N - 1]);
+  want(S.twists.length === N && S.fullSet(true) === true, 'last', 'the last twist does not finish the set');
   want(S.fullSet(false) === false, 'not counted', 'a win the sitting did not count finished the set');
   win(Elite.ORDER[3]);
   want(S.fullSet(true) === false, 'after', 'a win after the set finished it again');
@@ -37810,7 +37842,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the nine twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the ten twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -37823,7 +37855,7 @@ const shiftingNotes = (() => {
   const picks = [];
   const M = { pick(p, prefer) { picks.push([p.join(), prefer]); return p[Math.floor(Math.random() * p.length)]; } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, M, {});
-  want(E.ORDER[E.ORDER.length - 1] === 'shifting' && E.KINDS.shifting.nm === 'Shifting' && E.KINDS.shifting.ic === '🌀' && E.KINDS.shifting.say.endsWith('.'), 'kind', 'the dice never bring a shifting elite');
+  want(E.ORDER.includes('shifting') && E.KINDS.shifting.nm === 'Shifting' && E.KINDS.shifting.ic === '🌀' && E.KINDS.shifting.say.endsWith('.'), 'kind', 'the dice never bring a shifting elite');
   const fight = (elite, asked, cur) => ({ foe: { nm: 'Meadow Slime', elite }, asked, cur: cur === undefined ? null : { key: cur } });
   const pool = ['dot', 'det2', 'mag', 'vecAdd'];
   picks.length = 0;
@@ -37863,6 +37895,103 @@ const shiftingNotes = (() => {
   return { checks };
 })();
 console.log(`  shifting elite     ${pad(shiftingNotes.checks.toLocaleString(), 12)}  (a ninth twist: never the same topic twice running)`);
+/* A hooded elite: a tenth twist. Its riddle's answers are hooded under one
+   button until the knight asks to see them; the button lifts the hood, and so
+   does a key pressed for an answer, or an answer built on the keypad. A
+   ladder's step, a rite, a riddle answered and any other foe are left as they
+   are. Play suites fight without the hood unless they ask for it. */
+const hoodedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hooded', key, msg); };
+  const mkEl = tag => ({ tag, kids: [], cls: new Set(), parent: null,
+    classList: null, textContent: '', id: '', className: '',
+    insertBefore(k, ref) { k.parent = this; const i = this.kids.indexOf(ref); if (i < 0) this.kids.push(k); else this.kids.splice(i, 0, k); },
+    get firstChild() { return this.kids[0] || null; },
+    querySelector(s) { const c = s.slice(1); return this.kids.find(k => k.className.split(' ').includes(c)) || null; },
+    remove() { if (this.parent) this.parent.kids.splice(this.parent.kids.indexOf(this), 1); this.parent = null; } });
+  const el = tag => { const e = mkEl(tag); e.classList = { add: x => e.cls.add(x), remove: x => e.cls.delete(x), contains: x => e.cls.has(x) }; return e; };
+  const doc = { createElement: el };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'document', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {}, doc);
+  const K = E.KINDS.hooded;
+  want(E.ORDER[E.ORDER.length - 1] === 'hooded' && K && K.nm === 'Hooded' && K.ic === '🙈' && K.say.endsWith('.'), 'kind', 'the dice never bring a hooded elite');
+  const cur = { key: 'dot', q: 'x', a: '3', choices: ['1', '2', '3', '4'] };
+  const fight = (elite, more) => Object.assign({ foe: { nm: 'Meadow Slime', elite }, cur, rite: null, answered: false }, more || {});
+  want(E.hooded(fight('hooded'), cur) === true, 'hooded', 'a hooded foe\'s riddle shows its answers');
+  for (const [nm, B, st] of [['another twist', fight('shifting'), cur], ['plain foe', fight(undefined), cur], ['no foe', { cur }, cur], ['no fight', null, cur],
+    ['a ladder step', fight('hooded'), { q: 'step', a: 'True' }], ['a rite', fight('hooded', { rite: { i: 0 } }), cur], ['answered', fight('hooded', { answered: true }), cur], ['no step', fight('hooded'), null]])
+    want(E.hooded(B, st) === false, 'not ' + nm, 'the hood came down on ' + nm);
+  E.HOOD = false; want(E.hooded(fight('hooded'), cur) === false, 'off', 'the hood came down with it turned off'); E.HOOD = true;
+  // the box: hooded under one button, first in the box; the button lifts it
+  const box = el('div'); ['1', '2', '3', '4'].forEach(c => { const b = el('button'); b.className = 'btn choice'; box.insertBefore(b, null); });
+  want(E.hood(fight('hooded'), cur, box) === true && box.cls.has('hooded') && box.kids.length === 5, 'hood', JSON.stringify([...box.cls]));
+  const hb = box.firstChild;
+  want(hb.id === 'hoodShow' && hb.className === 'btn hoodBtn' && hb.type === 'button' && hb.textContent === '🙈 Worked it out? Show the answers' && typeof hb.onclick === 'function', 'button', JSON.stringify([hb.id, hb.className, hb.textContent]));
+  hb.onclick();
+  want(!box.cls.has('hooded') && box.kids.length === 4 && box.kids.every(k => k.className === 'btn choice'), 'lifted', 'the button does not lift the hood');
+  want(E.unhood(box) === false && E.unhood(null) === false, 'lift twice', 'a box with no hood was lifted');
+  const box2 = el('div'); { const c = el('button'); c.className = 'btn choice'; box2.insertBefore(c, null); }
+  want(E.hood(fight('swift'), cur, box2) === false && !box2.cls.has('hooded') && box2.kids.length === 1, 'other foe', 'another foe\'s box was hooded');
+  want(E.hood(fight('hooded'), cur, null) === false, 'no box', 'a missing box was hooded');
+  E.hood(fight('hooded'), cur, box2);
+  want(E.cover(box2) === false && box2.kids.length === 2, 'cover twice', 'a hooded box got a second button');
+  want(E.unhood(box2) === true && !box2.cls.has('hooded') && box2.kids.length === 1, 'unhood', 'unhood leaves the hood or its button');
+  want(E.cover(el('div')) === false, 'empty', 'a box with no answers was hooded');
+  // answers drawn afresh into a box that kept its class: the hood comes back with its button, or goes
+  const box3 = el('div'); { const c = el('button'); c.className = 'btn choice'; box3.insertBefore(c, null); } box3.cls.add('hooded');
+  want(E.hood(fight('hooded'), cur, box3) === true && box3.firstChild.className === 'btn hoodBtn' && box3.kids.length === 2, 'drawn again', 'answers drawn again under a hood have no button');
+  const box4 = el('div'); { const c = el('button'); c.className = 'btn choice'; box4.insertBefore(c, null); } box4.cls.add('hooded');
+  want(E.hood(fight('swift'), cur, box4) === false && !box4.cls.has('hooded'), 'stale', 'a stale hood stays over another foe\'s answers');
+  // the wiring: the step hoods after the answers are laid, an answer and a key lift it, the CSS hides the answers
+  want(html.includes("    Tiles.lay(box, choices);\n    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked\n"), 'step', 'the riddle never hoods its answers');
+  const an = html.indexOf('  answer(btn, choice){\n    if(this.answered) return;\n    this.answered=true; clearInterval(this.timer);\n    Talk.turn=null;\n    Elite.unhood(document.getElementById(\'choices\'));');
+  want(an > 0 && an < html.indexOf("document.querySelectorAll('#choices .choice').forEach(b=>{", an), 'answer', 'an answer leaves the answers hooded');
+  const ky = html.indexOf("    if(box && typeof Elite!=='undefined' && Elite.unhood(box)){ e.preventDefault(); return; }");
+  want(ky > 0 && ky < html.indexOf("    const b=box && box.querySelectorAll('.choice')[i];", ky) && ky > html.indexOf("const box=on.querySelector(on.id==='s-battle' ? '#choices' : '#tChoices');"), 'key', 'a key picks an answer it cannot see');
+  want(html.includes('#choices.hooded .choice, #tChoices.hooded .choice{display:none;}') && html.includes('.hoodBtn{width:100%;'), 'css', 'the answers show under the hood');
+  const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
+  want(hz.includes("if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;") && hz.includes('hooded: !!suite.hooded'), 'harness', 'play suites meet hooded answers they did not ask for');
+  want(!/Game\.s\.hood/i.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  hooded elite       ${pad(hoodedNotes.checks.toLocaleString(), 12)}  (a tenth twist: the answers stay hooded until asked, so the working comes first)`);
+/* Hooded practice: one button under a drill turns the hood on or off for the
+   sitting; while on, a question's answers are hooded when drawn, and turning
+   it on mid-question hoods them unless the question is answered, a ladder's
+   easier form or a built answer; turning it off lifts it. Nothing is saved. */
+const trainHoodNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hooded practice', key, msg); };
+  const t0 = html.indexOf('  hood:false,\n  hoodLabel(){'), body = html.slice(t0, html.indexOf('  startPool(what){', t0));
+  const els = { tExplain: { style: { display: 'none' } }, tHood: { textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, tChoices: { id: 'tChoices' } };
+  const log = [];
+  const Elite = { cover: b => { log.push('cover ' + b.id); return true; }, unhood: b => { log.push('unhood ' + b.id); return true; } };
+  const doc = { getElementById: id => els[id] || null };
+  const T = new Function('Elite', 'document', 'return {' + body + ' step(){ return (this.lesson && this.lesson.step) || this.cur; } };')(Elite, doc);
+  const cur = { key: 'dot', a: '3' };
+  want(T.hood === false && T.hoodLabel() === '🙈 Hood the answers: off', 'off', T.hoodLabel());
+  T.cur = cur; T.lesson = null;
+  T.toggleHood();
+  want(T.hood && els.tHood.textContent === '🙈 Hood the answers: on' && els.tHood.attrs['aria-pressed'] === 'true' && log.join() === 'cover tChoices', 'on', JSON.stringify([els.tHood, log]));
+  log.length = 0; T.toggleHood();
+  want(!T.hood && els.tHood.textContent === '🙈 Hood the answers: off' && els.tHood.attrs['aria-pressed'] === 'false' && log.join() === 'unhood tChoices', 'off again', JSON.stringify(log));
+  for (const [nm, set] of [['answered', () => { els.tExplain.style.display = 'block'; }], ['a ladder step', () => { T.lesson = { step: { a: 'True' } }; }],
+    ['a built answer', () => { T.lesson = { format: 'build' }; }], ['no question', () => { T.cur = null; }]]) {
+    T.hood = false; T.cur = cur; T.lesson = null; els.tExplain.style.display = 'none'; set(); log.length = 0;
+    T.toggleHood();
+    want(T.hood && log.length === 0 && T.canHood() === false, 'not ' + nm, 'hooded ' + nm);
+  }
+  T.hood = true; T.cur = cur; T.lesson = null; els.tExplain.style.display = 'none';
+  want(T.canHood() === true, 'can', 'a plain question with the hood on is not hooded');
+  // drawn hooded, labelled on every question, laid out under the drill, and styled
+  want(html.includes("      Tiles.lay(box, offered);\n      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked\n    }\n    this.showHood();\n"), 'drawn', 'a drawn question is not hooded');
+  want(html.includes('<div class="center small" id="tScore"></div>\n      <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>'), 'button', 'the drill has no hood button');
+  want(html.includes('#choices.hooded .choice, #tChoices.hooded .choice{display:none;}'), 'css', 'the yard\'s answers show under the hood');
+  want(!/Game\.s\.hood|Prefs\.d\.hood/i.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  hooded practice    ${pad(trainHoodNotes.checks.toLocaleString(), 12)}  (one button hoods a drill's answers for the sitting, so the working comes first)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
    topic; every fresh riddle after is on it, said above, until a fresh one is
    answered right; the riddle asked again after a miss does not end it, and a

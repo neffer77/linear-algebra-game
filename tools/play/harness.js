@@ -185,7 +185,8 @@ async function runSuite(browser, suite) {
   // after a victory, all at random, and twenty right answers hatch a familiar
   // that mends health, and a realm's sky may hold an omen, and a day streak
   // adds gold to a sitting's first victory, and every tenth victory brings a
-  // letter with a draught in it, and a riddle may come from an earlier realm. Suites that count
+  // letter with a draught in it, and a riddle may come from an earlier realm, and
+  // a hooded elite hides its answers until asked. Suites that count
   // a fight's gold or health or run long fights fight without them; their own
   // suites ask for them.
   await page.addInitScript(opts => addEventListener('DOMContentLoaded', () => {
@@ -197,7 +198,8 @@ async function runSuite(browser, suite) {
     if (!opts.old && typeof OldRiddle !== 'undefined') OldRiddle.CHANCE = 0;
     if (!opts.hearth && typeof Hearth !== 'undefined') Hearth.STEP = 0;
     if (!opts.letters && typeof Letters !== 'undefined') Letters.EVERY = Infinity;
-  }), { gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
+    if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;
+  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
   let crash = null;
   try {
     await page.goto(URL);
