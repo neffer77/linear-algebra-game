@@ -10441,6 +10441,23 @@ const Grade = {
     const say=(x, i)=>`<span data-mark="${x.id}" data-ok="${x.ok?1:0}" style="opacity:${x.ok?1:.55}">${x.ic}${x.ok ? '✓' : i===1 ? `${Math.min(best, 4)}/5` : '○'}</span>`;
     return `Grade <b style="color:${this.COL[g]}">${g}</b> so far ${m.map(say).join(' ')}`;
   },
+  /* A mark, as it moves. The tag row says the grade so far, but a mark won
+     or lost changed it without a word. When one moves in a campaign fight, a
+     toast says which and the grade it leaves: the streak reaching five, the
+     first miss, health falling to half or rising over it again. A fight's
+     first look only notes the marks. Nothing is saved. */
+  GAIN:{streak:'🔥 A streak of five: that mark is held', hale:'❤️ Over half your health again: that mark is back'},
+  LOSS:{clean:'🎯 A miss: the no-miss mark is lost', hale:'❤️ Half your health or less: that mark is lost'},
+  shift(B, hp, mx){
+    if(!B || B.mode!=='campaign' || B.over) return '';
+    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was=B.gradeMarks;
+    B.gradeMarks=m.map(x=>x.ok);
+    if(!was) return '';
+    const say=m.filter((x,i)=>x.ok!==was[i]).map(x=>(x.ok ? this.GAIN : this.LOSS)[x.id]).filter(Boolean);
+    if(!say.length) return '';
+    const g=this.of(m);
+    return `${say.join('. ')}. Grade <b style="color:${this.COL[g]}">${g}</b> so far.`;
+  },
   next(m){
     const open=m.find(x=>!x.ok);
     if(!open) return 'All three marks: the top grade.';
@@ -12266,6 +12283,7 @@ const Battle = {
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
     this.heavy=null;   // nor any heaviest blow
+    this.gradeMarks=null;   // nor has any grade mark moved
     this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.sworn=false; this.oathBroken=false;   // nor any oath
@@ -12340,6 +12358,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
+    const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
     ct.classList.toggle('blaze', this.combo>=8);

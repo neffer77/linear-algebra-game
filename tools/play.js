@@ -128,6 +128,7 @@ const SUITES = [
   require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
   require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
   require('./play/gradenow'),    // a campaign fight's tag row says its grade so far and each mark
+  require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold

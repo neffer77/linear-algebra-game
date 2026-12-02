@@ -1,39 +1,39 @@
 {
-  "change": "Smallest first",
+  "change": "A mark, as it moves",
   "mutations": [
     {
-      "name": "smallest first: biggest first",
+      "name": "grade mark: untold",
       "file": "index.html",
-      "find": "order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v)",
-      "replace": "order:[0,1,2].sort((i,j)=>xs[j].v-xs[i].v)",
+      "find": "if(moved) UI.toast(moved);",
+      "replace": "if(moved && 0) UI.toast(moved);",
       "run": "verify"
     },
     {
-      "name": "smallest first: two alike",
+      "name": "grade mark: first look told",
       "file": "index.html",
-      "find": "if(x && xs.every(y=>Math.abs(y.v-x.v)>1e-9 && String(y.st.q)!==String(x.st.q))) xs.push(x);",
-      "replace": "if(x && xs.every(y=>String(y.st.q)!==String(x.st.q))) xs.push(x);",
+      "find": "    if(!was) return '';\n    const say=",
+      "replace": "    if(!was) return 'x';\n    const say=",
       "run": "verify"
     },
     {
-      "name": "smallest first: not offered",
+      "name": "grade mark: kept across fights",
       "file": "index.html",
-      "find": "+MagUp.btn()+RankUp.btn();",
-      "replace": "+MagUp.btn();",
+      "find": "    this.gradeMarks=null;   // nor has any grade mark moved\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "smallest first: no swapped pair",
+      "name": "grade mark: only the first",
       "file": "index.html",
-      "find": "${this.verdict(c, p)}</div>${this.slip(c, p)}${purse}",
-      "replace": "${this.verdict(c, p)}</div>${purse}",
+      "find": "return `${say.join('. ')}. Grade",
+      "replace": "return `${say[0]}. Grade",
       "run": "verify"
     },
     {
-      "name": "smallest first: unpaid",
+      "name": "grade mark: in every mode",
       "file": "index.html",
-      "find": "const purse=RuleRun.pay('rank', this.run);",
-      "replace": "const purse='';",
+      "find": "if(!B || B.mode!=='campaign' || B.over) return '';\n    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was",
+      "replace": "if(!B || B.over) return '';\n    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was",
       "run": "verify"
     }
   ]

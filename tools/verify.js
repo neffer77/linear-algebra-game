@@ -10956,6 +10956,45 @@ const fightTagNotes = (() => {
 /* The grade, as it stands: in a campaign fight the tag row says the grade if
    the foe fell now and each mark, held, lost, or the streak's count to five;
    any other mode or a fight that is over says nothing. */
+/* A mark, as it moves: in a campaign fight, each grade mark won or lost is
+   told in a toast with the grade it leaves. The fight's first look says
+   nothing; the streak's five, the first miss, health at half and back over it
+   each say theirs, two at once say both, a mark that stays says nothing, and
+   another mode or a fight that is over says nothing. A new fight starts the
+   marks over, and the fight's bars call it after drawing the grade. */
+const gradeMarkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade mark', key, msg); };
+  const a = html.indexOf('\nconst Grade = {'), G = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Grade;')();
+  const col = { S: 'var(--gold)', A: 'var(--green)', B: 'var(--blue)', C: 'var(--dim)' };
+  const tail = g => ` Grade <b style="color:${col[g]}">${g}</b> so far.`;
+  const B = { mode: 'campaign', missed: 0, combo: 0, runBest: 0, over: null, gradeMarks: null };
+  const step = (set, hp, want_, key) => { Object.assign(B, set); const r = G.shift(B, hp, 10); want(r === want_, key, r); };
+  step({}, 10, '', 'first look');
+  step({ combo: 3 }, 10, '', 'nothing moved');
+  step({ combo: 5 }, 10, '🔥 A streak of five: that mark is held.' + tail('S'), 'streak');
+  step({ combo: 6 }, 10, '', 'still held');
+  step({ runBest: 6, combo: 0, missed: 1 }, 8, '🎯 A miss: the no-miss mark is lost.' + tail('A'), 'miss');
+  step({ missed: 2 }, 6, '', 'a second miss');
+  step({}, 5, '❤️ Half your health or less: that mark is lost.' + tail('B'), 'half');
+  step({}, 6, '❤️ Over half your health again: that mark is back.' + tail('A'), 'back');
+  const C = { mode: 'campaign', missed: 0, combo: 2, runBest: 2, over: null, gradeMarks: null };
+  G.shift(C, 10, 10); Object.assign(C, { missed: 1, combo: 0 });
+  const two = G.shift(C, 4, 10);
+  want(two === '🎯 A miss: the no-miss mark is lost. ❤️ Half your health or less: that mark is lost.' + tail('C'), 'both', two);
+  for (const mode of ['arena', 'dungeon', 'daily', 'train']) {
+    const D = { mode, missed: 0, combo: 0, runBest: 0, gradeMarks: null };
+    G.shift(D, 10, 10); D.missed = 1;
+    want(G.shift(D, 3, 10) === '' && D.gradeMarks === null, 'mode ' + mode, 'another mode is told its marks');
+  }
+  const E = { mode: 'campaign', missed: 0, combo: 0, runBest: 0, gradeMarks: [true, false, true], over: 'won' };
+  E.combo = 5; want(G.shift(E, 10, 10) === '', 'over', 'a fight that is over is told a mark');
+  want(html.includes("    this.heavy=null;   // nor any heaviest blow\n    this.gradeMarks=null;   // nor has any grade mark moved\n"), 'reset', 'a fight keeps the last one\'s marks');
+  want(html.includes("Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands\n    const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves\n"), 'told', 'the fight does not tell a mark that moves');
+  want(!/Game\.s\.gradeMarks/.test(html), 'saved', 'the marks are saved');
+  return { checks };
+})();
 const gradeNowNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Grade = {'), html.indexOf('const Battle = {'));
@@ -37140,6 +37179,7 @@ console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStar
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
+console.log(`  a grade mark moves   ${String(gradeMarkNotes.checks).padStart(5)}  (a mark won or lost in a fight, told with the grade it leaves)`);
 console.log(`  grade now            ${String(gradeNowNotes.checks).padStart(5)}  (in a campaign fight the tag row says the grade if the foe fell now, and each mark)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
 console.log(`  sitting hunt tag     ${String(sittingHuntTagNotes.checks).padStart(5)}  (when an S here fills a run hunt on the board, the fight's line says what the hunt pays)`);
