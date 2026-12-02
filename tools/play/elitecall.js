@@ -39,7 +39,7 @@ const finish = async (t) => {
 const call = (t) => t.ev(() => {
   const m = document.getElementById('roadMore'); if (m) m.open = true;
   const e = document.getElementById('eliteCall'), g = document.getElementById('eliteCallGo'), b = g && g.getBoundingClientRect();
-  return { here: !!e, text: e ? e.innerText : '', go: g ? g.innerText : '', fits: !!g && b.right <= innerWidth + 1 && b.height >= 40, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+  return { here: !!e, text: e ? e.innerText : '', say: Elite.called ? Elite.KINDS[Elite.called.k].say : '', go: g ? g.innerText : '', fits: !!g && b.right <= innerWidth + 1 && b.height >= 40, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
 });
 
 module.exports = {
@@ -55,6 +55,7 @@ module.exports = {
     await finish(t);
     let r = await call(t);
     t.ok('the victory card offers a call', r.here && r.text.includes('9 twists still to fell this sitting') && /plain blows? fells? it/.test(r.text), JSON.stringify(r));
+    t.ok('the call says what its twist does', !!r.say && r.text.includes(r.say), JSON.stringify(r));
     t.ok('the call names a fresh twist and the foe', /Call out a .+ \S+/.test(r.go) && !r.go.includes('Swift'), JSON.stringify(r));
     t.ok('the call fits the phone', r.fits && r.wide, JSON.stringify(r));
     await t.ev(() => document.getElementById('eliteCallGo').click());

@@ -1,25 +1,18 @@
 {
-  "change": "Odd one out wears its own mark",
+  "change": "The call out says what its twist does",
   "mutations": [
     {
-      "name": "odd mark: button shares the piece",
+      "name": "call says: line dropped",
       "file": "index.html",
-      "find": "id=\"trainOdd\" onclick=\"OddOne.ask()\">🦓 Odd one out",
-      "replace": "id=\"trainOdd\" onclick=\"OddOne.ask()\">🧩 Odd one out",
+      "find": "<div class=\"small\" id=\"eliteCallSay\">${K.ic} ${K.nm}: ${K.say}</div>",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "odd mark: heading shares the piece",
+      "name": "call says: name only",
       "file": "index.html",
-      "find": "<h2 style=\"font-size:15px;color:var(--gold)\">🦓 Odd one out</h2>",
-      "replace": "<h2 style=\"font-size:15px;color:var(--gold)\">🧩 Odd one out</h2>",
-      "run": "verify"
-    },
-    {
-      "name": "odd mark: kind takes the zebra",
-      "file": "index.html",
-      "find": "id=\"trainKind\" onclick=\"KindUp.ask()\">🧩 What kind of answer?",
-      "replace": "id=\"trainKind\" onclick=\"KindUp.ask()\">🦓 What kind of answer?",
+      "find": "id=\"eliteCallSay\">${K.ic} ${K.nm}: ${K.say}</div>",
+      "replace": "id=\"eliteCallSay\">${K.ic} ${K.nm}</div>",
       "run": "verify"
     }
   ]

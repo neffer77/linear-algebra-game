@@ -37791,6 +37791,7 @@ const callOutNotes = (() => {
   const h = Elite.callHtml(B(), true), k = Elite.called && Elite.called.k, K = Elite.KINDS[k] || {};
   want(h.includes('id="eliteCall"') && h.includes('id="eliteCallGo"') && h.includes(`${Elite.ORDER.length - 3} twists still to fell this sitting`), 'panel', h);
   want(h.includes(`Call out a ${K.ic} ${K.nm} Wraith`) && h.includes('odds for ') && h.includes('onclick="Elite.callOut()"'), 'button', h);
+  want(!!K.say && h.includes(`id="eliteCallSay">${K.ic} ${K.nm}: ${K.say}<`), 'says', h);
   Sitting.twists = Elite.ORDER.slice(1);
   const h1 = Elite.callHtml(B(), true);
   want(h1.includes('1 twist still to fell this sitting') && Elite.called.k === Elite.ORDER[0], 'one left', h1);

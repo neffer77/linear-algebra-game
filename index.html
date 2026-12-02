@@ -9662,6 +9662,7 @@ const Elite = {
     const K=this.KINDS[c.k], foe=this.make(base, c.k);
     return `<div class="panel" id="eliteCall" style="text-align:left;margin:6px 0">
         <div class="small">⭐ Word of your win spreads, and an elite will answer a call: ${c.left} ${c.left===1 ? 'twist' : 'twists'} still to fell this sitting.</div>
+        <div class="small" id="eliteCallSay">${K.ic} ${K.nm}: ${K.say}</div>
         <div class="small" id="eliteCallReckon">${Reckon.line(foe, Game.s)}</div>
         <button class="btn" id="eliteCallGo" style="margin-top:6px" onclick="Elite.callOut()">⭐ Call out a ${K.ic} ${K.nm} ${base.nm}</button>
       </div>`;
