@@ -15090,7 +15090,8 @@ const Loot = {
   dry(){ return this.plainRun>=this.DRY; },
   note(it){ if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ? this.plainRun+1 : 0; },
   // and on the map's card, once fortune has turned: the next chest finds rare at the least
-  ahead(){ return this.dry() ? \`<div class="hd" id="heroDry" style="color:var(--purple)">🍀 Fortune has turned: your next chest finds rare at the least</div>\` : ''; },
+  ahead(){ return this.dry() ? \`<div class="hd" id="heroDry" style="color:var(--purple)">🍀 Fortune has turned: your next chest finds rare at the least</div>\`
+    : this.plainRun===this.DRY-1 ? \`<div class="hd" id="heroNear" style="color:var(--purple)">🍀 \${this.DRY-1} plain finds in a row: one more, and fortune turns</div>\` : ''; },   // and when one more plain find turns it
   // Gear the player does not yet own, capped so realm one cannot drop the best blade.
   gearPool(tier){
     const out=[];
