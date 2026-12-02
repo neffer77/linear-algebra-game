@@ -100,6 +100,9 @@ const SUITES = [
   require('./play/sittingelite'), // the sitting's tally counts the elites felled
   require('./play/kindup'),      // a sixth rule drill: call a riddle's answer a number, a vector, a matrix or a formula
   require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays
+  require('./play/rulemix'),     // the rule drills, mixed: each round dealt at random
+  require('./play/rankup'),      // an eighth rule drill: put three riddles in order of their answers
+  require('./play/oddone'),      // a ninth rule drill: four riddles, spot the one that needs another rule
   require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic
@@ -126,6 +129,12 @@ const SUITES = [
   require('./play/retryreckon'), // the fall card reckons the retry now and after a rest
   require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
   require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
+  require('./play/gradenow'),    // a campaign fight's tag row says its grade so far and each mark
+  require('./play/oldhunt'),     // the bounty board can ask for old riddles remembered
+  require('./play/oldriddle'),   // now and then a fight past the first realm asks on an earlier realm's topic
+  require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
+  require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
+  require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold

@@ -1,39 +1,32 @@
 {
-  "change": "How big?",
+  "change": "The relentless foe, read back",
   "mutations": [
     {
-      "name": "how big: sign counts",
+      "name": "relentless card: never counts a run",
       "file": "index.html",
-      "find": "band(v){ const a=Math.abs(v);",
-      "replace": "band(v){ const a=v;",
+      "find": "if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }",
+      "replace": "if(!ok){ B.hound=B.cur.key; }",
       "run": "verify"
     },
     {
-      "name": "how big: ten in the units",
+      "name": "relentless card: every miss a run",
       "file": "index.html",
-      "find": "a<10 ? 'units' : a<100",
-      "replace": "a<=10 ? 'units' : a<100",
+      "find": "if(!ok){ if(!B.hound) B.houndRuns",
+      "replace": "if(!ok){ if(true) B.houndRuns",
       "run": "verify"
     },
     {
-      "name": "how big: not offered",
+      "name": "relentless card: never shaken",
       "file": "index.html",
-      "find": "+KindUp.btn()+MagUp.btn();",
-      "replace": "+KindUp.btn();",
+      "find": "B.hound=null; B.houndShook=(B.houndShook||0)+1; }",
+      "replace": "B.hound=null; }",
       "run": "verify"
     },
     {
-      "name": "how big: no aside",
+      "name": "relentless card: not on the card",
       "file": "index.html",
-      "find": "${this.verdict(c, b)}</div>${this.aside(c)}${purse}",
-      "replace": "${this.verdict(c, b)}</div>${purse}",
-      "run": "verify"
-    },
-    {
-      "name": "how big: unpaid",
-      "file": "index.html",
-      "find": "const purse=RuleRun.pay('mag', this.run);",
-      "replace": "const purse='';",
+      "find": "          ${Elite.houndLine(this)}\n",
+      "replace": "",
       "run": "verify"
     }
   ]

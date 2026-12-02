@@ -2473,7 +2473,7 @@ const eliteNotes = (() => {
   for (let fi = 0; fi < 8; fi++) for (const boss of [false, true])
     want(clamp3(1 + Math.floor(fi / 2) + (boss ? 1 : 0) + Elite.hard({ foe: { elite: 'cunning' } })) === 3, 'cunning', `a cunning foe at ${fi} does not ask at the hardest`);
   want(html.includes("clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))"), 'cunning', 'a campaign riddle does not ask a cunning foe\'s steps harder');
-  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this);'), 'cunning', 'a right answer on a cunning foe does not land harder');
+  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'cunning', 'a right answer on a cunning foe does not land harder');
   return { checks, foes: foes.length };
 })();
 /* A boss's second phase: when it comes, what it does to the boss's blows
@@ -3081,7 +3081,7 @@ const secondWindNotes = (() => {
   const battle = html.slice(html.indexOf('const Battle = {'));
   want(battle.includes('dmg=SecondWind.hold(this, Game.s.hp, dmg);'), 'miss', 'a miss blow is not held');
   want(battle.includes('this.lastSlam=SecondWind.hold(this, Game.s.hp, '), 'slam', 'a slam is not held');
-  want(battle.includes('* SecondWind.bonus(this);') && battle.includes('this.lastStand=SecondWind.take(this);'), 'strike', 'a last stand does not strike harder');
+  want(battle.includes('* SecondWind.bonus(this) *') && battle.includes('this.lastStand=SecondWind.take(this);'), 'strike', 'a last stand does not strike harder');
   want(/this\.winded=false; this\.windNow=false; this\.standing=false; this\.lastStand=false;/.test(battle), 'start', 'a second wind carries from one fight to the next');
   return checks;
 })();
@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -10953,6 +10953,77 @@ const fightTagNotes = (() => {
   want(!html.includes('<div style="display:flex;justify-content:space-between;margin-top:4px">\n      <span class="small" id="comboTxt">'), 'old', 'the old row that could not wrap is still drawn');
   return { checks };
 })();
+/* The grade, as it stands: in a campaign fight the tag row says the grade if
+   the foe fell now and each mark, held, lost, or the streak's count to five;
+   any other mode or a fight that is over says nothing. */
+/* A mark, as it moves: in a campaign fight, each grade mark won or lost is
+   told in a toast with the grade it leaves. The fight's first look says
+   nothing; the streak's five, the first miss, health at half and back over it
+   each say theirs, two at once say both, a mark that stays says nothing, and
+   another mode or a fight that is over says nothing. A new fight starts the
+   marks over, and the fight's bars call it after drawing the grade. */
+const gradeMarkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade mark', key, msg); };
+  const a = html.indexOf('\nconst Grade = {'), G = new Function(html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Grade;')();
+  const col = { S: 'var(--gold)', A: 'var(--green)', B: 'var(--blue)', C: 'var(--dim)' };
+  const tail = g => ` Grade <b style="color:${col[g]}">${g}</b> so far.`;
+  const B = { mode: 'campaign', missed: 0, combo: 0, runBest: 0, over: null, gradeMarks: null };
+  const step = (set, hp, want_, key) => { Object.assign(B, set); const r = G.shift(B, hp, 10); want(r === want_, key, r); };
+  step({}, 10, '', 'first look');
+  step({ combo: 3 }, 10, '', 'nothing moved');
+  step({ combo: 5 }, 10, '🔥 A streak of five: that mark is held.' + tail('S'), 'streak');
+  step({ combo: 6 }, 10, '', 'still held');
+  step({ runBest: 6, combo: 0, missed: 1 }, 8, '🎯 A miss: the no-miss mark is lost.' + tail('A'), 'miss');
+  step({ missed: 2 }, 6, '', 'a second miss');
+  step({}, 5, '❤️ Half your health or less: that mark is lost.' + tail('B'), 'half');
+  step({}, 6, '❤️ Over half your health again: that mark is back.' + tail('A'), 'back');
+  const C = { mode: 'campaign', missed: 0, combo: 2, runBest: 2, over: null, gradeMarks: null };
+  G.shift(C, 10, 10); Object.assign(C, { missed: 1, combo: 0 });
+  const two = G.shift(C, 4, 10);
+  want(two === '🎯 A miss: the no-miss mark is lost. ❤️ Half your health or less: that mark is lost.' + tail('C'), 'both', two);
+  for (const mode of ['arena', 'dungeon', 'daily', 'train']) {
+    const D = { mode, missed: 0, combo: 0, runBest: 0, gradeMarks: null };
+    G.shift(D, 10, 10); D.missed = 1;
+    want(G.shift(D, 3, 10) === '' && D.gradeMarks === null, 'mode ' + mode, 'another mode is told its marks');
+  }
+  const E = { mode: 'campaign', missed: 0, combo: 0, runBest: 0, gradeMarks: [true, false, true], over: 'won' };
+  E.combo = 5; want(G.shift(E, 10, 10) === '', 'over', 'a fight that is over is told a mark');
+  want(html.includes("    this.heavy=null;   // nor any heaviest blow\n    this.gradeMarks=null;   // nor has any grade mark moved\n"), 'reset', 'a fight keeps the last one\'s marks');
+  want(html.includes("Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands\n    const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves\n"), 'told', 'the fight does not tell a mark that moves');
+  want(!/Game\.s\.gradeMarks/.test(html), 'saved', 'the marks are saved');
+  return { checks };
+})();
+const gradeNowNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Grade = {'), html.indexOf('const Battle = {'));
+  const G = new Function(src + ';return Grade;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade now', key, msg); };
+  const COL = { S: 'var(--gold)', A: 'var(--green)', B: 'var(--blue)', C: 'var(--dim)' }, LET = ['C', 'B', 'A', 'S'];
+  for (const missed of [0, 1, 4]) for (const runBest of [0, 2, 5, 7]) for (const combo of [0, 3, 4, 5, 6]) for (const [hp, mx] of [[100, 100], [51, 100], [50, 100], [1, 100]]) {
+    const key = [missed, runBest, combo, hp].join(' ');
+    const best = Math.max(runBest, combo), ok = [missed === 0, best >= 5, hp * 2 > mx], g = LET[ok.filter(Boolean).length];
+    const ic = ['🎯', '🔥', '❤️'], id = ['clean', 'streak', 'hale'];
+    const parts = ok.map((o, i) => `<span data-mark="${id[i]}" data-ok="${o ? 1 : 0}" style="opacity:${o ? 1 : .55}">${ic[i]}${o ? '✓' : i === 1 ? `${Math.min(best, 4)}/5` : '○'}</span>`);
+    const out = G.now({ mode: 'campaign', missed, runBest, combo }, hp, mx);
+    want(out === `Grade <b style="color:${COL[g]}">${g}</b> so far ${parts.join(' ')}`, key, out);
+    for (const mode of ['arena', 'daily', 'dungeon']) want(G.now({ mode, missed, runBest, combo }, hp, mx) === '', mode + ' ' + key, 'another mode is graded');
+    want(G.now({ mode: 'campaign', missed, runBest, combo, over: 'won' }, hp, mx) === '', 'over ' + key, 'a fight that is over is graded');
+  }
+  want(G.now(null, 1, 1) === '', 'none', 'no fight is graded');
+  // it agrees with the victory card's own grade, read from the same marks
+  for (const missed of [0, 2]) for (const best of [3, 5]) for (const hp of [10, 90]) {
+    const g = G.of(G.marks(missed, best, hp, 100));
+    want(G.now({ mode: 'campaign', missed, runBest: best, combo: 0 }, hp, 100).startsWith(`Grade <b style="color:${COL[g]}">${g}</b>`), `agree ${missed} ${best} ${hp}`, 'the grade so far is not the card\'s');
+  }
+  const row = html.indexOf('<div id="fightTags">');
+  want(html.indexOf('id="gradeNow"', row) > html.indexOf('id="comboTxt"', row) && html.indexOf('id="gradeNow"', row) < html.indexOf('id="speedTxt"', row), 'row', 'the grade is not between the pill and the speed');
+  want(html.includes('#gradeNow{white-space:nowrap}\n#gradeNow:empty{display:none}'), 'css', 'the grade breaks, or an empty one takes room');
+  want(html.includes("    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands"), 'drawn', 'the fight does not draw the grade');
+  return { checks };
+})();
 /* A find, reckoned. Closing the victory chest reckons each sum on the card
    again with the find worn and says what a moved sum was before it; a sum
    that did not move is left as it was, and the line keeps what it needs to be
@@ -11298,7 +11369,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11323,7 +11394,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), { btn: () => '', stop() {} });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11336,7 +11407,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11739,7 +11810,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -11781,7 +11852,7 @@ const scholarNotes = (() => {
   want(html.includes(`+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')`), 'topic shown', 'the bar does not name the scholar\'s topic');
   G.s = { topicStats: {} };
   want(Elite.weak(E.REALMS[0].pool) === E.REALMS[0].pool[0], 'none met', 'a knight who has met none is asked past the lot\'s first');
-  want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
+  want(html.includes("this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
   return { checks };
 })();
 /* A scholar's challenge: offered on a campaign win over a foe already beaten,
@@ -11849,6 +11920,100 @@ const signUpNotes = (() => {
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('sign', this.run);") && pk.includes('${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(src.includes(`data-s="\${s}"\${c.sign===s?' data-correct="1"':''}`), 'marked', 'the right button is not the one with the answer\'s sign');
   want(!/Game\.s\.(sign|signed)/i.test(html) && !/topicStats[^;\n]*SignUp/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+/* Rule drills, mixed: offered once two drills are, each round dealt from the
+   drills on offer and never the same one twice running where another is
+   open; every drill's Next deals the next round while the mix is on and asks
+   its own otherwise; Back and the drills' panel end it; the line on a round
+   counts only the mix's own calls. Nothing is saved. */
+const ruleMixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
+  const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne'];
+  let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
+  const asked = [];
+  const mk = (nm, on) => ({ nm, on, n: 0, right: 0, cur: null, btn() { return this.on ? 'x' : ''; }, ask() { asked.push(this.nm); this.cur = {}; } });
+  const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
+  const doc = { querySelector: () => panel };
+  const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
+  for (let open = 0; open <= 9; open++) {
+    const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
+    want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
+    if (open < 1) continue;
+    asked.length = 0; M.start();
+    for (let i = 0; i < 200; i++) M.next(ds[0]);
+    want(M.on && asked.length === 201 && asked.every(n => names.indexOf(n) < open), 'dealt ' + open, asked.join());
+    want(open < 2 || asked.every((n, i) => i === 0 || n !== asked[i - 1]), 'never twice ' + open, asked.join());
+    want(open < 3 || new Set(asked).size === open, 'all ' + open, asked.join());
+    M.stop(); asked.length = 0; M.next(ds[open - 1]);
+    want(!M.on && asked.join() === names[open - 1], 'own ' + open, asked.join());
+  }
+  const ds = names.map(n => mk(n, true)), M = build(ds);
+  ds[0].n = 5; ds[0].right = 4; M.start();
+  want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 1</div>'), 'first tag', panel.html);
+  ds[2].n = 2; ds[2].right = 1; ds[5].n = 1; ds[5].right = 1; M.next(ds[2]);
+  want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 2 · 2 of 3 right so far</div>'), 'counts its own', panel.html);
+  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd']]) {
+    want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
+    want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
+  }
+  want(html.includes("  html(){\n    RuleMix.stop();   // back among the drills, a mix is over\n") && html.includes('once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;'), 'panel', 'the panel does not offer it or end it');
+  want(!/Game\.s\.(mix|ruleMix)/i.test(html), 'saved', 'the mix is saved');
+  return { checks };
+})();
+/* Smallest first. Three riddles of one met topic, put in order of their
+   answers. The three always differ, read as numbers, on every topic that
+   gives plain numbers; the right order is the order of those numbers; each of
+   the six ways to tap them is judged right only when it is that order, the
+   reveal names the order and every answer, and a wrong order names the first
+   pair the wrong way round. A right order counts, pays the run purse and the
+   rule bounty; nothing is saved. */
+const rankUpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('smallest first', key, msg); };
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const pick = { pick: a => a[Math.floor(Math.random() * a.length)] };
+  const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
+  const src = cut('RankUp');
+  const RK = new Function('SizeUp', 'R', src + ';return RankUp;')(SU, pick);
+  const L = 'ABC', perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  let asked = 0, slips = 0;
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 12; i++) {
+    const c = RK.make(k);
+    if (!c) continue;
+    asked++;
+    const vs = c.xs.map(x => SU.num(x.st.a));
+    want(c.k === k && c.xs.length === 3 && vs.every((v, j) => v !== null && v === c.xs[j].v) && !c.xs.some(x => x.st.fig), `${k} ${i}`, JSON.stringify(c.xs.map(x => x.st.a)));
+    want(new Set(c.xs.map(x => String(x.st.q))).size === 3 && vs[0] !== vs[1] && vs[1] !== vs[2] && vs[0] !== vs[2], `differ ${k} ${i}`, JSON.stringify(vs));
+    const o = c.order;
+    want(o.slice().sort().join() === '0,1,2' && vs[o[0]] < vs[o[1]] && vs[o[1]] < vs[o[2]], `order ${k} ${i}`, JSON.stringify([vs, o]));
+    const all = c.xs.map((x, j) => `${L[j]} is <b>${x.st.a}</b>`).join(', '), w = o.map(j => L[j]).join(', ');
+    for (const p of perms) {
+      const ok = p.join() === o.join();
+      want(RK.ok(c, p) === ok, `judged ${k} ${p}`, String(RK.ok(c, p)));
+      const say = RK.verdict(c, p);
+      want(say === `${ok ? `🪜 Right: ${w}.` : `Not so: smallest first is ${w}.`} ${all}.`, `verdict ${k} ${p}`, say);
+      const sl = RK.slip(c, p);
+      if (ok) { want(sl === '', `no slip ${k} ${p}`, sl); continue; }
+      slips++;
+      const j = p.findIndex((x, n) => x !== o[n]), x = p[j], y = o[j];
+      want(vs[y] < vs[x] && sl === `<div class="small" id="rankSlip" style="margin-top:4px">🧭 ${L[x]} went before ${L[y]}, but ${L[y]} is ${c.xs[y].st.a} and ${L[x]} is ${c.xs[x].st.a}: ${L[y]} is smaller.</div>`, `slip ${k} ${p}`, sl);
+    }
+  }
+  want(asked > 300 && slips === asked * 5, 'asked', 'too few topics give three sizes: ' + asked + ' ' + slips);
+  for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(RK.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was asked');
+  want(RK.hint(0) === 'Tap the riddle with the smallest answer.' && RK.hint(1).startsWith('Now the next smallest.') && RK.hint(3) === '', 'hints', RK.hint(1));
+  const pk = src.slice(src.indexOf('\n  pick(i){'), src.indexOf('\n  judge(c){'));
+  want(pk.includes('if(at>=0){ if(at===c.picks.length-1) c.picks.pop(); else return; }') && pk.includes('if(c.picks.length===2) c.picks.push([0,1,2].find(x=>!c.picks.includes(x)));') && pk.includes('if(c.picks.length===3) this.judge(c);'), 'taps', 'the taps do not take back, fill the third, or judge');
+  const jd = src.slice(src.indexOf('\n  judge(c){'));
+  want(jd.includes("if(ok) Bounty.bump('rules',1);") && jd.includes("RuleRun.pay('rank', this.run);") && jd.includes('${this.verdict(c, p)}</div>${this.slip(c, p)}${purse}${Bounty.drill(ok)}'), 'pays', 'a right order does not count or pay');
+  want(src.includes('data-at="${c.order.indexOf(i)}"'), 'marked', 'the buttons do not carry their rightful place');
+  want(!/Game\.s\.rank/i.test(html) && !/topicStats[^;\n]*RankUp/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 /* How big? One riddle of a met topic: under 1, 1 up to 10, 10 up to 100, or
@@ -12418,8 +12583,99 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 6 && E.ORDER.every(k => E.KINDS[k]), 'six', 'the twists the fight rolls moved; this check copies six');
+  want(E.ORDER.length === 8 && E.ORDER.every(k => E.KINDS[k]), 'eight', 'the twists the fight rolls moved; this check copies eight');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
+  return { checks };
+})();
+/* A veiled elite: a seventh twist, rolled as often as the rest, whose
+   riddles say only that they are veiled where a fight names the topic. Every
+   other foe, and a veiled one's rite, keeps the topic's name; the fight's
+   heading reads it through the veil. */
+const veiledNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('veiled', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  want(E.ORDER.includes('veiled') && E.KINDS.veiled && E.KINDS.veiled.nm === 'Veiled' && E.KINDS.veiled.ic === '🌫️', 'kind', 'the dice never bring a veiled elite');
+  want(E.VEIL === '🌫️ Veiled: name its rule yourself', 'line', E.VEIL);
+  for (const elite of [...E.ORDER, undefined]) for (const rite of [null, { i: 0 }]) {
+    const B = { foe: { nm: 'Meadow Slime', elite }, rite }, got = E.veil(B, 'DOT PRODUCT');
+    want(got === (elite === 'veiled' && !rite ? E.VEIL : 'DOT PRODUCT'), `${elite} ${!!rite}`, got);
+  }
+  for (const B of [null, undefined, {}, { foe: null }]) want(E.veil(B, 'Rank') === 'Rank', 'no foe ' + JSON.stringify(B), 'a riddle with no foe loses its name');
+  want(html.includes("document.getElementById('qtopic').innerHTML = Elite.veil(this, this.cur.topic) +"), 'heading', 'the fight\'s heading does not read the topic through the veil');
+  want((html.match(/getElementById\('qtopic'\)\.innerHTML\s*=/g) || []).length === 1, 'one', 'another line writes the riddle\'s heading');
+  return { checks };
+})();
+/* An old riddle: now and then a campaign riddle past the first realm comes
+   from an earlier realm's topic the knight has met and this realm does not
+   ask, said above it; remembered, it lands half again as hard, and the card
+   counts them. Bosses, scholars and a riddle asked again never are. */
+const oldRiddleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('old riddle', key, msg); };
+  const a = html.indexOf('\nconst OldRiddle = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const RE = [{ nm: 'Vale of Vectors', pool: ['a', 'b', 'c'] }, { nm: 'Matrix Marches', pool: ['c', 'd'] }, { nm: 'Eigen Citadel', pool: ['e', 'a'] }];
+  const TL = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' };
+  const G = { s: { topicStats: { a: { seen: 3 }, b: { seen: 0 }, c: { seen: 2 }, d: { seen: 1 }, e: { seen: 1 } } } };
+  let roll = true, floats = [];
+  const O = new Function('R', 'Anim', 'H', 'Game', 'Mastery', 'REALMS', 'TOPIC_LABEL', src + ';return OldRiddle;')(
+    { chance: p => (want(p === 1 / 6, 'odds', 'the odds moved: ' + p), roll) }, { float: (x, y, t) => floats.push(t) }, 800, G,
+    { pick: p => p[p.length - 1] }, RE, TL);
+  const B = (ri, o) => Object.assign({ mode: 'campaign', ri, realm: RE[ri], foe: { nm: 'Slime' } }, o);
+  want(JSON.stringify(O.pool(B(0))) === '[]', 'first realm', 'the first realm has old riddles: ' + O.pool(B(0)));
+  want(JSON.stringify(O.pool(B(1))) === '["a"]', 'met, not here', 'the pool takes an unmet topic or one this realm asks: ' + O.pool(B(1)));
+  want(JSON.stringify(O.pool(B(2))) === '["c","d"]', 'every earlier realm', 'the pool misses an earlier realm or keeps this one\'s: ' + O.pool(B(2)));
+  want(JSON.stringify(O.roll(B(2))) === '{"key":"d","ri":1}', 'rolled', 'a roll does not ask the model\'s pick, or names the wrong realm: ' + JSON.stringify(O.roll(B(2))));
+  want(JSON.stringify(O.roll(B(1))) === '{"key":"a","ri":0}', 'rolled first', JSON.stringify(O.roll(B(1))));
+  for (const [nm, b] of [['first realm', B(0)], ['daily', B(2, { mode: 'daily' })], ['arena', B(2, { mode: 'arena' })], ['dungeon', B(2, { mode: 'dungeon' })],
+    ['boss', B(2, { foe: { boss: true } })], ['scholar', B(2, { foe: { elite: 'scholarly' } })], ['asked again', B(2, { redo: { key: 'e' } })], ['none', null]])
+    want(O.roll(b) === null, nm, 'an old riddle where none belongs: ' + nm);
+  want(O.roll(B(2, { foe: { elite: 'veiled' } })) !== null && O.roll(B(2, { foe: { elite: 'cunning' } })) !== null && O.roll(B(2, { foe: { elite: 'relentless' } })) !== null, 'other elites', 'another elite never asks an old riddle');
+  want(O.roll(B(2, { foe: { elite: 'relentless' }, hound: 'a' })) === null, 'hounded', 'an old riddle cuts in while a relentless elite keeps on a topic');
+  roll = false; want(O.roll(B(2)) === null, 'odds held', 'every riddle is an old one');
+  G.s.topicStats = {}; roll = true; want(O.roll(B(2)) === null, 'nothing met', 'an unmet topic is asked as an old riddle');
+  const b = B(2, { old: { key: 'd', ri: 1 }, cur: { key: 'd' } });
+  want(O.bonus(b) === 1.5 && O.bonus(B(2, { old: { key: 'd', ri: 1 }, cur: { key: 'e' } })) === 1 && O.bonus(B(2, { cur: { key: 'd' } })) === 1 && O.bonus(null) === 1, 'bonus', 'an old riddle does not land half again as hard, or another does');
+  want(O.tele({ key: 'd', ri: 1 }) === '<span id="oldTele" style="color:#c9b7ff">🕰️ <b>An old riddle</b> from the Matrix Marches: remember it, and it lands half again as hard.</span>', 'told', O.tele({ key: 'd', ri: 1 }));
+  want(O.line(b) === '', 'no card line', 'the card counts old riddles never asked');
+  want(O.note(b, true) && O.note(b, false) && O.note(b, true) && b.oldAsked === 3 && b.oldRight === 2 && floats.join() === 'REMEMBERED,REMEMBERED', 'counted', 'old riddles are miscounted, or a miss is said remembered');
+  want(!O.note(B(2, { cur: { key: 'e' } }), true), 'plain', 'a plain riddle is counted as old');
+  want(O.line(b) === '<div id="oldLine" style="color:#c9b7ff;font-weight:800;margin-top:6px">🕰️ Old riddles from earlier realms: you remembered 2 of 3.</div>', 'card', O.line(b));
+  want(html.includes("      this.old=OldRiddle.roll(this);\n      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);\n"), 'asked', 'a fight never asks an old riddle');
+  want(html.includes("    let key, diff;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
+  want(html.includes("+OldRiddle.tele(this.old); tg.style.display='block'; }"), 'said', 'an old riddle is not said above it');
+  want(html.includes("    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
+  want(html.includes('          ${OldRiddle.line(this)}\n') && html.includes('this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle'), 'card wired', 'the card does not count a fight\'s old riddles');
+  return { checks };
+})();
+/* A hunt for old riddles: the eleventh bounty kind, kept last for the save
+   code, rolled once a foe past the first realm is beaten, pointed at the next
+   fight past the first realm that is not a boss's, and moved by an old riddle
+   remembered. */
+const oldHuntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('old hunt', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), o = K.find(x => x.id === 'old');
+  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 10, 'place', 'the old hunt is not the eleventh kind, kept last: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!o.when() && !mk({ cleared: { '0:0': true, '0:5': true } }).find(x => x.id === 'old').when() && mk(null).find(x => x.id === 'old').when() === false, 'first realm', 'an old hunt is rolled before a foe past the first realm is beaten');
+  want(mk({ cleared: { '0:0': true, '1:0': true } }).find(x => x.id === 'old').when() && mk({ cleared: { '3:2': true } }).find(x => x.id === 'old').when(), 'past it', 'an old hunt is never rolled past the first realm');
+  want(o.txt({ n: 3 }) === 'Remember 3 old riddles from earlier realms' && o.gold({ n: 3 }) === 180, 'words', o.txt({ n: 3 }) + ' ' + o.gold({ n: 3 }));
+  for (let i = 0; i < 30; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'old',    mk:(\(\)=>\(\{n:R\.i\(2,4\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n >= 2 && n <= 4, 'n', n); }
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }, { nm: 'B', foes: [{ nm: 'b0' }, { nm: 'b1' }, { nm: 'b2', boss: true }] }];
+  const mkB = nx => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: { cleared: {}, bounties: [] } }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'old', n: 3, p: 0, gold: 180 };
+  let w = mkB({ ri: 1, fi: 1 }).where(hunt);
+  want(w && w.go === 'Battle.begin(1,1)' && w.ic === '🕰️' && w.txt === 'b1' && w.tip === "Now and then a riddle past the first realm comes from an earlier one, never in a boss's fight: fight b1", 'where', JSON.stringify(w));
+  w = mkB({ ri: 1, fi: 2 }).where(hunt);
+  want(w && w.go === 'Battle.begin(1,0)', 'not a boss', 'the row points at a boss, where old riddles never come: ' + JSON.stringify(w));
+  want(mkB({ ri: 0, fi: 1 }).where(hunt) === null && mkB(null).where(hunt) === null, 'nowhere', 'the row points at the first realm, or at nothing');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -12502,8 +12758,8 @@ const rowBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('row bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'row' && K.length === 10, 'last', 'the run hunt is not the tenth and last kind: the save code indexes by place');
+  const K = mk({ cleared: {} }), e = K[9];
+  want(e.id === 'row' && K.indexOf(e) === 9, 'last', 'the run hunt is not the tenth kind: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when && e.peak === true, 'peak', 'the run hunt is held back, or counts runs added up rather than the longest');
   want(e.txt({ n: 2 }) === 'Win 2 fights in a row at grade S' && e.txt({ n: 3 }) === 'Win 3 fights in a row at grade S', 'words', e.txt({ n: 3 }));
@@ -12541,7 +12797,7 @@ const gradeBountyNotes = (() => {
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), e = K[8];
   want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row', 'order', K.map(k => k.id).join());
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -37057,6 +37313,8 @@ console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStar
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
+console.log(`  a grade mark moves   ${String(gradeMarkNotes.checks).padStart(5)}  (a mark won or lost in a fight, told with the grade it leaves)`);
+console.log(`  grade now            ${String(gradeNowNotes.checks).padStart(5)}  (in a campaign fight the tag row says the grade if the foe fell now, and each mark)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
 console.log(`  sitting hunt tag     ${String(sittingHuntTagNotes.checks).padStart(5)}  (when an S here fills a run hunt on the board, the fight's line says what the hunt pays)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
@@ -37071,9 +37329,141 @@ console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 
 console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);
 console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
+console.log(`  rule drills, mixed ${pad(ruleMixNotes.checks.toLocaleString(), 12)}  (each round dealt from the rule drills at random, never one twice running)`);
+console.log(`  smallest first     ${pad(rankUpNotes.checks.toLocaleString(), 12)}  (three riddles of one topic, put in order of their answers before working them)`);
+/* Odd one out. For every topic with a rule, many draws: four riddles, all
+   different and none with a figure, three of the topic and one of another
+   with a different rule and no word of its name shared, that one marked.
+   Picking counts the sitting's tally, pays the run purse and the rule
+   bounty on a right call, names both topics, shows both rules, and records
+   nothing. */
+const oddOneNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('odd one out', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)],
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const n0 = html.indexOf('const NameRule = {'), o0 = html.indexOf('\nconst OddOne = {') + 1;
+  const Game = { s: { topicStats: {} } };
+  const els = {}, opts = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const opt = i => ({ dataset: { i: String(i) }, classList: { s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } }, onclick: 1 });
+  const doc = { getElementById: el, querySelectorAll: () => opts };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const bumps = [], paid = [];
+  const Bounty = { bump(id, n) { bumps.push(id + n); }, drill: ok => ok ? '<i>drill</i>' : '' };
+  const Run = { say: RuleRun.say, pay(d, n) { paid.push(d + n); return n === 5 ? '<i>purse</i>' : ''; } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const src = html.slice(o0, html.indexOf('\n};\n', o0) + 3);
+  const OD = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return OddOne;')(
+    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  const words = k => String(TOPIC_LABEL[k]).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3);
+  let made = 0, tried = 0;
+  for (const k of keys) {
+    const own = FellRule.of(k).rule;
+    for (let r = 0; r < 10; r++) {
+      tried++;
+      const c = OD.make(k);
+      if (!c) continue;
+      made++;
+      const ks = c.qs.map(o => o.k), qs = c.qs.map(o => o.q);
+      want(c.k === k && c.rule === own && c.odd === FellRule.of(c.j).rule && c.odd !== own, 'rules ' + k, JSON.stringify([c.j, c.rule, c.odd]));
+      want(c.qs.length === 4 && new Set(qs).size === 4 && qs.every(q => q.length > 0), 'four ' + k, JSON.stringify(qs));
+      want(ks.filter(j => j === k).length === 3 && ks.filter(j => j === c.j).length === 1 && c.j !== k, 'three and one ' + k, JSON.stringify(ks));
+      want(!words(c.j).some(w => words(k).includes(w)), 'twin ' + k + ' ' + c.j, TOPIC_LABEL[c.j]);
+    }
+  }
+  // most draws can be made, so the drill is never left empty-handed
+  want(keys.length >= 40 && made >= tried * 0.7, 'made', `${made} of ${tried}`);
+  // only for a knight who has met a topic
+  want(OD.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (OD.make(k)) return true; return false; });
+  Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
+  want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out'), 'met', OD.btn());
+  const stats = JSON.stringify(Game.s.topicStats);
+  const draw = () => { for (let i = 0; i < 30; i++) { OD.ask(); if (OD.cur && OD.cur !== draw.last) break; } draw.last = OD.cur; return OD.cur; };
+  const c = draw(), odd = c.qs.findIndex(o => o.k === c.j), wrong = (odd + 1) % 4;
+  opts.length = 0; c.qs.forEach((o, i) => { const b = opt(i); if (o.k === c.j) b.dataset.correct = '1'; opts.push(b); });
+  const drawn = el('trainPick').innerHTML;
+  want(c.k === k0 && (drawn.match(/class="btn choice oddOpt"/g) || []).length === 4 && (drawn.match(/data-correct="1"/g) || []).length === 1
+    && drawn.includes('id="oddBack" onclick="RuleMix.stop(); OddOne.close()">') && el('trainRun').style.display === 'none', 'drawn', drawn.slice(0, 200));
+  OD.pick(wrong);
+  const nm = TOPIC_LABEL[c.k], od = TOPIC_LABEL[c.j], out = el('oddOut').innerHTML;
+  want(out.includes(`Not that one: it is ${nm}, like two others. The odd one is ${od}, in green.</div>`) && out.includes(`<b>The three · ${nm}</b><br>${c.rule}<br><br><b>The odd one · ${od}</b><br>${c.odd}</div>`), 'miss', out);
+  want(opts[odd].classList.s.has('right') && opts[wrong].classList.s.has('wrong') && out.includes(`Train.startPool('${c.k}')`) && out.includes('onclick="RuleMix.next(OddOne)">Next four') && el('oddTally').textContent === 'Spotted 0 of 1 this sitting', 'miss marks', el('oddTally').textContent);
+  want(bumps.length === 0 && paid.join() === 'odd0', 'miss pays', JSON.stringify([bumps, paid]));
+  OD.pick(odd);
+  want(OD.n === 1, 'once', 'a second tap on one four counted');
+  for (let n = 1; n <= 5; n++) {
+    const d = draw(), r = d.qs.findIndex(o => o.k === d.j);
+    opts.length = 0; d.qs.forEach((o, i) => { const b = opt(i); if (o.k === d.j) b.dataset.correct = '1'; opts.push(b); });
+    OD.pick(r);
+    const o = el('oddOut').innerHTML;
+    want(o.includes(`🧩 Spotted: that one is ${TOPIC_LABEL[d.j]}, and the other three are ${TOPIC_LABEL[d.k]}.</div>`) && !o.includes('oddDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5), 'right ' + n, o.slice(0, 300));
+    want(el('oddTally').textContent === `Spotted ${n} of ${n + 1} this sitting${RuleRun.say(n)}`, 'tally ' + n, el('oddTally').textContent);
+  }
+  want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  odd one out        ${pad(oddOneNotes.checks.toLocaleString(), 12)}  (four riddles, three of one topic: spot the one that needs another rule)`);
 console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
+console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
+/* A relentless elite: an eighth twist. A miss on its riddle takes up that
+   topic; every fresh riddle after is on it, said above, until a fresh one is
+   answered right; the riddle asked again after a miss does not end it, and a
+   rite's steps, any other foe and a fight's start take up nothing. */
+const relentlessNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('relentless', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, { dot: 'Dot Product', det2: '2×2 Determinant' });
+  want(E.ORDER[E.ORDER.length - 1] === 'relentless' && E.KINDS.relentless.nm === 'Relentless' && E.KINDS.relentless.ic === '🔂', 'kind', 'the dice never bring a relentless elite');
+  const fight = elite => ({ foe: { nm: 'Meadow Slime', elite }, hound: null, rite: null, cur: null });
+  const B = fight('relentless');
+  const ask = (k, redo) => { B.cur = { key: E.hound(B, k), redo: !!redo }; return B.cur.key; };
+  want(ask('dot') === 'dot' && E.houndTele(B) === '', 'free', 'it keeps on a topic before any miss');
+  E.dog(B, true); want(B.hound === null, 'right', 'a right answer takes up a topic');
+  ask('dot'); E.dog(B, false);
+  want(B.hound === 'dot' && E.houndTele(B) === '<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on Dot Product until you answer a fresh one right.</span>', 'missed', E.houndTele(B));
+  ask('dot', true); E.dog(B, true);
+  want(B.hound === 'dot', 'asked again', 'the riddle asked again after a miss lets the topic go');
+  want(ask('det2') === 'dot', 'kept', 'a fresh riddle leaves the topic it keeps on');
+  E.dog(B, false); want(B.hound === 'dot' && ask('det2') === 'dot', 'missed again', 'a second miss lets it go');
+  E.dog(B, true); want(B.hound === null && E.houndTele(B) === '' && ask('det2') === 'det2', 'let go', 'a fresh one right does not let the topic go');
+  ask('det2'); E.dog(B, false); want(B.hound === 'det2', 'next topic', 'a later miss is not taken up');
+  B.rite = { i: 0 }; B.cur = { key: 'dot' }; E.dog(B, true); E.dog(B, false); want(B.hound === 'det2', 'rite', 'a rite step moves the topic');
+  for (const el of [...E.ORDER.filter(k => k !== 'relentless'), undefined]) {
+    const P = fight(el); P.cur = { key: 'dot' }; E.dog(P, false);
+    const took = P.hound; P.hound = 'det2';
+    want(took === null && E.hound(P, 'dot') === 'dot' && E.houndTele(P) === '', 'other ' + el, 'another foe keeps on a topic');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
+  want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
+  // the card reads it back: how often it took up a topic, how often it was shaken off
+  want(B.houndRuns === 2 && B.houndShook === 1, 'counted', JSON.stringify([B.houndRuns, B.houndShook]));
+  const L = (n, k) => E.houndLine({ houndRuns: n, houndShook: k }), head = '<div id="houndLine" style="color:#e0b07e;font-weight:800;margin-top:6px">🔂 The relentless foe kept on a missed topic ';
+  want(L(0, 0) === '' && E.houndLine(null) === '' && E.houndLine({}) === '', 'card none', L(0, 0));
+  want(L(1, 1) === head + 'once, and a fresh right answer shook it off.</div>', 'card once', L(1, 1));
+  want(L(1, 0) === head + 'once, and it kept on to the end.</div>', 'card once held', L(1, 0));
+  want(L(3, 3) === head + '3 times, and you shook it off every time.</div>' && L(3, 2) === head + '3 times, and you shook it off all but the last.</div>', 'card many', L(3, 2));
+  want(html.includes('          ${OldRiddle.line(this)}\n          ${Elite.houndLine(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes("    const hd=Elite.houndTele(this);\n    if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }"), 'said', 'the topic it keeps on is not said');
+  return { checks };
+})();
+console.log(`  relentless elite   ${pad(relentlessNotes.checks.toLocaleString(), 12)}  (an eighth twist: a topic missed is asked again until a fresh riddle on it is right)`);
+console.log(`  veiled elite       ${pad(veiledNotes.checks.toLocaleString(), 12)}  (a seventh twist: a veiled elite's riddles keep their topic's name to themselves)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
 console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);

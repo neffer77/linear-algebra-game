@@ -112,6 +112,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .choice{font-size:17px;text-align:center;font-weight:800}
 .choice.right{background:linear-gradient(180deg,#3fa564,#2b7a49);border-color:#59d089;color:#eafff1}
 .choice.wrong{background:linear-gradient(180deg,#b3383c,#7d2427);border-color:#e5484d;color:#ffe9ea}
+.rankOpt.sel{border-color:var(--gold);color:var(--gold)}
 .choice.faded{opacity:.25;pointer-events:none}
 
 /* matrices & math */
@@ -641,6 +642,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
    keeps one line, beside the pill or under it at the right */
 #fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
 #speedTxt{margin-left:auto; white-space:nowrap}
+#gradeNow{white-space:nowrap}
+#gradeNow:empty{display:none}
 /* ---- what next, at the top of the map ---- */
 #heroCard{border-color:rgba(242,193,78,.4); padding-bottom:12px;}
 #heroCard .hk{font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold);}
@@ -1044,6 +1047,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
     <div id="fightTags">
       <span class="small" id="comboTxt">Combo ×1.0</span>
+      <span class="small" id="gradeNow"></span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>
 
@@ -9539,7 +9543,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9547,7 +9551,34 @@ const Elite = {
     swift:   {ic:'💨', nm:'Swift',    say:'it winds up its slam a turn sooner, so brace for it.'},
     frenzied:{ic:'🔥', nm:'Frenzied', say:'it hits half again as hard, on a quarter less health.'},
     cunning: {ic:'🎭', nm:'Cunning',  say:'its riddles come two steps harder, but every right answer lands half again as hard.'},
-    scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'}
+    scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'},
+    veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'},
+    relentless:{ic:'🔂', nm:'Relentless', say:'once you miss a topic, it asks on that topic until you answer a fresh riddle on it right.'}
+  },
+  /* A relentless elite. A miss in a fight brings the same riddle back once,
+     and then the fight moves on, so a topic that tripped the knight can slip
+     away still shaky. A relentless elite will not let it: once a riddle is
+     missed, every fresh riddle it asks is on that topic until one is answered
+     right, said above each. The riddle asked again after a miss does not end
+     it; a fresh one must. A rite's steps are their own. */
+  hound(B, key){ return B && B.foe && B.foe.elite==='relentless' && B.hound ? B.hound : key; },
+  dog(B, ok){
+    if(!B || !B.foe || B.foe.elite!=='relentless' || B.rite || !B.cur || !B.cur.key) return;
+    if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }
+    else if(!B.cur.redo && B.hound===B.cur.key){ B.hound=null; B.houndShook=(B.houndShook||0)+1; }
+  },
+  /* The victory card over a relentless elite says how often it took up a
+     topic and how often a fresh right answer shook it off, so the twist that
+     ran the fight is read back as the review it was. None taken up says
+     nothing. */
+  houndLine(B){
+    const n=B && B.houndRuns; if(!(n>0)) return '';
+    const k=B.houndShook||0;
+    return \`<div id="houndLine" style="color:#e0b07e;font-weight:800;margin-top:6px">🔂 The relentless foe kept on a missed topic \${k>=n ? (n===1 ? 'once, and a fresh right answer shook it off' : n+' times, and you shook it off every time') : (n===1 ? 'once, and it kept on to the end' : n+' times, and you shook it off all but the last')}.</div>\`;
+  },
+  houndTele(B){
+    const k=B && B.foe && B.foe.elite==='relentless' && B.hound;
+    return k && TOPIC_LABEL[k] ? \`<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on \${TOPIC_LABEL[k]} until you answer a fresh one right.</span>\` : '';
   },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
@@ -9573,6 +9604,14 @@ const Elite = {
   // a cunning elite: how many steps harder its riddles come, and what a right answer lands for
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
+  /* A veiled elite. A fight names every riddle's topic above it, so a knight
+     can know which rule to reach for before reading the question, and a test
+     out of the fight never does. A veiled elite's riddles say only that they
+     are veiled: the question must name its own rule, the skill Name the rule
+     drills. A rite's steps still name themselves, and the answer's reveal and
+     every help a riddle offers are as they were. */
+  VEIL:'🌫️ Veiled: name its rule yourself',
+  veil(B, t){ return B && B.foe && B.foe.elite==='veiled' && !B.rite ? this.VEIL : t; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? \`\${K.ic} \${K.nm}\` : ''; },
   /* The elite owed. Felled by an elite, the fall card offers it again, twist
      and all, beside the plain retry, whose dice usually bring the foe back
@@ -10445,6 +10484,34 @@ const Grade = {
     {id:'streak', ic:'🔥', nm:'A streak of five',            to:'a streak of five',           ok:best>=5},
     {id:'hale',   ic:'❤️', nm:'Over half your health left', to:'over half your health left', ok:hp*2>maxHp}]; },
   of(m){ return this.LET[m.filter(x=>x.ok).length]; },
+  /* The grade, as it stands. The three marks were read only on the victory
+     card, after the fight, so a knight learned there that a streak of four
+     was one short. In a campaign fight the tag row now says the grade the
+     fight would get if the foe fell now, and each mark: held (✓), lost (○),
+     or for the streak, how far along it is. Nothing is saved. */
+  now(B, hp, mx){
+    if(!B || B.mode!=='campaign' || B.over) return '';
+    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), g=this.of(m);
+    const say=(x, i)=>\`<span data-mark="\${x.id}" data-ok="\${x.ok?1:0}" style="opacity:\${x.ok?1:.55}">\${x.ic}\${x.ok ? '✓' : i===1 ? \`\${Math.min(best, 4)}/5\` : '○'}</span>\`;
+    return \`Grade <b style="color:\${this.COL[g]}">\${g}</b> so far \${m.map(say).join(' ')}\`;
+  },
+  /* A mark, as it moves. The tag row says the grade so far, but a mark won
+     or lost changed it without a word. When one moves in a campaign fight, a
+     toast says which and the grade it leaves: the streak reaching five, the
+     first miss, health falling to half or rising over it again. A fight's
+     first look only notes the marks. Nothing is saved. */
+  GAIN:{streak:'🔥 A streak of five: that mark is held', hale:'❤️ Over half your health again: that mark is back'},
+  LOSS:{clean:'🎯 A miss: the no-miss mark is lost', hale:'❤️ Half your health or less: that mark is lost'},
+  shift(B, hp, mx){
+    if(!B || B.mode!=='campaign' || B.over) return '';
+    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was=B.gradeMarks;
+    B.gradeMarks=m.map(x=>x.ok);
+    if(!was) return '';
+    const say=m.filter((x,i)=>x.ok!==was[i]).map(x=>(x.ok ? this.GAIN : this.LOSS)[x.id]).filter(Boolean);
+    if(!say.length) return '';
+    const g=this.of(m);
+    return \`\${say.join('. ')}. Grade <b style="color:\${this.COL[g]}">\${g}</b> so far.\`;
+  },
   next(m){
     const open=m.find(x=>!x.ok);
     if(!open) return 'All three marks: the top grade.';
@@ -11829,6 +11896,50 @@ const Gild = {
   line(n){ return n>0 ? \`<div id="gildWon" style="color:#ffd36b;font-weight:800;margin-top:6px">🪙 The fight's gilded questions paid you \${n} gold as you answered.</div>\` : ''; }
 };
 
+/* An old riddle. A campaign fight asks on its own realm's topics, so ground
+   won in an earlier realm came back only in the yard or under a boss, and a
+   knight four realms on could have let the first realm's rules go quiet.
+   Now and then, about one riddle in six, a fight past the first realm asks
+   instead on a topic of an earlier realm that the knight has met and this
+   realm does not ask, the one the mastery model most wants back, said above
+   the question before it is answered. Remembered, it lands half again as
+   hard: reaching back down the road is the harder recall, and the one that
+   keeps. Bosses already reach back, a scholar keeps to its one topic, and a
+   riddle asked again after a miss is the same riddle, so none of these is an
+   old riddle. The victory card says how many were remembered. Nothing is
+   saved: an old riddle is the question's. */
+const OldRiddle = {
+  CHANCE: 1/6, MUL: 1.5,
+  // the topics of earlier realms the knight has met, and this realm does not ask
+  pool(B){
+    const s=Game.s && Game.s.topicStats, here=(B.realm && B.realm.pool) || [], out=[];
+    for(let ri=0; ri<B.ri && ri<REALMS.length; ri++) for(const k of REALMS[ri].pool)
+      if(here.indexOf(k)<0 && out.indexOf(k)<0 && TOPIC_LABEL[k] && s && s[k] && s[k].seen) out.push(k);
+    return out;
+  },
+  roll(B){
+    if(!B || B.mode!=='campaign' || !(B.ri>0) || !B.foe || B.foe.boss || B.foe.elite==='scholarly' || B.redo || B.hound) return null;
+    const p=this.pool(B);
+    if(!p.length || !R.chance(this.CHANCE)) return null;
+    const k=Mastery.pick(p);
+    return {key:k, ri:REALMS.findIndex(r=>r.pool.indexOf(k)>=0)};
+  },
+  on(B){ return !!(B && B.old && B.cur && B.cur.key===B.old.key); },
+  bonus(B){ return this.on(B) ? this.MUL : 1; },
+  tele(o){ return \`<span id="oldTele" style="color:#c9b7ff">🕰️ <b>An old riddle</b> from the \${REALMS[o.ri].nm}: remember it, and it lands half again as hard.</span>\`; },
+  // an old riddle answered: counted for the card, and a right one said on the scene
+  note(B, ok){
+    if(!this.on(B)) return false;
+    B.oldAsked=(B.oldAsked||0)+1;
+    if(ok){ B.oldRight=(B.oldRight||0)+1; Anim.float(220, H-310, 'REMEMBERED', '#c9b7ff', true); }
+    return true;
+  },
+  line(B){
+    const n=B && B.oldAsked;
+    return n ? \`<div id="oldLine" style="color:#c9b7ff;font-weight:800;margin-top:6px">🕰️ Old riddles from earlier realms: you remembered \${B.oldRight||0} of \${n}.</div>\` : '';
+  }
+};
+
 /* A parry. Five right answers in a row earn a parry, shown beside the streak,
    and the next blow a miss would land is turned away and costs no health. The
    miss still breaks the streak, so the parry is earned again from nothing. One
@@ -12270,8 +12381,11 @@ const Battle = {
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
     this.heavy=null;   // nor any heaviest blow
+    this.gradeMarks=null;   // nor has any grade mark moved
     this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
+    this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
+    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12343,6 +12457,8 @@ const Battle = {
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
+    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
+    const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
     ct.classList.toggle('blaze', this.combo>=8);
@@ -12516,6 +12632,7 @@ const Battle = {
     const ex=document.getElementById('explain');
     ex.style.display='none'; ex.innerHTML='';     // drop the stale Continue button
     let key, diff;
+    this.old=null;
     if(this.mode==='daily'){
       // Fixed pool, fixed difficulty, seeded draw — the run has to be identical
       // on every device, which rules out mastery weighting entirely.
@@ -12534,7 +12651,10 @@ const Battle = {
       const prefer = !wide ? null
                    : (settingTopics(setNow) ||
                       (REALMS[Game.s.realm] ? REALMS[Game.s.realm].pool : null));
-      key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      // now and then, a riddle from a realm already passed
+      this.old=OldRiddle.roll(this);
+      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12577,6 +12697,9 @@ const Battle = {
     if(Greedy.on(this)){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+Greedy.tele(this); tg.style.display='block'; }
     this.gilded=Gild.roll(this);
     if(this.gilded){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+Gild.tele(Gild.worth(this.foe)); tg.style.display='block'; }
+    if(this.old){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+OldRiddle.tele(this.old); tg.style.display='block'; }
+    const hd=Elite.houndTele(this);
+    if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -12632,7 +12755,7 @@ const Battle = {
       tr.innerHTML = this.rite.steps ? this.rite.steps.map((x,i)=>\`\${i+1}. <b>\${x}</b>\`).join('<br>') : '';
     } else { rb.style.display='none'; tr.style.display='none'; }
 
-    document.getElementById('qtopic').innerHTML = this.cur.topic +
+    document.getElementById('qtopic').innerHTML = Elite.veil(this, this.cur.topic) +   // a veiled elite's riddles keep their names to themselves
       Lesson.chip(this.lesson) +
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
@@ -12892,6 +13015,8 @@ const Battle = {
       ? {key:this.cur.key, diff:this.curDiff} : null;
     if(!ok) Campfire.note(this);   // a slip to go over at the next camp
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
+    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
+    Elite.dog(this, ok);   // a relentless elite takes up a topic missed, and lets it go at a fresh one right
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -12911,7 +13036,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -13439,6 +13564,8 @@ const Battle = {
           \${Sitting.freshLine(fXp)}
           \${Hearth.line(eGold, g)}
           \${Gild.line(this.gildGold)}
+          \${OldRiddle.line(this)}
+          \${Elite.houndLine(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
@@ -15362,7 +15489,13 @@ const BOUNTY_KINDS = [
      keeps what it reached and the next must pass it. Kept last, for the save
      code. */
   {id:'row',    mk:()=>({n:R.pick([2,3])}), peak:true,
-   txt:b=>\`Win \${b.n} fights in a row at grade S\`,             gold:b=>200*b.n}
+   txt:b=>\`Win \${b.n} fights in a row at grade S\`,             gold:b=>200*b.n},
+  /* A hunt for old riddles: riddles from an earlier realm, remembered in a
+     fight past the first. It is rolled once a foe past the first realm is
+     beaten, so the knight is where old riddles come. Kept last, for the save
+     code. */
+  {id:'old',    mk:()=>({n:R.i(2,4)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).some(k=>+k.split(':')[0]>0)),
+   txt:b=>\`Remember \${b.n} old riddles from earlier realms\`,   gold:b=>60*b.n}
 ];
 
 const Bounty = {
@@ -15456,6 +15589,13 @@ const Bounty = {
         return Object.assign(w, {ic:'⭐', txt:w.foe, tip:\`A foe you have beaten comes back as an elite 1 fight in \${Math.round(1/Elite.CHANCE)}: fight \${w.foe} again\`});
       }
       return null;
+    }
+    /* An old riddle comes in a fight past the first realm, never a boss's,
+       so the row points at the next such fight on the road. */
+    if(b.id==='old'){
+      if(!nx || nx.ri<1) return null;
+      const w=fight(nx.ri, REALMS[nx.ri].foes[nx.fi].boss ? 0 : nx.fi);
+      return Object.assign(w, {ic:'🕰️', txt:w.foe, tip:\`Now and then a riddle past the first realm comes from an earlier one, never in a boss's fight: fight \${w.foe}\`});
     }
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
@@ -46182,7 +46322,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the seven are worth 🪙 140 at most; it pays only
+     sitting for each drill, so the nine are worth 🪙 180 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46247,7 +46387,7 @@ const NameRule = {
         <div id="ruleOut"></div>
         <div class="small" id="ruleTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="ruleBack" onclick="NameRule.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="ruleBack" onclick="RuleMix.stop(); NameRule.close()">← Other drills</button>\`;
     if(c.st.fig) Figure.render(c.st.fig, document.getElementById('ruleFig'));
   },
   pick(i){
@@ -46269,7 +46409,7 @@ const NameRule = {
       \${ok ? '' : this.mixHtml(c.opts[i].k)}
       \${c.eg ? \`<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>\${c.eg}</div>\` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>\${c.st.a}</b></div>
-      <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="NameRule.ask()">Next question</button>
+      <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="RuleMix.next(NameRule)">Next question</button>
       \${ok ? '' : \`<button class="btn sm" id="ruleDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('ruleTally').textContent=this.tally();
   },
@@ -46318,7 +46458,7 @@ const FindQ = {
         <div id="findOut"></div>
         <div class="small" id="findTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="findBack" onclick="FindQ.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="findBack" onclick="RuleMix.stop(); FindQ.close()">← Other drills</button>\`;
   },
   pick(i){
     const c=this.cur; if(!c || c.done || !c.qs[i]) return;
@@ -46337,7 +46477,7 @@ const FindQ = {
     const nm=TOPIC_LABEL[c.k]||c.k, was=TOPIC_LABEL[c.qs[i].k]||c.qs[i].k;
     document.getElementById('findOut').innerHTML=\`<div style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🔎 Found: the rule for \${nm}.\` : \`Not that one. The rule is for \${nm}, the question in green.\`}</div>\${purse}\${Bounty.drill(ok)}
       \${ok ? '' : \`<div class="small" id="findMix" style="margin-top:4px">The question you picked is \${was}.</div>\`}
-      <button class="btn gold" id="findNext" style="margin-top:8px" onclick="FindQ.ask()">Next rule</button>
+      <button class="btn gold" id="findNext" style="margin-top:8px" onclick="RuleMix.next(FindQ)">Next rule</button>
       \${ok ? '' : \`<button class="btn sm" id="findDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('findTally').textContent=this.tally();
   },
@@ -46397,7 +46537,7 @@ const CheckWork = {
         <div id="checkOut"></div>
         <div class="small" id="checkTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="checkBack" onclick="CheckWork.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="checkBack" onclick="RuleMix.stop(); CheckWork.close()">← Other drills</button>\`;
     if(c.st.fig) Figure.render(c.st.fig, document.getElementById('checkFig'));
   },
   // what the reveal says, by what was shown and what was said of it
@@ -46424,7 +46564,7 @@ const CheckWork = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('checkOut').innerHTML=\`<div id="checkSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, saysRight)}</div>\${purse}\${Bounty.drill(ok)}
       <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
-      <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="CheckWork.ask()">Next answer</button>
+      <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="RuleMix.next(CheckWork)">Next answer</button>
       \${ok ? '' : \`<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('checkTally').textContent=this.tally();
   },
@@ -46496,7 +46636,7 @@ const SizeUp = {
         <div id="sizeOut"></div>
         <div class="small" id="sizeTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="sizeBack" onclick="SizeUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="sizeBack" onclick="RuleMix.stop(); SizeUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: both answers, and which was bigger
   verdict(c, i){
@@ -46529,7 +46669,7 @@ const SizeUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('sizeOut').innerHTML=\`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${this.settled(c)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> \${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> \${c.b.st.ex||''}</div></details>
-      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="SizeUp.ask()">Next pair</button>
+      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="RuleMix.next(SizeUp)">Next pair</button>
       \${ok ? '' : \`<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('sizeTally').textContent=this.tally();
   },
@@ -46573,7 +46713,7 @@ const SignUp = {
         <div id="signOut"></div>
         <div class="small" id="signTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="signBack" onclick="SignUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="signBack" onclick="RuleMix.stop(); SignUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the sign, and the answer that has it
   verdict(c, s){ return \`\${s===c.sign ? \`➕ Right: it is \${c.sign}.\` : \`Not so: it is \${c.sign}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
@@ -46594,9 +46734,107 @@ const SignUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('signOut').innerHTML=\`<div id="signSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, s)}</div>\${purse}\${Bounty.drill(ok)}
       <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="SignUp.ask()">Next riddle</button>
+      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="RuleMix.next(SignUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="signDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('signTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
+/* Smallest first. Three riddles of one met topic, and one task: put them in
+   order, smallest answer first, before working any of them. Which is bigger?
+   weighs two answers; three need the sign and the size read together, and a
+   riddle placed wrong says which pair was swapped. The knight taps A, B or C,
+   smallest first; the last tap can be taken back until the second is made,
+   and the third falls into place. Only topics whose answers are plain numbers
+   are asked, and the three answers always differ. Nothing is recorded and
+   nothing saved: the tally is the sitting's. */
+const RankUp = {
+  n:0, right:0, run:0, cur:null,
+  NTH:['1st','2nd','3rd'],
+  make(k){
+    const xs=[];
+    for(let i=0; i<16 && xs.length<3; i++){
+      const x=SizeUp.one(k);
+      if(x && xs.every(y=>Math.abs(y.v-x.v)>1e-9 && String(y.st.q)!==String(x.st.q))) xs.push(x);
+    }
+    if(xs.length<3) return null;
+    return {k, xs, order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v), picks:[], done:false};
+  },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainRank" onclick="RankUp.ask()">🪜 Smallest first
+        <span class="small" style="font-weight:400"><br>Three riddles of one topic: put their answers in order before you work them</span></button>\`;
+  },
+  tally(){ return this.n ? \`Ordered \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  hint(n){ return ['Tap the riddle with the smallest answer.','Now the next smallest. Tap it again to take it back.'][n]||''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    const card=(x,i)=>\`<div class="cxeg rankQ" data-i="\${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">\${'ABC'[i]}</b> · \${x.st.q}</div>\`;
+    el.innerHTML=\`<div class="panel" id="rankDrill"><h2 style="font-size:15px;color:var(--gold)">🪜 Smallest first</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.xs[0].st.topic}. Put the three in order of their answers, smallest first. Judge them by sign and size; you need not work them out.</div>
+        \${c.xs.map(card).join('')}
+        <div id="rankOpts" style="margin-top:8px;display:flex;gap:8px">
+          \${[0,1,2].map(i=>\`<button class="btn choice rankOpt" data-i="\${i}" data-at="\${c.order.indexOf(i)}" onclick="RankUp.pick(\${i})">\${'ABC'[i]}</button>\`).join('')}
+        </div>
+        <div class="small" id="rankHint" style="margin-top:4px">\${this.hint(0)}</div>
+        <div id="rankOut"></div>
+        <div class="small" id="rankTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="rankBack" onclick="RuleMix.stop(); RankUp.close()">← Other drills</button>\`;
+  },
+  ok(c, p){ return p.join()===c.order.join(); },
+  // what the reveal says: the right order, and every answer
+  verdict(c, p){
+    const w=c.order.map(i=>'ABC'[i]).join(', ');
+    return \`\${this.ok(c, p) ? \`🪜 Right: \${w}.\` : \`Not so: smallest first is \${w}.\`} \${c.xs.map((x,i)=>\`\${'ABC'[i]} is <b>\${x.st.a}</b>\`).join(', ')}.\`;
+  },
+  /* The first pair put the wrong way round: the riddle tapped in a place
+     whose rightful riddle is smaller, said with both answers. */
+  slip(c, p){
+    const j=p.findIndex((x,i)=>x!==c.order[i]); if(j<0) return '';
+    const x=p[j], y=c.order[j], L='ABC';
+    return \`<div class="small" id="rankSlip" style="margin-top:4px">🧭 \${L[x]} went before \${L[y]}, but \${L[y]} is \${c.xs[y].st.a} and \${L[x]} is \${c.xs[x].st.a}: \${L[y]} is smaller.</div>\`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !(i in c.xs)) return;
+    const at=c.picks.indexOf(i);
+    if(at>=0){ if(at===c.picks.length-1) c.picks.pop(); else return; }
+    else c.picks.push(i);
+    if(c.picks.length===2) c.picks.push([0,1,2].find(x=>!c.picks.includes(x)));
+    document.querySelectorAll('#rankOpts .rankOpt').forEach(b=>{
+      const j=c.picks.indexOf(+b.dataset.i);
+      b.textContent=(j>=0 ? \`\${this.NTH[j]} · \` : '')+'ABC'[+b.dataset.i];
+      b.classList.toggle('sel', j>=0);
+    });
+    document.getElementById('rankHint').textContent=this.hint(c.picks.length);
+    if(c.picks.length===3) this.judge(c);
+  },
+  judge(c){
+    c.done=true;
+    const p=c.picks, ok=this.ok(c, p);
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('rank', this.run);
+    document.querySelectorAll('#rankOpts .rankOpt').forEach(b=>{
+      const i=+b.dataset.i; b.onclick=null; b.classList.remove('sel');
+      b.classList.add(p.indexOf(i)===c.order.indexOf(i) ? 'right' : 'wrong');
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('rankOut').innerHTML=\`<div id="rankSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, p)}</div>\${this.slip(c, p)}\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="rankWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary>\${c.xs.map((x,i)=>\`<div style="margin-top:4px"><b>\${'ABC'[i]}.</b> \${x.st.ex||''}</div>\`).join('')}</details>
+      <button class="btn gold" id="rankNext" style="margin-top:8px" onclick="RuleMix.next(RankUp)">Next three</button>
+      \${ok ? '' : \`<button class="btn sm" id="rankDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('rankTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
@@ -46639,7 +46877,7 @@ const MagUp = {
         <div id="magOut"></div>
         <div class="small" id="magTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="magBack" onclick="MagUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="magBack" onclick="RuleMix.stop(); MagUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the band, and the answer in it
   verdict(c, b){ const w=this.WORD[c.band]; return \`\${b===c.band ? \`🔢 Right: \${w}.\` : \`Not so: \${w}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
@@ -46666,7 +46904,7 @@ const MagUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('magOut').innerHTML=\`<div id="magSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, b)}</div>\${this.aside(c)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="magWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="MagUp.ask()">Next riddle</button>
+      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="RuleMix.next(MagUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="magDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('magTally').textContent=this.tally();
   },
@@ -46760,7 +46998,7 @@ const KindUp = {
         <div id="kindOut"></div>
         <div class="small" id="kindTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="kindBack" onclick="KindUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="kindBack" onclick="RuleMix.stop(); KindUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the kind, what makes it that kind, and the answer
   verdict(c, s){ return \`\${s===c.kind ? \`🧩 Right: \${this.WORD[c.kind].toLowerCase()}.\` : \`Not so: \${this.WORD[c.kind].toLowerCase()}.\`} The answer is <b>\${c.st.a}</b>: \${this.WHY[c.kind]}.\`; },
@@ -46781,9 +47019,83 @@ const KindUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('kindOut').innerHTML=\`<div id="kindSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, s)}</div>\${purse}\${Bounty.drill(ok)}
       <details class="small" id="kindWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.st.ex||''}</div></details>
-      <button class="btn gold" id="kindNext" style="margin-top:8px" onclick="KindUp.ask()">Next riddle</button>
+      <button class="btn gold" id="kindNext" style="margin-top:8px" onclick="RuleMix.next(KindUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="kindDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('kindTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
+/* Odd one out. Four riddles: three of one met topic, and one of another
+   topic whose rule is different and whose name shares no word with it, its
+   strand's first. Which one needs a different rule? Seeing that three riddles
+   are one kind under their different numbers is how a knight knows which rule
+   to reach for, before any sum. Picking names both topics and shows both
+   rules. Riddles drawn with a figure are left out, so the four read as words.
+   Nothing is recorded and nothing saved: the tally is the sitting's. */
+const OddOne = {
+  n:0, right:0, run:0, cur:null,
+  // one riddle of a topic, read without a figure, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const q=st && !st.fig && String(st.q||'').trim();
+    return q ? {k, q} : null;
+  },
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();
+    for(let i=0; i<12 && qs.length<3; i++){
+      const x=this.one(k);
+      if(x && !seen.has(x.q)){ seen.add(x.q); qs.push(x); }
+    }
+    if(qs.length<3) return null;
+    const odd=this.one(j);
+    if(!odd || seen.has(odd.q)) return null;
+    return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out
+        <span class="small" style="font-weight:400"><br>Four riddles, three of one kind: spot the one that needs another rule</span></button>\`;
+  },
+  tally(){ return this.n ? \`Spotted \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 Odd one out</h2>
+        <div class="sub" style="margin-top:4px">One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
+        <div id="oddOpts" style="margin-top:8px">\${c.qs.map((o,i)=>\`<button class="btn choice oddOpt" data-i="\${i}"\${o.k===c.j?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="OddOne.pick(\${i})">\${o.q}</button>\`).join('')}</div>
+        <div id="oddOut"></div>
+        <div class="small" id="oddTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="oddBack" onclick="RuleMix.stop(); OddOne.close()">← Other drills</button>\`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !c.qs[i]) return;
+    c.done=true;
+    const ok=c.qs[i].k===c.j;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('odd', this.run);
+    document.querySelectorAll('#oddOpts .oddOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k, od=TOPIC_LABEL[c.j]||c.j;
+    document.getElementById('oddOut').innerHTML=\`<div id="oddSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🧩 Spotted: that one is \${od}, and the other three are \${nm}.\` : \`Not that one: it is \${nm}, like two others. The odd one is \${od}, in green.\`}</div>\${purse}\${Bounty.drill(ok)}
+      <div class="cxeg" id="oddRules" style="text-align:left"><b>The three · \${nm}</b><br>\${c.rule}<br><br><b>The odd one · \${od}</b><br>\${c.odd}</div>
+      <button class="btn gold" id="oddNext" style="margin-top:8px" onclick="RuleMix.next(OddOne)">Next four</button>
+      \${ok ? '' : \`<button class="btn sm" id="oddDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('oddTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
@@ -46794,17 +47106,53 @@ const KindUp = {
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
+/* Rule drills, mixed. Nine rule drills, each a button of its own, and a
+   knight who keeps to one learns that drill's habit and not when to reach for
+   it. Mixed deals each next round from the drills on offer, at random and
+   never the same drill twice running, so the check has to be chosen as a
+   fight would ask it. A line on each round says it is mixed and what the mix
+   has come to; back to the drills ends it. Nothing is saved: the counts are
+   the drills' own for the sitting. */
+const RuleMix = {
+  on:false, n0:0, r0:0, dealt:0, prev:null,
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne]; },
+  open(){ return this.all().filter(d=>d.btn()); },
+  sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
+  btn(){
+    if(this.open().length<2) return '';
+    return \`<button class="btn sm" id="trainMix" onclick="RuleMix.start()">🎲 Mixed
+        <span class="small" style="font-weight:400"><br>Each round is dealt from all the rule drills, at random</span></button>\`;
+  },
+  start(){ const s=this.sums(); this.on=true; this.n0=s[0]; this.r0=s[1]; this.dealt=0; this.prev=null; this.deal(); },
+  // any drill on offer but the last one, where there is another
+  pickFrom(ds, prev){ const o=ds.length>1 ? ds.filter(d=>d!==prev) : ds; return R.pick(o); },
+  deal(){
+    const ds=this.open(); if(!ds.length){ this.on=false; return; }
+    const d=this.pickFrom(ds, this.prev); this.prev=d; this.dealt++;
+    d.ask();
+    const p=document.querySelector('#trainPick > .panel');
+    if(p && d.cur) p.insertAdjacentHTML('afterbegin', this.tag());
+  },
+  tag(){
+    const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;
+    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round \${this.dealt}\${n ? \` · \${r} of \${n} right so far\` : ''}</div>\`;
+  },
+  next(d){ if(this.on) this.deal(); else d.ask(); },
+  stop(){ this.on=false; }
+};
+
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();
+    RuleMix.stop();   // back among the drills, a mix is over
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${this.sitting()}</div>\`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.sitting()}</div>\`;
   },
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }
