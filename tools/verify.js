@@ -3518,7 +3518,7 @@ const satchelNotes = (() => {
   want(html.includes('      Parry.earn(this);\n      Satchel.add(this);'), 'added', 'a right answer does not fill the satchel');
   want(html.includes("satchel=this.mode==='campaign' && Satchel.spend();") && html.includes("this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 :") && html.includes('sweep, satchel, march, mile, vow, tier:'), 'drop', 'a full satchel does not open for a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a full satchel can find something plain');
-  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this)'), 'said', 'the satchel is not shown beside the streak or on the card');
+  want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)'), 'said', 'the satchel is not shown beside the streak or on the card');
   return checks;
 })();
 
@@ -10053,7 +10053,7 @@ const rivalFellNotes = (() => {
       if (ri + 1 < REALMS.length) want(!V.lost[ri + 1], 'own ' + ri, JSON.stringify(V.lost));
       // beaten, he waits no more, whatever he won, and the yield settles the score
       V.won(rv); want(V.offer(B) === '', 'beaten ' + ri, V.offer(B));
-      want(V.paid === 3 && !V.lost[ri] && V.line(true) === `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ Sir Corvin yields: ${V.YIELD[at]} Double gold and half again the experience.<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles all 3 duels he won from you in this realm.</div></div>`, 'settled ' + ri, V.line(true));
+      want(V.paid === 3 && !V.lost[ri] && V.line(true) === `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ Sir Corvin yields: ${V.YIELD[at]} Double gold and half again the experience.<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles all 3 duels he won from you in this realm.</div><div class="small" id="rivalRides" style="margin-top:2px;font-weight:400">🤝 He rides with you against this realm's champion for the rest of the sitting, and takes the first blow a miss would land there.</div></div>`, 'settled ' + ri, V.line(true));
       // one duel lost, then won: the one duel; none lost: nothing to settle
       V.beat = {}; V.fell(rv); V.won(rv);
       want(V.settled() === '<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles the one duel he won from you in this realm.</div>', 'one ' + ri, V.settled());
@@ -13576,6 +13576,30 @@ const rivalNotes = (() => {
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
   want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"') && html.split('Rival.again(duel)').length === 3, 'asked', 'a duel is started from somewhere other than the offer, or a lost duel\'s retries');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
+  /* At your side: beaten in a realm, he rides into its campaign boss fights
+     and takes the first blow a miss would land there, once a fight, never in
+     a rite; anywhere else, or before he is beaten, no one rides. */
+  const floats = [];
+  for (let step = 0; step < 3000; step++) {
+    const REALMS = [{ foes: [{ hp: 10, atk: 5, gold: 5, xp: 5 }] }, { foes: [{ hp: 10, atk: 5, gold: 5, xp: 5 }] }];
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', 'Anim', 'H', src + ';return Rival;')({ pick: a => a[0] }, Game, REALMS, { line: () => '' }, { float: (x, y, t) => floats.push(t) }, 800);
+    const ri = rnd(2); if (rnd(2)) V.beat[ri] = true; if (rnd(4) === 0) V.beat[1 - ri] = true;
+    const foe = rnd(3) ? { boss: !!rnd(2), rival: !rnd(6) } : null;
+    const B = { mode: modes[rnd(6)], ri: rnd(8) ? ri : null, foe, rite: !rnd(8) ? {} : null };
+    const k = `side ${step}`, on = B.mode === 'campaign' && !!foe && foe.boss && !foe.rival && B.ri != null && !!V.beat[ri];
+    want(V.rides(B) === on, 'rides ' + k, JSON.stringify([B, V.beat, V.rides(B)]));
+    B.corvin = V.rides(B); B.corvinTook = false;
+    want(V.tag(B) === (on ? '  ·  🤝 Corvin at your side' : ''), 'tag ' + k, V.tag(B));
+    const n = floats.length, took = V.cover(B);
+    want(took === (on && !B.rite) && B.corvinTook === took && B.corvin === (on && !took) && floats.length === n + (took ? 1 : 0) && (!took || floats[n] === 'SIR CORVIN'), 'cover ' + k, JSON.stringify([took, B]));
+    want(!took || (V.cover(B) === false && V.tag(B) === ''), 'once ' + k, 'he took a second blow, or still shows');
+  }
+  const V0 = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[0] }, Game, [], { line: () => '' });
+  want(V0.covered(false) === '' && V0.covered(true).includes('id="corvinLine"') && V0.covered(true).includes('Sir Corvin takes the blow!') && V0.covered(true).includes('cost no health')
+    && V0.line(true).includes('id="rivalRides"') && V0.line(true).includes('takes the first blow a miss would land there'), 'side said', V0.covered(true));
+  want(html.includes("    this.corvin=Rival.rides(this); this.corvinTook=false;") && html.includes("this.parried=false; this.corvinTook=false;")
+    && html.includes("      this.beastLeft--;\n      Anim.float(560, H-230, 'THE BEAST', '#c9b7ff');\n      setTimeout(()=>this.renderPowers(), 60);\n      return 0;\n    }\n    if(Rival.cover(this)) return 0;\n    if(Parry.turn(this)) return 0;")
+    && html.includes('+Parry.tag(this)+Rival.tag(this)+') && html.includes('      Rival.covered(!inRite && this.corvinTook)+\n') && html.includes('    else if(this.corvin) UI.toast(Rival.ridesIntro());'), 'side wired', 'he is not ridden, offered, told or spent where he should be');
   want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
 })();

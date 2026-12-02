@@ -11557,7 +11557,23 @@ const Rival = {
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)">🛡️ Duel ${this.NM}: 🪙 ${foe.gold}, double gold</button>
       </div>`;
   },
-  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.${this.settled()}</div>` : ''; },
+  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.${this.settled()}<div class="small" id="rivalRides" style="margin-top:2px;font-weight:400">🤝 He rides with you against this realm's champion for the rest of the sitting, and takes the first blow a miss would land there.</div></div>` : ''; },
+  /* At your side. Beaten in a realm, he rides with the knight into that
+     realm's boss fights for the rest of the sitting, and in each one takes the
+     first blow a miss would land, so it costs no health. He never strikes the
+     foe, so every question is still asked; the miss still breaks the streak.
+     The power bar says he is there until he has taken it, and the
+     explanation says when he does. Nothing is saved. */
+  rides(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]); },
+  ridesIntro(){ return `🤝 ${this.NM} rides at your side: he will take the first blow a miss would land.`; },
+  cover(B){
+    if(!B || !B.corvin || B.rite) return false;
+    B.corvin=false; B.corvinTook=true;
+    Anim.float(560, H-230, 'SIR CORVIN', '#b48cff', true);
+    return true;
+  },
+  tag(B){ return B && B.corvin ? '  ·  🤝 Corvin at your side' : ''; },
+  covered(on){ return on ? `<div class="miss again" id="corvinLine">🤝 <b>${this.NM} takes the blow!</b> He yielded to you in this realm and rides at your side, so the miss cost no health. He takes one blow a fight; the streak starts again from nothing.</div>` : ''; },
   /* A duel lost, a duel owed. Felled by him, the knight hears him gloat on
      the fall card, and its retries, the plain one and the one after a rest,
      challenge him again, not the foe whose road he rides. Until he is beaten
@@ -12509,6 +12525,7 @@ const Battle = {
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
+    this.corvin=Rival.rides(this); this.corvinTook=false;   // a rival beaten here rides into its boss fights
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
@@ -12540,6 +12557,7 @@ const Battle = {
     else if(Heroic.on(this)) UI.toast(Heroic.intro(f));
     else if(Rival.on(this)) UI.toast(Rival.intro());
     else if(this.prepared) UI.toast(Scout.intro(f));
+    else if(this.corvin) UI.toast(Rival.ridesIntro());
   },
   // Weapon and armour as they stand right now, including any arena boons.
   wStats(){
@@ -12587,7 +12605,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
@@ -12685,6 +12703,7 @@ const Battle = {
       setTimeout(()=>this.renderPowers(), 60);
       return 0;
     }
+    if(Rival.cover(this)) return 0;
     if(Parry.turn(this)) return 0;
     if(this.wardUp) return this.spendWard(raw);
     return Dungeon.spendSigil(raw);
@@ -13150,7 +13169,7 @@ const Battle = {
        usual draw, so a struggling knight is never held on one topic. A first
        meeting is the lesson ladder's to pace, so it is left to it. */
     const owed=this.recover||0; this.recover=0; this.recovered=0;
-    this.lastRiposte=false; this.lastCoup=false; this.parried=false;
+    this.lastRiposte=false; this.lastCoup=false; this.parried=false; this.corvinTook=false;
     this.lastStand=SecondWind.take(this);
     this.redo = (!ok && !this.cur.redo && !this.lessonIs('meet'))
       ? {key:this.cur.key, diff:this.curDiff} : null;
@@ -13397,6 +13416,7 @@ const Battle = {
       (this.lastSlam?`<div class="miss">⚡ ${this.foe.nm} unleashed its wind-up for <b>${this.lastSlam}</b> damage${this.lastBraced?' — braced, so you took a fraction of it':''}.</div>`:'')+
       Riposte.line(!inRite && this.lastRiposte)+
       Parry.line(!inRite && this.parried)+
+      Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
       `<div>${st.ex}</div>`+ rule +
       `<div id="afig"></div>`+

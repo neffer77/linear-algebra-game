@@ -60,6 +60,7 @@ const SUITES = [
   require('./play/overkill'),    // a killing blow past the foe's last health pays gold
   require('./play/quarry'),      // one beaten foe a day pays its full gold again
   require('./play/parry'),       // five right in a row turn away the next miss's blow
+  require('./play/corvin'),      // the rival, beaten, takes the first miss's blow in that realm's boss fight
   require('./play/sweep'),       // a win with no miss drops a sure, richer chest
   require('./play/revenge'),     // the foe that felled you holds your lost gold until you beat it
   require('./play/satchel'),     // twenty-five right answers open a chest with a rare find
