@@ -37450,7 +37450,15 @@ const relentlessNotes = (() => {
   }
   for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
   want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
-  want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
+  want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
+  // the card reads it back: how often it took up a topic, how often it was shaken off
+  want(B.houndRuns === 2 && B.houndShook === 1, 'counted', JSON.stringify([B.houndRuns, B.houndShook]));
+  const L = (n, k) => E.houndLine({ houndRuns: n, houndShook: k }), head = '<div id="houndLine" style="color:#e0b07e;font-weight:800;margin-top:6px">🔂 The relentless foe kept on a missed topic ';
+  want(L(0, 0) === '' && E.houndLine(null) === '' && E.houndLine({}) === '', 'card none', L(0, 0));
+  want(L(1, 1) === head + 'once, and a fresh right answer shook it off.</div>', 'card once', L(1, 1));
+  want(L(1, 0) === head + 'once, and it kept on to the end.</div>', 'card once held', L(1, 0));
+  want(L(3, 3) === head + '3 times, and you shook it off every time.</div>' && L(3, 2) === head + '3 times, and you shook it off all but the last.</div>', 'card many', L(3, 2));
+  want(html.includes('          ${OldRiddle.line(this)}\n          ${Elite.houndLine(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(html.includes("    const hd=Elite.houndTele(this);\n    if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }"), 'said', 'the topic it keeps on is not said');
   return { checks };
 })();

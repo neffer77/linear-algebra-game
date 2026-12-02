@@ -1,46 +1,32 @@
 {
-  "change": "Relentless elites",
+  "change": "The relentless foe, read back",
   "mutations": [
     {
-      "name": "relentless: never keeps on",
+      "name": "relentless card: never counts a run",
       "file": "index.html",
-      "find": "  hound(B, key){ return B && B.foe && B.foe.elite==='relentless' && B.hound ? B.hound : key; },",
-      "replace": "  hound(B, key){ return key; },",
+      "find": "if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }",
+      "replace": "if(!ok){ B.hound=B.cur.key; }",
       "run": "verify"
     },
     {
-      "name": "relentless: asked again lets go",
+      "name": "relentless card: every miss a run",
       "file": "index.html",
-      "find": "else if(!B.cur.redo && B.hound===B.cur.key) B.hound=null;",
-      "replace": "else if(B.hound===B.cur.key) B.hound=null;",
+      "find": "if(!ok){ if(!B.hound) B.houndRuns",
+      "replace": "if(!ok){ if(true) B.houndRuns",
       "run": "verify"
     },
     {
-      "name": "relentless: any foe keeps on",
+      "name": "relentless card: never shaken",
       "file": "index.html",
-      "find": "if(!B || !B.foe || B.foe.elite!=='relentless' || B.rite || !B.cur || !B.cur.key) return;",
-      "replace": "if(!B || !B.foe || B.rite || !B.cur || !B.cur.key) return;",
+      "find": "B.hound=null; B.houndShook=(B.houndShook||0)+1; }",
+      "replace": "B.hound=null; }",
       "run": "verify"
     },
     {
-      "name": "relentless: rites move it",
+      "name": "relentless card: not on the card",
       "file": "index.html",
-      "find": "B.foe.elite!=='relentless' || B.rite || !B.cur",
-      "replace": "B.foe.elite!=='relentless' || !B.cur",
-      "run": "verify"
-    },
-    {
-      "name": "relentless: old riddles cut in",
-      "file": "index.html",
-      "find": "B.foe.elite==='scholarly' || B.redo || B.hound) return null;",
-      "replace": "B.foe.elite==='scholarly' || B.redo) return null;",
-      "run": "verify"
-    },
-    {
-      "name": "relentless: not said",
-      "file": "index.html",
-      "find": "    const hd=Elite.houndTele(this);\n",
-      "replace": "    const hd='';\n",
+      "find": "          ${Elite.houndLine(this)}\n",
+      "replace": "",
       "run": "verify"
     }
   ]

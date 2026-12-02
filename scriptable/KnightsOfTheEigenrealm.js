@@ -9564,8 +9564,17 @@ const Elite = {
   hound(B, key){ return B && B.foe && B.foe.elite==='relentless' && B.hound ? B.hound : key; },
   dog(B, ok){
     if(!B || !B.foe || B.foe.elite!=='relentless' || B.rite || !B.cur || !B.cur.key) return;
-    if(!ok) B.hound=B.cur.key;
-    else if(!B.cur.redo && B.hound===B.cur.key) B.hound=null;
+    if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }
+    else if(!B.cur.redo && B.hound===B.cur.key){ B.hound=null; B.houndShook=(B.houndShook||0)+1; }
+  },
+  /* The victory card over a relentless elite says how often it took up a
+     topic and how often a fresh right answer shook it off, so the twist that
+     ran the fight is read back as the review it was. None taken up says
+     nothing. */
+  houndLine(B){
+    const n=B && B.houndRuns; if(!(n>0)) return '';
+    const k=B.houndShook||0;
+    return \`<div id="houndLine" style="color:#e0b07e;font-weight:800;margin-top:6px">🔂 The relentless foe kept on a missed topic \${k>=n ? (n===1 ? 'once, and a fresh right answer shook it off' : n+' times, and you shook it off every time') : (n===1 ? 'once, and it kept on to the end' : n+' times, and you shook it off all but the last')}.</div>\`;
   },
   houndTele(B){
     const k=B && B.foe && B.foe.elite==='relentless' && B.hound;
@@ -12376,7 +12385,7 @@ const Battle = {
     this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
-    this.hound=null;   // nor a topic a relentless elite keeps on
+    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -13556,6 +13565,7 @@ const Battle = {
           \${Hearth.line(eGold, g)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
+          \${Elite.houndLine(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
