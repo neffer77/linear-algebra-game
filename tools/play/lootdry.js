@@ -23,12 +23,11 @@ const win = async t => {
     Battle.ehp = 1; Battle.answered = false; Battle.answer(null, Battle.step().a);
   });
   await sleep(500);
-  const next = await t.ev(() => { const e = document.getElementById('nextFight'); return e ? e.textContent : ''; });
   await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
   for (let i = 0; i < 40 && !(await t.ev(() => !!Chest.pending && !!document.getElementById('ccard'))); i++) await sleep(250);
   await sleep(400);
-  return t.ev(next => { const e = document.getElementById('cDry'), r = e && e.getBoundingClientRect();
-    return { rar: Chest.pending ? Chest.pending.rar : null, line: e ? e.textContent : '', fits: !e || r.right <= innerWidth + 1, run: Loot.plainRun, next }; }, next);
+  return t.ev(() => { const e = document.getElementById('cDry'), nf = document.getElementById('nextFight'), next = nf ? nf.textContent : '', r = e && e.getBoundingClientRect();
+    return { rar: Chest.pending ? Chest.pending.rar : null, line: e ? e.textContent : '', fits: !e || r.right <= innerWidth + 1, run: Loot.plainRun, next }; });
 };
 
 module.exports = {
