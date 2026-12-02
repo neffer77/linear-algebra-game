@@ -7719,7 +7719,7 @@ const slipWatchNotes = (() => {
     want(strip(S.watch('det', true)).startsWith(`🔁 Your slip here, ${n} times: You swapped the diagonals: ${n - 1}.`), 'count ' + n, S.watch('det', true));
   }
   want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite);"), 'fight', 'the fight does not name the slip to watch');
-  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);"), 'yard', 'the yard does not name the slip to watch');
+  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);"), 'yard', 'the yard does not name the slip to watch');
   return checks;
 })();
 /* Crit after crit. A right answer that crits says so in the verdict, with
@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11298,7 +11298,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11323,7 +11323,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'));
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'));
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11336,7 +11336,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11739,7 +11739,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -11849,6 +11849,50 @@ const signUpNotes = (() => {
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('sign', this.run);") && pk.includes('${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(src.includes(`data-s="\${s}"\${c.sign===s?' data-correct="1"':''}`), 'marked', 'the right button is not the one with the answer\'s sign');
   want(!/Game\.s\.(sign|signed)/i.test(html) && !/topicStats[^;\n]*SignUp/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+/* How big? One riddle of a met topic: under 1, 1 up to 10, 10 up to 100, or
+   100 or more, sign aside. Its band is the band of the riddle's own answer,
+   read as a number, on every topic that gives plain numbers; the reveal says
+   it and the answer, and a negative answer says its sign is not its size; a
+   right call counts, pays the run purse and the rule bounty; nothing is saved. */
+const magUpNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('how big', key, msg); };
+  const cut = name => { const a = html.indexOf('\nconst ' + name + ' = {'); return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const pick = { pick: a => a[Math.floor(Math.random() * a.length)] };
+  const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
+  const src = cut('MagUp');
+  const MG = new Function('SizeUp', 'R', src + ';return MagUp;')(SU, pick);
+  for (const [v, b] of [[0, 'under1'], [0.25, 'under1'], [-0.75, 'under1'], [0.999, 'under1'], [1, 'units'], [-1, 'units'], [9.5, 'units'], [-9, 'units'], [10, 'tens'], [-12, 'tens'], [99.9, 'tens'], [100, 'hundreds'], [-250, 'hundreds'], [4096, 'hundreds']])
+    want(MG.band(v) === b, 'band ' + v, MG.band(v));
+  want(MG.BANDS.join() === 'under1,units,tens,hundreds' && MG.BANDS.map(b => MG.WORD[b]).join() === 'Under 1,1 up to 10,10 up to 100,100 or more', 'buttons', MG.BANDS.join());
+  const bandOf = v => { const a = Math.abs(v); return a < 1 ? 'under1' : a < 10 ? 'units' : a < 100 ? 'tens' : 'hundreds'; };
+  let asked = 0; const seen = { under1: 0, units: 0, tens: 0, hundreds: 0 };
+  for (const k of Object.keys(GEN)) for (let i = 0; i < 20; i++) {
+    const c = MG.make(k);
+    if (!c) continue;
+    asked++; seen[c.band]++;
+    const v = SU.num(c.a.st.a), truth = bandOf(v);
+    want(c.k === k && v !== null && c.a.v === v && c.band === truth && !c.a.st.fig, `${k} ${i}`, JSON.stringify([c.a.st.a, c.band]));
+    for (const b of MG.BANDS) {
+      const say = MG.verdict(c, b);
+      want(say === `${b === truth ? `🔢 Right: ${MG.WORD[truth]}.` : `Not so: ${MG.WORD[truth]}.`} The answer is <b>${c.a.st.a}</b>.`, `verdict ${k} ${b}`, say);
+    }
+    const as = MG.aside(c);
+    if (v < 0) {
+      const bare = String(c.a.st.a).replace(/^(\s*<span class="frac"><span>)?\s*[−-]\s*/, '$1');
+      want(as === `<div class="small" id="magAside" style="margin-top:4px">🧭 Sign aside: ${c.a.st.a} is as big as ${bare}.</div>` && SU.num(bare) === -v, `aside ${k} ${i}`, as);
+    } else want(as === '', `no aside ${k} ${i}`, as);
+  }
+  want(asked > 500, 'asked', 'too few topics give a size: ' + asked);
+  want(Object.values(seen).every(n => n > 0), 'all four', 'some band never comes up: ' + JSON.stringify(seen));
+  for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(MG.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was asked');
+  const pk = src.slice(src.indexOf('\n  pick(b){'));
+  want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('mag', this.run);") && pk.includes('${this.verdict(c, b)}</div>${this.aside(c)}${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
+  want(src.includes(`data-b="\${b}"\${c.band===b?' data-correct="1"':''}`), 'marked', 'the right button is not the one with the answer\'s band');
+  want(!/Game\.s\.(mag|gauge)/i.test(html) && !/topicStats[^;\n]*MagUp/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 /* The elite odds, on the map: under the realm the knight is in, once a foe of
@@ -12130,6 +12174,39 @@ const trainRuleNotes = (() => {
   want(html.split('this.slipRuleHtml(this.last)').length === 2, 'drawn', 'leaving a drill does not fold the rule');
   return { checks };
 })();
+/* The rule, to bring it back: the first question on a weak topic being
+   brought back in a drill folds its rule above, closed; a second question on
+   it, a teaching card, a topic not under review or one with no rule folds
+   nothing, and a new drill folds it again. */
+const trainRecallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ts = html.indexOf('\nconst Train = {');
+  const a = html.indexOf('\n  recallHtml(k){', ts), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  const RULES = { a: { rule: 'Rule A', eg: 'eg A' }, b: { rule: 'Rule B' } }, TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' };
+  const FellRule = { of: k => RULES[k] || null };
+  const review = new Set(['a', 'b', 'c']);
+  const Mastery = { isReview: k => review.has(k) }, Game = { s: {} };
+  const T = new Function('TOPIC_LABEL', 'FellRule', 'Mastery', 'Game', 'return {' + src + '};')(TOPIC_LABEL, FellRule, Mastery, Game);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('train recall', key, msg); };
+  for (const k of ['a', 'b', 'c']) {
+    const h = T.recallHtml(k);
+    if (!RULES[k]) { want(h === '', 'none ' + k, h); continue; }
+    want(h.includes(`id="trainRecall" data-k="${k}"`) && h.includes(`<summary>📜 The rule for ${TOPIC_LABEL[k]}, to bring it back</summary><div class="cxrule">${RULES[k].rule}</div>`) && h.includes('cxeg') === !!RULES[k].eg && !/<details[^>]* open/.test(h), 'said ' + k, h);
+    want(T.recallHtml(k) === '', 'twice ' + k, 'a second question on it folds the rule again');
+  }
+  T.recalled = {}; review.delete('a');
+  want(T.recallHtml('a') === '', 'not review', 'a topic not being brought back folds its rule');
+  review.add('a'); T.lesson = { card: '<div class="lcard"></div>' };
+  want(T.recallHtml('a') === '', 'card', 'a teaching card is doubled by the fold');
+  T.lesson = { card: '' };
+  want(T.recallHtml('a') !== '', 'empty card', 'an empty card stops the fold');
+  T.recalled = {}; T.lesson = null; Game.s = null;
+  want(T.recallHtml('b') === '', 'no knight', 'a fold with no knight');
+  const start = html.slice(html.indexOf('\n  startPool(what){', ts), html.indexOf('\n  },\n', html.indexOf('\n  startPool(what){', ts)));
+  want(start.includes('this.recalled={};'), 'start', 'a new drill does not fold the rules again');
+  return { checks };
+})();
 /* Fortune, in the tally: the sitting's tally counts each chest that fortune
    turned rare, from the first, and says nothing before it. */
 const fortuneTallyNotes = (() => {
@@ -12242,6 +12319,35 @@ const sittingRunTagNotes = (() => {
   }
   want(S.runTag(null) === '', 'none', 'no fight speaks');
   want(html.includes("    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line\n    document.getElementById('comboTxt').textContent += Familiar.tag(this);"), 'line', 'the fight line does not say the run');
+  return { checks };
+})();
+/* The run hunt, in the fight: when an S here makes a run long enough to fill
+   a hunt for a run at S on the board, the line says what the hunt pays; a
+   paid hunt, a shorter run, another kind of hunt or no board says nothing. */
+const sittingHuntTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const G = { s: null };
+  const S = new Function('Game', src + ';return Sitting;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting hunt tag', key, msg); };
+  want(S.huntTag(2) === '', 'no knight', JSON.stringify(S.huntTag(2)));
+  G.s = { bounties: [{ id: 'solve', n: 30, p: 0, gold: 210 }] };
+  want(S.huntTag(5) === '', 'other hunt', 'a hunt of another kind is named');
+  for (const n of [2, 3]) for (let p = 0; p <= n; p++) for (let run = 1; run <= 4; run++) {
+    G.s = { bounties: [{ id: 'crit', n: 9, p: 0, gold: 288 }, { id: 'row', n, p, gold: 400 }] };
+    const t = S.huntTag(run);
+    want(p < n && run >= n ? t === ' · fills the run hunt, 🪙 400' : t === '', `${n} ${p} ${run}`, JSON.stringify(t));
+  }
+  G.s = { bounties: [{ id: 'row', n: 2, p: 1, gold: 400 }] };
+  S.sRun = 1;
+  want(S.runTag({ mode: 'campaign', missed: 0 }) === '  ·  🏅 an S here makes 2 in a row · fills the run hunt, 🪙 400', 'tag', JSON.stringify(S.runTag({ mode: 'campaign', missed: 0 })));
+  want(S.runTag({ mode: 'campaign', missed: 1 }) === '', 'missed', 'a miss still rules the S out');
+  G.s = { bounties: [{ id: 'row', n: 3, p: 2, gold: 520 }] };
+  S.sRun = 2;
+  want(S.runTag({ mode: 'campaign', missed: 0 }) === '  ·  🏅 an S here makes 3 in a row: a sure chest · fills the run hunt, 🪙 520', 'chest', JSON.stringify(S.runTag({ mode: 'campaign', missed: 0 })));
+  G.s = { };
+  want(S.huntTag(3) === '', 'no board', 'a knight with no board is told of a hunt');
   return { checks };
 })();
 /* The sitting's tally, kept in parts: every part of the tally is one span
@@ -36942,6 +37048,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  train recall         ${String(trainRecallNotes.checks).padStart(5)}  (a weak topic brought back in a drill folds its rule above its first question)`);
 console.log(`  train rule           ${String(trainRuleNotes.checks).padStart(5)}  (leaving a drill folds the rule for the topic that slipped most)`);
 console.log(`  fortune tally        ${String(fortuneTallyNotes.checks).padStart(5)}  (the sitting's tally counts the chests that fortune turned rare)`);
 console.log(`  slip rule            ${String(slipRuleNotes.checks).padStart(5)}  (a won fight with a slip folds the rule for the topic that fell furthest)`);
@@ -36951,6 +37058,7 @@ console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padSta
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
+console.log(`  sitting hunt tag     ${String(sittingHuntTagNotes.checks).padStart(5)}  (when an S here fills a run hunt on the board, the fight's line says what the hunt pays)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
 console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
@@ -36963,6 +37071,7 @@ console.log(`  bestiary elites    ${pad(bestEliteNotes.checks.toLocaleString(), 
 console.log(`  sitting elites     ${pad(sittingEliteNotes.checks.toLocaleString(), 12)}  (the map's sitting tally counts campaign wins over elites, once there is one)`);
 console.log(`  what kind          ${pad(kindUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer a number, a vector, a matrix or a formula, every riddle plainly one of the four)`);
 console.log(`  elite hint         ${pad(eliteHintNotes.checks.toLocaleString(), 12)}  (under the realm the knight is in, once a foe of it is beaten, the odds of an elite rematch and its pay)`);
+console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);

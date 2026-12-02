@@ -35,7 +35,8 @@ module.exports = {
       Battle.begin(0, 0);
       Battle.lesson = null; Battle.rite = null;
       Game.s.hp = Game.s.maxHp = 1000;
-      Battle.renderStep();
+      Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
+      window.__eliteB = Game.s.bounties.find(b => b.id === 'elite');
       return { elite: Battle.foe.elite, line: document.body.innerText.includes('📜 felling it pays 🪙 150') };
     });
     t.ok('the foe comes back as an elite', fight.elite === 'swift', JSON.stringify(fight));
@@ -44,8 +45,9 @@ module.exports = {
     await t.ev(() => { Battle.ehp = 1; Battle.answered = false; Battle.answer(null, Battle.step().a); });
     await sleep(500);
     await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
-    await sleep(1500);
-    const after = await t.ev(() => ({ left: Game.s.bounties.some(b => b.id === 'elite' && b.n === 1 && b.p === 0 && b.gold === 150), screen: (document.querySelector('.screen.active') || {}).id, gold: Game.s.gold }));
+    for (let i = 0; i < 30 && !(await t.ev(() => !!document.getElementById('gradeLet'))); i++) await sleep(250);
+    await sleep(300);
+    const after = await t.ev(() => ({ left: Game.s.bounties.includes(window.__eliteB), screen: (document.querySelector('.screen.active') || {}).id, gold: Game.s.gold }));
     t.ok('felling it pays the hunt', !after.left && after.gold >= gold0 + 150, JSON.stringify(after));
     await t.ev(() => UI.go('s-title'));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

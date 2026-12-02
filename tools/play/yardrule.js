@@ -34,7 +34,12 @@ module.exports = {
     });
 
     await start();
+    const fold = () => t.ev(() => { const r = document.getElementById('trainRecall'), b = r && r.getBoundingClientRect();
+      return r ? { k: r.dataset.k, open: r.open, text: r.textContent, want: Train.cur.codex.rule.replace(/<[^>]+>/g, ''), fits: b.left >= 0 && b.right <= innerWidth + 1 } : null; });
+    const f = await fold();
+    t.ok('the first question on a topic brought back folds its rule, closed', !!f && f.k === 'dot' && !f.open && f.text.includes('📜 The rule for Dot Product, to bring it back') && f.fits, JSON.stringify(f));
     const a = await miss();
+    t.eq('the next question on it folds nothing', await fold(), null);
     t.ok('a miss restates the rule, without the example yet', a.key === 'dot' && a.rule.includes(a.want) && !a.eg && a.fits && a.wide, JSON.stringify(a));
     const b = await miss();
     t.ok('the second miss on it brings the worked example', b.key === 'dot' && b.rule.includes(b.want) && !!b.wantEg && b.eg.includes(b.wantEg), JSON.stringify(b));
@@ -42,6 +47,7 @@ module.exports = {
 
     await t.ev(() => Train.quit());
     await start();
+    t.ok('a fresh drill folds it again', !!(await fold()));
     const c = await miss();
     t.ok('a fresh drill starts the count again', c.rule.includes(c.want) && !c.eg, JSON.stringify(c));
 

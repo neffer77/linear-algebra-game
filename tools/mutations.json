@@ -1,32 +1,39 @@
 {
-  "change": "The slip's rule, in the yard",
+  "change": "How big?",
   "mutations": [
     {
-      "name": "train rule: unsaid",
+      "name": "how big: sign counts",
       "file": "index.html",
-      "find": "+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);",
-      "replace": "+this.byHandHtml(this.last);",
+      "find": "band(v){ const a=Math.abs(v);",
+      "replace": "band(v){ const a=v;",
       "run": "verify"
     },
     {
-      "name": "train rule: open",
+      "name": "how big: ten in the units",
       "file": "index.html",
-      "find": "<details class=\"fellRule\" id=\"trainSlipRule\"",
-      "replace": "<details open class=\"fellRule\" id=\"trainSlipRule\"",
+      "find": "a<10 ? 'units' : a<100",
+      "replace": "a<=10 ? 'units' : a<100",
       "run": "verify"
     },
     {
-      "name": "train rule: no example",
+      "name": "how big: not offered",
       "file": "index.html",
-      "find": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
-      "replace": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div></details>`;",
+      "find": "+KindUp.btn()+MagUp.btn();",
+      "replace": "+KindUp.btn();",
       "run": "verify"
     },
     {
-      "name": "train rule: with nothing slipped",
+      "name": "how big: no aside",
       "file": "index.html",
-      "find": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '';",
-      "replace": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '<details id=\"trainSlipRule\"></details>';",
+      "find": "${this.verdict(c, b)}</div>${this.aside(c)}${purse}",
+      "replace": "${this.verdict(c, b)}</div>${purse}",
+      "run": "verify"
+    },
+    {
+      "name": "how big: unpaid",
+      "file": "index.html",
+      "find": "const purse=RuleRun.pay('mag', this.run);",
+      "replace": "const purse='';",
       "run": "verify"
     }
   ]

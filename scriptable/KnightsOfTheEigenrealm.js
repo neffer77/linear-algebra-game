@@ -11947,7 +11947,11 @@ const Sitting = {
   },
   /* In the fight: once there is a win at S to build on, the line under the
      foe says what an S here makes of the run, until a miss rules the S out. */
-  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? \`  ·  🏅 an S here makes \${this.sRun+1} in a row\${(this.sRun+1)%this.RUN===0 ? ': a sure chest' : ''}\` : ''; },
+  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? \`  ·  🏅 an S here makes \${this.sRun+1} in a row\${(this.sRun+1)%this.RUN===0 ? ': a sure chest' : ''}\${this.huntTag(this.sRun+1)}\` : ''; },
+  /* ... and when a run that long fills a hunt for a run at S on the bounty
+     board, the line says what the hunt pays, so the S is worth its purse. */
+  huntTag(n){ const g=typeof Game!=='undefined' && Game.s, b=g && (g.bounties||[]).find(x=>x.id==='row' && x.p<x.n && n>=x.n);
+    return b ? \` · fills the run hunt, 🪙 \${b.gold}\` : ''; },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
   mile(){ return this.wins>0 && this.wins%this.EVERY===0; },
   // the first victory of a sitting pays double experience
@@ -46178,7 +46182,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the six are worth 🪙 120 at most; it pays only
+     sitting for each drill, so the seven are worth 🪙 140 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46597,6 +46601,78 @@ const SignUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* How big? One riddle of a met topic and one question: about how big will
+   its answer be, sign aside? Under 1, 1 up to 10, 10 up to 100, or 100 or
+   more. Sizing an answer before working it is the check that catches a slip
+   of a whole order: a square left unsquared, a sum where a product belongs, a
+   factor dropped. The sign is set aside, since What sign? asks it: −12 is as
+   big as 12. Only topics whose answers are plain numbers are asked. The reveal
+   gives the answer and its working. Nothing is recorded and nothing saved:
+   the tally is the sitting's. */
+const MagUp = {
+  n:0, right:0, run:0, cur:null,
+  BANDS:['under1','units','tens','hundreds'],
+  WORD:{under1:'Under 1', units:'1 up to 10', tens:'10 up to 100', hundreds:'100 or more'},
+  band(v){ const a=Math.abs(v); return a<1 ? 'under1' : a<10 ? 'units' : a<100 ? 'tens' : 'hundreds'; },
+  make(k){ const a=SizeUp.one(k); return a ? {k, a, band:this.band(a.v), done:false} : null; },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainMag" onclick="MagUp.ask()">🔢 How big?
+        <span class="small" style="font-weight:400"><br>One riddle: call about how big its answer is, sign aside, before you work it</span></button>\`;
+  },
+  tally(){ return this.n ? \`Gauged \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="magDrill"><h2 style="font-size:15px;color:var(--gold)">🔢 How big?</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}. About how big will the answer be, sign aside? Call it from the question; you need not work it out.</div>
+        <div class="cxeg magQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
+        <div id="magOpts" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          \${this.BANDS.map(b=>\`<button class="btn choice magOpt" data-b="\${b}"\${c.band===b?' data-correct="1"':''} onclick="MagUp.pick('\${b}')">\${this.WORD[b]}</button>\`).join('')}
+        </div>
+        <div id="magOut"></div>
+        <div class="small" id="magTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="magBack" onclick="MagUp.close()">← Other drills</button>\`;
+  },
+  // what the reveal says: the band, and the answer in it
+  verdict(c, b){ const w=this.WORD[c.band]; return \`\${b===c.band ? \`🔢 Right: \${w}.\` : \`Not so: \${w}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
+  // a negative answer: its sign says which way, not how big
+  aside(c){
+    if(!(c.a.v<0)) return '';
+    const bare=String(c.a.st.a).replace(/^(\\s*<span class="frac"><span>)?\\s*[−-]\\s*/,'$1');   // a fraction carries its sign on top
+    return \`<div class="small" id="magAside" style="margin-top:4px">🧭 Sign aside: \${c.a.st.a} is as big as \${bare}.</div>\`;
+  },
+  pick(b){
+    const c=this.cur; if(!c || c.done || this.BANDS.indexOf(b)<0) return;
+    c.done=true;
+    const ok=b===c.band;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('mag', this.run);
+    document.querySelectorAll('#magOpts .magOpt').forEach(x=>{
+      x.onclick=null; x.classList.add('faded');
+      if(x.dataset.correct==='1'){ x.classList.remove('faded'); x.classList.add('right'); }
+      if(x.dataset.b===b && !ok){ x.classList.remove('faded'); x.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('magOut').innerHTML=\`<div id="magSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, b)}</div>\${this.aside(c)}\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="magWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
+      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="MagUp.ask()">Next riddle</button>
+      \${ok ? '' : \`<button class="btn sm" id="magDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('magTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* What kind of answer? One riddle of a met topic and one question: will its
    answer be a number, a vector, a matrix or a formula? Knowing what kind of
    thing comes out before working it is the check that catches the slip of a
@@ -46720,7 +46796,7 @@ const KindUp = {
    rules that leave the record as it is. Their buttons keep their ids. */
 const RuleDrills = {
   html(){
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${this.sitting()}</div>\`;
@@ -46728,7 +46804,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }
@@ -46871,7 +46947,7 @@ const Train = {
     else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0};
+    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -46903,7 +46979,7 @@ const Train = {
       Lesson.chip(this.lesson) + this.toSolidLine(key) +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
-    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);
+    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
     box.classList.remove('tiles','grid2');
@@ -47053,6 +47129,19 @@ const Train = {
      drill again, and a workshop where one is built, but not the rule itself,
      which a fall and the daily fold for what slipped. It is folded under
      them now, closed until tapped. Read off the drill; nothing is saved. */
+  /* The rule, to bring it back. A weak topic brought back in a drill was
+     asked cold: its rule came only after a miss. Now the first question on it
+     in a drill folds the rule and its example above, closed until tapped, so
+     what has slipped can be read before it is asked. A card that already
+     teaches it, a topic not being brought back, or a second question on it in
+     the same drill folds nothing. */
+  recallHtml(k){
+    if(!Game.s || !Mastery.isReview(k) || (this.lesson && this.lesson.card)) return '';
+    const seen=this.recalled||(this.recalled={});
+    const c=FellRule.of(k); if(!c || seen[k]) return '';
+    seen[k]=1;
+    return \`<details class="fellRule" id="trainRecall" data-k="\${k}" style="margin:0 0 8px;text-align:left"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, to bring it back</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
+  },
   slipRuleHtml(s){
     const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);
     if(!c) return '';
