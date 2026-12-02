@@ -1,102 +1,94 @@
 {
-  "change": "Order the working",
+  "change": "Fill the gap",
   "mutations": [
     {
-      "name": "order: two steps dealt",
-      "file": "index.html",
-      "find": "if(xs.length<3 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;",
-      "replace": "if(xs.length<2 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;",
+      "name": "gap: one fake",
+      "find": "      if(fakes.length===2) return {k, q:a.q",
+      "replace": "      if(fakes.length>=1) return {k, q:a.q",
       "run": "verify"
     },
     {
-      "name": "order: figures dealt",
-      "file": "index.html",
-      "find": "if(!st || st.fig || typeof Working==='undefined') return null;\n    const w=Working.forStep(st); if(!w || !w.steps) return null;",
-      "replace": "if(!st || typeof Working==='undefined') return null;\n    const w=Working.forStep(st); if(!w || !w.steps) return null;",
+      "name": "gap: fakes repeat",
+      "find": "        if(!p || seen.has(p) || mine.has(p)) continue;\n        seen.add(p); fakes.push(f);",
+      "replace": "        if(!p || mine.has(p)) continue;\n        seen.add(p); fakes.push(f);",
       "run": "verify"
     },
     {
-      "name": "order: repeats dealt",
-      "file": "index.html",
-      "find": "if(new Set(xs.map(x=>Working.plain(x))).size!==xs.length) return null;",
-      "replace": "",
+      "name": "gap: fake is its own step",
+      "find": "        if(!p || seen.has(p) || mine.has(p)) continue;\n        seen.add(p); fakes.push(f);",
+      "replace": "        if(!p || seen.has(p)) continue;\n        seen.add(p); fakes.push(f);",
       "run": "verify"
     },
     {
-      "name": "order: rung loses its answer",
-      "file": "index.html",
-      "find": "`${s.ask} → <b>${s.got}</b>`",
-      "replace": "`${s.ask}`",
+      "name": "gap: other lengths",
+      "find": "        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;",
+      "replace": "        const b=this.one(k); if(!b) continue;",
       "run": "verify"
     },
     {
-      "name": "order: dealt in order",
-      "file": "index.html",
-      "find": "if(laid(order)) order=ix.slice(1).concat(0);   // never dealt in order",
-      "replace": "",
+      "name": "gap: hole not filled",
+      "find": "    const h=document.getElementById('gapHole'); if(h) h.innerHTML=c.xs[c.j];",
+      "replace": "    const h=document.getElementById('gapHole');",
       "run": "verify"
     },
     {
-      "name": "order: any step taken",
-      "file": "index.html",
-      "find": "if(i!==c.next){ c.slip=i; return this.judge(c); }",
-      "replace": "if(false){ c.slip=i; return this.judge(c); }",
+      "name": "gap: hole shows the step",
+      "find": "'<span id=\"gapHole\" style=\"color:var(--gold);font-weight:800\">▢ ?</span>' : x}",
+      "replace": "x : x}",
       "run": "verify"
     },
     {
-      "name": "order: laid step taken again",
-      "file": "index.html",
-      "find": "if(!c || c.done || !(i in c.xs) || i<c.next) return;\n    if(i!==c.next)",
-      "replace": "if(!c || c.done || !(i in c.xs)) return;\n    if(i!==c.next)",
+      "name": "gap: miss pays bounty",
+      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('gap', this.run);",
+      "replace": "    Bounty.bump('rules',1);\n    const purse=RuleRun.pay('gap', this.run);",
       "run": "verify"
     },
     {
-      "name": "order: no number",
-      "file": "index.html",
-      "find": "if(no) no.textContent=`${c.next}. `; }",
-      "replace": "}",
+      "name": "gap: wrong purse",
+      "find": "    const purse=RuleRun.pay('gap', this.run);",
+      "replace": "    const purse=RuleRun.pay('order', this.run);",
       "run": "verify"
     },
     {
-      "name": "order: slip names wrong step",
-      "file": "index.html",
-      "find": "that is step ${c.slip+1}, and step ${c.next+1} comes before it.",
-      "replace": "that is step ${c.slip}, and step ${c.next+1} comes before it.",
+      "name": "gap: counted twice",
+      "find": "    const c=this.cur; if(!c || c.done || !(i in c.opts)) return;\n    c.done=true;\n    const ok=c.opts[i].ok;",
+      "replace": "    const c=this.cur; if(!c || !(i in c.opts)) return;\n    c.done=true;\n    const ok=c.opts[i].ok;",
       "run": "verify"
     },
     {
-      "name": "order: miss pays",
-      "file": "index.html",
-      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('order', this.run);",
-      "replace": "    Bounty.bump('rules',1);\n    const purse=RuleRun.pay('order', this.run);",
+      "name": "gap: wrong step named",
+      "find": "      : `Not that one: it is step ${c.j+1} of another riddle",
+      "replace": "      : `Not that one: it is step ${c.j} of another riddle",
       "run": "verify"
     },
     {
-      "name": "order: not in the mix",
-      "file": "index.html",
-      "find": "MatchUp,SameRule,OrderWork]; },",
-      "replace": "MatchUp,SameRule]; },",
+      "name": "gap: practice on a right pick",
+      "find": "      ${ok ? '' : `<button class=\"btn sm\" id=\"gapDrillIt\"",
+      "replace": "      ${!ok ? '' : `<button class=\"btn sm\" id=\"gapDrillIt\"",
       "run": "verify"
     },
     {
-      "name": "order: not offered",
-      "file": "index.html",
-      "find": "+SameRule.btn()+OrderWork.btn();",
-      "replace": "+SameRule.btn();",
+      "name": "gap: offered with nothing to fill",
+      "find": "    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainGap\"",
+      "replace": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainGap\"",
       "run": "verify"
     },
     {
-      "name": "order: offered with nothing to lay",
-      "file": "index.html",
-      "find": "topics(){ return NameRule.met().filter(k=>this.able(k)); },",
-      "replace": "topics(){ return NameRule.met(); },",
+      "name": "gap: not in the mix",
+      "find": "MatchUp,SameRule,OrderWork,GapStep]; },",
+      "replace": "MatchUp,SameRule,OrderWork]; },",
       "run": "verify"
     },
     {
-      "name": "order: key out of order",
-      "file": "index.html",
-      "find": "${c.xs.map((x,i)=>`<div${i ? ' style=\"margin-top:4px\"' : ''}><b>${i+1}.</b> ${x}</div>`).join('')}",
-      "replace": "${c.order.map((x,i)=>`<div${i ? ' style=\"margin-top:4px\"' : ''}><b>${i+1}.</b> ${c.xs[x]}</div>`).join('')}",
+      "name": "gap: not offered",
+      "find": "+OrderWork.btn()+GapStep.btn();",
+      "replace": "+OrderWork.btn();",
+      "run": "verify"
+    },
+    {
+      "name": "gap: one topic tried",
+      "find": "    for(const k of R.shuffle(ks)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"gapDrill\"",
+      "replace": "    for(const k of R.shuffle(ks).slice(0,1)) for(let i=0; i<1 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"gapDrill\"",
       "run": "verify"
     }
   ]

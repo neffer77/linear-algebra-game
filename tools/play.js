@@ -107,6 +107,7 @@ const SUITES = [
   require('./play/matchup'),     // a tenth rule drill: three riddles, three answers, say which is whose
   require('./play/samerule'),    // an eleventh rule drill: two riddles, say if one rule answers both
   require('./play/orderwork'),   // a twelfth rule drill: a riddle's steps, shuffled, tapped in order
+  require('./play/gapstep'),     // a thirteenth rule drill: a working with a step missing, filled
   require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic

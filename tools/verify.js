@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11369,7 +11369,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched'], ['SameRule', 'Called'], ['OrderWork', 'Laid out']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched'], ['SameRule', 'Called'], ['OrderWork', 'Laid out'], ['GapStep', 'Filled']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11394,7 +11394,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11407,7 +11407,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11810,7 +11810,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -11932,7 +11932,7 @@ const ruleMixNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
   const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
-  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork'];
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep'];
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
   const asked = [];
@@ -11940,7 +11940,7 @@ const ruleMixNotes = (() => {
   const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
   const doc = { querySelector: () => panel };
   const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
-  for (let open = 0; open <= 12; open++) {
+  for (let open = 0; open <= 13; open++) {
     const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
     want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
     if (open < 1) continue;
@@ -11957,7 +11957,7 @@ const ruleMixNotes = (() => {
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 1</div>'), 'first tag', panel.html);
   ds[2].n = 2; ds[2].right = 1; ds[5].n = 1; ds[5].right = 1; M.next(ds[2]);
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 2 · 2 of 3 right so far</div>'), 'counts its own', panel.html);
-  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match'], ['SameRule', 'same'], ['OrderWork', 'order']]) {
+  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match'], ['SameRule', 'same'], ['OrderWork', 'order'], ['GapStep', 'gap']]) {
     want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
     want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
   }
@@ -37516,7 +37516,7 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -37630,7 +37630,7 @@ const sameRuleNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -37745,11 +37745,108 @@ const orderWorkNotes = (() => {
   }
   want(paid.slice(-1)[0] === 'order5', 'purse', paid.join());
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },') && html.includes('+SameRule.btn()+OrderWork.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.(order|ok)\b/i.test(html.slice(o0, html.indexOf('\n};\n', o0))), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  order the working  ${pad(orderWorkNotes.checks.toLocaleString(), 12)}  (a riddle's working shuffled: tap its steps in the order they go)`);
+/* Fill the gap. For every topic with a rule, many draws: a riddle of three to
+   five steps with one hidden, and three steps to fill it, its own and the
+   same step from two other riddles of the topic, all three different and
+   neither of the others any step of this riddle. Picking counts the sitting's
+   tally, fills the gap, pays the run purse and the rule bounty when right,
+   offers practice when wrong, and records nothing. */
+const gapStepNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fill the gap', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)],
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const grab = nm => { const a = html.indexOf('\nconst ' + nm + ' = {') + 1; return html.slice(a, html.indexOf('\n};\n', a) + 3); };
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', grab('FellRule') + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const Working = new Function(grab('Working') + ';return Working;')();
+  const Game = { s: { topicStats: {} } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', grab('NameRule') + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const OW = new Function('Working', 'buildQuestion', 'R', grab('OrderWork') + ';return OrderWork;')(Working, buildQuestion, R);
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const cls = () => ({ s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } });
+  let opts = [];
+  const doc = { getElementById: el, querySelectorAll: s => s === '#gapOpts .gapOpt' ? opts : [] };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const bumps = [], paid = [];
+  const Bounty = { bump(id, n) { bumps.push(id + n); }, drill: ok => ok ? '<i>drill</i>' : '' };
+  const Run = { say: RuleRun.say, pay(d, n) { paid.push(d + n); return n === 5 ? '<i>purse</i>' : ''; } };
+  const G = new Function('NameRule', 'OrderWork', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', 'Working', grab('GapStep') + ';return GapStep;')(
+    NR, OW, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run, Working);
+  const P = x => Working.plain(x);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  let able = 0, at = new Set();
+  for (const k of keys) {
+    let made = 0;
+    for (let r = 0; r < 8; r++) {
+      const c = G.make(k);
+      if (!c) continue;
+      made++; at.add(c.j);
+      const mine = c.xs.map(P), os = c.opts.map(o => P(o.x)), own = c.opts.filter(o => o.ok);
+      want(c.k === k && c.xs.length >= 3 && c.xs.length <= 5 && c.j >= 0 && c.j < c.xs.length && c.q.length > 0 && !c.done, 'drawn ' + k, JSON.stringify([c.j, mine]));
+      want(c.opts.length === 3 && own.length === 1 && own[0].x === c.xs[c.j] && new Set(os).size === 3 && c.opts.filter(o => !o.ok).every(o => !mine.includes(P(o.x)) && P(o.x).length > 0), 'opts ' + k, JSON.stringify(os));
+    }
+    if (made) able++;
+  }
+  want(able >= 40 && at.size >= 3, 'made', `${able} of ${keys.length} topics, gaps at ${[...at]}`);
+  // a step that reads the same in every riddle is never the gap
+  const one = G.one;
+  let k1 = 0; G.one = () => ({ q: 'q', xs: ['the rule', `numbers ${k1++}`, 'what it means'] });
+  for (let r = 0; r < 20; r++) { const c = G.make('x'); want(!!c && c.j === 1, 'same steps', JSON.stringify(c && c.j)); }
+  G.one = () => ({ q: 'q', xs: ['a', 'b', 'c'] });
+  want(G.make('x') === null, 'none differ', 'a gap dealt where no step differs');
+  G.one = one;
+  // offered once a met topic can be dealt a gap
+  want(G.btn() === '', 'none met', G.btn());
+  Game.s.topicStats.dot = { seen: 2 }; Game.s.topicStats.vecAdd = { seen: 2 };
+  want(G.btn() === '' && !G.able('dot') && !G.able('vecAdd'), 'no gap', G.btn());
+  Game.s.topicStats.det3 = { seen: 2 };
+  want(G.btn().includes('id="trainGap" onclick="GapStep.ask()">🕳️ Fill the gap') && G.topics().join() === 'det3', 'met', G.btn());
+  // a draw that deals no gap is tried again, so the button always opens a round
+  const mk = G.make; let miss = 3;
+  G.make = function (k) { return miss-- > 0 ? null : mk.call(this, k); };
+  G.cur = null; G.ask(); G.make = mk;
+  want(!!G.cur && G.cur.k === 'det3', 'tries again', 'a draw with no gap left the drill empty');
+  G.cur = null;
+  const stats = JSON.stringify(Game.s.topicStats);
+  const draw = () => { G.ask(); const c = G.cur; opts = c.opts.map((o, i) => ({ i, classList: cls(), onclick: 1, dataset: { correct: o.ok ? '1' : '0' } })); el('gapHole').innerHTML = '▢ ?'; return c; };
+  let c = draw();
+  const drawn = el('trainPick').innerHTML;
+  want(drawn.includes('<div class="panel" id="gapDrill"><h2 style="font-size:15px;color:var(--gold)">🕳️ Fill the gap</h2>') && drawn.includes(`${TOPIC_LABEL.det3}. One step of its working is missing.`)
+    && c.xs.every((x, i) => i === c.j ? drawn.includes(`<b>${i + 1}.</b> <span id="gapHole" style="color:var(--gold);font-weight:800">▢ ?</span>`) : drawn.includes(`<b>${i + 1}.</b> ${x}</div>`))
+    && c.opts.every((o, i) => drawn.includes(`data-correct="${o.ok ? 1 : 0}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="GapStep.pick(${i})">${o.x}</button>`))
+    && (drawn.match(/data-correct="1"/g) || []).length === 1 && drawn.includes('id="gapBack" onclick="RuleMix.stop(); GapStep.close()">') && el('trainRun').style.display === 'none', 'drawn', drawn.slice(0, 400));
+  const right = c => c.opts.findIndex(o => o.ok), wrong = c => c.opts.findIndex(o => !o.ok);
+  let w = wrong(c); G.pick(w);
+  let o = el('gapOut').innerHTML;
+  want(c.done && o.includes(`Not that one: it is step ${c.j + 1} of another riddle of ${TOPIC_LABEL.det3}, with its numbers. This riddle's is in green.</div>`) && o.includes(`Train.startPool('det3')">🎯 Practise ${TOPIC_LABEL.det3}</button>`) && !o.includes('<i>drill</i>')
+    && opts[w].classList.s.has('wrong') && opts[right(c)].classList.s.has('right') && opts.filter(b => b.classList.s.has('faded')).length === 1 && el('gapHole').innerHTML === c.xs[c.j]
+    && el('gapTally').textContent === 'Filled 0 of 1 this sitting' && o.includes('id="gapNext" style="margin-top:8px" onclick="RuleMix.next(GapStep)">Next gap</button>'), 'wrong', o.slice(0, 300));
+  want(bumps.length === 0 && paid.join() === 'gap0', 'miss pays', JSON.stringify([bumps, paid]));
+  G.pick(right(c));
+  want(G.n === 1, 'once', 'a done round counted again');
+  for (let n = 1; n <= 5; n++) {
+    c = draw(); G.pick(right(c));
+    o = el('gapOut').innerHTML;
+    want(o.includes(`🕳️ Filled: step ${c.j + 1} is the one in green.</div>`) && !o.includes('gapDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5)
+      && opts[right(c)].classList.s.has('right') && opts.filter(b => b.classList.s.has('faded')).length === 2 && el('gapHole').innerHTML === c.xs[c.j], 'right ' + n, o.slice(0, 300));
+    want(el('gapTally').textContent === `Filled ${n} of ${n + 1} this sitting${RuleRun.say(n)}`, 'tally ' + n, el('gapTally').textContent);
+  }
+  want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'gap5', 'pays', JSON.stringify([bumps, paid]));
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
+  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },') && html.includes('+OrderWork.btn()+GapStep.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(!/Game\.s\./.test(grab('GapStep').replace('if(!Game.s ||', '')), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  fill the gap       ${pad(gapStepNotes.checks.toLocaleString(), 12)}  (a working with a step missing: pick its own from three of that shape)`);
 /* Odd one out. For every topic with a rule, many draws: four riddles, all
    different and none with a figure, three of the topic and one of another
    with a different rule and no word of its name shared, that one marked.
@@ -37854,7 +37951,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
