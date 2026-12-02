@@ -11980,9 +11980,11 @@ const Sitting = {
      inside a part, "best" at one line's end and "streak 7" on the next. Each
      part now keeps together, so a line breaks only at a dot between parts. */
   parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
+  // fortune, in the tally: how often three plain finds in a row turned the next chest rare
+  fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
@@ -15084,7 +15086,7 @@ const Loot = {
      plain (common or uncommon) is counted, and after three in a row the next
      chest finds rare at the least, said on its card. A finer find starts the
      count again. It lasts the sitting: nothing is saved. */
-  plainRun: 0, DRY: 3,
+  plainRun: 0, DRY: 3, turns: 0,   // and how often fortune turned this sitting, for its tally
   dry(){ return this.plainRun>=this.DRY; },
   note(it){ if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ? this.plainRun+1 : 0; },
   // and on the map's card, once fortune has turned: the next chest finds rare at the least
@@ -15109,7 +15111,7 @@ const Loot = {
     if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
     if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
     const turned=!!ctx.dry && (rar==='common' || rar==='uncommon');   // three plain finds in a row: fortune turns
-    if(turned) rar='rare';
+    if(turned){ rar='rare'; this.turns++; }
     const it=this.make(rar, ctx);
     it.turned=turned;
     it.ctx=ctx;      // kept so that a chest riddle can raise the find

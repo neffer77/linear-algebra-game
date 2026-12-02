@@ -12083,7 +12083,7 @@ const nextFortuneNotes = (() => {
     want(p >= 3 ? h.includes(say) && h.split('🍀').length === 2 : !h.includes('🍀'), `plain ${p} run ${r}`, h.slice(0, 260));
     if (p >= 3 && r === 2) want(h.includes('a sure chest.' + say), `order ${p}`, h.slice(0, 260));
   }
-  want(html.split('this.fortune()').length === 2 && html.includes('${this.sChest()}${this.fortune()}</div>`'), 'place', 'the next fight\'s line does not say fortune has turned');
+  want(html.split('${this.sChest()}${this.fortune()}').length === 2 && html.includes('${this.sChest()}${this.fortune()}</div>`'), 'place', 'the next fight\'s line does not say fortune has turned');
   return { checks };
 })();
 /* The best run, in the tally: the sitting's tally says the longest run of
@@ -12107,6 +12107,31 @@ const sittingBestRunNotes = (() => {
     want(h.includes(part) && (top >= 2 || !h.includes('in a row at best')), `step ${step}`, `${tops}/${top}: ${h}`);
   }
   want(said > 100 && top >= 4, 'enough', `too few runs to check: ${said}, best ${top}`);
+  return { checks };
+})();
+/* Fortune, in the tally: the sitting's tally counts each chest that fortune
+   turned rare, from the first, and says nothing before it. */
+const fortuneTallyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const lsrc = html.slice(html.indexOf('const Loot = {'), html.indexOf('/* The reveal.'));
+  let a = 52; const rand = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const game = { s: { owned: {}, items: { potion: 0, insight: 0, rage: 0, feather: 0 }, gold: 0 } };
+  const L = new Function('WEAPONS', 'ARMORS', 'Game', 'R', 'Sweep', 'Math', lsrc + ';return Loot;')([{ id: 'w0' }], [{ id: 'a0' }], game,
+    { chance: p => rand() < p, pick: arr => arr[Math.floor(rand() * arr.length)] }, { LUCK: 1.6 }, Object.assign(Object.create(Math), { random: rand }));
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function('Loot', src + ';return Sitting;')(L); S.parts = t => t; S.wins = 1;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fortune tally', key, msg); };
+  want(L.turns === 0 && !S.html().includes('🍀'), 'none', S.html());
+  let turned = 0;
+  for (let step = 0; step < 3000; step++) {
+    const it = L.roll({ tier: 2, dry: L.dry() }); L.note(it);
+    if (it.turned) turned++;
+    const h = S.html();
+    want(L.turns === turned && (turned ? h.includes(` · 🍀 fortune turned <b>${turned}</b> ${turned === 1 ? 'time' : 'times'} · 🎖️`) : !h.includes('🍀')), `step ${step}`, `${turned}/${L.turns}: ${h}`);
+  }
+  want(turned > 20, 'enough', `fortune turned only ${turned} times`);
+  want(html.includes("if(turned){ rar='rare'; this.turns++; }") && html.split('${this.fortune()} · 🎖️').length === 2, 'place', 'the tally does not count fortune');
   return { checks };
 })();
 /* The run, on the map: the hero card says the run of wins at S behind the
@@ -36896,6 +36921,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  fortune tally        ${String(fortuneTallyNotes.checks).padStart(5)}  (the sitting's tally counts the chests that fortune turned rare)`);
 console.log(`  slip rule            ${String(slipRuleNotes.checks).padStart(5)}  (a won fight with a slip folds the rule for the topic that fell furthest)`);
 console.log(`  next fortune         ${String(nextFortuneNotes.checks).padStart(5)}  (the next fight's line says a chest there finds rare at the least once fortune has turned)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
