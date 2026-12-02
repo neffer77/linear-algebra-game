@@ -1,32 +1,53 @@
 {
-  "change": "Twists, in the tally",
+  "change": "Hooded elites",
   "mutations": [
     {
-      "name": "twist tally: never said",
+      "name": "hooded: never rolled",
       "file": "index.html",
-      "find": "'elite':'elites'}${this.twistTally()}` : ''}",
-      "replace": "'elite':'elites'}` : ''}",
+      "find": "'relentless','shifting','hooded'],",
+      "replace": "'relentless','shifting'],",
       "run": "verify"
     },
     {
-      "name": "twist tally: all never said",
+      "name": "hooded: never hoods",
       "file": "index.html",
-      "find": "    return n>=all ? `, all <b>${all}</b> twists` : `, <b>${n}</b> of ${all} twists`;\n",
-      "replace": "    return `, <b>${n}</b> of ${all} twists`;\n",
+      "find": "    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "twist tally: said with none",
+      "name": "hooded: hoods every foe",
       "file": "index.html",
-      "find": "    if(!n || !E) return '';\n    const all=E.ORDER.length;",
-      "replace": "    if(!E) return '';\n    const all=E.ORDER.length;",
+      "find": "!!B && !!B.foe && B.foe.elite==='hooded' && !B.rite",
+      "replace": "!!B && !!B.foe && !B.rite",
       "run": "verify"
     },
     {
-      "name": "twist tally: count off",
+      "name": "hooded: hoods ladder steps",
       "file": "index.html",
-      "find": "    const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;\n    if(!n || !E) return '';",
-      "replace": "    const n=this.elites, E=typeof Elite!=='undefined' ? Elite : null;\n    if(!n || !E) return '';",
+      "find": "!B.answered && !!st && st===B.cur; },",
+      "replace": "!B.answered && !!st; },",
+      "run": "verify"
+    },
+    {
+      "name": "hooded: button never lifts",
+      "file": "index.html",
+      "find": "    b.onclick=()=>this.unhood(box);\n",
+      "replace": "    b.onclick=()=>{};\n",
+      "run": "verify"
+    },
+    {
+      "name": "hooded: key picks blind",
+      "file": "index.html",
+      "find": "    if(box && typeof Elite!=='undefined' && Elite.unhood(box)){ e.preventDefault(); return; }   // a key lifts a hood before it picks\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "hooded: button left behind",
+      "file": "index.html",
+      "find": "    const b=box.querySelector('.hoodBtn'); if(b) b.remove();\n",
+      "replace": "\n",
       "run": "verify"
     }
   ]
