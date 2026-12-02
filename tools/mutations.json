@@ -1,39 +1,39 @@
 {
-  "change": "A mark, as it moves",
+  "change": "Rule drills, mixed",
   "mutations": [
     {
-      "name": "grade mark: untold",
+      "name": "rule mix: same twice",
       "file": "index.html",
-      "find": "if(moved) UI.toast(moved);",
-      "replace": "if(moved && 0) UI.toast(moved);",
+      "find": "const o=ds.length>1 ? ds.filter(d=>d!==prev) : ds;",
+      "replace": "const o=ds;",
       "run": "verify"
     },
     {
-      "name": "grade mark: first look told",
+      "name": "rule mix: next asks its own",
       "file": "index.html",
-      "find": "    if(!was) return '';\n    const say=",
-      "replace": "    if(!was) return 'x';\n    const say=",
+      "find": "next(d){ if(this.on) this.deal(); else d.ask(); },",
+      "replace": "next(d){ d.ask(); },",
       "run": "verify"
     },
     {
-      "name": "grade mark: kept across fights",
+      "name": "rule mix: back keeps it",
       "file": "index.html",
-      "find": "    this.gradeMarks=null;   // nor has any grade mark moved\n",
-      "replace": "",
+      "find": "id=\"sizeBack\" onclick=\"RuleMix.stop(); SizeUp.close()\">",
+      "replace": "id=\"sizeBack\" onclick=\"SizeUp.close()\">",
       "run": "verify"
     },
     {
-      "name": "grade mark: only the first",
+      "name": "rule mix: not offered",
       "file": "index.html",
-      "find": "return `${say.join('. ')}. Grade",
-      "replace": "return `${say[0]}. Grade",
+      "find": "once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;",
+      "replace": "once a sitting in each.</div>${b}${this.sitting()}</div>`;",
       "run": "verify"
     },
     {
-      "name": "grade mark: in every mode",
+      "name": "rule mix: counts all",
       "file": "index.html",
-      "find": "if(!B || B.mode!=='campaign' || B.over) return '';\n    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was",
-      "replace": "if(!B || B.over) return '';\n    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), was",
+      "find": "const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;",
+      "replace": "const s=this.sums(), n=s[0], r=s[1];",
       "run": "verify"
     }
   ]

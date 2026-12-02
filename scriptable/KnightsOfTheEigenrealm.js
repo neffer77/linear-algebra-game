@@ -46282,7 +46282,7 @@ const NameRule = {
         <div id="ruleOut"></div>
         <div class="small" id="ruleTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="ruleBack" onclick="NameRule.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="ruleBack" onclick="RuleMix.stop(); NameRule.close()">← Other drills</button>\`;
     if(c.st.fig) Figure.render(c.st.fig, document.getElementById('ruleFig'));
   },
   pick(i){
@@ -46304,7 +46304,7 @@ const NameRule = {
       \${ok ? '' : this.mixHtml(c.opts[i].k)}
       \${c.eg ? \`<div class="cxeg" id="nameEg" style="text-align:left"><b>A worked example</b><br>\${c.eg}</div>\` : ''}
       <div class="small" id="ruleAns" style="margin-top:6px">The answer to this one: <b>\${c.st.a}</b></div>
-      <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="NameRule.ask()">Next question</button>
+      <button class="btn gold" id="ruleNext" style="margin-top:8px" onclick="RuleMix.next(NameRule)">Next question</button>
       \${ok ? '' : \`<button class="btn sm" id="ruleDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('ruleTally').textContent=this.tally();
   },
@@ -46353,7 +46353,7 @@ const FindQ = {
         <div id="findOut"></div>
         <div class="small" id="findTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="findBack" onclick="FindQ.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="findBack" onclick="RuleMix.stop(); FindQ.close()">← Other drills</button>\`;
   },
   pick(i){
     const c=this.cur; if(!c || c.done || !c.qs[i]) return;
@@ -46372,7 +46372,7 @@ const FindQ = {
     const nm=TOPIC_LABEL[c.k]||c.k, was=TOPIC_LABEL[c.qs[i].k]||c.qs[i].k;
     document.getElementById('findOut').innerHTML=\`<div style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🔎 Found: the rule for \${nm}.\` : \`Not that one. The rule is for \${nm}, the question in green.\`}</div>\${purse}\${Bounty.drill(ok)}
       \${ok ? '' : \`<div class="small" id="findMix" style="margin-top:4px">The question you picked is \${was}.</div>\`}
-      <button class="btn gold" id="findNext" style="margin-top:8px" onclick="FindQ.ask()">Next rule</button>
+      <button class="btn gold" id="findNext" style="margin-top:8px" onclick="RuleMix.next(FindQ)">Next rule</button>
       \${ok ? '' : \`<button class="btn sm" id="findDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('findTally').textContent=this.tally();
   },
@@ -46432,7 +46432,7 @@ const CheckWork = {
         <div id="checkOut"></div>
         <div class="small" id="checkTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="checkBack" onclick="CheckWork.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="checkBack" onclick="RuleMix.stop(); CheckWork.close()">← Other drills</button>\`;
     if(c.st.fig) Figure.render(c.st.fig, document.getElementById('checkFig'));
   },
   // what the reveal says, by what was shown and what was said of it
@@ -46459,7 +46459,7 @@ const CheckWork = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('checkOut').innerHTML=\`<div id="checkSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, saysRight)}</div>\${purse}\${Bounty.drill(ok)}
       <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
-      <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="CheckWork.ask()">Next answer</button>
+      <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="RuleMix.next(CheckWork)">Next answer</button>
       \${ok ? '' : \`<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('checkTally').textContent=this.tally();
   },
@@ -46531,7 +46531,7 @@ const SizeUp = {
         <div id="sizeOut"></div>
         <div class="small" id="sizeTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="sizeBack" onclick="SizeUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="sizeBack" onclick="RuleMix.stop(); SizeUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: both answers, and which was bigger
   verdict(c, i){
@@ -46564,7 +46564,7 @@ const SizeUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('sizeOut').innerHTML=\`<div id="sizeSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${this.settled(c)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> \${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> \${c.b.st.ex||''}</div></details>
-      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="SizeUp.ask()">Next pair</button>
+      <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="RuleMix.next(SizeUp)">Next pair</button>
       \${ok ? '' : \`<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('sizeTally').textContent=this.tally();
   },
@@ -46608,7 +46608,7 @@ const SignUp = {
         <div id="signOut"></div>
         <div class="small" id="signTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="signBack" onclick="SignUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="signBack" onclick="RuleMix.stop(); SignUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the sign, and the answer that has it
   verdict(c, s){ return \`\${s===c.sign ? \`➕ Right: it is \${c.sign}.\` : \`Not so: it is \${c.sign}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
@@ -46629,7 +46629,7 @@ const SignUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('signOut').innerHTML=\`<div id="signSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, s)}</div>\${purse}\${Bounty.drill(ok)}
       <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="SignUp.ask()">Next riddle</button>
+      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="RuleMix.next(SignUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="signDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('signTally').textContent=this.tally();
   },
@@ -46683,7 +46683,7 @@ const RankUp = {
         <div id="rankOut"></div>
         <div class="small" id="rankTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="rankBack" onclick="RankUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="rankBack" onclick="RuleMix.stop(); RankUp.close()">← Other drills</button>\`;
   },
   ok(c, p){ return p.join()===c.order.join(); },
   // what the reveal says: the right order, and every answer
@@ -46727,7 +46727,7 @@ const RankUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('rankOut').innerHTML=\`<div id="rankSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, p)}</div>\${this.slip(c, p)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="rankWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary>\${c.xs.map((x,i)=>\`<div style="margin-top:4px"><b>\${'ABC'[i]}.</b> \${x.st.ex||''}</div>\`).join('')}</details>
-      <button class="btn gold" id="rankNext" style="margin-top:8px" onclick="RankUp.ask()">Next three</button>
+      <button class="btn gold" id="rankNext" style="margin-top:8px" onclick="RuleMix.next(RankUp)">Next three</button>
       \${ok ? '' : \`<button class="btn sm" id="rankDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('rankTally').textContent=this.tally();
   },
@@ -46772,7 +46772,7 @@ const MagUp = {
         <div id="magOut"></div>
         <div class="small" id="magTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="magBack" onclick="MagUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="magBack" onclick="RuleMix.stop(); MagUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the band, and the answer in it
   verdict(c, b){ const w=this.WORD[c.band]; return \`\${b===c.band ? \`🔢 Right: \${w}.\` : \`Not so: \${w}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
@@ -46799,7 +46799,7 @@ const MagUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('magOut').innerHTML=\`<div id="magSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, b)}</div>\${this.aside(c)}\${purse}\${Bounty.drill(ok)}
       <details class="small" id="magWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="MagUp.ask()">Next riddle</button>
+      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="RuleMix.next(MagUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="magDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('magTally').textContent=this.tally();
   },
@@ -46893,7 +46893,7 @@ const KindUp = {
         <div id="kindOut"></div>
         <div class="small" id="kindTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
-      <button class="btn ghost" id="kindBack" onclick="KindUp.close()">← Other drills</button>\`;
+      <button class="btn ghost" id="kindBack" onclick="RuleMix.stop(); KindUp.close()">← Other drills</button>\`;
   },
   // what the reveal says: the kind, what makes it that kind, and the answer
   verdict(c, s){ return \`\${s===c.kind ? \`🧩 Right: \${this.WORD[c.kind].toLowerCase()}.\` : \`Not so: \${this.WORD[c.kind].toLowerCase()}.\`} The answer is <b>\${c.st.a}</b>: \${this.WHY[c.kind]}.\`; },
@@ -46914,7 +46914,7 @@ const KindUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('kindOut').innerHTML=\`<div id="kindSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, s)}</div>\${purse}\${Bounty.drill(ok)}
       <details class="small" id="kindWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.st.ex||''}</div></details>
-      <button class="btn gold" id="kindNext" style="margin-top:8px" onclick="KindUp.ask()">Next riddle</button>
+      <button class="btn gold" id="kindNext" style="margin-top:8px" onclick="RuleMix.next(KindUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="kindDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('kindTally').textContent=this.tally();
   },
@@ -46927,12 +46927,48 @@ const KindUp = {
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
+/* Rule drills, mixed. Eight rule drills, each a button of its own, and a
+   knight who keeps to one learns that drill's habit and not when to reach for
+   it. Mixed deals each next round from the drills on offer, at random and
+   never the same drill twice running, so the check has to be chosen as a
+   fight would ask it. A line on each round says it is mixed and what the mix
+   has come to; back to the drills ends it. Nothing is saved: the counts are
+   the drills' own for the sitting. */
+const RuleMix = {
+  on:false, n0:0, r0:0, dealt:0, prev:null,
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp]; },
+  open(){ return this.all().filter(d=>d.btn()); },
+  sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
+  btn(){
+    if(this.open().length<2) return '';
+    return \`<button class="btn sm" id="trainMix" onclick="RuleMix.start()">🎲 Mixed
+        <span class="small" style="font-weight:400"><br>Each round is dealt from all the rule drills, at random</span></button>\`;
+  },
+  start(){ const s=this.sums(); this.on=true; this.n0=s[0]; this.r0=s[1]; this.dealt=0; this.prev=null; this.deal(); },
+  // any drill on offer but the last one, where there is another
+  pickFrom(ds, prev){ const o=ds.length>1 ? ds.filter(d=>d!==prev) : ds; return R.pick(o); },
+  deal(){
+    const ds=this.open(); if(!ds.length){ this.on=false; return; }
+    const d=this.pickFrom(ds, this.prev); this.prev=d; this.dealt++;
+    d.ask();
+    const p=document.querySelector('#trainPick > .panel');
+    if(p && d.cur) p.insertAdjacentHTML('afterbegin', this.tag());
+  },
+  tag(){
+    const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;
+    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round \${this.dealt}\${n ? \` · \${r} of \${n} right so far\` : ''}</div>\`;
+  },
+  next(d){ if(this.on) this.deal(); else d.ask(); },
+  stop(){ this.on=false; }
+};
+
 const RuleDrills = {
   html(){
+    RuleMix.stop();   // back among the drills, a mix is over
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${this.sitting()}</div>\`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.sitting()}</div>\`;
   },
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
