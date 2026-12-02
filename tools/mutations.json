@@ -1,39 +1,32 @@
 {
-  "change": "The rule, after a slip",
+  "change": "Fortune, in the tally",
   "mutations": [
     {
-      "name": "slip rule: unsaid",
+      "name": "fortune tally: uncounted",
       "file": "index.html",
-      "find": "${this.handsOnHtml(rows)}${SlipRule.html(rows)}</div>`",
-      "replace": "${this.handsOnHtml(rows)}</div>`",
+      "find": "    if(turned){ rar='rare'; this.turns++; }\n",
+      "replace": "    if(turned){ rar='rare'; }\n",
       "run": "verify"
     },
     {
-      "name": "slip rule: a rise counts",
+      "name": "fortune tally: unsaid",
       "file": "index.html",
-      "find": "(rows||[]).filter(x=>x.d.to<x.d.from && FellRule.of(x.k))",
-      "replace": "(rows||[]).filter(x=>x.d.to!==x.d.from && FellRule.of(x.k))",
+      "find": "in a row at best` : ''}` : ''}${this.fortune()} · 🎖️",
+      "replace": "in a row at best` : ''}` : ''} · 🎖️",
       "run": "verify"
     },
     {
-      "name": "slip rule: the smallest slip",
+      "name": "fortune tally: said at none",
       "file": "index.html",
-      "find": ".sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from))[0] || null; },",
-      "replace": ".sort((a,b)=>(b.d.to-b.d.from)-(a.d.to-a.d.from))[0] || null; },",
+      "find": "Loot.turns : 0; return n>0 ? ` · 🍀",
+      "replace": "Loot.turns : 0; return n>=0 ? ` · 🍀",
       "run": "verify"
     },
     {
-      "name": "slip rule: open",
+      "name": "fortune tally: one times",
       "file": "index.html",
-      "find": "<details class=\"fellRule\" id=\"winRule\" data-k",
-      "replace": "<details open class=\"fellRule\" id=\"winRule\" data-k",
-      "run": "verify"
-    },
-    {
-      "name": "slip rule: no example",
-      "file": "index.html",
-      "find": "<div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;\n  }\n};\n\n/* The victory",
-      "replace": "<div class=\"cxrule\">${c.rule}</div></details>`;\n  }\n};\n\n/* The victory",
+      "find": "${n===1?'time':'times'}` : ''; },",
+      "replace": "${n<1?'time':'times'}` : ''; },",
       "run": "verify"
     }
   ]
