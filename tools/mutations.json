@@ -39,8 +39,8 @@
     {
       "name": "hooded practice: empty box hooded",
       "file": "index.html",
-      "find": "box.classList.contains('hooded') || !box.querySelector('.choice')) return false;",
-      "replace": "box.classList.contains('hooded')) return false;",
+      "find": "box.querySelector('.hoodBtn') || !box.querySelector('.choice')) return false;",
+      "replace": "box.querySelector('.hoodBtn')) return false;",
       "run": "verify"
     }
   ]

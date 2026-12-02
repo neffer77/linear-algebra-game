@@ -37937,6 +37937,11 @@ const hoodedNotes = (() => {
   want(E.cover(box2) === false && box2.kids.length === 2, 'cover twice', 'a hooded box got a second button');
   want(E.unhood(box2) === true && !box2.cls.has('hooded') && box2.kids.length === 1, 'unhood', 'unhood leaves the hood or its button');
   want(E.cover(el('div')) === false, 'empty', 'a box with no answers was hooded');
+  // answers drawn afresh into a box that kept its class: the hood comes back with its button, or goes
+  const box3 = el('div'); { const c = el('button'); c.className = 'btn choice'; box3.insertBefore(c, null); } box3.cls.add('hooded');
+  want(E.hood(fight('hooded'), cur, box3) === true && box3.firstChild.className === 'btn hoodBtn' && box3.kids.length === 2, 'drawn again', 'answers drawn again under a hood have no button');
+  const box4 = el('div'); { const c = el('button'); c.className = 'btn choice'; box4.insertBefore(c, null); } box4.cls.add('hooded');
+  want(E.hood(fight('swift'), cur, box4) === false && !box4.cls.has('hooded'), 'stale', 'a stale hood stays over another foe\'s answers');
   // the wiring: the step hoods after the answers are laid, an answer and a key lift it, the CSS hides the answers
   want(html.includes("    Tiles.lay(box, choices);\n    Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked\n"), 'step', 'the riddle never hoods its answers');
   const an = html.indexOf('  answer(btn, choice){\n    if(this.answered) return;\n    this.answered=true; clearInterval(this.timer);\n    Talk.turn=null;\n    Elite.unhood(document.getElementById(\'choices\'));');

@@ -9569,12 +9569,13 @@ const Elite = {
   HOOD:true,
   hooded(B, st){ return this.HOOD && !!B && !!B.foe && B.foe.elite==='hooded' && !B.rite && !B.answered && !!st && st===B.cur; },
   hood(B, st, box){
-    if(!box || !this.hooded(B, st)) return false;
+    if(!box) return false;
+    if(!this.hooded(B, st)){ this.unhood(box); return false; }   // a box drawn again keeps its class: lift a stale hood
     return this.cover(box);
   },
   // hood a box of answers under one button; the Training Grounds hood theirs with it too
   cover(box){
-    if(!box || box.classList.contains('hooded') || !box.querySelector('.choice')) return false;
+    if(!box || box.querySelector('.hoodBtn') || !box.querySelector('.choice')) return false;   // answers drawn afresh lose the button, not the class
     box.classList.add('hooded');
     const b=document.createElement('button');
     b.className='btn hoodBtn'; b.id='hoodShow'; b.type='button';
@@ -47256,15 +47257,15 @@ const MatchUp = {
   },
   make(k){
     const opts=NameRule.options(k); if(!opts) return null;
-    const ks=[k].concat(R.shuffle(opts.map(o=>o.k).filter(j=>j!==k)).slice(0, 2));
-    if(ks.length<3) return null;
     const xs=[], qs=new Set(), as=new Set();
-    for(const j of ks){
-      let x=null;
-      for(let i=0; i<6 && !x; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)) x=y; }
-      if(!x) return null;
-      qs.add(x.q); as.add(x.a); xs.push(x);
-    }
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    const take=j=>{
+      for(let i=0; i<6; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)){ qs.add(y.q); as.add(y.a); xs.push(y); return true; } }
+      return false;
+    };
+    if(!take(k)) return null;
+    for(const j of R.shuffle(opts.map(o=>o.k).filter(j=>j!==k))) if(xs.length<3) take(j);
+    if(xs.length<3) return null;
     return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
   },
   btn(){
