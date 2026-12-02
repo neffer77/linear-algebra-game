@@ -9524,7 +9524,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9533,7 +9533,24 @@ const Elite = {
     frenzied:{ic:'🔥', nm:'Frenzied', say:'it hits half again as hard, on a quarter less health.'},
     cunning: {ic:'🎭', nm:'Cunning',  say:'its riddles come two steps harder, but every right answer lands half again as hard.'},
     scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'},
-    veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'}
+    veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'},
+    relentless:{ic:'🔂', nm:'Relentless', say:'once you miss a topic, it asks on that topic until you answer a fresh riddle on it right.'}
+  },
+  /* A relentless elite. A miss in a fight brings the same riddle back once,
+     and then the fight moves on, so a topic that tripped the knight can slip
+     away still shaky. A relentless elite will not let it: once a riddle is
+     missed, every fresh riddle it asks is on that topic until one is answered
+     right, said above each. The riddle asked again after a miss does not end
+     it; a fresh one must. A rite's steps are their own. */
+  hound(B, key){ return B && B.foe && B.foe.elite==='relentless' && B.hound ? B.hound : key; },
+  dog(B, ok){
+    if(!B || !B.foe || B.foe.elite!=='relentless' || B.rite || !B.cur || !B.cur.key) return;
+    if(!ok) B.hound=B.cur.key;
+    else if(!B.cur.redo && B.hound===B.cur.key) B.hound=null;
+  },
+  houndTele(B){
+    const k=B && B.foe && B.foe.elite==='relentless' && B.hound;
+    return k && TOPIC_LABEL[k] ? `<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on ${TOPIC_LABEL[k]} until you answer a fresh one right.</span>` : '';
   },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
@@ -11873,7 +11890,7 @@ const OldRiddle = {
     return out;
   },
   roll(B){
-    if(!B || B.mode!=='campaign' || !(B.ri>0) || !B.foe || B.foe.boss || B.foe.elite==='scholarly' || B.redo) return null;
+    if(!B || B.mode!=='campaign' || !(B.ri>0) || !B.foe || B.foe.boss || B.foe.elite==='scholarly' || B.redo || B.hound) return null;
     const p=this.pool(B);
     if(!p.length || !R.chance(this.CHANCE)) return null;
     const k=Mastery.pick(p);
@@ -12340,6 +12357,7 @@ const Battle = {
     this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
     this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
+    this.hound=null;   // nor a topic a relentless elite keeps on
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12608,6 +12626,7 @@ const Battle = {
       // now and then, a riddle from a realm already passed
       this.old=OldRiddle.roll(this);
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12651,6 +12670,8 @@ const Battle = {
     this.gilded=Gild.roll(this);
     if(this.gilded){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+Gild.tele(Gild.worth(this.foe)); tg.style.display='block'; }
     if(this.old){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+OldRiddle.tele(this.old); tg.style.display='block'; }
+    const hd=Elite.houndTele(this);
+    if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -12967,6 +12988,7 @@ const Battle = {
     if(!ok) Campfire.note(this);   // a slip to go over at the next camp
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
     if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
+    Elite.dog(this, ok);   // a relentless elite takes up a topic missed, and lets it go at a fresh one right
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);

@@ -12583,7 +12583,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 7 && E.ORDER.every(k => E.KINDS[k]), 'seven', 'the twists the fight rolls moved; this check copies seven');
+  want(E.ORDER.length === 8 && E.ORDER.every(k => E.KINDS[k]), 'eight', 'the twists the fight rolls moved; this check copies eight');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -12632,7 +12632,8 @@ const oldRiddleNotes = (() => {
   for (const [nm, b] of [['first realm', B(0)], ['daily', B(2, { mode: 'daily' })], ['arena', B(2, { mode: 'arena' })], ['dungeon', B(2, { mode: 'dungeon' })],
     ['boss', B(2, { foe: { boss: true } })], ['scholar', B(2, { foe: { elite: 'scholarly' } })], ['asked again', B(2, { redo: { key: 'e' } })], ['none', null]])
     want(O.roll(b) === null, nm, 'an old riddle where none belongs: ' + nm);
-  want(O.roll(B(2, { foe: { elite: 'veiled' } })) !== null && O.roll(B(2, { foe: { elite: 'cunning' } })) !== null, 'other elites', 'another elite never asks an old riddle');
+  want(O.roll(B(2, { foe: { elite: 'veiled' } })) !== null && O.roll(B(2, { foe: { elite: 'cunning' } })) !== null && O.roll(B(2, { foe: { elite: 'relentless' } })) !== null, 'other elites', 'another elite never asks an old riddle');
+  want(O.roll(B(2, { foe: { elite: 'relentless' }, hound: 'a' })) === null, 'hounded', 'an old riddle cuts in while a relentless elite keeps on a topic');
   roll = false; want(O.roll(B(2)) === null, 'odds held', 'every riddle is an old one');
   G.s.topicStats = {}; roll = true; want(O.roll(B(2)) === null, 'nothing met', 'an unmet topic is asked as an old riddle');
   const b = B(2, { old: { key: 'd', ri: 1 }, cur: { key: 'd' } });
@@ -37418,6 +37419,42 @@ console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
+/* A relentless elite: an eighth twist. A miss on its riddle takes up that
+   topic; every fresh riddle after is on it, said above, until a fresh one is
+   answered right; the riddle asked again after a miss does not end it, and a
+   rite's steps, any other foe and a fight's start take up nothing. */
+const relentlessNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('relentless', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, { dot: 'Dot Product', det2: '2×2 Determinant' });
+  want(E.ORDER[E.ORDER.length - 1] === 'relentless' && E.KINDS.relentless.nm === 'Relentless' && E.KINDS.relentless.ic === '🔂', 'kind', 'the dice never bring a relentless elite');
+  const fight = elite => ({ foe: { nm: 'Meadow Slime', elite }, hound: null, rite: null, cur: null });
+  const B = fight('relentless');
+  const ask = (k, redo) => { B.cur = { key: E.hound(B, k), redo: !!redo }; return B.cur.key; };
+  want(ask('dot') === 'dot' && E.houndTele(B) === '', 'free', 'it keeps on a topic before any miss');
+  E.dog(B, true); want(B.hound === null, 'right', 'a right answer takes up a topic');
+  ask('dot'); E.dog(B, false);
+  want(B.hound === 'dot' && E.houndTele(B) === '<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on Dot Product until you answer a fresh one right.</span>', 'missed', E.houndTele(B));
+  ask('dot', true); E.dog(B, true);
+  want(B.hound === 'dot', 'asked again', 'the riddle asked again after a miss lets the topic go');
+  want(ask('det2') === 'dot', 'kept', 'a fresh riddle leaves the topic it keeps on');
+  E.dog(B, false); want(B.hound === 'dot' && ask('det2') === 'dot', 'missed again', 'a second miss lets it go');
+  E.dog(B, true); want(B.hound === null && E.houndTele(B) === '' && ask('det2') === 'det2', 'let go', 'a fresh one right does not let the topic go');
+  ask('det2'); E.dog(B, false); want(B.hound === 'det2', 'next topic', 'a later miss is not taken up');
+  B.rite = { i: 0 }; B.cur = { key: 'dot' }; E.dog(B, true); E.dog(B, false); want(B.hound === 'det2', 'rite', 'a rite step moves the topic');
+  for (const el of [...E.ORDER.filter(k => k !== 'relentless'), undefined]) {
+    const P = fight(el); P.cur = { key: 'dot' }; E.dog(P, false);
+    const took = P.hound; P.hound = 'det2';
+    want(took === null && E.hound(P, 'dot') === 'dot' && E.houndTele(P) === '', 'other ' + el, 'another foe keeps on a topic');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
+  want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
+  want(html.includes("    const hd=Elite.houndTele(this);\n    if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }"), 'said', 'the topic it keeps on is not said');
+  return { checks };
+})();
+console.log(`  relentless elite   ${pad(relentlessNotes.checks.toLocaleString(), 12)}  (an eighth twist: a topic missed is asked again until a fresh riddle on it is right)`);
 console.log(`  veiled elite       ${pad(veiledNotes.checks.toLocaleString(), 12)}  (a seventh twist: a veiled elite's riddles keep their topic's name to themselves)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);

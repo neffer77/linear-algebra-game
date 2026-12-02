@@ -133,6 +133,7 @@ const SUITES = [
   require('./play/oldhunt'),     // the bounty board can ask for old riddles remembered
   require('./play/oldriddle'),   // now and then a fight past the first realm asks on an earlier realm's topic
   require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
+  require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
   require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse

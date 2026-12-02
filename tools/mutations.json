@@ -1,39 +1,46 @@
 {
-  "change": "Odd one out",
+  "change": "Relentless elites",
   "mutations": [
     {
-      "name": "odd one: the odd one is the topic's own",
+      "name": "relentless: never keeps on",
       "file": "index.html",
-      "find": "const ok=c.qs[i].k===c.j;",
-      "replace": "const ok=c.qs[i].k===c.k;",
+      "find": "  hound(B, key){ return B && B.foe && B.foe.elite==='relentless' && B.hound ? B.hound : key; },",
+      "replace": "  hound(B, key){ return key; },",
       "run": "verify"
     },
     {
-      "name": "odd one: the odd topic may be a twin",
+      "name": "relentless: asked again lets go",
       "file": "index.html",
-      "find": "const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();",
-      "replace": "const j=R.pick(Object.keys(GEN).filter(x=>x!==k)), qs=[], seen=new Set();",
+      "find": "else if(!B.cur.redo && B.hound===B.cur.key) B.hound=null;",
+      "replace": "else if(B.hound===B.cur.key) B.hound=null;",
       "run": "verify"
     },
     {
-      "name": "odd one: two of the topic",
+      "name": "relentless: any foe keeps on",
       "file": "index.html",
-      "find": "for(let i=0; i<12 && qs.length<3; i++){\n      const x=this.one(k);",
-      "replace": "for(let i=0; i<12 && qs.length<2; i++){\n      const x=this.one(k);",
+      "find": "if(!B || !B.foe || B.foe.elite!=='relentless' || B.rite || !B.cur || !B.cur.key) return;",
+      "replace": "if(!B || !B.foe || B.rite || !B.cur || !B.cur.key) return;",
       "run": "verify"
     },
     {
-      "name": "odd one: never pays the bounty",
+      "name": "relentless: rites move it",
       "file": "index.html",
-      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('odd', this.run);",
-      "replace": "    const purse=RuleRun.pay('odd', this.run);",
+      "find": "B.foe.elite!=='relentless' || B.rite || !B.cur",
+      "replace": "B.foe.elite!=='relentless' || !B.cur",
       "run": "verify"
     },
     {
-      "name": "odd one: left out of the mix",
+      "name": "relentless: old riddles cut in",
       "file": "index.html",
-      "find": "KindUp,MagUp,RankUp,OddOne]; },",
-      "replace": "KindUp,MagUp,RankUp]; },",
+      "find": "B.foe.elite==='scholarly' || B.redo || B.hound) return null;",
+      "replace": "B.foe.elite==='scholarly' || B.redo) return null;",
+      "run": "verify"
+    },
+    {
+      "name": "relentless: not said",
+      "file": "index.html",
+      "find": "    const hd=Elite.houndTele(this);\n",
+      "replace": "    const hd='';\n",
       "run": "verify"
     }
   ]
