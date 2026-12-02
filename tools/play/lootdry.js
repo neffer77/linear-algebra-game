@@ -43,9 +43,13 @@ module.exports = {
       Object.assign(Sitting, { sRun: 0 });
       Loot.plainRun = 3;
     });
+    const hero = await t.ev(() => { UI.go('s-map'); UI.renderMap(); const e = document.getElementById('heroDry'), r = e && e.getBoundingClientRect();
+      return { line: e ? e.textContent : '', fits: !!e && r.right <= innerWidth + 1 }; });
+    t.ok('the map\'s card says fortune has turned', hero.line === '🍀 Fortune has turned: your next chest finds rare at the least' && hero.fits, JSON.stringify(hero));
     const a = await win(t);
     t.ok('after three plain finds the chest finds rare and says fortune turned', a.rar === 'rare' && a.line === '🍀 3 plain finds in a row, and fortune turns: a rare find at the least.' && a.fits, JSON.stringify(a));
     t.eq('and the count starts again', a.run, 0);
+    t.ok('and the map\'s card no longer says it', await t.ev(() => { UI.go('s-map'); UI.renderMap(); return !document.getElementById('heroDry'); }));
     await t.ev(() => { Sitting.sRun = 0; });
     const b = await win(t);
     t.ok('the next chest is plain and says nothing of fortune', b.rar !== 'rare' && b.line === '' && b.run === 1, JSON.stringify(b));

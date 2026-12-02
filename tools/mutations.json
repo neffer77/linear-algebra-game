@@ -1,46 +1,25 @@
 {
-  "change": "Fortune turns",
+  "change": "Fortune, on the map",
   "mutations": [
     {
-      "name": "dry: never turns",
+      "name": "fortune ahead: off the card",
       "file": "index.html",
-      "find": "if(turned) rar='rare';",
-      "replace": "",
+      "find": "${Sitting.ahead()}${Loot.ahead()}<div",
+      "replace": "${Sitting.ahead()}<div",
       "run": "verify"
     },
     {
-      "name": "dry: a turn early",
+      "name": "fortune ahead: always said",
       "file": "index.html",
-      "find": "dry(){ return this.plainRun>=this.DRY; },",
-      "replace": "dry(){ return this.plainRun>=this.DRY-1; },",
+      "find": "ahead(){ return this.dry() ?",
+      "replace": "ahead(){ return true ?",
       "run": "verify"
     },
     {
-      "name": "dry: a fine find keeps the count",
+      "name": "fortune ahead: never said",
       "file": "index.html",
-      "find": "it.rar==='uncommon' ? this.plainRun+1 : 0; },",
-      "replace": "it.rar==='uncommon' ? this.plainRun+1 : this.plainRun; },",
-      "run": "verify"
-    },
-    {
-      "name": "dry: uncommon not plain",
-      "file": "index.html",
-      "find": "if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ?",
-      "replace": "if(it) this.plainRun = it.rar==='common' ?",
-      "run": "verify"
-    },
-    {
-      "name": "dry: never counted",
-      "file": "index.html",
-      "find": "if(this.mode==='campaign') Loot.note(drop);",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "dry: unsaid",
-      "file": "index.html",
-      "find": "${item.turned ? `<div id=\"cDry\"",
-      "replace": "${false ? `<div id=\"cDry\"",
+      "find": "ahead(){ return this.dry() ?",
+      "replace": "ahead(){ return false ?",
       "run": "verify"
     }
   ]

@@ -15051,6 +15051,8 @@ const Loot = {
   plainRun: 0, DRY: 3,
   dry(){ return this.plainRun>=this.DRY; },
   note(it){ if(it) this.plainRun = it.rar==='common' || it.rar==='uncommon' ? this.plainRun+1 : 0; },
+  // and on the map's card, once fortune has turned: the next chest finds rare at the least
+  ahead(){ return this.dry() ? `<div class="hd" id="heroDry" style="color:var(--purple)">🍀 Fortune has turned: your next chest finds rare at the least</div>` : ''; },
   // Gear the player does not yet own, capped so realm one cannot drop the best blade.
   gearPool(tier){
     const out=[];
@@ -19640,7 +19642,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');

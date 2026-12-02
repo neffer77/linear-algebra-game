@@ -12013,6 +12013,9 @@ const lootDryNotes = (() => {
     want(L.plainRun === run, `count ${step}`, `${L.plainRun}, not ${run}`);
     if (step % 7 === 0) { L.note(null); want(L.plainRun === run, `no chest ${step}`, 'a fight with no chest moved the count'); }
   }
+  for (let n = 0; n < 9; n++) { L.plainRun = n; const h = L.ahead();
+    want(n >= 3 ? h.includes('id="heroDry"') && h.endsWith('🍀 Fortune has turned: your next chest finds rare at the least</div>') : h === '', `ahead ${n}`, h); }
+  want(html.split('Loot.ahead()').length === 2 && html.includes('${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">'), 'ahead place', 'the map\'s card does not say fortune has turned');
   want(turns > 100 && plainRolls > 1000, 'enough', `too few turns to check: ${turns} of ${plainRolls}`);
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   want(wsrc.includes("const dry=this.mode==='campaign' && Loot.dry();") && wsrc.includes("if(this.mode==='campaign') Loot.note(drop);"), 'win', 'a campaign win does not count plain finds or turn fortune');
@@ -12077,7 +12080,7 @@ const sittingRunAheadNotes = (() => {
     const say = `🏅 ${n === 1 ? 'A win at S' : n + ' wins at S in a row'} behind you · an S next makes ${n + 1}${(n + 1) % 3 === 0 ? ': a sure chest' : ' in a row'}</div>`;
     want(h.includes('id="heroRun"') && h.endsWith(say), `run ${n}`, h);
   }
-  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}<div class="hd" id="heroReckon">');
+  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">');
   want(at > 0 && html.split('Sitting.ahead(').length === 2, 'place', 'the map\'s card does not say the run under what the fight pays');
   return { checks };
 })();
