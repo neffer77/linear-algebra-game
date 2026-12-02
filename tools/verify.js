@@ -37432,7 +37432,7 @@ const matchUpNotes = (() => {
   const MU = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return MatchUp;')(
     NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
   const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
-  let made = 0, tried = 0;
+  let made = 0, tried = 0, same = 0;
   for (const k of keys) {
     for (let r = 0; r < 8; r++) {
       tried++;
@@ -37443,10 +37443,13 @@ const matchUpNotes = (() => {
       want(c.k === k && ks.includes(k) && new Set(ks).size === 3, 'three topics ' + k, JSON.stringify(ks));
       want(new Set(qs).size === 3 && new Set(as).size === 3 && qs.every(q => q.length > 0) && as.every(a => a.length > 0), 'three apart ' + k, JSON.stringify([qs, as]));
       want(c.order.slice().sort().join() === '0,1,2' && c.pair.join() === ',,' && c.sel === null && !c.done, 'order ' + k, JSON.stringify(c.order));
+      if (c.order.join() === '0,1,2') same++;
     }
   }
   // most draws can be made, so the drill is never left empty-handed
   want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
+  // the answers are shuffled, not shown in the riddles' order
+  want(same < made / 3, 'shuffled', `${same} of ${made} in the riddles' order`);
   want(MU.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (MU.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
