@@ -1,46 +1,32 @@
 {
-  "change": "Match up",
+  "change": "The shifting foe, read back",
   "mutations": [
     {
-      "name": "match up: right on any pairing",
+      "name": "shift card: counted twice",
       "file": "index.html",
-      "find": "return c.pair.map((j,i)=>j!==null && c.order[j]===i); },",
-      "replace": "return c.pair.map((j,i)=>j!==null); },",
+      "find": "    B.cur.shifted=false;\n    B.shiftN",
+      "replace": "    B.shiftN",
       "run": "verify"
     },
     {
-      "name": "match up: an answer used twice",
+      "name": "shift card: misses count right",
       "file": "index.html",
-      "find": "|| c.pair.includes(j)) return;",
-      "replace": ") return;",
+      "find": "B.shiftN=(B.shiftN||0)+1; if(ok) B.shiftRight",
+      "replace": "B.shiftN=(B.shiftN||0)+1; if(true) B.shiftRight",
       "run": "verify"
     },
     {
-      "name": "match up: a pair never undone",
+      "name": "shift card: never marked",
       "file": "index.html",
-      "find": "if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }",
+      "find": "    else if(moved) this.cur.shifted = true;",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "match up: answers in riddle order",
+      "name": "shift card: not on the card",
       "file": "index.html",
-      "find": "order:R.shuffle([0,1,2]), sel:null",
-      "replace": "order:[0,1,2], sel:null",
-      "run": "verify"
-    },
-    {
-      "name": "match up: no rule bounty",
-      "file": "index.html",
-      "find": "    const purse=RuleRun.pay('match', this.run);\n",
-      "replace": "    const purse='';\n",
-      "run": "verify"
-    },
-    {
-      "name": "match up: not in the mix",
-      "file": "index.html",
-      "find": "RankUp,OddOne,MatchUp]; },",
-      "replace": "RankUp,OddOne]; },",
+      "find": "          ${Elite.shiftLine(this)}\n",
+      "replace": "",
       "run": "verify"
     }
   ]
