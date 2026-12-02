@@ -11895,15 +11895,15 @@ const Sitting = {
   /* Wins at S in a row. A campaign win at S adds one to the run, any other
      campaign win or a campaign fall ends it; a retreat leaves it as it was.
      The best run of the sitting is kept beside it, and nothing is saved. */
-  sRun: 0, sTop: 0, sPrev: 0, sEnded: 0, RUN: 3,
+  sRun: 0, sTop: 0, sDone: 0, sEnded: 0, RUN: 3,
   won(B, gold){
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
     if(B.graded==='S') this.tops++;
-    this.sEnded=0; this.sPrev=this.sTop;
+    this.sEnded=0;
     if(B.graded==='S'){ this.sRun++; this.sTop=Math.max(this.sTop, this.sRun); }
-    else { if(this.sRun>=2) this.sEnded=this.sRun; this.sRun=0; }
+    else { if(this.sRun>=2) this.sEnded=this.sRun; this.sDone=Math.max(this.sDone, this.sRun); this.sRun=0; }
     return true;
   },
   /* On the map's card, under what the next fight pays: the run of wins at S
@@ -11914,7 +11914,7 @@ const Sitting = {
   // every third win at S in a row pays a sure chest, a rare find at the least
   runChest(B, counted){ return !!counted && !!B && B.graded==='S' && this.sRun>0 && this.sRun%this.RUN===0; },
   // a campaign fall ends a run of wins at S, and gives back the run it ended
-  broke(B){ if(B && B.mode==='campaign'){ const r=this.sRun; this.sRun=0; this.sEnded=0; return r; } return 0; },
+  broke(B){ if(B && B.mode==='campaign'){ const r=this.sRun; this.sDone=Math.max(this.sDone, r); this.sRun=0; this.sEnded=0; return r; } return 0; },
   // on the fall card, when the fall ended a run of two or more
   lostLine(n){ return n>=2 ? \`<div class="small" id="sRunLost" style="color:var(--dim);margin-top:6px">🏅 The fall ends your run of \${n} wins at S in a row.</div>\` : ''; },
   /* On the victory card under the grade: the second win at S in a row and on
@@ -11924,7 +11924,8 @@ const Sitting = {
     if(!counted || !B) return '';
     const on=B.graded==='S' && this.sRun>=2;
     if(!on && !(this.sEnded>=2)) return '';
-    const tail = this.sRun>this.sPrev ? (this.sPrev>=2 ? ' · <b style="color:var(--gold)">a new best this sitting</b>' : '') : \` · best this sitting \${this.sTop}\`;
+    // set against the best run that has already ended this sitting, never against the run itself
+    const tail = this.sDone<2 ? '' : this.sRun>this.sDone ? ' · <b style="color:var(--gold)">a new best this sitting</b>' : \` · best this sitting \${this.sTop}\`;
     const text = on ? \`🏅 \${this.sRun} wins at S in a row\${this.runChest(B, counted) ? ': a sure chest, a rare find at the least' : ''}\${tail}\` : \`🏅 Your run of \${this.sEnded} wins at S in a row ends here.\`;
     return \`<div class="small" id="sRunLine" data-run="\${on?this.sRun:0}" style="color:\${on?'var(--gold)':'var(--dim)'};margin-top:4px">\${text}</div>\`;
   },

@@ -40,7 +40,7 @@ module.exports = {
       Prefs.d.motion = false; Prefs.d.lessons = false;
       Game.s.cleared['0:0'] = true;
       window.__eliteChance = Elite.CHANCE; Elite.CHANCE = 0;
-      Object.assign(Sitting, { sRun: 0, sTop: 0, sPrev: 0, sEnded: 0 });
+      Object.assign(Sitting, { sRun: 0, sTop: 0, sDone: 0, sEnded: 0 });
     });
     const a = await win(t, true);
     t.ok('a first win at S says no run', a.grade === 'S' && a.line === '', JSON.stringify(a));
@@ -64,7 +64,7 @@ module.exports = {
       Battle.begin(0, 0); Battle.lesson = null; Battle.rite = null;
       Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.renderStep();
       const clean = document.getElementById('comboTxt').textContent.includes('🏅 an S here makes 4 in a row');
-      Battle.missed = 1; Battle.renderStep();
+      Battle.missed = 1; Battle.updateBars();
       const after = document.getElementById('comboTxt').textContent.includes('in a row');
       Battle.flee(); return { clean, after, run: Sitting.sRun };
     });

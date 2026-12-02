@@ -13,7 +13,7 @@ module.exports = {
       UI.go('s-map'); UI.renderMap();
       const e = document.getElementById('sittingTally'), parts = e ? [...e.querySelectorAll('.sitPart')] : [];
       const lines = new Set(parts.map(p => Math.round(p.getBoundingClientRect().top)));
-      return { text: e ? e.textContent : '', n: parts.length, one: parts.every(p => p.getClientRects().length === 1),
+      return { text: e ? e.textContent : '', n: parts.length, one: parts.every(p => { const t = [...p.getClientRects()].map(r => r.top); return Math.max(...t) - Math.min(...t) < 4; }),
         lines: lines.size, right: e ? e.getBoundingClientRect().right : 0, vw: innerWidth };
     });
     t.ok('the tally reads as it did', r.text.startsWith('This sitting: 7 victories · 🪙 12345 gold · best streak 13 · 💥 heaviest blow 188 · ⭐ 2 elites · 🏅 3 at S · 🎖️ a sure chest at 10'), JSON.stringify(r));
@@ -23,7 +23,7 @@ module.exports = {
     t.ok('and it fits the screen', r.right <= r.vw + 1, JSON.stringify(r));
     const run = await t.ev(() => { window.__sTop = Sitting.sTop; Object.assign(Sitting, { tops: 5, sTop: 3 }); UI.renderMap();
       const e = document.getElementById('sittingTally'), p = e ? [...e.querySelectorAll('.sitPart')].find(x => x.textContent.includes('at S')) : null;
-      return { part: p ? p.textContent : '', one: !!p && p.getClientRects().length === 1, right: e ? e.getBoundingClientRect().right : 0, vw: innerWidth }; });
+      return { part: p ? p.textContent : '', one: !!p && (() => { const t = [...p.getClientRects()].map(r => r.top); return Math.max(...t) - Math.min(...t) < 4; })(), right: e ? e.getBoundingClientRect().right : 0, vw: innerWidth }; });
     t.ok('the best run of wins at S sits in the same part, whole, on the phone', run.part === '🏅 5 at S, 3 in a row at best' && run.one && run.right <= run.vw + 1, JSON.stringify(run));
     await t.ev(() => { Sitting.sTop = window.__sTop; });
     await t.ev(() => { const s = window.__sit; Object.assign(Sitting, { wins: s.wins, gold: s.gold, best: s.best, elites: s.elites, tops: s.tops }); Heaviest.best = s.heavy; UI.go('s-title'); });

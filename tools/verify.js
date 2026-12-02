@@ -11959,24 +11959,24 @@ const sittingRunNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run', key, msg); };
   let seed = 41;
   const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
-  let run = 0, top = 0, news = 0, ends = 0;
+  let run = 0, top = 0, done = 0, news = 0, ends = 0;
   for (let step = 0; step < 3000; step++) {
     const r = rnd(10), mode = r < 7 ? 'campaign' : r < 8 ? 'arena' : 'daily';
-    if (rnd(9) === 0) { const prev = run; S.broke({ mode }); if (mode === 'campaign') run = 0;
+    if (rnd(9) === 0) { const prev = run; S.broke({ mode }); if (mode === 'campaign') { done = Math.max(done, run); run = 0; }
       want(S.sRun === run, `fall ${step}`, `${S.sRun} after a ${mode} fall from ${prev}`); continue; }
     const graded = rnd(3) ? 'S' : ['A', 'B', 'C'][rnd(3)];
-    const B = { mode, graded, runBest: 1 }, counted = S.won(B, 5), prevTop = top;
+    const B = { mode, graded, runBest: 1 }, counted = S.won(B, 5);
     let ended = 0;
-    if (mode === 'campaign') { if (graded === 'S') { run++; top = Math.max(top, run); } else { if (run >= 2) ended = run; run = 0; } }
+    if (mode === 'campaign') { if (graded === 'S') { run++; top = Math.max(top, run); } else { if (run >= 2) ended = run; done = Math.max(done, run); run = 0; } }
     want(S.sRun === run && S.sTop === top, `run ${step}`, `${S.sRun}/${S.sTop}, not ${run}/${top}`);
     const line = S.sRunLine(B, counted);
     if (mode !== 'campaign') want(line === '', `mode ${step}`, line);
     else if (graded === 'S' && run >= 2) {
       want(line.includes(`🏅 ${run} wins at S in a row`) && line.includes(`data-run="${run}"`), `said ${step}`, line);
-      const isNew = run > prevTop;
-      if (isNew && prevTop >= 2) news++;
-      want(isNew ? (line.includes('a new best this sitting') === (prevTop >= 2) && !line.includes('best this sitting ' + top))
-        : line.includes(` · best this sitting ${top}</div>`), `best ${step}`, `${run}/${prevTop}: ${line}`);
+      // a new best only against a run that has already ended, never the run against itself
+      if (done >= 2 && run > done) news++;
+      want(done < 2 ? !line.includes('best this sitting') : run > done ? line.includes('a new best this sitting')
+        : line.includes(` · best this sitting ${top}</div>`), `best ${step}`, `${run}/${done}: ${line}`);
     } else if (ended) { ends++; want(line.includes(`Your run of ${ended} wins at S in a row ends here.`), `ends ${step}`, line); }
     else want(line === '', `quiet ${step}`, `${graded} ${run}: ${line}`);
   }
