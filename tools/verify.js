@@ -3406,7 +3406,7 @@ const sweepNotes = (() => {
   want(rarer(both) > rarer(boss), 'boss', `a boss swept found ${rarer(both)} rare things to a boss's ${rarer(boss)}`);
   want(sw.legendary > plain.legendary, 'legend', `a sweep found ${sw.legendary} legendaries to a plain win's ${plain.legendary}`);
   want(html.includes('const luck = (ctx.boss ? 2.6 : 1) * (ctx.sweep ? Sweep.LUCK : 1);'), 'luck', 'the chest does not draw with a sweep\'s luck');
-  want(html.includes("R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow ? 1 : Sweep.odds(this, .5))") && html.includes('Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:'), 'drop', 'a sweep does not drop a sure chest');
+  want(html.includes("R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))") && html.includes('Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:'), 'drop', 'a sweep does not drop a sure chest');
   want(html.includes('${Sweep.line(sweep)}'), 'said', 'the card does not say the sweep');
   return checks;
 })();
@@ -3516,8 +3516,8 @@ const satchelNotes = (() => {
   const plain = tally({});
   want(plain.uncommon > 0 && plain.common > 0, 'plain', 'a plain chest never finds a common or an uncommon');
   want(html.includes('      Parry.earn(this);\n      Satchel.add(this);'), 'added', 'a right answer does not fill the satchel');
-  want(html.includes("satchel=this.mode==='campaign' && Satchel.spend();") && html.includes("this.foe.elite || satchel || boon==='find' || march || mile || vow ? 1 :") && html.includes('sweep, satchel, march, mile, vow, tier:'), 'drop', 'a full satchel does not open for a sure chest');
-  want(html.includes("if((ctx.satchel || ctx.mile) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a full satchel can find something plain');
+  want(html.includes("satchel=this.mode==='campaign' && Satchel.spend();") && html.includes("this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 :") && html.includes('sweep, satchel, march, mile, vow, tier:'), 'drop', 'a full satchel does not open for a sure chest');
+  want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a full satchel can find something plain');
   want(html.includes('${Satchel.line(satchel)}') && html.includes('+Parry.tag(this)+Satchel.tag(this)'), 'said', 'the satchel is not shown beside the streak or on the card');
   return checks;
 })();
@@ -3567,7 +3567,7 @@ const boonNotes = (() => {
   want(B0.line('purse', 37).includes('+37 gold') && B0.line('find', 0).includes('sure chest') && B0.line(null, 0) === '', 'line', 'the card does not say the boon spent');
   want(html.includes("const boon=Boon.take(this), bGold=Boon.gold(boon, gold);\n    g.gold+=bGold;"), 'paid', 'a fat purse does not pay');
   want(html.includes("const ups=Game.gainXp(xp+fXp);\n    Boon.offer(this, ups);"), 'offered', 'a level-up does not offer a boon');
-  want(html.includes("satchel || boon==='find' || march || mile || vow ? 1 :"), 'drop', 'a lucky find does not drop a sure chest');
+  want(html.includes("satchel || boon==='find' || march || mile || vow || sChest ? 1 :"), 'drop', 'a lucky find does not drop a sure chest');
   want(html.includes('${Boon.line(boon, bGold)}') && html.includes("${this.mode==='campaign'?Boon.card():''}"), 'said', 'the card does not show the boon');
   want(html.includes('gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900)'), 'counted', 'the card does not count the purse');
   return checks;
@@ -3629,7 +3629,7 @@ const marchNotes = (() => {
     const c = tally(ctx);
     want(c.common + c.uncommon + c.rare === 0 && c.epic > 0 && c.legendary > 0, `epic ${JSON.stringify(ctx)}`, JSON.stringify(c));
   }
-  want(html.includes("    const march=March.won(this);") && html.includes("|| march || mile || vow ? 1 :") && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a march does not drop a sure chest');
+  want(html.includes("    const march=March.won(this);") && html.includes("|| march || mile || vow || sChest ? 1 :") && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a march does not drop a sure chest');
   want(html.includes("if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';"), 'rarity', 'a march can find less than epic');
   want(html.includes('const path=WarPath.broke(); March.broke();') && html.includes("if(live && this.mode==='campaign') March.broke();"), 'broke', 'a fall or a flight does not end the march');
   want(html.includes('${March.line(march, this.realm.nm)}') && html.includes('</span>${March.tag(ri, r.foes.length)}'), 'said', 'the march is not shown on the map or the card');
@@ -3688,7 +3688,7 @@ const comebackNotes = (() => {
 const sittingNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting', key, msg); };
   const modes = ['campaign', 'campaign', 'arena', 'daily', 'dungeon'];
@@ -3720,7 +3720,7 @@ const sittingNotes = (() => {
 const mileNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('milestone', key, msg); };
   want(S.mile() === false && S.line(false) === '', 'none', 'a milestone before any victory');
@@ -3742,8 +3742,8 @@ const mileNotes = (() => {
   }
   want(seen === Math.floor(S.wins / 5), 'count', `${seen} milestones in ${S.wins} victories`);
   want(html.includes('const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold);\n    // every fifth victory this sitting is a milestone with a sure chest\n    const mile=counted && Sitting.mile();'), 'won', 'the win does not ask for its milestone');
-  want(html.includes("march || mile || vow ? 1 : Sweep.odds(this, .5))") && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a milestone does not drop a sure chest');
-  want(html.includes("if((ctx.satchel || ctx.mile) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a milestone can find something plain');
+  want(html.includes("march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))") && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a milestone does not drop a sure chest');
+  want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'rarity', 'a milestone can find something plain');
   want(html.includes('${Comeback.line(cGold)}\n          ${Sitting.line(mile)}'), 'card', 'the card does not say the milestone');
   return checks;
 })();
@@ -3756,7 +3756,7 @@ const mileNotes = (() => {
 const freshNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('fresh', key, msg); };
   want(S.fresh() === false && S.freshLine(0) === '', 'none', 'a sitting with no victory is fresh');
@@ -3878,7 +3878,7 @@ const oathNotes = (() => {
   want(html.includes("if(Oath.can(this) || this.sworn) add('oath', Oath.label(this), Oath.can(this), ()=>Battle.swear());"), 'bar', 'the bar offers no oath');
   want(html.includes("    if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);\n    // Crossing a topic"), 'check', 'an answer does not check the oath');
   want(html.includes('const vow=Oath.kept(this), vGold=Oath.gold(this, gold);\n    g.gold=Math.max(0, g.gold+vGold);'), 'paid', 'the oath is not paid at the victory');
-  want(html.includes('march || mile || vow ? 1 :') && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a kept oath drops no sure chest');
+  want(html.includes('march || mile || vow || sChest ? 1 :') && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a kept oath drops no sure chest');
   want(html.includes('${Oath.line(vGold)}') && html.includes('+bGold+cGold+vGold+eGold, 900)') && html.includes('Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold)'), 'card', 'the oath is not said or counted');
   return checks;
 })();
@@ -6549,7 +6549,7 @@ const streakLineNotes = (() => {
   const s = html.indexOf('const Sitting = {'), e = html.indexOf('\n};\n', s) + 3;
   want(s > 0 && e > s && html.slice(s, e).includes('streakLine(n, prev, counted)'), 'source', 'Sitting.streakLine is missing');
   if (!(s > 0 && e > s)) return checks;
-  const S = new Function(html.slice(s, e) + ';return Sitting;')();
+  const S = new Function(html.slice(s, e) + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   const run = (fights) => { S.wins = 0; S.best = 0; const out = [];
     for (const [n, camp] of fights) { const prev = S.best; const c = S.won(camp ? { mode: 'campaign', runBest: n } : { mode: 'arena', runBest: n }, 0); out.push(S.streakLine(n, prev, c)); }
     return out; };
@@ -6953,7 +6953,7 @@ const rivalRoadNotes = (() => {
 const sittingSoonNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting soon', key, msg); };
   const nth = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -8293,7 +8293,7 @@ const sittingRoadNotes = (() => {
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
   const num = (obj, k) => +html.slice(html.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
   const P = { AT: num('Peddler', 'AT'), EVERY: num('Peddler', 'EVERY') }, D = { AT: num('Dicer', 'AT'), EVERY: num('Dicer', 'EVERY') };
-  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D);
+  const S = new Function('Peddler', 'Dicer', src + ';return Sitting;')(P, D); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting road', key, msg); };
   want(P.AT === 3 && D.AT === 4 && P.EVERY === 5 && D.EVERY === 5, 'counts', JSON.stringify([P, D]));
@@ -11931,7 +11931,7 @@ const kindUpNotes = (() => {
 const sittingEliteNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
-  const S = new Function(src + ';return Sitting;')();
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting elites', key, msg); };
   let n = 0;
@@ -11946,6 +11946,227 @@ const sittingEliteNotes = (() => {
   }
   want(n > 20, 'enough', 'too few elites were counted to check: ' + n);
   want(html.includes("if(B.foe && B.foe.elite) this.elites++;"), 'counted', 'an elite win is not counted');
+  return { checks };
+})();
+/* Wins at S in a row: a campaign win at S adds to the run, any other campaign
+   win ends it (said when it was two or more), a campaign fall ends it, other
+   modes leave it, and the card's line says the run and the sitting's best. */
+const sittingRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run', key, msg); };
+  let seed = 41;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  let run = 0, top = 0, done = 0, news = 0, ends = 0;
+  for (let step = 0; step < 3000; step++) {
+    const r = rnd(10), mode = r < 7 ? 'campaign' : r < 8 ? 'arena' : 'daily';
+    if (rnd(9) === 0) { const prev = run; S.broke({ mode }); if (mode === 'campaign') { done = Math.max(done, run); run = 0; }
+      want(S.sRun === run, `fall ${step}`, `${S.sRun} after a ${mode} fall from ${prev}`); continue; }
+    const graded = rnd(3) ? 'S' : ['A', 'B', 'C'][rnd(3)];
+    const B = { mode, graded, runBest: 1 }, counted = S.won(B, 5);
+    let ended = 0;
+    if (mode === 'campaign') { if (graded === 'S') { run++; top = Math.max(top, run); } else { if (run >= 2) ended = run; done = Math.max(done, run); run = 0; } }
+    want(S.sRun === run && S.sTop === top, `run ${step}`, `${S.sRun}/${S.sTop}, not ${run}/${top}`);
+    const line = S.sRunLine(B, counted);
+    if (mode !== 'campaign') want(line === '', `mode ${step}`, line);
+    else if (graded === 'S' && run >= 2) {
+      want(line.includes(`🏅 ${run} wins at S in a row`) && line.includes(`data-run="${run}"`), `said ${step}`, line);
+      // a new best only against a run that has already ended, never the run against itself
+      if (done >= 2 && run > done) news++;
+      want(done < 2 ? !line.includes('best this sitting') : run > done ? line.includes('a new best this sitting')
+        : line.includes(` · best this sitting ${top}</div>`), `best ${step}`, `${run}/${done}: ${line}`);
+    } else if (ended) { ends++; want(line.includes(`Your run of ${ended} wins at S in a row ends here.`), `ends ${step}`, line); }
+    else want(line === '', `quiet ${step}`, `${graded} ${run}: ${line}`);
+  }
+  want(news > 3 && ends > 30, 'enough', `${news} new bests, ${ends} ends`);
+  want(S.sRunLine({ mode: 'campaign', graded: 'S' }, false) === '', 'uncounted', 'an uncounted win speaks');
+  const lo = html.indexOf('\n  lose(){'), lsrc = html.slice(lo, html.indexOf('setTimeout(()=>{', lo + 400));
+  want(lsrc.includes('Sitting.broke(this);'), 'fall', 'a fall does not end the run');
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  want(wsrc.indexOf('${Sitting.sRunLine(this, counted)}') > wsrc.indexOf('${Grade.card(marks'), 'placed', 'the run is not said under the grade');
+  return { checks };
+})();
+/* A sure chest on the road: the next fight's line on the victory card says
+   that an S there pays a sure chest when it would make the third win at S in
+   a row, or the sixth and on; nothing at any other count. */
+const nextSChestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const NextFight = {'), html.indexOf('const Battle = {'));
+  const UI = { nextFoe: () => null }, WarPath = { n: 0, pct: () => 0 }, Game = { lowFor: () => null, s: {} }, Reckon = { line: () => '' };
+  const [N, Sitting] = new Function('UI', 'WarPath', 'Game', 'document', 'Reckon', src + ';return [NextFight, Sitting];')(UI, WarPath, Game, {}, Reckon);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('next s chest', key, msg); };
+  const f = { nm: 'Meadow Slime', hp: 52, atk: 9 };
+  for (let r = 0; r < 16; r++) {
+    Sitting.sRun = r;
+    const h = N.html({ ri: 0, fi: 1, f }), say = ` An S there makes <b>${r + 1}</b> wins at S in a row: a sure chest.</div>`;
+    want(r >= 1 && (r + 1) % 3 === 0 ? h.includes('⚔️ 9.' + say) : !h.includes('sure chest'), `run ${r}`, h.slice(0, 200));
+  }
+  want(html.split('this.sChest()').length === 2, 'place', 'the next fight\'s line does not say the sure chest');
+  return { checks };
+})();
+/* The best run, in the tally: the sitting's tally says the longest run of
+   wins at S this sitting beside the count of them, from a run of two; a
+   single S, or none in a row, says only the count. */
+const sittingBestRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting best run', key, msg); };
+  let a = 77; const rnd = n => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % n; };
+  let run = 0, top = 0, tops = 0, said = 0;
+  for (let step = 0; step < 2000; step++) {
+    if (rnd(10) === 0) { S.broke({ mode: 'campaign' }); run = 0; continue; }
+    const graded = rnd(3) ? 'S' : 'A';
+    S.won({ mode: 'campaign', graded, runBest: 1 }, 5);
+    if (graded === 'S') { run++; tops++; top = Math.max(top, run); } else run = 0;
+    const h = S.html(), part = ` · 🏅 <b>${tops}</b> at S${top >= 2 ? `, <b>${top}</b> in a row at best` : ''} · `;
+    if (top >= 2) said++;
+    want(h.includes(part) && (top >= 2 || !h.includes('in a row at best')), `step ${step}`, `${tops}/${top}: ${h}`);
+  }
+  want(said > 100 && top >= 4, 'enough', `too few runs to check: ${said}, best ${top}`);
+  return { checks };
+})();
+/* The run, on the map: the hero card says the run of wins at S behind the
+   knight, from one, and what an S next makes of it, the sure chest named on
+   each third; nothing with no run. */
+const sittingRunAheadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run ahead', key, msg); };
+  for (let n = 0; n < 13; n++) {
+    S.sRun = n;
+    const h = S.ahead();
+    if (!n) { want(h === '', 'none', h); continue; }
+    const say = `🏅 ${n === 1 ? 'A win at S' : n + ' wins at S in a row'} behind you · an S next makes ${n + 1}${(n + 1) % 3 === 0 ? ': a sure chest' : ' in a row'}</div>`;
+    want(h.includes('id="heroRun"') && h.endsWith(say), `run ${n}`, h);
+  }
+  const at = html.indexOf('${Hearth.ahead(g)}${Sitting.ahead()}<div class="hd" id="heroReckon">');
+  want(at > 0 && html.split('Sitting.ahead(').length === 2, 'place', 'the map\'s card does not say the run under what the fight pays');
+  return { checks };
+})();
+/* Three at S, a sure chest: the third, sixth, ninth win at S in a row of a
+   counted campaign win, and no other, pays a sure chest, a rare find at the
+   least, said on the card's run line; the drop and its floor take it. */
+const sittingRunChestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run chest', key, msg); };
+  let seed = 7, run = 0, paid = 0;
+  const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);   // mulberry32
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * n); };
+  for (let step = 0; step < 4000; step++) {
+    const mode = rnd(8) ? 'campaign' : 'arena', graded = rnd(5) ? 'S' : 'A', B = { mode, graded, runBest: 1 };
+    const counted = S.won(B, 3);
+    if (mode === 'campaign') run = graded === 'S' ? run + 1 : 0;
+    const due = mode === 'campaign' && graded === 'S' && run % 3 === 0, got = S.runChest(B, counted), line = S.sRunLine(B, counted);
+    if (due) paid++;
+    want(got === due, `chest ${step}`, `${mode} ${graded} run ${run}: ${got}`);
+    want(line.includes(': a sure chest, a rare find at the least') === due, `said ${step}`, `${run}: ${line}`);
+    want(!S.runChest(B, false), `uncounted ${step}`, 'an uncounted win pays a chest');
+  }
+  want(paid > 100, 'enough', 'too few chests were paid to check: ' + paid);
+  S.sRun = 3; want(!S.runChest({ mode: 'campaign', graded: 'A' }, true), 'grade', 'a win short of S pays the chest of a run');
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  const c = wsrc.indexOf('const sChest=Sitting.runChest(this, counted);'), d = wsrc.indexOf('const drop = R.chance(');
+  want(c > wsrc.indexOf('const counted=Sitting.won(') && d > c, 'order', 'the chest is not decided between the count and the drop');
+  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest})'), 'drop', 'a third S in a row does not drop a sure chest');
+  want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'floor', 'a third S in a row can find something plain');
+  return { checks };
+})();
+/* A run lost in a fall: a campaign fall gives back the run it ended and the
+   fall card says a run of two or more; any other mode's fall ends nothing. */
+const sittingRunLostNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run lost', key, msg); };
+  for (const mode of ['campaign', 'arena', 'daily']) for (let run = 0; run < 8; run++) {
+    S.sRun = run;
+    const r = S.broke({ mode }), line = S.lostLine(r);
+    if (mode === 'campaign') {
+      want(r === run && S.sRun === 0, `broke ${run}`, `${r} / ${S.sRun}`);
+      want(run >= 2 ? line.includes(`🏅 The fall ends your run of ${run} wins at S in a row.`) && line.includes('id="sRunLost"') : line === '', `line ${run}`, line);
+    } else want(r === 0 && S.sRun === run && line === '', `${mode} ${run}`, `${r} / ${S.sRun}: ${line}`);
+  }
+  const lo = html.indexOf('\n  lose(){'), lsrc = html.slice(lo, html.indexOf('\n  restAgain(){', lo));
+  want(lsrc.includes('const sLost=Sitting.broke(this);') && lsrc.includes('${Sitting.lostLine(sLost)}'), 'card', 'the fall card does not say the run it ended');
+  return { checks };
+})();
+/* The run, in the fight: a campaign fight with no miss yet, after a win at S,
+   says what an S here makes of the run; any miss, any other mode or no run
+   says nothing. */
+const sittingRunTagNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting run tag', key, msg); };
+  for (const mode of ['campaign', 'arena', 'daily', 'dungeon']) for (let run = 0; run < 7; run++) for (let missed = 0; missed < 3; missed++) {
+    S.sRun = run;
+    const t = S.runTag({ mode, missed });
+    want(mode === 'campaign' && missed === 0 && run >= 1 ? t === `  ·  🏅 an S here makes ${run + 1} in a row${(run + 1) % 3 === 0 ? ': a sure chest' : ''}` : t === '', `${mode} ${run} ${missed}`, JSON.stringify(t));
+  }
+  want(S.runTag(null) === '', 'none', 'no fight speaks');
+  want(html.includes("    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line\n    document.getElementById('comboTxt').textContent += Familiar.tag(this);"), 'line', 'the fight line does not say the run');
+  return { checks };
+})();
+/* The sitting's tally, kept in parts: every part of the tally is one span
+   that does not wrap, the dots fall between spans, and the words are the same
+   as the plain tally's. */
+const sittingPartNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const mk = () => new Function('Heaviest', src + ';return Sitting;')({ tally: () => ' · 💥 heaviest blow <b>55</b>' });
+  const S = mk(), P = mk(); P.parts = t => t;
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting parts', key, msg); };
+  const open = '<span class="sitPart" style="white-space:nowrap">';
+  want(S.html() === '', 'empty', 'a tally before any victory');
+  const grades = ['S', 'A', 'B'], foes = [{}, { elite: 'swift' }];
+  for (let step = 0; step < 60; step++) {
+    const B = { mode: 'campaign', runBest: step % 9, graded: grades[step % 3], foe: foes[step % 2] };
+    S.won(B, 12); P.won(B, 12);
+    const h = S.html(), p = P.html(), body = h.slice(h.indexOf('This sitting: ') + 14, h.lastIndexOf('</div>'));
+    const bits = body.split(' · ');
+    want(bits.length >= 4 && bits.every(b => b.startsWith(open) && b.endsWith('</span>') && b.indexOf('</span>') === b.length - 7), `spans ${step}`, h);
+    want(h.split(open).join('').split('</span>').join('') === p, `words ${step}`, h + ' | ' + p);
+    want(bits.some(b => b.includes('💥 heaviest blow <b>55</b>')), `heaviest ${step}`, h);
+  }
+  want(S.wins === 60 && S.tops === 20 && S.elites === 30, 'counts', `${S.wins}/${S.tops}/${S.elites}`);
+  return { checks };
+})();
+/* Wins at S in the sitting's tally: a campaign win graded S counts one, any
+   other grade or mode none, and the map says them once there is one. */
+const sittingTopNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function(src + ';return Sitting;')(); S.parts = t => t;   // the parts' wrap has its own check
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting tops', key, msg); };
+  let n = 0, e = 0;
+  const grades = ['S', 'A', undefined, 'B', 'S', 'C'], foes = [{}, { elite: 'swift' }, {}];
+  for (let step = 0; step < 300; step++) {
+    const mode = ['campaign', 'campaign', 'arena', 'daily', 'campaign'][step % 5], graded = grades[(step * 5) % 6], foe = foes[step % 3];
+    S.won({ mode, runBest: 3, graded, foe }, 10);
+    if (mode === 'campaign' && graded === 'S') n++;
+    if (mode === 'campaign' && foe.elite) e++;
+    const h = S.html();
+    want(S.tops === n && (n ? h.includes(` · 🏅 <b>${n}</b> at S${S.sTop >= 2 ? `, <b>${S.sTop}</b> in a row at best` : ''} · 🎖️`) : !h.includes('🏅')), `step ${step}`, `${S.tops} of ${n}: ${h}`);
+    if (n && e) want(h.includes(` · ⭐ <b>${e}</b> ${e === 1 ? 'elite' : 'elites'} · 🏅 <b>${n}</b> at S`), `order ${step}`, h);
+  }
+  want(n > 30, 'enough', 'too few wins at S were counted to check: ' + n);
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  const g = wsrc.indexOf('this.graded=Grade.of(marks);'), c = wsrc.indexOf('const counted=Sitting.won(this,');
+  want(g > 0 && c > g, 'graded first', 'the win is not graded before the sitting counts it');
   return { checks };
 })();
 /* The elite twists, in the Bestiary: once a foe is beaten, every twist the
@@ -13048,7 +13269,7 @@ const riddleNotes = (() => {
     want(r && r.ctx === ctx && ord.includes(r.rar), `roll ${step}`, 'a rolled find lost its context');
   }
   // the wiring
-  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1})"), 'campaign', 'the campaign drop carries no topic');
+  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest})"), 'campaign', 'the campaign drop carries no topic');
   want(html.includes("Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))})"), 'arena', 'the arena drop carries a topic');
   const ask = csrc.slice(csrc.indexOf('  ask(){'), csrc.indexOf('  answer('));
   want(ask.includes('if(!it || this.done || !this.can(it)) return;') && ask.includes('this.done=true;'), 'once', 'a chest offers its riddle more than once');
@@ -36554,6 +36775,15 @@ console.log(`  slam, counted             ${pad(slamStakesNotes.toLocaleString(),
 console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 10)}  (on a wind-up turn the knight's bar stripes the miss and the unbraced slam together and says so, while a vampire drinks only the miss)`);
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
+console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
+console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
+console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
+console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
+console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
+console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);
+console.log(`  sitting at S         ${String(sittingTopNotes.checks).padStart(5)}  (the sitting's tally counts campaign wins graded S, once there is one)`);
 console.log(`  grade bounty         ${String(gradeBountyNotes.checks).padStart(5)}  (the board can ask for wins at grade S, and points at the next fight)`);
 console.log(`  kind after a fall    ${String(kindFellNotes.checks).padStart(5)}  (a fall with kind slips offers the kind drill, counting this fight's)`);
 console.log(`  elite owed          ${String(eliteOwedNotes.checks).padStart(5)}  (felled by an elite, the fall card offers it again, twist and all)`);

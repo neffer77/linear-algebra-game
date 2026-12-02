@@ -1,32 +1,25 @@
 {
-  "change": "The grade hunt, in the fight",
+  "change": "A sure chest on the road",
   "mutations": [
     {
-      "name": "grade tag: promised after a miss",
+      "name": "road chest: unsaid",
       "file": "index.html",
-      "find": "B.mode==='campaign' && B.missed===0 && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
-      "replace": "B.mode==='campaign' && g && g.bounties ? g.bounties.find(x=>x.id==='grade'",
+      "find": "${path}${this.sChest()}</div>",
+      "replace": "${path}</div>",
       "run": "verify"
     },
     {
-      "name": "grade tag: a paid hunt still said",
+      "name": "road chest: every run",
       "file": "index.html",
-      "find": "g.bounties.find(x=>x.id==='grade' && x.p<x.n)",
-      "replace": "g.bounties.find(x=>x.id==='grade')",
+      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
+      "replace": "r>=1 ?",
       "run": "verify"
     },
     {
-      "name": "grade tag: the last said as far",
+      "name": "road chest: a win early",
       "file": "index.html",
-      "find": "b.n-b.p===1 ? `  ·  📜 an S here pays",
-      "replace": "b.n-b.p===0 ? `  ·  📜 an S here pays",
-      "run": "verify"
-    },
-    {
-      "name": "grade tag: left off the fight line",
-      "file": "index.html",
-      "find": "+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)",
-      "replace": "+Bounty.eliteTag(this)+Parry.tag(this)",
+      "find": "r>=1 && (r+1)%Sitting.RUN===0 ?",
+      "replace": "r>=1 && r%Sitting.RUN===0 ?",
       "run": "verify"
     }
   ]

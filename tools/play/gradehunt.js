@@ -37,6 +37,7 @@ module.exports = {
       Prefs.d.motion = false; Prefs.d.lessons = false;
       Game.s.cleared['0:0'] = true;
       window.__eliteChance = Elite.CHANCE; Elite.CHANCE = 0;
+      Sitting.tops = 0;
       Game.s.bounties = [{ id: 'grade', n: 1, p: 0, gold: 160 }, { id: 'solve', n: 30, p: 0, gold: 210 }, { id: 'crit', n: 9, p: 0, gold: 288 }];
       UI.go('s-map'); UI.renderMap();
       const el = document.querySelector('.bounty[data-bounty="grade"]');
@@ -62,6 +63,8 @@ module.exports = {
     t.ok('a win short of S leaves the hunt as it was', b.grade !== 'S' && !!b.hunt && b.hunt.p === 0, JSON.stringify(b));
     const s = await win(t, true);
     t.ok('a win at S pays the hunt', s.grade === 'S' && !s.hunt && s.gold >= b.gold + 160, JSON.stringify(s));
+    const tally = await t.ev(() => { UI.go('s-map'); UI.renderMap(); const e = document.getElementById('sittingTally'); return e ? e.textContent : null; });
+    t.ok('the sitting\'s tally counts the one win at S', !!tally && tally.includes('🏅 1 at S'), String(tally));
 
     await t.ev(() => { Elite.CHANCE = window.__eliteChance; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

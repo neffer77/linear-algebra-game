@@ -10654,12 +10654,18 @@ const NextFight = {
     const pct=Math.round(Mastery.eff(k)*100), nm=TOPIC_LABEL[k]||k;
     return \`<div class="small" id="bossWeak" data-k="\${k}" data-pct="\${pct}" style="margin:-4px 0 6px">🎯 \${b.nm} cannot stand \${nm}: you are at \${pct}% <button class="lrnGo" id="bossWeakGo" onclick="UI.go('s-train');Train.startPool('\${k}')">Practise it</button></div>\`;
   },
+  /* A sure chest on the road: when an S in the next fight would make a third
+     win at S in a row (or a sixth, and so on), the next fight's line says so. */
+  sChest(){
+    const r=typeof Sitting!=='undefined' ? Sitting.sRun : 0;
+    return r>=1 && (r+1)%Sitting.RUN===0 ? \` An S there makes <b>\${r+1}</b> wins at S in a row: a sure chest.\` : '';
+  },
   html(nx){
     if(!nx) return '';
     const f=nx.f, n=WarPath.n;
     const path=n>=1 ? \` Win it for <b>+\${WarPath.pct(n+1)}%</b> gold on your war path.\` : '';
     const low=Game.lowFor(f);
-    return \`<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · ⚔️ \${f.atk}.\${path}</div>\`
+    return \`<div class="sub" id="nextFight" style="margin:2px 0 6px">Next on the road: <b>\${f.boss?'👑 ':''}\${f.nm}</b> · ❤️ \${f.hp} · ⚔️ \${f.atk}.\${path}\${this.sChest()}</div>\`
       +this.bossLine(nx)   // and how far past it the realm's champion waits
       +this.bossWeak(nx)   // and what it cannot stand
       +Reckon.line(f, Game.s)   // the blows it takes, and the blows that fell you
@@ -11881,16 +11887,51 @@ const Revenge = {
    who waits there, so the next fight has a meeting to reach as well as a foe.
    The elites felled this sitting are counted beside the rest, once there is
    one: they are the rematches worth coming back for, and a run of them is
-   something to show for a session.
+   something to show for a session. So are the wins graded S, once there is
+   one: the top grade, and the one the grade hunt asks for.
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
-  wins: 0, gold: 0, best: 0, elites: 0, EVERY: 5,
+  wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  /* Wins at S in a row. A campaign win at S adds one to the run, any other
+     campaign win or a campaign fall ends it; a retreat leaves it as it was.
+     The best run of the sitting is kept beside it, and nothing is saved. */
+  sRun: 0, sTop: 0, sDone: 0, sEnded: 0, RUN: 3,
   won(B, gold){
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
+    if(B.graded==='S') this.tops++;
+    this.sEnded=0;
+    if(B.graded==='S'){ this.sRun++; this.sTop=Math.max(this.sTop, this.sRun); }
+    else { if(this.sRun>=2) this.sEnded=this.sRun; this.sDone=Math.max(this.sDone, this.sRun); this.sRun=0; }
     return true;
   },
+  /* On the map's card, under what the next fight pays: the run of wins at S
+     behind the knight and what an S next makes of it, a sure chest included. */
+  ahead(){ const n=this.sRun; if(!(n>=1)) return '';
+    const chest=(n+1)%this.RUN===0;
+    return \`<div class="hd" id="heroRun" style="color:var(--gold)">🏅 \${n===1 ? 'A win at S' : n+' wins at S in a row'} behind you · an S next makes \${n+1}\${chest ? ': a sure chest' : ' in a row'}</div>\`; },
+  // every third win at S in a row pays a sure chest, a rare find at the least
+  runChest(B, counted){ return !!counted && !!B && B.graded==='S' && this.sRun>0 && this.sRun%this.RUN===0; },
+  // a campaign fall ends a run of wins at S, and gives back the run it ended
+  broke(B){ if(B && B.mode==='campaign'){ const r=this.sRun; this.sDone=Math.max(this.sDone, r); this.sRun=0; this.sEnded=0; return r; } return 0; },
+  // on the fall card, when the fall ended a run of two or more
+  lostLine(n){ return n>=2 ? \`<div class="small" id="sRunLost" style="color:var(--dim);margin-top:6px">🏅 The fall ends your run of \${n} wins at S in a row.</div>\` : ''; },
+  /* On the victory card under the grade: the second win at S in a row and on
+     says the run and the sitting's best, and a win short of S that ends a run
+     of two or more says so. */
+  sRunLine(B, counted){
+    if(!counted || !B) return '';
+    const on=B.graded==='S' && this.sRun>=2;
+    if(!on && !(this.sEnded>=2)) return '';
+    // set against the best run that has already ended this sitting, never against the run itself
+    const tail = this.sDone<2 ? '' : this.sRun>this.sDone ? ' · <b style="color:var(--gold)">a new best this sitting</b>' : \` · best this sitting \${this.sTop}\`;
+    const text = on ? \`🏅 \${this.sRun} wins at S in a row\${this.runChest(B, counted) ? ': a sure chest, a rare find at the least' : ''}\${tail}\` : \`🏅 Your run of \${this.sEnded} wins at S in a row ends here.\`;
+    return \`<div class="small" id="sRunLine" data-run="\${on?this.sRun:0}" style="color:\${on?'var(--gold)':'var(--dim)'};margin-top:4px">\${text}</div>\`;
+  },
+  /* In the fight: once there is a win at S to build on, the line under the
+     foe says what an S here makes of the run, until a miss rules the S out. */
+  runTag(B){ return B && B.mode==='campaign' && B.missed===0 && this.sRun>=1 ? \`  ·  🏅 an S here makes \${this.sRun+1} in a row\${(this.sRun+1)%this.RUN===0 ? ': a sure chest' : ''}\` : ''; },
   // every fifth victory of a sitting is a milestone, paid with a sure chest
   mile(){ return this.wins>0 && this.wins%this.EVERY===0; },
   // the first victory of a sitting pays double experience
@@ -11919,9 +11960,13 @@ const Sitting = {
     return \`<div class="small" id="streakLine" data-best="\${top?1:0}">Longest streak this battle: \${n}\${tail}</div>\`; },
   nth(n){ const t=n%100, e=n%10; return n+((t>10&&t<14)?'th':e===1?'st':e===2?'nd':e===3?'rd':'th'); },
   line(on){ return on ? \`<div id="sittingMile" style="color:#ffd36b;font-weight:800;margin-top:6px">🎖️ Your \${this.nth(this.wins)} victory this sitting: a sure chest, a rare find at the least.</div>\` : ''; },
+  /* On a phone the tally runs to two or three lines, and it used to break
+     inside a part, "best" at one line's end and "streak 7" on the next. Each
+     part now keeps together, so a line breaks only at a dot between parts. */
+  parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: <b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b></div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
@@ -12274,6 +12319,7 @@ const Battle = {
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
       (this.mode==='daily' ? \`🗡️ \${Math.min(Daily.n+1,Daily.LEN)}/\${Daily.LEN}  ·  \${Daily.score} pts  ·  \` : '') +
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+    document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
@@ -13273,6 +13319,7 @@ const Battle = {
     // the foe's best grade is kept in its clear, and a realm all at S is crowned
     g.cleared[key]=Grade.keep(had, Grade.of(marks));
     if(Grade.of(marks)==='S') Bounty.bump('grade',1);
+    this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
@@ -13314,9 +13361,10 @@ const Battle = {
     const letter=Letters.arrived(g); Letters.gift(g, letter);
 
     // loot — rolled now, revealed by the chest once the victory panel is up
+    const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
-    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow ? 1 : Sweep.odds(this, .5))
-      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1}) : null;
+    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
+      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest}) : null;
     const loot = drop ? \`<span style="color:\${RARITY[drop.rar].col}">\${drop.ic} \${drop.nm}</span>\` : null;
     // now and then someone on the road asks a question for a small prize
     const way=Wayfarer.roll(this);
@@ -13382,6 +13430,7 @@ const Battle = {
           \${Grade.card(marks, had, this.mode==='campaign'?this.foe:null)}
           \${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
+          \${Sitting.sRunLine(this, counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}
           \${Letters.soon(g)}
@@ -13428,6 +13477,7 @@ const Battle = {
     const g=Game.s;
     const path=WarPath.broke(); March.broke();
     Gauntlet.end();   // a fall breaks off a gauntlet run
+    const sLost=Sitting.broke(this);   // and a run of wins at S
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
@@ -13450,6 +13500,7 @@ const Battle = {
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           \${Revenge.fell(this.foe.nm, held)}
           \${WarPath.ended(path)}
+          \${Sitting.lostLine(sLost)}
           \${Rematch.html(kit)}
           \${this.learnedHtml()}
           \${FellRule.html(fell[0])}
@@ -15027,7 +15078,7 @@ const Loot = {
     const luck = (ctx.boss ? 2.6 : 1) * (ctx.sweep ? Sweep.LUCK : 1);
     let rar = this.rollRarity(luck);
     if((ctx.boss || ctx.sweep) && rar==='common') rar='uncommon';     // a boss, or a clean sweep, always gives something
-    if((ctx.satchel || ctx.mile) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel or a sitting's milestone, a rare find at the least
+    if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
     if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
     const it=this.make(rar, ctx);
     it.ctx=ctx;      // kept so that a chest riddle can raise the find
@@ -19596,7 +19647,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
