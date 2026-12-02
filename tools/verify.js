@@ -3630,7 +3630,7 @@ const marchNotes = (() => {
     want(c.common + c.uncommon + c.rare === 0 && c.epic > 0 && c.legendary > 0, `epic ${JSON.stringify(ctx)}`, JSON.stringify(c));
   }
   want(html.includes("    const march=March.won(this);") && html.includes("|| march || mile || vow || sChest ? 1 :") && html.includes('satchel, march, mile, vow, tier:'), 'drop', 'a march does not drop a sure chest');
-  want(html.includes("if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';"), 'rarity', 'a march can find less than epic');
+  want(html.includes("if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';"), 'rarity', 'a march can find less than epic');
   want(html.includes('const path=WarPath.broke(); March.broke();') && html.includes("if(live && this.mode==='campaign') March.broke();"), 'broke', 'a fall or a flight does not end the march');
   want(html.includes('${March.line(march, this.realm.nm)}') && html.includes('</span>${March.tag(ri, r.foes.length)}'), 'said', 'the march is not shown on the map or the card');
   return checks;
@@ -12444,7 +12444,7 @@ const sittingRunChestNotes = (() => {
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   const c = wsrc.indexOf('const sChest=Sitting.runChest(this, counted);'), d = wsrc.indexOf('const drop = R.chance(');
   want(c > wsrc.indexOf('const counted=Sitting.won(') && d > c, 'order', 'the chest is not decided between the count and the drop');
-  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest, dry})'), 'drop', 'a third S in a row does not drop a sure chest');
+  want(wsrc.includes('|| vow || sChest ? 1 :') && wsrc.includes('srun:sChest, dry, fullset})'), 'drop', 'a third S in a row does not drop a sure chest');
   want(html.includes("if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';"), 'floor', 'a third S in a row can find something plain');
   return { checks };
 })();
@@ -13857,7 +13857,7 @@ const riddleNotes = (() => {
     want(r && r.ctx === ctx && ord.includes(r.rar), `roll ${step}`, 'a rolled find lost its context');
   }
   // the wiring
-  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry})"), 'campaign', 'the campaign drop carries no topic');
+  want(html.includes("tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset})"), 'campaign', 'the campaign drop carries no topic');
   want(html.includes("Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))})"), 'arena', 'the arena drop carries a topic');
   const ask = csrc.slice(csrc.indexOf('  ask(){'), csrc.indexOf('  answer('));
   want(ask.includes('if(!it || this.done || !this.can(it)) return;') && ask.includes('this.done=true;'), 'once', 'a chest offers its riddle more than once');
@@ -37616,7 +37616,7 @@ const twistsFelledNotes = (() => {
   const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly'];
   order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 9 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 9 && S.twistLine(true) === head + 'Every twist felled this sitting, all 9: the last was 🔂 Relentless.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 9 && S.twistLine(true) === head + 'Every twist felled this sitting, all 9: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -37641,7 +37641,8 @@ const freshTwistsNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('fresh twists', key, msg); };
   const a = html.indexOf('\nconst Elite = {'), body = html.slice(a, html.indexOf('\n};\n', a) + 3);
   const Sit = { twists: [] };
-  const R = { chance: p => Math.random() < p, pick: xs => xs[Math.floor(Math.random() * xs.length)] };
+  const asked = [];
+  const R = { chance: p => Math.random() < p, pick: xs => { asked.push(xs.join()); return xs[Math.floor(Math.random() * xs.length)]; } };
   const E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'Sitting', body + ';return Elite;')(R, {}, {}, {}, {}, {}, Sit);
   const foe = { nm: 'Meadow Slime', hp: 40, atk: 5 };
   want(E.fresh().join() === E.ORDER.join(), 'none felled', E.fresh().join());
@@ -37654,7 +37655,8 @@ const freshTwistsNotes = (() => {
     if (E.roll(foe, false).elite) first++;
   }
   want(!Sit.twists.some(k => seen[k]), 'never felled', JSON.stringify(seen));
-  want(E.ORDER.filter(k => !Sit.twists.includes(k)).every(k => Math.abs((seen[k] || 0) / el - 1 / 6) < 0.04), 'even', JSON.stringify(seen));
+  const unfelled = E.ORDER.filter(k => !Sit.twists.includes(k)).join();
+  want(asked.length === el && asked.every(x => x === unfelled), 'even', 'the dice were not handed every twist left, and only those: ' + asked.find(x => x !== unfelled));
   want(Math.abs(el / 6000 - E.CHANCE) < 0.03 && first === 0, 'odds', `${el} elites, ${first} on a first meeting`);
   E.force = 'veiled';
   want(E.roll(foe, false).elite === 'veiled' && E.force === null, 'owed', 'a twist owed was not the one owed');
@@ -37678,6 +37680,44 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
+/* The full set. The win that fells the last of the nine twists this sitting
+   drops an epic find at the least: a sure chest, as every elite's is, raised
+   as a realm march's is. Only that win, only counted, and the card says so. */
+const fullSetNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('full set', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function('Elite', src + ';return Sitting;')(Elite);
+  const win = elite => S.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite } }, 10);
+  want(S.fullSet(true) === false, 'none', 'a sitting with nothing felled has the set');
+  Elite.ORDER.slice(0, 8).forEach(k => { win(k); want(S.fullSet(true) === false, 'short ' + k, 'the set came early'); });
+  win(Elite.ORDER[0]);
+  want(S.fullSet(true) === false, 'a repeat', 'a twist felled again finished the set');
+  win(undefined);
+  want(S.fullSet(true) === false, 'plain', 'a plain win finished the set');
+  win(Elite.ORDER[8]);
+  want(S.twists.length === 9 && S.fullSet(true) === true, 'ninth', 'the ninth twist does not finish the set');
+  want(S.fullSet(false) === false, 'not counted', 'a win the sitting did not count finished the set');
+  win(Elite.ORDER[3]);
+  want(S.fullSet(true) === false, 'after', 'a win after the set finished it again');
+  const S0 = new Function('Elite', src + ';return Sitting;')(undefined);
+  want(S0.fullSet(true) === false, 'no Elite', 'with no twists known, a set');
+  // the rarity: the full set, an epic find at the least
+  const l0 = html.indexOf('  roll(ctx){'), lsrc = html.slice(l0, html.indexOf('\n  },\n', l0) + 5);
+  const L = new Function('Sweep', 'return {turns:0, rollRarity(){ return this.r; }, make(rar){ return {rar}; },' + lsrc + '};')({ LUCK: 1 });
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) {
+    L.r = r;
+    want(L.roll({ fullset: true }).rar === (r === 'legendary' ? 'legendary' : 'epic'), 'rarity ' + r, L.roll({ fullset: true }).rar);
+    want(L.roll({}).rar === r, 'plain ' + r, 'a find without the set was raised');
+  }
+  want(html.includes("    const fullset=Sitting.fullSet(counted);") && html.includes('srun:sChest, dry, fullset}) : null;'), 'wired', 'the victory does not raise the find');
+  want(html.indexOf('const fullset=Sitting.fullSet(counted);') > html.indexOf('const counted=Sitting.won('), 'after the win', 'the set is read before the win is kept');
+  want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the nine twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;

@@ -1,39 +1,46 @@
 {
-  "change": "Fresh twists first",
+  "change": "The full set",
   "mutations": [
     {
-      "name": "fresh twists: any twist",
+      "name": "full set: never raised",
       "file": "index.html",
-      "find": "    return this.make(foe, R.pick(this.fresh()));\n",
-      "replace": "    return this.make(foe, R.pick(this.ORDER));\n",
+      "find": "if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';",
+      "replace": "if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';",
       "run": "verify"
     },
     {
-      "name": "fresh twists: felled ones first",
+      "name": "full set: not passed on",
       "file": "index.html",
-      "find": "left=this.ORDER.filter(k=>!had.includes(k));",
-      "replace": "left=this.ORDER.filter(k=>had.includes(k));",
+      "find": "srun:sChest, dry, fullset}) : null;",
+      "replace": "srun:sChest, dry}) : null;",
       "run": "verify"
     },
     {
-      "name": "fresh twists: stuck once all fall",
+      "name": "full set: any ninth win",
       "file": "index.html",
-      "find": "    return left.length ? left : this.ORDER;\n",
-      "replace": "    return left;\n",
+      "find": "!!counted && !!E && !!this.newTwist && this.twists.length===E.ORDER.length",
+      "replace": "!!counted && !!E && this.twists.length===E.ORDER.length",
       "run": "verify"
     },
     {
-      "name": "fresh twists: Bestiary count off",
+      "name": "full set: one short",
       "file": "index.html",
-      "find": "const left=Elite.ORDER.length-got,",
-      "replace": "const left=Elite.ORDER.length-got-1,",
+      "find": "this.twists.length===E.ORDER.length && this.twists[",
+      "replace": "this.twists.length>=E.ORDER.length-1 && this.twists[",
       "run": "verify"
     },
     {
-      "name": "fresh twists: Bestiary silent",
+      "name": "full set: uncounted",
       "file": "index.html",
-      "find": "</summary>${rows}${next}</details>",
-      "replace": "</summary>${rows}</details>",
+      "find": "return !!counted && !!E && !!this.newTwist",
+      "replace": "return !!E && !!this.newTwist",
+      "run": "verify"
+    },
+    {
+      "name": "full set: card silent",
+      "file": "index.html",
+      "find": " The full set: an epic find at the least.` : `A twist new",
+      "replace": "` : `A twist new",
       "run": "verify"
     }
   ]
