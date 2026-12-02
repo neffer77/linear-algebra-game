@@ -1,32 +1,39 @@
 {
-  "change": "The rule, to bring it back",
+  "change": "How big?",
   "mutations": [
     {
-      "name": "recall: unsaid",
+      "name": "how big: sign counts",
       "file": "index.html",
-      "find": "Slips.watch(this.cur.key, true) + this.recallHtml(key);",
-      "replace": "Slips.watch(this.cur.key, true);",
+      "find": "band(v){ const a=Math.abs(v);",
+      "replace": "band(v){ const a=v;",
       "run": "verify"
     },
     {
-      "name": "recall: every question",
+      "name": "how big: ten in the units",
       "file": "index.html",
-      "find": "if(!c || seen[k]) return '';",
-      "replace": "if(!c) return '';",
+      "find": "a<10 ? 'units' : a<100",
+      "replace": "a<=10 ? 'units' : a<100",
       "run": "verify"
     },
     {
-      "name": "recall: open",
+      "name": "how big: not offered",
       "file": "index.html",
-      "find": "<details class=\"fellRule\" id=\"trainRecall\"",
-      "replace": "<details open class=\"fellRule\" id=\"trainRecall\"",
+      "find": "+KindUp.btn()+MagUp.btn();",
+      "replace": "+KindUp.btn();",
       "run": "verify"
     },
     {
-      "name": "recall: not only review",
+      "name": "how big: no aside",
       "file": "index.html",
-      "find": "if(!Game.s || !Mastery.isReview(k) || (this.lesson && this.lesson.card)) return '';",
-      "replace": "if(!Game.s || (this.lesson && this.lesson.card)) return '';",
+      "find": "${this.verdict(c, b)}</div>${this.aside(c)}${purse}",
+      "replace": "${this.verdict(c, b)}</div>${purse}",
+      "run": "verify"
+    },
+    {
+      "name": "how big: unpaid",
+      "file": "index.html",
+      "find": "const purse=RuleRun.pay('mag', this.run);",
+      "replace": "const purse='';",
       "run": "verify"
     }
   ]

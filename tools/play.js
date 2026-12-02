@@ -100,6 +100,7 @@ const SUITES = [
   require('./play/sittingelite'), // the sitting's tally counts the elites felled
   require('./play/kindup'),      // a sixth rule drill: call a riddle's answer a number, a vector, a matrix or a formula
   require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays
+  require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic
   require('./play/scholar'),     // a scholarly elite asks every riddle on the knight's weakest topic
