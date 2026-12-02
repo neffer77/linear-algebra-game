@@ -12966,7 +12966,7 @@ const Battle = {
       ? {key:this.cur.key, diff:this.curDiff} : null;
     if(!ok) Campfire.note(this);   // a slip to go over at the next camp
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
-    OldRiddle.note(this, ok);   // an old riddle, remembered or not
+    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -15438,7 +15438,13 @@ const BOUNTY_KINDS = [
      keeps what it reached and the next must pass it. Kept last, for the save
      code. */
   {id:'row',    mk:()=>({n:R.pick([2,3])}), peak:true,
-   txt:b=>`Win ${b.n} fights in a row at grade S`,             gold:b=>200*b.n}
+   txt:b=>`Win ${b.n} fights in a row at grade S`,             gold:b=>200*b.n},
+  /* A hunt for old riddles: riddles from an earlier realm, remembered in a
+     fight past the first. It is rolled once a foe past the first realm is
+     beaten, so the knight is where old riddles come. Kept last, for the save
+     code. */
+  {id:'old',    mk:()=>({n:R.i(2,4)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).some(k=>+k.split(':')[0]>0)),
+   txt:b=>`Remember ${b.n} old riddles from earlier realms`,   gold:b=>60*b.n}
 ];
 
 const Bounty = {
@@ -15532,6 +15538,13 @@ const Bounty = {
         return Object.assign(w, {ic:'⭐', txt:w.foe, tip:`A foe you have beaten comes back as an elite 1 fight in ${Math.round(1/Elite.CHANCE)}: fight ${w.foe} again`});
       }
       return null;
+    }
+    /* An old riddle comes in a fight past the first realm, never a boss's,
+       so the row points at the next such fight on the road. */
+    if(b.id==='old'){
+      if(!nx || nx.ri<1) return null;
+      const w=fight(nx.ri, REALMS[nx.ri].foes[nx.fi].boss ? 0 : nx.fi);
+      return Object.assign(w, {ic:'🕰️', txt:w.foe, tip:`Now and then a riddle past the first realm comes from an earlier one, never in a boss's fight: fight ${w.foe}`});
     }
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);

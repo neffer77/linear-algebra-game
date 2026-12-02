@@ -12645,8 +12645,36 @@ const oldRiddleNotes = (() => {
   want(html.includes("      this.old=OldRiddle.roll(this);\n      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);\n"), 'asked', 'a fight never asks an old riddle');
   want(html.includes("    let key, diff;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
   want(html.includes("+OldRiddle.tele(this.old); tg.style.display='block'; }"), 'said', 'an old riddle is not said above it');
-  want(html.includes("    OldRiddle.note(this, ok);   // an old riddle, remembered or not\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
+  want(html.includes("    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
   want(html.includes('          ${OldRiddle.line(this)}\n') && html.includes('this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle'), 'card wired', 'the card does not count a fight\'s old riddles');
+  return { checks };
+})();
+/* A hunt for old riddles: the eleventh bounty kind, kept last for the save
+   code, rolled once a foe past the first realm is beaten, pointed at the next
+   fight past the first realm that is not a boss's, and moved by an old riddle
+   remembered. */
+const oldHuntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('old hunt', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), o = K.find(x => x.id === 'old');
+  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 10, 'place', 'the old hunt is not the eleventh kind, kept last: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!o.when() && !mk({ cleared: { '0:0': true, '0:5': true } }).find(x => x.id === 'old').when() && mk(null).find(x => x.id === 'old').when() === false, 'first realm', 'an old hunt is rolled before a foe past the first realm is beaten');
+  want(mk({ cleared: { '0:0': true, '1:0': true } }).find(x => x.id === 'old').when() && mk({ cleared: { '3:2': true } }).find(x => x.id === 'old').when(), 'past it', 'an old hunt is never rolled past the first realm');
+  want(o.txt({ n: 3 }) === 'Remember 3 old riddles from earlier realms' && o.gold({ n: 3 }) === 180, 'words', o.txt({ n: 3 }) + ' ' + o.gold({ n: 3 }));
+  for (let i = 0; i < 30; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'old',    mk:(\(\)=>\(\{n:R\.i\(2,4\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n >= 2 && n <= 4, 'n', n); }
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }, { nm: 'B', foes: [{ nm: 'b0' }, { nm: 'b1' }, { nm: 'b2', boss: true }] }];
+  const mkB = nx => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: { cleared: {}, bounties: [] } }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'old', n: 3, p: 0, gold: 180 };
+  let w = mkB({ ri: 1, fi: 1 }).where(hunt);
+  want(w && w.go === 'Battle.begin(1,1)' && w.ic === '🕰️' && w.txt === 'b1' && w.tip === "Now and then a riddle past the first realm comes from an earlier one, never in a boss's fight: fight b1", 'where', JSON.stringify(w));
+  w = mkB({ ri: 1, fi: 2 }).where(hunt);
+  want(w && w.go === 'Battle.begin(1,0)', 'not a boss', 'the row points at a boss, where old riddles never come: ' + JSON.stringify(w));
+  want(mkB({ ri: 0, fi: 1 }).where(hunt) === null && mkB(null).where(hunt) === null, 'nowhere', 'the row points at the first realm, or at nothing');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -12729,8 +12757,8 @@ const rowBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('row bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'row' && K.length === 10, 'last', 'the run hunt is not the tenth and last kind: the save code indexes by place');
+  const K = mk({ cleared: {} }), e = K[9];
+  want(e.id === 'row' && K.indexOf(e) === 9, 'last', 'the run hunt is not the tenth kind: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when && e.peak === true, 'peak', 'the run hunt is held back, or counts runs added up rather than the longest');
   want(e.txt({ n: 2 }) === 'Win 2 fights in a row at grade S' && e.txt({ n: 3 }) === 'Win 3 fights in a row at grade S', 'words', e.txt({ n: 3 }));
@@ -12768,7 +12796,7 @@ const gradeBountyNotes = (() => {
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), e = K[8];
   want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row', 'order', K.map(k => k.id).join());
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -37305,6 +37333,7 @@ console.log(`  smallest first     ${pad(rankUpNotes.checks.toLocaleString(), 12)
 console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
 console.log(`  veiled elite       ${pad(veiledNotes.checks.toLocaleString(), 12)}  (a seventh twist: a veiled elite's riddles keep their topic's name to themselves)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);

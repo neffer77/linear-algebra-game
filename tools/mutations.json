@@ -1,39 +1,32 @@
 {
-  "change": "Old riddles",
+  "change": "A hunt for old riddles",
   "mutations": [
     {
-      "name": "old riddle: never asked",
+      "name": "old hunt: never counted",
       "file": "index.html",
-      "find": "      this.old=OldRiddle.roll(this);\n",
-      "replace": "      this.old=null;\n",
+      "find": "if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);",
+      "replace": "OldRiddle.note(this, ok);",
       "run": "verify"
     },
     {
-      "name": "old riddle: this realm's too",
+      "name": "old hunt: rolled in the first realm",
       "file": "index.html",
-      "find": "if(here.indexOf(k)<0 && out.indexOf(k)<0",
-      "replace": "if(out.indexOf(k)<0",
+      "find": "some(k=>+k.split(':')[0]>0)",
+      "replace": "some(k=>+k.split(':')[0]>=0)",
       "run": "verify"
     },
     {
-      "name": "old riddle: under a boss",
+      "name": "old hunt: points at a boss",
       "file": "index.html",
-      "find": "!B.foe || B.foe.boss || B.foe.elite==='scholarly'",
-      "replace": "!B.foe || B.foe.elite==='scholarly'",
+      "find": "REALMS[nx.ri].foes[nx.fi].boss ? 0 : nx.fi",
+      "replace": "nx.fi",
       "run": "verify"
     },
     {
-      "name": "old riddle: no harder",
+      "name": "old hunt: misses count",
       "file": "index.html",
-      "find": "bonus(B){ return this.on(B) ? this.MUL : 1; },\n  tele(o){",
-      "replace": "bonus(B){ return 1; },\n  tele(o){",
-      "run": "verify"
-    },
-    {
-      "name": "old riddle: asked again",
-      "file": "index.html",
-      "find": "|| B.foe.elite==='scholarly' || B.redo) return null;",
-      "replace": "|| B.foe.elite==='scholarly') return null;",
+      "find": "if(OldRiddle.note(this, ok) && ok) Bounty.bump",
+      "replace": "if(OldRiddle.note(this, ok)) Bounty.bump",
       "run": "verify"
     }
   ]
