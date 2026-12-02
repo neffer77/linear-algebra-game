@@ -46366,7 +46366,7 @@ const RuleRun = {
   say(n){ return n>=3 ? \` · 🔥 \${n} in a row\` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the nine are worth 🪙 180 at most; it pays only
+     sitting for each drill, so the ten are worth 🪙 200 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -47144,13 +47144,112 @@ const OddOne = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Match up. Three riddles of three different topics, one of them met, and
+   their three answers shuffled under them. Tap a riddle, then the answer it
+   gives. A knight who can tell which answer belongs to which riddle, by its
+   kind, its size or its sign, before working them knows what each rule gives
+   back. A pair can be undone by tapping its riddle again until the third is
+   made; all three right is one right round, and every riddle shows its own
+   answer after. Riddles drawn with a figure are left out. Nothing is recorded
+   and nothing saved: the tally is the sitting's. */
+const MatchUp = {
+  n:0, right:0, run:0, cur:null,
+  // one riddle of a topic and its answer, read without a figure, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const q=st && !st.fig && String(st.q||'').trim(), a=st && st.a!=null && String(st.a).trim();
+    return q && a ? {k, q, a} : null;
+  },
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const ks=[k].concat(R.shuffle(opts.map(o=>o.k).filter(j=>j!==k)).slice(0, 2));
+    if(ks.length<3) return null;
+    const xs=[], qs=new Set(), as=new Set();
+    for(const j of ks){
+      let x=null;
+      for(let i=0; i<6 && !x; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)) x=y; }
+      if(!x) return null;
+      qs.add(x.q); as.add(x.a); xs.push(x);
+    }
+    return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return \`<button class="btn sm" id="trainMatch" onclick="MatchUp.ask()">🔗 Match up
+        <span class="small" style="font-weight:400"><br>Three riddles, three answers: say which answer is whose</span></button>\`;
+  },
+  tally(){ return this.n ? \`Matched \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="matchDrill"><h2 style="font-size:15px;color:var(--gold)">🔗 Match up</h2>
+        <div class="sub" style="margin-top:4px">Tap a riddle, then the answer it gives: one answer each. Tap a riddle again to undo its pair.</div>
+        <div id="matchQs" style="margin-top:8px">\${c.xs.map((x,i)=>\`<button class="btn choice matchQ" data-i="\${i}" style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="MatchUp.pickQ(\${i})"><b>\${i+1}.</b> \${x.q}<span class="matchTo" style="color:var(--gold);font-weight:800"></span></button>\`).join('')}</div>
+        <div class="small" style="margin-top:6px;color:var(--dim)">The answers</div>
+        <div id="matchAs">\${c.order.map((r,j)=>\`<button class="btn choice matchA" data-j="\${j}" data-for="\${r}" style="font-size:14px;overflow-x:auto" onclick="MatchUp.pickA(\${j})"><b>\${'ABC'[j]}.</b> \${c.xs[r].a}</button>\`).join('')}</div>
+        <div id="matchOut"></div>
+        <div class="small" id="matchTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="matchBack" onclick="RuleMix.stop(); MatchUp.close()">← Other drills</button>\`;
+  },
+  // a riddle and an answer shown paired, or apart again
+  mark(i, j, on){
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{
+      if(+b.dataset.i!==i) return;
+      if(on) b.classList.add('faded'); else b.classList.remove('faded');
+      const t=b.querySelector('.matchTo'); if(t) t.textContent=on ? ' → '+'ABC'[j] : '';
+    });
+    document.querySelectorAll('#matchAs .matchA').forEach(b=>{ if(+b.dataset.j===j){ if(on) b.classList.add('faded'); else b.classList.remove('faded'); } });
+  },
+  pickQ(i){
+    const c=this.cur; if(!c || c.done || !c.xs[i]) return;
+    if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }
+    c.sel=i;
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.style.outline=+b.dataset.i===i ? '2px solid var(--gold)' : ''; });
+  },
+  pickA(j){
+    const c=this.cur; if(!c || c.done || c.sel===null || !(j>=0 && j<3) || c.pair.includes(j)) return;
+    const i=c.sel; c.pair[i]=j; c.sel=null;
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.style.outline=''; });
+    this.mark(i, j, true);
+    if(c.pair.every(p=>p!==null)) this.check();
+  },
+  // the riddles matched rightly, of the three paired
+  hits(c){ return c.pair.map((j,i)=>j!==null && c.order[j]===i); },
+  check(){
+    const c=this.cur; if(!c || c.done) return;
+    c.done=true;
+    const hit=this.hits(c), r=hit.filter(Boolean).length, ok=r===3;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('match', this.run);
+    document.querySelectorAll('#matchQs .matchQ').forEach(b=>{ b.onclick=null; b.style.outline=''; b.classList.remove('faded'); b.classList.add(hit[+b.dataset.i] ? 'right' : 'wrong'); });
+    document.querySelectorAll('#matchAs .matchA').forEach(b=>{ b.onclick=null; b.classList.add('faded'); });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const miss=hit.indexOf(false), mk=miss<0 ? null : c.xs[miss].k, L='ABC';
+    document.getElementById('matchOut').innerHTML=\`<div id="matchSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? '🔗 All three matched.' : \`Matched \${r} of 3. Each riddle's own answer is below.\`}</div>\${purse}\${Bounty.drill(ok)}
+      <div class="cxeg" id="matchKey" style="text-align:left">\${c.xs.map((x,i)=>\`\${hit[i] ? '✅' : '❌'} <b>\${i+1} · \${TOPIC_LABEL[x.k]||x.k}</b>: \${L[c.order.indexOf(i)]}, <b>\${x.a}</b>\${hit[i] ? '' : \`, not \${L[c.pair[i]]}\`}\`).join('<br>')}</div>
+      <button class="btn gold" id="matchNext" style="margin-top:8px" onclick="RuleMix.next(MatchUp)">Next three</button>
+      \${ok ? '' : \`<button class="btn sm" id="matchDrillIt" onclick="Train.startPool('\${mk}')">🎯 Practise \${TOPIC_LABEL[mk]||mk}</button>\`}\`;
+    document.getElementById('matchTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Nine rule drills, each a button of its own, and a
+/* Rule drills, mixed. Ten rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -47159,7 +47258,7 @@ const OddOne = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47188,7 +47287,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.sitting()}</div>\`;
@@ -47196,7 +47295,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }

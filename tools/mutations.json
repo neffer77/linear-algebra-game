@@ -1,25 +1,46 @@
 {
-  "change": "Up a band, said as it happens",
+  "change": "Match up",
   "mutations": [
     {
-      "name": "band up: said into solid too",
+      "name": "match up: right on any pairing",
       "file": "index.html",
-      "find": "return b>a && B[b]!=='solid' ? B[b] : '';",
-      "replace": "return b>a ? B[b] : '';",
+      "find": "return c.pair.map((j,i)=>j!==null && c.order[j]===i); },",
+      "replace": "return c.pair.map((j,i)=>j!==null); },",
       "run": "verify"
     },
     {
-      "name": "band up: said on a fall",
+      "name": "match up: an answer used twice",
       "file": "index.html",
-      "find": "return b>a && B[b]!=='solid' ? B[b] : '';",
-      "replace": "return b!==a && B[b]!=='solid' ? B[b] : '';",
+      "find": "|| c.pair.includes(j)) return;",
+      "replace": ") return;",
       "run": "verify"
     },
     {
-      "name": "band up: never said",
+      "name": "match up: a pair never undone",
       "file": "index.html",
-      "find": "    if(bandUp) Anim.float(220, H-355,",
-      "replace": "    if(false) Anim.float(220, H-355,",
+      "find": "if(c.pair[i]!==null){ this.mark(i, c.pair[i], false); c.pair[i]=null; }",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "match up: answers in riddle order",
+      "file": "index.html",
+      "find": "order:R.shuffle([0,1,2]), sel:null",
+      "replace": "order:[0,1,2], sel:null",
+      "run": "verify"
+    },
+    {
+      "name": "match up: no rule bounty",
+      "file": "index.html",
+      "find": "    const purse=RuleRun.pay('match', this.run);\n",
+      "replace": "    const purse='';\n",
+      "run": "verify"
+    },
+    {
+      "name": "match up: not in the mix",
+      "file": "index.html",
+      "find": "RankUp,OddOne,MatchUp]; },",
+      "replace": "RankUp,OddOne]; },",
       "run": "verify"
     }
   ]
