@@ -1,39 +1,39 @@
 {
-  "change": "How big?",
+  "change": "The grade, as it stands",
   "mutations": [
     {
-      "name": "how big: sign counts",
+      "name": "grade now: unsaid",
       "file": "index.html",
-      "find": "band(v){ const a=Math.abs(v);",
-      "replace": "band(v){ const a=v;",
+      "find": "    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "how big: ten in the units",
+      "name": "grade now: streak of the past only",
       "file": "index.html",
-      "find": "a<10 ? 'units' : a<100",
-      "replace": "a<=10 ? 'units' : a<100",
+      "find": "const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(",
+      "replace": "const best=B.runBest||0, m=this.marks(",
       "run": "verify"
     },
     {
-      "name": "how big: not offered",
+      "name": "grade now: every mode",
       "file": "index.html",
-      "find": "+KindUp.btn()+MagUp.btn();",
-      "replace": "+KindUp.btn();",
+      "find": "if(!B || B.mode!=='campaign' || B.over) return '';\n    const best=",
+      "replace": "if(!B || B.over) return '';\n    const best=",
       "run": "verify"
     },
     {
-      "name": "how big: no aside",
+      "name": "grade now: streak uncounted",
       "file": "index.html",
-      "find": "${this.verdict(c, b)}</div>${this.aside(c)}${purse}",
-      "replace": "${this.verdict(c, b)}</div>${purse}",
+      "find": "i===1 ? `${Math.min(best, 4)}/5` : '○'",
+      "replace": "'○'",
       "run": "verify"
     },
     {
-      "name": "how big: unpaid",
+      "name": "grade now: wraps",
       "file": "index.html",
-      "find": "const purse=RuleRun.pay('mag', this.run);",
-      "replace": "const purse='';",
+      "find": "#gradeNow{white-space:nowrap}\n",
+      "replace": "",
       "run": "verify"
     }
   ]

@@ -10953,6 +10953,38 @@ const fightTagNotes = (() => {
   want(!html.includes('<div style="display:flex;justify-content:space-between;margin-top:4px">\n      <span class="small" id="comboTxt">'), 'old', 'the old row that could not wrap is still drawn');
   return { checks };
 })();
+/* The grade, as it stands: in a campaign fight the tag row says the grade if
+   the foe fell now and each mark, held, lost, or the streak's count to five;
+   any other mode or a fight that is over says nothing. */
+const gradeNowNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Grade = {'), html.indexOf('const Battle = {'));
+  const G = new Function(src + ';return Grade;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grade now', key, msg); };
+  const COL = { S: 'var(--gold)', A: 'var(--green)', B: 'var(--blue)', C: 'var(--dim)' }, LET = ['C', 'B', 'A', 'S'];
+  for (const missed of [0, 1, 4]) for (const runBest of [0, 2, 5, 7]) for (const combo of [0, 3, 4, 5, 6]) for (const [hp, mx] of [[100, 100], [51, 100], [50, 100], [1, 100]]) {
+    const key = [missed, runBest, combo, hp].join(' ');
+    const best = Math.max(runBest, combo), ok = [missed === 0, best >= 5, hp * 2 > mx], g = LET[ok.filter(Boolean).length];
+    const ic = ['🎯', '🔥', '❤️'], id = ['clean', 'streak', 'hale'];
+    const parts = ok.map((o, i) => `<span data-mark="${id[i]}" data-ok="${o ? 1 : 0}" style="opacity:${o ? 1 : .55}">${ic[i]}${o ? '✓' : i === 1 ? `${Math.min(best, 4)}/5` : '○'}</span>`);
+    const out = G.now({ mode: 'campaign', missed, runBest, combo }, hp, mx);
+    want(out === `Grade <b style="color:${COL[g]}">${g}</b> so far ${parts.join(' ')}`, key, out);
+    for (const mode of ['arena', 'daily', 'dungeon']) want(G.now({ mode, missed, runBest, combo }, hp, mx) === '', mode + ' ' + key, 'another mode is graded');
+    want(G.now({ mode: 'campaign', missed, runBest, combo, over: 'won' }, hp, mx) === '', 'over ' + key, 'a fight that is over is graded');
+  }
+  want(G.now(null, 1, 1) === '', 'none', 'no fight is graded');
+  // it agrees with the victory card's own grade, read from the same marks
+  for (const missed of [0, 2]) for (const best of [3, 5]) for (const hp of [10, 90]) {
+    const g = G.of(G.marks(missed, best, hp, 100));
+    want(G.now({ mode: 'campaign', missed, runBest: best, combo: 0 }, hp, 100).startsWith(`Grade <b style="color:${COL[g]}">${g}</b>`), `agree ${missed} ${best} ${hp}`, 'the grade so far is not the card\'s');
+  }
+  const row = html.indexOf('<div id="fightTags">');
+  want(html.indexOf('id="gradeNow"', row) > html.indexOf('id="comboTxt"', row) && html.indexOf('id="gradeNow"', row) < html.indexOf('id="speedTxt"', row), 'row', 'the grade is not between the pill and the speed');
+  want(html.includes('#gradeNow{white-space:nowrap}\n#gradeNow:empty{display:none}'), 'css', 'the grade breaks, or an empty one takes room');
+  want(html.includes("    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands"), 'drawn', 'the fight does not draw the grade');
+  return { checks };
+})();
 /* A find, reckoned. Closing the victory chest reckons each sum on the card
    again with the find worn and says what a moved sum was before it; a sum
    that did not move is left as it was, and the line keeps what it needs to be
@@ -37057,6 +37089,7 @@ console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStar
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);
 console.log(`  sitting run chest    ${String(sittingRunChestNotes.checks).padStart(5)}  (every third win at S in a row pays a sure chest, a rare find at the least, said on the card)`);
 console.log(`  sitting run lost     ${String(sittingRunLostNotes.checks).padStart(5)}  (a campaign fall ends the run of wins at S, and the fall card says a run of two or more)`);
+console.log(`  grade now            ${String(gradeNowNotes.checks).padStart(5)}  (in a campaign fight the tag row says the grade if the foe fell now, and each mark)`);
 console.log(`  sitting run tag      ${String(sittingRunTagNotes.checks).padStart(5)}  (in a clean campaign fight after a win at S, the line under the foe says what an S makes of the run)`);
 console.log(`  sitting hunt tag     ${String(sittingHuntTagNotes.checks).padStart(5)}  (when an S here fills a run hunt on the board, the fight's line says what the hunt pays)`);
 console.log(`  sitting parts        ${String(sittingPartNotes.checks).padStart(5)}  (each part of the sitting's tally keeps together, so a phone wraps only between parts)`);

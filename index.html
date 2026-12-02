@@ -622,6 +622,8 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
    keeps one line, beside the pill or under it at the right */
 #fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
 #speedTxt{margin-left:auto; white-space:nowrap}
+#gradeNow{white-space:nowrap}
+#gradeNow:empty{display:none}
 /* ---- what next, at the top of the map ---- */
 #heroCard{border-color:rgba(242,193,78,.4); padding-bottom:12px;}
 #heroCard .hk{font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold);}
@@ -1025,6 +1027,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
     <div id="fightTags">
       <span class="small" id="comboTxt">Combo ×1.0</span>
+      <span class="small" id="gradeNow"></span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>
 
@@ -10426,6 +10429,17 @@ const Grade = {
     {id:'streak', ic:'🔥', nm:'A streak of five',            to:'a streak of five',           ok:best>=5},
     {id:'hale',   ic:'❤️', nm:'Over half your health left', to:'over half your health left', ok:hp*2>maxHp}]; },
   of(m){ return this.LET[m.filter(x=>x.ok).length]; },
+  /* The grade, as it stands. The three marks were read only on the victory
+     card, after the fight, so a knight learned there that a streak of four
+     was one short. In a campaign fight the tag row now says the grade the
+     fight would get if the foe fell now, and each mark: held (✓), lost (○),
+     or for the streak, how far along it is. Nothing is saved. */
+  now(B, hp, mx){
+    if(!B || B.mode!=='campaign' || B.over) return '';
+    const best=Math.max(B.runBest||0, B.combo||0), m=this.marks(B.missed, best, hp, mx), g=this.of(m);
+    const say=(x, i)=>`<span data-mark="${x.id}" data-ok="${x.ok?1:0}" style="opacity:${x.ok?1:.55}">${x.ic}${x.ok ? '✓' : i===1 ? `${Math.min(best, 4)}/5` : '○'}</span>`;
+    return `Grade <b style="color:${this.COL[g]}">${g}</b> so far ${m.map(say).join(' ')}`;
+  },
   next(m){
     const open=m.find(x=>!x.ok);
     if(!open) return 'All three marks: the top grade.';
@@ -12324,6 +12338,7 @@ const Battle = {
       `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
+    document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
     const ct=document.getElementById('comboTxt');
     ct.classList.toggle('hot',   this.combo>=3 && this.combo<8);
     ct.classList.toggle('blaze', this.combo>=8);
