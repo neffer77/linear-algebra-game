@@ -12583,8 +12583,28 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 6 && E.ORDER.every(k => E.KINDS[k]), 'six', 'the twists the fight rolls moved; this check copies six');
+  want(E.ORDER.length === 7 && E.ORDER.every(k => E.KINDS[k]), 'seven', 'the twists the fight rolls moved; this check copies seven');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
+  return { checks };
+})();
+/* A veiled elite: a seventh twist, rolled as often as the rest, whose
+   riddles say only that they are veiled where a fight names the topic. Every
+   other foe, and a veiled one's rite, keeps the topic's name; the fight's
+   heading reads it through the veil. */
+const veiledNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('veiled', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  want(E.ORDER.includes('veiled') && E.KINDS.veiled && E.KINDS.veiled.nm === 'Veiled' && E.KINDS.veiled.ic === '🌫️', 'kind', 'the dice never bring a veiled elite');
+  want(E.VEIL === '🌫️ Veiled: name its rule yourself', 'line', E.VEIL);
+  for (const elite of [...E.ORDER, undefined]) for (const rite of [null, { i: 0 }]) {
+    const B = { foe: { nm: 'Meadow Slime', elite }, rite }, got = E.veil(B, 'DOT PRODUCT');
+    want(got === (elite === 'veiled' && !rite ? E.VEIL : 'DOT PRODUCT'), `${elite} ${!!rite}`, got);
+  }
+  for (const B of [null, undefined, {}, { foe: null }]) want(E.veil(B, 'Rank') === 'Rank', 'no foe ' + JSON.stringify(B), 'a riddle with no foe loses its name');
+  want(html.includes("document.getElementById('qtopic').innerHTML = Elite.veil(this, this.cur.topic) +"), 'heading', 'the fight\'s heading does not read the topic through the veil');
+  want((html.match(/getElementById\('qtopic'\)\.innerHTML\s*=/g) || []).length === 1, 'one', 'another line writes the riddle\'s heading');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -37243,6 +37263,7 @@ console.log(`  smallest first     ${pad(rankUpNotes.checks.toLocaleString(), 12)
 console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  veiled elite       ${pad(veiledNotes.checks.toLocaleString(), 12)}  (a seventh twist: a veiled elite's riddles keep their topic's name to themselves)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);
 console.log(`  last riddle        ${pad(solveChipNotes.checks.toLocaleString(), 12)}  (the riddle that would pay a riddle bounty says so beside its topic)`);

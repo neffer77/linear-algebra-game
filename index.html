@@ -9524,7 +9524,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9532,7 +9532,8 @@ const Elite = {
     swift:   {ic:'💨', nm:'Swift',    say:'it winds up its slam a turn sooner, so brace for it.'},
     frenzied:{ic:'🔥', nm:'Frenzied', say:'it hits half again as hard, on a quarter less health.'},
     cunning: {ic:'🎭', nm:'Cunning',  say:'its riddles come two steps harder, but every right answer lands half again as hard.'},
-    scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'}
+    scholarly:{ic:'📚', nm:'Scholarly', say:'every riddle it asks is on the topic you know least of the ones it draws on.'},
+    veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'}
   },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
@@ -9558,6 +9559,14 @@ const Elite = {
   // a cunning elite: how many steps harder its riddles come, and what a right answer lands for
   hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
+  /* A veiled elite. A fight names every riddle's topic above it, so a knight
+     can know which rule to reach for before reading the question, and a test
+     out of the fight never does. A veiled elite's riddles say only that they
+     are veiled: the question must name its own rule, the skill Name the rule
+     drills. A rite's steps still name themselves, and the answer's reveal and
+     every help a riddle offers are as they were. */
+  VEIL:'🌫️ Veiled: name its rule yourself',
+  veil(B, t){ return B && B.foe && B.foe.elite==='veiled' && !B.rite ? this.VEIL : t; },
   label(f){ const K=f && this.KINDS[f.elite]; return K ? `${K.ic} ${K.nm}` : ''; },
   /* The elite owed. Felled by an elite, the fall card offers it again, twist
      and all, beside the plain retry, whose dice usually bring the foe back
@@ -12648,7 +12657,7 @@ const Battle = {
       tr.innerHTML = this.rite.steps ? this.rite.steps.map((x,i)=>`${i+1}. <b>${x}</b>`).join('<br>') : '';
     } else { rb.style.display='none'; tr.style.display='none'; }
 
-    document.getElementById('qtopic').innerHTML = this.cur.topic +
+    document.getElementById('qtopic').innerHTML = Elite.veil(this, this.cur.topic) +   // a veiled elite's riddles keep their names to themselves
       Lesson.chip(this.lesson) +
       (Mastery.isReview(this.cur.key) ? ' <span class="rev">⟳ review</span>' : '') +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +

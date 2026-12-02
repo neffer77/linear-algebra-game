@@ -1,39 +1,32 @@
 {
-  "change": "Rule drills, mixed",
+  "change": "Veiled elites",
   "mutations": [
     {
-      "name": "rule mix: same twice",
+      "name": "veiled: never rolled",
       "file": "index.html",
-      "find": "const o=ds.length>1 ? ds.filter(d=>d!==prev) : ds;",
-      "replace": "const o=ds;",
+      "find": "'cunning','scholarly','veiled'],",
+      "replace": "'cunning','scholarly'],",
       "run": "verify"
     },
     {
-      "name": "rule mix: next asks its own",
+      "name": "veiled: names shown",
       "file": "index.html",
-      "find": "next(d){ if(this.on) this.deal(); else d.ask(); },",
-      "replace": "next(d){ d.ask(); },",
+      "find": "innerHTML = Elite.veil(this, this.cur.topic) +",
+      "replace": "innerHTML = this.cur.topic +",
       "run": "verify"
     },
     {
-      "name": "rule mix: back keeps it",
+      "name": "veiled: rite veiled too",
       "file": "index.html",
-      "find": "id=\"sizeBack\" onclick=\"RuleMix.stop(); SizeUp.close()\">",
-      "replace": "id=\"sizeBack\" onclick=\"SizeUp.close()\">",
+      "find": "B.foe.elite==='veiled' && !B.rite ? this.VEIL : t;",
+      "replace": "B.foe.elite==='veiled' ? this.VEIL : t;",
       "run": "verify"
     },
     {
-      "name": "rule mix: not offered",
+      "name": "veiled: every elite veiled",
       "file": "index.html",
-      "find": "once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;",
-      "replace": "once a sitting in each.</div>${b}${this.sitting()}</div>`;",
-      "run": "verify"
-    },
-    {
-      "name": "rule mix: counts all",
-      "file": "index.html",
-      "find": "const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;",
-      "replace": "const s=this.sums(), n=s[0], r=s[1];",
+      "find": "veil(B, t){ return B && B.foe && B.foe.elite==='veiled' && !B.rite",
+      "replace": "veil(B, t){ return B && B.foe && B.foe.elite && !B.rite",
       "run": "verify"
     }
   ]
