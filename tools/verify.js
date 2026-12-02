@@ -12707,6 +12707,12 @@ const liftHuntNotes = (() => {
   want(L({ a: { from: 0.3 } }) === 0 && L({ a: null }) === 0, 'half', 'a record with no end is counted');
   want(L({ a: { from: 0.3, to: 0.4 }, b: { from: 0.59, to: 0.6 }, c: { from: 0.5, to: 0.55 }, d: { from: 0.9, to: 0.7 } }) === 2, 'some', 'a fight\'s lifts are miscounted');
   want(html.includes("    const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band\n"), 'wired', 'a won fight does not count its lifts');
+  // the band an answer carried a topic up into, said in the fight
+  const U = (w, n) => M.bandUp(w, n);
+  want(U(0.3, 0.4) === 'shaky' && U(0.59, 0.6) === 'steady' && U(0.1, 0.7) === 'steady', 'up', [U(0.3, 0.4), U(0.59, 0.6), U(0.1, 0.7)].join());
+  want(U(0.8, 0.86) === '' && U(0.5, 0.9) === '', 'solid', 'a band up into solid is said beside the MASTERED banner');
+  want(U(0.4, 0.5) === '' && U(0.61, 0.59) === '' && U(0.6, 0.6) === '' && U(undefined, 0.6) === '' && U(0.3, null) === '', 'none', 'a stay, a fall or no record is said as a band up');
+  want(html.includes("    const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';\n    if(bandUp) Anim.float(220, H-355, 'UP TO '+bandUp.toUpperCase(), '#f2c14e', true);"), 'float wired', 'a band up is not said in the fight');
   // where its row points
   const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
   const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }];

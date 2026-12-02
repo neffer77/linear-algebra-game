@@ -1,46 +1,25 @@
 {
-  "change": "The lift, said on the riddle",
+  "change": "Up a band, said as it happens",
   "mutations": [
     {
-      "name": "lift chip: shows inside a band",
+      "name": "band up: said into solid too",
       "file": "index.html",
-      "find": "if(at(to)<=at(from) || at(to)<=at(r.m||0) || (nb==='solid' && Mastery.shy(k))) return '';",
-      "replace": "if((nb==='solid' && Mastery.shy(k))) return '';",
+      "find": "return b>a && B[b]!=='solid' ? B[b] : '';",
+      "replace": "return b>a ? B[b] : '';",
       "run": "verify"
     },
     {
-      "name": "lift chip: ignores a dip this fight",
+      "name": "band up: said on a fall",
       "file": "index.html",
-      "find": "from=d && typeof d.from==='number' ? d.from : (r.m||0);",
-      "replace": "from=(r.m||0);",
+      "find": "return b>a && B[b]!=='solid' ? B[b] : '';",
+      "replace": "return b!==a && B[b]!=='solid' ? B[b] : '';",
       "run": "verify"
     },
     {
-      "name": "lift chip: doubles the solid chip",
+      "name": "band up: never said",
       "file": "index.html",
-      "find": " || (nb==='solid' && Mastery.shy(k))) return '';",
-      "replace": ") return '';",
-      "run": "verify"
-    },
-    {
-      "name": "lift chip: shows with no hunt",
-      "file": "index.html",
-      "find": "const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n); if(!b) return '';",
-      "replace": "const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n)||{id:'lift',n:2,p:0,gold:180};",
-      "run": "verify"
-    },
-    {
-      "name": "lift chip: on a part answer",
-      "file": "index.html",
-      "find": "const g=Game.s; if(!full || !g || !g.bounties || !B || !B.cur || !B.cur.key) return '';",
-      "replace": "const g=Game.s; if(!g || !g.bounties || !B || !B.cur || !B.cur.key) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "lift chip: not on the riddle",
-      "file": "index.html",
-      "find": "+Bounty.liftChip(this, !this.nudged",
-      "replace": "+''+Bounty.liftChip(null, !this.nudged",
+      "find": "    if(bandUp) Anim.float(220, H-355,",
+      "replace": "    if(false) Anim.float(220, H-355,",
       "run": "verify"
     }
   ]

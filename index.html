@@ -5831,6 +5831,16 @@ const Mastery = {
      moved (where each topic began the fight and where it ended), so one that
      dipped and came back counts nothing. A hunt for topics lifted counts them
      as the fight is won. */
+  /* The band an answer carried a topic up into, said over the knight the
+     moment it happens ("UP TO STEADY"), so a band is felt as it is earned and
+     not only read on the card. Solid has its own banner, MASTERED, and a fall
+     is left to the card. '' when the band did not rise. */
+  bandUp(was, now){
+    const B=['weak','shaky','steady','solid'];
+    if(typeof was!=='number' || typeof now!=='number') return '';
+    const a=B.indexOf(this.label(was)), b=B.indexOf(this.label(now));
+    return b>a && B[b]!=='solid' ? B[b] : '';
+  },
   lifted(learned){
     const B=['weak','shaky','steady','solid'], at=m=>B.indexOf(this.label(m));
     return Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return !!d && typeof d.from==='number' && typeof d.to==='number' && at(d.to)>at(d.from); }).length;
@@ -12945,6 +12955,8 @@ const Battle = {
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
     }
+    const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
+    if(bandUp) Anim.float(220, H-355, 'UP TO '+bandUp.toUpperCase(), '#f2c14e', true);   // a topic carried up a band, said as it happens
 
     // --- a step of a Rite: teach, chip in a little damage, move on ---
     if(this.rite){
