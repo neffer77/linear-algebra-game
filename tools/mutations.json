@@ -1,25 +1,39 @@
 {
-  "change": "Fortune, on the map",
+  "change": "A hunt for a run at S",
   "mutations": [
     {
-      "name": "fortune ahead: off the card",
+      "name": "row hunt: never counted",
       "file": "index.html",
-      "find": "${Sitting.ahead()}${Loot.ahead()}<div",
-      "replace": "${Sitting.ahead()}<div",
+      "find": "    if(counted) Bounty.bump('row', Sitting.sRun);",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "fortune ahead: always said",
+      "name": "row hunt: runs added up",
       "file": "index.html",
-      "find": "ahead(){ return this.dry() ?",
-      "replace": "ahead(){ return true ?",
+      "find": "mk:()=>({n:R.pick([2,3])}), peak:true,",
+      "replace": "mk:()=>({n:R.pick([2,3])}),",
       "run": "verify"
     },
     {
-      "name": "fortune ahead: never said",
+      "name": "row hunt: points nowhere special",
       "file": "index.html",
-      "find": "ahead(){ return this.dry() ?",
-      "replace": "ahead(){ return false ?",
+      "find": "    if(b.id==='row') return Object.assign(w, {ic:'🏅',",
+      "replace": "    if(b.id==='rowX') return Object.assign(w, {ic:'🏅',",
+      "run": "verify"
+    },
+    {
+      "name": "row hunt: pays less",
+      "file": "index.html",
+      "find": "gold:b=>200*b.n}",
+      "replace": "gold:b=>160*b.n}",
+      "run": "verify"
+    },
+    {
+      "name": "row hunt: counts wins, not the run",
+      "file": "index.html",
+      "find": "Bounty.bump('row', Sitting.sRun);",
+      "replace": "Bounty.bump('row', Sitting.wins);",
       "run": "verify"
     }
   ]

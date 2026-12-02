@@ -12296,6 +12296,44 @@ const eliteBountyNotes = (() => {
 })();
 /* The elite owed. A fall to an elite offers it again, twist and all, on the
    fall card under the retry's reckoning, and the button forces that twist. */
+/* A hunt for a run at S: the tenth and last kind, two or three wins at S in
+   a row, counted as the longest run reached while it stands; a campaign win
+   moves it by the sitting's run, and its row points at the next fight. */
+const rowBountyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('row bounty', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), e = K[K.length - 1];
+  want(e.id === 'row' && K.length === 10, 'last', 'the run hunt is not the tenth and last kind: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!e.when && e.peak === true, 'peak', 'the run hunt is held back, or counts runs added up rather than the longest');
+  want(e.txt({ n: 2 }) === 'Win 2 fights in a row at grade S' && e.txt({ n: 3 }) === 'Win 3 fights in a row at grade S', 'words', e.txt({ n: 3 }));
+  want(e.gold({ n: 2 }) === 400 && e.gold({ n: 3 }) === 600, 'gold', e.gold({ n: 3 }));
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) { const n = mk(null, { i: (a, b) => a, pick: a => a[i % a.length] })[9].mk().n; seen.add(n); want(n === 2 || n === 3, 'n', n); }
+  want(seen.size === 2, 'both', [...seen].join());
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1' }] }, { nm: 'B', foes: [{ nm: 'b0' }] }];
+  const mkB = (g, nx) => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: g }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'row', n: 3, p: 0, gold: 600 };
+  for (const [ri, fi, nm] of [[0, 0, 'a0'], [0, 1, 'a1'], [1, 0, 'b0']]) {
+    const w = mkB({ cleared: {}, bounties: [hunt] }, { ri, fi }).where(hunt);
+    want(w && w.go === `Battle.begin(${ri},${fi})` && w.ic === '🏅' && w.txt === nm &&
+      w.tip === `Win at S fight after fight, with no fall and no lower grade between: next is ${nm}`, 'where ' + nm, JSON.stringify(w));
+  }
+  want(mkB({ cleared: {}, bounties: [hunt] }, null).where(hunt) === null, 'nowhere', 'points at a fight with none left');
+  // the count is the longest run reached: a broken run keeps what it reached
+  const g = { bounties: [{ id: 'row', n: 3, p: 0, gold: 600 }] }, B = mkB(g, null);
+  let paid = 0; B.claim = () => { paid++; g.bounties = g.bounties.filter(b => b.p < b.n); };
+  for (const [r, p] of [[1, 1], [2, 2], [0, 2], [1, 2], [2, 2]]) { B.bump('row', r); want(g.bounties[0].p === p && !paid, `peak ${r}`, JSON.stringify(g.bounties)); }
+  B.bump('row', 3); want(paid === 1 && !g.bounties.length, 'paid', 'a run of three does not pay the hunt');
+  const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
+  const c = wsrc.indexOf('const counted=Sitting.won(this,'), b = wsrc.indexOf("    if(counted) Bounty.bump('row', Sitting.sRun);");
+  want(c > 0 && b > c && b - c < 900 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
+  return { checks };
+})();
 /* A hunt for the top grade. The board can ask for wins at S; it is the last
    kind, a win graded S moves it, and its row points at the next fight. */
 const gradeBountyNotes = (() => {
@@ -12304,9 +12342,9 @@ const gradeBountyNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('grade bounty', key, msg); };
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
-  const K = mk({ cleared: {} }), e = K[K.length - 1];
-  want(e.id === 'grade' && K.length === 9, 'last', 'the grade hunt is not the ninth and last kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade', 'order', K.map(k => k.id).join());
+  const K = mk({ cleared: {} }), e = K[8];
+  want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -36810,6 +36848,7 @@ console.log(`  bite counts the slam      ${pad(biteSlamNotes.toLocaleString(), 1
 console.log(`  mend on the bar           ${pad(mendNotes.toLocaleString(), 10)}  (past the knight's health a green stripe shows what the next right answer gives back: the familiar's mend and a missed blow won back, never past full)`);
 console.log(`  the retry, reckoned ${pad(retryReckonNotes.checks.toLocaleString(), 11)}  (the fall card says how many blows fell you at the retreat's health, and after a rest)`);
 console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)}  (wins at S in a row this sitting, said under the grade with the sitting's best)`);
+console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);

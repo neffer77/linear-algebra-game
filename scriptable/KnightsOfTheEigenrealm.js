@@ -13346,6 +13346,7 @@ const Battle = {
     const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
+    if(counted) Bounty.bump('row', Sitting.sRun);   // a hunt for a run at S counts the run
     // the last foe of a realm beaten with no fall between is a realm march
     const march=March.won(this);
     // the fight sung in a line, read before a level-up restores the knight's health
@@ -15332,7 +15333,13 @@ const BOUNTY_KINDS = [
      mark still open, so this bounty says which fight to play cleanly. Kept
      after the elite hunt: new kinds go last, for the save code. */
   {id:'grade',  mk:()=>({n:R.i(1,2)}),
-   txt:b=>\`Win \${b.n} fight\${b.n>1?'s':''} at grade S\`,        gold:b=>160*b.n}
+   txt:b=>\`Win \${b.n} fight\${b.n>1?'s':''} at grade S\`,        gold:b=>160*b.n},
+  /* A hunt for a run at S: two or three campaign wins at S in a row. Its
+     count is the longest run reached while it stands, so a run that breaks
+     keeps what it reached and the next must pass it. Kept last, for the save
+     code. */
+  {id:'row',    mk:()=>({n:R.pick([2,3])}), peak:true,
+   txt:b=>\`Win \${b.n} fights in a row at grade S\`,             gold:b=>200*b.n}
 ];
 
 const Bounty = {
@@ -15430,6 +15437,7 @@ const Bounty = {
     if(!nx) return null;
     const w=fight(nx.ri, nx.fi);
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`An S is a win with no answer missed, a streak of five and over half your health left: next is \${w.foe}\`});
+    if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`Win at S fight after fight, with no fall and no lower grade between: next is \${w.foe}\`});
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board

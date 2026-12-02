@@ -88,6 +88,7 @@ const SUITES = [
   require('./play/lootdry'),   // three plain finds in a row, and fortune turns
   require('./play/sittingwrap'),   // the sitting's tally breaks only between its parts
   require('./play/gradehunt'),   // the board can ask for wins at grade S
+  require('./play/rowhunt'),   // and for wins at S in a row
   require('./play/kindfell'),    // a fall with kind slips offers the kind drill
   require('./play/eliteowed'),   // felled by an elite, the fall card offers it again
   require('./play/kindcount'),   // the kind slips of a sitting, counted on the drill
