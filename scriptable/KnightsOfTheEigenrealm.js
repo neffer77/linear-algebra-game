@@ -12090,7 +12090,7 @@ const Sitting = {
      that win: the set is complete once, and a twist felled again is not new. */
   fullSet(counted){
     const E=typeof Elite!=='undefined' ? Elite : null;
-    return !!counted && !!E && !!this.newTwist && this.twists.length===E.ORDER.length && this.twists[this.twists.length-1]===this.newTwist;
+    return !!counted && !!E && this.twists.length===E.ORDER.length && this.twists[this.twists.length-1]===this.newTwist;
   },
   /* Wins at S in a row. A campaign win at S adds one to the run, any other
      campaign win or a campaign fall ends it; a retreat leaves it as it was.
