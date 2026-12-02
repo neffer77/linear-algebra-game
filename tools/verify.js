@@ -5243,7 +5243,7 @@ const bountyChipNotes = (() => {
   want(make({ bounties: [{ id: 'topic', k: 'a', n: 4, p: 4, gold: 72 }, { id: 'topic', k: 'a', n: 6, p: 1, gold: 108 }] }).chip('a').includes('📜 1/6'), 'open', 'a met bounty hides an open one on the same topic');
   // the fight draws it beside the topic, but not over a rite's steps
   const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not carry the bounty mark');
+  want(rsrc.includes("Weak.chip(this) +\n      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+"), 'wired', 'the riddle heading does not carry the bounty mark');
   // and a right answer is what moves it
   want(/Bounty\.bump\('topic',1,this\.cur\.key\)/.test(html), 'bump', 'a right answer no longer counts toward a topic bounty');
   want(/\.rev\.bchip\.last\{[^}]*color:var\(--gold\)/.test(html), 'css', 'the last answer is not marked in gold');
@@ -11760,7 +11760,7 @@ const solveChipNotes = (() => {
   game.s = {};
   want(B.solveChip() === '', 'no board', 'said with no board');
   const rs = html.indexOf('\n  renderStep(){'), rsrc = html.slice(rs, html.indexOf('\n  },\n', rs));
-  want(rsrc.includes("(this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());"), 'wired', 'the riddle heading does not say it, or says it over a rite');
+  want(rsrc.includes("(this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+"), 'wired', 'the riddle heading does not say it, or says it over a rite');
   want(/Bounty\.bump\('solve',1\);/.test(html), 'pays', 'a right answer no longer counts toward a riddle bounty');
   return { checks };
 })();
@@ -12715,6 +12715,24 @@ const liftHuntNotes = (() => {
   const w = mkB({ ri: 0, fi: 1 }).where(hunt);
   want(w && w.go === 'Battle.begin(0,1)' && w.ic === '📈' && w.txt === 'a1' && w.tip === 'A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is a1', 'where', JSON.stringify(w));
   want(mkB(null).where(hunt) === null, 'nowhere', 'the row points at a fight when there is none');
+  // the chip on a riddle whose right answer would lift its topic
+  const G = { s: null };
+  const M2 = new Function('Game', 'clamp', 'TOPIC_LABEL', html.slice(a, b + 3) + ';return Mastery;')(G, (v, lo, hi) => Math.max(lo, Math.min(hi, v)), { dot: 'Dot Product' });
+  const BC = new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', 'Mastery', bsrc + ';return Bounty;')(G, { nextFoe: () => null }, REALMS, { CHANCE: 0.25 }, K, { dot: 'Dot Product' }, { unlocked: () => false }, M2);
+  const chip = (m, seen, opt = {}) => {
+    G.s = { qCount: 10, topicStats: { dot: { c: 3, w: 1, m, seen, last: 10, t: Date.now() } }, bounties: opt.bounties || [{ id: 'lift', n: 2, p: 0, gold: 180 }] };
+    return BC.liftChip({ cur: { key: opt.key || 'dot' }, learned: opt.learned || {} }, opt.full !== false);
+  };
+  const say = nb => ` <span class="rev bchip" id="liftChip" title="Bounty: Lift 2 topics up a band in fights you win · 🪙 180">📈 a right answer lifts it to ${nb}</span>`;
+  want(chip(0.58, 4) === say('steady') && chip(0.3, 4) === say('shaky'), 'lifts', chip(0.58, 4));
+  want(chip(0.4, 4) === '' && chip(0.9, 4) === '', 'inside', 'a riddle that would not cross a line has the chip');
+  want(chip(0.58, 4, { full: false }) === '', 'part', 'a part answer, which moves it less, has the chip');
+  want(chip(0.58, 4, { bounties: [] }) === '' && chip(0.58, 4, { bounties: [{ id: 'lift', n: 2, p: 2, gold: 180 }] }) === '' && chip(0.58, 4, { bounties: [{ id: 'solve', n: 9, p: 0, gold: 63 }] }) === '', 'no hunt', 'the chip shows with no lift hunt standing');
+  want(chip(0.58, 4, { learned: { dot: { from: 0.62, to: 0.58 } } }) === '', 'dipped', 'a topic that dipped this fight is told a right answer lifts it');
+  want(chip(0.58, 4, { learned: { dot: { from: 0.5, to: 0.58 } } }) === say('steady'), 'climbing', 'a topic climbing this fight loses the chip');
+  want(chip(0.82, 2) === say('solid') && chip(0.82, 4) === '', 'solid', 'the chip says solid beside the one right from solid chip, or not without it');
+  want(chip(0.58, 4, { key: 'zz' }) === '' && BC.liftChip(null, true) === '' && BC.liftChip({ cur: null }, true) === '', 'none', 'the chip shows with no riddle');
+  want(html.includes("Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one\n"), 'chip wired', 'the riddle never shows the chip');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick

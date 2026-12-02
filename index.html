@@ -12751,7 +12751,7 @@ const Battle = {
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
       Weak.chip(this) +
-      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip());
+      (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
 
     // Codex chip
     const head=document.getElementById('qhead');
@@ -15616,6 +15616,21 @@ const Bounty = {
      such a bounty is one short, the riddle says so beside its topic, in the
      same gold as a topic bounty's last one. Further off it says nothing, so
      the heading stays short on a phone. */
+  /* While a hunt for topics lifted stands, a riddle whose right answer would
+     carry its topic up a band, past where it began this fight, says so on the
+     question: "📈 a right answer lifts it to steady". The hunt is felt in the
+     fight, and the bands stop being a number on the card. Only a full answer
+     moves it that far, and a topic one right from solid already says so. */
+  liftChip(B, full){
+    const g=Game.s; if(!full || !g || !g.bounties || !B || !B.cur || !B.cur.key) return '';
+    const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n); if(!b) return '';
+    const k=B.cur.key, r=(g.topicStats||{})[k]; if(!r || !TOPIC_LABEL[k]) return '';
+    const BANDS=['weak','shaky','steady','solid'], at=m=>BANDS.indexOf(Mastery.label(m));
+    const d=B.learned && B.learned[k], from=d && typeof d.from==='number' ? d.from : (r.m||0);
+    const to=Mastery.afterRight(r), nb=Mastery.label(to);
+    if(at(to)<=at(from) || at(to)<=at(r.m||0) || (nb==='solid' && Mastery.shy(k))) return '';
+    return ` <span class="rev bchip" id="liftChip" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📈 a right answer lifts it to ${nb}</span>`;
+  },
   solveChip(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;
     return b && b.n-b.p===1 ? ` <span class="rev bchip last" id="solveChip" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📜 last riddle · 🪙 ${b.gold}</span>` : '';

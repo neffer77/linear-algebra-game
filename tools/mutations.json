@@ -1,39 +1,46 @@
 {
-  "change": "A hunt for topics lifted",
+  "change": "The lift, said on the riddle",
   "mutations": [
     {
-      "name": "lift hunt: a rise inside a band counts",
+      "name": "lift chip: shows inside a band",
       "file": "index.html",
-      "find": "return !!d && typeof d.from==='number' && typeof d.to==='number' && at(d.to)>at(d.from); }).length;",
-      "replace": "return !!d && typeof d.from==='number' && typeof d.to==='number' && d.to>d.from; }).length;",
+      "find": "if(at(to)<=at(from) || at(to)<=at(r.m||0) || (nb==='solid' && Mastery.shy(k))) return '';",
+      "replace": "if((nb==='solid' && Mastery.shy(k))) return '';",
       "run": "verify"
     },
     {
-      "name": "lift hunt: a fall counts",
+      "name": "lift chip: ignores a dip this fight",
       "file": "index.html",
-      "find": "at(d.to)>at(d.from); }).length;",
-      "replace": "at(d.to)!==at(d.from); }).length;",
+      "find": "from=d && typeof d.from==='number' ? d.from : (r.m||0);",
+      "replace": "from=(r.m||0);",
       "run": "verify"
     },
     {
-      "name": "lift hunt: never counted on a win",
+      "name": "lift chip: doubles the solid chip",
       "file": "index.html",
-      "find": "if(lift) Bounty.bump('lift', lift);",
-      "replace": "if(lift) Bounty.bump('lifts', lift);",
+      "find": " || (nb==='solid' && Mastery.shy(k))) return '';",
+      "replace": ") return '';",
       "run": "verify"
     },
     {
-      "name": "lift hunt: rolled before a topic is met",
+      "name": "lift chip: shows with no hunt",
       "file": "index.html",
-      "find": "when:()=>!!(Game.s && Object.keys(Game.s.topicStats||{}).length),",
-      "replace": "when:()=>true,",
+      "find": "const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n); if(!b) return '';",
+      "replace": "const b=g.bounties.find(x=>x.id==='lift' && x.p<x.n)||{id:'lift',n:2,p:0,gold:180};",
       "run": "verify"
     },
     {
-      "name": "lift hunt: row points nowhere special",
+      "name": "lift chip: on a part answer",
       "file": "index.html",
-      "find": "    if(b.id==='lift') return Object.assign(w, {ic:'📈',",
-      "replace": "    if(b.id==='lifts') return Object.assign(w, {ic:'📈',",
+      "find": "const g=Game.s; if(!full || !g || !g.bounties || !B || !B.cur || !B.cur.key) return '';",
+      "replace": "const g=Game.s; if(!g || !g.bounties || !B || !B.cur || !B.cur.key) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "lift chip: not on the riddle",
+      "file": "index.html",
+      "find": "+Bounty.liftChip(this, !this.nudged",
+      "replace": "+''+Bounty.liftChip(null, !this.nudged",
       "run": "verify"
     }
   ]

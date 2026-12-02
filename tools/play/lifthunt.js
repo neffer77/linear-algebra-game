@@ -20,9 +20,10 @@ const win = async (t, m) => {
     Battle.lesson = null; Battle.rite = null; Battle.shownWork = false;
     Game.s.hp = Game.s.maxHp = 1000;
     Battle.cur = buildQuestion(k, 1); Battle.renderStep();
+    const c = document.getElementById('liftChip'), chip = c ? c.textContent : null;
     Battle.ehp = 1; Battle.answered = false; Battle.answer(null, Battle.step().a);
     const d = Battle.learned[k];
-    return { k, from: d && d.from, to: d && d.to };
+    return { k, chip, from: d && d.from, to: d && d.to };
   }, m);
   await sleep(500);
   await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
@@ -55,8 +56,9 @@ module.exports = {
     const w = await t.ev(() => Bounty.where(Game.s.bounties[0]));
     t.ok('its row points at the next fight and says what a band is', !!w && w.ic === '📈' && /^Battle\.begin\(\d+,\d+\)$/.test(w.go) && w.tip.startsWith('A topic goes up a band (weak, shaky, steady, solid)'), JSON.stringify(w));
     const a = await win(t, 0.4);
-    t.ok('a win that moves a topic inside its band leaves the hunt', a.from === 0.4 && a.to > 0.4 && a.to < 0.6 && !!a.hunt && a.hunt.p === 0 && a.band === null, JSON.stringify(a));
+    t.ok('a win that moves a topic inside its band leaves the hunt, and its riddle said nothing', a.chip === null && a.from === 0.4 && a.to > 0.4 && a.to < 0.6 && !!a.hunt && a.hunt.p === 0 && a.band === null, JSON.stringify(a));
     const b = await win(t, 0.58);
+    t.ok('a riddle whose right answer lifts its topic says so', b.chip === '📈 a right answer lifts it to steady', JSON.stringify(b));
     t.ok('a win that carries it over a line pays the hunt, and the card says the new band', b.from === 0.58 && b.to >= 0.6 && !b.hunt && b.gold >= a.gold + 90 && !!b.band && b.band.includes('now steady'), JSON.stringify(b));
     await t.ev(() => { Elite.CHANCE = window.__eliteChance; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
