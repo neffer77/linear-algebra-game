@@ -1,28 +1,102 @@
 {
-  "change": "Same rule? always deals",
+  "change": "Order the working",
   "mutations": [
     {
-      "name": "same rule: offered on figures alone",
-      "find": "    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "name": "order: two steps dealt",
+      "file": "index.html",
+      "find": "if(xs.length<3 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;",
+      "replace": "if(xs.length<2 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;",
       "run": "verify"
     },
     {
-      "name": "same rule: twelve tries again",
-      "find": "    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"sameDrill\">",
-      "replace": "    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"sameDrill\">",
+      "name": "order: figures dealt",
+      "file": "index.html",
+      "find": "if(!st || st.fig || typeof Working==='undefined') return null;\n    const w=Working.forStep(st); if(!w || !w.steps) return null;",
+      "replace": "if(!st || typeof Working==='undefined') return null;\n    const w=Working.forStep(st); if(!w || !w.steps) return null;",
       "run": "verify"
     },
     {
-      "name": "same rule: one other only",
-      "find": "    for(const o of same ? [own] : R.shuffle(others)){",
-      "replace": "    for(const o of same ? [own] : [R.pick(others)]){",
+      "name": "order: repeats dealt",
+      "file": "index.html",
+      "find": "if(new Set(xs.map(x=>Working.plain(x))).size!==xs.length) return null;",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "same rule: every topic able",
-      "find": "    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }\n    return this.ok[k];\n  },\n  topics(){ return NameRule.met().filter(k=>this.able(k)); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    return true;\n  },\n  topics(){ return NameRule.met().filter(k=>this.able(k)); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "name": "order: rung loses its answer",
+      "file": "index.html",
+      "find": "`${s.ask} → <b>${s.got}</b>`",
+      "replace": "`${s.ask}`",
+      "run": "verify"
+    },
+    {
+      "name": "order: dealt in order",
+      "file": "index.html",
+      "find": "if(laid(order)) order=ix.slice(1).concat(0);   // never dealt in order",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "order: any step taken",
+      "file": "index.html",
+      "find": "if(i!==c.next){ c.slip=i; return this.judge(c); }",
+      "replace": "if(false){ c.slip=i; return this.judge(c); }",
+      "run": "verify"
+    },
+    {
+      "name": "order: laid step taken again",
+      "file": "index.html",
+      "find": "if(!c || c.done || !(i in c.xs) || i<c.next) return;\n    if(i!==c.next)",
+      "replace": "if(!c || c.done || !(i in c.xs)) return;\n    if(i!==c.next)",
+      "run": "verify"
+    },
+    {
+      "name": "order: no number",
+      "file": "index.html",
+      "find": "if(no) no.textContent=`${c.next}. `; }",
+      "replace": "}",
+      "run": "verify"
+    },
+    {
+      "name": "order: slip names wrong step",
+      "file": "index.html",
+      "find": "that is step ${c.slip+1}, and step ${c.next+1} comes before it.",
+      "replace": "that is step ${c.slip}, and step ${c.next+1} comes before it.",
+      "run": "verify"
+    },
+    {
+      "name": "order: miss pays",
+      "file": "index.html",
+      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('order', this.run);",
+      "replace": "    Bounty.bump('rules',1);\n    const purse=RuleRun.pay('order', this.run);",
+      "run": "verify"
+    },
+    {
+      "name": "order: not in the mix",
+      "file": "index.html",
+      "find": "MatchUp,SameRule,OrderWork]; },",
+      "replace": "MatchUp,SameRule]; },",
+      "run": "verify"
+    },
+    {
+      "name": "order: not offered",
+      "file": "index.html",
+      "find": "+SameRule.btn()+OrderWork.btn();",
+      "replace": "+SameRule.btn();",
+      "run": "verify"
+    },
+    {
+      "name": "order: offered with nothing to lay",
+      "file": "index.html",
+      "find": "topics(){ return NameRule.met().filter(k=>this.able(k)); },",
+      "replace": "topics(){ return NameRule.met(); },",
+      "run": "verify"
+    },
+    {
+      "name": "order: key out of order",
+      "file": "index.html",
+      "find": "${c.xs.map((x,i)=>`<div${i ? ' style=\"margin-top:4px\"' : ''}><b>${i+1}.</b> ${x}</div>`).join('')}",
+      "replace": "${c.order.map((x,i)=>`<div${i ? ' style=\"margin-top:4px\"' : ''}><b>${i+1}.</b> ${c.xs[x]}</div>`).join('')}",
       "run": "verify"
     }
   ]

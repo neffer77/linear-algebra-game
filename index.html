@@ -46492,7 +46492,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the eleven are worth 🪙 220 at most; it pays only
+     sitting for each drill, so the twelve are worth 🪙 240 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -47469,6 +47469,102 @@ const SameRule = {
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
+/* Order the working. A riddle's working with its steps shuffled: tap them in
+   the order they go. Every topic's working is written the rule first, then
+   this riddle's numbers, then what they come to, and a ladder's rungs climb
+   one on the last, so laying the steps out is reading a derivation for its
+   shape, and a knight who can do it knows what each step is for. A step
+   tapped out of turn ends the round, and the working is shown in order. Only
+   riddles with three to five steps, all different and none with a figure,
+   are dealt. Nothing is recorded and nothing saved: the tally is the
+   sitting's. */
+const OrderWork = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  // a riddle's working as steps to lay out, or none
+  steps(st){
+    if(!st || st.fig || typeof Working==='undefined') return null;
+    const w=Working.forStep(st); if(!w || !w.steps) return null;
+    const xs=w.steps.map(s=>s.ask!=null && s.ask!=='' ? `${s.ask} → <b>${s.got}</b>` : String(s.why||'').trim());
+    if(xs.length<3 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;
+    if(new Set(xs.map(x=>Working.plain(x))).size!==xs.length) return null;
+    return xs;
+  },
+  make(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const xs=this.steps(st), q=st && String(st.q||'').trim();
+    if(!xs || !q) return null;
+    const ix=xs.map((x,i)=>i), laid=o=>o.every((v,j)=>v===j);
+    let order=R.shuffle(ix);
+    for(let i=0; i<4 && laid(order); i++) order=R.shuffle(ix);
+    if(laid(order)) order=ix.slice(1).concat(0);   // never dealt in order
+    return {k, q, xs, order, next:0, slip:-1, done:false};
+  },
+  // a topic whose riddles have a working to lay out, tried once a sitting
+  able(k){
+    if(!(k in this.ok)){ let y=false; for(let i=0; i<4 && !y; i++) y=!!this.make(k); this.ok[k]=y; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
+  btn(){
+    if(!Game.s || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainOrder" onclick="OrderWork.ask()">🧱 Order the working
+        <span class="small" style="font-weight:400"><br>A riddle's steps, shuffled: tap them in the order they go</span></button>`;
+  },
+  tally(){ return this.n ? `Laid out ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ks=this.topics(); if(!ks.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ks));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="orderDrill"><h2 style="font-size:15px;color:var(--gold)">🧱 Order the working</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.k}. Tap the steps of its working in the order they go, from the first move to what it comes to.</div>
+        <div class="cxeg" id="orderQ" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto">${c.q}</div>
+        <div id="orderOpts" style="margin-top:6px">${c.order.map(i=>`<button class="btn choice orderStep" data-i="${i}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="OrderWork.tap(${i})"><b class="orderNo"></b>${c.xs[i]}</button>`).join('')}</div>
+        <div class="small" id="orderHint" style="margin-top:4px">${this.hint(c)}</div>
+        <div id="orderOut"></div>
+        <div class="small" id="orderTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="orderBack" onclick="RuleMix.stop(); OrderWork.close()">← Other drills</button>`;
+  },
+  hint(c){ return c.next ? `${c.next} of ${c.xs.length} laid. Which comes next?` : `Which step comes first? ${c.xs.length} to lay.`; },
+  tap(i){
+    const c=this.cur; if(!c || c.done || !(i in c.xs) || i<c.next) return;
+    if(i!==c.next){ c.slip=i; return this.judge(c); }
+    c.next++;
+    const b=document.querySelector(`#orderOpts .orderStep[data-i="${i}"]`);
+    if(b){ b.onclick=null; b.classList.add('sel'); const no=b.querySelector('.orderNo'); if(no) no.textContent=`${c.next}. `; }
+    if(c.next===c.xs.length) return this.judge(c);
+    document.getElementById('orderHint').textContent=this.hint(c);
+  },
+  judge(c){
+    c.done=true;
+    const ok=c.slip<0;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('order', this.run);
+    document.querySelectorAll('#orderOpts .orderStep').forEach(b=>{
+      const i=+b.dataset.i; b.onclick=null; b.classList.remove('sel');
+      b.classList.add(i<c.next ? 'right' : i===c.slip ? 'wrong' : 'faded');
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('orderHint').textContent='';
+    const say=ok ? `🧱 Laid out: all ${c.xs.length} steps in order.`
+      : `Not yet: that is step ${c.slip+1}, and step ${c.next+1} comes before it.`;
+    document.getElementById('orderOut').innerHTML=`<div id="orderSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${say}</div>${purse}${Bounty.drill(ok)}
+      <div class="cxeg" id="orderKey" style="text-align:left;overflow-x:auto">${c.xs.map((x,i)=>`<div${i ? ' style="margin-top:4px"' : ''}><b>${i+1}.</b> ${x}</div>`).join('')}</div>
+      <button class="btn gold" id="orderNext" style="margin-top:8px" onclick="RuleMix.next(OrderWork)">Next working</button>
+      ${ok ? '' : `<button class="btn sm" id="orderDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('orderTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
@@ -47476,7 +47572,7 @@ const SameRule = {
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Eleven rule drills, each a button of its own, and a
+/* Rule drills, mixed. Twelve rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -47485,7 +47581,7 @@ const SameRule = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47514,7 +47610,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;
@@ -47522,7 +47618,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }

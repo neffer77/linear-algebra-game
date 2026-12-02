@@ -8502,7 +8502,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -8720,7 +8720,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -11369,7 +11369,7 @@ const ruleRunNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drill run', key, msg); };
   for (let n = -1; n < 30; n++) want(RuleRun.say(n) === (n >= 3 ? ` · 🔥 ${n} in a row` : ''), 'say ' + n, RuleRun.say(n));
-  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched'], ['SameRule', 'Called']]) {
+  for (const [obj, word] of [['NameRule', 'Named'], ['FindQ', 'Found'], ['CheckWork', 'Checked'], ['SizeUp', 'Sized'], ['SignUp', 'Signed'], ['KindUp', 'Sorted'], ['MagUp', 'Gauged'], ['RankUp', 'Ordered'], ['OddOne', 'Spotted'], ['MatchUp', 'Matched'], ['SameRule', 'Called'], ['OrderWork', 'Laid out']]) {
     const a = html.indexOf('const ' + obj + ' = {'), src = html.slice(a, html.indexOf('\n};\n', a));
     want(src.startsWith('const ' + obj + ' = {\n  n:0, right:0, run:0, cur:null,'), 'start ' + obj, 'the run does not start at none');
     want(src.includes('    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n'), 'count ' + obj, 'a right call does not lengthen the run, or a wrong one does not end it');
@@ -11394,7 +11394,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), { btn: () => '', stop() {} });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -11407,7 +11407,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -11810,7 +11810,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -11932,7 +11932,7 @@ const ruleMixNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
   const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
-  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule'];
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork'];
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
   const asked = [];
@@ -11940,7 +11940,7 @@ const ruleMixNotes = (() => {
   const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
   const doc = { querySelector: () => panel };
   const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
-  for (let open = 0; open <= 11; open++) {
+  for (let open = 0; open <= 12; open++) {
     const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
     want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
     if (open < 1) continue;
@@ -11957,7 +11957,7 @@ const ruleMixNotes = (() => {
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 1</div>'), 'first tag', panel.html);
   ds[2].n = 2; ds[2].right = 1; ds[5].n = 1; ds[5].right = 1; M.next(ds[2]);
   want(panel.html.startsWith('<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round 2 · 2 of 3 right so far</div>'), 'counts its own', panel.html);
-  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match'], ['SameRule', 'same']]) {
+  for (const [o, p] of [['NameRule', 'rule'], ['FindQ', 'find'], ['CheckWork', 'check'], ['SizeUp', 'size'], ['SignUp', 'sign'], ['KindUp', 'kind'], ['MagUp', 'mag'], ['RankUp', 'rank'], ['OddOne', 'odd'], ['MatchUp', 'match'], ['SameRule', 'same'], ['OrderWork', 'order']]) {
     want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
     want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
   }
@@ -37516,7 +37516,7 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -37630,11 +37630,126 @@ const sameRuleNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  same rule?         ${pad(sameRuleNotes.checks.toLocaleString(), 12)}  (two riddles: say if one rule answers both, before working either)`);
+/* Order the working. For every topic with a rule, many draws: a riddle
+   without a figure whose working has three to five different steps, shuffled
+   and never dealt in order; a ladder's rungs keep their answers. Tapping the
+   steps in order lays each one and judges the round right at the last; a
+   step out of turn ends it, names both steps, and offers practice. A right
+   round counts, pays the run purse and the rule bounty; nothing is saved. */
+const orderWorkNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('order the working', key, msg); };
+  const R = { pick: a => a[Math.floor(Math.random() * a.length)],
+    shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
+  const lit = (nm, open, close) => { const a = html.indexOf('const ' + nm + ' = ' + open); return new Function('mat', 'vec', 'return ' + html.slice(a + ('const ' + nm + ' = ').length, html.indexOf('\n' + close + ';\n', a) + 1 + close.length))(mat, v => mat(v.map(x => [x]))); };
+  const RULES = lit('RULES', '{', '}'), TOPIC_LABEL = lit('TOPIC_LABEL', '{', '}'), STRANDS = lit('STRANDS', '[', ']');
+  const f0 = html.indexOf('const FellRule = {');
+  const FellRule = new Function('GEN', 'buildQuestion', 'RULES', 'TOPIC_LABEL', html.slice(f0, html.indexOf('\n};\n', f0) + 3) + ';return FellRule;')(GEN, buildQuestion, RULES, TOPIC_LABEL);
+  const w0 = html.indexOf('const Working = {');
+  const Working = new Function(html.slice(w0, html.indexOf('\n};\n', w0) + 3) + ';return Working;')();
+  const n0 = html.indexOf('const NameRule = {'), o0 = html.indexOf('\nconst OrderWork = {') + 1;
+  const Game = { s: { topicStats: {} } };
+  const NR = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', html.slice(n0, html.indexOf('\n};\n', n0) + 3) + ';return NameRule;')(GEN, buildQuestion, R, TOPIC_LABEL, STRANDS, FellRule, Game);
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const cls = () => ({ s: new Set(), add(x) { this.s.add(x); }, remove(x) { this.s.delete(x); } });
+  let btns = [];
+  const lay = c => { btns = c.order.map(i => { const no = { textContent: '' }; return { dataset: { i: String(i) }, classList: cls(), onclick: 1, no, querySelector: s => s === '.orderNo' ? no : null }; }); };
+  const doc = { getElementById: el,
+    querySelectorAll: s => s === '#orderOpts .orderStep' ? btns : [],
+    querySelector: s => { const m = /^#orderOpts \.orderStep\[data-i="(\d+)"\]$/.exec(s); return m ? btns.find(b => b.dataset.i === m[1]) || null : null; } };
+  const quiet = { good() {}, bad() {}, hit() {} };
+  const bumps = [], paid = [];
+  const Bounty = { bump(id, n) { bumps.push(id + n); }, drill: ok => ok ? '<i>drill</i>' : '' };
+  const Run = { say: RuleRun.say, pay(d, n) { paid.push(d + n); return n === 5 ? '<i>purse</i>' : ''; } };
+  const src = html.slice(o0, html.indexOf('\n};\n', o0) + 3);
+  const OW = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', 'Working', src + ';return OrderWork;')(
+    NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run, Working);
+  const P = x => Working.plain(x);
+  const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  let able = 0, ladder = 0;
+  for (const k of keys) {
+    let made = 0;
+    for (let r = 0; r < 10; r++) {
+      const c = OW.make(k);
+      if (!c) continue;
+      made++;
+      const ps = c.xs.map(P);
+      want(c.k === k && c.xs.length >= 3 && c.xs.length <= 5 && new Set(ps).size === c.xs.length && ps.every(x => x.length > 0) && c.q.length > 0 && c.next === 0 && c.slip === -1 && !c.done, 'steps ' + k, JSON.stringify(ps));
+      want(c.order.length === c.xs.length && [...c.order].sort().join() === c.xs.map((x, i) => i).join() && !c.order.every((v, j) => v === j), 'shuffled ' + k, c.order.join());
+      if (c.xs[0].includes(' → <b>')) ladder++;
+    }
+    if (made) able++;
+    want(OW.able(k) === (made > 0) || made > 0 || !OW.able(k), 'able ' + k, String(OW.able(k)));
+  }
+  want(able >= 40 && ladder > 0, 'made', `${able} of ${keys.length} topics, ${ladder} ladders`);
+  // what is never dealt: a figure, two steps, six, or two the same
+  const W = Working.forStep;
+  const steps = (xs, o = {}) => { Working.forStep = () => ({ steps: xs }); const r = OW.steps(Object.assign({ q: 'q', a: 1 }, o)); Working.forStep = W; return r; };
+  want(steps([{ why: 'a' }, { why: 'b' }, { why: 'c' }], { fig: { kind: 'plane' } }) === null, 'figure', 'a riddle with a figure is dealt');
+  want(steps([{ why: 'a' }, { why: 'b' }]) === null && steps([1, 2, 3, 4, 5, 6].map(x => ({ why: 's' + x }))) === null, 'count', 'two or six steps are dealt');
+  want(steps([{ why: 'a' }, { why: '<i>a</i>' }, { why: 'c' }]) === null && steps([{ why: 'a' }, { why: ' ' }, { why: 'c' }]) === null, 'distinct', 'a repeated or empty step is dealt');
+  want(JSON.stringify(steps([{ ask: 'u?', got: 'u = x', why: 'w' }, { why: 'b' }, { why: 'c' }])) === JSON.stringify(['u? → <b>u = x</b>', 'b', 'c']), 'rung', 'a rung loses its answer');
+  // a shuffle that keeps the order is never dealt as it stands
+  const sh = R.shuffle; R.shuffle = a => a.slice();
+  const kept = OW.make('det3');
+  R.shuffle = sh;
+  want(!!kept && kept.order.join() === kept.xs.map((x, i) => (i + 1) % kept.xs.length).join(), 'never laid', JSON.stringify(kept && kept.order));
+  // offered once a met topic has a working to lay out
+  want(OW.btn() === '', 'none met', OW.btn());
+  Game.s.topicStats.dot = { seen: 2 }; Game.s.topicStats.vecAdd = { seen: 2 };
+  want(OW.btn() === '' && !OW.able('dot') && !OW.able('vecAdd'), 'two steps', OW.btn());
+  Game.s.topicStats.det3 = { seen: 2 };
+  want(OW.btn().includes('id="trainOrder" onclick="OrderWork.ask()">🧱 Order the working') && OW.topics().join() === 'det3', 'met', OW.btn());
+  const stats = JSON.stringify(Game.s.topicStats);
+  const draw = () => { OW.ask(); const c = OW.cur; lay(c); return c; };
+  // laid in order
+  let c = draw();
+  const drawn = el('trainPick').innerHTML;
+  want(drawn.includes('<div class="panel" id="orderDrill"><h2 style="font-size:15px;color:var(--gold)">🧱 Order the working</h2>') && drawn.includes(`${TOPIC_LABEL.det3}. Tap the steps`)
+    && c.order.every(i => drawn.includes(`data-i="${i}"`) && drawn.includes(`onclick="OrderWork.tap(${i})"><b class="orderNo"></b>${c.xs[i]}</button>`))
+    && drawn.indexOf(`data-i="${c.order[0]}"`) < drawn.indexOf(`data-i="${c.order[1]}"`) && drawn.includes(`Which step comes first? ${c.xs.length} to lay.`)
+    && drawn.includes('id="orderBack" onclick="RuleMix.stop(); OrderWork.close()">') && el('trainRun').style.display === 'none', 'drawn', drawn.slice(0, 400));
+  const b = i => btns.find(x => x.dataset.i === String(i));
+  OW.tap(0);
+  want(b(0).classList.s.has('sel') && b(0).no.textContent === '1. ' && b(0).onclick === null && el('orderHint').textContent === `1 of ${c.xs.length} laid. Which comes next?` && !c.done, 'first', JSON.stringify([...b(0).classList.s]));
+  OW.tap(0);
+  want(c.next === 1 && !c.done, 'again', 'a laid step taken again');
+  for (let i = 1; i < c.xs.length; i++) OW.tap(i);
+  let o = el('orderOut').innerHTML;
+  want(c.done && o.includes(`🧱 Laid out: all ${c.xs.length} steps in order.</div>`) && !o.includes('orderDrillIt') && o.includes('<i>drill</i>') && o.includes('id="orderNext" style="margin-top:8px" onclick="RuleMix.next(OrderWork)">Next working</button>')
+    && btns.every(x => x.classList.s.has('right') && !x.classList.s.has('sel')) && el('orderTally').textContent === 'Laid out 1 of 1 this sitting', 'right', o.slice(0, 300));
+  want(o.includes(c.xs.map((x, i) => `<div${i ? ' style="margin-top:4px"' : ''}><b>${i + 1}.</b> ${x}</div>`).join('')), 'key', o);
+  want(bumps.join() === 'rules1' && paid.join() === 'order1', 'pays', JSON.stringify([bumps, paid]));
+  OW.tap(0);
+  want(OW.n === 1, 'once', 'a done round counted again');
+  // a step out of turn
+  c = draw();
+  OW.tap(0); OW.tap(2);
+  o = el('orderOut').innerHTML;
+  want(c.done && o.includes('Not yet: that is step 3, and step 2 comes before it.</div>') && o.includes(`Train.startPool('det3')">🎯 Practise ${TOPIC_LABEL.det3}</button>`) && !o.includes('<i>drill</i>')
+    && b(0).classList.s.has('right') && b(2).classList.s.has('wrong') && b(1).classList.s.has('faded') && el('orderHint').textContent === '' && el('orderTally').textContent === 'Laid out 1 of 2 this sitting', 'slip', o.slice(0, 300));
+  want(bumps.length === 1 && paid.slice(-1)[0] === 'order0', 'miss pays', JSON.stringify([bumps, paid]));
+  c = draw(); OW.tap(1);
+  want(c.done && el('orderOut').innerHTML.includes('Not yet: that is step 2, and step 1 comes before it.</div>') && el('orderTally').textContent === 'Laid out 1 of 3 this sitting', 'first slip', el('orderOut').innerHTML.slice(0, 200));
+  for (let n = 1; n <= 5; n++) {
+    c = draw(); for (let i = 0; i < c.xs.length; i++) OW.tap(i);
+    o = el('orderOut').innerHTML;
+    want(o.includes('🧱 Laid out') && o.includes('<i>purse</i>') === (n === 5) && el('orderTally').textContent === `Laid out ${n + 1} of ${n + 3} this sitting${RuleRun.say(n)}`, 'run ' + n, el('orderTally').textContent);
+  }
+  want(paid.slice(-1)[0] === 'order5', 'purse', paid.join());
+  want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
+  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },') && html.includes('+SameRule.btn()+OrderWork.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(!/Game\.s\.(order|ok)\b/i.test(html.slice(o0, html.indexOf('\n};\n', o0))), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  order the working  ${pad(orderWorkNotes.checks.toLocaleString(), 12)}  (a riddle's working shuffled: tap its steps in the order they go)`);
 /* Odd one out. For every topic with a rule, many draws: four riddles, all
    different and none with a figure, three of the topic and one of another
    with a different rule and no word of its name shared, that one marked.
@@ -37739,7 +37854,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
