@@ -46773,7 +46773,7 @@ const Train = {
     }
     head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
 
-    const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.ruleHtml(this.last);   // and the same drill one tap away, and what slipped most
+    const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
     document.getElementById('trainPick').innerHTML = last + again + head +
       `<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
@@ -47034,7 +47034,7 @@ const Train = {
      drill again, and a workshop where one is built, but not the rule itself,
      which a fall and the daily fold for what slipped. It is folded under
      them now, closed until tapped. Read off the drill; nothing is saved. */
-  ruleHtml(s){
+  slipRuleHtml(s){
     const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);
     if(!c) return '';
     return `<details class="fellRule" id="trainSlipRule" data-k="${k}" style="margin:-6px 0 12px;text-align:left"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you drill it again</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;

@@ -4,7 +4,7 @@
     {
       "name": "train rule: unsaid",
       "file": "index.html",
-      "find": "+this.byHandHtml(this.last)+this.ruleHtml(this.last);",
+      "find": "+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);",
       "replace": "+this.byHandHtml(this.last);",
       "run": "verify"
     },
