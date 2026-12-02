@@ -9629,7 +9629,15 @@ const Elite = {
   roll(foe, beaten){
     if(this.force){ const k=this.force; this.force=null; return this.make(foe, k); }
     if(!beaten || !R.chance(this.CHANCE)) return foe;
-    return this.make(foe, R.pick(this.ORDER));
+    return this.make(foe, R.pick(this.fresh()));
+  },
+  /* Fresh twists first. While the sitting has twists still to fell, an elite
+     comes with one of those, so a sitting can collect all nine in nine elite
+     wins, not the twenty-five or so the dice take on average; once all nine
+     have fallen, any of the nine. */
+  fresh(){
+    const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
+    return left.length ? left : this.ORDER;
   },
   make(foe, k){
     if(!this.KINDS[k]) return foe;
@@ -9919,7 +9927,8 @@ const Bestiary = {
     if(!(beaten>0)) return '';
     const felled=typeof Sitting!=='undefined' ? Sitting.twists : [], got=Elite.ORDER.filter(k=>felled.includes(k)).length;
     const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}\${felled.includes(k) ? '<span class="twistFelled" style="color:var(--gold)"> ✓ felled this sitting</span>' : ''}</div>\`; }).join('');
-    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with\${got ? \` · \${got} felled this sitting\` : ''}</summary>\${rows}</details>\`;
+    const left=Elite.ORDER.length-got, next=got && left ? \`<div class="small" id="twistNext" style="margin-top:6px;color:var(--gold)">⭐ An elite comes with a twist you have not felled this sitting while any are left: \${left} to go.</div>\` : '';
+    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with\${got ? \` · \${got} felled this sitting\` : ''}</summary>\${rows}\${next}</details>\`;
   },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;

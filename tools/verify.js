@@ -37630,6 +37630,53 @@ const twistsFelledNotes = (() => {
   return { checks };
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
+/* Fresh twists first. While the sitting has twists still to fell, an elite
+   rolls one of those; with every twist felled, or no sitting, any of the
+   nine. A first meeting is never an elite, the odds are as they were, and
+   a twist owed is still the one owed. The Bestiary says how many are left. */
+const freshTwistsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fresh twists', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), body = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const Sit = { twists: [] };
+  const R = { chance: p => Math.random() < p, pick: xs => xs[Math.floor(Math.random() * xs.length)] };
+  const E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'Sitting', body + ';return Elite;')(R, {}, {}, {}, {}, {}, Sit);
+  const foe = { nm: 'Meadow Slime', hp: 40, atk: 5 };
+  want(E.fresh().join() === E.ORDER.join(), 'none felled', E.fresh().join());
+  Sit.twists = ['armoured', 'shifting', 'veiled'];
+  want(E.fresh().join() === E.ORDER.filter(k => !Sit.twists.includes(k)).join(), 'some felled', E.fresh().join());
+  const seen = {};
+  let el = 0, first = 0;
+  for (let i = 0; i < 6000; i++) {
+    const e = E.roll(foe, true); if (e.elite) { el++; seen[e.elite] = (seen[e.elite] || 0) + 1; }
+    if (E.roll(foe, false).elite) first++;
+  }
+  want(!Sit.twists.some(k => seen[k]), 'never felled', JSON.stringify(seen));
+  want(E.ORDER.filter(k => !Sit.twists.includes(k)).every(k => Math.abs((seen[k] || 0) / el - 1 / 6) < 0.04), 'even', JSON.stringify(seen));
+  want(Math.abs(el / 6000 - E.CHANCE) < 0.03 && first === 0, 'odds', `${el} elites, ${first} on a first meeting`);
+  E.force = 'veiled';
+  want(E.roll(foe, false).elite === 'veiled' && E.force === null, 'owed', 'a twist owed was not the one owed');
+  Sit.twists = E.ORDER.filter(k => k !== 'cunning');
+  want(E.fresh().join() === 'cunning', 'last one', E.fresh().join());
+  let all = true; for (let i = 0; i < 300; i++) { const e = E.roll(foe, true); if (e.elite && e.elite !== 'cunning') all = false; }
+  want(all, 'last one rolls', 'with one twist left, another came');
+  Sit.twists = E.ORDER.slice();
+  want(E.fresh().join() === E.ORDER.join(), 'all felled', E.fresh().join());
+  const E0 = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', body + ';return Elite;')(R, {}, {}, {}, {}, {});
+  want(E0.fresh().join() === E0.ORDER.join(), 'no sitting', E0.fresh().join());
+  want(html.includes('    return this.make(foe, R.pick(this.fresh()));\n'), 'wired', 'an elite rolls any twist');
+  // the Bestiary says how many are left
+  const b0 = html.indexOf('  elitesHtml(beaten){'), bb = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
+  const best = tw => new Function('Elite', 'Sitting', 'return {' + bb + '};')(E, { twists: tw }).elitesHtml(3);
+  const line = n => `<div class="small" id="twistNext" style="margin-top:6px;color:var(--gold)">⭐ An elite comes with a twist you have not felled this sitting while any are left: ${n} to go.</div></details>`;
+  want(best(['swift', 'veiled']).endsWith(line(7)), 'bestiary two', best(['swift', 'veiled']).slice(-220));
+  want(best(E.ORDER.filter(k => k !== 'swift')).endsWith(line(1)), 'bestiary one left', 'the last twist left is not said');
+  want(!best([]).includes('twistNext') && !best(E.ORDER.slice()).includes('twistNext'), 'bestiary none', 'the line shows with none felled, or all');
+  want(!/Game\.s\.(fresh|twist)/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;

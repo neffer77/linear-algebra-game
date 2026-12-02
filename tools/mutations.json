@@ -1,39 +1,39 @@
 {
-  "change": "Twists felled this sitting",
+  "change": "Fresh twists first",
   "mutations": [
     {
-      "name": "twists: a twist kept twice",
+      "name": "fresh twists: any twist",
       "file": "index.html",
-      "find": "B.foe.elite && !this.twists.includes(B.foe.elite) ? B.foe.elite",
-      "replace": "B.foe.elite ? B.foe.elite",
+      "find": "    return this.make(foe, R.pick(this.fresh()));\n",
+      "replace": "    return this.make(foe, R.pick(this.ORDER));\n",
       "run": "verify"
     },
     {
-      "name": "twists: never kept",
+      "name": "fresh twists: felled ones first",
       "file": "index.html",
-      "find": "    if(this.newTwist) this.twists.push(this.newTwist);\n",
-      "replace": "",
+      "find": "left=this.ORDER.filter(k=>!had.includes(k));",
+      "replace": "left=this.ORDER.filter(k=>had.includes(k));",
       "run": "verify"
     },
     {
-      "name": "twists: never the last",
+      "name": "fresh twists: stuck once all fall",
       "file": "index.html",
-      "find": "${n>=all ? `Every twist felled",
-      "replace": "${n>all ? `Every twist felled",
+      "find": "    return left.length ? left : this.ORDER;\n",
+      "replace": "    return left;\n",
       "run": "verify"
     },
     {
-      "name": "twists: Bestiary unmarked",
+      "name": "fresh twists: Bestiary count off",
       "file": "index.html",
-      "find": "${felled.includes(k) ? '<span class=\"twistFelled\"",
-      "replace": "${false ? '<span class=\"twistFelled\"",
+      "find": "const left=Elite.ORDER.length-got,",
+      "replace": "const left=Elite.ORDER.length-got-1,",
       "run": "verify"
     },
     {
-      "name": "twists: not on the card",
+      "name": "fresh twists: Bestiary silent",
       "file": "index.html",
-      "find": "          ${Sitting.twistLine(counted)}\n",
-      "replace": "",
+      "find": "</summary>${rows}${next}</details>",
+      "replace": "</summary>${rows}</details>",
       "run": "verify"
     }
   ]
