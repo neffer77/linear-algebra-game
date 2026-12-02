@@ -12041,6 +12041,31 @@ const nextSChestNotes = (() => {
   want(html.split('this.sChest()').length === 2, 'place', 'the next fight\'s line does not say the sure chest');
   return { checks };
 })();
+/* The rule, after a slip: a won fight folds the rule for the topic that fell
+   furthest, none when nothing fell or the fallen topic has no rule. */
+const slipRuleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const FellRule = {'), html.indexOf('/* The victory card\'s ways home.'));
+  const GEN = { a: 1, b: 1, c: 1 }, RULES = { a: { rule: 'Rule A', eg: 'eg A' }, b: { rule: 'Rule B' } }, TOPIC_LABEL = { a: 'Alpha', b: 'Beta' };
+  const buildQuestion = () => ({});
+  const [F, SR] = new Function('GEN', 'RULES', 'TOPIC_LABEL', 'buildQuestion', src + ';return [FellRule, SlipRule];')(GEN, RULES, TOPIC_LABEL, buildQuestion);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slip rule', key, msg); };
+  let seed = 51;   // mulberry32
+  const R = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  for (let i = 0; i < 300; i++) {
+    const rows = ['a', 'b', 'c'].filter(() => R() < .7).map(k => { const from = Math.round(R() * 100) / 100; return { k, d: { from, to: Math.max(0, Math.min(1, from + Math.round((R() - .5) * 40) / 100)) } }; });
+    const fell = rows.filter(x => x.d.to < x.d.from && RULES[x.k]).sort((a, b) => (a.d.to - a.d.from) - (b.d.to - b.d.from));
+    const h = SR.html(rows);
+    if (!fell.length) { want(h === '', `none ${i}`, h); continue; }
+    const k = fell[0].k;
+    want(h.includes(`data-k="${k}"`) && h.includes(`📜 The rule for ${TOPIC_LABEL[k]}, while the slip is fresh`) && h.includes(`<div class="cxrule">${RULES[k].rule}</div>`) && h.includes('cxeg') === !!RULES[k].eg && !h.includes(' open'), `pick ${i}`, h);
+  }
+  want(SR.html([]) === '' && SR.html(null) === '', 'empty', 'an empty record folds a rule');
+  want(html.split('SlipRule.html(rows)').length === 2 && html.includes('${this.handsOnHtml(rows)}${SlipRule.html(rows)}</div>`'), 'place', 'the card does not fold the rule under what the fight taught');
+  return { checks };
+})();
 /* Fortune on the road: the next fight's line says a chest there finds rare
    at the least exactly while fortune has turned, after any sure chest. */
 const nextFortuneNotes = (() => {
@@ -36871,6 +36896,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  slip rule            ${String(slipRuleNotes.checks).padStart(5)}  (a won fight with a slip folds the rule for the topic that fell furthest)`);
 console.log(`  next fortune         ${String(nextFortuneNotes.checks).padStart(5)}  (the next fight's line says a chest there finds rare at the least once fortune has turned)`);
 console.log(`  sitting best run     ${String(sittingBestRunNotes.checks).padStart(5)}  (the sitting's tally says the longest run of wins at S beside their count)`);
 console.log(`  sitting run ahead    ${String(sittingRunAheadNotes.checks).padStart(5)}  (the map's card says the run of wins at S behind you and what an S next makes of it)`);

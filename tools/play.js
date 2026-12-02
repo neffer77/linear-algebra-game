@@ -85,6 +85,7 @@ const SUITES = [
   require('./play/stance'),      // before the first answer, go in bold or guarded
   require('./play/peddler'),     // the third victory of a sitting meets one thing to buy at half price
   require('./play/srun'),   // wins at S in a row, said on the victory card
+  require('./play/winrule'),   // a won fight with a slip folds the rule for the topic that fell
   require('./play/lootdry'),   // three plain finds in a row, and fortune turns
   require('./play/sittingwrap'),   // the sitting's tally breaks only between its parts
   require('./play/gradehunt'),   // the board can ask for wins at grade S
