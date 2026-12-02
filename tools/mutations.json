@@ -1,32 +1,39 @@
 {
-  "change": "The relentless foe, read back",
+  "change": "A hunt for topics lifted",
   "mutations": [
     {
-      "name": "relentless card: never counts a run",
+      "name": "lift hunt: a rise inside a band counts",
       "file": "index.html",
-      "find": "if(!ok){ if(!B.hound) B.houndRuns=(B.houndRuns||0)+1; B.hound=B.cur.key; }",
-      "replace": "if(!ok){ B.hound=B.cur.key; }",
+      "find": "return !!d && typeof d.from==='number' && typeof d.to==='number' && at(d.to)>at(d.from); }).length;",
+      "replace": "return !!d && typeof d.from==='number' && typeof d.to==='number' && d.to>d.from; }).length;",
       "run": "verify"
     },
     {
-      "name": "relentless card: every miss a run",
+      "name": "lift hunt: a fall counts",
       "file": "index.html",
-      "find": "if(!ok){ if(!B.hound) B.houndRuns",
-      "replace": "if(!ok){ if(true) B.houndRuns",
+      "find": "at(d.to)>at(d.from); }).length;",
+      "replace": "at(d.to)!==at(d.from); }).length;",
       "run": "verify"
     },
     {
-      "name": "relentless card: never shaken",
+      "name": "lift hunt: never counted on a win",
       "file": "index.html",
-      "find": "B.hound=null; B.houndShook=(B.houndShook||0)+1; }",
-      "replace": "B.hound=null; }",
+      "find": "if(lift) Bounty.bump('lift', lift);",
+      "replace": "if(lift) Bounty.bump('lifts', lift);",
       "run": "verify"
     },
     {
-      "name": "relentless card: not on the card",
+      "name": "lift hunt: rolled before a topic is met",
       "file": "index.html",
-      "find": "          ${Elite.houndLine(this)}\n",
-      "replace": "",
+      "find": "when:()=>!!(Game.s && Object.keys(Game.s.topicStats||{}).length),",
+      "replace": "when:()=>true,",
+      "run": "verify"
+    },
+    {
+      "name": "lift hunt: row points nowhere special",
+      "file": "index.html",
+      "find": "    if(b.id==='lift') return Object.assign(w, {ic:'📈',",
+      "replace": "    if(b.id==='lifts') return Object.assign(w, {ic:'📈',",
       "run": "verify"
     }
   ]

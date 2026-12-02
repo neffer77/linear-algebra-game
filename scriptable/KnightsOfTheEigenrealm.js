@@ -5846,6 +5846,14 @@ const Mastery = {
     return !!(r && r.seen>=3 && this.eff(key)<0.6);
   },
   label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },
+  /* The topics a fight carried up a band, read off its own record of what
+     moved (where each topic began the fight and where it ended), so one that
+     dipped and came back counts nothing. A hunt for topics lifted counts them
+     as the fight is won. */
+  lifted(learned){
+    const B=['weak','shaky','steady','solid'], at=m=>B.indexOf(this.label(m));
+    return Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return !!d && typeof d.from==='number' && typeof d.to==='number' && at(d.to)>at(d.from); }).length;
+  },
   /* One right answer from solid. A topic short of solid that one right
      answer would carry over the line is the quickest win the yard has, and
      nothing pointed to it: the drills offered were for what was weak, fading
@@ -13453,6 +13461,7 @@ const Battle = {
     Bounty.bump('wins',1);
     if(this.missed===0) Bounty.bump('flaw',1);
     if(this.foe.elite) Bounty.bump('elite',1);
+    const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -15495,7 +15504,14 @@ const BOUNTY_KINDS = [
      beaten, so the knight is where old riddles come. Kept last, for the save
      code. */
   {id:'old',    mk:()=>({n:R.i(2,4)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).some(k=>+k.split(':')[0]>0)),
-   txt:b=>\`Remember \${b.n} old riddles from earlier realms\`,   gold:b=>60*b.n}
+   txt:b=>\`Remember \${b.n} old riddles from earlier realms\`,   gold:b=>60*b.n},
+  /* A hunt for topics lifted: a fight won that carries a topic up a band
+     (weak, shaky, steady, solid) counts that topic, once a fight. Every other
+     kind asks for more riddles or cleaner wins; this one asks for getting
+     better at something. It is rolled once the knight has met a topic. Kept
+     last, for the save code. */
+  {id:'lift',   mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.topicStats||{}).length),
+   txt:b=>\`Lift \${b.n} topics up a band in fights you win\`,    gold:b=>90*b.n}
 ];
 
 const Bounty = {
@@ -15601,6 +15617,7 @@ const Bounty = {
     const w=fight(nx.ri, nx.fi);
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`An S is a win with no answer missed, a streak of five and over half your health left: next is \${w.foe}\`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`Win at S fight after fight, with no fall and no lower grade between: next is \${w.foe}\`});
+    if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:\`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is \${w.foe}\`});
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board

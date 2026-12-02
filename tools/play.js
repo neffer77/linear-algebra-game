@@ -131,6 +131,7 @@ const SUITES = [
   require('./play/findreckon'),  // closing the victory chest reckons the card's sums again
   require('./play/gradenow'),    // a campaign fight's tag row says its grade so far and each mark
   require('./play/oldhunt'),     // the bounty board can ask for old riddles remembered
+  require('./play/lifthunt'),    // the bounty board can ask for topics carried up a band
   require('./play/oldriddle'),   // now and then a fight past the first realm asks on an earlier realm's topic
   require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
   require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right

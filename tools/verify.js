@@ -12661,7 +12661,7 @@ const oldHuntNotes = (() => {
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), o = K.find(x => x.id === 'old');
-  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 10, 'place', 'the old hunt is not the eleventh kind, kept last: the save code indexes by place');
+  want(!!o && K.indexOf(o) === 10, 'place', 'the old hunt is not the eleventh kind: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!o.when() && !mk({ cleared: { '0:0': true, '0:5': true } }).find(x => x.id === 'old').when() && mk(null).find(x => x.id === 'old').when() === false, 'first realm', 'an old hunt is rolled before a foe past the first realm is beaten');
   want(mk({ cleared: { '0:0': true, '1:0': true } }).find(x => x.id === 'old').when() && mk({ cleared: { '3:2': true } }).find(x => x.id === 'old').when(), 'past it', 'an old hunt is never rolled past the first realm');
@@ -12676,6 +12676,45 @@ const oldHuntNotes = (() => {
   w = mkB({ ri: 1, fi: 2 }).where(hunt);
   want(w && w.go === 'Battle.begin(1,0)', 'not a boss', 'the row points at a boss, where old riddles never come: ' + JSON.stringify(w));
   want(mkB({ ri: 0, fi: 1 }).where(hunt) === null && mkB(null).where(hunt) === null, 'nowhere', 'the row points at the first realm, or at nothing');
+  return { checks };
+})();
+/* A hunt for topics lifted: the twelfth bounty kind, kept last for the save
+   code, rolled once a topic is met, counting the topics a won fight carried
+   up a band (each once, and none that dipped and came back), and pointed at
+   the next fight. */
+const liftHuntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('lift hunt', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), o = K.find(x => x.id === 'lift');
+  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 11, 'place', 'the lift hunt is not the twelfth kind, kept last: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!o.when() && mk(null).find(x => x.id === 'lift').when() === false && !mk({ topicStats: {} }).find(x => x.id === 'lift').when(), 'unmet', 'a lift hunt is rolled before any topic is met');
+  want(mk({ topicStats: { dot: { m: 0.2 } } }).find(x => x.id === 'lift').when(), 'met', 'a lift hunt is never rolled once a topic is met');
+  want(o.txt({ n: 2 }) === 'Lift 2 topics up a band in fights you win' && o.gold({ n: 2 }) === 180 && o.gold({ n: 3 }) === 270, 'words', o.txt({ n: 2 }) + ' ' + o.gold({ n: 2 }));
+  for (let i = 0; i < 30; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'lift',   mk:(\(\)=>\(\{n:R\.i\(2,3\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n >= 2 && n <= 3, 'n', n); }
+  // which topics a fight carried up a band
+  const a = html.indexOf('const Mastery = {'), b = html.indexOf('\n};\n', a);
+  const M = new Function('Game', 'clamp', html.slice(a, b + 3) + ';return Mastery;')({ s: null }, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  const L = l => M.lifted(l);
+  want(L({}) === 0 && L(null) === 0 && L(undefined) === 0, 'none', 'a fight with nothing moved lifts a topic');
+  want(L({ a: { from: 0.3, to: 0.4 } }) === 1 && L({ a: { from: 0.59, to: 0.61 } }) === 1 && L({ a: { from: 0.8, to: 0.86 } }) === 1, 'one band', 'a topic over a line is not counted');
+  want(L({ a: { from: 0.1, to: 0.9 } }) === 1, 'once', 'a topic over three lines counts more than once');
+  want(L({ a: { from: 0.4, to: 0.5 } }) === 0 && L({ a: { from: 0.86, to: 0.99 } }) === 0, 'same band', 'a rise inside a band is counted');
+  want(L({ a: { from: 0.61, to: 0.59 } }) === 0 && L({ a: { from: 0.6, to: 0.6 } }) === 0, 'fell', 'a fall or a stay is counted');
+  want(L({ a: { from: 0.3 } }) === 0 && L({ a: null }) === 0, 'half', 'a record with no end is counted');
+  want(L({ a: { from: 0.3, to: 0.4 }, b: { from: 0.59, to: 0.6 }, c: { from: 0.5, to: 0.55 }, d: { from: 0.9, to: 0.7 } }) === 2, 'some', 'a fight\'s lifts are miscounted');
+  want(html.includes("    const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band\n"), 'wired', 'a won fight does not count its lifts');
+  // where its row points
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }];
+  const mkB = nx => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')({ s: { cleared: {}, bounties: [] } }, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'lift', n: 2, p: 0, gold: 180 };
+  const w = mkB({ ri: 0, fi: 1 }).where(hunt);
+  want(w && w.go === 'Battle.begin(0,1)' && w.ic === '📈' && w.txt === 'a1' && w.tip === 'A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is a1', 'where', JSON.stringify(w));
+  want(mkB(null).where(hunt) === null, 'nowhere', 'the row points at a fight when there is none');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -12797,7 +12836,7 @@ const gradeBountyNotes = (() => {
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), e = K[8];
   want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old', 'order', K.map(k => k.id).join());
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old,lift', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -37417,6 +37456,7 @@ console.log(`  odd one out        ${pad(oddOneNotes.checks.toLocaleString(), 12)
 console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  lift hunt          ${pad(liftHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for topics carried up a band in fights won)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
