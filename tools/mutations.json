@@ -1,32 +1,39 @@
 {
-  "change": "Fortune, on the road",
+  "change": "The rule, after a slip",
   "mutations": [
     {
-      "name": "road fortune: unsaid",
+      "name": "slip rule: unsaid",
       "file": "index.html",
-      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
-      "replace": "${path}${this.sChest()}</div>`",
+      "find": "${this.handsOnHtml(rows)}${SlipRule.html(rows)}</div>`",
+      "replace": "${this.handsOnHtml(rows)}</div>`",
       "run": "verify"
     },
     {
-      "name": "road fortune: always",
+      "name": "slip rule: a rise counts",
       "file": "index.html",
-      "find": "typeof Loot!=='undefined' && Loot.dry() ? ' 🍀",
-      "replace": "typeof Loot!=='undefined' ? ' 🍀",
+      "find": "(rows||[]).filter(x=>x.d.to<x.d.from && FellRule.of(x.k))",
+      "replace": "(rows||[]).filter(x=>x.d.to!==x.d.from && FellRule.of(x.k))",
       "run": "verify"
     },
     {
-      "name": "road fortune: a plain find early",
+      "name": "slip rule: the smallest slip",
       "file": "index.html",
-      "find": "  fortune(){ return typeof Loot!=='undefined' && Loot.dry()",
-      "replace": "  fortune(){ return typeof Loot!=='undefined' && Loot.plainRun>=2",
+      "find": ".sort((a,b)=>(a.d.to-a.d.from)-(b.d.to-b.d.from))[0] || null; },",
+      "replace": ".sort((a,b)=>(b.d.to-b.d.from)-(a.d.to-a.d.from))[0] || null; },",
       "run": "verify"
     },
     {
-      "name": "road fortune: before the sure chest",
+      "name": "slip rule: open",
       "file": "index.html",
-      "find": "${path}${this.sChest()}${this.fortune()}</div>`",
-      "replace": "${path}${this.fortune()}${this.sChest()}</div>`",
+      "find": "<details class=\"fellRule\" id=\"winRule\" data-k",
+      "replace": "<details open class=\"fellRule\" id=\"winRule\" data-k",
+      "run": "verify"
+    },
+    {
+      "name": "slip rule: no example",
+      "file": "index.html",
+      "find": "<div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;\n  }\n};\n\n/* The victory",
+      "replace": "<div class=\"cxrule\">${c.rule}</div></details>`;\n  }\n};\n\n/* The victory",
       "run": "verify"
     }
   ]
