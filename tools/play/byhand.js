@@ -31,13 +31,17 @@ module.exports = {
         Train.next();
       }
       Train.quit(); await wait(100);
-      const b = document.getElementById('trainByHand'), w = WORKSHOP_FOR[target];
+      const b = document.getElementById('trainByHand'), w = WORKSHOP_FOR[target], rl = document.getElementById('trainSlipRule');
+      window.__rule = { k: rl ? rl.dataset.k : null, sum: rl ? rl.querySelector('summary').textContent : '', open: !!rl && rl.open, has: !!FellRule.of(target),
+        fits: !rl || rl.getBoundingClientRect().right <= innerWidth + 1 };
       return { target, n, label: TOPIC_LABEL[target], want: w ? w.mod : null, name: w ? w.name : null,
         ws: b ? b.dataset.ws : null, said: b ? b.textContent.replace(/\s+/g, ' ').trim() : null,
         fits: b ? b.getBoundingClientRect().right <= innerWidth + 1 : true, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok('leaving a mixed drill offers the workshop for the topic it missed most', a.n >= 1 && a.want && a.ws === a.want && a.said === `🛠 See ${a.label} work by hand · ${a.name}`, JSON.stringify(a));
     t.ok('and it fits a phone', a.fits && a.wide, JSON.stringify(a));
+    const rl = await t.ev(() => window.__rule);
+    t.ok('and folds the rule for that topic, closed until tapped', rl.has ? rl.k === a.target && rl.sum === `📜 The rule for ${a.label}, before you drill it again` && !rl.open && rl.fits : rl.k === null, JSON.stringify(rl));
     const b = await t.ev(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       document.getElementById('trainByHand').click(); await wait(200);

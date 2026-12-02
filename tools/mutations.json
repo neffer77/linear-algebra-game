@@ -1,25 +1,32 @@
 {
-  "change": "Fortune, near",
+  "change": "The slip's rule, in the yard",
   "mutations": [
     {
-      "name": "fortune near: unsaid",
+      "name": "train rule: unsaid",
       "file": "index.html",
-      "find": "    : this.plainRun===this.DRY-1 ? `<div",
-      "replace": "    : false ? `<div",
+      "find": "+this.byHandHtml(this.last)+this.ruleHtml(this.last);",
+      "replace": "+this.byHandHtml(this.last);",
       "run": "verify"
     },
     {
-      "name": "fortune near: a find early",
+      "name": "train rule: open",
       "file": "index.html",
-      "find": "    : this.plainRun===this.DRY-1 ? `<div",
-      "replace": "    : this.plainRun>=1 ? `<div",
+      "find": "<details class=\"fellRule\" id=\"trainSlipRule\"",
+      "replace": "<details open class=\"fellRule\" id=\"trainSlipRule\"",
       "run": "verify"
     },
     {
-      "name": "fortune near: miscounted",
+      "name": "train rule: no example",
       "file": "index.html",
-      "find": "🍀 ${this.DRY-1} plain finds in a row: one more",
-      "replace": "🍀 ${this.DRY} plain finds in a row: one more",
+      "find": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
+      "replace": "before you drill it again</summary><div class=\"cxrule\">${c.rule}</div></details>`;",
+      "run": "verify"
+    },
+    {
+      "name": "train rule: with nothing slipped",
+      "file": "index.html",
+      "find": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '';",
+      "replace": "    const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);\n    if(!c) return '<details id=\"trainSlipRule\"></details>';",
       "run": "verify"
     }
   ]
