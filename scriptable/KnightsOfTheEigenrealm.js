@@ -9917,8 +9917,9 @@ const Bestiary = {
      knight can read ahead and meet an armoured foe knowing to keep a streak. */
   elitesHtml(beaten){
     if(!(beaten>0)) return '';
-    const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}</div>\`; }).join('');
-    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with</summary>\${rows}</details>\`;
+    const felled=typeof Sitting!=='undefined' ? Sitting.twists : [], got=Elite.ORDER.filter(k=>felled.includes(k)).length;
+    const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}\${felled.includes(k) ? '<span class="twistFelled" style="color:var(--gold)"> ✓ felled this sitting</span>' : ''}</div>\`; }).join('');
+    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with\${got ? \` · \${got} felled this sitting\` : ''}</summary>\${rows}</details>\`;
   },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
@@ -12064,6 +12065,17 @@ const Revenge = {
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  /* The twists felled. Each elite twist felled this sitting is kept, in the
+     order it first fell, so a sitting can set out to collect them: the
+     victory card says when a twist is new to the sitting and how many of
+     them it has, and the Bestiary marks the ones felled. Nothing is saved. */
+  twists: [], newTwist: '',
+  twistLine(counted){
+    const k=this.newTwist, E=typeof Elite!=='undefined' ? Elite : null, K=E && k && E.KINDS[k];
+    if(!counted || !K) return '';
+    const n=this.twists.length, all=E.ORDER.length;
+    return \`<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ \${n>=all ? \`Every twist felled this sitting, all \${all}: the last was \${K.ic} \${K.nm}.\` : \`A twist new to this sitting: \${K.ic} \${K.nm}, \${n} of \${all} felled.\`}</div>\`;
+  },
   /* Wins at S in a row. A campaign win at S adds one to the run, any other
      campaign win or a campaign fall ends it; a retreat leaves it as it was.
      The best run of the sitting is kept beside it, and nothing is saved. */
@@ -12072,6 +12084,8 @@ const Sitting = {
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
+    this.newTwist=B.foe && B.foe.elite && !this.twists.includes(B.foe.elite) ? B.foe.elite : '';
+    if(this.newTwist) this.twists.push(this.newTwist);
     if(B.graded==='S') this.tops++;
     this.sEnded=0;
     if(B.graded==='S'){ this.sRun++; this.sTop=Math.max(this.sTop, this.sRun); }
@@ -13638,6 +13652,7 @@ const Battle = {
           \${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
           \${Sitting.sRunLine(this, counted)}
+          \${Sitting.twistLine(counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}
           \${Letters.soon(g)}

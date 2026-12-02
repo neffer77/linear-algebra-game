@@ -1,31 +1,38 @@
 {
-  "change": "The shifting foe, read back",
+  "change": "Twists felled this sitting",
   "mutations": [
     {
-      "name": "shift card: counted twice",
+      "name": "twists: a twist kept twice",
       "file": "index.html",
-      "find": "    B.cur.shifted=false;\n    B.shiftN",
-      "replace": "    B.shiftN",
+      "find": "B.foe.elite && !this.twists.includes(B.foe.elite) ? B.foe.elite",
+      "replace": "B.foe.elite ? B.foe.elite",
       "run": "verify"
     },
     {
-      "name": "shift card: misses count right",
+      "name": "twists: never kept",
       "file": "index.html",
-      "find": "B.shiftN=(B.shiftN||0)+1; if(ok) B.shiftRight",
-      "replace": "B.shiftN=(B.shiftN||0)+1; if(true) B.shiftRight",
-      "run": "verify"
-    },
-    {
-      "name": "shift card: never marked",
-      "file": "index.html",
-      "find": "    else if(moved) this.cur.shifted = true;",
+      "find": "    if(this.newTwist) this.twists.push(this.newTwist);\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "shift card: not on the card",
+      "name": "twists: never the last",
       "file": "index.html",
-      "find": "          ${Elite.shiftLine(this)}\n",
+      "find": "${n>=all ? `Every twist felled",
+      "replace": "${n>all ? `Every twist felled",
+      "run": "verify"
+    },
+    {
+      "name": "twists: Bestiary unmarked",
+      "file": "index.html",
+      "find": "${felled.includes(k) ? '<span class=\"twistFelled\"",
+      "replace": "${false ? '<span class=\"twistFelled\"",
+      "run": "verify"
+    },
+    {
+      "name": "twists: not on the card",
+      "file": "index.html",
+      "find": "          ${Sitting.twistLine(counted)}\n",
       "replace": "",
       "run": "verify"
     }

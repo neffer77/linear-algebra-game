@@ -37591,6 +37591,45 @@ console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(),
 console.log(`  lift hunt          ${pad(liftHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for topics carried up a band in fights won)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
+/* The twists felled this sitting. A campaign win over an elite keeps its
+   twist once, in the order first felled; the victory card says a twist new
+   to the sitting and the count, or that every twist is felled; a twist felled
+   again, a plain foe or a win in another mode says nothing; the Bestiary
+   marks the twists felled and counts them. Nothing is saved. */
+const twistsFelledNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('twists felled', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function('Elite', src + ';return Sitting;')(Elite);
+  const head = '<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ ';
+  const win = (elite, mode) => S.won({ mode: mode || 'campaign', runBest: 1, foe: { nm: 'X', elite } }, 10);
+  want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
+  want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
+  want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 9 felled.</div>', 'first', S.twistLine(true));
+  want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
+  want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 9 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  win('relentless');
+  want(S.twists.length === 9 && S.twistLine(true) === head + 'Every twist felled this sitting, all 9: the last was 🔂 Relentless.</div>', 'all', S.twistLine(true));
+  want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
+  // the Bestiary marks them
+  const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
+  const B = new Function('Elite', 'Sitting', 'return {' + body + '};')(Elite, { twists: ['shifting', 'veiled'] });
+  const h = B.elitesHtml(3), mark = '<span class="twistFelled" style="color:var(--gold)"> ✓ felled this sitting</span>';
+  want(h.includes('elite twists a beaten foe can come back with · 2 felled this sitting</summary>'), 'bestiary count', h.slice(0, 200));
+  for (const k of Elite.ORDER) { const K = Elite.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}${['shifting', 'veiled'].includes(k) ? mark : ''}</div>`), 'bestiary ' + k, 'a twist is marked wrongly'); }
+  const B0 = new Function('Elite', 'Sitting', 'return {' + body + '};')(Elite, { twists: [] });
+  want(!B0.elitesHtml(3).includes('felled this sitting'), 'bestiary none', 'none felled is marked');
+  want(html.includes('          ${Sitting.sRunLine(this, counted)}\n          ${Sitting.twistLine(counted)}\n'), 'card wired', 'the victory card does not say it');
+  want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
