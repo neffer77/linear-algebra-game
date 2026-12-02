@@ -9629,7 +9629,15 @@ const Elite = {
   roll(foe, beaten){
     if(this.force){ const k=this.force; this.force=null; return this.make(foe, k); }
     if(!beaten || !R.chance(this.CHANCE)) return foe;
-    return this.make(foe, R.pick(this.ORDER));
+    return this.make(foe, R.pick(this.fresh()));
+  },
+  /* Fresh twists first. While the sitting has twists still to fell, an elite
+     comes with one of those, so a sitting can collect all nine in nine elite
+     wins, not the twenty-five or so the dice take on average; once all nine
+     have fallen, any of the nine. */
+  fresh(){
+    const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
+    return left.length ? left : this.ORDER;
   },
   make(foe, k){
     if(!this.KINDS[k]) return foe;
@@ -9917,8 +9925,10 @@ const Bestiary = {
      knight can read ahead and meet an armoured foe knowing to keep a streak. */
   elitesHtml(beaten){
     if(!(beaten>0)) return '';
-    const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}</div>\`; }).join('');
-    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with</summary>\${rows}</details>\`;
+    const felled=typeof Sitting!=='undefined' ? Sitting.twists : [], got=Elite.ORDER.filter(k=>felled.includes(k)).length;
+    const rows=Elite.ORDER.map(k=>{ const K=Elite.KINDS[k]; return \`<div class="bestElite" data-k="\${k}" style="margin-top:4px">\${K.ic} <b>\${K.nm}</b>: \${K.say}\${felled.includes(k) ? '<span class="twistFelled" style="color:var(--gold)"> ✓ felled this sitting</span>' : ''}</div>\`; }).join('');
+    const left=Elite.ORDER.length-got, next=got && left ? \`<div class="small" id="twistNext" style="margin-top:6px;color:var(--gold)">⭐ An elite comes with a twist you have not felled this sitting while any are left: \${left} to go.</div>\` : '';
+    return \`<details class="small" id="bestEliteList" style="margin-top:6px"><summary>⭐ The \${Elite.ORDER.length} elite twists a beaten foe can come back with\${got ? \` · \${got} felled this sitting\` : ''}</summary>\${rows}\${next}</details>\`;
   },
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
@@ -12064,6 +12074,24 @@ const Revenge = {
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  /* The twists felled. Each elite twist felled this sitting is kept, in the
+     order it first fell, so a sitting can set out to collect them: the
+     victory card says when a twist is new to the sitting and how many of
+     them it has, and the Bestiary marks the ones felled. Nothing is saved. */
+  twists: [], newTwist: '',
+  twistLine(counted){
+    const k=this.newTwist, E=typeof Elite!=='undefined' ? Elite : null, K=E && k && E.KINDS[k];
+    if(!counted || !K) return '';
+    const n=this.twists.length, all=E.ORDER.length;
+    return \`<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ \${n>=all ? \`Every twist felled this sitting, all \${all}: the last was \${K.ic} \${K.nm}. The full set: an epic find at the least.\` : \`A twist new to this sitting: \${K.ic} \${K.nm}, \${n} of \${all} felled.\`}</div>\`;
+  },
+  /* The full set. The win that fells the last of the nine twists this
+     sitting drops an epic find at the least, as a realm march does. Only
+     that win: the set is complete once, and a twist felled again is not new. */
+  fullSet(counted){
+    const E=typeof Elite!=='undefined' ? Elite : null;
+    return !!counted && !!E && this.twists.length===E.ORDER.length && this.twists[this.twists.length-1]===this.newTwist;
+  },
   /* Wins at S in a row. A campaign win at S adds one to the run, any other
      campaign win or a campaign fall ends it; a retreat leaves it as it was.
      The best run of the sitting is kept beside it, and nothing is saved. */
@@ -12072,6 +12100,8 @@ const Sitting = {
     if(!B || B.mode!=='campaign') return false;
     this.wins++; this.gold+=Math.max(0, gold|0); this.best=Math.max(this.best, B.runBest||0);
     if(B.foe && B.foe.elite) this.elites++;
+    this.newTwist=B.foe && B.foe.elite && !this.twists.includes(B.foe.elite) ? B.foe.elite : '';
+    if(this.newTwist) this.twists.push(this.newTwist);
     if(B.graded==='S') this.tops++;
     this.sEnded=0;
     if(B.graded==='S'){ this.sRun++; this.sTop=Math.max(this.sTop, this.sRun); }
@@ -13564,10 +13594,11 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
+    const fullset=Sitting.fullSet(counted);   // the last of the nine twists felled this sitting: an epic find at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
-      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry}) : null;
+      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset}) : null;
     if(this.mode==='campaign') Loot.note(drop);   // and the run of plain finds is counted
     const loot = drop ? \`<span style="color:\${RARITY[drop.rar].col}">\${drop.ic} \${drop.nm}</span>\` : null;
     // now and then someone on the road asks a question for a small prize
@@ -13638,6 +13669,7 @@ const Battle = {
           \${this.mode==='campaign' ? Grade.crownLine(g.cleared, this.ri, this.realm, Grade.of(marks)==='S' && Grade.best(had)!=='S') : ''}
           \${Sitting.streakLine(this.runBest, sb0, counted)}
           \${Sitting.sRunLine(this, counted)}
+          \${Sitting.twistLine(counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}
           \${Letters.soon(g)}
@@ -15296,7 +15328,7 @@ const Loot = {
     let rar = this.rollRarity(luck);
     if((ctx.boss || ctx.sweep) && rar==='common') rar='uncommon';     // a boss, or a clean sweep, always gives something
     if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
-    if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
+    if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
     const turned=!!ctx.dry && (rar==='common' || rar==='uncommon');   // three plain finds in a row: fortune turns
     if(turned){ rar='rare'; this.turns++; }
     const it=this.make(rar, ctx);

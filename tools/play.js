@@ -137,6 +137,9 @@ const SUITES = [
   require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
   require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
   require('./play/shifting'),    // a ninth elite twist: never the same topic twice running
+  require('./play/twistsfelled'), // the elite twists felled this sitting, on the card and in the Bestiary
+  require('./play/freshtwists'), // an elite comes with a twist not yet felled this sitting
+  require('./play/fullset'), // the last of the nine twists felled this sitting drops an epic find
   require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse

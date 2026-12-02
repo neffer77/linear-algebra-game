@@ -1,32 +1,39 @@
 {
-  "change": "The shifting foe, read back",
+  "change": "The full set",
   "mutations": [
     {
-      "name": "shift card: counted twice",
+      "name": "full set: never raised",
       "file": "index.html",
-      "find": "    B.cur.shifted=false;\n    B.shiftN",
-      "replace": "    B.shiftN",
+      "find": "if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';",
+      "replace": "if((ctx.march || ctx.vow) && rar!=='legendary') rar='epic';",
       "run": "verify"
     },
     {
-      "name": "shift card: misses count right",
+      "name": "full set: not passed on",
       "file": "index.html",
-      "find": "B.shiftN=(B.shiftN||0)+1; if(ok) B.shiftRight",
-      "replace": "B.shiftN=(B.shiftN||0)+1; if(true) B.shiftRight",
+      "find": "srun:sChest, dry, fullset}) : null;",
+      "replace": "srun:sChest, dry}) : null;",
       "run": "verify"
     },
     {
-      "name": "shift card: never marked",
+      "name": "full set: one short",
       "file": "index.html",
-      "find": "    else if(moved) this.cur.shifted = true;",
-      "replace": "",
+      "find": "this.twists.length===E.ORDER.length && this.twists[",
+      "replace": "this.twists.length>=E.ORDER.length-1 && this.twists[",
       "run": "verify"
     },
     {
-      "name": "shift card: not on the card",
+      "name": "full set: uncounted",
       "file": "index.html",
-      "find": "          ${Elite.shiftLine(this)}\n",
-      "replace": "",
+      "find": "return !!counted && !!E && this.twists",
+      "replace": "return !!E && this.twists",
+      "run": "verify"
+    },
+    {
+      "name": "full set: card silent",
+      "file": "index.html",
+      "find": " The full set: an epic find at the least.` : `A twist new",
+      "replace": "` : `A twist new",
       "run": "verify"
     }
   ]
