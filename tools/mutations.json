@@ -1,32 +1,39 @@
 {
-  "change": "Veiled elites",
+  "change": "Old riddles",
   "mutations": [
     {
-      "name": "veiled: never rolled",
+      "name": "old riddle: never asked",
       "file": "index.html",
-      "find": "'cunning','scholarly','veiled'],",
-      "replace": "'cunning','scholarly'],",
+      "find": "      this.old=OldRiddle.roll(this);\n",
+      "replace": "      this.old=null;\n",
       "run": "verify"
     },
     {
-      "name": "veiled: names shown",
+      "name": "old riddle: this realm's too",
       "file": "index.html",
-      "find": "innerHTML = Elite.veil(this, this.cur.topic) +",
-      "replace": "innerHTML = this.cur.topic +",
+      "find": "if(here.indexOf(k)<0 && out.indexOf(k)<0",
+      "replace": "if(out.indexOf(k)<0",
       "run": "verify"
     },
     {
-      "name": "veiled: rite veiled too",
+      "name": "old riddle: under a boss",
       "file": "index.html",
-      "find": "B.foe.elite==='veiled' && !B.rite ? this.VEIL : t;",
-      "replace": "B.foe.elite==='veiled' ? this.VEIL : t;",
+      "find": "!B.foe || B.foe.boss || B.foe.elite==='scholarly'",
+      "replace": "!B.foe || B.foe.elite==='scholarly'",
       "run": "verify"
     },
     {
-      "name": "veiled: every elite veiled",
+      "name": "old riddle: no harder",
       "file": "index.html",
-      "find": "veil(B, t){ return B && B.foe && B.foe.elite==='veiled' && !B.rite",
-      "replace": "veil(B, t){ return B && B.foe && B.foe.elite && !B.rite",
+      "find": "bonus(B){ return this.on(B) ? this.MUL : 1; },\n  tele(o){",
+      "replace": "bonus(B){ return 1; },\n  tele(o){",
+      "run": "verify"
+    },
+    {
+      "name": "old riddle: asked again",
+      "file": "index.html",
+      "find": "|| B.foe.elite==='scholarly' || B.redo) return null;",
+      "replace": "|| B.foe.elite==='scholarly') return null;",
       "run": "verify"
     }
   ]

@@ -2473,7 +2473,7 @@ const eliteNotes = (() => {
   for (let fi = 0; fi < 8; fi++) for (const boss of [false, true])
     want(clamp3(1 + Math.floor(fi / 2) + (boss ? 1 : 0) + Elite.hard({ foe: { elite: 'cunning' } })) === 3, 'cunning', `a cunning foe at ${fi} does not ask at the hardest`);
   want(html.includes("clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))"), 'cunning', 'a campaign riddle does not ask a cunning foe\'s steps harder');
-  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this);'), 'cunning', 'a right answer on a cunning foe does not land harder');
+  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'cunning', 'a right answer on a cunning foe does not land harder');
   return { checks, foes: foes.length };
 })();
 /* A boss's second phase: when it comes, what it does to the boss's blows
@@ -3081,7 +3081,7 @@ const secondWindNotes = (() => {
   const battle = html.slice(html.indexOf('const Battle = {'));
   want(battle.includes('dmg=SecondWind.hold(this, Game.s.hp, dmg);'), 'miss', 'a miss blow is not held');
   want(battle.includes('this.lastSlam=SecondWind.hold(this, Game.s.hp, '), 'slam', 'a slam is not held');
-  want(battle.includes('* SecondWind.bonus(this);') && battle.includes('this.lastStand=SecondWind.take(this);'), 'strike', 'a last stand does not strike harder');
+  want(battle.includes('* SecondWind.bonus(this) *') && battle.includes('this.lastStand=SecondWind.take(this);'), 'strike', 'a last stand does not strike harder');
   want(/this\.winded=false; this\.windNow=false; this\.standing=false; this\.lastStand=false;/.test(battle), 'start', 'a second wind carries from one fight to the next');
   return checks;
 })();
@@ -11852,7 +11852,7 @@ const scholarNotes = (() => {
   want(html.includes(`+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')`), 'topic shown', 'the bar does not name the scholar\'s topic');
   G.s = { topicStats: {} };
   want(Elite.weak(E.REALMS[0].pool) === E.REALMS[0].pool[0], 'none met', 'a knight who has met none is asked past the lot\'s first');
-  want(html.includes("key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
+  want(html.includes("this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);"), 'asked', 'a scholarly elite does not ask from the weakest topic');
   return { checks };
 })();
 /* A scholar's challenge: offered on a campaign win over a foe already beaten,
@@ -12605,6 +12605,48 @@ const veiledNotes = (() => {
   for (const B of [null, undefined, {}, { foe: null }]) want(E.veil(B, 'Rank') === 'Rank', 'no foe ' + JSON.stringify(B), 'a riddle with no foe loses its name');
   want(html.includes("document.getElementById('qtopic').innerHTML = Elite.veil(this, this.cur.topic) +"), 'heading', 'the fight\'s heading does not read the topic through the veil');
   want((html.match(/getElementById\('qtopic'\)\.innerHTML\s*=/g) || []).length === 1, 'one', 'another line writes the riddle\'s heading');
+  return { checks };
+})();
+/* An old riddle: now and then a campaign riddle past the first realm comes
+   from an earlier realm's topic the knight has met and this realm does not
+   ask, said above it; remembered, it lands half again as hard, and the card
+   counts them. Bosses, scholars and a riddle asked again never are. */
+const oldRiddleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('old riddle', key, msg); };
+  const a = html.indexOf('\nconst OldRiddle = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const RE = [{ nm: 'Vale of Vectors', pool: ['a', 'b', 'c'] }, { nm: 'Matrix Marches', pool: ['c', 'd'] }, { nm: 'Eigen Citadel', pool: ['e', 'a'] }];
+  const TL = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' };
+  const G = { s: { topicStats: { a: { seen: 3 }, b: { seen: 0 }, c: { seen: 2 }, d: { seen: 1 }, e: { seen: 1 } } } };
+  let roll = true, floats = [];
+  const O = new Function('R', 'Anim', 'H', 'Game', 'Mastery', 'REALMS', 'TOPIC_LABEL', src + ';return OldRiddle;')(
+    { chance: p => (want(p === 1 / 6, 'odds', 'the odds moved: ' + p), roll) }, { float: (x, y, t) => floats.push(t) }, 800, G,
+    { pick: p => p[p.length - 1] }, RE, TL);
+  const B = (ri, o) => Object.assign({ mode: 'campaign', ri, realm: RE[ri], foe: { nm: 'Slime' } }, o);
+  want(JSON.stringify(O.pool(B(0))) === '[]', 'first realm', 'the first realm has old riddles: ' + O.pool(B(0)));
+  want(JSON.stringify(O.pool(B(1))) === '["a"]', 'met, not here', 'the pool takes an unmet topic or one this realm asks: ' + O.pool(B(1)));
+  want(JSON.stringify(O.pool(B(2))) === '["c","d"]', 'every earlier realm', 'the pool misses an earlier realm or keeps this one\'s: ' + O.pool(B(2)));
+  want(JSON.stringify(O.roll(B(2))) === '{"key":"d","ri":1}', 'rolled', 'a roll does not ask the model\'s pick, or names the wrong realm: ' + JSON.stringify(O.roll(B(2))));
+  want(JSON.stringify(O.roll(B(1))) === '{"key":"a","ri":0}', 'rolled first', JSON.stringify(O.roll(B(1))));
+  for (const [nm, b] of [['first realm', B(0)], ['daily', B(2, { mode: 'daily' })], ['arena', B(2, { mode: 'arena' })], ['dungeon', B(2, { mode: 'dungeon' })],
+    ['boss', B(2, { foe: { boss: true } })], ['scholar', B(2, { foe: { elite: 'scholarly' } })], ['asked again', B(2, { redo: { key: 'e' } })], ['none', null]])
+    want(O.roll(b) === null, nm, 'an old riddle where none belongs: ' + nm);
+  want(O.roll(B(2, { foe: { elite: 'veiled' } })) !== null && O.roll(B(2, { foe: { elite: 'cunning' } })) !== null, 'other elites', 'another elite never asks an old riddle');
+  roll = false; want(O.roll(B(2)) === null, 'odds held', 'every riddle is an old one');
+  G.s.topicStats = {}; roll = true; want(O.roll(B(2)) === null, 'nothing met', 'an unmet topic is asked as an old riddle');
+  const b = B(2, { old: { key: 'd', ri: 1 }, cur: { key: 'd' } });
+  want(O.bonus(b) === 1.5 && O.bonus(B(2, { old: { key: 'd', ri: 1 }, cur: { key: 'e' } })) === 1 && O.bonus(B(2, { cur: { key: 'd' } })) === 1 && O.bonus(null) === 1, 'bonus', 'an old riddle does not land half again as hard, or another does');
+  want(O.tele({ key: 'd', ri: 1 }) === '<span id="oldTele" style="color:#c9b7ff">🕰️ <b>An old riddle</b> from the Matrix Marches: remember it, and it lands half again as hard.</span>', 'told', O.tele({ key: 'd', ri: 1 }));
+  want(O.line(b) === '', 'no card line', 'the card counts old riddles never asked');
+  want(O.note(b, true) && O.note(b, false) && O.note(b, true) && b.oldAsked === 3 && b.oldRight === 2 && floats.join() === 'REMEMBERED,REMEMBERED', 'counted', 'old riddles are miscounted, or a miss is said remembered');
+  want(!O.note(B(2, { cur: { key: 'e' } }), true), 'plain', 'a plain riddle is counted as old');
+  want(O.line(b) === '<div id="oldLine" style="color:#c9b7ff;font-weight:800;margin-top:6px">🕰️ Old riddles from earlier realms: you remembered 2 of 3.</div>', 'card', O.line(b));
+  want(html.includes("      this.old=OldRiddle.roll(this);\n      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);\n"), 'asked', 'a fight never asks an old riddle');
+  want(html.includes("    let key, diff;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
+  want(html.includes("+OldRiddle.tele(this.old); tg.style.display='block'; }"), 'said', 'an old riddle is not said above it');
+  want(html.includes("    OldRiddle.note(this, ok);   // an old riddle, remembered or not\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
+  want(html.includes('          ${OldRiddle.line(this)}\n') && html.includes('this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle'), 'card wired', 'the card does not count a fight\'s old riddles');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -37263,6 +37305,7 @@ console.log(`  smallest first     ${pad(rankUpNotes.checks.toLocaleString(), 12)
 console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer under 1, 1 to 10, 10 to 100 or 100 and more, sign aside)`);
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
+console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
 console.log(`  veiled elite       ${pad(veiledNotes.checks.toLocaleString(), 12)}  (a seventh twist: a veiled elite's riddles keep their topic's name to themselves)`);
 console.log(`  scholarly elite    ${pad(scholarNotes.checks.toLocaleString(), 12)}  (a scholarly elite asks every riddle on the topic of its lot the knight knows least, met before unmet)`);
 console.log(`  which is bigger    ${pad(sizeUpNotes.checks.toLocaleString(), 12)}  (two riddles of one topic: judge whose answer is bigger, every topic paired)`);

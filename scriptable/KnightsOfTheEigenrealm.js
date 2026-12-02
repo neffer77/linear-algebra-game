@@ -11870,6 +11870,50 @@ const Gild = {
   line(n){ return n>0 ? \`<div id="gildWon" style="color:#ffd36b;font-weight:800;margin-top:6px">🪙 The fight's gilded questions paid you \${n} gold as you answered.</div>\` : ''; }
 };
 
+/* An old riddle. A campaign fight asks on its own realm's topics, so ground
+   won in an earlier realm came back only in the yard or under a boss, and a
+   knight four realms on could have let the first realm's rules go quiet.
+   Now and then, about one riddle in six, a fight past the first realm asks
+   instead on a topic of an earlier realm that the knight has met and this
+   realm does not ask, the one the mastery model most wants back, said above
+   the question before it is answered. Remembered, it lands half again as
+   hard: reaching back down the road is the harder recall, and the one that
+   keeps. Bosses already reach back, a scholar keeps to its one topic, and a
+   riddle asked again after a miss is the same riddle, so none of these is an
+   old riddle. The victory card says how many were remembered. Nothing is
+   saved: an old riddle is the question's. */
+const OldRiddle = {
+  CHANCE: 1/6, MUL: 1.5,
+  // the topics of earlier realms the knight has met, and this realm does not ask
+  pool(B){
+    const s=Game.s && Game.s.topicStats, here=(B.realm && B.realm.pool) || [], out=[];
+    for(let ri=0; ri<B.ri && ri<REALMS.length; ri++) for(const k of REALMS[ri].pool)
+      if(here.indexOf(k)<0 && out.indexOf(k)<0 && TOPIC_LABEL[k] && s && s[k] && s[k].seen) out.push(k);
+    return out;
+  },
+  roll(B){
+    if(!B || B.mode!=='campaign' || !(B.ri>0) || !B.foe || B.foe.boss || B.foe.elite==='scholarly' || B.redo) return null;
+    const p=this.pool(B);
+    if(!p.length || !R.chance(this.CHANCE)) return null;
+    const k=Mastery.pick(p);
+    return {key:k, ri:REALMS.findIndex(r=>r.pool.indexOf(k)>=0)};
+  },
+  on(B){ return !!(B && B.old && B.cur && B.cur.key===B.old.key); },
+  bonus(B){ return this.on(B) ? this.MUL : 1; },
+  tele(o){ return \`<span id="oldTele" style="color:#c9b7ff">🕰️ <b>An old riddle</b> from the \${REALMS[o.ri].nm}: remember it, and it lands half again as hard.</span>\`; },
+  // an old riddle answered: counted for the card, and a right one said on the scene
+  note(B, ok){
+    if(!this.on(B)) return false;
+    B.oldAsked=(B.oldAsked||0)+1;
+    if(ok){ B.oldRight=(B.oldRight||0)+1; Anim.float(220, H-310, 'REMEMBERED', '#c9b7ff', true); }
+    return true;
+  },
+  line(B){
+    const n=B && B.oldAsked;
+    return n ? \`<div id="oldLine" style="color:#c9b7ff;font-weight:800;margin-top:6px">🕰️ Old riddles from earlier realms: you remembered \${B.oldRight||0} of \${n}.</div>\` : '';
+  }
+};
+
 /* A parry. Five right answers in a row earn a parry, shown beside the streak,
    and the next blow a miss would land is turned away and costs no health. The
    miss still breaks the streak, so the parry is earned again from nothing. One
@@ -12314,6 +12358,7 @@ const Battle = {
     this.gradeMarks=null;   // nor has any grade mark moved
     this.critRun=0; this.critAt=-1;   // nor any run of crits
     this.gilded=false; this.gildGold=0;   // nor any gilded question
+    this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12560,6 +12605,7 @@ const Battle = {
     const ex=document.getElementById('explain');
     ex.style.display='none'; ex.innerHTML='';     // drop the stale Continue button
     let key, diff;
+    this.old=null;
     if(this.mode==='daily'){
       // Fixed pool, fixed difficulty, seeded draw — the run has to be identical
       // on every device, which rules out mastery weighting entirely.
@@ -12578,7 +12624,9 @@ const Battle = {
       const prefer = !wide ? null
                    : (settingTopics(setNow) ||
                       (REALMS[Game.s.realm] ? REALMS[Game.s.realm].pool : null));
-      key=this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      // now and then, a riddle from a realm already passed
+      this.old=OldRiddle.roll(this);
+      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12621,6 +12669,7 @@ const Battle = {
     if(Greedy.on(this)){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+Greedy.tele(this); tg.style.display='block'; }
     this.gilded=Gild.roll(this);
     if(this.gilded){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+Gild.tele(Gild.worth(this.foe)); tg.style.display='block'; }
+    if(this.old){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+OldRiddle.tele(this.old); tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -12936,6 +12985,7 @@ const Battle = {
       ? {key:this.cur.key, diff:this.curDiff} : null;
     if(!ok) Campfire.note(this);   // a slip to go over at the next camp
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
+    OldRiddle.note(this, ok);   // an old riddle, remembered or not
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -12955,7 +13005,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -13483,6 +13533,7 @@ const Battle = {
           \${Sitting.freshLine(fXp)}
           \${Hearth.line(eGold, g)}
           \${Gild.line(this.gildGold)}
+          \${OldRiddle.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
