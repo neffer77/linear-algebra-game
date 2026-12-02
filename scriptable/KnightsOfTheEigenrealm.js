@@ -47244,7 +47244,7 @@ const OddOne = {
   },
   btn(){
     if(!Game.s || !NameRule.met().length) return '';
-    return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out
+    return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out
         <span class="small" style="font-weight:400"><br>Four riddles, three of one kind: spot the one that needs another rule</span></button>\`;
   },
   tally(){ return this.n ? \`Spotted \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
@@ -47256,7 +47256,7 @@ const OddOne = {
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=\`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 Odd one out</h2>
+    el.innerHTML=\`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🦓 Odd one out</h2>
         <div class="sub" style="margin-top:4px">One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
         <div id="oddOpts" style="margin-top:8px">\${c.qs.map((o,i)=>\`<button class="btn choice oddOpt" data-i="\${i}"\${o.k===c.j?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="OddOne.pick(\${i})">\${o.q}</button>\`).join('')}</div>
         <div id="oddOut"></div>
@@ -47279,7 +47279,7 @@ const OddOne = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k, od=TOPIC_LABEL[c.j]||c.j;
-    document.getElementById('oddOut').innerHTML=\`<div id="oddSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🧩 Spotted: that one is \${od}, and the other three are \${nm}.\` : \`Not that one: it is \${nm}, like two others. The odd one is \${od}, in green.\`}</div>\${purse}\${Bounty.drill(ok)}
+    document.getElementById('oddOut').innerHTML=\`<div id="oddSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🦓 Spotted: that one is \${od}, and the other three are \${nm}.\` : \`Not that one: it is \${nm}, like two others. The odd one is \${od}, in green.\`}</div>\${purse}\${Bounty.drill(ok)}
       <div class="cxeg" id="oddRules" style="text-align:left"><b>The three · \${nm}</b><br>\${c.rule}<br><br><b>The odd one · \${od}</b><br>\${c.odd}</div>
       <button class="btn gold" id="oddNext" style="margin-top:8px" onclick="RuleMix.next(OddOne)">Next four</button>
       \${ok ? '' : \`<button class="btn sm" id="oddDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;

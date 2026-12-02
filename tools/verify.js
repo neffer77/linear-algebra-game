@@ -37649,7 +37649,9 @@ const oddOneNotes = (() => {
   want(OD.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (OD.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
-  want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out'), 'met', OD.btn());
+  want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out'), 'met', OD.btn());
+  // its own mark: no other rule drill wears it, and What kind of answer? keeps the puzzle piece
+  want(!/onclick="(?!OddOne)\w+\.ask\(\)">🦓/.test(html) && html.includes('<h2 style="font-size:15px;color:var(--gold)">🦓 Odd one out</h2>') && html.includes('id="trainKind" onclick="KindUp.ask()">🧩 What kind of answer?'), 'own mark', 'Odd one out shares its mark');
   const stats = JSON.stringify(Game.s.topicStats);
   const draw = () => { for (let i = 0; i < 30; i++) { OD.ask(); if (OD.cur && OD.cur !== draw.last) break; } draw.last = OD.cur; return OD.cur; };
   const c = draw(), odd = c.qs.findIndex(o => o.k === c.j), wrong = (odd + 1) % 4;
@@ -37669,7 +37671,7 @@ const oddOneNotes = (() => {
     opts.length = 0; d.qs.forEach((o, i) => { const b = opt(i); if (o.k === d.j) b.dataset.correct = '1'; opts.push(b); });
     OD.pick(r);
     const o = el('oddOut').innerHTML;
-    want(o.includes(`🧩 Spotted: that one is ${TOPIC_LABEL[d.j]}, and the other three are ${TOPIC_LABEL[d.k]}.</div>`) && !o.includes('oddDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5), 'right ' + n, o.slice(0, 300));
+    want(o.includes(`🦓 Spotted: that one is ${TOPIC_LABEL[d.j]}, and the other three are ${TOPIC_LABEL[d.k]}.</div>`) && !o.includes('oddDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5), 'right ' + n, o.slice(0, 300));
     want(el('oddTally').textContent === `Spotted ${n} of ${n + 1} this sitting${RuleRun.say(n)}`, 'tally ' + n, el('oddTally').textContent);
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
