@@ -98,6 +98,7 @@ const SUITES = [
   require('./play/kindslip'),    // a miss of another kind than the answer says so
   require('./play/bestelite'),   // the Bestiary lists the elite twists once a foe is beaten
   require('./play/sittingelite'), // the sitting's tally counts the elites felled
+  require('./play/elitecall'),   // an elite win calls out the same foe with a twist not yet felled
   require('./play/kindup'),      // a sixth rule drill: call a riddle's answer a number, a vector, a matrix or a formula
   require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays
   require('./play/rulemix'),     // the rule drills, mixed: each round dealt at random

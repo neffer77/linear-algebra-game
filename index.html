@@ -9641,6 +9641,36 @@ const Elite = {
     const k=B && B.foe && B.foe.elite==='relentless' && B.hound;
     return k && TOPIC_LABEL[k] ? `<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on ${TOPIC_LABEL[k]} until you answer a fresh one right.</span>` : '';
   },
+  /* Call out an elite. A win over an elite, while the sitting still has
+     twists to fell, puts a call on the victory card's road: the same foe
+     again, at once, as an elite with a twist not yet felled, named on the
+     button with the odds of the fight. It is asked for, never forced, so a
+     knight chasing the full set can chain elites by choice rather than wait
+     on the dice. The twist is chosen as the call is offered and spent by it.
+     Nothing is saved. */
+  called:null,
+  callable(B, counted){
+    if(!counted || !B || B.mode!=='campaign' || !B.foe || !B.foe.elite || !(B.fi>=0) || !(B.ri>=0)) return null;
+    const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
+    if(!left.length) return null;
+    return {ri:B.ri, fi:B.fi, k:R.pick(left), left:left.length};
+  },
+  callHtml(B, counted){
+    const c=this.called=this.callable(B, counted); if(!c) return '';
+    const base=REALMS[c.ri] && REALMS[c.ri].foes[c.fi]; if(!base){ this.called=null; return ''; }
+    const K=this.KINDS[c.k], foe=this.make(base, c.k);
+    return `<div class="panel" id="eliteCall" style="text-align:left;margin:6px 0">
+        <div class="small">⭐ Word of your win spreads, and an elite will answer a call: ${c.left} ${c.left===1 ? 'twist' : 'twists'} still to fell this sitting.</div>
+        <div class="small" id="eliteCallReckon">${Reckon.line(foe, Game.s)}</div>
+        <button class="btn" id="eliteCallGo" style="margin-top:6px" onclick="Elite.callOut()">⭐ Call out a ${K.ic} ${K.nm} ${base.nm}</button>
+      </div>`;
+  },
+  callOut(){
+    const c=this.called; if(!c) return false;
+    this.called=null; this.force=c.k;
+    Battle.begin(c.ri, c.fi);
+    return true;
+  },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
     if(this.force){ const k=this.force; this.force=null; return this.make(foe, k); }
@@ -13710,7 +13740,7 @@ const Battle = {
         ${Letters.card(letter)}
         ${Gauntlet.button(gnt)}
         ${NextFight.html(nx)}
-        ${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Heroic.button(this)}
         ${Scholar.button(this)}

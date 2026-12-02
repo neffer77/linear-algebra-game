@@ -3976,7 +3976,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4308,7 +4308,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4390,7 +4390,7 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
@@ -4829,7 +4829,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -6943,7 +6943,7 @@ const rivalRoadNotes = (() => {
     want(at === 0 && (det < 0 || det > at), `mask ${mask} ${open}`, out);
   }
   const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
-  want(tpl.split('Rival.offer(').length === 2 && tpl.includes('${Road.group([Rival.offer(this), Scout.html(nx),') && tpl.indexOf('${NextFight.html(nx)}') < tpl.indexOf('Rival.offer('), 'card', 'the duel is not offered first on the road, once, below the way on');
+  want(tpl.split('Rival.offer(').length === 2 && tpl.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),') && tpl.indexOf('${NextFight.html(nx)}') < tpl.indexOf('Rival.offer('), 'card', 'the duel is not offered first on the road, once, below the way on');
   return checks;
 })();
 
@@ -13576,7 +13576,7 @@ const rivalNotes = (() => {
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
   want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"') && html.split('Rival.again(duel)').length === 3, 'asked', 'a duel is started from somewhere other than the offer, or a lost duel\'s retries');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
-  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
+  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
 })();
 
@@ -13696,7 +13696,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -13759,7 +13759,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -37755,6 +37755,53 @@ const twistTallyNotes = (() => {
   return { checks };
 })();
 console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the ten twists are felled)`);
+/* Call out an elite. A counted campaign win over an elite, while the
+   sitting still has twists to fell, offers a call on the victory card: the
+   same foe again at once, as an elite with a twist not yet felled. A plain
+   win, a practice or a duel, a sitting with every twist felled and an
+   unknown foe offer nothing; the call never names a felled twist; pressing
+   it sets that twist to roll and begins the fight once; nothing is saved. */
+const callOutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('call out', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), body = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const REALMS = [{ foes: [{ nm: 'Gnoll', hp: 40, atk: 5 }, { nm: 'Wraith', hp: 50, atk: 6 }] }];
+  const began = [], Battle = { begin: (ri, fi) => began.push([ri, fi]) };
+  const Reckon = { line: (foe, s) => `odds for ${foe.nm}` };
+  const Sitting = { twists: [] };
+  let pickArg = null;
+  const R = { pick: arr => { pickArg = arr.slice(); return arr[arr.length - 1]; } };
+  const Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'REALMS', 'Reckon', 'Battle', 'Sitting', body + ';return Elite;')(R, {}, {}, { s: {} }, {}, {}, REALMS, Reckon, Battle, Sitting);
+  const B = (o = {}) => Object.assign({ mode: 'campaign', ri: 0, fi: 1, foe: { nm: 'Swift Wraith', elite: 'swift' } }, o);
+  want(Elite.callable(B(), true) !== null, 'offered', 'no call after an elite win');
+  want(Elite.callable(B(), false) === null, 'uncounted', 'a call after an uncounted win');
+  want(Elite.callable(B({ foe: { nm: 'Wraith' } }), true) === null, 'plain', 'a call after a plain win');
+  want(Elite.callable(B({ mode: 'practice' }), true) === null, 'practice', 'a call outside the campaign');
+  want(Elite.callable(B({ fi: -1 }), true) === null, 'no foe', 'a call with no foe to name');
+  want(Elite.callable(null, true) === null, 'no battle', 'a call with no battle');
+  Sitting.twists = Elite.ORDER.slice();
+  want(Elite.callable(B(), true) === null && Elite.callHtml(B(), true) === '' && Elite.called === null, 'all felled', 'a call with every twist felled');
+  Sitting.twists = Elite.ORDER.slice(0, 3);
+  const c = Elite.callable(B(), true);
+  want(c && c.left === Elite.ORDER.length - 3 && pickArg.length === Elite.ORDER.length - 3 && !pickArg.some(k => Sitting.twists.includes(k)) && !Sitting.twists.includes(c.k), 'fresh', JSON.stringify([c, pickArg]));
+  want(c && c.ri === 0 && c.fi === 1, 'same foe', JSON.stringify(c));
+  const h = Elite.callHtml(B(), true), k = Elite.called && Elite.called.k, K = Elite.KINDS[k] || {};
+  want(h.includes('id="eliteCall"') && h.includes('id="eliteCallGo"') && h.includes(`${Elite.ORDER.length - 3} twists still to fell this sitting`), 'panel', h);
+  want(h.includes(`Call out a ${K.ic} ${K.nm} Wraith`) && h.includes('odds for ') && h.includes('onclick="Elite.callOut()"'), 'button', h);
+  Sitting.twists = Elite.ORDER.slice(1);
+  const h1 = Elite.callHtml(B(), true);
+  want(h1.includes('1 twist still to fell this sitting') && Elite.called.k === Elite.ORDER[0], 'one left', h1);
+  Elite.force = null; began.length = 0;
+  want(Elite.callOut() === true && Elite.force === Elite.ORDER[0] && began.length === 1 && began[0][0] === 0 && began[0][1] === 1 && Elite.called === null, 'call', JSON.stringify([Elite.force, began]));
+  want(Elite.callOut() === false && began.length === 1, 'once', 'a second press begins again');
+  want(Elite.callHtml(B(), true) !== '' && Elite.called !== null, 'set again', 'no call to clear');
+  want(Elite.callHtml(B({ foe: { nm: 'Wraith' } }), true) === '' && Elite.called === null, 'cleared', 'a stale call stays after a plain win');
+  want(html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),'), 'wired', 'not on the victory card');
+  want(!/Game\.s\.(called|eliteCall)/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  call out           ${pad(callOutNotes.checks.toLocaleString(), 12)}  (an elite win offers the same foe again as an elite with a twist not yet felled)`);
 /* Fresh twists first. While the sitting has twists still to fell, an elite
    rolls one of those; with every twist felled, or no sitting, any of the
    ten. A first meeting is never an elite, the odds are as they were, and

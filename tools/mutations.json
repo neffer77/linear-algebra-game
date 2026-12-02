@@ -1,46 +1,53 @@
 {
-  "change": "Hooded practice",
+  "change": "Call out an elite",
   "mutations": [
     {
-      "name": "hooded practice: never drawn hooded",
+      "name": "call out: after any win",
       "file": "index.html",
-      "find": "      if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked\n",
-      "replace": "\n",
+      "find": "if(!counted || !B || B.mode!=='campaign' || !B.foe || !B.foe.elite || ",
+      "replace": "if(!counted || !B || B.mode!=='campaign' || !B.foe || ",
       "run": "verify"
     },
     {
-      "name": "hooded practice: off leaves it",
+      "name": "call out: names a felled twist",
       "file": "index.html",
-      "find": "    if(!this.hood) Elite.unhood(box);\n    else if(this.canHood()) Elite.cover(box);",
-      "replace": "    if(this.canHood()) Elite.cover(box);",
+      "find": "    return {ri:B.ri, fi:B.fi, k:R.pick(left), left:left.length};",
+      "replace": "    return {ri:B.ri, fi:B.fi, k:R.pick(this.ORDER), left:left.length};",
       "run": "verify"
     },
     {
-      "name": "hooded practice: hoods answered",
+      "name": "call out: with every twist felled",
       "file": "index.html",
-      "find": " && !(e && e.style.display==='block');\n  },",
-      "replace": ";\n  },",
+      "find": "    if(!left.length) return null;\n    return {ri:B.ri",
+      "replace": "    return {ri:B.ri",
       "run": "verify"
     },
     {
-      "name": "hooded practice: hoods ladder steps",
+      "name": "call out: never forced",
       "file": "index.html",
-      "find": "return this.hood && !!this.cur && this.step()===this.cur && ",
-      "replace": "return this.hood && !!this.cur && ",
+      "find": "    this.called=null; this.force=c.k;\n",
+      "replace": "    this.called=null;\n",
       "run": "verify"
     },
     {
-      "name": "hooded practice: label stuck",
+      "name": "call out: begins twice",
       "file": "index.html",
-      "find": "  hoodLabel(){ return `🙈 Hood the answers: ${this.hood ? 'on' : 'off'}`; },",
-      "replace": "  hoodLabel(){ return `🙈 Hood the answers: off`; },",
+      "find": "    const c=this.called; if(!c) return false;\n",
+      "replace": "    const c=this.called; if(!c) return false;\n    Battle.begin(c.ri, c.fi);\n",
       "run": "verify"
     },
     {
-      "name": "hooded practice: empty box hooded",
+      "name": "call out: not on the card",
       "file": "index.html",
-      "find": "box.querySelector('.hoodBtn') || !box.querySelector('.choice')) return false;",
-      "replace": "box.querySelector('.hoodBtn')) return false;",
+      "find": "Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),",
+      "replace": "Rival.offer(this), Scout.html(nx),",
+      "run": "verify"
+    },
+    {
+      "name": "call out: stale call kept",
+      "file": "index.html",
+      "find": "    const c=this.called=this.callable(B, counted); if(!c) return '';",
+      "replace": "    const c=this.callable(B, counted); if(!c) return ''; this.called=c;",
       "run": "verify"
     }
   ]
