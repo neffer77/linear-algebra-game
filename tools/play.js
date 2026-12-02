@@ -102,6 +102,7 @@ const SUITES = [
   require('./play/elitehint'),   // the map says the odds of an elite rematch and what one pays
   require('./play/rulemix'),     // the rule drills, mixed: each round dealt at random
   require('./play/rankup'),      // an eighth rule drill: put three riddles in order of their answers
+  require('./play/oddone'),      // a ninth rule drill: four riddles, spot the one that needs another rule
   require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic

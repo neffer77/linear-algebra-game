@@ -1,32 +1,39 @@
 {
-  "change": "A hunt for old riddles",
+  "change": "Odd one out",
   "mutations": [
     {
-      "name": "old hunt: never counted",
+      "name": "odd one: the odd one is the topic's own",
       "file": "index.html",
-      "find": "if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);",
-      "replace": "OldRiddle.note(this, ok);",
+      "find": "const ok=c.qs[i].k===c.j;",
+      "replace": "const ok=c.qs[i].k===c.k;",
       "run": "verify"
     },
     {
-      "name": "old hunt: rolled in the first realm",
+      "name": "odd one: the odd topic may be a twin",
       "file": "index.html",
-      "find": "some(k=>+k.split(':')[0]>0)",
-      "replace": "some(k=>+k.split(':')[0]>=0)",
+      "find": "const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();",
+      "replace": "const j=R.pick(Object.keys(GEN).filter(x=>x!==k)), qs=[], seen=new Set();",
       "run": "verify"
     },
     {
-      "name": "old hunt: points at a boss",
+      "name": "odd one: two of the topic",
       "file": "index.html",
-      "find": "REALMS[nx.ri].foes[nx.fi].boss ? 0 : nx.fi",
-      "replace": "nx.fi",
+      "find": "for(let i=0; i<12 && qs.length<3; i++){\n      const x=this.one(k);",
+      "replace": "for(let i=0; i<12 && qs.length<2; i++){\n      const x=this.one(k);",
       "run": "verify"
     },
     {
-      "name": "old hunt: misses count",
+      "name": "odd one: never pays the bounty",
       "file": "index.html",
-      "find": "if(OldRiddle.note(this, ok) && ok) Bounty.bump",
-      "replace": "if(OldRiddle.note(this, ok)) Bounty.bump",
+      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('odd', this.run);",
+      "replace": "    const purse=RuleRun.pay('odd', this.run);",
+      "run": "verify"
+    },
+    {
+      "name": "odd one: left out of the mix",
+      "file": "index.html",
+      "find": "KindUp,MagUp,RankUp,OddOne]; },",
+      "replace": "KindUp,MagUp,RankUp]; },",
       "run": "verify"
     }
   ]

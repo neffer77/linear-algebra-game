@@ -46271,7 +46271,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the eight are worth 🪙 160 at most; it pays only
+     sitting for each drill, so the nine are worth 🪙 180 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -46975,13 +46975,87 @@ const KindUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Odd one out. Four riddles: three of one met topic, and one of another
+   topic whose rule is different and whose name shares no word with it, its
+   strand's first. Which one needs a different rule? Seeing that three riddles
+   are one kind under their different numbers is how a knight knows which rule
+   to reach for, before any sum. Picking names both topics and shows both
+   rules. Riddles drawn with a figure are left out, so the four read as words.
+   Nothing is recorded and nothing saved: the tally is the sitting's. */
+const OddOne = {
+  n:0, right:0, run:0, cur:null,
+  // one riddle of a topic, read without a figure, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const q=st && !st.fig && String(st.q||'').trim();
+    return q ? {k, q} : null;
+  },
+  make(k){
+    const opts=NameRule.options(k); if(!opts) return null;
+    const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();
+    for(let i=0; i<12 && qs.length<3; i++){
+      const x=this.one(k);
+      if(x && !seen.has(x.q)){ seen.add(x.q); qs.push(x); }
+    }
+    if(qs.length<3) return null;
+    const odd=this.one(j);
+    if(!odd || seen.has(odd.q)) return null;
+    return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return `<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out
+        <span class="small" style="font-weight:400"><br>Four riddles, three of one kind: spot the one that needs another rule</span></button>`;
+  },
+  tally(){ return this.n ? `Spotted ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 Odd one out</h2>
+        <div class="sub" style="margin-top:4px">One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
+        <div id="oddOpts" style="margin-top:8px">${c.qs.map((o,i)=>`<button class="btn choice oddOpt" data-i="${i}"${o.k===c.j?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="OddOne.pick(${i})">${o.q}</button>`).join('')}</div>
+        <div id="oddOut"></div>
+        <div class="small" id="oddTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="oddBack" onclick="RuleMix.stop(); OddOne.close()">← Other drills</button>`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !c.qs[i]) return;
+    c.done=true;
+    const ok=c.qs[i].k===c.j;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('odd', this.run);
+    document.querySelectorAll('#oddOpts .oddOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k, od=TOPIC_LABEL[c.j]||c.j;
+    document.getElementById('oddOut').innerHTML=`<div id="oddSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🧩 Spotted: that one is ${od}, and the other three are ${nm}.` : `Not that one: it is ${nm}, like two others. The odd one is ${od}, in green.`}</div>${purse}${Bounty.drill(ok)}
+      <div class="cxeg" id="oddRules" style="text-align:left"><b>The three · ${nm}</b><br>${c.rule}<br><br><b>The odd one · ${od}</b><br>${c.odd}</div>
+      <button class="btn gold" id="oddNext" style="margin-top:8px" onclick="RuleMix.next(OddOne)">Next four</button>
+      ${ok ? '' : `<button class="btn sm" id="oddDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('oddTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
    pick topics for you, so on a phone that panel ran to eight tall buttons and
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Eight rule drills, each a button of its own, and a
+/* Rule drills, mixed. Nine rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -46990,7 +47064,7 @@ const KindUp = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47019,7 +47093,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;
@@ -47027,7 +47101,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }

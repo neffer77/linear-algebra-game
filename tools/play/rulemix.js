@@ -13,7 +13,7 @@ const { sleep } = require('./harness');
 const read = t => t.ev(() => ({
   tag: (document.getElementById('mixTag') || {}).textContent || '',
   drill: (document.querySelector('#trainPick > .panel') || {}).id || '',
-  prev: RuleMix.prev && Object.entries({ NameRule, FindQ, CheckWork, SizeUp, SignUp, KindUp, MagUp, RankUp }).find(([, d]) => d === RuleMix.prev)[0],
+  prev: RuleMix.prev && Object.entries({ NameRule, FindQ, CheckWork, SizeUp, SignUp, KindUp, MagUp, RankUp, OddOne }).find(([, d]) => d === RuleMix.prev)[0],
   on: RuleMix.on, wide: document.documentElement.scrollWidth <= innerWidth + 1,
 }));
 
