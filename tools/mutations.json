@@ -1,60 +1,32 @@
 {
-  "change": "Same rule?",
+  "change": "Twists, in the tally",
   "mutations": [
     {
-      "name": "same rule: always the same",
+      "name": "twist tally: never said",
       "file": "index.html",
-      "find": "    const same=R.chance(0.5), two=same ? own : R.pick(others);\n",
-      "replace": "    const same=true, two=same ? own : R.pick(others);\n",
+      "find": "'elite':'elites'}${this.twistTally()}` : ''}",
+      "replace": "'elite':'elites'}` : ''}",
       "run": "verify"
     },
     {
-      "name": "same rule: the other's rule wrong",
+      "name": "twist tally: all never said",
       "file": "index.html",
-      "find": "    a.rule=own.rule; b.rule=two.rule;\n",
-      "replace": "    a.rule=own.rule; b.rule=own.rule;\n",
+      "find": "    return n>=all ? `, all <b>${all}</b> twists` : `, <b>${n}</b> of ${all} twists`;\n",
+      "replace": "    return `, <b>${n}</b> of ${all} twists`;\n",
       "run": "verify"
     },
     {
-      "name": "same rule: answer flipped",
+      "name": "twist tally: said with none",
       "file": "index.html",
-      "find": "    const ok=!!yes===c.same;\n",
-      "replace": "    const ok=!yes===c.same;\n",
+      "find": "    if(!n || !E) return '';\n    const all=E.ORDER.length;",
+      "replace": "    if(!E) return '';\n    const all=E.ORDER.length;",
       "run": "verify"
     },
     {
-      "name": "same rule: counted twice",
+      "name": "twist tally: count off",
       "file": "index.html",
-      "find": "    const c=this.cur; if(!c || c.done) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
-      "replace": "    const c=this.cur; if(!c) return;\n    c.done=true;\n    const ok=!!yes===c.same;",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: bounty unpaid",
-      "file": "index.html",
-      "find": "    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('same', this.run);",
-      "replace": "    const purse=RuleRun.pay('same', this.run);",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: practise the wrong topic",
-      "file": "index.html",
-      "find": "const other=c.xs.find(x=>x.k!==c.k), mk=other ? other.k : c.k;",
-      "replace": "const other=c.xs.find(x=>x.k===c.k), mk=other ? other.k : c.k;",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: left out of the mix",
-      "file": "index.html",
-      "find": "RankUp,OddOne,MatchUp,SameRule]; },",
-      "replace": "RankUp,OddOne,MatchUp]; },",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: offered unmet",
-      "file": "index.html",
-      "find": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    if(!Game.s) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "find": "    const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;\n    if(!n || !E) return '';",
+      "replace": "    const n=this.elites, E=typeof Elite!=='undefined' ? Elite : null;\n    if(!n || !E) return '';",
       "run": "verify"
     }
   ]

@@ -37724,6 +37724,37 @@ const twistsFelledNotes = (() => {
   return { checks };
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
+/* Twists, in the tally: once a twist has fallen the sitting's tally says how
+   many of the nine it has felled beside the elites, all nine once they are,
+   and a repeat or a plain win leaves the count as it was. */
+const twistTallyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('twist tally', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const src = html.slice(html.indexOf('const Sitting = {'), html.indexOf('/* A comeback.'));
+  const S = new Function('Elite', src + ';return Sitting;')(Elite); S.parts = t => t;
+  const win = elite => S.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite } }, 10);
+  win(undefined);
+  want(S.twistTally() === '' && !S.html().includes('⭐'), 'none', S.html());
+  const seen = [];
+  const order = Elite.ORDER.slice().reverse();
+  order.forEach((k, i) => {
+    win(k); seen.push(k);
+    const part = i + 1 >= 9 ? ', all <b>9</b> twists' : `, <b>${i + 1}</b> of 9 twists`;
+    want(S.twistTally() === part && S.html().includes(` · ⭐ <b>${S.elites}</b> ${S.elites === 1 ? 'elite' : 'elites'}${part} · `), 'after ' + k, S.html());
+    // a repeat and a plain win leave it
+    win(order[0]); win(undefined);
+    want(S.twistTally() === part, 'again ' + k, S.twistTally());
+  });
+  want(S.elites === 18 && S.twists.length === 9, 'counts', `${S.elites} ${S.twists.length}`);
+  const S0 = new Function(src + ';return Sitting;')(); S0.parts = t => t;
+  S0.won({ mode: 'campaign', runBest: 1, foe: { nm: 'X', elite: 'swift' } }, 10);
+  want(S0.twistTally() === '' && S0.html().includes(' · ⭐ <b>1</b> elite · '), 'no elites known', S0.html());
+  want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the nine twists are felled)`);
 /* Fresh twists first. While the sitting has twists still to fell, an elite
    rolls one of those; with every twist felled, or no sitting, any of the
    nine. A first meeting is never an elite, the odds are as they were, and

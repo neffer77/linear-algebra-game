@@ -12172,9 +12172,18 @@ const Sitting = {
   parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
+  /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
+     how many of the nine twists the sitting has felled, or that it has all of
+     them, so the set can be followed from the map between fights. */
+  twistTally(){
+    const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;
+    if(!n || !E) return '';
+    const all=E.ORDER.length;
+    return n>=all ? \`, all <b>\${all}</b> twists\` : \`, <b>\${n}</b> of \${all} twists\`;
+  },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
