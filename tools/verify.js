@@ -7719,7 +7719,7 @@ const slipWatchNotes = (() => {
     want(strip(S.watch('det', true)).startsWith(`🔁 Your slip here, ${n} times: You swapped the diagonals: ${n - 1}.`), 'count ' + n, S.watch('det', true));
   }
   want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite);"), 'fight', 'the fight does not name the slip to watch');
-  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);"), 'yard', 'the yard does not name the slip to watch');
+  want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);"), 'yard', 'the yard does not name the slip to watch');
   return checks;
 })();
 /* Crit after crit. A right answer that crits says so in the verdict, with
@@ -12128,6 +12128,39 @@ const trainRuleNotes = (() => {
   }
   want(T.slipRuleHtml(null) === '' && T.slipRuleHtml({}) === '' && T.slipRuleHtml({ slip: null }) === '', 'nothing', 'folded with nothing slipped');
   want(html.split('this.slipRuleHtml(this.last)').length === 2, 'drawn', 'leaving a drill does not fold the rule');
+  return { checks };
+})();
+/* The rule, to bring it back: the first question on a weak topic being
+   brought back in a drill folds its rule above, closed; a second question on
+   it, a teaching card, a topic not under review or one with no rule folds
+   nothing, and a new drill folds it again. */
+const trainRecallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ts = html.indexOf('\nconst Train = {');
+  const a = html.indexOf('\n  recallHtml(k){', ts), src = html.slice(a, html.indexOf('\n  },\n', a) + 5);
+  const RULES = { a: { rule: 'Rule A', eg: 'eg A' }, b: { rule: 'Rule B' } }, TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' };
+  const FellRule = { of: k => RULES[k] || null };
+  const review = new Set(['a', 'b', 'c']);
+  const Mastery = { isReview: k => review.has(k) }, Game = { s: {} };
+  const T = new Function('TOPIC_LABEL', 'FellRule', 'Mastery', 'Game', 'return {' + src + '};')(TOPIC_LABEL, FellRule, Mastery, Game);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('train recall', key, msg); };
+  for (const k of ['a', 'b', 'c']) {
+    const h = T.recallHtml(k);
+    if (!RULES[k]) { want(h === '', 'none ' + k, h); continue; }
+    want(h.includes(`id="trainRecall" data-k="${k}"`) && h.includes(`<summary>📜 The rule for ${TOPIC_LABEL[k]}, to bring it back</summary><div class="cxrule">${RULES[k].rule}</div>`) && h.includes('cxeg') === !!RULES[k].eg && !/<details[^>]* open/.test(h), 'said ' + k, h);
+    want(T.recallHtml(k) === '', 'twice ' + k, 'a second question on it folds the rule again');
+  }
+  T.recalled = {}; review.delete('a');
+  want(T.recallHtml('a') === '', 'not review', 'a topic not being brought back folds its rule');
+  review.add('a'); T.lesson = { card: '<div class="lcard"></div>' };
+  want(T.recallHtml('a') === '', 'card', 'a teaching card is doubled by the fold');
+  T.lesson = { card: '' };
+  want(T.recallHtml('a') !== '', 'empty card', 'an empty card stops the fold');
+  T.recalled = {}; T.lesson = null; Game.s = null;
+  want(T.recallHtml('b') === '', 'no knight', 'a fold with no knight');
+  const start = html.slice(html.indexOf('\n  startPool(what){', ts), html.indexOf('\n  },\n', html.indexOf('\n  startPool(what){', ts)));
+  want(start.includes('this.recalled={};'), 'start', 'a new drill does not fold the rules again');
   return { checks };
 })();
 /* Fortune, in the tally: the sitting's tally counts each chest that fortune
@@ -36971,6 +37004,7 @@ console.log(`  sitting run          ${String(sittingRunNotes.checks).padStart(5)
 console.log(`  row bounty           ${String(rowBountyNotes.checks).padStart(5)}  (the board can ask for two or three wins at S in a row, counted by the longest run)`);
 console.log(`  loot dry             ${String(lootDryNotes.checks).padStart(5)}  (three plain finds in a row of campaign chests, and the next finds rare at the least)`);
 console.log(`  next s chest         ${String(nextSChestNotes.checks).padStart(5)}  (the next fight's line says when an S there pays a sure chest for the run)`);
+console.log(`  train recall         ${String(trainRecallNotes.checks).padStart(5)}  (a weak topic brought back in a drill folds its rule above its first question)`);
 console.log(`  train rule           ${String(trainRuleNotes.checks).padStart(5)}  (leaving a drill folds the rule for the topic that slipped most)`);
 console.log(`  fortune tally        ${String(fortuneTallyNotes.checks).padStart(5)}  (the sitting's tally counts the chests that fortune turned rare)`);
 console.log(`  slip rule            ${String(slipRuleNotes.checks).padStart(5)}  (a won fight with a slip folds the rule for the topic that fell furthest)`);

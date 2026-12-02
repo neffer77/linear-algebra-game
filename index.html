@@ -46856,7 +46856,7 @@ const Train = {
     else if(/^strand:\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
-    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0};
+    this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -46888,7 +46888,7 @@ const Train = {
       Lesson.chip(this.lesson) + this.toSolidLine(key) +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
-    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true);
+    document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
     box.classList.remove('tiles','grid2');
@@ -47038,6 +47038,19 @@ const Train = {
      drill again, and a workshop where one is built, but not the rule itself,
      which a fall and the daily fold for what slipped. It is folded under
      them now, closed until tapped. Read off the drill; nothing is saved. */
+  /* The rule, to bring it back. A weak topic brought back in a drill was
+     asked cold: its rule came only after a miss. Now the first question on it
+     in a drill folds the rule and its example above, closed until tapped, so
+     what has slipped can be read before it is asked. A card that already
+     teaches it, a topic not being brought back, or a second question on it in
+     the same drill folds nothing. */
+  recallHtml(k){
+    if(!Game.s || !Mastery.isReview(k) || (this.lesson && this.lesson.card)) return '';
+    const seen=this.recalled||(this.recalled={});
+    const c=FellRule.of(k); if(!c || seen[k]) return '';
+    seen[k]=1;
+    return `<details class="fellRule" id="trainRecall" data-k="${k}" style="margin:0 0 8px;text-align:left"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, to bring it back</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+  },
   slipRuleHtml(s){
     const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);
     if(!c) return '';

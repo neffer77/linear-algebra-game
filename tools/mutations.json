@@ -1,32 +1,32 @@
 {
-  "change": "The run hunt, in the fight",
+  "change": "The rule, to bring it back",
   "mutations": [
     {
-      "name": "hunt tag: unsaid",
+      "name": "recall: unsaid",
       "file": "index.html",
-      "find": ": a sure chest' : ''}${this.huntTag(this.sRun+1)}` : ''; },",
-      "replace": ": a sure chest' : ''}` : ''; },",
+      "find": "Slips.watch(this.cur.key, true) + this.recallHtml(key);",
+      "replace": "Slips.watch(this.cur.key, true);",
       "run": "verify"
     },
     {
-      "name": "hunt tag: paid still named",
+      "name": "recall: every question",
       "file": "index.html",
-      "find": "x.id==='row' && x.p<x.n && n>=x.n",
-      "replace": "x.id==='row' && n>=x.n",
+      "find": "if(!c || seen[k]) return '';",
+      "replace": "if(!c) return '';",
       "run": "verify"
     },
     {
-      "name": "hunt tag: too soon",
+      "name": "recall: open",
       "file": "index.html",
-      "find": "x.id==='row' && x.p<x.n && n>=x.n",
-      "replace": "x.id==='row' && x.p<x.n && n>=x.n-1",
+      "find": "<details class=\"fellRule\" id=\"trainRecall\"",
+      "replace": "<details open class=\"fellRule\" id=\"trainRecall\"",
       "run": "verify"
     },
     {
-      "name": "hunt tag: wrong purse",
+      "name": "recall: not only review",
       "file": "index.html",
-      "find": "` · fills the run hunt, 🪙 ${b.gold}`",
-      "replace": "` · fills the run hunt, 🪙 ${b.gold*2}`",
+      "find": "if(!Game.s || !Mastery.isReview(k) || (this.lesson && this.lesson.card)) return '';",
+      "replace": "if(!Game.s || (this.lesson && this.lesson.card)) return '';",
       "run": "verify"
     }
   ]
