@@ -1,32 +1,25 @@
 {
-  "change": "Fortune, in the tally",
+  "change": "Fortune, near",
   "mutations": [
     {
-      "name": "fortune tally: uncounted",
+      "name": "fortune near: unsaid",
       "file": "index.html",
-      "find": "    if(turned){ rar='rare'; this.turns++; }\n",
-      "replace": "    if(turned){ rar='rare'; }\n",
+      "find": "    : this.plainRun===this.DRY-1 ? `<div",
+      "replace": "    : false ? `<div",
       "run": "verify"
     },
     {
-      "name": "fortune tally: unsaid",
+      "name": "fortune near: a find early",
       "file": "index.html",
-      "find": "in a row at best` : ''}` : ''}${this.fortune()} · 🎖️",
-      "replace": "in a row at best` : ''}` : ''} · 🎖️",
+      "find": "    : this.plainRun===this.DRY-1 ? `<div",
+      "replace": "    : this.plainRun>=1 ? `<div",
       "run": "verify"
     },
     {
-      "name": "fortune tally: said at none",
+      "name": "fortune near: miscounted",
       "file": "index.html",
-      "find": "Loot.turns : 0; return n>0 ? ` · 🍀",
-      "replace": "Loot.turns : 0; return n>=0 ? ` · 🍀",
-      "run": "verify"
-    },
-    {
-      "name": "fortune tally: one times",
-      "file": "index.html",
-      "find": "${n===1?'time':'times'}` : ''; },",
-      "replace": "${n<1?'time':'times'}` : ''; },",
+      "find": "🍀 ${this.DRY-1} plain finds in a row: one more",
+      "replace": "🍀 ${this.DRY} plain finds in a row: one more",
       "run": "verify"
     }
   ]

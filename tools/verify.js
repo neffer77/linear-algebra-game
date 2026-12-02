@@ -12014,7 +12014,8 @@ const lootDryNotes = (() => {
     if (step % 7 === 0) { L.note(null); want(L.plainRun === run, `no chest ${step}`, 'a fight with no chest moved the count'); }
   }
   for (let n = 0; n < 9; n++) { L.plainRun = n; const h = L.ahead();
-    want(n >= 3 ? h.includes('id="heroDry"') && h.endsWith('🍀 Fortune has turned: your next chest finds rare at the least</div>') : h === '', `ahead ${n}`, h); }
+    want(n >= 3 ? h.includes('id="heroDry"') && h.endsWith('🍀 Fortune has turned: your next chest finds rare at the least</div>')
+      : n === 2 ? h.includes('id="heroNear"') && h.endsWith('🍀 2 plain finds in a row: one more, and fortune turns</div>') : h === '', `ahead ${n}`, h); }
   want(html.split('Loot.ahead()').length === 2 && html.includes('${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">'), 'ahead place', 'the map\'s card does not say fortune has turned');
   want(turns > 100 && plainRolls > 1000, 'enough', `too few turns to check: ${turns} of ${plainRolls}`);
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));

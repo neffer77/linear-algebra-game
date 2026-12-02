@@ -60,6 +60,9 @@ module.exports = {
     await t.ev(() => { Sitting.sRun = 0; Loot.plainRun = 2; });
     const c = await win(t);
     t.ok('a third plain find in a row, and the next fight\'s line says a chest there finds rare', c.rar !== 'rare' && c.run === 3 && c.next.endsWith('🍀 A chest there finds rare at the least.'), JSON.stringify(c));
+    const near = await t.ev(() => { if (Chest.pending) Chest.close(); Loot.plainRun = 2; UI.go('s-map'); UI.renderMap(); const e = document.getElementById('heroNear'), r = e && e.getBoundingClientRect();
+      return { line: e ? e.textContent : '', fits: !!e && r.right <= innerWidth + 1, dry: !!document.getElementById('heroDry') }; });
+    t.ok('two plain finds in a row, and the map\'s card says one more turns fortune', near.line === '🍀 2 plain finds in a row: one more, and fortune turns' && near.fits && !near.dry, JSON.stringify(near));
     await t.ev(() => { if (Chest.pending) Chest.close(); Loot.rollRarity = window.__rr; Elite.CHANCE = window.__eliteChance; Loot.plainRun = 0; Loot.turns = 0; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   },
