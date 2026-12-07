@@ -30999,6 +30999,12 @@ const dotShadowNotes = (() => {
   plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('dotshadow', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
   if (env.toasts.join(' | ') !== '✓ A long v shares it out · Long arrow, short shadow · A shadow cast backwards · A slip caught and fixed | ✓ Right on the first check') fail('dotshadow', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
   if (env.banners.join() !== 'LONGEST SHADOW / every shadow ranked') fail('dotshadow', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  // with two longer arrows behind one short shadow, the readout names the pair furthest apart in length, wherever it falls in the round
+  { const keep = S.ROUNDS, ri = S.ri;
+    S.ROUNDS = [[[[1, 4], [1, 0]], [[3, 1], [1, 0]], [[2, 0], [1, 0]], [[-1, 0], [1, 0]]]]; S.ri = 0;
+    const lg = S.longs();
+    if (lg.length !== 2 || lg[0].join() !== '0,2') fail('dotshadow', 'longest', `the long pairs come as ${JSON.stringify(lg)}, not with A against C first`);
+    S.ROUNDS = keep; S.ri = ri; }
   // the tab is offered beside the other three, and the Tome names it
   if (!/\['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v'\]\]/.test(script)) fail('dotshadow', 'tab', 'the workshop does not offer Rank the shadows');
   if (!/this\.tab==='angle' \? DotTurn\.html\(\) : DotShadow\.html\(\)/.test(script)) fail('dotshadow', 'tab', 'the rank tab does not open the shadows');
