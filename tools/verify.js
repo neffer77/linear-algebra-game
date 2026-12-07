@@ -31845,12 +31845,12 @@ const chordPickNotes = (() => {
     cut('const ChordPick = {', '/* ---------- The chord workshop: the mean value theorem by hand') + 'return ChordPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const MeanValue = {', '\n};\n');
-  if (!html.includes('<div id="mvtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a curve by hand, pick which number is c, or call whether each c lies left or right of the middle"></div>\n    <div class="panel">\n      <div id="mvpBox"></div>')) fail('chordpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="mvtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a curve by hand, pick which number is c, call whether each c lies left or right of the middle, or find the slip"></div>\n    <div class="panel">\n      <div id="mvpBox"></div>')) fail('chordpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['mvtMoveRow', 'mvtGoalPanel', 'mvpBox', 'mvtTab']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('chordpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('chordpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','📐 Walk it by hand','Pick a curve and walk a point along it until its tangent matches the chord'],['pick','🎯 Which c?','See a curve on an interval with its chord, and pick which of four numbers is c'],['turn','⚖️ Left or right?','See four curves with their chords, and call whether each c lies left of the middle, at it, or right']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="MeanValue.setTab(\'${t}\')"')) fail('chordpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','📐 Walk it by hand','Pick a curve and walk a point along it until its tangent matches the chord'],['pick','🎯 Which c?','See a curve on an interval with its chord, and pick which of four numbers is c'],['turn','⚖️ Left or right?','See four curves with their chords, and call whether each c lies left of the middle, at it, or right'],['slip','🔎 Find the slip','See c worked out, and find the line where it goes wrong']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="MeanValue.setTab(\'${t}\')"')) fail('chordpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['mvtSets','mvtFig','mvtMoveRow','mvtRead','mvtGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('chordpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('mvpBox').innerHTML=!pick ? '' : this.tab==='pick' ? ChordPick.html() : ChordTurn.html();\n    if(pick) return;")) fail('chordpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('mvpBox').innerHTML=!pick ? '' : this.tab==='pick' ? ChordPick.html() : this.tab==='turn' ? ChordTurn.html() : ChordSlip.html();\n    if(pick) return;")) fail('chordpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
   if (!html.includes('On x² c falls half way; on x³ and 4/x it does not. Then turn it round: see a curve on an interval with its chord, and pick which of four numbers is c. Or call it:')) fail('chordpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
@@ -43615,6 +43615,143 @@ const undoSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  undos mended             ${pad(undoSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the undo workshop, every line read back off its button and checked from A alone, exactly one going wrong at its slip's own line, the true A⁻¹ worked again and seen to bring î and ĵ home; ${undoSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+const chordSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const p0 = script.indexOf('const ChordPick = {'), a0 = script.indexOf('const ChordSlip = {');
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)}; const MeanValue = {render(){ env.renders++; }};" +
+    script.slice(p0, script.indexOf('\n/* ', p0)) + '\n' +
+    script.slice(a0, script.indexOf('\nconst MeanValue = {', a0)) + 'return ChordSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('chordslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const red = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return [n / g || 0, d / g]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const fs_ = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const fr = t => { const [n, d] = t.replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  // a sum of terms written as it is read, built here afresh: 2x² − x + 3
+  const poly = T => { let o = ''; for (const [c, x] of T) { if (!c) continue; const s = Math.abs(c) === 1 && x ? x : Math.abs(c) + x; o += o ? ` ${c < 0 ? '−' : '+'} ${s}` : `${c < 0 ? '−' : ''}${s}`; } return o || '0'; };
+  // f(x) worked out: p times x², then q·x and r as numbers
+  const wk = (p, q, r, x) => { let o = (p < 0 ? '−' : '') + (Math.abs(p) === 1 ? '' : Math.abs(p) + '·') + x * x; for (const v of [q * x, r]) if (v) o += ` ${v < 0 ? '−' : '+'} ${Math.abs(v)}`; return o; };
+  const at = (p, q, r, x, v) => (x === 0 ? `f(0) = ${ng(v)}` : `f(${ng(x)}) = ${wk(p, q, r, x)} = ${ng(v)}`);
+  const quo = (n, d, f) => { const t = `${ng(n)}/${pn(d)}`; return t === fs_(f) ? t : `${t} = ${fs_(f)}`; };
+  const read = () => txt(S.html().split('id="cdsRead"')[1].replace(/^[^>]*>/, ''));
+  const FR = '(−?\\d+(?:/\\d+)?)', N = '(−?\\d+)', P = '(\\(−\\d+\\)|\\d+)';
+  const l1 = new RegExp(`^Ends: f\\(${N}\\) = ${N} and f\\(${N}\\) = ${N}$`);
+  const l2r = new RegExp(`^Chord slope: \\(f\\(b\\) − f\\(a\\)\\)/\\(b − a\\) = \\(${N} − ${P}\\)/\\(${N} − ${P}\\) = (?:${N}/${P} = )?${FR}$`);
+  const l2f = new RegExp(`^Chord slope: \\(b − a\\)/\\(f\\(b\\) − f\\(a\\)\\) = \\(${N} − ${P}\\)/\\(${N} − ${P}\\) = (?:${N}/${P} = )?${FR}$`);
+  const l3 = new RegExp(`^f′\\(x\\) = (−?)(\\d*)x ([+−]) (\\d+), so f′\\(c\\) = ${FR} reads (−?)(\\d*)c ([+−]) (\\d+) = ${FR}$`);
+  const l4 = new RegExp(`^So c = \\(${FR} ([+−]) (\\d+)\\)/${P} = ${FR}$`);
+  const KIND = ['sq', 'flip', 'pow', 'sign'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { p, q, r, a, b } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([p, q, r, a, b].every(Number.isInteger) && p && q && Math.abs(p) <= 3 && Math.abs(q) <= 4 && Math.abs(r) <= 3 && a >= -3 && b > a && b <= 4, key, `the parabola or [a, b] is not small: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.p, prev.q, prev.r, prev.a, prev.b].join() !== [p, q, r, a, b].join(), key, 'the same curve comes twice in a row'); }
+      prev = Q;
+      // the true heights, slope and c from scratch, and c is the middle
+      const f = x => p * x * x + q * x + r, FA = f(a), FB = f(b), M = red(FB - FA, b - a), C = red(M[0] - q * M[1], 2 * p * M[1]);
+      want(eq(C, [a + b, 2]), key, `c is not the middle of [a, b]: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` f(x) = ${poly([[p, 'x²'], [q, 'x'], [r, '']])} on [${ng(a)}, ${ng(b)}] 1 `), key, 'the rule and the curve are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="ChordSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('chordslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2r = L[1].match(l2r), m2f = L[1].match(l2f), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !(m2r || m2f) || !m3 || !m4) { fail('chordslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the heights at a and b, x squared first
+      const fa = num(m1[2]), fb = num(m1[4]);
+      want(num(m1[1]) === a && num(m1[3]) === b, key, `line 1 is not at a and b: ${L[0]}`);
+      ok[0] = fa === FA && fb === FB;
+      kind[0] = !ok[0] && a < 0 && fb === FB && fa === -p * a * a + q * a + r ? 'sq' : null;
+      // line 2: line 1's heights, rise over run, its own sum right
+      const m2 = m2r || m2f, M2 = fr(m2[7]);
+      want(num(m2[1]) === (m2r ? fb : b) && num(m2[2]) === (m2r ? fa : a) && num(m2[3]) === (m2r ? b : fb) && num(m2[4]) === (m2r ? a : fa) && [m2[2], m2[4]].every(x => x === pn(num(x))), key, `line 2 does not carry line 1: ${L[1]}`);
+      const top = num(m2[1]) - num(m2[2]), bot = num(m2[3]) - num(m2[4]);
+      want(bot !== 0 && L[1].endsWith(' = ' + quo(top, bot, red(top, bot))) && m2[7] === fs_(red(top, bot)) && (m2[5] === undefined || (num(m2[5]) === top && num(m2[6]) === bot)), key, `line 2 gets its own sum wrong: ${L[1]}`);
+      ok[1] = !!m2r; kind[1] = m2f ? 'flip' : null;
+      // line 3: f′ with the power brought down, set equal to line 2's slope
+      const sg = (s, d) => (s ? -1 : 1) * (d === '' ? 1 : +d), K = sg(m3[1], m3[2]), q3 = (m3[3] === '−' ? -1 : 1) * +m3[4];
+      want(m3[5] === m2[7] && m3[10] === m2[7] && sg(m3[6], m3[7]) === K && (m3[8] === '−' ? -1 : 1) * +m3[9] === q3 && m3[2] !== '1' && m3[7] !== '1' && K !== 0, key, `line 3 does not carry line 2, or writes f′ two ways: ${L[2]}`);
+      want(q3 === q, key, `line 3 loses q: ${L[2]}`);
+      ok[2] = K === 2 * p; kind[2] = !ok[2] && K === p ? 'pow' : null;
+      // line 4: c solved from line 3 as it stands
+      const op = m4[2] === '+' ? 1 : -1, C4 = fr(m4[5]);
+      want(m4[1] === m2[7] && +m4[3] === Math.abs(q) && num(m4[4]) === K && m4[4] === pn(K), key, `line 4 does not carry line 3: ${L[3]}`);
+      want(m4[5] === fs_(red(M2[0] + op * Math.abs(q) * M2[1], K * M2[1])), key, `line 4 gets its own sum wrong: ${L[3]}`);
+      ok[3] = op * Math.abs(q) === -q; kind[3] = !ok[3] ? 'sign' : null;
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('chordslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kind[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kind[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!eq(C4, C), key, 'the c at the end is the middle after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ${at(p, q, r, a, FA)} and ${at(p, q, r, b, FB)}, each x squared first, and a square is never negative.`,
+          `Line 2 holds: the chord's slope is its rise over its run, (f(b) − f(a))/(b − a), with line 1's heights: ${m2[7]}.`,
+          `Line 3 holds: the power comes down, so ${poly([[p, 'x²']])} gives ${poly([[2 * p, 'x']])} and ${poly([[q, 'x']])} gives ${ng(q)}${r ? `, while ${ng(r)} gives nothing` : ''}.`,
+          `Line 4 holds: from ${poly([[K, 'c'], [q, '']])} = ${m2[7]}, ${q > 0 ? 'take ' + q + ' from' : 'add ' + -q + ' to'} both sides and divide by ${ng(K)}: c = ${m4[5]}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="ChordSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'CHORD MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read();
+      const lead = [`Line 1 is the slip: it takes ${pn(a)}² as ${ng(-a * a)}. A negative squared is positive, ${pn(a)}² = ${a * a}, so f(${ng(a)}) = ${wk(p, q, r, a)} = ${ng(FA)}.`,
+        `Line 2 is the slip: it divides the run by the rise. A slope is rise over run: (${ng(FB)} − ${pn(FA)})/(${ng(b)} − ${pn(a)}) = ${quo(FB - FA, b - a, M)}.`,
+        `Line 3 is the slip: it takes ${poly([[p, 'x²']])} to ${poly([[p, 'x']])}, leaving the power up. The power comes down: ${poly([[p, 'x²']])} gives ${poly([[2 * p, 'x']])}, so f′(x) = ${poly([[2 * p, 'x'], [q, '']])}.`,
+        `Line 4 is the slip: it moves ${ng(q)} across without changing its sign. ${q > 0 ? 'Taking ' + q + ' from' : 'Adding ' + -q + ' to'} both sides gives c = (${fs_(M)} ${q > 0 ? '−' : '+'} ${Math.abs(q)})/${pn(2 * p)}.`][sl];
+      const after = ` Done right, c = ${fs_(C)}, the middle of [${ng(a)}, ${ng(b)}]: on every parabola the tangent at the middle runs parallel to the chord. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a curve dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { p: 1, q: 2, r: -1, a: -2, b: 3, slip: 'sq' }, B = { p: 2, q: -1, r: 0, a: 0, b: 2, slip: 'pow' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { p: 1, q: 2, r: -1, a: -2, b: 3, slip: 'flip' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve can come twice in a row'); }
+  want(script.includes("['slip','🔎 Find the slip','See c worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? ChordPick.html() : this.tab==='turn' ? ChordTurn.html() : ChordSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Walk a curve by hand, pick which number is c, call whether each c lies left or right of the middle, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see c worked out, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  chords mended            ${pad(chordSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the chord workshop, every line read back off its button and checked from the parabola and [a, b] alone, exactly one going wrong at its slip's own line, the true c worked again and seen to fall at the middle; ${chordSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

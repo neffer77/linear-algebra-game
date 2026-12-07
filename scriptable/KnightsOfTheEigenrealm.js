@@ -2259,7 +2259,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ CHORD WORKSHOP ============ -->
   <div class="screen" id="s-mvt">
     <div class="panel"><h2>📐 Chord Workshop</h2><div class="sub">The mean value theorem says a smooth curve on [a, b] has, somewhere strictly between a and b, a tangent parallel to the chord joining its ends. Pick a curve, walk the point along it, and set the tangent's slope against the chord's until they match.</div></div>
-    <div id="mvtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a curve by hand, pick which number is c, or call whether each c lies left or right of the middle"></div>
+    <div id="mvtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a curve by hand, pick which number is c, call whether each c lies left or right of the middle, or find the slip"></div>
     <div class="panel">
       <div id="mvpBox"></div>
       <div id="mvtSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -21463,7 +21463,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📐 Chord Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">The mean value theorem by hand: walk a point along x², x³ or 4/x and set its tangent's slope against the chord's until they match. On x² c falls half way; on x³ and 4/x it does not. Then turn it round: see a curve on an interval with its chord, and pick which of four numbers is c. Or call it: see four curves with their chords, and say whether each c lies left of the middle, at it, or right of it.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">The mean value theorem by hand: walk a point along x², x³ or 4/x and set its tangent's slope against the chord's until they match. On x² c falls half way; on x³ and 4/x it does not. Then turn it round: see a curve on an interval with its chord, and pick which of four numbers is c. Or call it: see four curves with their chords, and say whether each c lies left of the middle, at it, or right of it. Or find the slip: see c worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeMeanValue" style="width:auto;margin-top:8px" onclick="MeanValue.open()">Open the chord workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -48758,6 +48758,138 @@ const TanLine = {
    beside the chord's and says which way c lies, so nothing is held in the
    head: on x² c falls half way, on x³ it is √3 ≈ 1.7321, past the middle,
    and on 4/x it is √(ab) = 2, short of it. Nothing is saved. */
+/* -------------------- find the slip (chord workshop) -------------------- */
+/* Find the slip. A parabola f(x) = px² + qx + r on [a, b], and the c the
+   mean value theorem promises worked in four lines: the heights at the two
+   ends, the chord's slope, f′(c) set equal to it, and c solved for. One
+   line holds a slip people make (a negative end squared as a negative, the
+   slope taken as run over rise, the power left up when differentiating, or
+   q moved across without its sign changed) and every line after it follows
+   from that slip correctly, so c comes out wrong. Tap the line that goes
+   wrong. A line that holds is shut and says why; the slip, found, is named
+   and put right, and c is seen to fall at the middle, as it does on every
+   parabola. Nothing is saved. */
+const ChordSlip = {
+  SLIPS:['sq','flip','pow','sign'],
+  RULE:'c is worked line by line: the heights f(a) and f(b) at the ends, then the chord\\'s slope, rise over run, then f′(c) set equal to it, then c solved for. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>ChordPick,
+  at(s){ return {sq:0, flip:1, pow:2, sign:3}[s]; },
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  // f at a whole x, squaring a negative x as a negative where that is the slip
+  h(S,x,slip){ return S.p*(slip && x<0 ? -x*x : x*x)+S.q*x+S.r; },
+  // f at x written out, p times x² and then q·x and r as numbers, and its value
+  at0(S,x,v){ return x===0 ? \`f(0) = \${neg(v)}\` : \`f(\${neg(x)}) = \${this.work(S,x)} = \${neg(v)}\`; },
+  work(S,x){
+    const p=S.p, A=Math.abs(p);
+    let out=(p<0 ? '−' : '')+(A===1 ? '' : A+'·')+(x*x);
+    for(const v of [S.q*x, S.r]) if(v) out+=\` \${v<0 ? '−' : '+'} \${Math.abs(v)}\`;
+    return out;
+  },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, fa=this.h(S,S.a,s==='sq'), fb=this.h(S,S.b), rise=fb-fa, W=S.b-S.a;
+    if(s==='flip' && !rise) return null;
+    const m = s==='flip' ? F.frac(W,rise) : F.frac(rise,W);                   // rise over run, or run over rise
+    const k = s==='pow' ? S.p : 2*S.p;                                        // the power brought down, or left up
+    const c = F.frac((s==='sign' ? m[0]+S.q*m[1] : m[0]-S.q*m[1]), k*m[1]);   // q moved across with its sign changed, or not
+    return {fa, fb, rise, W, m, k, c};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a fraction a hand can carry
+  small(f){ return Math.abs(f[0])<=99 && f[1]<=24; },
+  ok(S){
+    const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
+    if(!v || !r || !S.q) return false;
+    if(![v.fa, v.fb, r.fa, r.fb].every(n=>Math.abs(n)<=60)) return false;
+    if(![v.m, v.c, r.m, r.c].every(f=>this.small(f)) || v.m[1]>12) return false;
+    return F.fs(v.c)!==F.fs(r.c);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const a=R.i(-3,1), q=R.i(1,4)*(R.i(0,1) ? 1 : -1);
+      const S={p:[-2,-1,1,2,3][R.i(0,4)], q, r:R.i(-3,3), a, b:R.i(a+1,Math.min(4,a+4)), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:1, q:2, r:-1, a:-2, b:3, slip:'sq'};
+  },
+  same(A,B){ return A.p===B.p && A.q===B.q && A.r===B.r && A.a===B.a && A.b===B.b; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a quotient as it stands, then cut down where that changes it
+  mid(n,d,f){ const t=\`\${neg(n)}/\${this.pn(d)}\`, u=this.P().fs(f); return t===u ? u : \`\${t} = \${u}\`; },
+  fstr(S){ return this.P().poly([[S.p,'x²'],[S.q,'x'],[S.r,'']]); },
+  lines(S){
+    const F=this.P(), v=this.carry(S), P=this.pn, fl=S.slip==='flip';
+    return [
+      \`Ends: f(\${neg(S.a)}) = \${neg(v.fa)} and f(\${neg(S.b)}) = \${neg(v.fb)}\`,
+      fl ? \`Chord slope: (b − a)/(f(b) − f(a)) = (\${neg(S.b)} − \${P(S.a)})/(\${neg(v.fb)} − \${P(v.fa)}) = \${this.mid(v.W,v.rise,v.m)}\`
+         : \`Chord slope: (f(b) − f(a))/(b − a) = (\${neg(v.fb)} − \${P(v.fa)})/(\${neg(S.b)} − \${P(S.a)}) = \${this.mid(v.rise,v.W,v.m)}\`,
+      \`f′(x) = \${F.poly([[v.k,'x'],[S.q,'']])}, so f′(c) = \${F.fs(v.m)} reads \${F.poly([[v.k,'c'],[S.q,'']])} = \${F.fs(v.m)}\`,
+      \`So c = (\${F.fs(v.m)} \${(S.slip==='sign') === (S.q>0) ? '+' : '−'} \${Math.abs(S.q)})/\${P(v.k)} = \${F.fs(v.c)}\`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S);
+    if(i===0) return \`Line 1 holds: \${this.at0(S,S.a,v.fa)} and \${this.at0(S,S.b,v.fb)}, each x squared first, and a square is never negative.\`;
+    if(i===1) return \`Line 2 holds: the chord's slope is its rise over its run, (f(b) − f(a))/(b − a), with line 1's heights: \${F.fs(v.m)}.\`;
+    if(i===2) return \`Line 3 holds: the power comes down, so \${F.poly([[S.p,'x²']])} gives \${F.poly([[2*S.p,'x']])} and \${F.poly([[S.q,'x']])} gives \${neg(S.q)}\${S.r ? \`, while \${neg(S.r)} gives nothing\` : ''}.\`;
+    return \`Line 4 holds: from \${F.poly([[v.k,'c'],[S.q,'']])} = \${F.fs(v.m)}, \${S.q>0 ? 'take '+S.q+' from' : 'add '+(-S.q)+' to'} both sides and divide by \${neg(v.k)}: c = \${F.fs(v.c)}.\`;
+  },
+  named(S){
+    const F=this.P(), r=this.carry(this.right(S)), P=this.pn;
+    if(S.slip==='sq') return \`Line 1 is the slip: it takes \${P(S.a)}² as \${neg(-S.a*S.a)}. A negative squared is positive, \${P(S.a)}² = \${S.a*S.a}, so f(\${neg(S.a)}) = \${this.work(S,S.a)} = \${neg(r.fa)}.\`;
+    if(S.slip==='flip') return \`Line 2 is the slip: it divides the run by the rise. A slope is rise over run: (\${neg(r.fb)} − \${P(r.fa)})/(\${neg(S.b)} − \${P(S.a)}) = \${this.mid(r.rise,r.W,r.m)}.\`;
+    if(S.slip==='pow') return \`Line 3 is the slip: it takes \${F.poly([[S.p,'x²']])} to \${F.poly([[S.p,'x']])}, leaving the power up. The power comes down: \${F.poly([[S.p,'x²']])} gives \${F.poly([[2*S.p,'x']])}, so f′(x) = \${F.poly([[2*S.p,'x'],[S.q,'']])}.\`;
+    return \`Line 4 is the slip: it moves \${neg(S.q)} across without changing its sign. \${S.q>0 ? 'Taking '+S.q+' from' : 'Adding '+(-S.q)+' to'} both sides gives c = (\${F.fs(r.m)} \${S.q>0 ? '−' : '+'} \${Math.abs(S.q)})/\${P(r.k)}.\`;
+  },
+  worked(S){
+    const F=this.P(), r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, c = \${F.fs(r.c)}, the middle of [\${neg(S.a)}, \${neg(S.b)}]: on every parabola the tangent at the middle runs parallel to the chord. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CHORD MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    MeanValue.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cdsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">f(x) = \${this.fstr(S)} on [\${neg(S.a)}, \${neg(S.b)}]</div>\`;
+    out+=\`<div id="cdsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ChordSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cdsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 const MeanValue = {
   SETS:[
     {id:'sq', btn:'x² on [0, 4]', name:'x squared on 0 to 4', fs:'x²', dfs:'2x', a:0, b:4, f:x=>x*x, df:x=>2*x, solve:'2c = 4 gives c = 2', k0:20, R:[-2,17]},
@@ -48834,11 +48966,11 @@ const MeanValue = {
   move(dk){ if(!this.can(dk)) return; this.prev=this.k; this.k+=dk; this.touched=true; this.render(); },
   again(){ this.k=this.set().k0; this.prev=null; this.touched=true; this.render(); },
   render(){
-    document.getElementById('mvtTab').innerHTML=[['hand','📐 Walk it by hand','Pick a curve and walk a point along it until its tangent matches the chord'],['pick','🎯 Which c?','See a curve on an interval with its chord, and pick which of four numbers is c'],['turn','⚖️ Left or right?','See four curves with their chords, and call whether each c lies left of the middle, at it, or right']]
+    document.getElementById('mvtTab').innerHTML=[['hand','📐 Walk it by hand','Pick a curve and walk a point along it until its tangent matches the chord'],['pick','🎯 Which c?','See a curve on an interval with its chord, and pick which of four numbers is c'],['turn','⚖️ Left or right?','See four curves with their chords, and call whether each c lies left of the middle, at it, or right'],['slip','🔎 Find the slip','See c worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="MeanValue.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['mvtSets','mvtFig','mvtMoveRow','mvtRead','mvtGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('mvpBox').innerHTML=!pick ? '' : this.tab==='pick' ? ChordPick.html() : ChordTurn.html();
+    document.getElementById('mvpBox').innerHTML=!pick ? '' : this.tab==='pick' ? ChordPick.html() : this.tab==='turn' ? ChordTurn.html() : ChordSlip.html();
     if(pick) return;
     document.getElementById('mvtSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="MeanValue.pick(\${i})" aria-label="f(x) = \${s.name}">\${s.btn}</button>\`).join('');

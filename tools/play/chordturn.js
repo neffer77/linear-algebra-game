@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeMeanValue');
     t.eq('the chord workshop opens', await t.screen(), 's-mvt');
     await t.tapText(/Left or right\?/);
-    t.eq('left or right is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('left or right is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('walking by hand steps aside', away);
 
