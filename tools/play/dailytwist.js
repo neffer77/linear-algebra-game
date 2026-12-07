@@ -32,6 +32,7 @@ const day = (t, k) => t.ev(async k => {
   Daily.score = 500; Daily.missed = []; Daily.finish(); await wait(200);
   const l = document.getElementById('dTwist');
   out.line = l ? l.innerText.trim() : null;
+  const nx = document.getElementById('dNext'); out.next = nx ? nx.innerText.trim() : null;
   out.wideResult = document.documentElement.scrollWidth <= innerWidth + 1;
   return out;
 }, k);
@@ -54,6 +55,7 @@ module.exports = {
     t.ok('which shows them', h.shownAfter >= 2, JSON.stringify(h));
     t.ok('a right answer scores', h.pts > 0, String(h.pts));
     t.eq('the result says it was a hooded day', h.line, '🙈 A hooded day: each right answer scored a tenth more.');
+    t.eq('and what tomorrow brings', h.next, 'Tomorrow is hooded: the answers stay hooded until you ask, so work each one out first.');
     t.ok('and fits a phone', h.wideResult, 'the result scrolls sideways');
 
     const v = await day(t, 'veiled');
@@ -67,6 +69,7 @@ module.exports = {
     t.ok('a plain day names no twist on the map card', p.card === null, String(p.card));
     t.ok('nor in the fight', !p.elite && !/Veiled/.test(p.topic) && !p.hood && p.shownBefore >= 2, JSON.stringify(p));
     t.ok('nor on the result', p.line === null, String(p.line));
+    t.eq('and a plain tomorrow is said as one', p.next, 'Tomorrow is a plain day, with no twist.');
 
     await t.ev(() => { Daily.twist = window.__tw; const d = JSON.parse(window.__daily); if (d) Game.s.daily = d; else delete Game.s.daily; Game.save(); UI.go('s-map'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

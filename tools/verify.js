@@ -6856,6 +6856,16 @@ const dailyTwistNotes = (() => {
   want(html.includes("${Daily.since(st)}</div>\n          ${Daily.twistCard()}") && html.includes("the same for everyone today.</div>\n        ${this.twistLine(this.tw)}"), 'drawn', 'the map or the result does not say it');
   // the one place the twist is set is the run's start, on Daily itself, never on the save
   want(!/(st|g\.daily|daily|state\(\))\.tw\b/.test(html) && (html.match(/\.tw\s*=(?!=)/g) || []).length === 1, 'saved', 'the twist is kept in the save');
+  // tomorrow's twist, said on the result: the next day's, across a month's end and a year's
+  const N = new Function('Elite', 'return {' + one('seedFor(d){') + one('TWISTS:') + one('TWIST_SAY:') + one('twist(d){') + pick('nextLine(d){') + '};')({ KINDS });
+  want(!!N.nextLine, 'next source', 'the result does not say tomorrow');
+  for (let t = Date.UTC(2026, 0, 1, 12); N.nextLine && t < Date.UTC(2029, 0, 1, 12); t += 86400000) {
+    const d = new Date(t), e = new Date(t + 86400000), seed = (e.getFullYear() * 10000 + (e.getMonth() + 1) * 100 + e.getDate()) >>> 0;
+    const k = [null, 'veiled', 'hooded'][seed % 3], L = N.nextLine(d);
+    const w = k ? `Tomorrow is ${k}: ${N.TWIST_SAY[k]}.` : 'Tomorrow is a plain day, with no twist.';
+    want(L === `<div class="small" id="dNext" style="margin-top:4px">${w}</div>`, 'next ' + d.toDateString(), L);
+  }
+  want(html.includes("runs today: ${st.runs}</div>\n        ${this.nextLine()}"), 'next drawn', 'the result does not say tomorrow');
   return checks;
 })();
 const dailyPromiseNotes = (() => {

@@ -1,82 +1,34 @@
 {
-  "change": "The day's twist",
+  "change": "Tomorrow's twist",
   "mutations": [
     {
-      "name": "daily twist: every day plain",
-      "find": "  twist(d){ return this.TWISTS[this.seedFor(d)%this.TWISTS.length]; },",
-      "replace": "  twist(d){ return null; },",
+      "name": "tomorrow: today's twist",
+      "find": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12), k=this.twist(t)",
+      "replace": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k=this.twist(t)",
       "run": "verify"
     },
     {
-      "name": "daily twist: a twist that changes the riddles",
-      "find": "  TWISTS:[null,'veiled','hooded'],",
-      "replace": "  TWISTS:[null,'veiled','shifting'],",
+      "name": "tomorrow: two days on",
+      "find": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12), k=this.twist(t)",
+      "replace": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+2, 12), k=this.twist(t)",
       "run": "verify"
     },
     {
-      "name": "daily twist: no bonus",
-      "find": "*(this.tw ? this.TWIST_PTS : 1));",
-      "replace": "*1);",
+      "name": "tomorrow: plain day silent",
+      "find": "'Tomorrow is a plain day, with no twist.'}</div>`;",
+      "replace": "''}</div>`;",
       "run": "verify"
     },
     {
-      "name": "daily twist: bonus on plain days",
-      "find": "*(this.tw ? this.TWIST_PTS : 1));",
-      "replace": "*(this.tw ? 1 : this.TWIST_PTS));",
+      "name": "tomorrow: not drawn",
+      "find": "        ${this.nextLine()}\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "daily twist: a fifth more",
-      "find": "  TWIST_PTS:1.1,",
-      "replace": "  TWIST_PTS:1.2,",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: not worn",
-      "find": "dummy:true, elite:Daily.tw||null});",
-      "replace": "dummy:true});",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: announced as elite",
-      "find": "    if(f.elite && !f.dummy) UI.toast(Elite.intro(f));",
-      "replace": "    if(f.elite) UI.toast(Elite.intro(f));",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: not read at start",
-      "find": "    this.tw=this.twist();            // the day's twist",
-      "replace": "    this.tw=null;            // the day's twist",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: map silent",
-      "find": "${Daily.since(st)}</div>\n          ${Daily.twistCard()}",
-      "replace": "${Daily.since(st)}</div>",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: result silent",
-      "find": "the same for everyone today.</div>\n        ${this.twistLine(this.tw)}",
-      "replace": "the same for everyone today.</div>",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: card says nothing it does",
-      "find": "${K.ic} ${K.nm} today: ${this.TWIST_SAY[k]}. Each right",
-      "replace": "${K.ic} ${K.nm} today. Each right",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: veiled said as hooded",
-      "find": "  TWIST_SAY:{veiled:'the riddles come without their names, so name each rule yourself',",
-      "replace": "  TWIST_SAY:{veiled:'the answers stay hooded until you ask, so work each one out first',",
-      "run": "verify"
-    },
-    {
-      "name": "daily twist: kept in the save",
-      "find": "    this.tw=this.twist();            // the day's twist",
-      "replace": "    this.tw=this.twist(); this.state().tw=this.tw;            // the day's twist",
+      "name": "tomorrow: wrong words",
+      "find": "`Tomorrow is ${K.nm.toLowerCase()}: ${this.TWIST_SAY[k]}.`",
+      "replace": "`Tomorrow is ${K.nm.toLowerCase()}.`",
       "run": "verify"
     }
   ]

@@ -16116,6 +16116,14 @@ const Daily = {
     const k=this.twist(), K=Elite.KINDS[k];
     return K ? `<div class="dt" id="dailyTwist" style="color:var(--gold)">${K.ic} ${K.nm} today: ${this.TWIST_SAY[k]}. Each right answer scores a tenth more.</div>` : '';
   },
+  /* Tomorrow's twist, said on the result, so a run ends with what the next
+     day brings. Read from tomorrow's date the way today's is read from
+     today's, across a month's end and a year's. Nothing is saved. */
+  nextLine(d){
+    d=d||new Date();
+    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12), k=this.twist(t), K=Elite.KINDS[k];
+    return `<div class="small" id="dNext" style="margin-top:4px">${K ? `Tomorrow is ${K.nm.toLowerCase()}: ${this.TWIST_SAY[k]}.` : 'Tomorrow is a plain day, with no twist.'}</div>`;
+  },
   twistLine(k){
     const K=Elite.KINDS[k];
     return K ? `<div class="small" id="dTwist" style="color:var(--gold);margin-top:4px">${K.ic} A ${K.nm.toLowerCase()} day: each right answer scored a tenth more.</div>` : '';
@@ -16222,6 +16230,7 @@ const Daily = {
         ${Brag.dailyButton(this.score, !miss.length, this.LEN)}
         <hr>
         <div class="small">All-time best: ${st.allTimeBest} · runs today: ${st.runs}</div>
+        ${this.nextLine()}
         ${miss.length?`<hr><div id="dMissed"><div class="small" style="margin-bottom:4px;font-weight:800;color:var(--gold)">Missed this run</div>
           <div class="small" style="line-height:1.7">${miss.map(k=>TOPIC_LABEL[k]||k).join(' · ')}</div>${FellRule.html(miss[0])}</div>`
           :`<hr><div class="small" id="dClean" style="color:var(--green);font-weight:800">A clean run: nothing missed.</div>`}
