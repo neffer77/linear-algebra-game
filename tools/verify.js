@@ -33116,6 +33116,154 @@ const chainSlipNotes = (() => {
   return { rounds, holds, squares };
 })();
 
+/* Find the slip in the swap workshop. Every round's four lines are read back
+   off their buttons and checked from the integral alone, as the page shows
+   it above them: line 1 against the bracket's slope, line 2 against line 1's
+   du, line 3 against ∫ uⁿ du = uⁿ⁺¹/(n + 1) with line 2's number, and line 4
+   against line 3, with every fraction worked again here. Exactly one line
+   must go wrong, at the slip's own line and as the slip it is named, each
+   line after it following from it correctly, and the answer must come out
+   wrong: its number times the slope the chain rule brings must miss the
+   integrand's, while the right one meets it. */
+const swapSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Swap = {render(){ env.renders++; }};" +
+    cut('const SwapPick = {', '/* -------------------- find the slip (swap workshop)') +
+    cut('const SwapSlip = {', '/* ---------- The swap workshop: u-substitution') + 'return SwapSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const SUP = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷'];
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // a fraction kept as [top, bottom] with the bottom above nothing and the two sharing no factor
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const eq = (f, g) => f[0] === g[0] && f[1] === g[1];
+  const fstr = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fstr(f)})` : fstr(f));
+  // the number in front, as a line writes it: nothing for 1, a minus for −1, else the number and a space
+  const tm = f => (fstr(f) === '1' ? '' : fstr(f) === '−1' ? '−' : fstr(f) + ' ');
+  const untm = t => { if (t === '') return [1, 1]; if (t === '−') return [-1, 1];
+    const m = t.match(/^(−)?(\d+)(?:\/(\d+))? $/); return m ? fr((m[1] ? -1 : 1) * +m[2], m[3] ? +m[3] : 1) : null; };
+  const xp = e => (e === 0 ? '' : e === 1 ? 'x' : 'x' + SUP[e]);
+  const read = () => txt(S.html().split('id="ussRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['du', 'mult', 'old', 'top'];
+  if (S.round !== null || S.found !== 0) fail('swapslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, ms = {}, signs = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (!LINE.includes(Q.slip)) fail('swapslip', key, `the slip ${Q.slip} is not one of the four`);
+      if (prevSlip && prevSlip === Q.slip) fail('swapslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const h0 = S.html();
+      // the integral as shown, read back: c xᵐ⁻¹ (a xᵐ + b)ⁿ
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^∫ (\d*)(x²?)\(((?:−?\d)?|−)x([²³]) \+ (\d)\)([²³⁴⁵]) dx 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ∫ ') || !im) { fail('swapslip', key, 'the rule and the integral are not shown first'); continue; }
+      const c = im[1] === '' ? 1 : +im[1], m = SUP.indexOf(im[4]), n = SUP.indexOf(im[6]), b = +im[5];
+      const a = im[3] === '' ? 1 : im[3] === '−' ? -1 : +im[3].replace('−', '-');
+      if (im[2] !== xp(m - 1) || (m !== 2 && m !== 3) || n < 2 || n > 5 || !a || Math.abs(a) > 3 || c < 1 || c > 24 || b < 1)
+        fail('swapslip', key, `the integral is not c xᵐ⁻¹ (a xᵐ + b)ⁿ as dealt: ${im[0]}`);
+      ms[m] = (ms[m] || 0) + 1; signs[a > 0] = (signs[a > 0] || 0) + 1;
+      const inn = `${a === 1 ? '' : a === -1 ? '−' : ng(a)}${xp(m)} + ${b}`, brk = `(${inn})`, xo = xp(m - 1), ma = m * a;
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SwapSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('swapslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]);
+      const m1 = L[0].match(/^u = (.+), so du = (−?\d*)(x²?) dx$/);
+      const m2 = L[1].match(/^So (x²?) dx = (?:du\/\(?(−?\d+)\)?|(−?\d+) du), and the integral is (|−|−?\d+(?:\/\d+)? )∫ u([²³⁴⁵]) du$/);
+      const m3 = L[2].match(/^(|−|−?\d+(?:\/\d+)? )∫ u([²³⁴⁵]) du = (|−|−?\d+(?:\/\d+)? )u([³⁴⁵⁶])\/(\d+) \+ C$/);
+      const m4 = L[3].match(/^Put the bracket back for u: (|−|−?\d+(?:\/\d+)? )\((.+)\)([³⁴⁵⁶]) \+ C$/);
+      if (!m1 || !m2 || !m3 || !m4) { fail('swapslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const num = t => +t.replace('−', '-');
+      // line 1: du, the bracket's slope
+      const d = m1[2] === '' ? 1 : m1[2] === '−' ? -1 : num(m1[2]);
+      if (m1[1] !== inn || m1[3] !== xo) fail('swapslip', key, `line 1 is not the integral's bracket and its power of x: ${L[0]}`);
+      const ok = [], kind = [];
+      ok[0] = d === ma; kind[0] = !ok[0] && d === a ? 'du' : null;
+      // line 2: xᵐ⁻¹ dx in u, from line 1's du, and the number it leaves in front
+      const P = untm(m2[4]), mult = m2[3] !== undefined, d2 = num(mult ? m2[3] : m2[2]);
+      if (!P || m2[1] !== xo || d2 !== d || SUP.indexOf(m2[5]) !== n) fail('swapslip', key, `line 2 does not carry line 1's du: ${L[1]}`);
+      if (!P) continue;
+      ok[1] = !mult && eq(P, fr(c, d)); kind[1] = mult && eq(P, fr(c * d, 1)) ? 'mult' : null;
+      if (!mult && L[1].includes(`du/${d2}`) !== (d2 > 0)) fail('swapslip', key, `line 2 does not bracket a negative number: ${L[1]}`);
+      // line 3: ∫ uⁿ du worked, with line 2's number on both sides
+      const P3 = untm(m3[1]), P3b = untm(m3[3]), q = +m3[5];
+      if (!P3 || !P3b || !eq(P3, P) || !eq(P3b, P) || SUP.indexOf(m3[2]) !== n || SUP.indexOf(m3[4]) !== n + 1) { fail('swapslip', key, `line 3 does not carry line 2: ${L[2]}`); continue; }
+      ok[2] = q === n + 1; kind[2] = q === n ? 'old' : null;
+      // line 4: line 3's number divided by line 3's, and the bracket put back
+      const K = untm(m4[1]);
+      if (!K || m4[2] !== inn || SUP.indexOf(m4[3]) !== n + 1) { fail('swapslip', key, `line 4 does not put the bracket back: ${L[3]}`); continue; }
+      ok[3] = eq(K, fr(P[0], P[1] * q)); kind[3] = eq(K, fr(P[0] * q, P[1])) ? 'top' : null;
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('swapslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('swapslip', key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      // the answer as line 4 writes it: by the chain rule its slope is K (n + 1) m a xᵐ⁻¹ (a xᵐ + b)ⁿ, and that must be the integrand
+      const N = ma * (n + 1), Kr = fr(c, N);
+      if (eq(fr(K[0] * N, K[1]), fr(c, 1))) fail('swapslip', key, 'the slip leaves the answer right');
+      if (!eq(fr(Kr[0] * N, Kr[1]), fr(c, 1))) fail('swapslip', key, 'the right answer is not right');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('swapslip', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('swapslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: the slope of ${inn} is ${m} × ${pn(a)} × ${xo} = ${ng(ma)}${xo}, and the ${b} adds nothing to du.`,
+          `Line 2 holds: with du = ${d === 1 ? '' : d === -1 ? '−' : ng(d)}${xo} dx, ${xo} dx is du ÷ ${pn(d)}, and ${c} ÷ ${pn(d)} = ${fstr(P)}.`,
+          `Line 3 holds: ∫ u${SUP[n]} du = u${SUP[n + 1]}/${n + 1}. Raise the power, then divide by the new one.`,
+          `Line 4 holds: ${fstr(P)} ÷ ${q} = ${fstr(K)}, as line 3 has it, and the bracket is u again.`][i];
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('swapslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="SwapSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== qq + 1) fail('swapslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('swapslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('swapslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('swapslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('swapslip', key, 'no fresh integral after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'BRACKET MENDER / 5 slips found') fail('swapslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('swapslip', key, `the toast is ${env.toasts[nt]}`); }
+      const Pr = fr(c, ma), du = `${ng(ma)}${xo} dx`;
+      const named = {
+        du: `Line 1 is the slip: it forgets the ${m} that ${xp(m)} brings down. The slope of ${inn} is ${m} × ${pn(a)} × ${xo}, so du = ${du}.`,
+        mult: `Line 2 is the slip: it multiplies by ${pn(ma)} where it should divide. du = ${du}, so ${xo} dx is du ÷ ${pn(ma)}, and the integral is ${tm(Pr)}∫ u${SUP[n]} du.`,
+        old: `Line 3 is the slip: it divides by ${n}, the power before it is raised. ∫ u${SUP[n]} du = u${SUP[n + 1]}/${n + 1}: raise the power first, then divide by the new one.`,
+        top: `Line 4 is the slip: it multiplies by ${n + 1} where line 3 divides. ${fstr(Pr)} ÷ ${n + 1} = ${fstr(Kr)}.`
+      }[Q.slip];
+      const fS = `${c === 1 ? '' : c}${xo}${brk}${SUP[n]}`;
+      const after = `${named} Done right, ∫ ${fS} dx = ${tm(Kr)}${brk}${SUP[n + 1]} + C, and the chain rule checks it: its slope is ${pf(Kr)} × ${n + 1} × ${brk}${SUP[n]} × ${ma < 0 ? `(${ng(ma)}${xo})` : ng(ma) + xo}, and ${pf(Kr)} × ${n + 1} × ${pn(ma)} = ${c}, the ${c} in front of the integrand. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('swapslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('swapslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  for (const k of [2, 3]) if ((ms[k] || 0) < rounds * 0.25) fail('swapslip', 'deal', `m = ${k} comes ${ms[k] || 0} times in ${rounds} rounds`);
+  if ((signs.true || 0) < rounds * 0.25 || (signs.false || 0) < rounds * 0.25) fail('swapslip', 'deal', `a is negative in ${signs.false || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('swapslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See an integral swapped by u and worked through, and find the line where it goes wrong']]")) fail('swapslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='turn' ? SwapTurn.html() : SwapSlip.html();")) fail('swapslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see an integral swapped by u and worked out, and find the line that goes wrong.</div>')) fail('swapslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
 /* Find the slip in the parts workshop. Every round's four lines are read
    back off their buttons and checked from the integral alone, as the page
    shows it above them: line 1 against u's slope, line 2 against what has
@@ -41406,6 +41554,7 @@ console.log(`  links mended        ${pad(chainSlipNotes.rounds.toLocaleString(),
 console.log(`  quotients mended   ${pad(quotSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the quotient rule workshop, ${quotSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from y alone)`);
 console.log(`  fields mended      ${pad(productSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the product rule workshop, ${productSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from y alone)`);
 console.log(`  splits mended      ${pad(partsSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the parts workshop, ${partsSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
+console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
 console.log(`  hidden slopes found ${pad(impPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-slope in the implicit slope workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the curve's real slope; ${impPickNotes.misses.toLocaleString()} wrong picks checked against 2ax + by + (bx + 2cy)·y′ = 0, ${impPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${impPickNotes.wholeR.toLocaleString()} rounds whose slope is whole)`);

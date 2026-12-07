@@ -503,6 +503,7 @@ const SUITES = [
   require('./play/sliceturn'), // see four planes over rectangles, call whether each holds more than its box, the same or less
   require('./play/swappick'), // see an integral to swap, pick which of four numbers goes in front of the answer
   require('./play/swapturn'), // see four integrals with their u, call whether the rest is du exactly, up to a number, or leaves an x over
+  require('./play/swapslip'), // see an integral swapped by u and worked in four lines, and find the line where it goes wrong
   require('./play/splitpick'), // see how the knights ride, pick which of four numbers is the steady split
   require('./play/castleturn'), // see four pairs of castles, call whether A gains, holds or loses in a night
   require('./play/partspick'), // see an integral to split, pick which of four numbers stands alone in the answer
