@@ -5620,7 +5620,7 @@ const buildAllNotes = (() => {
   want(T.toggleBuild() === true && T.buildAll && els.tBuild.textContent === '🧩 Build every answer: on' && els.tBuild.attrs['aria-pressed'] === 'true' && !log.length, 'on, no riddle', JSON.stringify(log));
   want(T.toggleBuild() === false && !T.buildAll && els.tBuild.textContent === '🧩 Build every answer: off' && els.tBuild.attrs['aria-pressed'] === 'false', 'off, no riddle', els.tBuild.textContent);
   // a riddle that can be built, unanswered: built at once, and back
-  T.cur = { key: 'dot', a: '7', choices: ['7', '5', '9', '−7'] }; T.lesson = { format: 'choose', step: null };
+  T.cur = { key: 'dot', a: '7', choices: ['7', '5', '9', '−7'] }; T.lesson = { format: 'choose', step: { rung: 'choose' } };   // a step left over would be asked instead of the build
   want(T.forceBuild() === false && T.lesson.format === 'choose', 'off leaves', 'a riddle was built with building off');
   T.toggleBuild();
   want(T.lesson.format === 'build' && T.lesson.step === null && T.forced && els.tChoices.built === '7' && log.join() === 'build,7' && els.tChoices.classList.removed.join() === 'tiles,grid2', 'built at once', JSON.stringify([T.lesson, log]));
