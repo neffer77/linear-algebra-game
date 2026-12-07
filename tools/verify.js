@@ -33126,6 +33126,8 @@ const partsSlipNotes = (() => {
       const a = um[1] === '' ? 1 : +um[1], b = um[2] ? (um[2] === '+' ? 1 : -1) * +um[3] : 0;
       if (im[1] !== br(Us) || a < 1 || a > 3) fail('partsslip', key, 'u is not bracketed as it should be, or its slope is out of range');
       gs[gF] = (gs[gF] || 0) + 1;
+      // a sign slip needs a sign to lose, and eˣ is its own slope and its own integral
+      if (gF === 'eˣ' && (Q.slip === 'v' || Q.slip === 'last')) fail('partsslip', key, `a sign slip (${Q.slip}) is dealt on eˣ, which has no sign to lose`);
       const fS = `${br(Us)} ${gF}`, fx = x => (a * x + b) * FN[gF](x);
       const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="PartsSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
       if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('partsslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
