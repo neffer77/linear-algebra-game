@@ -12583,7 +12583,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 10 && E.ORDER.every(k => E.KINDS[k]), 'ten', 'the twists the fight rolls moved; this check copies ten');
+  want(E.ORDER.length === 11 && E.ORDER.every(k => E.KINDS[k]), 'eleven', 'the twists the fight rolls moved; this check copies eleven');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -38006,14 +38006,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 10 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 11 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 10 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 11 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 10 && S.twistLine(true) === head + 'Every twist felled this sitting, all 10: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 11 && S.twistLine(true) === head + 'Every twist felled this sitting, all 11: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -38029,7 +38029,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the ten it has felled beside the elites, all ten once they are,
+   many of the eleven it has felled beside the elites, all eleven once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -38058,7 +38058,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the ten twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the eleven twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -38156,7 +38156,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the ten twists this sitting
+/* The full set. The win that fells the last of the eleven twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -38194,7 +38194,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the ten twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the eleven twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -38247,6 +38247,82 @@ const shiftingNotes = (() => {
   return { checks };
 })();
 console.log(`  shifting elite     ${pad(shiftingNotes.checks.toLocaleString(), 12)}  (a ninth twist: never the same topic twice running)`);
+/* An echoing elite: an eleventh twist. A topic answered right on a fresh
+   riddle is asked again two riddles on, one echo waiting at a time; the echo
+   is said above it, counted right or wrong, and never echoed again; a miss,
+   a riddle asked again, an old riddle, a rite and any other foe queue
+   nothing; the card reads it back. Over a long fight the echoes come. */
+const echoNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('echoing', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Magnitude' });
+  const K = E.KINDS.echoing;
+  want(E.ORDER[E.ORDER.length - 1] === 'echoing' && K && K.nm === 'Echoing' && K.ic === '🔁' && K.say.endsWith('.') && !E.ORDER.slice(0, -1).some(k => E.KINDS[k].ic === '🔁'), 'kind', 'the dice never bring an echoing elite, or its sign is another\'s');
+  // a fight, asked and answered as the fight does it
+  const B = { foe: { nm: 'Meadow Slime', elite: 'echoing' }, asked: 0, cur: null, rite: null, old: null };
+  const ask = (k, redo) => { B.asked++; const key = redo ? k : E.echo(B, k); B.cur = { key, redo: !!redo }; return key; };
+  want(ask('dot') === 'dot' && E.echoTele(B) === '', 'first', 'the first riddle is an echo');
+  E.hear(B, true);
+  want(B.echoQ && B.echoQ.key === 'dot' && B.echoQ.due === 3, 'queued', JSON.stringify(B.echoQ));
+  want(ask('det2') === 'det2' && E.echoTele(B) === '', 'not yet', 'the echo came one riddle on');
+  E.hear(B, true);
+  want(B.echoQ.key === 'dot', 'one at a time', 'a second topic took the echo\'s place');
+  want(ask('mag') === 'dot' && B.echoQ === null, 'echoed', JSON.stringify(B));
+  want(E.echoTele(B) === '<span id="echoTele" style="color:#c3b1ff">🔁 <b>Echoing</b>: Dot Product again, two riddles on, to see that it stuck.</span>', 'said', E.echoTele(B));
+  E.hear(B, true);
+  want(B.echoN === 1 && B.echoRight === 1 && B.echoQ === null, 'counted, not echoed again', JSON.stringify(B));
+  // a miss queues nothing; the riddle asked again is not an echo
+  ask('det2'); E.hear(B, false);
+  want(B.echoQ === null, 'miss', 'a miss was echoed');
+  ask('det2', true);
+  want(E.echoTele(B) === '', 'redo said', 'the riddle asked again is said as an echo');
+  E.hear(B, true);
+  want(B.echoQ === null && B.echoN === 1, 'redo', 'a riddle asked again was echoed or counted');
+  // an echo missed is counted and its riddle asked again
+  ask('mag'); E.hear(B, true); ask('dot'); E.hear(B, false);
+  want(B.echoQ.key === 'mag', 'queued again', JSON.stringify(B.echoQ));
+  want(ask('det2') === 'mag', 'echo again', B.cur.key);
+  E.hear(B, false);
+  want(B.echoN === 2 && B.echoRight === 1 && B.echoQ === null, 'echo missed', JSON.stringify(B));
+  ask('mag', true); E.hear(B, true);
+  want(B.echoN === 2 && B.echoQ === null, 'echo redo', 'the echo asked again after its miss was counted twice, or echoed');
+  // an old riddle and a rite queue nothing
+  ask('vecAdd'); B.old = { key: 'vecAdd' }; E.hear(B, true); B.old = null;
+  want(B.echoQ === null, 'old', 'an old riddle was echoed');
+  ask('dot'); B.rite = { i: 0 }; E.hear(B, true); B.rite = null;
+  want(B.echoQ === null, 'rite', 'a rite was echoed');
+  // other foes, and no fight
+  for (const el of [...E.ORDER.filter(x => x !== 'echoing'), undefined]) {
+    const P = { foe: { nm: 'X', elite: el }, asked: 1, cur: { key: 'dot' }, echoQ: { key: 'mag', due: 1 } };
+    E.hear(P, true);
+    want(E.echo(P, 'dot') === 'dot' && E.echoTele(P) === '' && !P.echoN, 'other ' + el, 'another foe echoes');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.hear(n, true); want(E.echo(n, 'dot') === 'dot' && E.echoTele(n) === '' && E.echoLine(n) === '', 'none', 'no foe echoes'); }
+  // a long fight, every fresh riddle right: about one riddle in three is an echo, none echoed twice
+  const F = { foe: { nm: 'X', elite: 'echoing' }, asked: 0 };
+  const pool = ['dot', 'det2', 'mag', 'vecAdd'];
+  let echoes = 0, twice = 0, prev = false;
+  for (let i = 0; i < 300; i++) {
+    F.asked++; const k = E.echo(F, pool[i % 4]), e = F.echoAt === F.asked;
+    if (e) echoes++;
+    if (e && prev) twice++;
+    prev = e; F.cur = { key: k }; E.hear(F, true);
+  }
+  want(echoes === 100 && F.echoN === 100 && F.echoRight === 100 && twice === 0, 'one in three', JSON.stringify([echoes, F.echoN, twice]));
+  // the card
+  const L = (n, r) => E.echoLine({ echoN: n, echoRight: r }), head = '<div id="echoLine" style="color:#c3b1ff;font-weight:800;margin-top:6px">🔁 The echoing foe asked again on ';
+  want(L(0, 0) === '' && E.echoLine({}) === '', 'card none', L(0, 0));
+  want(L(1, 1) === head + 'a topic you had just got right, and you got it right again.</div>' && L(1, 0) === head + 'a topic you had just got right, and it slipped the second time.</div>', 'card once', L(1, 0));
+  want(L(5, 5) === head + '5 topics you had just got right, and you got every one right again.</div>' && L(5, 3) === head + '5 topics you had just got right, and you got 3 of 5 right again.</div>' && L(5, 0) === head + '5 topics you had just got right, and each slipped the second time.</div>', 'card many', L(5, 3));
+  // wired into the fight
+  want(html.includes("      moved=key!==k0;\n      if(!this.old && !this.redo) key=Elite.echo(this, key);   // an echoing elite asks a topic just got right again, two riddles on\n      const base"), 'asked', 'the fight does not ask the echo, or echoes an old riddle or a riddle asked again');
+  want(html.includes("    Elite.hear(this, ok);   // and a topic an echoing elite asks again") && html.includes("    this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;"), 'heard', 'the fight does not hear its answers, or a fight starts with an echo waiting');
+  want(html.includes('          ${Elite.shiftLine(this)}\n          ${Elite.echoLine(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes("    const eo=Elite.echoTele(this);\n    if(eo){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+eo; tg.style.display='block'; }"), 'tele wired', 'the echo is not said above its riddle');
+  return { checks };
+})();
+console.log(`  echoing elite      ${pad(echoNotes.checks.toLocaleString(), 12)}  (an eleventh twist: a topic just got right is asked again two riddles on)`);
 /* A hooded elite: a tenth twist. Its riddle's answers are hooded under one
    button until the knight asks to see them; the button lifts the hood, and so
    does a key pressed for an answer, or an answer built on the keypad. A
@@ -38266,7 +38342,7 @@ const hoodedNotes = (() => {
   const doc = { createElement: el };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'document', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {}, doc);
   const K = E.KINDS.hooded;
-  want(E.ORDER[E.ORDER.length - 1] === 'hooded' && K && K.nm === 'Hooded' && K.ic === '🙈' && K.say.endsWith('.'), 'kind', 'the dice never bring a hooded elite');
+  want(E.ORDER.includes('hooded') && K && K.nm === 'Hooded' && K.ic === '🙈' && K.say.endsWith('.'), 'kind', 'the dice never bring a hooded elite');
   const cur = { key: 'dot', q: 'x', a: '3', choices: ['1', '2', '3', '4'] };
   const fight = (elite, more) => Object.assign({ foe: { nm: 'Meadow Slime', elite }, cur, rite: null, answered: false }, more || {});
   want(E.hooded(fight('hooded'), cur) === true, 'hooded', 'a hooded foe\'s riddle shows its answers');
@@ -38427,7 +38503,7 @@ const relentlessNotes = (() => {
     want(took === null && E.hound(P, 'dot') === 'dot' && E.houndTele(P) === '', 'other ' + el, 'another foe keeps on a topic');
   }
   for (const n of [null, undefined, {}, { foe: null }]) { E.dog(n, false); want(E.hound(n, 'dot') === 'dot' && E.houndTele(n) === '', 'none', 'no foe keeps on a topic'); }
-  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const k0=key;\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      moved=key!==k0;\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
+  want(html.includes("      key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right\n      const k0=key;\n      if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running\n      moved=key!==k0;\n      if(!this.old && !this.redo) key=Elite.echo(this, key);   // an echoing elite asks a topic just got right again, two riddles on\n      const base"), 'asked', 'the fight does not ask on the topic it keeps on');
   want(html.includes("    Elite.dog(this, ok);   // a relentless elite takes up a topic missed") && html.includes("    this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on\n"), 'wired', 'a miss is not taken up, or a fight starts on one');
   // the card reads it back: how often it took up a topic, how often it was shaken off
   want(B.houndRuns === 2 && B.houndShook === 1, 'counted', JSON.stringify([B.houndRuns, B.houndShook]));

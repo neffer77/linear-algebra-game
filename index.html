@@ -9546,7 +9546,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9558,7 +9558,36 @@ const Elite = {
     veiled:  {ic:'🌫️', nm:'Veiled',   say:'its riddles come without their names, so tell the rule from the question alone.'},
     relentless:{ic:'🔂', nm:'Relentless', say:'once you miss a topic, it asks on that topic until you answer a fresh riddle on it right.'},
     shifting:{ic:'🌀', nm:'Shifting', say:'it never asks the same topic twice running, so every riddle needs its rule found afresh.'},
-    hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'}
+    hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'},
+    echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'}
+  },
+  /* An echoing elite. A right answer shows a rule was there a moment ago,
+     not that it stays: the same topic asked again a little later, with
+     other numbers, is what fixes it. An echoing elite does that: a topic
+     answered right on a fresh riddle is asked again two riddles on, said
+     above it, one echo waiting at a time, and an echo answered is not
+     echoed again. The riddle asked again after a miss is never an echo,
+     an old riddle is left as it is, and a rite's steps are their own. */
+  echo(B, key){
+    if(!B || !B.foe || B.foe.elite!=='echoing' || !B.echoQ || !(B.asked>=B.echoQ.due)) return key;
+    const k=B.echoQ.key; B.echoQ=null; B.echoAt=B.asked; return k;
+  },
+  hear(B, ok){
+    if(!B || !B.foe || B.foe.elite!=='echoing' || B.rite || !B.cur || !B.cur.key || B.cur.redo) return;
+    if(B.echoAt===B.asked){ B.echoN=(B.echoN||0)+1; if(ok) B.echoRight=(B.echoRight||0)+1; return; }
+    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};
+  },
+  echoTele(B){
+    const k=B && B.foe && B.foe.elite==='echoing' && B.echoAt && B.echoAt===B.asked && B.cur && !B.cur.redo && B.cur.key;
+    return k && TOPIC_LABEL[k] ? `<span id="echoTele" style="color:#c3b1ff">🔁 <b>Echoing</b>: ${TOPIC_LABEL[k]} again, two riddles on, to see that it stuck.</span>` : '';
+  },
+  /* The victory card over an echoing elite says how often it asked a topic
+     again and how often the second answer was right, so the twist is read
+     back as the check it was. A fight with no echo says nothing. */
+  echoLine(B){
+    const n=B && B.echoN; if(!(n>0)) return '';
+    const r=B.echoRight||0;
+    return `<div id="echoLine" style="color:#c3b1ff;font-weight:800;margin-top:6px">🔁 The echoing foe asked again on ${n===1 ? 'a topic' : n+' topics'} you had just got right, and ${r>=n ? (n===1 ? 'you got it right again' : 'you got every one right again') : r===0 ? (n===1 ? 'it slipped the second time' : 'each slipped the second time') : 'you got '+r+' of '+n+' right again'}.</div>`;
   },
   /* A hooded elite. Four answers on show let a knight pick the one that looks
      right without working the riddle, and recognising an answer is not the
@@ -9680,9 +9709,9 @@ const Elite = {
     return this.make(foe, R.pick(this.fresh()));
   },
   /* Fresh twists first. While the sitting has twists still to fell, an elite
-     comes with one of those, so a sitting can collect all ten in ten elite
-     wins, not the thirty or so the dice take on average; once all ten have
-     fallen, any of the ten. */
+     comes with one of those, so a sitting can collect all eleven in eleven
+     elite wins, not the thirty or so the dice take on average; once all
+     eleven have fallen, any of them. */
   fresh(){
     const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
     return left.length ? left : this.ORDER;
@@ -12149,7 +12178,7 @@ const Sitting = {
     const n=this.twists.length, all=E.ORDER.length;
     return `<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ ${n>=all ? `Every twist felled this sitting, all ${all}: the last was ${K.ic} ${K.nm}. The full set: an epic find at the least.` : `A twist new to this sitting: ${K.ic} ${K.nm}, ${n} of ${all} felled.`}</div>`;
   },
-  /* The full set. The win that fells the last of the ten twists this
+  /* The full set. The win that fells the last of the eleven twists this
      sitting drops an epic find at the least, as a realm march does. Only
      that win: the set is complete once, and a twist felled again is not new. */
   fullSet(counted){
@@ -12237,7 +12266,7 @@ const Sitting = {
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? ` · 🍀 fortune turned <b>${n}</b> ${n===1?'time':'times'}` : ''; },
   /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
-     how many of the ten twists the sitting has felled, or that it has all of
+     how many of the eleven twists the sitting has felled, or that it has all of
      them, so the set can be followed from the map between fights. */
   twistTally(){
     const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;
@@ -12536,6 +12565,7 @@ const Battle = {
     this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle
     this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on
     this.shiftN=0; this.shiftRight=0;   // nor a topic a shifting elite moved to
+    this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;   // nor a topic an echoing elite asks again
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12810,6 +12840,7 @@ const Battle = {
       const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
       moved=key!==k0;
+      if(!this.old && !this.redo) key=Elite.echo(this, key);   // an echoing elite asks a topic just got right again, two riddles on
       const base = (this.mode==='arena' || Heroic.on(this) ? 3
                  : clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))
                  // The Library's stacks reach into fights too — it would be a
@@ -12856,6 +12887,8 @@ const Battle = {
     if(this.old){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+OldRiddle.tele(this.old); tg.style.display='block'; }
     const hd=Elite.houndTele(this);
     if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }
+    const eo=Elite.echoTele(this);
+    if(eo){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+eo; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13178,6 +13211,7 @@ const Battle = {
     if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
     Elite.dog(this, ok);   // a relentless elite takes up a topic missed, and lets it go at a fresh one right
     Elite.shiftNote(this, ok);   // and a topic a shifting elite moved to, first answer right or not
+    Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -13673,7 +13707,7 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
-    const fullset=Sitting.fullSet(counted);   // the last of the ten twists felled this sitting: an epic find at the least
+    const fullset=Sitting.fullSet(counted);   // the last of the eleven twists felled this sitting: an epic find at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
@@ -13731,6 +13765,7 @@ const Battle = {
           ${OldRiddle.line(this)}
           ${Elite.houndLine(this)}
           ${Elite.shiftLine(this)}
+          ${Elite.echoLine(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
           ${Heroic.line(this)}

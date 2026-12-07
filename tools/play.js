@@ -143,6 +143,7 @@ const SUITES = [
   require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
   require('./play/shifting'),    // a ninth elite twist: never the same topic twice running
   require('./play/hooded'),      // a tenth elite twist: the answers stay hooded until asked
+  require('./play/echoing'),     // an eleventh elite twist: a topic just got right is asked again two riddles on
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
   require('./play/twistsfelled'), // the elite twists felled this sitting, on the card and in the Bestiary

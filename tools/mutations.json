@@ -1,10 +1,124 @@
 {
-  "change": "Fill the gap: other lengths checked",
+  "change": "Echoing elites",
   "mutations": [
     {
-      "name": "gap: other lengths",
-      "find": "        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;",
-      "replace": "        const b=this.one(k); if(!b) continue;",
+      "name": "echo: never rolled",
+      "find": "'hooded','echoing'],",
+      "replace": "'hooded'],",
+      "run": "verify"
+    },
+    {
+      "name": "echo: any foe",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='echoing' || !B.echoQ || !(B.asked>=B.echoQ.due)) return key;",
+      "replace": "    if(!B || !B.foe || !B.echoQ || !(B.asked>=B.echoQ.due)) return key;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: at once",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='echoing' || !B.echoQ || !(B.asked>=B.echoQ.due)) return key;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='echoing' || !B.echoQ) return key;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: kept waiting",
+      "find": "    const k=B.echoQ.key; B.echoQ=null; B.echoAt=B.asked; return k;",
+      "replace": "    const k=B.echoQ.key; B.echoAt=B.asked; return k;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: misses echoed",
+      "find": "    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "replace": "    if(!B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "run": "verify"
+    },
+    {
+      "name": "echo: old riddles echoed",
+      "find": "    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "replace": "    if(ok && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "run": "verify"
+    },
+    {
+      "name": "echo: newest wins",
+      "find": "    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "replace": "    if(ok && !B.old) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "run": "verify"
+    },
+    {
+      "name": "echo: one riddle on",
+      "find": "    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+2};",
+      "replace": "    if(ok && !B.old && !B.echoQ) B.echoQ={key:B.cur.key, due:B.asked+1};",
+      "run": "verify"
+    },
+    {
+      "name": "echo: echoes echoed",
+      "find": "    if(B.echoAt===B.asked){ B.echoN=(B.echoN||0)+1; if(ok) B.echoRight=(B.echoRight||0)+1; return; }",
+      "replace": "    if(B.echoAt===B.asked){ B.echoN=(B.echoN||0)+1; if(ok) B.echoRight=(B.echoRight||0)+1; }",
+      "run": "verify"
+    },
+    {
+      "name": "echo: redo heard",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='echoing' || B.rite || !B.cur || !B.cur.key || B.cur.redo) return;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='echoing' || B.rite || !B.cur || !B.cur.key) return;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: rite heard",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='echoing' || B.rite || !B.cur || !B.cur.key || B.cur.redo) return;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='echoing' || !B.cur || !B.cur.key || B.cur.redo) return;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: misses counted right",
+      "find": "if(ok) B.echoRight=(B.echoRight||0)+1; return; }",
+      "replace": "B.echoRight=(B.echoRight||0)+1; return; }",
+      "run": "verify"
+    },
+    {
+      "name": "echo: said on every riddle",
+      "find": "B.foe.elite==='echoing' && B.echoAt && B.echoAt===B.asked && B.cur && !B.cur.redo && B.cur.key;",
+      "replace": "B.foe.elite==='echoing' && B.cur && !B.cur.redo && B.cur.key;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: said on the redo",
+      "find": "B.echoAt===B.asked && B.cur && !B.cur.redo && B.cur.key;",
+      "replace": "B.echoAt===B.asked && B.cur && B.cur.key;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: echoes a redo",
+      "find": "      if(!this.old && !this.redo) key=Elite.echo(this, key);",
+      "replace": "      if(!this.old) key=Elite.echo(this, key);",
+      "run": "verify"
+    },
+    {
+      "name": "echo: never asked",
+      "find": "      if(!this.old && !this.redo) key=Elite.echo(this, key);",
+      "replace": "      if(false) key=Elite.echo(this, key);",
+      "run": "verify"
+    },
+    {
+      "name": "echo: carried between fights",
+      "find": "    this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;",
+      "replace": "    this.echoAt=0; this.echoN=0; this.echoRight=0;",
+      "run": "verify"
+    },
+    {
+      "name": "echo: answers unheard",
+      "find": "    Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "echo: card silent",
+      "find": "          ${Elite.echoLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "echo: card one of many",
+      "find": "'you got '+r+' of '+n+' right again'",
+      "replace": "'you got '+r+' right again'",
       "run": "verify"
     }
   ]
