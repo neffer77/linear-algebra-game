@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeWorkshop');
     t.eq('the matrix workshop opens', await t.screen(), 's-workshop');
     await t.tapText(/Rank the stretch/);
-    t.eq('rank the stretch is now the pressed mode', await pressed(t), 'false,false,false,true');
+    t.eq('rank the stretch is now the pressed mode', await pressed(t), 'false,false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the steppers, buttons, task and goals step aside', away);
     t.ok('and the shared figure and readout are cleared', await empty(t, 'wsFig') && await empty(t, 'wsRead'));

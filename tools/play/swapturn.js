@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeSwap');
     t.eq('the swap workshop opens', await t.screen(), 's-swap');
     await t.tapText(/Does du fit\?/);
-    t.eq('does du fit is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('does du fit is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('picking a u by hand steps aside', away);
 

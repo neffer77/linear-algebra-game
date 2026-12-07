@@ -40,9 +40,9 @@ module.exports = {
       /Or swap, scale and add rows, and track what each move does to det\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeCof');
     t.eq('the cofactor workshop opens', await t.screen(), 's-cof');
-    t.eq('expanding by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('expanding by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Row moves/);
-    t.eq('row moves is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('row moves is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the hands-on workshop steps aside', away);
 

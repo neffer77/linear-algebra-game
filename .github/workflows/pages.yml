@@ -96,12 +96,15 @@ jobs:
   # Split from validate so a browser problem is never mistaken for a game one.
   playthrough:
     runs-on: ubuntu-latest
-    # A whole run now takes about forty minutes: the play suite runs past half
-    # an hour, and the mutation check after it about ten. Without a ceiling a
-    # hung step sits for GitHub's default six hours, and because the pages group
-    # never cancels a deploy in progress, every later merge queues behind it
-    # undeployed.
-    timeout-minutes: 60
+    # A whole run now takes about an hour: the play suite runs past half an
+    # hour, and the mutation check after it reruns the verification suite once
+    # for every guard it breaks, about a minute and three quarters each, so a
+    # change with twenty guards adds over half an hour. A run that passed every
+    # check and every mutation was cut off at sixty minutes, seconds from the
+    # end. Without a ceiling a hung step sits for GitHub's default six hours,
+    # and because the pages group never cancels a deploy in progress, every
+    # later merge queues behind it undeployed.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

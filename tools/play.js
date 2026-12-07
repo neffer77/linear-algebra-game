@@ -131,6 +131,8 @@ const SUITES = [
   require('./play/checkwork'),   // a squire's answer, said right or a slip
   require('./play/yardredosum'), // leaving a drill says how many second goes landed
   require('./play/yardrule'),    // a miss in a drill restates the rule; the second brings an example
+  require('./play/guess'),       // a riddle marked a guess counts half when right, and the drill counts the guesses
+  require('./play/buildall'),    // in the yard, a riddle that can be built comes as tiles, with nothing to pick from
   require('./play/yardredo'),    // a miss in a drill asks the same topic again, once
   require('./play/retryreckon'), // the fall card reckons the retry now and after a rest
   require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
@@ -138,11 +140,21 @@ const SUITES = [
   require('./play/gradenow'),    // a campaign fight's tag row says its grade so far and each mark
   require('./play/oldhunt'),     // the bounty board can ask for old riddles remembered
   require('./play/lifthunt'),    // the bounty board can ask for topics carried up a band
+  require('./play/reachhunt'),   // the bounty board can ask for riddles reached a step higher
+  require('./play/comebackhunt'),   // and for fights won from a quarter of health or less
+  require('./play/barehunt'),       // and for fights won with no item spent
+  require('./play/parryhunt'),      // and for blows a parry turns away
   require('./play/oldriddle'),   // now and then a fight past the first realm asks on an earlier realm's topic
   require('./play/veiled'),      // a seventh elite twist: its riddles keep their topic's name to themselves
   require('./play/relentless'),  // an eighth elite twist: a topic missed is asked until a fresh one is right
   require('./play/shifting'),    // a ninth elite twist: never the same topic twice running
   require('./play/hooded'),      // a tenth elite twist: the answers stay hooded until asked
+  require('./play/echoing'),     // an eleventh elite twist: a topic just got right is asked again two riddles on
+  require('./play/exacting'),    // a twelfth elite twist: an answer that can be built must be built
+  require('./play/climbelite'),  // a thirteenth elite twist: each right answer lifts the next riddle a step, up to two
+  require('./play/twinelite'),  // a fourteenth elite twist: fell it and its twin steps in at half health
+  require('./play/regrowelite'),  // a fifteenth elite twist: it regrows after every riddle until three right in a row cut its roots
+  require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
   require('./play/twistsfelled'), // the elite twists felled this sitting, on the card and in the Bestiary
@@ -272,11 +284,14 @@ const SUITES = [
   require('./play/findq'),         // a drill that shows a rule and asks which question it solves
   require('./play/dailyever'),     // a Daily Skirmish past the best ever says by how much
   require('./play/arenafirstnext'), // a cleared wave says what the next pays the first time it falls
+  require('./play/arenaelite'),  // the third wave of every five comes as an elite with a twist, for half again and a chest
+  require('./play/deepelite'),   // from the third room of the Deep, one fight in five is an elite with a twist, read by Farsight, for half again
   require('./play/dailypass'),     // a daily past today's best says the best ever is next, then that it fell
   require('./play/mixstrand'),     // an open strand offers its met topics mixed
   require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown
   require('./play/drillslip'),     // leaving a drill of several topics offers the one it missed most
   require('./play/dailysince'),    // after today's first run the map card says how far today's best is from the best ever
+  require('./play/dailytwist'),    // two days in three the daily is veiled or hooded, said on the map and the result
   require('./play/arenagate'),     // the Arena entry on the map says what the first unbeaten wave pays
   require('./play/crownway'),      // the crown titles say how near they are
   require('./play/roadway'),       // the road titles say how far along the realm they end in you are
@@ -391,6 +406,9 @@ const SUITES = [
   require('./play/logipick'),  // see r, K and P, pick which of four numbers is dP/dt
   require('./play/logiturn'),  // see four populations, call each growing, holding or shrinking
   require('./play/trapezoid'), // cut an area into strips and watch the trapezoids' gap quarter
+  require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
+  require('./play/simppick'),  // see a quartic and its heights, pick which number is Simpson's estimate
+  require('./play/simpturn'),  // see four curves cut into strips, call whether Simpson's estimate is over the area, exact or under
   require('./play/trappick'),  // see a curve and its heights, pick which number is the trapezoid estimate
   require('./play/trapturn'),  // see four curves cut into strips, call each estimate over, exact or under
   require('./play/stretchpick'), // see y(0) and y one stretch on, pick which of four numbers is y later
@@ -399,22 +417,27 @@ const SUITES = [
   require('./play/slopesketch'), // see f, set its slope at five stops and draw f′ by hand
   require('./play/matpick'), // see a shape, pick which of four matrices makes it
   require('./play/detrank'), // see four matrices, and rank them from the biggest stretch of area to the smallest
+  require('./play/flipcall'),  // call four matrices kept, flipped or flat in the matrix workshop
   require('./play/eigspot'), // see four arrows, spot the one a matrix keeps on its line
   require('./play/eigturn'), // see four matrices with an arrow each, call each arrow kept, turned or knocked off
   require('./play/intpick'), // see a shaded curve, pick which of four numbers is its integral
   require('./play/areaturn'), // see four curves cut into rectangles, call each sum over, exact or under
   require('./play/chainpick'), // see y = f(g(x)), pick which of four formulas is its slope
   require('./play/chaincurve'), // step t along a curve and read dy/dx as dy/dt over dx/dt
+  require('./play/chainslip'), // see dy/dx worked by the chain rule, find the line that goes wrong
   require('./play/productpick'), // see y = f(x) · g(x), pick which of four formulas is its slope
   require('./play/productturn'), // see four products at a point each, call each rising, flat or falling
+  require('./play/productslip'), // see a product rule slope worked through, find the line where it goes wrong
   require('./play/quotpick'), // see y = f(x) / g(x), pick which of four formulas is its slope
   require('./play/quotturn'), // see four fractions y = f/g, call whether each is rising, flat or falling at its point
+  require('./play/quotslip'), // see a quotient rule slope worked through, find the line where it goes wrong
   require('./play/lampick'),  // see a matrix, pick which of four pairs are its eigenvalues
   require('./play/charmatch'),  // match four matrices to their det(A − λI)
   require('./play/spanpick'), // see two arrows and a ring, pick which of four mixes lands on it
   require('./play/spanturn'), // see four pairs of arrows, call each the plane, a line or a point
   require('./play/dotpick'),  // see two arrows, pick which of four numbers is u·v
   require('./play/dotturn'),  // see four pairs of arrows, call each angle less than, exactly or more than 90°
+  require('./play/dotshadow'), // see four pairs of arrows, and rank them by how far u's shadow reaches along v
   require('./play/antipick'), // see f, pick which of four F has f as its slope
   require('./play/antiturn'), // see four guesses F, call whether each is too steep, just right or too shallow for its f
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
@@ -438,7 +461,9 @@ const SUITES = [
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
   require('./play/georeach'), // step x along a power series and find how far it still adds up
   require('./play/rowmoves'), // work a 3×3 matrix down with row moves and keep track of its determinant
+  require('./play/cofslip'), // see a determinant worked along row 1, and find the line where it goes wrong
   require('./play/elimcramer'), // find each unknown of a 2×2 system as a ratio of two parallelogram areas
+  require('./play/elimslip'), // see a system worked through, and find the line where it goes wrong
   require('./play/ladpick'), // see a ladder, pick which of four numbers is the top's speed
   require('./play/ladderturn'), // see four ladders, call each top faster, just as fast or slower than its foot
   require('./play/imppick'), // see a curve and a point, pick which of four numbers is the slope there
@@ -478,12 +503,15 @@ const SUITES = [
   require('./play/sliceturn'), // see four planes over rectangles, call whether each holds more than its box, the same or less
   require('./play/swappick'), // see an integral to swap, pick which of four numbers goes in front of the answer
   require('./play/swapturn'), // see four integrals with their u, call whether the rest is du exactly, up to a number, or leaves an x over
+  require('./play/swapslip'), // see an integral swapped by u and worked in four lines, and find the line where it goes wrong
   require('./play/splitpick'), // see how the knights ride, pick which of four numbers is the steady split
   require('./play/castleturn'), // see four pairs of castles, call whether A gains, holds or loses in a night
   require('./play/partspick'), // see an integral to split, pick which of four numbers stands alone in the answer
   require('./play/partsturn'), // see four integrals split into u and dv, call whether what parts leaves is easier, the same kind or harder
+  require('./play/partsslip'), // see an integral worked by parts in four lines, find the line where it goes wrong
   require('./play/secantpick'), // see a curve and a step, pick which of four numbers is the secant's slope
   require('./play/secturn'), // see four curves with a secant each, call its slope more than f′(a), equal to it or less
+  require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
   require('./play/descentpick'), // see a valley, a start and a step size, pick which of four numbers one step lands on
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
   require('./play/arrowpick'), // see u, v and k, pick which of four lengths is the length of k·u + v
