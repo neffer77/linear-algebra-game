@@ -6113,7 +6113,7 @@ const arenaEliteNotes = (() => {
   const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
   const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
-  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning').join(), 'kinds', Ar.eliteKinds().join());
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing').join(), 'kinds', Ar.eliteKinds().join());
   const seen = {};
   for (let w = 1; w <= 60; w++) {
     const elite = w % 5 === 3;
@@ -6122,11 +6122,11 @@ const arenaEliteNotes = (() => {
       const base = WE.foe(w, { championEvery: 5 }), f = Ar.waveFoe(w);
       if (!elite) { want(!f.elite && f.hp === base.hp && f.atk === base.atk && f.gold === base.gold && f.nm === base.nm, `plain ${w}`, JSON.stringify(f)); continue; }
       seen[f.elite] = (seen[f.elite] || 0) + 1;
-      want(E.KINDS[f.elite] && f.elite !== 'cunning' && !f.boss, `twist ${w}`, JSON.stringify(f));
+      want(E.KINDS[f.elite] && f.elite !== 'cunning' && f.elite !== 'climbing' && !f.boss, `twist ${w}`, JSON.stringify(f));
       want(f.hp === Math.round(base.hp * 1.25 * (f.elite === 'frenzied' ? 0.75 : 1)) && f.atk === (f.elite === 'frenzied' ? Math.round(base.atk * 1.5) : base.atk) && f.gold === base.gold && f.nm === base.nm, `made ${w}`, JSON.stringify([base, f]));
     }
   }
-  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning, 'every twist', JSON.stringify(seen));
+  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning && !seen.climbing, 'every twist', JSON.stringify(seen));
   // the card before it
   const K = E.KINDS.hooded;
   want(Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }) === `<div id="arenaEliteNext" class="small" style="color:var(--gold);margin-bottom:6px">⭐ Wave 8 comes as an elite. ${K.ic} <b>${K.nm}</b>: ${K.say} It pays half again the gold and a sure chest.</div>`, 'said', Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }));
@@ -6144,7 +6144,7 @@ const deepEliteNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deep elites', key, msg); };
   const es = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(es, html.indexOf('\n};\n', es) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
-  const kinds = E.ORDER.filter(k => k !== 'cunning');
+  const kinds = E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing');
   const Arena = { eliteKinds: () => kinds.slice() };
   const SETTINGS = { deep: { key: 'deep' }, cellar: { key: 'cellar' }, sea: { key: 'sea' } };
   const ds = html.indexOf('\n  ELITE_FROM:3,'), de = html.indexOf('\n  peek(depth){', ds);
@@ -6175,7 +6175,7 @@ const deepEliteNotes = (() => {
   let n = 0; const seen = {};
   for (let i = 0; i < 4000; i++) { const f = D.elite(foe(12), 12, SETTINGS.deep); if (f.elite) { n++; seen[f.elite] = 1; } }
   want(n > 640 && n < 960, 'one in five', `${n} of 4000`);
-  want(kinds.every(k => seen[k]) && !seen.cunning, 'every twist', JSON.stringify(seen));
+  want(kinds.every(k => seen[k]) && !seen.cunning && !seen.climbing, 'every twist', JSON.stringify(seen));
   // seeded, so the same room comes the same twice: what Farsight reads is what the door opens on
   const lcg = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   let same = 0;
@@ -13044,7 +13044,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 12 && E.ORDER.every(k => E.KINDS[k]), 'twelve', 'the twists the fight rolls moved; this check copies twelve');
+  want(E.ORDER.length === 13 && E.ORDER.every(k => E.KINDS[k]), 'thirteen', 'the twists the fight rolls moved; this check copies thirteen');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -38811,14 +38811,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 12 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 13 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 12 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 13 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 12 && S.twistLine(true) === head + 'Every twist felled this sitting, all 12: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 13 && S.twistLine(true) === head + 'Every twist felled this sitting, all 13: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -38834,7 +38834,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the twelve it has felled beside the elites, all twelve once they are,
+   many of the thirteen it has felled beside the elites, all thirteen once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -38863,7 +38863,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the twelve twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the thirteen twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -38961,7 +38961,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the twelve twists this sitting
+/* The full set. The win that fells the last of the thirteen twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -38999,7 +38999,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the twelve twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the thirteen twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -39142,7 +39142,7 @@ const exactNotes = (() => {
   const Lesson = { buildable: q => !!(q && can[q.key]) };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'Lesson', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {}, Lesson);
   const K = E.KINDS.exacting;
-  want(E.ORDER[E.ORDER.length - 1] === 'exacting' && K && K.nm === 'Exacting' && K.ic === '🧩' && K.say === 'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.' && !E.ORDER.slice(0, -1).some(k => E.KINDS[k].ic === '🧩'), 'kind', 'the dice never bring an exacting elite, or its sign is another\'s');
+  want(E.ORDER.includes('exacting') && K && K.nm === 'Exacting' && K.ic === '🧩' && K.say === 'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧩').length === 1, 'kind', 'the dice never bring an exacting elite, or its sign is another\'s');
   const fight = (o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'exacting' }, asked: 3, mode: 'campaign', rite: null, old: null, cur: { key: 'dot' }, lesson: { format: 'choose', step: null } }, o || {});
   // what it builds
   let B = fight();
@@ -39189,6 +39189,76 @@ const exactNotes = (() => {
   return { checks };
 })();
 console.log(`  exacting elite     ${pad(exactNotes.checks.toLocaleString(), 12)}  (a twelfth twist: an answer that can be built must be built, for a Perfect Strike)`);
+/* A climbing elite: a thirteenth twist. Each right answer lifts the riddles
+   that follow a step, up to two, and each miss lets them down one; a rite's
+   steps leave the climb alone. Only a riddle the climb truly lifted is said
+   so above it and counted; the Arena, the daily and a heroic fight are never
+   lifted, and the Arena never sends one. The victory card says how high the
+   riddles went and how many were right up there, and nothing is saved. */
+const climbEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('climbing', key, msg); };
+  const heroic = { on: false };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'Lesson', 'Heroic', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {}, {}, { on: () => heroic.on });
+  const K = E.KINDS.climbing;
+  want(E.ORDER[E.ORDER.length - 1] === 'climbing' && K && K.nm === 'Climbing' && K.ic === '🧗' && K.say === 'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧗').length === 1, 'kind', 'the dice never bring a climbing elite, or its sign is another\'s');
+  const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'climbing' }, mode: 'campaign', rite: null, climb: 0, climbed: 0, climbTop: 0, climbRight: 0 }, o || {});
+  // the climb: up a step on a right answer, two at most, down a step on a miss, never below the bottom
+  let B = fight();
+  const walk = [[true, 1], [true, 2], [true, 2], [false, 1], [false, 0], [false, 0], [true, 1]];
+  walk.forEach(([ok, c], i) => { E.climbNote(B, ok); want(B.climb === c && E.hard(B) === c, 'step ' + i, JSON.stringify(B)); });
+  want(E.CLIMB === 2, 'two', 'the climb goes higher than two steps');
+  B = fight({ climb: 1, rite: { i: 0 } }); E.climbNote(B, true); E.climbNote(B, false); E.climbNote(B, false);
+  want(B.climb === 1, 'rite', 'a rite\'s step moved the climb');
+  for (const el of [...E.ORDER.filter(x => x !== 'climbing'), undefined]) {
+    B = fight({ foe: { nm: 'X', elite: el }, climb: 0 }); E.climbNote(B, true);
+    want(B.climb === 0 && E.hard(B) === (el === 'cunning' ? E.HARD : 0) && !E.climbs(Object.assign(B, { climb: 2 })) && E.climbTele(B) === '' && E.climbLine(B) === '', 'other ' + el, 'another foe climbs');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.climbNote(n, true); want(!E.climbs(n) && E.climbTele(n) === '' && E.climbLine(n) === '' && E.hard(n) === 0, 'none', 'no foe climbs'); }
+  // where it lifts: a step or more up, outside the Arena, the daily and a heroic fight
+  want(!E.climbs(fight()) && E.climbs(fight({ climb: 1 })) && E.climbs(fight({ climb: 2, mode: 'dungeon' })), 'lifts', 'the climb does not lift a riddle it should');
+  want(!E.climbs(fight({ climb: 2, mode: 'arena' })) && !E.climbs(fight({ climb: 2, mode: 'daily' })), 'modes', 'the climb lifts an Arena or a daily riddle');
+  heroic.on = true; want(!E.climbs(fight({ climb: 2 })), 'heroic', 'the climb lifts a heroic riddle, already the hardest'); heroic.on = false;
+  // what is counted: a riddle it truly lifted, and a right answer to it
+  B = fight({ climb: 1, climbed: 1 }); E.climbNote(B, true);
+  want(B.climbTop === 1 && B.climbRight === 1 && B.climb === 2, 'lifted right', JSON.stringify(B));
+  B.climbed = 2; E.climbNote(B, false);
+  want(B.climbTop === 2 && B.climbRight === 1 && B.climb === 1, 'lifted miss', JSON.stringify(B));
+  B.climbed = 0; E.climbNote(B, true);
+  want(B.climbTop === 2 && B.climbRight === 1 && B.climb === 2, 'not lifted', 'a riddle the climb did not lift was counted');
+  // said above the riddle, only when it was lifted
+  const T = n => E.climbTele(fight({ climbed: n })), th = '<span id="eliteClimbTele" style="color:#9be7a8">🧗 <b>Climbing</b>: ';
+  want(T(0) === '' && T(1) === th + 'a step harder, for the right answers that took you up. A miss brings it down a step.</span>' && T(2) === th + 'two steps harder, for the right answers that took you up. A miss brings it down a step.</span>', 'tele', T(1));
+  want(E.climbTele(fight({ climbed: 2, rite: { i: 0 } })) === '', 'tele rite', 'a rite\'s step is said to be lifted');
+  // the card
+  const L = (top, r) => E.climbLine(fight({ climbTop: top, climbRight: r })), head = '<div id="eliteClimbLine" style="color:#9be7a8;font-weight:800;margin-top:6px">🧗 ';
+  want(L(0, 0) === head + 'The climbing foe lifted no riddle this fight: each was asked as it would have been.</div>', 'card none', L(0, 0));
+  want(L(1, 0) === head + 'The climbing foe took the riddles up to a step harder, and you answered none right up there.</div>' && L(1, 1) === head + 'The climbing foe took the riddles up to a step harder, and you answered one right up there.</div>', 'card one', L(1, 1));
+  want(L(2, 3) === head + 'The climbing foe took the riddles up to two steps harder, and you answered 3 right up there.</div>', 'card two', L(2, 3));
+  // the lift measured in the fight: run the fight's own lines over a stub
+  const q0 = html.indexOf("      const base = (this.mode==='arena' || Heroic.on(this) ? 3"), q1 = html.indexOf("      if(this.redo){ key=this.redo.key; diff=this.redo.diff; }", q0);
+  want(q0 > 0 && q1 > q0, 'found', 'the fight\'s difficulty lines moved');
+  const lines = html.slice(q0, q1);
+  const run = (o, adj) => {
+    const F = fight(Object.assign({ fi: 0, redo: null }, o)), M = { adjustDiff: adj || ((k, b) => Math.min(Math.max(b, 1), 3)) }, Ls = { diff: (k, d) => d };
+    new Function('Elite', 'Heroic', 'Mastery', 'Lesson', 'Dungeon', 'clamp', 'key', 'let diff;' + lines + ';return diff;').call(F, E, { on: () => heroic.on }, M, Ls, { stacks: () => 1 }, (v, lo, hi) => Math.min(Math.max(v, lo), hi), 'dot');
+    return F;
+  };
+  want(run({ climb: 0 }).climbed === 0 && run({ climb: 1 }).climbed === 1 && run({ climb: 2 }).climbed === 2, 'measured', JSON.stringify(run({ climb: 2 })));
+  want(run({ climb: 2, fi: 2 }).climbed === 1 && run({ climb: 2, fi: 4 }).climbed === 0, 'capped', 'a riddle already near the top is said to be lifted past it');
+  want(run({ climb: 2 }, () => 1).climbed === 0, 'struggling', 'a riddle the ladder holds down is said to be lifted');
+  want(run({ climb: 2, redo: { key: 'dot', diff: 1 } }).climbed === 0, 'redo', 'a riddle asked again is said to be lifted');
+  want(run({ climb: 2, mode: 'arena' }).climbed === 0, 'arena', 'an Arena riddle is said to be lifted');
+  // wired into the fight
+  want(html.includes("    Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss\n") && html.indexOf('    Elite.climbNote(this, ok);') > html.indexOf('    Elite.built(this, ok);'), 'heard', 'the fight does not climb on its answers');
+  want(html.includes("    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom") && html.includes("    this.old=null;\n    this.climbed=0;\n"), 'reset', 'a fight or a riddle starts with the climb carried over');
+  want(html.includes('          ${Elite.exactLine(this)}\n          ${Elite.climbLine(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes("    const cl=Elite.climbTele(this);\n    if(cl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cl; tg.style.display='block'; }"), 'tele wired', 'the lift is not said above its riddle');
+  want(!/Game\.s\.climb/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  climbing elite     ${pad(climbEliteNotes.checks.toLocaleString(), 12)}  (a thirteenth twist: each right answer lifts the next riddle a step, up to two)`);
 /* A hooded elite: a tenth twist. Its riddle's answers are hooded under one
    button until the knight asks to see them; the button lifts the hood, and so
    does a key pressed for an answer, or an answer built on the keypad. A

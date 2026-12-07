@@ -9589,7 +9589,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9603,7 +9603,40 @@ const Elite = {
     shifting:{ic:'🌀', nm:'Shifting', say:'it never asks the same topic twice running, so every riddle needs its rule found afresh.'},
     hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'},
     echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'},
-    exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'}
+    exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'},
+    climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'}
+  },
+  /* A climbing elite. A riddle pitched where a knight already wins teaches
+     less than one a step above, and one too far above teaches nothing. A
+     climbing elite keeps finding that edge: each right answer lifts the
+     riddles that follow a step, up to two steps, and each miss lets them
+     down one, so a knight on a run is stretched and one who slips gets a
+     footing back. Where a riddle is already as hard as it gets, or the
+     knight is new to a topic and the ladder goes gently, the climb lifts
+     nothing, and only a riddle it truly lifted is said so above it. A
+     rite's steps are their own. The climb starts at the bottom each fight
+     and nothing is saved. */
+  CLIMB:2,
+  // whether the climb could lift the riddle about to be asked: a step or more up, outside the Arena, the daily and a heroic fight
+  climbs(B){ return !!B && !!B.foe && B.foe.elite==='climbing' && (B.climb||0)>0 && B.mode!=='arena' && B.mode!=='daily' && !Heroic.on(B); },
+  climbNote(B, ok){
+    if(!B || !B.foe || B.foe.elite!=='climbing' || B.rite) return;
+    if(B.climbed>0){ B.climbTop=Math.max(B.climbTop||0, B.climbed); if(ok) B.climbRight=(B.climbRight||0)+1; }
+    B.climb=ok ? Math.min((B.climb||0)+1, this.CLIMB) : Math.max((B.climb||0)-1, 0);
+  },
+  climbTele(B){
+    const n=B && B.foe && B.foe.elite==='climbing' && !B.rite ? B.climbed||0 : 0;
+    return n>0 ? \`<span id="eliteClimbTele" style="color:#9be7a8">🧗 <b>Climbing</b>: \${n===1 ? 'a step' : 'two steps'} harder, for the right answers that took you up. A miss brings it down a step.</span>\` : '';
+  },
+  /* The victory card over a climbing elite says how high it took the
+     riddles and how many were answered right up there, or that nothing
+     could be lifted. */
+  climbLine(B){
+    if(!B || !B.foe || B.foe.elite!=='climbing') return '';
+    const top=B.climbTop||0, r=B.climbRight||0;
+    const say=!top ? 'The climbing foe lifted no riddle this fight: each was asked as it would have been.'
+      : \`The climbing foe took the riddles up to \${top===1 ? 'a step' : 'two steps'} harder, and you answered \${r===0 ? 'none' : r===1 ? 'one' : r} right up there.\`;
+    return \`<div id="eliteClimbLine" style="color:#9be7a8;font-weight:800;margin-top:6px">🧗 \${say}</div>\`;
   },
   /* An exacting elite. Picking an answer from four is knowing it when it is
      seen; building it is knowing it, and the Perfect Strike already pays
@@ -9782,9 +9815,9 @@ const Elite = {
     return this.make(foe, R.pick(this.fresh()));
   },
   /* Fresh twists first. While the sitting has twists still to fell, an elite
-     comes with one of those, so a sitting can collect all twelve in twelve
+     comes with one of those, so a sitting can collect all thirteen in thirteen
      elite wins, not the thirty or so the dice take on average; once all
-     twelve have fallen, any of them. */
+     thirteen have fallen, any of them. */
   fresh(){
     const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
     return left.length ? left : this.ORDER;
@@ -9805,7 +9838,7 @@ const Elite = {
   // what a scholarly elite is asking on, named on its bar; nothing for any other foe
   topic(B){ const k=B && B.foe && B.foe.elite==='scholarly' && B.cur && B.cur.key; return k && TOPIC_LABEL[k] ? TOPIC_LABEL[k] : ''; },
   // a cunning elite: how many steps harder its riddles come, and what a right answer lands for
-  hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : 0; },
+  hard(B){ return B && B.foe && B.foe.elite==='cunning' ? this.HARD : B && B.foe && B.foe.elite==='climbing' ? B.climb||0 : 0; },
   bonus(B){ return B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1; },
   /* A veiled elite. A fight names every riddle's topic above it, so a knight
      can know which rule to reach for before reading the question, and a test
@@ -12251,7 +12284,7 @@ const Sitting = {
     const n=this.twists.length, all=E.ORDER.length;
     return \`<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ \${n>=all ? \`Every twist felled this sitting, all \${all}: the last was \${K.ic} \${K.nm}. The full set: an epic find at the least.\` : \`A twist new to this sitting: \${K.ic} \${K.nm}, \${n} of \${all} felled.\`}</div>\`;
   },
-  /* The full set. The win that fells the last of the twelve twists this
+  /* The full set. The win that fells the last of the thirteen twists this
      sitting drops an epic find at the least, as a realm march does. Only
      that win: the set is complete once, and a twist felled again is not new. */
   fullSet(counted){
@@ -12339,7 +12372,7 @@ const Sitting = {
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
   /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
-     how many of the twelve twists the sitting has felled, or that it has all of
+     how many of the thirteen twists the sitting has felled, or that it has all of
      them, so the set can be followed from the map between fights. */
   twistTally(){
     const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;
@@ -12640,6 +12673,7 @@ const Battle = {
     this.shiftN=0; this.shiftRight=0;   // nor a topic a shifting elite moved to
     this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;   // nor a topic an echoing elite asks again
     this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built
+    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12889,6 +12923,7 @@ const Battle = {
     ex.style.display='none'; ex.innerHTML='';     // drop the stale Continue button
     let key, diff, moved=false;
     this.old=null;
+    this.climbed=0;
     if(this.mode==='daily'){
       // Fixed pool, fixed difficulty, seeded draw — the run has to be identical
       // on every device, which rules out mastery weighting entirely.
@@ -12921,6 +12956,9 @@ const Battle = {
                  // strange shelf where only the chests got older.
                  + (this.mode==='dungeon' ? Dungeon.stacks() : 0);
       diff = Lesson.diff(key, Mastery.adjustDiff(key, base));
+      // the steps a climbing elite truly lifted this riddle, once the rest have had their say
+      if(!this.redo && Elite.climbs(this)) this.climbed=diff-Lesson.diff(key, Mastery.adjustDiff(key,
+        clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0), 1, 3) + (this.mode==='dungeon' ? Dungeon.stacks() : 0)));
       if(this.redo){ key=this.redo.key; diff=this.redo.diff; }
     }
     const again = !!this.redo && this.mode!=='daily';
@@ -12966,6 +13004,8 @@ const Battle = {
     if(eo){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+eo; tg.style.display='block'; }
     const xt=Elite.exactTele(this);
     if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }
+    const cl=Elite.climbTele(this);
+    if(cl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cl; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13290,6 +13330,7 @@ const Battle = {
     Elite.shiftNote(this, ok);   // and a topic a shifting elite moved to, first answer right or not
     Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
     Elite.built(this, ok);   // and an answer an exacting elite had built
+    Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -13785,7 +13826,7 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
-    const fullset=Sitting.fullSet(counted);   // the last of the twelve twists felled this sitting: an epic find at the least
+    const fullset=Sitting.fullSet(counted);   // the last of the thirteen twists felled this sitting: an epic find at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
@@ -13845,6 +13886,7 @@ const Battle = {
           \${Elite.shiftLine(this)}
           \${Elite.echoLine(this)}
           \${Elite.exactLine(this)}
+          \${Elite.climbLine(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
@@ -16849,12 +16891,12 @@ const Arena = {
      campaign foe can come back with, each a habit the game teaches, were
      left behind the gate. Now the third wave of every five, 3, 8, 13 and on,
      comes as an elite with one twist, rolled as the wave before falls and
-     said on its card with what it does, so it is met knowing. Cunning is
-     left out, since every Arena riddle is already the hardest. An elite wave
+     said on its card with what it does, so it is met knowing. Cunning and
+     climbing are left out, since every Arena riddle is already the hardest. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
