@@ -1473,7 +1473,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ L'HÔPITAL WORKSHOP ============ -->
   <div class="screen" id="s-hopital">
     <div class="panel"><h2>🔬 L'Hôpital Workshop</h2><div class="sub">When a ratio gives 0/0 at a point, look closer: near that point the top and bottom are each almost a straight line, so their ratio heads for the ratio of their slopes. Close h in toward 0 and watch, and find the ratio the rule gets wrong.</div></div>
-    <div id="hpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, or sort which need the rule"></div>
+    <div id="hpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, sort which need the rule, or find the slip"></div>
     <div class="panel">
       <div id="hkBox"></div>
       <div id="hpSets" class="wsModes" role="group" aria-label="Which ratio"></div>
@@ -21015,7 +21015,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔬 L'Hôpital Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">A ratio gives 0/0 at a point. Close in and watch it head for the ratio of the slopes, and catch the one ratio where that rule gives the wrong answer. Then turn it round: see a 0/0 ratio, and pick which of four numbers is its limit. Or sort them: four ratios, and which are 0/0 and need the rule.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">A ratio gives 0/0 at a point. Close in and watch it head for the ratio of the slopes, and catch the one ratio where that rule gives the wrong answer. Then turn it round: see a 0/0 ratio, and pick which of four numbers is its limit. Or sort them: four ratios, and which are 0/0 and need the rule. Or find the slip: see a limit worked out by the rule, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeHopital" style="width:auto;margin-top:8px" onclick="Hopital.open()">Open the L'Hôpital workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -29805,11 +29805,11 @@ const Hopital = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('hpTab').innerHTML=[['hand','🔬 Close in by hand','Close in on the point by hand and watch the ratio'],['pick','🎯 Which limit?','See a 0/0 ratio, and pick which of four numbers is its limit'],['sort','🚦 Rule or plug in?','See four ratios, and sort which are 0/0 and need the rule and which plug straight in']]
+    document.getElementById('hpTab').innerHTML=[['hand','🔬 Close in by hand','Close in on the point by hand and watch the ratio'],['pick','🎯 Which limit?','See a 0/0 ratio, and pick which of four numbers is its limit'],['sort','🚦 Rule or plug in?','See four ratios, and sort which are 0/0 and need the rule and which plug straight in'],['slip','🔎 Find the slip','See a 0/0 limit worked out by the rule, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Hopital.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['hpSets','hpFig','hpStep','hpRead','hpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('hkBox').innerHTML=!pick ? '' : this.tab==='pick' ? HopPick.html() : HopSort.html();
+    document.getElementById('hkBox').innerHTML=!pick ? '' : this.tab==='pick' ? HopPick.html() : this.tab==='sort' ? HopSort.html() : HopSlip.html();
     if(pick) return;
     const S=this.set(), x=this.x(), X=this.num(x);
     document.getElementById('hpSets').innerHTML=this.SETS.map((s,i)=>
@@ -29833,6 +29833,133 @@ const Hopital = {
         Celebrate.banner('MASTER OF 0/0','every limit run down','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* -------------------- find the slip (L'Hôpital workshop) -------------------- */
+/* Find the slip. A ratio of two quadratics that gives 0/0 at x = a, and its
+   limit worked by the rule in four lines: the top differentiated, the bottom
+   differentiated, both slopes taken at a, and the one divided by the other.
+   One line holds a slip people make (the 2 the power brings down left out,
+   the bottom's constant kept as if it had a slope, the slopes taken at 0
+   instead of at a, or the ratio turned upside down) and every line after it
+   follows from that slip correctly, so the answer comes out wrong. Tap the
+   line that goes wrong. A line that holds is shut and says why; the slip,
+   found, is named and put right, and the limit is checked by the ratio
+   itself a hair from a. Nothing is saved. */
+const HopSlip = {
+  SLIPS:['two','const','zero','flip'],
+  RULE:'The limit is worked by L\\'Hôpital\\'s rule line by line: the top differentiated, then the bottom, then both slopes taken at the point x heads for, then the one divided by the other. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  H:0.001,
+  P:()=>HopPick,
+  at(s){ return {two:0, const:1, zero:2, flip:3}[s]; },
+  // mx + c, as the workshop writes it
+  lin(m,c){ return this.P().poly([0,m,c]); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, f=S.f, g=S.g;
+    const fm = s==='two' ? f[0] : 2*f[0];          // the x² term's slope, with the 2 brought down or not
+    const gc = s==='const' ? g[1]+g[2] : g[1];      // the bottom's slope, with its constant kept or not
+    const X = s==='zero' ? 0 : S.a;                  // where the slopes are taken
+    const N=fm*X+f[1], D=2*g[0]*X+gc;               // f′ and g′ there
+    const W = s==='flip' ? this.P().frac(D,N) : this.P().frac(N,D);
+    return {fm, gc, X, N, D, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!v.D || !v.N || !r.D || !r.N) return false;   // nothing divided by 0, and no 0 to divide
+    if(S.slip==='const' && !S.g[2]) return false;     // a constant to keep
+    if(S.slip==='zero' && !S.a) return false;         // a point that is not 0
+    if([v.W,r.W].some(f=>Math.abs(f[0])>40 || f[1]>40)) return false;
+    return this.P().fs(v.W)!==this.P().fs(r.W);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)], F=this.P();
+    for(let t=0;t<500;t++){
+      const a=R.i(1,3)*(R.i(0,1)?1:-1), p=R.i(-3,3), q=R.i(-3,3);
+      if(p===a || q===a || p===q) continue;
+      const S={a, f:F.expand(R.i(1,2),a,p), g:F.expand(R.i(1,2),a,q), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:1, f:[1,-3,2], g:[1,1,-2], slip:'flip'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || [S.a,...S.f,...S.g].join()!==[prev.a,...prev.f,...prev.g].join()) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  q(S){ const F=this.P(); return \`The limit of (\${F.poly(S.f)}) / (\${F.poly(S.g)}) as x → \${neg(S.a)}, where top and bottom are both 0\`; },
+  lines(S){
+    const F=this.P(), v=this.carry(S), {f,g}=S;
+    return [
+      \`Top: f(x) = \${F.poly(f)}, so f′(x) = \${this.lin(v.fm,f[1])}\`,
+      \`Bottom: g(x) = \${F.poly(g)}, so g′(x) = \${this.lin(2*g[0],v.gc)}\`,
+      \`At x = \${neg(v.X)}: f′(\${neg(v.X)}) = \${neg(v.N)} and g′(\${neg(v.X)}) = \${neg(v.D)}\`,
+      \`So the limit is \${F.fs(v.W)}\`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), {f,g}=S;
+    if(i===0) return \`Line 1 holds: the power brings its 2 down, so \${F.poly([f[0],0,0])} gives \${this.lin(2*f[0],0)}, \${f[1] ? \`\${this.lin(f[1],0)} gives \${neg(f[1])}, \` : ''}and a number on its own gives 0.\`;
+    if(i===1) return \`Line 2 holds: \${F.poly([g[0],0,0])} gives \${this.lin(2*g[0],0)}, \${g[1] ? \`\${this.lin(g[1],0)} gives \${neg(g[1])}, \` : ''}and a number on its own gives 0.\`;
+    if(i===2) return \`Line 3 holds: with f′ and g′ as lines 1 and 2 have them, at x = \${neg(v.X)} the top's slope is \${neg(v.N)} and the bottom's is \${neg(v.D)}.\`;
+    return \`Line 4 holds: the limit is the top's slope over the bottom's, \${neg(v.N)} ÷ \${F.pn(v.D)} = \${F.fs(v.W)}.\`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), {f,g,a}=S;
+    if(S.slip==='two') return \`Line 1 is the slip: it takes \${F.poly([f[0],0,0])} to \${this.lin(f[0],0)}, leaving out the 2 the power brings down. \${F.poly([f[0],0,0])} gives \${this.lin(2*f[0],0)}, so f′(x) = \${this.lin(T.fm,f[1])}.\`;
+    if(S.slip==='const') return \`Line 2 is the slip: it keeps the \${neg(g[2])}. A number on its own never changes, so its slope is 0, and g′(x) = \${this.lin(2*g[0],T.gc)}.\`;
+    if(S.slip==='zero') return \`Line 3 is the slip: it takes the slopes at x = 0. The limit asks about x closing in on \${neg(a)}, so they are taken there: f′(\${neg(a)}) = \${neg(T.N)} and g′(\${neg(a)}) = \${neg(T.D)}.\`;
+    return \`Line 4 is the slip: it turns the ratio upside down. The top's slope goes on top: \${neg(T.N)} ÷ \${F.pn(T.D)}.\`;
+  },
+  // the ratio itself, a hair from a
+  ratio(S,x){ const e=([p,q,r])=>p*x*x+q*x+r; return e(S.f)/e(S.g); },
+  near(S){ return this.ratio(S, S.a+this.H); },
+  r2(n){ const r=Math.round(n*100)/100; return neg(Object.is(r,-0)?0:r); },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the limit is \${F.fs(T.W)}, and the ratio checks it: at x = \${neg(S.a)} + 0.001 it is ≈ \${this.r2(this.near(S))}, and \${F.fs(T.W)} is ≈ \${this.r2(T.N/T.D)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('RATIO MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Hopital.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="hssQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">\${this.q(S)}</div>\`;
+    out+=\`<div id="hssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="HopSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="hssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 

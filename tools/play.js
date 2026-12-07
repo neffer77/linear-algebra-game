@@ -455,6 +455,7 @@ const SUITES = [
   require('./play/elimpick'), // see two rows, pick which of four numbers k clears x
   require('./play/hoppick'), // see a 0/0 ratio, pick which of four numbers is its limit
   require('./play/hopsort'), // see four ratios, and sort which are 0/0 and need the rule and which plug straight in
+  require('./play/hopslip'), // see a 0/0 limit worked by the rule in four lines, and find the line where it goes wrong
   require('./play/newtonpick'), // see a curve and a first guess, pick which of four numbers is the next guess
   require('./play/newtonturn'), // see four curves with a first guess each, call where each Newton step goes
   require('./play/avgpick'), // see a curve and its area, pick which of four numbers is its average value

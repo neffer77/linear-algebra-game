@@ -41765,6 +41765,149 @@ console.log(`  quotients mended   ${pad(quotSlipNotes.rounds.toLocaleString(), 1
 console.log(`  fields mended      ${pad(productSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the product rule workshop, ${productSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from y alone)`);
 console.log(`  splits mended      ${pad(partsSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the parts workshop, ${partsSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  curves mended      ${pad(impSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the implicit slope workshop, ${impSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the curve and the point alone)`);
+/* Find the slip in the L'Hôpital workshop. Every round's four lines are read
+   back off their buttons and checked from the ratio and its point alone, as
+   the page shows them above: line 1 against differentiating the top, line 2
+   against differentiating the bottom, line 3 against lines 1 and 2 at the
+   point, and line 4 against line 3, with every fraction worked again here.
+   The ratio must truly be 0/0 at its point. Exactly one line must go wrong,
+   at the slip's own line and as the slip it is named, each line after it
+   following from it correctly, and the answer must come out wrong: the
+   ratio itself, a hair from the point, must land on the right limit and not
+   on the slip's. */
+const hopSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Hopital = {render(){ env.renders++; }};" +
+    script.slice(script.indexOf('const HopPick = {'), script.indexOf('\n};\n', script.indexOf('const HopPick = {')) + 4) +
+    cut('const HopSlip = {', "/* ---------- Rule or plug in? The L'Hôpital workshop's third mode") + 'return HopSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace('−', '-');
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  // px² + qx + r written as a reader writes it: a 1 left out, a 0 term dropped, a minus where a plus would be
+  const poly = T => { const t = [[T[0], 'x²'], [T[1], 'x'], [T[2], '']].filter(([k]) => k !== 0); if (!t.length) return '0';
+    return t.map(([k, v], i) => { const body = (Math.abs(k) === 1 && v ? '' : Math.abs(k)) + v; return i === 0 ? (k < 0 ? '−' : '') + body : (k < 0 ? ' − ' : ' + ') + body; }).join(''); };
+  // and read back: each term's number, by what it multiplies
+  const parse = t => { const P = [0, 0, 0]; const s = t.replace(/ − /g, ' + −').split(' + ');
+    for (const w of s) { const m = w.match(/^(−?)(\d*)(x²|x|)$/); if (!m || (m[2] === '' && m[3] === '')) return null;
+      const k = (m[1] ? -1 : 1) * (m[2] === '' ? 1 : +m[2]); P[m[3] === 'x²' ? 0 : m[3] === 'x' ? 1 : 2] += k; }
+    return poly(P) === t ? P : null; };
+  const ev = (P, x) => P[0] * x * x + P[1] * x + P[2];
+  const r2 = n => { const r = Math.round(n * 100) / 100; return ng(Object.is(r, -0) ? 0 : r); };
+  const read = () => txt(S.html().split('id="hssRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['two', 'const', 'zero', 'flip'];
+  if (S.round !== null || S.found !== 0) fail('hopslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, signs = {}, fracs = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (!LINE.includes(Q.slip)) fail('hopslip', key, `the slip ${Q.slip} is not one of the four`);
+      if (prevSlip && prevSlip === Q.slip) fail('hopslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const h0 = S.html();
+      // the ratio and its point as shown, read back
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^The limit of \(([^)]+)\) \/ \(([^)]+)\) as x → (−?\d), where top and bottom are both 0 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ') || !im) { fail('hopslip', key, 'the rule and the ratio are not shown first'); continue; }
+      const f = parse(im[1]), g = parse(im[2]), a = num(im[3]);
+      if (!f || !g) { fail('hopslip', key, `the ratio does not read back: ${im[0]}`); continue; }
+      if (ev(f, a) !== 0 || ev(g, a) !== 0) fail('hopslip', key, `the ratio is not 0/0 at x = ${a}: ${im[0]}`);
+      if (!a || Math.abs(a) > 3 || !f[0] || !g[0] || Math.abs(f[0]) > 2 || Math.abs(g[0]) > 2) fail('hopslip', key, `the ratio or the point is not as dealt: ${im[0]}`);
+      signs[a > 0] = (signs[a > 0] || 0) + 1;
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="HopSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('hopslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      // each line against the one before, as it stands: the right step, or the slip at that step
+      const bad = [], kind = [];
+      const l1 = m => `Top: f(x) = ${poly(f)}, so f′(x) = ${poly([0, m, f[1]])}`;
+      let fm;
+      if (L[0] === l1(2 * f[0])) fm = 2 * f[0]; else if (L[0] === l1(f[0])) { fm = f[0]; bad.push(0); kind[0] = 'two'; } else { fail('hopslip', key, `line 1 is neither right nor a known slip: ${L[0]}`); continue; }
+      const l2 = c => `Bottom: g(x) = ${poly(g)}, so g′(x) = ${poly([0, 2 * g[0], c])}`;
+      let gc;
+      if (L[1] === l2(g[1])) gc = g[1]; else if (g[2] && L[1] === l2(g[1] + g[2])) { gc = g[1] + g[2]; bad.push(1); kind[1] = 'const'; } else { fail('hopslip', key, `line 2 is neither right nor a known slip: ${L[1]}`); continue; }
+      const m3 = L[2].match(/^At x = (−?\d): f′\((−?\d)\) = (−?\d+) and g′\((−?\d)\) = (−?\d+)$/);
+      if (!m3 || m3[1] !== m3[2] || m3[1] !== m3[4]) { fail('hopslip', key, `line 3 is not the slopes at a point: ${L[2]}`); continue; }
+      const X = num(m3[1]);
+      if (X === a) {} else if (X === 0) { bad.push(2); kind[2] = 'zero'; } else { fail('hopslip', key, `line 3 takes the slopes at another point: ${L[2]}`); continue; }
+      const N = fm * X + f[1], D = 2 * g[0] * X + gc;
+      if (m3[3] !== ng(N) || m3[5] !== ng(D)) fail('hopslip', key, `line 3 does not work lines 1 and 2 out at its point: ${L[2]}, want ${ng(N)} and ${ng(D)}`);
+      if (!D || !N) { fail('hopslip', key, 'line 3 leaves a 0 to divide'); continue; }
+      let W;
+      if (L[3] === `So the limit is ${fs2(fr(N, D))}`) W = fr(N, D); else if (L[3] === `So the limit is ${fs2(fr(D, N))}`) { W = fr(D, N); bad.push(3); kind[3] = 'flip'; } else { fail('hopslip', key, `line 4 does not carry line 3: ${L[3]}`); continue; }
+      if (bad.length !== 1) { fail('hopslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('hopslip', key, `line ${at + 1} goes wrong as ${kind[at]}, but the round is ${Q.slip}`);
+      // the ratio itself a hair from a lands on the right limit, and not on the slip's
+      const Nr = 2 * f[0] * a + f[1], Dr = 2 * g[0] * a + g[1], Wr = fr(Nr, Dr);
+      fracs[Wr[1] !== 1] = (fracs[Wr[1] !== 1] || 0) + 1;
+      const near = ev(f, a + 1e-7) / ev(g, a + 1e-7);
+      if (!Dr || Math.abs(near - Wr[0] / Wr[1]) > 1e-4) fail('hopslip', key, `the right limit ${fs2(Wr)} is not where the ratio heads, ${near}`);
+      if (fs2(W) === fs2(Wr) || Math.abs(near - W[0] / W[1]) < 1e-3) fail('hopslip', key, 'the slip leaves the limit right');
+      if (Math.abs(W[0]) > 40 || W[1] > 40 || Math.abs(Wr[0]) > 40 || Wr[1] > 40) fail('hopslip', key, 'a limit is too big to work by hand');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('hopslip', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('hopslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: the power brings its 2 down, so ${poly([f[0], 0, 0])} gives ${poly([0, 2 * f[0], 0])}, ${f[1] ? `${poly([0, f[1], 0])} gives ${ng(f[1])}, ` : ''}and a number on its own gives 0.`,
+          `Line 2 holds: ${poly([g[0], 0, 0])} gives ${poly([0, 2 * g[0], 0])}, ${g[1] ? `${poly([0, g[1], 0])} gives ${ng(g[1])}, ` : ''}and a number on its own gives 0.`,
+          `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, at x = ${ng(X)} the top's slope is ${ng(N)} and the bottom's is ${ng(D)}.`,
+          `Line 4 holds: the limit is the top's slope over the bottom's, ${ng(N)} ÷ ${pn(D)} = ${fs2(fr(N, D))}.`][i];
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('hopslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="HopSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== qq + 1) fail('hopslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('hopslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('hopslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('hopslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('hopslip', key, 'no fresh ratio after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'RATIO MENDER / 5 slips found') fail('hopslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('hopslip', key, `the toast is ${env.toasts[nt]}`); }
+      const named = {
+        two: `Line 1 is the slip: it takes ${poly([f[0], 0, 0])} to ${poly([0, f[0], 0])}, leaving out the 2 the power brings down. ${poly([f[0], 0, 0])} gives ${poly([0, 2 * f[0], 0])}, so f′(x) = ${poly([0, 2 * f[0], f[1]])}.`,
+        const: `Line 2 is the slip: it keeps the ${ng(g[2])}. A number on its own never changes, so its slope is 0, and g′(x) = ${poly([0, 2 * g[0], g[1]])}.`,
+        zero: `Line 3 is the slip: it takes the slopes at x = 0. The limit asks about x closing in on ${ng(a)}, so they are taken there: f′(${ng(a)}) = ${ng(Nr)} and g′(${ng(a)}) = ${ng(Dr)}.`,
+        flip: `Line 4 is the slip: it turns the ratio upside down. The top's slope goes on top: ${ng(Nr)} ÷ ${pn(Dr)}.`
+      }[Q.slip];
+      const after = `${named} Done right, the limit is ${fs2(Wr)}, and the ratio checks it: at x = ${ng(a)} + 0.001 it is ≈ ${r2(ev(f, a + 0.001) / ev(g, a + 0.001))}, and ${fs2(Wr)} is ≈ ${r2(Nr / Dr)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('hopslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('hopslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if ((signs.true || 0) < rounds * 0.25 || (signs.false || 0) < rounds * 0.25) fail('hopslip', 'deal', `x heads for a negative number in ${signs.false || 0} of ${rounds} rounds`);
+  if ((fracs.true || 0) < rounds * 0.2 || (fracs.false || 0) < rounds * 0.2) fail('hopslip', 'deal', `the limit is a fraction in ${fracs.true || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('hopslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See a 0/0 limit worked out by the rule, and find the line where it goes wrong']]")) fail('hopslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='sort' ? HopSort.html() : HopSlip.html();")) fail('hopslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see a limit worked out by the rule, and find the line that goes wrong.</div>')) fail('hopslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  ratios mended            ${pad(hopSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the L'Hôpital workshop, every line read back off its button and worked again from the ratio alone, exactly one going wrong at its slip's own line, the ratio itself landing on the right limit and not the slip's; ${hopSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
