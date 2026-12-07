@@ -2396,7 +2396,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ WORKSHOP ============ -->
   <div class="screen" id="s-workshop">
     <div class="panel"><h2>🛠 Matrix Workshop</h2><div class="sub">Turn the four numbers and watch the plane bend. Nothing here is graded: it is for seeing what a matrix does.</div></div>
-    <div id="wsMode" class="wsModes" role="group" aria-label="Workshop mode"></div>
+    <div id="wsMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Workshop mode"></div>
     <div class="panel">
       <div id="wsTask" class="small center" style="display:none"></div>
       <div id="wsMat" class="wsMat"></div>

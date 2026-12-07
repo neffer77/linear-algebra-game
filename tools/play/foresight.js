@@ -102,12 +102,15 @@ module.exports = {
                    : R.chance(set.forageChance || 0) ? 'forage'
                    : R.chance(set.holdChance || 0) ? 'hold'
                    : R.chance(set.copyChance || 0) ? 'copy' : 'monster';
-        const realFoe = real === 'monster' ? WaveEngine.foe(3, set.waves) : null;
+        let realFoe = real === 'monster' ? WaveEngine.foe(3, set.waves, Dungeon.rough(3, set)) : null;
+        // from the third room, one fight in five is an elite, rolled from the room's seed after its foe
+        if (realFoe && !realFoe.boss && 3 >= Dungeon.ELITE_FROM && R.chance(Dungeon.ELITE_CHANCE))
+          realFoe = Elite.make(realFoe, R.pick(Arena.eliteKinds()));
         R.unseed();
         out.checked++;
         if (seen.name !== real) out.mismatches.push(`kind ${seen.name} vs ${real}`);
-        else if (realFoe && (seen.foe.nm !== realFoe.nm || seen.foe.hp !== realFoe.hp))
-          out.mismatches.push(`foe ${seen.foe.nm} vs ${realFoe.nm}`);
+        else if (realFoe && (seen.foe.nm !== realFoe.nm || seen.foe.hp !== realFoe.hp || (seen.foe.elite || null) !== (realFoe.elite || null)))
+          out.mismatches.push(`foe ${seen.foe.nm} ${seen.foe.hp} ${seen.foe.elite || ''} vs ${realFoe.nm} ${realFoe.hp} ${realFoe.elite || ''}`);
       }
       return out;
     });

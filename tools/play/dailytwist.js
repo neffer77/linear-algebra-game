@@ -19,7 +19,7 @@ const day = (t, k) => t.ev(async k => {
   Daily.start(); await wait(300);
   out.elite = Battle.foe.elite;
   out.toast = [...document.querySelectorAll('.toast')].map(d => d.innerText).join(' | ');
-  out.topic = document.getElementById('qtopic').innerText.trim();
+  out.topic = document.getElementById('qtopic').textContent.trim();   // as written, not as the header's capitals show it
   const box = document.getElementById('choices'), hb = document.getElementById('hoodShow');
   out.hood = !!hb && box.classList.contains('hooded');
   out.shownBefore = [...box.querySelectorAll('.choice')].filter(b => b.offsetParent !== null).length;
@@ -41,6 +41,7 @@ module.exports = {
   name: 'dailytwist',
   title: "The day's twist · two days in three the daily is veiled or hooded",
   viewport: { width: 360, height: 780 },
+  hooded: true,
   async run(t) {
     await t.newKnight('Ada');
     const keys = await t.ev(() => { window.__tw = Daily.twist; window.__daily = JSON.stringify(Game.s.daily || null); UI.go('s-map'); return Object.keys(Game.s).sort().join(); });
