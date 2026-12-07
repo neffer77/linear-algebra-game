@@ -1930,7 +1930,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ QUOTIENT WORKSHOP ============ -->
   <div class="screen" id="s-quot">
     <div class="panel"><h2>➗ Quotient Rule Workshop</h2><div class="sub">The slope of f/g is not f′ over g′. Step along a fraction of two curves and work its slope with the quotient rule, check it with a nudge, then try the two slips everyone makes and catch them out.</div></div>
-    <div id="qoTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work the slope, pick dy/dx, or call whether each fraction is rising, flat or falling"></div>
+    <div id="qoTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work the slope, pick dy/dx, call whether each fraction is rising, flat or falling, or find the slip"></div>
     <div class="panel">
       <div id="qoPick"></div>
       <div id="qoSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which fraction"></div>
@@ -20974,7 +20974,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">➗ Quotient Rule Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Step along a fraction of two curves and work its slope with the quotient rule, checked by a nudge. Find a flat tangent, a gap, the top of a bump, then try the two slips everyone makes and catch them out. Then turn it round: see y = f(x) / g(x), and pick which of four formulas is its slope. Or call it: see four fractions, each at one x, and say whether each is rising, flat or falling there.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Step along a fraction of two curves and work its slope with the quotient rule, checked by a nudge. Find a flat tangent, a gap, the top of a bump, then try the two slips everyone makes and catch them out. Then turn it round: see y = f(x) / g(x), and pick which of four formulas is its slope. Or call it: see four fractions, each at one x, and say whether each is rising, flat or falling there. Or find the slip: see a quotient rule slope worked out, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeQuot" style="width:auto;margin-top:8px" onclick="Quot.open()">Open the quotient rule workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -39155,6 +39155,170 @@ const CrossTurn = {
   }
 };
 
+/* ---------- Find the slip. The quotient rule workshop's fourth mode ----------
+   y = f(x) / g(x) is worked through in four lines: f and its slope f′, then
+   g and its slope g′, then the quotient rule dy/dx = (f′g − fg′) / g², then
+   its value at one x. One line holds a slip people make, and every line
+   after it follows from that slip correctly, so the value comes out wrong
+   and the knight checks each line to find where. The slips: a constant let
+   into f′, a constant let into g′, the top taken the wrong way round, g left
+   unsquared, fg′ added where it is taken away, and a square worked as a
+   doubling. A line that holds is shut and checked; the slip, found, is named
+   and put right, and the value is checked with a nudge of the curve. No two
+   rounds in a row share a slip. Nothing is saved, and there is no clock. */
+const QuotSlip = {
+  SLIPS:['fconst','gconst','swap','nosq','plus','times'],
+  RULE:'dy/dx is worked through line by line: f and its slope f′, g and its slope g′, then the quotient rule dy/dx = (f′g − fg′) / g², then its value at one x. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  H:0.001,
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  pm:b=>b>0 ? ' + '+b : b<0 ? ' − '+(-b) : '',
+  // f is a x + b or x² + b, and g is p x + q or x² + q
+  ex(sq,a,b){ return sq ? 'x²'+this.pm(b) : (a===1?'':a)+'x'+this.pm(b); },
+  d(sq,a){ return sq ? '2x' : String(a); },
+  val(sq,a,b,x){ return sq ? x*x+b : a*x+b; },
+  dVal(sq,a,x){ return sq ? 2*x : a; },
+  // a slope that lets the constant in: 2x + b, or a + b
+  dSlip(sq,a,b){ return sq ? '2x'+this.pm(b) : String(a+b); },
+  dSlipVal(sq,a,b,x){ return sq ? 2*x+b : a+b; },
+  F(S){ return this.ex(S.fq,S.a,S.b); },
+  G(S){ return this.ex(S.gq,S.p,S.q); },
+  at(s){ return {fconst:0,gconst:1,swap:2,nosq:2,plus:2,times:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; },
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d); n/=g; d/=g; return d===1 ? neg(n) : \`\${neg(n)}/\${d}\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, x=S.x0;
+    const fd = s==='fconst' ? this.dSlip(S.fq,S.a,S.b) : this.d(S.fq,S.a);
+    const gd = s==='gconst' ? this.dSlip(S.gq,S.p,S.q) : this.d(S.gq,S.p);
+    const fv=this.val(S.fq,S.a,S.b,x), gv=this.val(S.gq,S.p,S.q,x);
+    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x);
+    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x);
+    const A=fdv*gv, B=fv*gdv;
+    const N = s==='swap' ? B-A : s==='plus' ? A+B : A-B;
+    const D = s==='nosq' ? gv : s==='times' ? gv*2 : gv*gv;
+    return {fd, gd, fv, gv, fdv, gdv, N, D};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const T=this.carry(this.right(S)), v=this.carry(S), s=S.slip;
+    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.gv)>5 || Math.abs(T.N)>60) return false;
+    if(S.q===0) return false;
+    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;
+    if(s==='gconst' && !S.gq && S.p+S.q<1) return false;
+    if(v.D===0 || Math.abs(v.N)>99) return false;
+    return this.fr(v.N,v.D)!==this.fr(T.N,T.D);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const S={fq:R.i(0,2)===0, a:R.i(1,3), b:R.i(-3,3), gq:R.i(0,1)===0, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'swap'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || this.F(S)+this.G(S)+S.x0!==this.F(prev)+this.G(prev)+prev.x0) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a part in brackets once it has more than one piece
+  br(t){ return t.includes(' ') ? '('+t+')' : t; },
+  // two parts multiplied: a bare number goes first, right against x or a bracket; a 1 is left out
+  term(A,B){
+    const [P,Q]=/^\\d+$/.test(B) && !/^\\d+$/.test(A) ? [B,A] : [A,B];
+    if(P==='1') return Q;
+    if(Q==='1') return P;
+    if(/^\\d+$/.test(P)) return /^[x(]/.test(Q) ? P+Q : P+' '+Q;
+    return P+' · '+Q;
+  },
+  // dy/dx in x, as line 3 writes it
+  three(S,v){
+    const s=S.slip, G=this.br(this.G(S));
+    const T1=this.term(this.br(v.fd), G), T2=this.term(this.br(this.F(S)), this.br(v.gd));
+    const top = s==='swap' ? \`\${T2} − \${T1}\` : s==='plus' ? \`\${T1} + \${T2}\` : \`\${T1} − \${T2}\`;
+    return \`(\${top}) / \${s==='nosq' ? G : G+'²'}\`;
+  },
+  // line 4's sum: the top and the bottom at x, then what they come to
+  four(S,v){
+    const s=S.slip, A=\`\${this.pn(v.fdv)} × \${this.pn(v.gv)}\`, B=\`\${this.pn(v.fv)} × \${this.pn(v.gdv)}\`;
+    const top = s==='swap' ? \`\${B} − \${A}\` : s==='plus' ? \`\${A} + \${B}\` : \`\${A} − \${B}\`;
+    const bot = s==='nosq' ? this.pn(v.gv) : this.pn(v.gv)+'²';
+    const red=this.fr(v.N,v.D), raw=\`\${neg(v.N)} / \${this.pn(v.D)}\`;
+    return \`(\${top}) / \${bot} = \${this.gcd(v.N,v.D)===1 && v.D>0 ? red : raw+' = '+red}\`;
+  },
+  lines(S){
+    const v=this.carry(S);
+    return [
+      \`f = \${this.F(S)}, so f′ = \${v.fd}\`,
+      \`g = \${this.G(S)}, so g′ = \${v.gd}\`,
+      \`dy/dx = (f′g − fg′) / g² = \${this.three(S,v)}\`,
+      \`At x = \${neg(S.x0)}, f = \${neg(v.fv)}, f′ = \${neg(v.fdv)}, g = \${neg(v.gv)} and g′ = \${neg(v.gdv)}, so dy/dx = \${this.four(S,v)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S);
+    if(i===0) return \`Line 1 holds: the slope of \${this.F(S)} is \${this.d(S.fq,S.a)}\${S.b ? \`, and the \${neg(S.b)} only shifts f, so it adds nothing to the slope\` : ''}.\`;
+    if(i===1) return \`Line 2 holds: the slope of \${this.G(S)} is \${this.d(S.gq,S.p)}, and the \${neg(S.q)} only shifts g, so it adds nothing to the slope.\`;
+    if(i===2) return \`Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g, takes fg′ away, and divides by g².\`;
+    return \`Line 4 holds: put x = \${neg(S.x0)} into line 3 as it stands, and it gives \${this.four(S,v)}.\`;
+  },
+  named(S){
+    const T=this.right(S), right=this.three(T, this.carry(T)), gv=this.val(S.gq,S.p,S.q,S.x0), Gv=this.pn(gv);
+    if(S.slip==='fconst') return \`Line 1 is the slip: it lets the \${neg(S.b)} into the slope. A constant only shifts f up or down, so f′ = \${this.d(S.fq,S.a)}.\`;
+    if(S.slip==='gconst') return \`Line 2 is the slip: it lets the \${neg(S.q)} into the slope. A constant only shifts g up or down, so g′ = \${this.d(S.gq,S.p)}.\`;
+    if(S.slip==='swap') return \`Line 3 is the slip: it takes f′g away from fg′, the wrong way round. f growing lifts y, so f′g comes first: dy/dx = \${right}.\`;
+    if(S.slip==='nosq') return \`Line 3 is the slip: it divides by g, not g². The quotient rule divides by g squared: dy/dx = \${right}.\`;
+    if(S.slip==='plus') return \`Line 3 is the slip: it adds fg′ where the rule takes it away. g growing pulls y down: dy/dx = \${right}.\`;
+    return \`Line 4 is the slip: it works \${Gv}² as \${Gv} × 2. A square multiplies \${Gv} by itself: \${Gv}² = \${neg(gv*gv)}.\`;
+  },
+  y(S,x){ return this.val(S.fq,S.a,S.b,x)/this.val(S.gq,S.p,S.q,x); },
+  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },
+  worked(S){
+    const T=this.carry(this.right(S)), r=Math.round(this.nudge(S)*100)/100;
+    return \`\${this.named(S)} Done right, dy/dx = \${this.fr(T.N,T.D)} at x = \${neg(S.x0)}, and a nudge agrees: from x = \${neg(S.x0)} − 0.001 to \${neg(S.x0)} + 0.001, Δy/Δx ≈ \${neg(Object.is(r,-0)?0:r)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('QUOTIENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Quot.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="qosY" style="text-align:center;margin-bottom:4px;font-size:18px;font-weight:700">y = \${this.br(this.F(S))} / \${this.br(this.G(S))}</div>\`;
+    out+=\`<div id="qosLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="QuotSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="qosRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Rising or falling? The quotient rule workshop's third mode ----------
    Four fractions y = f(x) / g(x), each read at one x, with f and g drawn
    near it. The player calls whether y is rising there, flat, or falling.
@@ -39647,11 +39811,11 @@ const Quot = {
   moveX(by){ const v=this.k+by; if(v<0 || v>=this.X.length) return; this.k=v; this.touched=true; this.render(); },
   setMode(m){ this.mode=m; this.touched=true; this.render(); },
   render(){
-    document.getElementById('qoTab').innerHTML=[['work','➗ Work the slope','Step along a fraction and work its slope with the quotient rule'],['pick','🎯 Which dy/dx?','See y = f(x) / g(x) and pick which of four formulas is its slope'],['turn','📈 Rising or falling?','See four fractions y = f/g, each at one x, and call whether y is rising, flat or falling there']]
+    document.getElementById('qoTab').innerHTML=[['work','➗ Work the slope','Step along a fraction and work its slope with the quotient rule'],['pick','🎯 Which dy/dx?','See y = f(x) / g(x) and pick which of four formulas is its slope'],['turn','📈 Rising or falling?','See four fractions y = f/g, each at one x, and call whether y is rising, flat or falling there'],['slip','🔎 Find the slip','See a quotient rule slope worked through, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Quot.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='work';
     for(const id of ['qoSets','qoFig','qoXs','qoModes','qoRead','qoGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('qoPick').innerHTML=!pick ? '' : this.tab==='pick' ? QuotPick.html() : QuotTurn.html();
+    document.getElementById('qoPick').innerHTML=!pick ? '' : this.tab==='pick' ? QuotPick.html() : this.tab==='turn' ? QuotTurn.html() : QuotSlip.html();
     if(pick) return;
     document.getElementById('qoSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Quot.pick(\${i})" aria-label="y = \${s.fs} over \${s.gs}">\${s.btn}</button>\`).join('');

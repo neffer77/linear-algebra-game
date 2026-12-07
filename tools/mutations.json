@@ -1,124 +1,136 @@
 {
-  "change": "Twinned elites",
+  "change": "Find the slip in the quotient rule workshop",
   "mutations": [
     {
-      "name": "twin: never rolled",
-      "find": "'exacting','climbing','twinned'],\n  HARD:2",
-      "replace": "'exacting','climbing'],\n  HARD:2",
+      "name": "quotslip: the f constant slip not made",
+      "find": "    const fd = s==='fconst' ? this.dSlip(S.fq,S.a,S.b) : this.d(S.fq,S.a);",
+      "replace": "    const fd = this.d(S.fq,S.a);",
       "run": "verify"
     },
     {
-      "name": "twin: never rises",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='twinned' || B.mode!=='campaign' || B.twinUp || !(B.ehp<=0)) return false;",
-      "replace": "    return false;",
+      "name": "quotslip: the g constant slip not made",
+      "find": "    const gd = s==='gconst' ? this.dSlip(S.gq,S.p,S.q) : this.d(S.gq,S.p);",
+      "replace": "    const gd = this.d(S.gq,S.p);",
       "run": "verify"
     },
     {
-      "name": "twin: rises twice",
-      "find": "B.mode!=='campaign' || B.twinUp || !(B.ehp<=0)) return false;",
-      "replace": "B.mode!=='campaign' || !(B.ehp<=0)) return false;",
+      "name": "quotslip: the f constant slip not followed",
+      "find": "    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x);",
+      "replace": "    const fdv = this.dVal(S.fq,S.a,x);",
       "run": "verify"
     },
     {
-      "name": "twin: rises outside the campaign",
-      "find": "B.foe.elite!=='twinned' || B.mode!=='campaign' || B.twinUp",
-      "replace": "B.foe.elite!=='twinned' || B.twinUp",
+      "name": "quotslip: the g constant slip not followed",
+      "find": "    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x);",
+      "replace": "    const gdv = this.dVal(S.gq,S.p,x);",
       "run": "verify"
     },
     {
-      "name": "twin: any elite rises",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='twinned' || B.mode",
-      "replace": "    if(!B || !B.foe || !B.foe.elite || B.mode",
+      "name": "quotslip: the swapped top not followed",
+      "find": "    const N = s==='swap' ? B-A : s==='plus' ? A+B : A-B;",
+      "replace": "    const N = s==='plus' ? A+B : A-B;",
       "run": "verify"
     },
     {
-      "name": "twin: rises while standing",
-      "find": "B.twinUp || !(B.ehp<=0)) return false;",
-      "replace": "B.twinUp) return false;",
+      "name": "quotslip: the plus slip not followed",
+      "find": "    const N = s==='swap' ? B-A : s==='plus' ? A+B : A-B;",
+      "replace": "    const N = s==='swap' ? B-A : A-B;",
       "run": "verify"
     },
     {
-      "name": "twin: full health",
-      "find": "B.twinUp=true; B.ehp=Math.round(B.emax/2);",
-      "replace": "B.twinUp=true; B.ehp=B.emax;",
+      "name": "quotslip: the unsquared bottom not followed",
+      "find": "    const D = s==='nosq' ? gv : s==='times' ? gv*2 : gv*gv;",
+      "replace": "    const D = s==='times' ? gv*2 : gv*gv;",
       "run": "verify"
     },
     {
-      "name": "twin: a third",
-      "find": "B.twinUp=true; B.ehp=Math.round(B.emax/2);",
-      "replace": "B.twinUp=true; B.ehp=Math.round(B.emax/3);",
+      "name": "quotslip: the doubled square not followed",
+      "find": "    const D = s==='nosq' ? gv : s==='times' ? gv*2 : gv*gv;",
+      "replace": "    const D = s==='nosq' ? gv : gv*gv;",
       "run": "verify"
     },
     {
-      "name": "twin: not marked up",
-      "find": "B.twinUp=true; B.ehp=Math.round(",
-      "replace": "B.ehp=Math.round(",
+      "name": "quotslip: line 3 squares g when the slip does not",
+      "find": "    return `(${top}) / ${s==='nosq' ? G : G+'²'}`;",
+      "replace": "    return `(${top}) / ${G+'²'}`;",
       "run": "verify"
     },
     {
-      "name": "twin: not said",
-      "find": "    Anim.float(610, H-300, 'ITS TWIN STEPS IN', '#c9a0ff', true); Sfx.milestone();\n",
-      "replace": "    Sfx.milestone();\n",
+      "name": "quotslip: line 3 never swaps the top",
+      "find": "    const top = s==='swap' ? `${T2} − ${T1}` : s==='plus' ? `${T1} + ${T2}` : `${T1} − ${T2}`;",
+      "replace": "    const top = s==='plus' ? `${T1} + ${T2}` : `${T1} − ${T2}`;",
       "run": "verify"
     },
     {
-      "name": "twin: silent",
-      "find": "'ITS TWIN STEPS IN', '#c9a0ff', true); Sfx.milestone();",
-      "replace": "'ITS TWIN STEPS IN', '#c9a0ff', true);",
+      "name": "quotslip: a slip that changes nothing kept",
+      "find": "    return this.fr(v.N,v.D)!==this.fr(T.N,T.D);",
+      "replace": "    return true;",
       "run": "verify"
     },
     {
-      "name": "twin: tele before it rises",
-      "find": "B.foe.elite==='twinned' && B.twinUp && B.mode==='campaign'\n",
-      "replace": "B.foe.elite==='twinned' && B.mode==='campaign'\n",
+      "name": "quotslip: an f constant slip with no constant",
+      "find": "    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;",
+      "replace": "    if(s==='fconst' && (!S.fq && S.a+S.b<1)) return false;",
       "run": "verify"
     },
     {
-      "name": "twin: tele misworded",
-      "find": "Fell this one and the fight is won.</span>`",
-      "replace": "Fell this one.</span>`",
+      "name": "quotslip: a g that meets 0 kept",
+      "find": "    if(T.gv===0 || T.fv===0",
+      "replace": "    if(T.fv===0",
       "run": "verify"
     },
     {
-      "name": "twin: card says nothing",
-      "find": "B.foe.elite==='twinned' && B.twinUp\n      ? `<div id=\"eliteTwinLine\"",
-      "replace": "false\n      ? `<div id=\"eliteTwinLine\"",
+      "name": "quotslip: the slips at the wrong lines",
+      "find": "  at(s){ return {fconst:0,gconst:1,swap:2,nosq:2,plus:2,times:3}[s]; },",
+      "replace": "  at(s){ return {fconst:0,gconst:1,swap:2,nosq:3,plus:2,times:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "twin: card for any foe",
-      "find": "B.foe.elite==='twinned' && B.twinUp\n      ? `<div id=\"eliteTwinLine\"",
-      "replace": "B.twinUp\n      ? `<div id=\"eliteTwinLine\"",
+      "name": "quotslip: the same slip twice running",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={fq:",
+      "replace": "    const kinds=this.SLIPS.slice();\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={fq:",
       "run": "verify"
     },
     {
-      "name": "twin: not wired",
-      "find": "      Elite.twinRise(this);   // a twinned elite felled the first time: its twin steps in at half health\n",
-      "replace": "",
+      "name": "quotslip: no x² in g",
+      "find": "gq:R.i(0,1)===0, p:R.i(1,3)",
+      "replace": "gq:false, p:R.i(1,3)",
       "run": "verify"
     },
     {
-      "name": "twin: not reset",
-      "find": "    this.twinUp=false;   // nor has any twin stepped in\n",
-      "replace": "",
+      "name": "quotslip: a first try not counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('QUOTIENT MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('QUOTIENT MENDER'",
       "run": "verify"
     },
     {
-      "name": "twin: card not wired",
-      "find": "          ${Elite.twinLine(this)}\n",
-      "replace": "",
+      "name": "quotslip: no banner at five",
+      "find": "Celebrate.banner('QUOTIENT MENDER'",
+      "replace": "Celebrate.banner('QUOTIENT MENDERS'",
       "run": "verify"
     },
     {
-      "name": "twin: tele not wired",
-      "find": "    const tw=Elite.twinTele(this);\n    if(tw){",
-      "replace": "    const tw=Elite.twinTele(this);\n    if(false){",
+      "name": "quotslip: a holding line not shut",
+      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"QuotSlip",
+      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"QuotSlip",
       "run": "verify"
     },
     {
-      "name": "twin: sent to the Arena",
-      "find": "k!=='climbing' && k!=='twinned'); },",
-      "replace": "k!=='climbing'); },",
+      "name": "quotslip: the nudge reads the slip",
+      "find": "  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },",
+      "replace": "  nudge(S){ const v=this.carry(S); return v.N/v.D; },",
+      "run": "verify"
+    },
+    {
+      "name": "quotslip: the doubling slip names the wrong sum",
+      "find": "it works ${Gv}² as ${Gv} × 2.",
+      "replace": "it works ${Gv}² as ${Gv} × ${Gv}.",
+      "run": "verify"
+    },
+    {
+      "name": "quotslip: the mode offered nowhere",
+      "find": "['slip','🔎 Find the slip','See a quotient rule slope worked through",
+      "replace": "['slip!','🔎 Find the slip','See a quotient rule slope worked through",
       "run": "verify"
     }
   ]

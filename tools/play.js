@@ -426,6 +426,7 @@ const SUITES = [
   require('./play/productturn'), // see four products at a point each, call each rising, flat or falling
   require('./play/quotpick'), // see y = f(x) / g(x), pick which of four formulas is its slope
   require('./play/quotturn'), // see four fractions y = f/g, call whether each is rising, flat or falling at its point
+  require('./play/quotslip'), // see a quotient rule slope worked through, find the line where it goes wrong
   require('./play/lampick'),  // see a matrix, pick which of four pairs are its eigenvalues
   require('./play/charmatch'),  // match four matrices to their det(A − λI)
   require('./play/spanpick'), // see two arrows and a ring, pick which of four mixes lands on it

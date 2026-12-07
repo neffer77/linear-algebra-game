@@ -44,7 +44,7 @@ module.exports = {
     await t.tap('tomeQuot');
     t.eq('the quotient rule workshop opens', await t.screen(), 's-quot');
     await t.tapText(/Rising or falling\?/);
-    t.eq('rising or falling is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('rising or falling is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('working the slope by hand steps aside', away);
 
