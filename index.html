@@ -2111,7 +2111,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOUBLING WORKSHOP ============ -->
   <div class="screen" id="s-double">
     <div class="panel"><h2>⏳ Doubling Workshop</h2><div class="sub">y′ = ky says y grows at a rate in step with itself, and that makes the same length of time always multiply y by the same factor. Pick a story, walk it a whole stretch or half a stretch at a time, and watch the curve against the straight line through its first two points.</div></div>
-    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>
+    <div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, call whether y is more than a number, exactly it, or less, or find the slip"></div>
     <div class="panel">
       <div id="ypBox"></div>
       <div id="dbSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which story"></div>
@@ -21568,7 +21568,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⏳ Doubling Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">y′ = ky multiplies y by the same factor over every stretch of the same length. Walk a doubling, a halving and a quadrupling a whole or half stretch at a time: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk y′ = ky a whole or half stretch at a time, doubling, halving or quadrupling: see half of ×2 come out as ×√2, and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less. Or find the slip: see y worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeDoubling" style="width:auto;margin-top:8px" onclick="Doubling.open()">Open the doubling workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -45491,6 +45491,127 @@ const StretchPick = {
     return out;
   }
 };
+/* -------------------- find the slip (doubling workshop) -------------------- */
+/* Find the slip. y(0) is a whole number that doubles or triples every T
+   days, hours or minutes, and y at a later whole number of stretches is
+   worked in four lines: the rule y(t) = y(0) · r^(t/T), the number of
+   stretches, the power, and y. One line holds a slip people make (the power
+   written as t, so the factor comes every 1 unit; the stretches counted as
+   t × T; the power r^n taken as r × n; or the factor added to y(0) where it
+   multiplies) and every line after it follows from that slip correctly, so y
+   comes out wrong. Tap the line that goes wrong. A line that holds is shut
+   and says why; the slip, found, is named and put right, and y is set
+   beside the straight line through its first stretch, which falls short.
+   Nothing is saved. */
+const DoubleSlip = {
+  SLIPS:['rule','stretch','power','start'],
+  RULE:'y(t) is worked line by line: the rule, then how many stretches t is, then the power, then y. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  UNITS:[['days','day'],['hours','hour'],['minutes','minute']],
+  at(s){ return {rule:0, stretch:1, power:2, start:3}[s]; },
+  X(S){ return S.n*S.T; },
+  un(S){ return this.UNITS[S.u][0]; },
+  verb(S){ return S.r===2 ? 'doubles' : 'triples'; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, X=this.X(S);
+    const e = s==='rule' ? X : s==='stretch' ? X*S.T : S.n;              // the power: t, t × T, or t/T
+    const P = s==='power' ? S.r*e : S.r**e;                              // r × e, or r to the e
+    return {X, e, P, Y: s==='start' ? S.y0+P : S.y0*P};                  // y(0) + P, or y(0) × P
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // the straight line through y(0) and y(T), carried on to t
+  line(S){ return S.y0+S.n*(S.y0*S.r-S.y0); },
+  // a slip that moves y, nothing past a million, and no 3 × 3 to pass for 3^2
+  ok(S){
+    const v=this.carry(S);
+    return v.P<=1e6 && v.Y<=1e6 && v.Y!==this.carry(this.right(S)).Y && !(S.slip==='power' && S.r===S.n);
+  },
+  // doubling twice as often as tripling, 2 to 4 stretches of 2 to 5
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={y0:R.i(2,9), r:R.i(0,2) ? 2 : 3, T:R.i(2,5), n:R.i(2,4), u:R.i(0,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {y0:3, r:2, T:2, n:3, u:0, slip:s};
+  },
+  same(A,B){ return A.y0===B.y0 && A.r===B.r && A.T===B.T && A.n===B.n; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // r to the e, written out as a product while it is short
+  pow(r,e){ return e<=4 ? Array(e).fill(r).join(' × ') : `${r} × ${r} × … × ${r} (${e} of them)`; },
+  lines(S){
+    const v=this.carry(S), u=this.un(S), s=S.slip;
+    return [
+      `y is ×${S.r} every ${S.T} ${u}, so y(t) = ${S.y0} · ${S.r}^${s==='rule' ? 't' : `(t/${S.T})`}`,
+      s==='rule' ? `t = ${v.X} ${u}, so the power is ${v.X}`
+        : `t = ${v.X} ${u} is ${v.X} ${s==='stretch' ? '×' : '÷'} ${S.T} = ${v.e} stretches, so the power is ${v.e}`,
+      `${S.r}^${v.e} = ${s==='power' ? `${S.r} × ${v.e}` : this.pow(S.r,v.e)} = ${v.P}`,
+      `y(${v.X}) = ${S.y0} ${s==='start' ? '+' : '×'} ${v.P} = ${v.Y}`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), u=this.un(S);
+    if(i===0) return `Line 1 holds: y is multiplied by ${S.r} once for each whole stretch of ${S.T} ${u}, and t/${S.T} counts the stretches, so y(t) = ${S.y0} · ${S.r}^(t/${S.T}).`;
+    if(i===1) return S.slip==='rule' ? `Line 2 holds: line 1's power is t itself, so at t = ${v.X} the power is ${v.X}.`
+      : `Line 2 holds: each stretch takes ${S.T} ${u}, so ${v.X} ${u} is ${v.X} ÷ ${S.T} = ${S.n} stretches, and line 1's power t/${S.T} is ${S.n}.`;
+    if(i===2) return `Line 3 holds: ${S.r}^${v.e} is ${v.e} factors of ${S.r} multiplied together, ${v.P}.`;
+    return `Line 4 holds: y starts at ${S.y0}, and line 3's ${v.P} is the factor that multiplies it, so y(${v.X}) = ${S.y0} × ${v.P} = ${v.Y}.`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), u=this.un(S), one=this.UNITS[S.u][1];
+    if(S.slip==='rule') return `Line 1 is the slip: it writes y(t) = ${S.y0} · ${S.r}^t, a factor of ${S.r} every 1 ${one}. The factor comes once every ${S.T} ${u}, so the power counts stretches: y(t) = ${S.y0} · ${S.r}^(t/${S.T}).`;
+    if(S.slip==='stretch') return `Line 2 is the slip: it multiplies ${r.X} by ${S.T}. Each stretch takes ${S.T} ${u}, so ${r.X} ${u} is ${r.X} ÷ ${S.T} = ${S.n} stretches.`;
+    if(S.slip==='power') return `Line 3 is the slip: it takes ${S.r}^${S.n} as ${S.r} × ${S.n}. A power multiplies ${S.n} factors of ${S.r} together: ${S.r}^${S.n} = ${this.pow(S.r,S.n)} = ${r.P}.`;
+    return `Line 4 is the slip: it adds ${r.P} to ${S.y0}. ${r.P} is a factor, so it multiplies the start: y(${r.X}) = ${S.y0} × ${r.P} = ${r.Y}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, y(${r.X}) = ${r.Y}, ${S.n} stretches of ×${S.r}. A straight line through y(0) = ${S.y0} and y(${S.T}) = ${S.y0*S.r} would say only ${this.line(S)}: growth like this multiplies, so it leaves any straight line behind. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('GROWTH MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Doubling.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="dbsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">y(0) = ${S.y0}, and y ${this.verb(S)} every ${S.T} ${this.un(S)}. Find y(${this.X(S)}).</div>`;
+    out+=`<div id="dbsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="DoubleSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="dbsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
 /* ---------- The doubling workshop: y′ = ky one stretch at a time ----------
    y′ = ky multiplies y by the same factor over every stretch of time of the
    same length. Pick a story (doubles every 2 days, halves every 3 hours,
@@ -45590,11 +45711,11 @@ const Doubling = {
   halfStep(){ if(!this.canHalf()) return; this.moves.push(0.5); this.touched=true; this.render(); },
   again(){ this.moves=[]; this.touched=true; this.render(); },
   render(){
-    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]
+    document.getElementById('dbTab').innerHTML=[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less'],['slip','🔎 Find the slip','See y worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Doubling.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();
+    document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();
     if(pick) return;
     document.getElementById('dbSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Doubling.pick(${i})" aria-label="y ${s.name}">${s.btn}</button>`).join('');

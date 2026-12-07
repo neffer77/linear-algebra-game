@@ -334,6 +334,7 @@ const SUITES = [
   require('./play/scoutodds'),     // the scouting offer says what the weak point is worth in blows
   require('./play/bossweak'),      // a victory names the boss's weak point, your mastery, and a drill
   require('./play/dbturn'),        // the doubling workshop's More or less? mode, played through its buttons
+  require('./play/dbslip'),        // find the line where y worked out under y′ = ky goes wrong
   require('./play/rivalfell'),     // felled by Sir Corvin: he gloats, and the retries duel him again
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons

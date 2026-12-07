@@ -10178,11 +10178,11 @@ const doublingTurnNotes = (() => {
     return { y0, y1, T, u, h, M, r, k, t, Y, tr, line, isLine, never, root, why };
   });
   if (S.ROUNDS.length !== 6) fail('doublingturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
-  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>')) fail('doublingturn', 'host', 'the tabs do not name the third mode');
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, call whether y is more than a number, exactly it, or less, or find the slip"></div>')) fail('doublingturn', 'host', 'the tabs do not name the third mode');
   const host = cut('const Doubling = {', '\n};\n');
-  if (!host.includes(",['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]")) fail('doublingturn', 'host', 'the third tab is not drawn');
-  if (!host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();")) fail('doublingturn', 'host', 'the calls are not drawn in the pick box');
-  if (!html.includes('pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less.</div>')) fail('doublingturn', 'tome', 'the Tome does not tell of the calls');
+  if (!host.includes(",['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less'],['slip','🔎 Find the slip'")) fail('doublingturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();")) fail('doublingturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is y later. Or call it: see four stories, each with a number at a later time, and say whether y then is more than it, exactly it, or less. Or find the slip: see y worked out, and find the wrong line.</div>')) fail('doublingturn', 'tome', 'the Tome does not tell of the calls');
   const seen = new Set();
   let checks = 0, wrongs = 0, panes = 0;
   const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
@@ -32093,12 +32093,12 @@ const stretchPickNotes = (() => {
     cut('const StretchPick = {', '/* ---------- The doubling workshop: y′ = ky one stretch at a time') + 'return StretchPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const Doubling = {', '\n};\n');
-  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, or call whether y is more than a number, exactly it, or less"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="dbTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a story by hand, pick which number is y, call whether y is more than a number, exactly it, or less, or find the slip"></div>\n    <div class="panel">\n      <div id="ypBox"></div>')) fail('stretchpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['dbWalkRow', 'dbGoalPanel', 'ypBox', 'dbTab']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('stretchpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('stretchpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','⏩ Walk it by hand','Pick a story and walk it a whole or half stretch at a time'],['pick','🎯 Which y?','See y(0) and y one stretch on, and pick which of four numbers is y at a later time'],['turn','⚖️ More or less?','See four stories, each with a number at a later time, and call whether y then is more than it, exactly it, or less'],['slip','🔎 Find the slip','See y worked out, and find the line where it goes wrong']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Doubling.setTab(\'${t}\')"')) fail('stretchpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['dbSets','dbFig','dbWalkRow','dbRead','dbGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('stretchpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : DoublingTurn.html();\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('ypBox').innerHTML=!pick ? '' : this.tab==='pick' ? StretchPick.html() : this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();\n    if(pick) return;")) fail('stretchpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
   if (!html.includes('and a straight line run below zero where the decay never does. Then turn it round: see y(0) and y one stretch on, and pick which of four numbers is y later. Or call it:')) fail('stretchpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
@@ -44033,6 +44033,139 @@ const estSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  tangents mended          ${pad(estSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the tangent line workshop, every line read back off its button and checked from the root and x alone, exactly one going wrong at its slip's own line, the true estimate worked again and seen to land just over the root; ${estSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+const doubleSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const a0 = script.indexOf('const DoubleSlip = {');
+  const S = new Function('R', 'env',
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)}; const Doubling = {render(){ env.renders++; }};" +
+    script.slice(a0, script.indexOf('\n/* ---------- The doubling workshop: y′ = ky one stretch at a time', a0)) + 'return DoubleSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, rs = {};
+  const want = (ok, key, msg) => { if (!ok) fail('doubleslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="dbsRead"')[1].replace(/^[^>]*>/, ''));
+  const UN = ['days', 'hours', 'minutes'], ONE = ['day', 'hour', 'minute'];
+  const l1 = /^y is ×(\d) every (\d) (days|hours|minutes), so y\(t\) = (\d) · (\d)\^(t|\(t\/(\d)\))$/;
+  const l2a = /^t = (\d+) (days|hours|minutes), so the power is (\d+)$/;
+  const l2b = /^t = (\d+) (days|hours|minutes) is (\d+) ([×÷]) (\d) = (\d+) stretches, so the power is (\d+)$/;
+  const l3 = /^(\d)\^(\d+) = (.+) = (\d+)$/;
+  const l4 = /^y\((\d+)\) = (\d) ([+×]) (\d+) = (\d+)$/;
+  const KIND = ['rule', 'stretch', 'power', 'start'];
+  // a product of e factors of r, written out while short
+  const prod = (r, e) => (e <= 4 ? Array(e).fill(r).join(' × ') : `${r} × ${r} × … × ${r} (${e} of them)`);
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { y0, r, T, n, u } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1; rs[r] = (rs[r] || 0) + 1;
+      // the story from scratch
+      want([y0, T, n, u].every(Number.isInteger) && y0 >= 2 && y0 <= 9 && (r === 2 || r === 3) && T >= 2 && T <= 5 && n >= 2 && n <= 4 && u >= 0 && u <= 2, key, `the story is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.y0, prev.r, prev.T, prev.n].join() !== [y0, r, T, n].join(), key, 'the same story comes twice in a row'); }
+      prev = Q;
+      const X = n * T, Y = y0 * r ** n, un = UN[u];
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` y(0) = ${y0}, and y ${r === 2 ? 'doubles' : 'triples'} every ${T} ${un}. Find y(${X}). 1 `), key, 'the rule and the story are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="DoubleSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('doubleslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2a) || L[1].match(l2b), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('doubleslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the rule, with the power t/T or t alone
+      want(+m1[1] === r && +m1[2] === T && m1[3] === un && +m1[4] === y0 && +m1[5] === r && (m1[6] === 't' || +m1[7] === T), key, `line 1 is not a rule for this story: ${L[0]}`);
+      const perT = m1[6] !== 't';
+      ok[0] = perT; kd[0] = perT ? null : 'rule';
+      // line 2: the power line 1 asks for at t = X, worked as it is written
+      let e2;
+      if (m2.length === 4) {
+        want(+m2[1] === X && m2[2] === un && !perT, key, `line 2 reads t as the power where line 1 does not: ${L[1]}`);
+        e2 = +m2[3]; want(e2 === X, key, `line 2 does not carry line 1 at t = ${X}: ${L[1]}`);
+        ok[1] = true; kd[1] = null;
+      } else {
+        want(+m2[1] === X && m2[2] === un && +m2[3] === X && +m2[5] === T && perT, key, `line 2 does not count stretches of line 1: ${L[1]}`);
+        const by = m2[4] === '×' ? X * T : X / T;
+        want(+m2[6] === by && +m2[7] === by, key, `line 2 gets its own sum wrong: ${L[1]}`);
+        e2 = by; ok[1] = m2[4] === '÷'; kd[1] = m2[4] === '×' ? 'stretch' : null;
+      }
+      // line 3: r to line 2's power, worked as it is written
+      const P = +m3[4];
+      want(+m3[1] === r && +m3[2] === e2, key, `line 3 does not carry line 2's power: ${L[2]}`);
+      if (m3[3] === `${r} × ${e2}` && e2 !== r) { want(P === r * e2, key, `line 3 gets its own sum wrong: ${L[2]}`); ok[2] = false; kd[2] = 'power'; }
+      else { want(m3[3] === prod(r, e2) && P === r ** e2, key, `line 3 is not ${r}^${e2} worked out: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      // line 4: y(0) and line 3's factor, worked as it is written
+      const Y4 = +m4[5];
+      want(+m4[1] === X && +m4[2] === y0 && +m4[4] === P && Y4 === (m4[3] === '+' ? y0 + P : y0 * P), key, `line 4 does not carry line 3, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = m4[3] === '×'; kd[3] = m4[3] === '+' ? 'start' : null;
+      want(Y4 <= 1e6 && P <= 1e6, key, `a number runs past a million: ${L.join(' | ')}`);
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kd[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('doubleslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(Y4 !== Y, key, 'y at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: y is multiplied by ${r} once for each whole stretch of ${T} ${un}, and t/${T} counts the stretches, so y(t) = ${y0} · ${r}^(t/${T}).`,
+          perT ? `Line 2 holds: each stretch takes ${T} ${un}, so ${X} ${un} is ${X} ÷ ${T} = ${n} stretches, and line 1's power t/${T} is ${n}.` : `Line 2 holds: line 1's power is t itself, so at t = ${X} the power is ${X}.`,
+          `Line 3 holds: ${r}^${e2} is ${e2} factors of ${r} multiplied together, ${P}.`,
+          `Line 4 holds: y starts at ${y0}, and line 3's ${P} is the factor that multiplies it, so y(${X}) = ${y0} × ${P} = ${Y4}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="DoubleSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh story after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'GROWTH MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), P0 = r ** n;
+      const lead = [`Line 1 is the slip: it writes y(t) = ${y0} · ${r}^t, a factor of ${r} every 1 ${ONE[u]}. The factor comes once every ${T} ${un}, so the power counts stretches: y(t) = ${y0} · ${r}^(t/${T}).`,
+        `Line 2 is the slip: it multiplies ${X} by ${T}. Each stretch takes ${T} ${un}, so ${X} ${un} is ${X} ÷ ${T} = ${n} stretches.`,
+        `Line 3 is the slip: it takes ${r}^${n} as ${r} × ${n}. A power multiplies ${n} factors of ${r} together: ${r}^${n} = ${prod(r, n)} = ${P0}.`,
+        `Line 4 is the slip: it adds ${P0} to ${y0}. ${P0} is a factor, so it multiplies the start: y(${X}) = ${y0} × ${P0} = ${Y}.`][sl];
+      const line = y0 + n * (y0 * r - y0);
+      want(line < Y, key, `the straight line ${line} does not fall short of y = ${Y}`);
+      const after = ` Done right, y(${X}) = ${Y}, ${n} stretches of ×${r}. A straight line through y(0) = ${y0} and y(${T}) = ${y0 * r} would say only ${line}: growth like this multiplies, so it leaves any straight line behind. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want((rs[2] || 0) >= rounds * 0.4 && (rs[3] || 0) >= rounds * 0.15, 'stories', `doubling comes ${rs[2] || 0} times and tripling ${rs[3] || 0} in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a story dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { y0: 3, r: 2, T: 2, n: 3, u: 0, slip: 'rule' }, B = { y0: 5, r: 3, T: 4, n: 2, u: 1, slip: 'start' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : { y0: 3, r: 2, T: 2, n: 3, u: 2, slip: 'power' }); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same story', 'the same story can come twice in a row'); }
+  // the guards: no 3 × 3 to pass for 3^3, and nothing past a million
+  want(!S.ok({ y0: 4, r: 3, T: 2, n: 3, u: 0, slip: 'power' }) && !S.ok({ y0: 4, r: 2, T: 2, n: 2, u: 0, slip: 'power' }) && S.ok({ y0: 4, r: 2, T: 2, n: 3, u: 0, slip: 'power' }), 'guard', 'a power slip that cannot be told from the power is dealt');
+  want(!S.ok({ y0: 9, r: 3, T: 5, n: 4, u: 0, slip: 'rule' }) && !S.ok({ y0: 9, r: 2, T: 5, n: 4, u: 0, slip: 'stretch' }), 'guard', 'a slip that runs past a million is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See y worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? StretchPick.html() : this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Walk a story by hand, pick which number is y, call whether y is more than a number, exactly it, or less, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see y worked out, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  growth mended            ${pad(doubleSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the doubling workshop, every line read back off its button and checked from the story alone, exactly one going wrong at its slip's own line, and y done right seen to leave the straight line through its first stretch behind; ${doubleSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

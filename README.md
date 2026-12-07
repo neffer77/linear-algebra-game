@@ -3822,6 +3822,20 @@ The game is built so that losing teaches you as much as winning.
   calls every story wrong both ways, and reads every pane back, with a scale
   before the call that never hints at y.
 
+  **🔎 Find the slip** shows y worked out and asks where it goes wrong: y(0)
+  doubling or tripling every few days, hours or minutes, and y a whole
+  number of stretches later, in four lines (the rule y(t) = y(0) · r^(t/T),
+  the stretches, the power, and y). One line holds a slip people make: the
+  power written as t, so the factor comes every 1 unit; the stretches
+  counted as t × T; r^n taken as r × n; or the factor added to y(0) where it
+  multiplies. Every line after it follows from the slip correctly, so y
+  comes out wrong and each line has to be checked. A line that holds is shut
+  and says why; the slip, found, is named and put right, and y is set beside
+  the straight line through its first stretch, which it leaves behind.
+  Nothing is saved, and there is no clock. `npm test` reads every line back
+  off its button and checks it from the story alone, so exactly one goes
+  wrong, at its slip's own line, and no number runs past a million.
+
 - **📐 Chord Workshop** — the mean value theorem by hand. Pick a curve (x² on
   [0, 4], x³ on [0, 3], 4/x on [1, 4]) and walk a point along it a quarter or a
   twentieth at a time. The readout works the chord's slope from the two ends,
@@ -4551,6 +4565,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `scoutodds` | A knight on a phone reads, over the offer to scout the next foe, its plain blows anywhere, on its weak point and once scouted, by the fight's own blade and the weak point's own multipliers; a better blade takes fewer; the line stays over the word once prepared; nothing new is saved |
 | `bossweak` | A knight on a phone wins in the Vale and reads under the champion-ahead line the topic The Vector Wyrm cannot stand and their mastery of it; mastery raised, the number follows; Practise it starts a drill of that topic; with the boss next, nothing is said; nothing new is saved |
 | `dbturn` | the Tome says each story can be weighed; the mode is pressed and the stories, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; four panes dot y(0) and y one stretch on, run the straight line and mark the number, with no curve; the check stays shut until all four are called; a slip rings just that pane and works y through as a power of r; fixed and checked again, each curve is drawn in green with y written in and the line and the square explained; three first checks in a row find every goal and bring GROWTH WEIGHER; every button is named, it fits a phone, walking by hand comes back, and the save is unchanged |
+| `dbslip` | the Tome says the slip can be found; the mode is pressed and walking by hand steps aside; the rule comes first, with the story and four lines named by number and what they say, the last y; a line that holds is told so, checked, shut and not counted; the slip after a miss is named, put right with y beside the straight line through its first stretch, counted and toasted, and a new story follows; a first find is counted apart and the fifth brings a banner; every button is named, it fits a phone, walking by hand comes back and nothing is saved |
 | `rivalfell` | A knight on a phone duels Sir Corvin and falls: he gloats under the fall with the one duel he has won, the plain retry duels him again, a second fall counts two, the retry after a rest duels him again too, his challenge on the victory card greets the knight as the one who lost, and nothing new is saved; beaten at last, his yield settles the duels he won and his next challenge no longer counts them |
 | `waytopic` | A knight on a phone meets each kind of wayfarer on a topic already met and reads, between the meeting and the button, the topic's name and the knight's mastery of it; the question the button asks is on that topic, the line fits a phone, and nothing new is saved |
 | `gtturn` | the Tome says each slope can be weighed; the mode is pressed and the slope field, the steppers, the readout and the goals step aside; the rule comes first; four panes draw f alone and write the F tried, with no F′; the check stays shut until all four are called; a slip rings just that pane and works c·k through; fixed and checked again, each F′ is drawn in green with its number written in, and the one that fits runs along f; three first checks in a row find every goal and bring FRONT WEIGHER; every button is named, it fits a phone, fitting by hand comes back, and the save is unchanged |
