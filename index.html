@@ -1758,7 +1758,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ COFACTOR WORKSHOP ============ -->
   <div class="screen" id="s-cof">
     <div class="panel"><h2>♟️ Cofactor Workshop</h2><div class="sub">A 3×3 determinant can be expanded along any row or any column: each entry times the 2×2 determinant left when its row and column are struck out, with signs from a checkerboard. Every line gives the same answer, so pick the one that saves the most work.</div></div>
-    <div id="cfTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Expand by hand, pick det A or use row moves"></div>
+    <div id="cfTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Expand by hand, pick det A, use row moves or find the slip"></div>
     <div class="panel">
       <div id="cfpBox"></div>
       <div id="cfSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -20776,7 +20776,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">♟️ Cofactor Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Expand a 3×3 determinant along any row or column you like and watch every line agree. Find the line with the most zeros, a triangular matrix that is just its diagonal, and a matrix that flattens space. Then turn it round: see a 3×3 matrix, and pick which of four numbers is its determinant. Or swap, scale and add rows, and track what each move does to det.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Expand a 3×3 determinant along any row or column you like and watch every line agree. Find the line with the most zeros, a triangular matrix that is just its diagonal, and a matrix that flattens space. Then turn it round: see a 3×3 matrix, and pick which of four numbers is its determinant. Or swap, scale and add rows, and track what each move does to det. Or find the slip: see a determinant worked along row 1, and find the line where it goes wrong.</div>
          <button class="btn sm" id="tomeCof" style="width:auto;margin-top:8px" onclick="Cofactor.open()">Open the cofactor workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -35642,11 +35642,11 @@ const Cofactor = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('cfTab').innerHTML=[['hand','♟️ Expand by hand','Expand a matrix along a row or column by hand'],['pick','🎯 Which det A?','See a 3×3 matrix, and pick which of four numbers is its determinant'],['moves','🔧 Row moves','Work a matrix down to triangular with row moves, and keep track of what each move does to its determinant']]
+    document.getElementById('cfTab').innerHTML=[['hand','♟️ Expand by hand','Expand a matrix along a row or column by hand'],['pick','🎯 Which det A?','See a 3×3 matrix, and pick which of four numbers is its determinant'],['moves','🔧 Row moves','Work a matrix down to triangular with row moves, and keep track of what each move does to its determinant'],['slip','🔎 Find the slip','See a determinant worked along row 1, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Cofactor.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['cfSets','cfFig','cfLines','cfRead','cfGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('cfpBox').innerHTML=this.tab==='pick' ? CofPick.html() : this.tab==='moves' ? CofMoves.html() : '';
+    document.getElementById('cfpBox').innerHTML=this.tab==='pick' ? CofPick.html() : this.tab==='moves' ? CofMoves.html() : this.tab==='slip' ? CofSlip.html() : '';
     if(pick) return;
     document.getElementById('cfSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Cofactor.pick(${i})" aria-label="${s.btn}: A has rows ${this.rows(s.A)}">${s.btn}</button>`).join('');
@@ -35818,6 +35818,140 @@ const CofMoves = {
       if(this.done.size===this.GOALS.length) Celebrate.banner('MASTER OF ROW MOVES','every rule seen','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip. The cofactor workshop's fourth mode ----------
+   A 3×3 determinant is worked along row 1 in four lines: the three minors
+   M₁₁, M₁₂ and M₁₃, then det A = a × M₁₁ − b × M₁₂ + c × M₁₃. One line holds a
+   slip people make, and every line after it follows from that slip
+   correctly, so det A comes out wrong and the knight checks each line to
+   find where. The slips: a minor worked as ad + bc, a minor's products taken
+   the wrong way round, the wrong column struck out, all three terms added,
+   and the checkerboard started with a minus. A line that holds is shut and
+   checked; the slip, found, is named and put right, and det A is checked
+   again down column 1. No two rounds in a row share a slip. Nothing is
+   saved, and there is no clock. */
+const CofSlip = {
+  SLIPS:['cross','swap','strike','nosign','neg'],
+  RULE:'det A is worked along row 1, line by line: each entry\'s minor, the 2×2 determinant ad − bc left when its row and column are struck out, then the three terms with the signs + − +. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  SUB:['₁₁','₁₂','₁₃'],
+  // the entries each minor along row 1 is worked from, in order: x × y − z × w
+  parts(A,j){ const [,[d,e,f],[g,h,i]]=A; return [[e,i,f,h],[d,i,f,g],[d,h,e,g]][j]; },
+  m2:p=>p[0]*p[1]-p[2]*p[3],
+  det(A){ return [0,1,2].reduce((s,j)=>s+(j===1?-1:1)*A[0][j]*this.m2(this.parts(A,j)),0); },
+  ok(A,s){
+    const [[a,b,c],[,,f],[,h]]=A, m=j=>this.m2(this.parts(A,j));
+    if(s==='cross') return a*f*h!==0;
+    if(s==='swap') return b*m(1)!==0;
+    if(s==='strike') return c*(m(1)-m(2))!==0;
+    if(s==='nosign') return b*m(1)!==0;
+    return this.det(A)!==0;
+  },
+  // the three minors as the lines write them, the slip made at its line, and the det line 4 reaches from them
+  carry(S){
+    const A=S.A, s=S.slip, [[a,b,c]]=A;
+    const P=[0,1,2].map(j=>this.parts(A,j));
+    if(s==='swap') P[1]=[P[1][2],P[1][3],P[1][0],P[1][1]];
+    if(s==='strike') P[2]=this.parts(A,1);
+    const m=P.map((p,j)=>s==='cross' && j===0 ? p[0]*p[1]+p[2]*p[3] : this.m2(p));
+    const D=s==='nosign' ? a*m[0]+b*m[1]+c*m[2] : s==='neg' ? -(a*m[0]-b*m[1]+c*m[2]) : a*m[0]-b*m[1]+c*m[2];
+    return {P,m,D};
+  },
+  at(s){ return {cross:0,swap:1,strike:2,nosign:3,neg:3}[s]; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const A=[0,1,2].map(()=>[0,1,2].map(()=>R.i(-3,3)));
+      if(A.flat().filter(x=>x===0).length>2) continue;
+      const D=this.det(A);
+      if(Math.abs(D)>60) continue;
+      if(!this.ok(A,s)) continue;
+      return {A, slip:s};
+    }
+    return {A:[[1,2,1],[3,1,2],[2,1,3]], slip:'nosign'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev||S.A.join(';')!==prev.A.join(';')) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  rows(A){ return A.map(Q=>Q.map(neg).join(', ')).join('; ').replace(/; ([^;]*)$/,' and $1'); },
+  // a minor as written: x × y − z × w = m, or with a + where the slip makes one
+  mw(p,m,plus){ return `${neg(p[0])} × ${this.pn(p[1])} ${plus?'+':'−'} ${this.pn(p[2])} × ${this.pn(p[3])} = ${neg(m)}`; },
+  // det A as written from three minors: the signs + − +, all +, or − + −
+  dw(A,m,sg){
+    const [[a,b,c]]=A, t=[a,b,c].map((x,j)=>`${this.pn(x)} × ${this.pn(m[j])}`);
+    if(sg==='nosign') return `${t[0]} + ${t[1]} + ${t[2]}`;
+    if(sg==='neg') return `−${t[0]} + ${t[1]} − ${t[2]}`;
+    return `${t[0]} − ${t[1]} + ${t[2]}`;
+  },
+  lines(S){
+    const v=this.carry(S);
+    return [0,1,2].map(j=>`M${this.SUB[j]} = ${this.mw(v.P[j],v.m[j],S.slip==='cross' && j===0)}`)
+      .concat(`det A = ${this.dw(S.A,v.m,S.slip==='nosign'||S.slip==='neg' ? S.slip : '')} = ${neg(v.D)}`);
+  },
+  // which entries a minor keeps once row 1 and column j are struck out
+  kept(A,j){ const p=this.parts(A,j); return `${neg(p[0])}, ${neg(p[2])} and ${neg(p[3])}, ${neg(p[1])}`; },
+  holds(S,i){
+    const A=S.A, v=this.carry(S);
+    if(i<3) return `Line ${i+1} holds: strike out row 1 and column ${i+1}, and the minor keeps rows ${this.kept(A,i)}, so M${this.SUB[i]} = ${this.mw(this.parts(A,i),this.m2(this.parts(A,i)))}.`;
+    return `Line 4 holds: row 1 goes + − + on the checkerboard, so with the minors as lines 1 to 3 have them, det A = ${this.dw(A,v.m,'')} = ${neg(v.D)}.`;
+  },
+  named(S){
+    const A=S.A, s=S.slip, j=this.at(s), p=this.parts(A,Math.min(j,2)), m=[0,1,2].map(k=>this.m2(this.parts(A,k))), right=`M${this.SUB[Math.min(j,2)]} = ${this.mw(p,this.m2(p))}`;
+    if(s==='cross') return `Line 1 is the slip: it works the minor as ad + bc. A 2×2 determinant takes away: ${right}.`;
+    if(s==='swap') return `Line 2 is the slip: it takes the products the wrong way round, bc − ad, which flips the minor's sign. ${right}.`;
+    if(s==='strike') return `Line 3 is the slip: it strikes out column 2 instead of column 3, so it works the minor of entry (1, 2) again. Strike out row 1 and column 3: ${right}.`;
+    if(s==='nosign') return `Line 4 is the slip: it adds all three terms. Row 1 goes + − + on the checkerboard, so the middle term is taken away: det A = ${this.dw(A,m,'')} = ${neg(this.det(A))}.`;
+    return `Line 4 is the slip: it starts the checkerboard with a minus. The top-left corner is +, so row 1 goes + − +: det A = ${this.dw(A,m,'')} = ${neg(this.det(A))}.`;
+  },
+  // det A again, down column 1, so the right answer is checked by a second line
+  col1(A){
+    const [[a,b,c],[d,e,f],[g,h,i]]=A, M=[[e,i,f,h],[b,i,c,h],[b,f,c,e]].map(p=>this.m2(p));
+    return `${neg(a)} × ${this.pn(M[0])} − ${this.pn(d)} × ${this.pn(M[1])} + ${this.pn(g)} × ${this.pn(M[2])} = ${neg(a*M[0]-d*M[1]+g*M[2])}`;
+  },
+  worked(S){ return `${this.named(S)} Done right, det A = ${neg(this.det(S.A))}, and column 1 agrees: ${this.col1(S.A)}. Here is a new one.`; },
+  choose(i){
+    const r=this.round;
+    if(!r||r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('MINOR MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cofactor.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, A=S.A, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="cfsA" role="img" aria-label="A has rows ${this.rows(A)}" style="text-align:center;margin-bottom:4px;font-size:16px">A = <span style="display:inline-grid;grid-template-columns:repeat(3,2.2em);gap:2px 4px;vertical-align:middle;border-left:2px solid var(--gold);border-right:2px solid var(--gold);border-radius:6px;padding:2px 6px;font-size:18px;font-weight:700">${A.flat().map(x=>`<span>${neg(x)}</span>`).join('')}</span></div>`;
+    out+=`<div id="cfsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="CofSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="cfsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
     return out;
   }
 };

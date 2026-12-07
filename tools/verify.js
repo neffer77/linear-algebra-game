@@ -18746,7 +18746,7 @@ const cofMovesNotes = (() => {
     "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
     "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
     "const Cofactor = {render(){ env.renders++; }};" +
-    cut('const CofMoves = {', '/* ---------- The cover-up workshop: partial') + 'return CofMoves;')(env, COL);
+    cut('const CofMoves = {', '/* ---------- Find the slip. The cofactor') + 'return CofMoves;')(env, COL);
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
   const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
@@ -32665,6 +32665,144 @@ const elimSlipNotes = (() => {
   return { rounds, holds, fracs };
 })();
 
+/* Find the slip in the cofactor workshop. Every round's four lines are read
+   back off their buttons as numbers and checked from A alone: each minor
+   against the entries row 1 and its column leave, worked as ad − bc, and the
+   last line against the three minors as written, signed + − +. Exactly one
+   line must go wrong, at the slip's own line and as the slip it is named,
+   each line after it following from it correctly, and det A must come out
+   wrong. det A itself is worked here by Sarrus' rule, not by the page's own
+   expansion. */
+const cofSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Cofactor = {render(){ env.renders++; }};" +
+    cut('const CofSlip = {', '/* ---------- The cover-up workshop: partial') + 'return CofSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? '(' + ng(n) + ')' : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const sarrus = A => A[0][0] * A[1][1] * A[2][2] + A[0][1] * A[1][2] * A[2][0] + A[0][2] * A[1][0] * A[2][1]
+    - A[0][2] * A[1][1] * A[2][0] - A[0][0] * A[1][2] * A[2][1] - A[0][1] * A[1][0] * A[2][2];
+  // the entries left once row 1 and column j are struck out, read as x × y − z × w
+  const keep = (A, j) => { const c = [0, 1, 2].filter(k => k !== j); return [A[1][c[0]], A[2][c[1]], A[1][c[1]], A[2][c[0]]]; };
+  const read = () => txt(S.html().split('id="cfsRead"')[1].replace(/^[^>]*>/, ''));
+  const SUB = ['₁₁', '₁₂', '₁₃'], LINE = ['cross', 'swap', 'strike', 'nosign', 'neg'];
+  const P_ = '(\\(?−?\\d+\\)?)';
+  const mre = new RegExp(`^M(₁₁|₁₂|₁₃) = ${P_} × ${P_} ([+−]) ${P_} × ${P_} = (−?\\d+)$`);
+  const dre = new RegExp(`^det A = (−?)${P_} × ${P_} ([+−]) ${P_} × ${P_} ([+−]) ${P_} × ${P_} = (−?\\d+)$`);
+  if (S.round !== null || S.found !== 0) fail('cofslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0, zeros = 0;
+  const kinds = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7907; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, A = Q.A, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (A.length !== 3 || A.some(row => row.length !== 3 || row.some(x => !Number.isInteger(x) || Math.abs(x) > 3))) fail('cofslip', key, `A is not a small 3×3: ${JSON.stringify(A)}`);
+      if (A.flat().filter(x => x === 0).length > 2) fail('cofslip', key, 'A has more than two zeros');
+      if (A.flat().includes(0)) zeros++;
+      if (!LINE.includes(Q.slip)) fail('cofslip', key, `the slip ${Q.slip} is not one of the five`);
+      if (prevSlip && prevSlip === Q.slip) fail('cofslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const D = sarrus(A);
+      const h0 = S.html();
+      if (!txt(h0).startsWith(S.RULE + ' A = ' + A.flat().map(ng).join(' ') + ' 1 ')) fail('cofslip', key, 'the rule and A are not shown first');
+      if (!h0.includes(`aria-label="A has rows ${A.map(q => q.map(ng).join(', ')).join('; ').replace(/; ([^;]*)$/, ' and $1')}"`)) fail('cofslip', key, 'A is not named row by row');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CofSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('cofslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      const mm = L.slice(0, 3).map(t => t.match(mre)), dm = L[3].match(dre);
+      if (mm.some(m => !m) || !dm) { fail('cofslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [], mv = [];
+      for (let j = 0; j < 3; j++) {
+        const m = mm[j], p = [m[2], m[3], m[5], m[6]].map(num), op = m[4], v = +m[7].replace('−', '-'), want = keep(A, j);
+        mv.push(v);
+        if (m[1] !== SUB[j]) fail('cofslip', key, `line ${j + 1} is not M${SUB[j]}`);
+        // every line works its own numbers right, slip or not
+        if (v !== (op === '+' ? p[0] * p[1] + p[2] * p[3] : p[0] * p[1] - p[2] * p[3])) fail('cofslip', key, `line ${j + 1} gets its own sum wrong: ${L[j]}`);
+        ok[j] = op === '−' && p.join() === want.join();
+        kind[j] = op === '+' && p.join() === want.join() && j === 0 ? 'cross'
+          : op === '−' && p.join() === [want[2], want[3], want[0], want[1]].join() && j === 1 ? 'swap'
+          : op === '−' && p.join() === keep(A, 1).join() && j === 2 ? 'strike' : null;
+      }
+      const t = [dm[2], dm[3], dm[5], dm[6], dm[8], dm[9]].map(num), V = +dm[10].replace('−', '-');
+      if (t[0] !== A[0][0] || t[2] !== A[0][1] || t[4] !== A[0][2] || t[1] !== mv[0] || t[3] !== mv[1] || t[5] !== mv[2]) fail('cofslip', key, `line 4 is not row 1 times the minors as written: ${L[3]}`);
+      const sg = (dm[1] ? '−' : '+') + dm[4] + dm[7], s0 = dm[1] ? -1 : 1, s1 = dm[4] === '+' ? 1 : -1, s2 = dm[7] === '+' ? 1 : -1;
+      if (V !== s0 * t[0] * t[1] + s1 * t[2] * t[3] + s2 * t[4] * t[5]) fail('cofslip', key, `line 4 gets its own sum wrong: ${L[3]}`);
+      ok[3] = sg === '+−+';
+      kind[3] = sg === '+++' ? 'nosign' : sg === '−+−' ? 'neg' : null;
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('cofslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('cofslip', key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      if (at < 3 && mv[at] === keep(A, at)[0] * keep(A, at)[1] - keep(A, at)[2] * keep(A, at)[3]) fail('cofslip', key, 'the slipped minor is the right number after all');
+      if (V === D) fail('cofslip', key, 'the slip leaves det A right');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('cofslip', key, `before a pick the readout says ${read()}`);
+      const mw = (p, plus) => `${ng(p[0])} × ${pn(p[1])} ${plus ? '+' : '−'} ${pn(p[2])} × ${pn(p[3])} = ${ng(plus ? p[0] * p[1] + p[2] * p[3] : p[0] * p[1] - p[2] * p[3])}`;
+      const dw = (m, s) => { const T = [0, 1, 2].map(j => `${pn(A[0][j])} × ${pn(m[j])}`);
+        return s === 'nosign' ? `${T[0]} + ${T[1]} + ${T[2]}` : s === 'neg' ? `−${T[0]} + ${T[1]} − ${T[2]}` : `${T[0]} − ${T[1]} + ${T[2]}`; };
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let q = 0; q < missN; q++) {
+        const i = fine[q], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('cofslip', key, 'a line that holds is counted, or not shut');
+        const rt = read();
+        const want = i < 3
+          ? `Line ${i + 1} holds: strike out row 1 and column ${i + 1}, and the minor keeps rows ${ng(keep(A, i)[0])}, ${ng(keep(A, i)[2])} and ${ng(keep(A, i)[3])}, ${ng(keep(A, i)[1])}, so M${SUB[i]} = ${mw(keep(A, i), false)}.`
+          : `Line 4 holds: row 1 goes + − + on the checkerboard, so with the minors as lines 1 to 3 have them, det A = ${dw(mv, '')} = ${ng(V)}.`;
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('cofslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        // the rows a minor keeps are A's own rows 2 and 3, less column i
+        if (i < 3) { const c = [0, 1, 2].filter(x => x !== i); if (keep(A, i)[0] !== A[1][c[0]] || keep(A, i)[3] !== A[2][c[0]]) fail('cofslip', key, 'the minor is not read off rows 2 and 3'); }
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CofSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== q + 1) fail('cofslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== q + 1 || env.renders !== r0) fail('cofslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('cofslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('cofslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('cofslip', key, 'no fresh A after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'MINOR MENDER / 5 slips found') fail('cofslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('cofslip', key, `the toast is ${env.toasts[nt]}`); }
+      const M3 = [0, 1, 2].map(j => keep(A, j)), mr = M3.map(p => p[0] * p[1] - p[2] * p[3]), J = Math.min(at, 2);
+      const right = `M${SUB[J]} = ${mw(M3[J], false)}`;
+      const named = {
+        cross: `Line 1 is the slip: it works the minor as ad + bc. A 2×2 determinant takes away: ${right}.`,
+        swap: `Line 2 is the slip: it takes the products the wrong way round, bc − ad, which flips the minor's sign. ${right}.`,
+        strike: `Line 3 is the slip: it strikes out column 2 instead of column 3, so it works the minor of entry (1, 2) again. Strike out row 1 and column 3: ${right}.`,
+        nosign: `Line 4 is the slip: it adds all three terms. Row 1 goes + − + on the checkerboard, so the middle term is taken away: det A = ${dw(mr, '')} = ${ng(D)}.`,
+        neg: `Line 4 is the slip: it starts the checkerboard with a minus. The top-left corner is +, so row 1 goes + − +: det A = ${dw(mr, '')} = ${ng(D)}.`
+      }[Q.slip];
+      // column 1: a × (ei − fh) − d × (bi − ch) + g × (bf − ce), worked here from A
+      const c1 = [A[1][1] * A[2][2] - A[1][2] * A[2][1], A[0][1] * A[2][2] - A[0][2] * A[2][1], A[0][1] * A[1][2] - A[0][2] * A[1][1]];
+      if (A[0][0] * c1[0] - A[1][0] * c1[1] + A[2][0] * c1[2] !== D) fail('cofslip', key, 'column 1 does not agree with Sarrus');
+      const after = `${named} Done right, det A = ${ng(D)}, and column 1 agrees: ${ng(A[0][0])} × ${pn(c1[0])} − ${pn(A[1][0])} × ${pn(c1[1])} + ${pn(A[2][0])} × ${pn(c1[2])} = ${ng(D)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('cofslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('cofslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if (!zeros) fail('cofslip', 'deal', 'no A ever has a 0 in it');
+  if (fives !== 20) fail('cofslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes("['slip','🔎 Find the slip','See a determinant worked along row 1, and find the line where it goes wrong']]")) fail('cofslip', 'tab', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='moves' ? CofMoves.html() : this.tab==='slip' ? CofSlip.html() : '';")) fail('cofslip', 'tab', 'the slip tab does not open the mode');
+  if (!html.includes('Or find the slip: see a determinant worked along row 1, and find the line where it goes wrong.</div>')) fail('cofslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, zeros };
+})();
+
 /* Which det A? The pick-a-determinant round in the cofactor workshop. Every
    number on screen is read back off its button and checked against the slip
    it is named as, worked out here from A alone (det A by Sarrus' rule, so it
@@ -40372,6 +40510,7 @@ console.log(`  curves walked       ${pad(paramWalkNotes.steps.toLocaleString(), 
 console.log(`  row moves pressed ${pad(cofMovesNotes.presses.toLocaleString(), 15)}  (random runs of swaps, scalings and additions on the cofactor workshop's three matrices, det A = tally × det M checked after every one with det M worked by Sarrus' rule; ${cofMovesNotes.tris.toLocaleString()} triangular matrices read off their diagonals, ${cofMovesNotes.hints} zeros on the diagonal pointed to a swap, ${cofMovesNotes.shut} moves shut for running an entry too far)`);
 console.log(`  Cramer ratios read ${pad(elimCramerNotes.ratios.toLocaleString(), 16)}  (every b the steppers allow on the elimination workshop's three systems, b put in each column: every det worked again, each ratio checked to solve its system, ${elimCramerNotes.drawn.toLocaleString()} gold parallelograms read back off the drawing and measured by the shoelace rule against the blue one, ${elimCramerNotes.flats.toLocaleString()} flat states told apart into no solution or a whole line, ${elimCramerNotes.checks.toLocaleString()} checks put back into both equations)`);
 console.log(`  slips found         ${pad(elimSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the elimination workshop, all four lines read back off their buttons and checked against the line before from the rows alone, exactly one going wrong and as the slip it is named; ${elimSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${elimSlipNotes.fracs.toLocaleString()} rounds carrying a fraction)`);
+console.log(`  minors mended       ${pad(cofSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the cofactor workshop, all four lines read back off their buttons and checked from A alone, exactly one going wrong and as the slip it is named, det A worked by Sarrus' rule; ${cofSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${cofSlipNotes.zeros.toLocaleString()} matrices with a 0 in them)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
 console.log(`  hidden slopes found ${pad(impPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-slope in the implicit slope workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the curve's real slope; ${impPickNotes.misses.toLocaleString()} wrong picks checked against 2ax + by + (bx + 2cy)·y′ = 0, ${impPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${impPickNotes.wholeR.toLocaleString()} rounds whose slope is whole)`);
