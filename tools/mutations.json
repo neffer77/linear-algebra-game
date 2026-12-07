@@ -1,28 +1,10 @@
 {
-  "change": "Same rule? always deals",
+  "change": "Fill the gap: other lengths checked",
   "mutations": [
     {
-      "name": "same rule: offered on figures alone",
-      "find": "    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: twelve tries again",
-      "find": "    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"sameDrill\">",
-      "replace": "    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"sameDrill\">",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: one other only",
-      "find": "    for(const o of same ? [own] : R.shuffle(others)){",
-      "replace": "    for(const o of same ? [own] : [R.pick(others)]){",
-      "run": "verify"
-    },
-    {
-      "name": "same rule: every topic able",
-      "find": "    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }\n    return this.ok[k];\n  },\n  topics(){ return NameRule.met().filter(k=>this.able(k)); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
-      "replace": "    return true;\n  },\n  topics(){ return NameRule.met().filter(k=>this.able(k)); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainSame\"",
+      "name": "gap: other lengths",
+      "find": "        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;",
+      "replace": "        const b=this.one(k); if(!b) continue;",
       "run": "verify"
     }
   ]

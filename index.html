@@ -11557,7 +11557,23 @@ const Rival = {
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)">🛡️ Duel ${this.NM}: 🪙 ${foe.gold}, double gold</button>
       </div>`;
   },
-  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.${this.settled()}</div>` : ''; },
+  line(on){ return on ? `<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ ${this.NM} yields: ${R.pick(this.YIELD)} Double gold and half again the experience.${this.settled()}<div class="small" id="rivalRides" style="margin-top:2px;font-weight:400">🤝 He rides with you against this realm's champion for the rest of the sitting, and takes the first blow a miss would land there.</div></div>` : ''; },
+  /* At your side. Beaten in a realm, he rides with the knight into that
+     realm's boss fights for the rest of the sitting, and in each one takes the
+     first blow a miss would land, so it costs no health. He never strikes the
+     foe, so every question is still asked; the miss still breaks the streak.
+     The power bar says he is there until he has taken it, and the
+     explanation says when he does. Nothing is saved. */
+  rides(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]); },
+  ridesIntro(){ return `🤝 ${this.NM} rides at your side: he will take the first blow a miss would land.`; },
+  cover(B){
+    if(!B || !B.corvin || B.rite) return false;
+    B.corvin=false; B.corvinTook=true;
+    Anim.float(560, H-230, 'SIR CORVIN', '#b48cff', true);
+    return true;
+  },
+  tag(B){ return B && B.corvin ? '  ·  🤝 Corvin at your side' : ''; },
+  covered(on){ return on ? `<div class="miss again" id="corvinLine">🤝 <b>${this.NM} takes the blow!</b> He yielded to you in this realm and rides at your side, so the miss cost no health. He takes one blow a fight; the streak starts again from nothing.</div>` : ''; },
   /* A duel lost, a duel owed. Felled by him, the knight hears him gloat on
      the fall card, and its retries, the plain one and the one after a rest,
      challenge him again, not the foe whose road he rides. Until he is beaten
@@ -12509,6 +12525,7 @@ const Battle = {
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
+    this.corvin=Rival.rides(this); this.corvinTook=false;   // a rival beaten here rides into its boss fights
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false;   // nor any comeback
@@ -12540,6 +12557,7 @@ const Battle = {
     else if(Heroic.on(this)) UI.toast(Heroic.intro(f));
     else if(Rival.on(this)) UI.toast(Rival.intro());
     else if(this.prepared) UI.toast(Scout.intro(f));
+    else if(this.corvin) UI.toast(Rival.ridesIntro());
   },
   // Weapon and armour as they stand right now, including any arena boons.
   wStats(){
@@ -12587,7 +12605,7 @@ const Battle = {
       (this.mode==='arena' ? `🏟️ Wave ${Arena.wave}  ·  ` : '') +
       (this.mode==='dungeon' ? `⛏️ Depth ${Dungeon.run.depth}  ·  ` : '') +
       (this.mode==='daily' ? `🗡️ ${Math.min(Daily.n+1,Daily.LEN)}/${Daily.LEN}  ·  ${Daily.score} pts  ·  ` : '') +
-      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
+      `Combo ×${Combat.comboMul(this.combo).toFixed(2)}${Combat.nextTag(this.combo)}  ·  ${CritOdds.tag(this)}streak ${this.combo}`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
@@ -12685,6 +12703,7 @@ const Battle = {
       setTimeout(()=>this.renderPowers(), 60);
       return 0;
     }
+    if(Rival.cover(this)) return 0;
     if(Parry.turn(this)) return 0;
     if(this.wardUp) return this.spendWard(raw);
     return Dungeon.spendSigil(raw);
@@ -13150,7 +13169,7 @@ const Battle = {
        usual draw, so a struggling knight is never held on one topic. A first
        meeting is the lesson ladder's to pace, so it is left to it. */
     const owed=this.recover||0; this.recover=0; this.recovered=0;
-    this.lastRiposte=false; this.lastCoup=false; this.parried=false;
+    this.lastRiposte=false; this.lastCoup=false; this.parried=false; this.corvinTook=false;
     this.lastStand=SecondWind.take(this);
     this.redo = (!ok && !this.cur.redo && !this.lessonIs('meet'))
       ? {key:this.cur.key, diff:this.curDiff} : null;
@@ -13397,6 +13416,7 @@ const Battle = {
       (this.lastSlam?`<div class="miss">⚡ ${this.foe.nm} unleashed its wind-up for <b>${this.lastSlam}</b> damage${this.lastBraced?' — braced, so you took a fraction of it':''}.</div>`:'')+
       Riposte.line(!inRite && this.lastRiposte)+
       Parry.line(!inRite && this.parried)+
+      Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
       `<div>${st.ex}</div>`+ rule +
       `<div id="afig"></div>`+
@@ -46492,7 +46512,7 @@ const RuleRun = {
   say(n){ return n>=3 ? ` · 🔥 ${n} in a row` : ''; },
   /* A purse for a run. The first time a run in one of the rule drills reaches
      five in a sitting, that drill pays 🪙 20, said under the call. Once a
-     sitting for each drill, so the eleven are worth 🪙 220 at most; it pays only
+     sitting for each drill, so the thirteen are worth 🪙 260 at most; it pays only
      gold, and the sitting's marks are never saved. */
   AT:5, PURSE:20, paid:{},
   pay(d, n){
@@ -47469,6 +47489,186 @@ const SameRule = {
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
+/* Order the working. A riddle's working with its steps shuffled: tap them in
+   the order they go. Every topic's working is written the rule first, then
+   this riddle's numbers, then what they come to, and a ladder's rungs climb
+   one on the last, so laying the steps out is reading a derivation for its
+   shape, and a knight who can do it knows what each step is for. A step
+   tapped out of turn ends the round, and the working is shown in order. Only
+   riddles with three to five steps, all different and none with a figure,
+   are dealt. Nothing is recorded and nothing saved: the tally is the
+   sitting's. */
+const OrderWork = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  // a riddle's working as steps to lay out, or none
+  steps(st){
+    if(!st || st.fig || typeof Working==='undefined') return null;
+    const w=Working.forStep(st); if(!w || !w.steps) return null;
+    const xs=w.steps.map(s=>s.ask!=null && s.ask!=='' ? `${s.ask} → <b>${s.got}</b>` : String(s.why||'').trim());
+    if(xs.length<3 || xs.length>5 || xs.some(x=>!Working.plain(x))) return null;
+    if(new Set(xs.map(x=>Working.plain(x))).size!==xs.length) return null;
+    return xs;
+  },
+  make(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const xs=this.steps(st), q=st && String(st.q||'').trim();
+    if(!xs || !q) return null;
+    const ix=xs.map((x,i)=>i), laid=o=>o.every((v,j)=>v===j);
+    let order=R.shuffle(ix);
+    for(let i=0; i<4 && laid(order); i++) order=R.shuffle(ix);
+    if(laid(order)) order=ix.slice(1).concat(0);   // never dealt in order
+    return {k, q, xs, order, next:0, slip:-1, done:false};
+  },
+  // a topic whose riddles have a working to lay out, tried once a sitting
+  able(k){
+    if(!(k in this.ok)){ let y=false; for(let i=0; i<4 && !y; i++) y=!!this.make(k); this.ok[k]=y; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
+  btn(){
+    if(!Game.s || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainOrder" onclick="OrderWork.ask()">🧱 Order the working
+        <span class="small" style="font-weight:400"><br>A riddle's steps, shuffled: tap them in the order they go</span></button>`;
+  },
+  tally(){ return this.n ? `Laid out ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ks=this.topics(); if(!ks.length) return;
+    let c=null;
+    for(const k of R.shuffle(ks)) for(let i=0; i<6 && !c; i++) c=this.make(k);
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="orderDrill"><h2 style="font-size:15px;color:var(--gold)">🧱 Order the working</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.k}. Tap the steps of its working in the order they go, from the first move to what it comes to.</div>
+        <div class="cxeg" id="orderQ" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto">${c.q}</div>
+        <div id="orderOpts" style="margin-top:6px">${c.order.map(i=>`<button class="btn choice orderStep" data-i="${i}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="OrderWork.tap(${i})"><b class="orderNo"></b>${c.xs[i]}</button>`).join('')}</div>
+        <div class="small" id="orderHint" style="margin-top:4px">${this.hint(c)}</div>
+        <div id="orderOut"></div>
+        <div class="small" id="orderTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="orderBack" onclick="RuleMix.stop(); OrderWork.close()">← Other drills</button>`;
+  },
+  hint(c){ return c.next ? `${c.next} of ${c.xs.length} laid. Which comes next?` : `Which step comes first? ${c.xs.length} to lay.`; },
+  tap(i){
+    const c=this.cur; if(!c || c.done || !(i in c.xs) || i<c.next) return;
+    if(i!==c.next){ c.slip=i; return this.judge(c); }
+    c.next++;
+    const b=document.querySelector(`#orderOpts .orderStep[data-i="${i}"]`);
+    if(b){ b.onclick=null; b.classList.add('sel'); const no=b.querySelector('.orderNo'); if(no) no.textContent=`${c.next}. `; }
+    if(c.next===c.xs.length) return this.judge(c);
+    document.getElementById('orderHint').textContent=this.hint(c);
+  },
+  judge(c){
+    c.done=true;
+    const ok=c.slip<0;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('order', this.run);
+    document.querySelectorAll('#orderOpts .orderStep').forEach(b=>{
+      const i=+b.dataset.i; b.onclick=null; b.classList.remove('sel');
+      b.classList.add(i<c.next ? 'right' : i===c.slip ? 'wrong' : 'faded');
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('orderHint').textContent='';
+    const say=ok ? `🧱 Laid out: all ${c.xs.length} steps in order.`
+      : `Not yet: that is step ${c.slip+1}, and step ${c.next+1} comes before it.`;
+    document.getElementById('orderOut').innerHTML=`<div id="orderSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${say}</div>${purse}${Bounty.drill(ok)}
+      <div class="cxeg" id="orderKey" style="text-align:left;overflow-x:auto">${c.xs.map((x,i)=>`<div${i ? ' style="margin-top:4px"' : ''}><b>${i+1}.</b> ${x}</div>`).join('')}</div>
+      <button class="btn gold" id="orderNext" style="margin-top:8px" onclick="RuleMix.next(OrderWork)">Next working</button>
+      ${ok ? '' : `<button class="btn sm" id="orderDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('orderTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+/* Fill the gap. A riddle's working with one step missing, and three steps to
+   fill it: its own, and the same step from two other riddles of the topic,
+   so all three have the right shape and only one has this riddle's numbers.
+   A knight who picks it has followed the working through, not just read the
+   rule. A step that reads the same in every riddle of a topic (the rule, or
+   what it means) is never the gap, since the other two could not differ
+   from it. Only riddles with three to five steps and no figure are dealt.
+   Nothing is recorded and nothing saved: the tally is the sitting's. */
+const GapStep = {
+  n:0, right:0, run:0, cur:null, ok:{},
+  // one riddle of a topic with a working to show, or none
+  one(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    const xs=OrderWork.steps(st), q=st && String(st.q||'').trim();
+    return xs && q ? {q, xs} : null;
+  },
+  make(k){
+    const a=this.one(k); if(!a) return null;
+    const P=x=>Working.plain(x), mine=new Set(a.xs.map(P));
+    for(const j of R.shuffle(a.xs.map((x,i)=>i))){
+      const fakes=[], seen=new Set();
+      for(let t=0; t<8 && fakes.length<2; t++){
+        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;
+        const f=b.xs[j], p=P(f);
+        if(!p || seen.has(p) || mine.has(p)) continue;
+        seen.add(p); fakes.push(f);
+      }
+      if(fakes.length===2) return {k, q:a.q, xs:a.xs, j, opts:R.shuffle([{x:a.xs[j], ok:true}].concat(fakes.map(x=>({x, ok:false})))), done:false};
+    }
+    return null;
+  },
+  // a topic whose riddles can be dealt with a gap, tried once a sitting
+  able(k){
+    if(!(k in this.ok)){ let y=false; for(let i=0; i<3 && !y; i++) y=!!this.make(k); this.ok[k]=y; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
+  btn(){
+    if(!Game.s || !this.topics().length) return '';
+    return `<button class="btn sm" id="trainGap" onclick="GapStep.ask()">🕳️ Fill the gap
+        <span class="small" style="font-weight:400"><br>A working with a step missing: pick the step that belongs</span></button>`;
+  },
+  tally(){ return this.n ? `Filled ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const ks=this.topics(); if(!ks.length) return;
+    let c=null;
+    for(const k of R.shuffle(ks)) for(let i=0; i<6 && !c; i++) c=this.make(k);
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="gapDrill"><h2 style="font-size:15px;color:var(--gold)">🕳️ Fill the gap</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.k}. One step of its working is missing. Which belongs in the gap? The other two are the same step from other riddles.</div>
+        <div class="cxeg" id="gapQ" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto">${c.q}</div>
+        <div class="cxeg" id="gapWork" style="text-align:left;overflow-x:auto">${c.xs.map((x,i)=>`<div${i ? ' style="margin-top:4px"' : ''}><b>${i+1}.</b> ${i===c.j ? '<span id="gapHole" style="color:var(--gold);font-weight:800">▢ ?</span>' : x}</div>`).join('')}</div>
+        <div id="gapOpts" style="margin-top:6px">${c.opts.map((o,i)=>`<button class="btn choice gapOpt" data-correct="${o.ok?1:0}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="GapStep.pick(${i})">${o.x}</button>`).join('')}</div>
+        <div id="gapOut"></div>
+        <div class="small" id="gapTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="gapBack" onclick="RuleMix.stop(); GapStep.close()">← Other drills</button>`;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || !(i in c.opts)) return;
+    c.done=true;
+    const ok=c.opts[i].ok;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('gap', this.run);
+    document.querySelectorAll('#gapOpts .gapOpt').forEach((b,j)=>{ b.onclick=null; b.classList.add(c.opts[j].ok ? 'right' : j===i ? 'wrong' : 'faded'); });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const h=document.getElementById('gapHole'); if(h) h.innerHTML=c.xs[c.j];
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    const say=ok ? `🕳️ Filled: step ${c.j+1} is the one in green.`
+      : `Not that one: it is step ${c.j+1} of another riddle of ${nm}, with its numbers. This riddle's is in green.`;
+    document.getElementById('gapOut').innerHTML=`<div id="gapSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${say}</div>${purse}${Bounty.drill(ok)}
+      <button class="btn gold" id="gapNext" style="margin-top:8px" onclick="RuleMix.next(GapStep)">Next gap</button>
+      ${ok ? '' : `<button class="btn sm" id="gapDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('gapTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
+
 
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
@@ -47476,7 +47676,7 @@ const SameRule = {
    the three that train the rules themselves looked like more of the same.
    They get their own heading and one line on what they are: rounds on the
    rules that leave the record as it is. Their buttons keep their ids. */
-/* Rule drills, mixed. Eleven rule drills, each a button of its own, and a
+/* Rule drills, mixed. Thirteen rule drills, each a button of its own, and a
    knight who keeps to one learns that drill's habit and not when to reach for
    it. Mixed deals each next round from the drills on offer, at random and
    never the same drill twice running, so the check has to be chosen as a
@@ -47485,7 +47685,7 @@ const SameRule = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -47514,7 +47714,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;
@@ -47522,7 +47722,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }

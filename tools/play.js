@@ -60,6 +60,7 @@ const SUITES = [
   require('./play/overkill'),    // a killing blow past the foe's last health pays gold
   require('./play/quarry'),      // one beaten foe a day pays its full gold again
   require('./play/parry'),       // five right in a row turn away the next miss's blow
+  require('./play/corvin'),      // the rival, beaten, takes the first miss's blow in that realm's boss fight
   require('./play/sweep'),       // a win with no miss drops a sure, richer chest
   require('./play/revenge'),     // the foe that felled you holds your lost gold until you beat it
   require('./play/satchel'),     // twenty-five right answers open a chest with a rare find
@@ -106,6 +107,8 @@ const SUITES = [
   require('./play/oddone'),      // a ninth rule drill: four riddles, spot the one that needs another rule
   require('./play/matchup'),     // a tenth rule drill: three riddles, three answers, say which is whose
   require('./play/samerule'),    // an eleventh rule drill: two riddles, say if one rule answers both
+  require('./play/orderwork'),   // a twelfth rule drill: a riddle's steps, shuffled, tapped in order
+  require('./play/gapstep'),     // a thirteenth rule drill: a working with a step missing, filled
   require('./play/magup'),       // a seventh rule drill: call about how big a riddle's answer is, sign aside
   require('./play/signup'),      // a fifth rule drill: call a riddle's answer positive, negative or zero
   require('./play/scholargo'),   // a win over a beaten foe offers a scholarly rematch on the weakest topic

@@ -13,7 +13,7 @@ const { sleep } = require('./harness');
 const read = t => t.ev(() => ({
   tag: (document.getElementById('mixTag') || {}).textContent || '',
   drill: (document.querySelector('#trainPick > .panel') || {}).id || '',
-  prev: RuleMix.prev && Object.entries({ NameRule, FindQ, CheckWork, SizeUp, SignUp, KindUp, MagUp, RankUp, OddOne, MatchUp, SameRule }).find(([, d]) => d === RuleMix.prev)[0],
+  prev: RuleMix.prev && Object.entries({ NameRule, FindQ, CheckWork, SizeUp, SignUp, KindUp, MagUp, RankUp, OddOne, MatchUp, SameRule, OrderWork, GapStep }).find(([, d]) => d === RuleMix.prev)[0],
   on: RuleMix.on, wide: document.documentElement.scrollWidth <= innerWidth + 1,
 }));
 
@@ -21,6 +21,8 @@ const read = t => t.ev(() => ({
 const right = t => t.ev(() => {
   const qs = [...document.querySelectorAll('#matchQs .matchQ')];
   if (qs.length) { for (const q of qs) { q.click(); document.querySelector(`#matchAs .matchA[data-for="${q.dataset.i}"]`).click(); } return 'match'; }
+  const os = [...document.querySelectorAll('#orderOpts .orderStep')];
+  if (os.length) { os.sort((a, b) => a.dataset.i - b.dataset.i).forEach(b => b.click()); return 'order'; }
   const at = [...document.querySelectorAll('#rankOpts .rankOpt')];
   if (at.length) { at.sort((a, b) => a.dataset.at - b.dataset.at).slice(0, 2).forEach(b => b.click()); return 'rank'; }
   const b = document.querySelector('#trainPick [data-correct="1"]');
