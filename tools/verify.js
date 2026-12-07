@@ -6125,7 +6125,7 @@ const arenaEliteNotes = (() => {
   const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
   const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
-  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle').join(), 'kinds', Ar.eliteKinds().join());
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating').join(), 'kinds', Ar.eliteKinds().join());
   const seen = {};
   for (let w = 1; w <= 60; w++) {
     const elite = w % 5 === 3;
@@ -6138,7 +6138,7 @@ const arenaEliteNotes = (() => {
       want(f.hp === Math.round(base.hp * 1.25 * (f.elite === 'frenzied' ? 0.75 : 1)) && f.atk === (f.elite === 'frenzied' ? Math.round(base.atk * 1.5) : base.atk) && f.gold === base.gold && f.nm === base.nm, `made ${w}`, JSON.stringify([base, f]));
     }
   }
-  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed && !seen.thieving && !seen.brittle, 'every twist', JSON.stringify(seen));
+  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed && !seen.thieving && !seen.brittle && !seen.gloating, 'every twist', JSON.stringify(seen));
   // the card before it
   const K = E.KINDS.hooded;
   want(Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }) === `<div id="arenaEliteNext" class="small" style="color:var(--gold);margin-bottom:6px">⭐ Wave 8 comes as an elite. ${K.ic} <b>${K.nm}</b>: ${K.say} It pays half again the gold and a sure chest.</div>`, 'said', Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }));
@@ -6156,7 +6156,7 @@ const deepEliteNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deep elites', key, msg); };
   const es = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(es, html.indexOf('\n};\n', es) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
-  const kinds = E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle');
+  const kinds = E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating');
   const Arena = { eliteKinds: () => kinds.slice() };
   const SETTINGS = { deep: { key: 'deep' }, cellar: { key: 'cellar' }, sea: { key: 'sea' } };
   const ds = html.indexOf('\n  ELITE_FROM:3,'), de = html.indexOf('\n  peek(depth){', ds);
@@ -6187,7 +6187,7 @@ const deepEliteNotes = (() => {
   let n = 0; const seen = {};
   for (let i = 0; i < 4000; i++) { const f = D.elite(foe(12), 12, SETTINGS.deep); if (f.elite) { n++; seen[f.elite] = 1; } }
   want(n > 640 && n < 960, 'one in five', `${n} of 4000`);
-  want(kinds.every(k => seen[k]) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed && !seen.thieving && !seen.brittle, 'every twist', JSON.stringify(seen));
+  want(kinds.every(k => seen[k]) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed && !seen.thieving && !seen.brittle && !seen.gloating, 'every twist', JSON.stringify(seen));
   // seeded, so the same room comes the same twice: what Farsight reads is what the door opens on
   const lcg = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   let same = 0;
@@ -13063,7 +13063,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 19 && E.ORDER.every(k => E.KINDS[k]), 'nineteen', 'the twists the fight rolls moved; this check copies nineteen');
+  want(E.ORDER.length === 20 && E.ORDER.every(k => E.KINDS[k]), 'twenty', 'the twists the fight rolls moved; this check copies twenty');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -40653,14 +40653,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 19 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 20 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 19 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle', 'gloating'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 20 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 19 && S.twistLine(true) === head + 'Every twist felled this sitting, all 19: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 20 && S.twistLine(true) === head + 'Every twist felled this sitting, all 20: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -40676,7 +40676,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the nineteen it has felled beside the elites, all nineteen once they are,
+   many of the twenty it has felled beside the elites, all twenty once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -40705,7 +40705,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the nineteen twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the twenty twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -40803,7 +40803,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the nineteen twists this sitting
+/* The full set. The win that fells the last of the twenty twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -40841,7 +40841,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the nineteen twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the twenty twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -41145,7 +41145,7 @@ const twinEliteNotes = (() => {
   want(html.includes("    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom\n    this.twinUp=false;   // nor has any twin stepped in\n"), 'reset', 'a fight starts with a twin already up');
   want(html.includes('          ${Elite.climbLine(this)}\n          ${Elite.twinLine(this)}\n'), 'card wired', 'the victory card does not say the twin fell');
   want(html.includes("    const tw=Elite.twinTele(this);\n    if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }\n"), 'tele wired', 'the twin is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
   want(!/Game\.s\.twin/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41211,7 +41211,7 @@ const regrowEliteNotes = (() => {
   want(html.includes("    this.twinUp=false;   // nor has any twin stepped in\n    this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole\n"), 'reset', 'a fight starts with roots already cut');
   want(html.includes('          ${Elite.twinLine(this)}\n          ${Elite.regrowLine(this)}\n'), 'card wired', 'the victory card does not say what it regrew');
   want(html.includes("    const rg=Elite.regrowTele(this);\n    if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }\n"), 'tele wired', 'its regrowth is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
   want(!/Game\.s\.(regrown|rootsCut)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41281,12 +41281,12 @@ const barbEliteNotes = (() => {
   want(E.barbLine(fight({ barbsIn: 2, pulled: 1, barbs: 1, pricked: 6 })) === line('Its barbs pricked you for 6 health. You pulled out 1 of 2, and the win pulled out the last.'), 'card last', E.barbLine(fight({ barbsIn: 2, pulled: 1, barbs: 1, pricked: 6 })));
   want(E.barbLine(fight({ barbsIn: 4, pulled: 1, barbs: 3, pricked: 0 })) === line('Its barbs pricked you for 0 health. You pulled out 1 of 4, and the win pulled out the 3.'), 'card three', E.barbLine(fight({ barbsIn: 4, pulled: 1, barbs: 3 })));
   // wired into the fight: noted with the answer, pricking after every riddle, reset as a fight starts, said above riddles and on the card
-  want(html.includes("    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer\n    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Reach.note(this, ok);"), 'noted', 'the fight does not leave or pull barbs');
+  want(html.includes("    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer\n    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not leave or pull barbs');
   want(html.includes("cut its roots\n    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n    if(Oath.check(this))"), 'wired', 'the barbs never prick');
   want(html.includes("    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n"), 'reset', 'a fight starts with barbs in');
   want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n'), 'card wired', 'the victory card does not say what the barbs cost');
   want(html.includes("    const bb=Elite.barbTele(this);\n    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n"), 'tele wired', 'its barbs are not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
   want(!/Game\.s\.(barbs|barbsIn|pulled|pricked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41355,12 +41355,12 @@ const thiefEliteNotes = (() => {
   want(E.thiefLine(fight({ handsIn: 4, handsBack: 1, hands: 3 }), 18) === line('It ran off with 18 gold. You won back 1 of 4 handfuls.'), 'card kept', E.thiefLine(fight({ handsIn: 4, handsBack: 1, hands: 3 }), 18));
   want(E.thiefLine(fight({ handsIn: 1, hands: 1 }), 6) === line('It ran off with 6 gold. You won back 0 of 1 handful.'), 'card one', E.thiefLine(fight({ handsIn: 1, hands: 1 }), 6));
   // wired into the fight: noted with the answer, kept off the win, reset as a fight starts, said above riddles and on the card
-  want(html.includes("    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Reach.note(this, ok);"), 'noted', 'the fight does not take or win back handfuls');
+  want(html.includes("    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not take or win back handfuls');
   want(html.includes("    const tKept=Elite.kept(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold), tGold=-tKept;\n    g.gold=Math.max(0, g.gold+tGold);\n    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold);\n"), 'kept off', 'what it holds is not taken off the win');
   want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 4 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
   want(html.includes("    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n"), 'reset', 'a fight starts with handfuls held');
   want(html.includes("    const th=Elite.thiefTele(this);\n    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }\n"), 'tele wired', 'its grip is not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
   want(!/Game\.s\.(hands|handsIn|handsBack|handRun)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41419,7 +41419,7 @@ const sealEliteNotes = (() => {
     [{ sealBroke: 3, sealShut: 2 }, 'You broke its seal 3 times, and it sealed your satchel again twice.'], [{ sealBroke: 1, sealShut: 1, sealOpen: false }, 'You broke its seal once, and it sealed your satchel again once.']])
     want(E.sealLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.sealLine(fight(o)));
   // wired into the fight: noted with the answer, the satchel shut while it holds, reset as a fight starts, said above riddles and on the card
-  want(html.includes("    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Reach.note(this, ok);"), 'noted', 'the fight does not break or set the seal');
+  want(html.includes("    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not break or set the seal');
   want(html.includes("    const g=Game.s; if(g.items.potion<1 || Elite.sealedOut(this)) return;\n") && html.includes("    const g=Game.s; if(g.items.insight<1||this.answered||Elite.sealedOut(this)) return;\n") && html.includes("    const g=Game.s; if(g.items.rage<1||this.rage||Elite.sealedOut(this)) return;\n"), 'shut', 'an item can be used through the seal');
   want(html.includes("    const seal=Elite.sealedOut(this);   // a sealing elite's seal holds the satchel shut\n") && html.includes("on && !seal, fn)"), 'bar', 'the bar does not lock the satchel');
   want(html.includes("    this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;   // and a sealing elite's seal is whole\n"), 'reset', 'a fight starts with the seal broken');
@@ -41442,7 +41442,7 @@ const brittleEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.brittle;
-  want(E.ORDER[18] === 'brittle' && E.ORDER.length === 19 && K && K.nm === 'Brittle' && K.ic === '🧊' && K.say === 'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧊').length === 1, 'kind', 'the dice never bring a brittle elite, or its sign is another\'s');
+  want(E.ORDER[18] === 'brittle' && K && K.nm === 'Brittle' && K.ic === '🧊' && K.say === 'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧊').length === 1, 'kind', 'the dice never bring a brittle elite, or its sign is another\'s');
   // it hits a quarter harder, on the elite's usual health
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'brittle');
@@ -41488,15 +41488,90 @@ const brittleEliteNotes = (() => {
     [{ brCracks: 2, brCracked: 64 }, 'It cracked twice, losing 64 health to your runs.'], [{ brCracks: 3, brCracked: 99 }, 'It cracked 3 times, losing 99 health to your runs.']])
     want(E.brittleLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.brittleLine(fight(o)));
   // wired into the fight: noted with the answer, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
-  want(html.includes("    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Reach.note(this, ok);"), 'noted', 'the fight does not crack it');
+  want(html.includes("    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not crack it');
   want(html.includes("    this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked\n"), 'reset', 'a fight starts with a crack counted');
   want(html.includes("    const bt=Elite.brittleTele(this);\n    if(bt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bt; tg.style.display='block'; }\n"), 'tele wired', 'its run is not said above its riddles');
   want(html.includes('          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n'), 'card wired', 'the victory card does not say how it cracked');
-  want(html.includes("k!=='thieving' && k!=='brittle'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
+  want(html.includes("k!=='thieving' && k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
   want(!/Game\.s\.(brRun|brCracks|brCracked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  brittle elite      ${pad(brittleEliteNotes.checks.toLocaleString(), 12)}  (a nineteenth twist: it hits a quarter harder, and every three right in a row crack a fifth of its health off)`);
+/* A gloating elite: a twentieth twist. Every miss sets it gloating, off its
+   guard, and the next right answer lands double; a second miss keeps it
+   gloating, and a right answer settles it. A first meeting sets nothing off.
+   Whether it is off its guard is said above each riddle, and how often it
+   was caught on the victory card. Only in the campaign; any other foe never
+   gloats, and a cunning foe's sharper blow is left as it was. Nothing is
+   saved. */
+const gloatingEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gloating', key, msg); };
+  const floats = [], G = { s: { hp: 100, maxHp: 100 } };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
+  const K = E.KINDS.gloating;
+  want(E.ORDER[19] === 'gloating' && E.ORDER.length === 20 && K && K.nm === 'Gloating' && K.ic === '😏' && K.say === 'every miss sets it gloating, off its guard, so your next right answer lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '😏').length === 1, 'kind', 'the dice never bring a gloating elite, or its sign is another\'s');
+  // an elite's usual health, and its kind's blow
+  for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
+    const e = E.make(f, 'gloating');
+    want(e.atk === f.atk && e.hp === Math.round(f.hp * 1.25) && e.elite === 'gloating' && e.gold === f.gold, 'made ' + f.nm, JSON.stringify(e));
+  }
+  const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'gloating' }, mode: 'campaign', gloat: false, glHit: false, glGloats: 0, glCaught: 0 }, o || {});
+  // a right answer with nothing to catch lands as usual
+  { const B = fight(), f0 = floats.length;
+    want(E.gloatNote(B, true) === false && !B.glHit && !B.gloat && E.bonus(B) === 1 && floats.length === f0, 'plain', JSON.stringify(B));
+    // a miss sets it gloating, and lands nothing double itself
+    want(E.gloatNote(B, false) === false && B.gloat && B.glGloats === 1 && !B.glHit && E.bonus(B) === 1 && floats.length === f0, 'miss', JSON.stringify(B));
+    // the next right answer catches it off its guard, for double
+    want(E.gloatNote(B, true) === true && B.glHit && !B.gloat && B.glCaught === 1 && E.bonus(B) === 2, 'caught', JSON.stringify(B));
+    want(floats.length === f0 + 1 && floats[f0][2] === 'OFF GUARD ×2', 'float', JSON.stringify(floats[f0]));
+    // and the one after lands as usual again
+    want(E.gloatNote(B, true) === false && !B.glHit && E.bonus(B) === 1 && B.glCaught === 1, 'settled', JSON.stringify(B));
+    // two misses keep it gloating, and one right answer catches it once
+    E.gloatNote(B, false); E.gloatNote(B, false);
+    want(B.gloat && B.glGloats === 3 && !B.glHit, 'two misses', JSON.stringify(B));
+    want(E.gloatNote(B, true) === true && B.glCaught === 2 && E.bonus(B) === 2, 'caught again', JSON.stringify(B));
+    // a miss after the double clears it
+    E.gloatNote(B, false);
+    want(!B.glHit && E.bonus(B) === 1 && B.gloat, 'cleared', JSON.stringify(B)); }
+  // a first meeting sets nothing off, and lands nothing double
+  { const B = fight(); E.gloatNote(B, false, true);
+    want(!B.gloat && !B.glGloats, 'meet miss', JSON.stringify(B));
+    const C = fight({ gloat: true, glHit: true }); E.gloatNote(C, true, true);
+    want(!C.glHit && C.gloat && !C.glCaught && E.bonus(C) === 1, 'meet right', JSON.stringify(C)); }
+  // outside the campaign, another foe, or nothing at all: no gloat, and a stale double never lands
+  for (const mode of ['arena', 'dungeon', 'daily', undefined]) {
+    const B = fight({ mode, glHit: true }); E.gloatNote(B, false); E.gloatNote(B, true);
+    want(!B.gloat && !B.glHit && !B.glGloats && !B.glCaught && E.bonus(B) === 1 && E.gloatTele(B) === '' && E.gloatLine(B) === '', 'mode ' + mode, JSON.stringify(B));
+  }
+  for (const el of [...E.ORDER.filter(x => x !== 'gloating'), undefined]) {
+    const B = fight({ foe: { nm: 'X', elite: el } }); E.gloatNote(B, false); E.gloatNote(B, true);
+    want(!B.glHit && !B.glGloats && E.bonus(B) === (el === 'cunning' ? 1.5 : 1) && E.gloatTele(B) === '' && E.gloatLine(B) === '', 'other ' + el, 'another foe gloats');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { want(E.gloatNote(n, false) === false && E.gloatNote(n, true) === false && E.gloatTele(n) === '' && E.gloatLine(n) === '' && E.bonus(n) === 1, 'none', 'no foe gloats'); }
+  // said above each riddle, and on the card
+  const tele = t => `<span id="eliteGloatTele" style="color:#ffb3d9">😏 <b>Gloating</b>: ${t}</span>`;
+  want(E.gloatTele(fight()) === tele('every miss sets it gloating, off its guard, so your next right answer lands double.'), 'tele calm', E.gloatTele(fight()));
+  want(E.gloatTele(fight({ gloat: true })) === tele('it is gloating over your miss, off its guard, so a right answer now lands double.'), 'tele gloating', E.gloatTele(fight({ gloat: true })));
+  const line = t => `<div id="eliteGloatLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">😏 ${t}</div>`;
+  for (const [o, t] of [[{}, 'It never gloated: you never gave it a miss.'], [{ glGloats: 1 }, 'It gloated once, and you never caught it off its guard.'],
+    [{ glGloats: 2 }, 'It gloated twice, and you never caught it off its guard.'], [{ glGloats: 4 }, 'It gloated 4 times, and you never caught it off its guard.'],
+    [{ glGloats: 3, glCaught: 1 }, 'You caught it gloating once, each time with a blow that landed double.'], [{ glGloats: 2, glCaught: 2 }, 'You caught it gloating twice, each time with a blow that landed double.'],
+    [{ glGloats: 5, glCaught: 3 }, 'You caught it gloating 3 times, each time with a blow that landed double.']])
+    want(E.gloatLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.gloatLine(fight(o)));
+  // wired into the fight: noted with the answer before the blow, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
+  const noted = html.indexOf("    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);");
+  want(noted > 0 && noted < html.indexOf('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this)'), 'noted', 'the fight does not note it before the blow lands');
+  want(html.includes("  bonus(B){ return (B && B.foe && B.foe.elite==='cunning' ? this.SHARP : 1) * (B && B.glHit ? this.GLOAT_HIT : 1); },"), 'bonus', 'a caught gloat does not land double');
+  want(html.includes("    this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard\n"), 'reset', 'a fight starts with a gloat counted');
+  want(html.includes("    const gl=Elite.gloatTele(this);\n    if(gl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gl; tg.style.display='block'; }\n"), 'tele wired', 'its gloat is not said above its riddles');
+  want(html.includes('          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n'), 'card wired', 'the victory card does not say how often it was caught');
+  want(html.includes("k!=='brittle' && k!=='gloating'); },"), 'arena', 'the Arena or the Deep can send a gloating elite');
+  want(!/Game\.s\.(gloat|glHit|glGloats|glCaught)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  gloating elite     ${pad(gloatingEliteNotes.checks.toLocaleString(), 12)}  (a twentieth twist: every miss sets it gloating, and the next right answer lands double)`);
 /* Reach higher. A campaign riddle below the top step can be swapped, before it
    is answered, for one a step harder on the same topic, which strikes for
    double if right. These checks run the module over stubs: when the swap is
@@ -41571,7 +41646,7 @@ const reachNotes = (() => {
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
   want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
-  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
   return { checks };
 })();

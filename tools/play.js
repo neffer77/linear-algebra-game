@@ -158,6 +158,7 @@ const SUITES = [
   require('./play/thiefelite'),  // a seventeenth elite twist: every miss takes a handful of the win's gold, and two right in a row win one back
   require('./play/sealelite'),  // an eighteenth elite twist: the satchel is sealed until two right in a row break it, and every miss seals it again
   require('./play/brittelite'),  // a nineteenth elite twist: it hits a quarter harder, but every three right in a row crack a fifth of its health off
+  require('./play/gloatelite'),  // a twentieth elite twist: every miss sets it gloating, and the next right answer lands double
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
