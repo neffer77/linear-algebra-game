@@ -1,82 +1,100 @@
 {
-  "change": "Reach higher",
+  "change": "Rank the shadows",
   "mutations": [
     {
-      "name": "reach: offered in the Deep",
-      "find": "return !!(B && B.mode==='campaign' && !B.over && !B.answered && B.cur && !B.rite",
-      "replace": "return !!(B && (B.mode==='campaign'||B.mode==='dungeon') && !B.over && !B.answered && B.cur && !B.rite",
-      "run": "verify"
-    },
-    {
-      "name": "reach: the button stays once answered",
-      "find": "    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step",
-      "replace": "\n\n    // A ladder step",
-      "run": "verify"
-    },
-    {
-      "name": "reach: fight carries reaches over",
-      "find": "    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n",
+      "name": "shadows: the Tome says nothing",
+      "find": " Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "reach: past the top",
-      "find": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked && (B.curDiff||3)<3",
-      "replace": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked && (B.curDiff||3)<4",
+      "name": "shadows: the tab opens the angles",
+      "find": "this.tab==='angle' ? DotTurn.html() : DotShadow.html();",
+      "replace": "DotTurn.html();",
       "run": "verify"
     },
     {
-      "name": "reach: twice on a riddle",
-      "find": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked",
-      "replace": "&& !B.nudged && !B.shownWork",
+      "name": "shadows: ranked the wrong way up",
+      "find": "truth(i){ const s=this.sh(i); return [0,1,2,3].filter(j=>this.sh(j)>s)",
+      "replace": "truth(i){ const s=this.sh(i); return [0,1,2,3].filter(j=>this.sh(j)<s)",
       "run": "verify"
     },
     {
-      "name": "reach: from a slip",
-      "find": "&& B.lesson && (B.lesson.format==='choose' || B.lesson.format==='build')",
-      "replace": "&& B.lesson && B.lesson.format!=='meet'",
+      "name": "shadows: ranked by the dot alone",
+      "find": "sh(i){ return this.dot(i)/this.len(i); }",
+      "replace": "sh(i){ return this.dot(i); }",
       "run": "verify"
     },
     {
-      "name": "reach: over an exacting build",
-      "find": "      && !(B.exactAt && B.exactAt===B.asked));",
-      "replace": "      );",
+      "name": "shadows: v's length squared",
+      "find": "len(i){ return Math.round(Math.sqrt(this.len2(this.R()[i][1]))); }",
+      "replace": "len(i){ return this.len2(this.R()[i][1]); }",
       "run": "verify"
     },
     {
-      "name": "reach: two steps",
-      "find": "const key=B.cur.key, diff=B.curDiff+1,",
-      "replace": "const key=B.cur.key, diff=Math.min(3,B.curDiff+2),",
+      "name": "shadows: the longest pair not picked",
+      "find": "    return out.sort((a,b)=>",
+      "replace": "    return out; out.sort((a,b)=>",
       "run": "verify"
     },
     {
-      "name": "reach: build kept when it cannot be",
-      "find": "format:(B.lesson.format==='build' && !Lesson.buildable(B.cur)) ? 'choose' : B.lesson.format}",
-      "replace": "format:B.lesson.format}",
+      "name": "shadows: a ring stays",
+      "find": "    if(this.marks) this.marks[i]=null;\n    Dot.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "replace": "    Dot.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
       "run": "verify"
     },
     {
-      "name": "reach: the clock runs on",
-      "find": "    B.qStart=performance.now();\n",
-      "replace": "\n",
+      "name": "shadows: a fix counted as first",
+      "find": "if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "replace": "if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
       "run": "verify"
     },
     {
-      "name": "reach: a miss counted",
-      "find": "  note(B, ok){ if(this.on(B) && ok)",
-      "replace": "  note(B, ok){ if(this.on(B))",
+      "name": "shadows: a shadow never cast back",
+      "find": "const s=this.sh(i), fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
+      "replace": "const s=Math.abs(this.sh(i)), fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
       "run": "verify"
     },
     {
-      "name": "reach: triple",
-      "find": "  MUL: 2,\n  can(B){\n",
-      "replace": "  MUL: 3,\n  can(B){\n",
+      "name": "shadows: drop from v's tip",
+      "find": "<line data-k=\"drop\" x1=\"${f(ux)}\" y1=\"${f(uy)}\"",
+      "replace": "<line data-k=\"drop\" x1=\"${f(vx)}\" y1=\"${f(vy)}\"",
       "run": "verify"
     },
     {
-      "name": "reach: none right said wrongly",
-      "find": "r===0 ? 'none' : r}",
-      "replace": "r===0 ? 'one' : r}",
+      "name": "shadows: v's line from the middle",
+      "find": "<line data-k=\"line\" x1=\"${f(cx-e[0]*K)}\" y1=\"${f(cy+e[1]*K)}\"",
+      "replace": "<line data-k=\"line\" x1=\"${f(cx)}\" y1=\"${f(cy)}\"",
+      "run": "verify"
+    },
+    {
+      "name": "shadows: ranks shown early",
+      "find": "      if(this.solved) out+=`<text data-k=\"rank\" x=\"${X+168}\" y=\"${Y+22}\" fill=\"${FIG_COL.c}\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\">${this.ORD[this.truth(i)]} · ${this.n",
+      "replace": "      if(true) out+=`<text data-k=\"rank\" x=\"${X+168}\" y=\"${Y+22}\" fill=\"${FIG_COL.c}\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\">${this.ORD[this.truth(i)]} · ${this.n",
+      "run": "verify"
+    },
+    {
+      "name": "shadows: the slip told as the call",
+      "find": "that is the ${this.ORD[this.truth(i)]} furthest along",
+      "replace": "that is the ${this.ORD[this.calls[i]]} furthest along",
+      "run": "verify"
+    },
+    {
+      "name": "shadows: next keeps the ranks",
+      "find": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "replace": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "run": "verify"
+    },
+    {
+      "name": "shadows: checked unranked",
+      "find": "check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "replace": "check(){\n    if(this.solved) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "run": "verify"
+    },
+    {
+      "name": "shadows: a long shadow drawn too long",
+      "find": "fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
+      "replace": "fx=cx+e[0]*s*U*1.1, fy=cy-e[1]*s*U*1.1;",
       "run": "verify"
     }
   ]

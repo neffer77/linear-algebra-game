@@ -30686,6 +30686,161 @@ const trigTurnNotes = (() => {
   if (env.banners.join() !== 'WAVE UNWINDER / every F unwound') fail('trigturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
+const dotShadowNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Dot = {render(){ env.renders++; }};" +
+    cut('const DotShadow = {', "/* ---------- Call the angle") + 'return DotShadow;')(env, COL);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const V = p => `⟨${p.map(ng).join(', ')}⟩`;
+  const ORD = ['1st', '2nd', '3rd', '4th'];
+  // each shadow found afresh: the length of u's foot along v, from the angle between them
+  const shOf = ([u, v]) => Math.hypot(...u) * Math.cos(Math.atan2(u[1], u[0]) - Math.atan2(v[1], v[0]));
+  const dotOf = ([u, v]) => u[0] * v[0] + u[1] * v[1];
+  const show = x => { const r = Math.round(x * 100) / 100; return ng(Object.is(r, -0) ? 0 : r); };
+  const root = p => { const s = p[0] * p[0] + p[1] * p[1], r = Math.round(Math.sqrt(s)); return r * r === s ? String(r) : '√' + s; };
+  const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  if (S.ROUNDS.length !== 6) fail('dotshadow', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  const seen = new Set();
+  let checks = 0, wrongs = 0, shadows = 0;
+  S.ROUNDS.forEach((P, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (P.length !== 4) { fail('dotshadow', key, `it holds ${P.length} pairs, not four`); return; }
+    P.forEach(([u, v], i) => { const k = u.join() + '|' + v.join(); if (seen.has(k)) fail('dotshadow', key, `pair ${'ABCD'[i]} comes round twice`); seen.add(k);
+      if (u.every(c => c === 0) || v.every(c => c === 0)) fail('dotshadow', key, `pair ${'ABCD'[i]} has a zero arrow`);
+      if (!Number.isInteger(Math.hypot(...v))) fail('dotshadow', key, `pair ${'ABCD'[i]}'s v is not a whole number long`);
+      if ([...u, ...v].some(c => Math.abs(c) > 4)) fail('dotshadow', key, `pair ${'ABCD'[i]} runs off its pane`); });
+    const sh = P.map(shOf), sorted = sh.slice().sort((a, b) => b - a);
+    const truth = sh.map(s => sorted.findIndex(x => Math.abs(x - s) < 1e-9));
+    if (sorted.some((x, k) => k && sorted[k - 1] - x < 0.5)) fail('dotshadow', key, 'two shadows are within half a unit of each other');
+    if (P.some((p, i) => Math.abs(S.sh(i) - sh[i]) > 1e-9 || S.truth(i) !== truth[i] || S.dot(i) !== dotOf(p))) fail('dotshadow', key, `its shadows are ranked ${[0, 1, 2, 3].map(i => S.truth(i)).join()}, not ${truth.join()}`);
+    if (sh.some(s => Math.abs(Math.round(s * 100) / 100 - s) > 1e-9)) fail('dotshadow', key, 'a shadow does not come out exact to two places');
+    // what the round holds, found afresh
+    const L2 = p => p[0] * p[0] + p[1] * p[1], dt = [], lg = [], bk = [];
+    for (let i = 0; i < 4; i++) { if (sh[i] < 0) bk.push(i);
+      for (let j = 0; j < 4; j++) { if (dotOf(P[i]) > dotOf(P[j]) && dotOf(P[j]) > 0 && sh[i] < sh[j]) dt.push([i, j]);
+        if (L2(P[i][0]) > L2(P[j][0]) && sh[i] > 0 && sh[i] < sh[j]) lg.push([i, j]); } }
+    if (!dt.length || !lg.length || !bk.length) fail('dotshadow', key, 'it holds no bigger dot ranked lower, no longer u ranked lower or no shadow cast back');
+    const tags = [dt.length ? 'dot' : null, lg.length ? 'long' : null, bk.some(i => truth[i] === 3) ? 'back' : null].filter(Boolean);
+    if (S.tags().join() !== tags.join()) fail('dotshadow', key, `it is told as holding ${S.tags().join() || 'nothing'}, not ${tags.join() || 'nothing'}`);
+    const shown = sorted.map(show);
+    // every pair ranked wrong, one at a time, in every wrong place
+    P.forEach(([u, v], i) => {
+      for (let k = 0; k < 4; k++) {
+        if (k === truth[i]) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = k; S.check(); checks++; wrongs++;
+        const d = dotOf(P[i]), n = Math.hypot(...v);
+        const want = ['3 of 4 right. Fix the ones in red and check again.',
+          `In ${'ABCD'[i]}, u = ${V(u)} and v = ${V(v)}: u·v = (${ng(u[0])})(${ng(v[0])}) + (${ng(u[1])})(${ng(v[1])}) = ${ng(d)} and ‖v‖ = ${n}, so the shadow is ${ng(d)} / ${n} = ${show(sh[i])}. Of the shadows ${and(shown)}, that is the ${ORD[truth[i]]} furthest along, so it ranks ${ORD[truth[i]]}. You had it ${ORD[k]}.`,
+          '0 ranked right on the first check this visit.'];
+        const w = S.working();
+        if (w.join(' | ') !== want.join(' | ')) fail('dotshadow', key, `with ${'ABCD'[i]} ranked ${ORD[k]} the readout is ${w.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(shadow|drop|rank)"/.test(svg)) fail('dotshadow', key, `with ${'ABCD'[i]} wrong, the wrong pair is not ringed alone or the shadows are given away`);
+        if (S.solved || S.streak) fail('dotshadow', key, 'a wrong ranking is counted');
+        S.call(i, truth[i]);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('dotshadow', key, `changing ${'ABCD'[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 ranked right on the first check this visit.'].join(' | ')) fail('dotshadow', key, `after changing ${'ABCD'[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('dotshadow', key, `fixing ${'ABCD'[i]} is not counted as a fix`);
+      }
+    });
+    // all four right on the first check, ranked with the buttons
+    reset(); S.ri = ri;
+    if (!/id="dshCheck" disabled /.test(S.html())) fail('dotshadow', key, 'the check is open before the shadows are ranked');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => skip === i ? null : t);
+      if (!/id="dshCheck" disabled /.test(S.html())) fail('dotshadow', key, `the check opens with ${'ABCD'[skip]} unranked`);
+      S.check();
+      if (S.tries || S.marks) fail('dotshadow', key, `a check runs with ${'ABCD'[skip]} unranked`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="DotShadow\\.call\\(${i},(\\d)\\)" aria-label="Pair ${'ABCD'[i]}, u = ${V(P[i][0])} and v = ${V(P[i][1])}, ranks ${ORD[t]}${t === 0 ? ', the furthest along' : t === 3 ? ', the furthest back' : ''}"`));
+      if (!m || +m[1] !== t) fail('dotshadow', key, `the button for ${'ABCD'[i]} ${ORD[t]} does not rank it so`);
+      else S.call(i, +m[1]);
+      if ((h0.match(new RegExp(`DotShadow\\.call\\(${i},`, 'g')) || []).length !== 4) fail('dotshadow', key, `${'ABCD'[i]} does not offer all four ranks`);
+    });
+    if (S.calls.join() !== truth.join()) fail('dotshadow', key, 'the buttons cannot make the right ranking');
+    if (/id="dshCheck" disabled /.test(S.html())) fail('dotshadow', key, 'the check stays shut with every shadow ranked');
+    S.check(); checks++;
+    const want = ['Yes: all four are ranked right.'];
+    { const [i, j] = dt[0], n = p => Math.hypot(...p[1]);
+      want.push(`${'ABCD'[i]}'s u·v is ${dotOf(P[i])}, more than ${'ABCD'[j]}'s ${dotOf(P[j])}, yet ${'ABCD'[i]} ranks below: its v is ${n(P[i])} long, and ${dotOf(P[i])} / ${n(P[i])} = ${show(sh[i])}, against ${'ABCD'[j]}'s ${dotOf(P[j])} / ${n(P[j])} = ${show(sh[j])}.`); }
+    { const best = lg.slice().sort((a, b) => (L2(P[b[0]][0]) - L2(P[b[1]][0])) - (L2(P[a[0]][0]) - L2(P[a[1]][0])))[0], [i, j] = best;
+      if (Math.hypot(...P[i][0]) <= Math.hypot(...P[j][0])) fail('dotshadow', key, `${'ABCD'[i]}'s u is not the longer`);
+      const cos = p => dotOf(p) / Math.hypot(...p[0]) / Math.hypot(...p[1]);
+      if (cos(P[i]) >= cos(P[j])) fail('dotshadow', key, `${'ABCD'[i]}'s u does not lean further from its v`);
+      want.push(`${'ABCD'[i]}'s u, ${V(P[i][0])}, is ${root(P[i][0])} long, longer than ${'ABCD'[j]}'s ${V(P[j][0])} at ${root(P[j][0])}, yet its shadow is the shorter: it leans further from its v, and only the part along v casts a shadow.`); }
+    { const i = bk[0]; want.push(`${'ABCD'[i]}'s u·v is ${ng(dotOf(P[i]))}, below 0: u leans back against v, so its shadow falls behind and ranks below every shadow that reaches forward.`); }
+    want.push(`The shadows: ${P.map((p, i) => `${'ABCD'[i]} ${show(sh[i])}`).join(', ')}.`);
+    want.push('1 ranked right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('dotshadow', key, `once ranked the readout is ${S.working().join(' | ')}`);
+    // the drawing: one scale in every pane, v's line through the middle, and each shadow's foot square under u's tip
+    const svg = S.svg();
+    const us = [...svg.matchAll(/data-k="u" x1="([^"]+)" y1="([^"]+)"/g)];
+    const heads = k => [...svg.matchAll(new RegExp(`data-k="${k}-head" points="([^,]+),([^ ]+) `, 'g'))].map(m => [+m[1], +m[2]]);
+    const hu = heads('u'), hv = heads('v');
+    const lines = [...svg.matchAll(/data-k="line" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
+    const shs = [...svg.matchAll(/data-k="shadow" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
+    const drops = [...svg.matchAll(/data-k="drop" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
+    if (us.length !== 4 || hu.length !== 4 || hv.length !== 4 || lines.length !== 4 || shs.length !== 4 || drops.length !== 4) fail('dotshadow', key, 'four arrows each, four lines, four shadows and four drops are not drawn');
+    P.forEach(([u, v], i) => {
+      if (!us[i] || !hu[i] || !hv[i] || !lines[i] || !shs[i] || !drops[i]) return;
+      const cx = +us[i][1], cy = +us[i][2], U = (hu[i][0] - cx) / (u[0] || 1e-9);
+      const at = (p, h) => Math.abs(h[0] - cx - p[0] * S.U) < 0.02 && Math.abs(cy - h[1] - p[1] * S.U) < 0.02;
+      if (!at(u, hu[i]) || !at(v, hv[i])) fail('dotshadow', key, `the arrows of ${'ABCD'[i]} are not drawn to the one scale`);
+      if (cx < (i % 2) * 180 || cx > (i % 2) * 180 + 180 || cy < Math.floor(i / 2) * 130 || cy > Math.floor(i / 2) * 130 + 130) fail('dotshadow', key, `${'ABCD'[i]} is not in its own pane`);
+      const [lx1, ly1, lx2, ly2] = lines[i].slice(1).map(Number);
+      const on = (x, y) => Math.abs((x - cx) * v[1] - (cy - y) * v[0]) < 0.05 * Math.hypot(...v);
+      if (!on(lx1, ly1) || !on(lx2, ly2) || Math.abs((lx1 + lx2) / 2 - cx) > 0.02 || Math.abs((ly1 + ly2) / 2 - cy) > 0.02) fail('dotshadow', key, `v's line in ${'ABCD'[i]} does not run through the middle along v`);
+      const Xp = (i % 2) * 180, Yp = Math.floor(i / 2) * 130;
+      if ([lx1, lx2].some(x => x < Xp + 3 || x > Xp + 177) || [ly1, ly2].some(y => y < Yp + 3 || y > Yp + 127)) fail('dotshadow', key, `v's line in ${'ABCD'[i]} runs out of its pane`);
+      const [sx1, sy1, sx2, sy2] = shs[i].slice(1).map(Number), [dx1, dy1, dx2, dy2] = drops[i].slice(1).map(Number);
+      if (Math.abs(sx1 - cx) > 0.02 || Math.abs(sy1 - cy) > 0.02 || !on(sx2, sy2)) fail('dotshadow', key, `the shadow in ${'ABCD'[i]} does not lie along v's line from the middle`);
+      const len = Math.hypot(sx2 - cx, cy - sy2) / S.U, sign = Math.sign((sx2 - cx) * v[0] + (cy - sy2) * v[1]);
+      if (Math.abs(sign * len - sh[i]) > 0.01) fail('dotshadow', key, `the shadow in ${'ABCD'[i]} is drawn ${show(sign * len)} long, not ${show(sh[i])}`);
+      if (Math.abs(dx1 - hu[i][0]) > 0.02 || Math.abs(dy1 - hu[i][1]) > 0.02 || Math.abs(dx2 - sx2) > 0.02 || Math.abs(dy2 - sy2) > 0.02) fail('dotshadow', key, `the drop in ${'ABCD'[i]} does not run from u's tip to the shadow's end`);
+      if (Math.abs((dx2 - dx1) * v[0] - (dy2 - dy1) * v[1]) > 0.05 * Math.hypot(...v)) fail('dotshadow', key, `the drop in ${'ABCD'[i]} does not meet v's line square`);
+      shadows++;
+    });
+    const ranks = [...svg.matchAll(/data-k="rank"[^>]*>([^<]+)</g)].map(m => m[1]);
+    if (ranks.join('|') !== P.map((p, i) => `${ORD[truth[i]]} · ${show(sh[i])}`).join('|')) fail('dotshadow', key, `the panes are labelled ${ranks.join('|')}`);
+    const h = S.html();
+    if (!h.includes('id="dshNext"') || /onclick="DotShadow\.call/.test(h.replace(/disabled onclick="DotShadow\.call/g, ''))) fail('dotshadow', key, 'once ranked, Next is not offered or a rank still opens');
+    const before = S.calls.join(); S.call(0, (truth[0] + 1) % 4);
+    if (S.calls.join() !== before) fail('dotshadow', key, 'a rank moves after the round is right');
+    S.next();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('dotshadow', key, 'Next does not deal the next round fresh');
+  });
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('dotshadow', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const P = S.R(), sh = P.map(shOf), so = sh.slice().sort((a, b) => b - a), t = sh.map(s => so.indexOf(s));
+    S.calls = t.slice(); if (slip) S.calls[1] = (t[1] + 1) % 4;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, t[1]); S.html(); S.check(); S.html(); } S.next(); return [...S.done].sort().join(); };
+  const plan = [[true, 'back,dot,fix,long'], [false, 'back,dot,fix,long,one'], [false, 'back,dot,fix,long,one'], [false, 'back,dot,fix,long,one,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('dotshadow', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ A long v shares it out · Long arrow, short shadow · A shadow cast backwards · A slip caught and fixed | ✓ Right on the first check') fail('dotshadow', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'LONGEST SHADOW / every shadow ranked') fail('dotshadow', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  // the tab is offered beside the other three, and the Tome names it
+  if (!/\['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v'\]\]/.test(script)) fail('dotshadow', 'tab', 'the workshop does not offer Rank the shadows');
+  if (!/this\.tab==='angle' \? DotTurn\.html\(\) : DotShadow\.html\(\)/.test(script)) fail('dotshadow', 'tab', 'the rank tab does not open the shadows');
+  if (!html.includes("Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.")) fail('dotshadow', 'tome', 'the Tome does not say the shadows can be ranked');
+  return { checks, wrongs, shadows };
+})();
 const dotTurnNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
@@ -39920,6 +40075,7 @@ console.log(`  eigenvalue pairs  ${pad(lamPickNotes.rounds.toLocaleString(), 15)
 console.log(`  mirrors called    ${pad(transSortNotes.checks.toLocaleString(), 12)}  (checks of four square matrices called Aᵀ = A, Aᵀ = −A or neither in the transpose workshop, each transposed here by (Aᵀ)ᵢⱼ = aⱼᵢ; ${transSortNotes.wrongs} of them with one matrix called wrong and caught, and ${transSortNotes.cells} cells drawn and read back)`);
 console.log(`  pressed shown     ${pad(pressedNotes.n.toLocaleString(), 12)}  (buttons a player can press, each a ghost button that turns gold once pressed, so every call in a round shows what was chosen)`);
 console.log(`  turns called      ${pad(crossTurnNotes.checks.toLocaleString(), 12)}  (checks of four cross products called out, in or zero in the cross product workshop, ${crossTurnNotes.wrongs} of them with one pair called wrong and caught, and ${crossTurnNotes.turns} short turns drawn and followed)`);
+console.log(`  shadows ranked    ${pad(dotShadowNotes.checks.toLocaleString(), 12)}  (checks of four shadows ranked by how far u reaches along v in the dot product workshop, ${dotShadowNotes.wrongs} of them with one pair ranked wrong and caught, and ${dotShadowNotes.shadows} shadows drawn along v's line and measured)`);
 console.log(`  angles called     ${pad(dotTurnNotes.checks.toLocaleString(), 12)}  (checks of four angles called less than, exactly or more than 90° in the dot product workshop, ${dotTurnNotes.wrongs} of them with one pair called wrong and caught, and ${dotTurnNotes.angles} arcs drawn the short way from u to v)`);
 console.log(`  bends called      ${pad(trapTurnNotes.checks.toLocaleString(), 12)}  (checks of four trapezoid estimates called over, exact or under in the trapezoid workshop, ${trapTurnNotes.wrongs} of them with one curve called wrong and caught, and ${trapTurnNotes.slivers} sets of slivers drawn on the side the curve bends)`);
 console.log(`  tangents called   ${pad(tanTurnNotes.checks.toLocaleString(), 12)}  (checks of four tangent line estimates called too high, exact or too low in the tangent line workshop, ${tanTurnNotes.wrongs} of them with one curve called wrong and caught, and ${tanTurnNotes.gaps} gaps drawn from the curve to its tangent)`);

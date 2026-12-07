@@ -1214,7 +1214,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOT PRODUCT WORKSHOP ============ -->
   <div class="screen" id="s-dot">
     <div class="panel"><h2>🎯 Dot Product Workshop</h2><div class="sub">The dot product of two arrows is one number that says how far they agree. Set u and v, and watch it, the angle between them, and the shadow u casts on v.</div></div>
-    <div id="dtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the arrows, pick u·v or call the angle"></div>
+    <div id="dtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the arrows, pick u·v, call the angle or rank the shadows"></div>
     <div class="panel">
       <div id="dtPick"></div>
       <div id="dtVecs" class="wsMat dtVecs" role="group" aria-label="The two arrows"></div>
@@ -20763,7 +20763,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎯 Dot Product Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Set two arrows by hand and watch their dot product, the angle between them and the shadow one casts on the other. Then turn it round: see two arrows, and pick which of four numbers is u·v. Or call the angle: see four pairs, and say whether each meets at less than, exactly or more than 90°.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Set two arrows by hand and watch their dot product, the angle between them and the shadow one casts on the other. Then turn it round: see two arrows, and pick which of four numbers is u·v. Or call the angle: see four pairs, and say whether each meets at less than, exactly or more than 90°. Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.</div>
          <button class="btn sm" id="tomeDot" style="width:auto;margin-top:8px" onclick="Dot.open()">Open the dot product workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -23546,11 +23546,11 @@ const Dot = {
   },
   reset(){ this.u=[...this.START.u]; this.v=[...this.START.v]; this.render(); },
   render(){
-    document.getElementById('dtTab').innerHTML=[['set','🎚️ Set the arrows','Set two arrows by hand and watch their dot product and the angle between them'],['pick','🎯 Which u·v?','See two arrows, and pick which of four numbers is their dot product'],['angle','📐 Call the angle','See four pairs of arrows, and call each angle less than, exactly or more than 90°']]
+    document.getElementById('dtTab').innerHTML=[['set','🎚️ Set the arrows','Set two arrows by hand and watch their dot product and the angle between them'],['pick','🎯 Which u·v?','See two arrows, and pick which of four numbers is their dot product'],['angle','📐 Call the angle','See four pairs of arrows, and call each angle less than, exactly or more than 90°'],['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Dot.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='set';
     for(const id of ['dtVecs','dtFig','dtRead','dtReset','dtGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dtPick').innerHTML=!pick ? '' : this.tab==='pick' ? DotPick.html() : DotTurn.html();
+    document.getElementById('dtPick').innerHTML=!pick ? '' : this.tab==='pick' ? DotPick.html() : this.tab==='angle' ? DotTurn.html() : DotShadow.html();
     if(pick) return;
     const names=['first','second'];
     document.getElementById('dtVecs').innerHTML=['u','v'].map((w,r)=>
@@ -38000,6 +38000,174 @@ const Cross = {
         Celebrate.banner('MASTER OF THE CROSS','every square arrow found','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Rank the shadows: the dot product workshop's fourth mode ----------
+   Four pairs u and v, each drawn in its own pane to one scale, with v's line
+   dashed across it, and the player ranks them by how far u's shadow reaches
+   along v: u·v / ‖v‖, from 1st, the furthest forward, to 4th, the furthest
+   back. The rounds are chosen so the easy reads mislead: a pair with the
+   bigger dot product whose long v shares it out to a shorter shadow, a long
+   u leaning away from its v that casts less than a short one lying along
+   its own, and one u leaning back so its shadow falls behind. Every v is a
+   whole number long, so every shadow is exact. A slip rings that pane and
+   works its shadow; once all four are right, each pane gets its shadow drawn
+   in green and its rank. Nothing is saved, and there is no clock. */
+const DotShadow = {
+  ROUNDS:[
+    [[[-3,-4],[-1,0]], [[-2,4],[-2,0]], [[-1,3],[3,-4]], [[-2,-4],[0,-4]]],
+    [[[-4,3],[-1,0]], [[1,-2],[2,0]], [[0,-2],[3,-4]], [[2,-3],[-1,0]]],
+    [[[1,-2],[4,-3]], [[1,3],[0,-4]], [[-2,-3],[0,-2]], [[-4,1],[0,4]]],
+    [[[-2,2],[-1,0]], [[4,-1],[0,2]], [[0,-2],[4,-3]], [[2,2],[4,-3]]],
+    [[[4,-2],[3,4]], [[-3,3],[2,0]], [[-1,-3],[0,-2]], [[3,-2],[0,-1]]],
+    [[[1,4],[4,0]], [[3,3],[1,0]], [[-4,3],[0,-2]], [[2,-3],[2,0]]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',  t:'Rank all four shadows right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'dot',  t:'Rank a pair with the bigger u·v below one with a smaller u·v.', toast:'A long v shares it out',
+     ok:K=>K.kinds.has('dot')},
+    {id:'long', t:'Rank a longer u below a shorter one.', toast:'Long arrow, short shadow',
+     ok:K=>K.kinds.has('long')},
+    {id:'back', t:'Rank last a shadow that falls back against its v.', toast:'A shadow cast backwards',
+     ok:K=>K.kinds.has('back')},
+    {id:'fix',  t:'Check a ranking with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',t:'Rank three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'u\\'s shadow on v is how far u reaches along v\\'s line: u·v / ‖v‖, the dot product shared out over v\\'s length. It is below 0 when u leans back against v. Rank the four from 1st, the shadow reaching furthest along its v, to 4th, the one furthest back.',
+  L:'ABCD',
+  ORD:['1st','2nd','3rd','4th'],
+  U:11,
+  R(){ return this.ROUNDS[this.ri]; },
+  vec(p){ return \`⟨\${p.map(c=>neg(c)).join(', ')}⟩\`; },
+  par(c){ return \`(\${neg(c)})\`; },
+  dot(i){ const [u,v]=this.R()[i]; return u[0]*v[0]+u[1]*v[1]; },
+  len2(p){ return p[0]*p[0]+p[1]*p[1]; },
+  len(i){ return Math.round(Math.sqrt(this.len2(this.R()[i][1]))); },
+  sh(i){ return this.dot(i)/this.len(i); },
+  num(x){ const r=+x.toFixed(2); return neg(Object.is(r,-0)?0:r); },
+  /* rank 0 for the shadow reaching furthest along v, 3 for the one furthest back */
+  truth(i){ const s=this.sh(i); return [0,1,2,3].filter(j=>this.sh(j)>s).length; },
+  /* what a round holds: a bigger dot ranked below a smaller one, a longer u ranked below a shorter one, a shadow cast back */
+  dots(){ const out=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(this.dot(i)>this.dot(j) && this.dot(j)>0 && this.sh(i)<this.sh(j)) out.push([i,j]); return out; },
+  longs(){ const P=this.R(), out=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(this.len2(P[i][0])>this.len2(P[j][0]) && this.sh(i)>0 && this.sh(i)<this.sh(j)) out.push([i,j]);
+    return out.sort((a,b)=>(this.len2(P[b[0]][0])-this.len2(P[b[1]][0]))-(this.len2(P[a[0]][0])-this.len2(P[a[1]][0]))); },
+  /* a length as the root of its square, whole where it is a perfect square */
+  root(p){ const s=this.len2(p), r=Math.round(Math.sqrt(s)); return r*r===s ? String(r) : '√'+s; },
+  backs(){ return [0,1,2,3].filter(i=>this.sh(i)<0); },
+  tags(){ const t=[]; if(this.dots().length) t.push('dot'); if(this.longs().length) t.push('long'); if(this.backs().some(i=>this.truth(i)===3)) t.push('back'); return t; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  and(a){ return a.length<2 ? a.join('') : a.slice(0,-1).join(', ')+' and '+a[a.length-1]; },
+  /* u·v worked, then shared out over ‖v‖ */
+  work(i){ const [u,v]=this.R()[i], d=this.dot(i);
+    return \`u·v = \${this.par(u[0])}\${this.par(v[0])} + \${this.par(u[1])}\${this.par(v[1])} = \${neg(d)} and ‖v‖ = \${this.len(i)}, so the shadow is \${neg(d)} / \${this.len(i)} = \${this.num(this.sh(i))}\`; },
+  working(){
+    const P=this.R(), out=[];
+    if(this.solved){
+      out.push('Yes: all four are ranked right.');
+      const dt=this.dots(), lg=this.longs(), bk=this.backs();
+      if(dt.length){ const [i,j]=dt[0];
+        out.push(\`\${this.L[i]}'s u·v is \${this.dot(i)}, more than \${this.L[j]}'s \${this.dot(j)}, yet \${this.L[i]} ranks below: its v is \${this.len(i)} long, and \${this.dot(i)} / \${this.len(i)} = \${this.num(this.sh(i))}, against \${this.L[j]}'s \${this.dot(j)} / \${this.len(j)} = \${this.num(this.sh(j))}.\`); }
+      if(lg.length){ const [i,j]=lg[0];
+        out.push(\`\${this.L[i]}'s u, \${this.vec(P[i][0])}, is \${this.root(P[i][0])} long, longer than \${this.L[j]}'s \${this.vec(P[j][0])} at \${this.root(P[j][0])}, yet its shadow is the shorter: it leans further from its v, and only the part along v casts a shadow.\`); }
+      if(bk.length){ const i=bk[0];
+        out.push(\`\${this.L[i]}'s u·v is \${neg(this.dot(i))}, below 0: u leans back against v, so its shadow falls behind and ranks below every shadow that reaches forward.\`); }
+      out.push(\`The shadows: \${[0,1,2,3].map(i=>\`\${this.L[i]} \${this.num(this.sh(i))}\`).join(', ')}.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad){ const all=[0,1,2,3].map(j=>this.sh(j)).sort((a,b)=>b-a).map(x=>this.num(x));
+        out.push(\`In \${this.L[i]}, u = \${this.vec(P[i][0])} and v = \${this.vec(P[i][1])}: \${this.work(i)}. Of the shadows \${this.and(all)}, that is the \${this.ORD[this.truth(i)]} furthest along, so it ranks \${this.ORD[this.truth(i)]}. You had it \${this.ORD[this.calls[i]]}.\`); }
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 ranked.\`);
+    }
+    out.push(\`\${this.wins} ranked right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  /* each pair in its own pane, 11 pixels to a unit in every pane so shadows
+     can be compared by eye: v's line dashed across the pane, v gold and u
+     blue from the middle; a slip rings that pane, and once ranked right each
+     pane gets u's shadow along v's line in green, a dotted drop from u's tip
+     to it, and its rank and length */
+  svg(){
+    const P=this.R(), f=n=>n.toFixed(2), U=this.U;
+    const arrow=(x0,y0,x1,y1,col,key)=>{ const d=Math.hypot(x1-x0,y1-y0), ux=(x1-x0)/d, uy=(y1-y0)/d, h=7, bx=x1-ux*h, by=y1-uy*h;
+      return \`<line data-k="\${key}" x1="\${f(x0)}" y1="\${f(y0)}" x2="\${f(bx)}" y2="\${f(by)}" stroke="\${col}" stroke-width="2.5"/>\`+
+        \`<polygon data-k="\${key}-head" points="\${f(x1)},\${f(y1)} \${f(bx-uy*3.5)},\${f(by+ux*3.5)} \${f(bx+uy*3.5)},\${f(by-ux*3.5)}" fill="\${col}"/>\`; };
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four pairs of arrows, each with v's line: \${P.map(([u,v],i)=>\`\${this.L[i]}, u = \${this.vec(u)} and v = \${this.vec(v)}\`).join('; ')}\${this.solved?', each with u\\'s shadow on v and its rank':''}">\`;
+    P.forEach(([u,v],i)=>{
+      const X=(i%2)*180, Y=Math.floor(i/2)*130, cx=X+90, cy=Y+68, n=this.len(i), e=[v[0]/n, v[1]/n];
+      const K=Math.min(e[0]?78/Math.abs(e[0]):1e9, e[1]?56/Math.abs(e[1]):1e9);
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<line data-k="line" x1="\${f(cx-e[0]*K)}" y1="\${f(cy+e[1]*K)}" x2="\${f(cx+e[0]*K)}" y2="\${f(cy-e[1]*K)}" stroke="\${FIG_COL.b}" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>\`;
+      const ux=cx+u[0]*U, uy=cy-u[1]*U, vx=cx+v[0]*U, vy=cy-v[1]*U;
+      if(this.solved){ const s=this.sh(i), fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;
+        out+=\`<line data-k="drop" x1="\${f(ux)}" y1="\${f(uy)}" x2="\${f(fx)}" y2="\${f(fy)}" stroke="\${FIG_COL.dim}" stroke-width="1.2" stroke-dasharray="2 2"/>\`;
+        out+=\`<line data-k="shadow" x1="\${f(cx)}" y1="\${f(cy)}" x2="\${f(fx)}" y2="\${f(fy)}" stroke="\${FIG_COL.c}" stroke-width="5" stroke-linecap="round" opacity="0.85"/>\`; }
+      out+=arrow(cx,cy,vx,vy,FIG_COL.b,'v')+arrow(cx,cy,ux,uy,FIG_COL.a,'u');
+      const lab=(x,y,t,col)=>{ const d=Math.hypot(x-cx,y-cy)||1; return \`<text x="\${f(x+(x-cx)/d*10)}" y="\${f(y+(y-cy)/d*10+4)}" fill="\${col}" font-size="12" font-weight="700" text-anchor="middle">\${t}</text>\`; };
+      out+=lab(ux,uy,'u',FIG_COL.a)+lab(vx,vy,'v',FIG_COL.b);
+      out+=\`<text x="\${X+16}" y="\${Y+22}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+      if(this.solved) out+=\`<text data-k="rank" x="\${X+168}" y="\${Y+22}" fill="\${FIG_COL.c}" font-size="13" font-weight="700" text-anchor="end">\${this.ORD[this.truth(i)]} · \${this.num(this.sh(i))}</text>\`;
+    });
+    return out+\`</svg>\`;
+  },
+  call(i,k){
+    if(this.solved || this.calls[i]===k) return;
+    this.calls=this.calls.slice(); this.calls[i]=k; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Dot.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(const t of this.tags()) this.kinds.add(t);
+    } else this.streak=0;
+    Dot.render();
+  },
+  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },
+  btn(i,k){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 2px" data-k="\${k}" aria-pressed="\${this.calls[i]===k}" \${this.solved?'disabled ':''}onclick="DotShadow.call(\${i},\${k})" aria-label="Pair \${this.L[i]}, u = \${this.vec(this.R()[i][0])} and v = \${this.vec(this.R()[i][1])}, ranks \${this.ORD[k]}\${k===0?', the furthest along':k===3?', the furthest back':''}">\${this.ORD[k]}</button>\`;
+  },
+  html(){
+    const P=this.R();
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four pairs u and v. Rank them by how far u's shadow reaches along v, from furthest forward to furthest back.</div>\`;
+    out+=\`<div id="dshFig">\${this.svg()}<div class="figcap">u is blue and v is gold, every pane drawn to the same scale, with v's line dashed across it. Once all four are ranked right, each pane gets u's shadow in green, with its rank and its length.</div></div>\`;
+    out+=\`<div id="dshStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+P.map(([u,v],i)=>{
+      const m=this.marks?this.marks[i]:null;
+      return \`<div class="dshStop" data-i="\${i}" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 5;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span class="small">\${this.vec(u)} on \${this.vec(v)}</span></b>\`+
+        [0,1,2,3].map(k=>this.btn(i,k)).join('')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="dshRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dshNext" onclick="DotShadow.next()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="dshCheck" \${this.ready()?'':'disabled '}onclick="DotShadow.check()" aria-label="\${this.ready()?'Check the four ranks':'Rank all four shadows to check them'}">\${this.ready()?'Check my ranking':'Rank all four'}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="dshGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="dshGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('LONGEST SHADOW','every shadow ranked','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 

@@ -428,6 +428,7 @@ const SUITES = [
   require('./play/spanturn'), // see four pairs of arrows, call each the plane, a line or a point
   require('./play/dotpick'),  // see two arrows, pick which of four numbers is u·v
   require('./play/dotturn'),  // see four pairs of arrows, call each angle less than, exactly or more than 90°
+  require('./play/dotshadow'), // see four pairs of arrows, and rank them by how far u's shadow reaches along v
   require('./play/antipick'), // see f, pick which of four F has f as its slope
   require('./play/antiturn'), // see four guesses F, call whether each is too steep, just right or too shallow for its f
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
