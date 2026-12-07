@@ -1,88 +1,76 @@
 {
-  "change": "Sealing elites: an eighteenth twist",
+  "change": "Find the slip: the trapezoid workshop's fourth mode",
   "mutations": [
     {
-      "name": "sealing: one right breaks it",
-      "find": "      if(!B.sealOpen && ++B.sealRun>=2){",
-      "replace": "      if(!B.sealOpen && ++B.sealRun>=1){",
+      "name": "trapslip: width slip divides by n",
+      "find": "    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;",
+      "replace": "    const h = S.h;",
       "run": "verify"
     },
     {
-      "name": "sealing: a miss never reseals",
-      "find": "      if(B.sealOpen){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1;",
-      "replace": "      if(false){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1;",
+      "name": "trapslip: sq slip squares c·x",
+      "find": "      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });",
+      "replace": "      return F.f(S,x); });",
       "run": "verify"
     },
     {
-      "name": "sealing: a miss keeps the run",
-      "find": "    } else {\n      B.sealRun=0;\n      if(B.sealOpen)",
-      "replace": "    } else {\n      if(B.sealOpen)",
+      "name": "trapslip: double slip doubles the inside",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : 2);",
       "run": "verify"
     },
     {
-      "name": "sealing: a first meeting counts",
-      "find": "    if(!this.sealing(B) || meet) return;",
-      "replace": "    if(!this.sealing(B)) return;",
+      "name": "trapslip: half slip halves",
+      "find": "    const by = s==='half' ? h : F.mul(h,[1,2]);",
+      "replace": "    const by = F.mul(h,[1,2]);",
       "run": "verify"
     },
     {
-      "name": "sealing: any elite seals",
-      "find": "  sealing(B){ return !!B && !!B.foe && B.foe.elite==='sealing'; },",
-      "replace": "  sealing(B){ return !!B && !!B.foe && !!B.foe.elite; },",
+      "name": "trapslip: ends doubled too",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===n || s==='double' ? 1 : 2);",
       "run": "verify"
     },
     {
-      "name": "sealing: the bar ignores the seal",
-      "find": "      ? add(k, `${seal ? '🔒' : ''}${ITEMS[k].ic} ${nm} ×${n}`, on && !seal, fn)",
-      "replace": "      ? add(k, `${seal ? '🔒' : ''}${ITEMS[k].ic} ${nm} ×${n}`, on, fn)",
+      "name": "trapslip: line numbers off by one",
+      "find": "  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },",
+      "replace": "  at(s){ return {width:0, sq:2, double:1, half:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "sealing: a draught drunk through the seal",
-      "find": "    const g=Game.s; if(g.items.potion<1 || Elite.sealedOut(this)) return;",
-      "replace": "    const g=Game.s; if(g.items.potion<1) return;",
+      "name": "trapslip: big fractions",
+      "find": "  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },",
+      "replace": "  small(f){ return Math.abs(f[0])<=999; },",
       "run": "verify"
     },
     {
-      "name": "sealing: an insight burned through the seal",
-      "find": "    const g=Game.s; if(g.items.insight<1||this.answered||Elite.sealedOut(this)) return;",
-      "replace": "    const g=Game.s; if(g.items.insight<1||this.answered) return;",
+      "name": "trapslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];",
       "run": "verify"
     },
     {
-      "name": "sealing: a rune broken through the seal",
-      "find": "    const g=Game.s; if(g.items.rage<1||this.rage||Elite.sealedOut(this)) return;",
-      "replace": "    const g=Game.s; if(g.items.rage<1||this.rage) return;",
+      "name": "trapslip: the same curve twice",
+      "find": "    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }",
+      "replace": "    S=this.build(prev && prev.slip);",
       "run": "verify"
     },
     {
-      "name": "sealing: a fight starts open",
-      "find": "    this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;",
-      "replace": "    this.sealOpen=true; this.sealRun=0; this.sealBroke=0; this.sealShut=0;",
+      "name": "trapslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
       "run": "verify"
     },
     {
-      "name": "sealing: not noted",
-      "find": "    Elite.sealNote(this, ok, this.lessonIs('meet'));",
-      "replace": "    ",
+      "name": "trapslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]",
+      "replace": "]",
       "run": "verify"
     },
     {
-      "name": "sealing: not said",
-      "find": "    const se=Elite.sealTele(this);\n",
-      "replace": "    const se='';\n",
-      "run": "verify"
-    },
-    {
-      "name": "sealing: the card silent",
-      "find": "          ${Elite.sealLine(this)}\n",
+      "name": "trapslip: Tome silent",
+      "find": " Or find the slip: see T worked out, and find the line that goes wrong.",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "sealing: never rolled",
-      "find": "'barbed','thieving','sealing'],",
-      "replace": "'barbed','thieving'],",
       "run": "verify"
     }
   ]

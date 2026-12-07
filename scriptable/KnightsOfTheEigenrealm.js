@@ -45666,7 +45666,6 @@ const TrapSlip = {
   small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },
   ok(S){
     const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
-    if(S.slip==='sq' && S.c<2) return false;                               // (1·x)² is x²: no slip to see
     if(![v,r].every(c=>[c.h, ...c.xs, ...c.ys, c.sum, c.T].every(f=>this.small(f)))) return false;
     return F.fs(v.T)!==F.fs(r.T);
   },
