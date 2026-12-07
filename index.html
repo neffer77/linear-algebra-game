@@ -16735,6 +16735,22 @@ const Arena = {
 
   foeFor(w){ return WaveEngine.foe(w, ARENA_WAVES); },
 
+  /* Elite waves. The Arena sent plain foes and champions, so the twists a
+     campaign foe can come back with, each a habit the game teaches, were
+     left behind the gate. Now the third wave of every five, 3, 8, 13 and on,
+     comes as an elite with one twist, rolled as the wave before falls and
+     said on its card with what it does, so it is met knowing. Cunning is
+     left out, since every Arena riddle is already the hardest. An elite wave
+     pays half again its gold and a sure chest. Nothing new is saved. */
+  ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
+  eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning'); },
+  waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
+  eliteNextHtml(a){
+    const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
+    return K ? `<div id="arenaEliteNext" class="small" style="color:var(--gold);margin-bottom:6px">⭐ Wave ${a.w} comes as an elite. ${K.ic} <b>${K.nm}</b>: ${K.say} It pays half again the gold and a sure chest.</div>` : '';
+  },
+
   /* A wave reached for the first time ever pays once, on top of its foe's
      purse: FIRST gold for every wave of its number. The deepest wave cleared
      is already saved as the best, so a wave past it is one never cleared
@@ -16771,7 +16787,7 @@ const Arena = {
      fell you) and whether a boon or the crowd's poultice follows it, so going
      on or walking out is a choice made knowing what is behind the gate. The
      foe said is the foe fought. Held for the run only; nothing is saved. */
-  roll(){ const w=this.wave+1; this.ahead={w, f:this.foeFor(w)}; return this.ahead; },
+  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },
   /* How many right answers the next foe takes, said beside its health: a
      clean streak from the first blow, each struck at the streak it climbs to,
      at an even spread with no speed or critical, and an armoured elite's first
@@ -16794,7 +16810,7 @@ const Arena = {
     if(!a || !Game.s) return '';
     const f=a.f, hit=Combat.foeHit(f.atk, Game.armor().def+(this.mods?this.mods.def:0)+Runes.def(), 1), hp=Math.max(1, Math.round(Game.s.hp));
     const after=[a.w%5===0?'🩹 a poultice':'', a.w%3===0?'🎁 a boon':''].filter(Boolean).join(' and ');
-    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.nm}</b> · ❤️ ${f.hp}${this.blowsText(f)} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
+    return `<div id="arenaAhead" class="small" style="margin-bottom:6px">Next, wave ${a.w}: <b>${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}</b> · ❤️ ${f.hp}${this.blowsText(f)} · a hit costs about <b${hit*2>=hp?' style="color:var(--red)"':''}>${hit}</b>${after?` · ${after} after it`:''}</div>`;
   },
 
   /* What the next wave pays the first time it falls, said under it while it
@@ -16809,12 +16825,12 @@ const Arena = {
   nextWave(){
     this.wave++;
     const a=this.ahead; this.ahead=null;
-    Battle.beginArena(a && a.w===this.wave ? a.f : this.foeFor(this.wave), this.wave);
+    Battle.beginArena(a && a.w===this.wave ? a.f : this.waveFoe(this.wave), this.wave);
   },
 
   // Called by Battle.win() when a wave falls.
   cleared(foe){
-    const gold=Math.round(foe.gold*this.mods.gold);
+    const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
     let healed=0;
@@ -16829,7 +16845,7 @@ const Arena = {
     if(Battle.missed===0) Bounty.bump('flaw',1);
     Game.save();
 
-    const drop = R.chance(foe.boss?1:.34)
+    const drop = R.chance(foe.boss || foe.elite ? 1 : .34)   // a champion and an elite wave always drop
       ? Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))}) : null;
     if(drop) setTimeout(()=>Chest.open(drop), 700);
     const draft = this.wave%3===0 ? R.shuffle(BOONS).slice(0,3) : null;
@@ -16848,11 +16864,13 @@ const Arena = {
           ${ups?`<div style="color:var(--gold)">⬆️ Level ${Game.s.lvl}!</div>`:''}
           ${healed?`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +${healed} health</div>`:''}
           ${first?`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +${first} gold</div>`:''}
+          ${foe.elite?`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>`:''}
         </div>
         <hr>
         ${this.chase()}
         ${this.aheadHtml(ahead)}
         ${this.firstNextHtml(ahead)}
+        ${this.eliteNextHtml(ahead)}
         <div class="small">❤️ ${Math.round(Game.s.hp)}/${Game.s.maxHp} · 🪙 ${this.earned} earned this run · best wave ${Game.s.arenaBest}</div>
       </div>
       ${draft?`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>

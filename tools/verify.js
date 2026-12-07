@@ -5969,7 +5969,7 @@ const arenaAheadNotes = (() => {
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'return {wave:0, ahead:null, mods:{def:3, dmg:1},' + html.slice(a, c + 4) + '};')(
     Game, { foeHit: (atk, def) => Math.max(4, Math.round(atk - def)), strike: (d, s, c) => Math.round(d * s * (1 + Math.min(c, 7) * .15)) }, { def: () => 1 }, { beginArena: (f, w) => begun.push([f, w]) });
   const blows = hp => { let n = 0, left = hp; while (left > 0) { n++; left -= Math.round(20 * (1 + Math.min(n, 7) * .15)); } return n; };
-  Ar.foeFor = foeFor;
+  Ar.foeFor = foeFor; Ar.waveFoe = w => Ar.foeFor(w);   // elite waves have checks of their own
   // every wave from 1 to 60: the foe said on the card is the one fought on the next
   for (let w = 1; w <= 60; w++) {
     Ar.wave = w; const r = Ar.roll(), h = Ar.aheadHtml(r).replace(/<[^>]+>/g, '');
@@ -5986,6 +5986,47 @@ const arenaAheadNotes = (() => {
   want(begun[begun.length - 1][0].nm !== 'stale', 'stale', 'a roll from another wave is fought');
   want(A.includes('this.active=true; this.wave=0; this.earned=0; this.ahead=null;'), 'start', 'a new run keeps the last run\'s roll');
   want(A.includes('    const ahead=this.roll();') && A.includes('        ${this.aheadHtml(ahead)}\n'), 'card', 'the cleared card does not say what is next');
+  return checks;
+})();
+
+/* Elite waves. The third wave of every five comes as an elite with one
+   twist, never cunning, which the Arena's hardest riddles leave nothing to;
+   champions and every other wave are left as they are. The twist is said on
+   the card before it, with what it does and what it pays; the elite pays half
+   again its gold and always drops a chest. */
+const arenaEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena elites', key, msg); };
+  const es = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(es, html.indexOf('\n};\n', es) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as), A = html.slice(as, ae);
+  let picks = 0;
+  const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
+  const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
+  const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning').join(), 'kinds', Ar.eliteKinds().join());
+  const seen = {};
+  for (let w = 1; w <= 60; w++) {
+    const elite = w % 5 === 3;
+    want(Ar.eliteWave(w) === elite, `which ${w}`, 'an elite wave is not the third of every five');
+    for (let i = 0; i < (elite ? 40 : 2); i++) {
+      const base = WE.foe(w, { championEvery: 5 }), f = Ar.waveFoe(w);
+      if (!elite) { want(!f.elite && f.hp === base.hp && f.atk === base.atk && f.gold === base.gold && f.nm === base.nm, `plain ${w}`, JSON.stringify(f)); continue; }
+      seen[f.elite] = (seen[f.elite] || 0) + 1;
+      want(E.KINDS[f.elite] && f.elite !== 'cunning' && !f.boss, `twist ${w}`, JSON.stringify(f));
+      want(f.hp === Math.round(base.hp * 1.25 * (f.elite === 'frenzied' ? 0.75 : 1)) && f.atk === (f.elite === 'frenzied' ? Math.round(base.atk * 1.5) : base.atk) && f.gold === base.gold && f.nm === base.nm, `made ${w}`, JSON.stringify([base, f]));
+    }
+  }
+  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning, 'every twist', JSON.stringify(seen));
+  // the card before it
+  const K = E.KINDS.hooded;
+  want(Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }) === `<div id="arenaEliteNext" class="small" style="color:var(--gold);margin-bottom:6px">⭐ Wave 8 comes as an elite. ${K.ic} <b>${K.nm}</b>: ${K.say} It pays half again the gold and a sure chest.</div>`, 'said', Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }));
+  want(Ar.eliteNextHtml({ w: 9, f: { nm: 'X' } }) === '' && Ar.eliteNextHtml(null) === '' && Ar.eliteNextHtml({ w: 5, f: { nm: 'X', boss: true } }) === '', 'quiet', 'a plain wave is said as an elite');
+  // wired: rolled and fought through it, paid, dropped and said
+  want(A.includes("  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },") && A.includes("this.waveFoe(this.wave), this.wave);"), 'rolled', 'a wave is rolled or fought without its twist');
+  want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));"), 'paid', 'an elite wave does not pay half again');
+  want(A.includes("const drop = R.chance(foe.boss || foe.elite ? 1 : .34)"), 'chest', 'an elite wave does not always drop a chest');
+  want(A.includes('        ${this.firstNextHtml(ahead)}\n        ${this.eliteNextHtml(ahead)}\n') && A.includes('<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>') && A.includes("${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}"), 'card', 'the card does not say the elite wave, or its pay');
   return checks;
 })();
 
@@ -37324,6 +37365,7 @@ console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString()
 console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
+console.log(`  arena elite waves         ${pad(arenaEliteNotes.toLocaleString(), 10)}  (the third wave of every five comes as an elite with a twist, said before it, for half again and a chest)`);
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
 console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
 console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
