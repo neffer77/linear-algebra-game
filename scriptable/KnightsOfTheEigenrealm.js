@@ -29869,7 +29869,6 @@ const HopSlip = {
   ok(S){
     const v=this.carry(S), r=this.carry(this.right(S));
     if(!v.D || !v.N || !r.D || !r.N) return false;   // nothing divided by 0, and no 0 to divide
-    if(S.slip==='const' && !S.g[2]) return false;     // a constant to keep
     if(S.slip==='zero' && !S.a) return false;         // a point that is not 0
     if([v.W,r.W].some(f=>Math.abs(f[0])>40 || f[1]>40)) return false;
     return this.P().fs(v.W)!==this.P().fs(r.W);
