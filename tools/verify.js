@@ -5542,6 +5542,53 @@ const drillFellNotes = (() => {
   return checks;
 })();
 
+/* Say it is a guess. In the Training Grounds a button under the answers
+   marks the riddle as a guess before it is answered; a right guess counts as
+   half an answer toward the topic and says so, a guess that misses is a miss;
+   a first meeting, a riddle answered and no riddle offer nothing to mark; the
+   drill's summary counts the guesses. */
+const guessNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('guess', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const method = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : ''; };
+  const one = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n', a + 1)) : ''; };
+  const ex = { style: { display: 'none' } }, btn = { hidden: false, textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+  const document = { getElementById: id => id === 'tExplain' ? ex : id === 'tGuess' ? btn : null };
+  const T = new Function('document', 'return {GUESS:0.5, guess:false, cur:null, lesson:null,' + one('canGuess(){') + method('showGuess(){') + ',' + one('markGuess(){') + method('guessHtml(ok, g){') + ',' + method('redoSumHtml(s){') + '};')(document);
+  want(T.GUESS === 0.5 && html.includes('  GUESS:0.5, guess:false, guesses:null,'), 'half', 'a right guess does not count as half an answer');
+  // what can be marked
+  want(!T.canGuess() && T.markGuess() === false && !T.guess, 'no riddle', 'a guess is marked with no riddle');
+  T.cur = { key: 'dot' }; T.lesson = { format: 'meet' };
+  want(!T.canGuess() && T.markGuess() === false, 'meeting', 'a first meeting can be marked a guess');
+  T.showGuess(); want(btn.hidden === true, 'meeting hidden', 'the button shows on a first meeting');
+  for (const f of ['tf', 'choose', 'build', undefined]) { T.lesson = f ? { format: f } : null; want(T.canGuess(), 'can ' + f, 'a riddle cannot be marked a guess'); }
+  want(T.markGuess() === true && T.guess && btn.hidden === false && btn.textContent === '🤔 Marked as a guess' && btn.attrs['aria-pressed'] === 'true', 'marked', JSON.stringify(btn));
+  want(T.markGuess() === false && !T.guess && btn.textContent === "🤔 I'm guessing this one" && btn.attrs['aria-pressed'] === 'false', 'unmarked', JSON.stringify(btn));
+  ex.style.display = 'block';
+  want(!T.canGuess() && T.markGuess() === false && (T.showGuess(), btn.hidden === true), 'answered', 'an answered riddle can be marked a guess');
+  ex.style.display = 'none';
+  // what the verdict says
+  want(T.guessHtml(true, false) === '' && T.guessHtml(false, false) === '', 'unguessed', 'an answer not marked says it was a guess');
+  want(T.guessHtml(true, true) === '<div class="miss" id="tGuessSay">🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.</div>', 'right', T.guessHtml(true, true));
+  want(T.guessHtml(false, true) === '<div class="miss" id="tGuessSay">🤔 A guess that missed. The rule below is the way to the answer.</div>', 'missed', T.guessHtml(false, true));
+  // the summary
+  const G = (n, r) => ` · <span id="trainGuesses" data-n="${n}" data-r="${r}" style="white-space:nowrap">🤔 ${n === 1 ? `1 guess, ${r ? 'right' : 'missed'}` : `${n} guesses, ${r} right`}</span>`;
+  want(T.redoSumHtml({ guesses: { n: 0, r: 0 } }) === '' && T.redoSumHtml({}) === '', 'sum none', 'a drill with no guess counts them');
+  want(T.redoSumHtml({ guesses: { n: 1, r: 1 } }) === G(1, 1) && G(1, 1).endsWith('>🤔 1 guess, right</span>') && T.redoSumHtml({ guesses: { n: 1, r: 0 } }).endsWith('>🤔 1 guess, missed</span>'), 'sum one', T.redoSumHtml({ guesses: { n: 1, r: 0 } }));
+  want(T.redoSumHtml({ guesses: { n: 4, r: 3 } }).endsWith('>🤔 4 guesses, 3 right</span>'), 'sum many', T.redoSumHtml({ guesses: { n: 4, r: 3 } }));
+  const both = T.redoSumHtml({ redos: { n: 2, l: 1 }, guesses: { n: 2, r: 0 } });
+  want(both.indexOf('trainRedos') > 0 && both.indexOf('trainGuesses') > both.indexOf('trainRedos') && both.endsWith('>🤔 2 guesses, 0 right</span>'), 'sum both', both);
+  // wired
+  want(html.includes('        <div id="tChoices"></div>\n        <button class="btn sm ghost" id="tGuess" aria-pressed="false" onclick="Train.markGuess()" hidden>🤔 I\'m guessing this one</button>\n'), 'button', 'the yard does not offer the button under the answers');
+  const ans = method('answer(btn,choice){');
+  want(ans.includes("    const guessed=this.guess && this.canGuess(); this.guess=false;") && ans.indexOf('const guessed=') < ans.indexOf('res=Game.recordAnswer(') && ans.includes('Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));') && ans.includes('${this.guessHtml(ok, guessed)}') && ans.includes('if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }'), 'answer', 'an answer does not read the mark, weigh it, count it or say it');
+  want(ans.trimEnd().endsWith("this.showGuess();   // answered: nothing left to mark\n  }"), 'hidden after', 'the button stays after an answer');
+  want(method('next(){').includes("    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n") && method('startPool(what){').includes('this.guess=false; this.guesses={n:0, r:0};') && method('summary(){').includes('guesses:this.guesses}'), 'drill', 'a riddle starts marked, or a drill keeps the last one\'s guesses');
+  return checks;
+})();
+
 const drillSummaryNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -7649,7 +7696,7 @@ const yardLadderNotes = (() => {
     want(calls.join('|') === (solid ? 'solid dot|' : '') + (ok ? `climb dot ${solid}` : 'drop dot'), 'calls ' + [ok, mastered].join(' '), calls.join('|'));
   }
   want(T.ladderHtml(true, null) === '', 'none', 'lines with no answer recorded');
-  want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
+  want(html.includes("res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));") && html.includes("was, now)}${this.ladderHtml(ok, res)}"), 'place', 'the yard\'s verdict does not say the ladder');
   return checks;
 })();
 /* The heaviest blow. The fight keeps its biggest strike, the victory card
@@ -9226,7 +9273,7 @@ const bandClimbNotes = (() => {
     want(exp.slice(3).every(x => !h.includes(LBL[x.k] + ' now')) && (exp.length > 3 ? h.includes(`· and ${exp.length - 3} more</div>`) : !h.includes('more</div>')), 'three ' + run, h);
   }
   want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
-  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos};"), 'kept', 'the summary does not keep the climb');
+  want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};"), 'kept', 'the summary does not keep the climb');
   want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
@@ -11322,7 +11369,7 @@ const redoSumNotes = (() => {
   want(an.includes(cnt) && an.indexOf(cnt) < an.indexOf('this.redo=this.redoOf(ok);'), 'count', 'second goes are not counted as they are answered');
   const Tc = new Function('return { redos:{n:0,l:0}, step(ok){' + cnt + '} };')();
   for (const [redo, ok, n, l] of [[false, false, 0, 0], [true, false, 1, 0], [false, true, 1, 0], [true, true, 2, 1]]) { Tc.cur = { redo }; Tc.step(ok); want(Tc.redos.n === n && Tc.redos.l === l, `seq ${redo} ${ok}`, JSON.stringify(Tc.redos)); }
-  want(method('startPool(what){').includes('this.redos={n:0, l:0};') && method('summary(){').includes('redos:this.redos}'), 'start', 'second goes are not counted per drill');
+  want(method('startPool(what){').includes('this.redos={n:0, l:0};') && method('summary(){').includes('redos:this.redos, guesses:this.guesses}'), 'start', 'second goes are not counted per drill');
   want(method('summaryHtml(s){').includes('${this.redoSumHtml(s)}${this.climbHtml(s)}'), 'said', 'leaving a drill does not count its second goes');
   return { checks };
 })();
@@ -37364,6 +37411,7 @@ console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10
 console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
 console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
+console.log(`  guesses marked            ${pad(guessNotes.toLocaleString(), 10)}  (in the yard a riddle marked a guess before it is answered counts half when right, and the drill counts the guesses)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  arena elite waves         ${pad(arenaEliteNotes.toLocaleString(), 10)}  (the third wave of every five comes as an elite with a twist, said before it, for half again and a chest)`);
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);

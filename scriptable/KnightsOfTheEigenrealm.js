@@ -1166,6 +1166,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
         <div id="tQ" style="font-size:19px;font-weight:800;text-align:center;padding:8px 2px 10px;line-height:1.5"></div>
         <div class="slate"></div>
         <div id="tChoices"></div>
+        <button class="btn sm ghost" id="tGuess" aria-pressed="false" onclick="Train.markGuess()" hidden>🤔 I'm guessing this one</button>
       </div>
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
@@ -47979,6 +47980,26 @@ const Train = {
     if(say) say.innerHTML=\`<div style="margin-top:6px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`📜 Right: that is the rule for \${nm}.\` : \`That one is the rule for \${TOPIC_LABEL[o.k]||o.k}. The rule for \${nm} is marked.\`}</div><div class="small" id="tNameTally" style="color:var(--dim)">\${this.nameTally()}</div>\`;
     return ok;
   },
+  /* Say it is a guess. A right answer reached by a guess is weak evidence
+     that the rule is known, yet it counted as much as one worked out. One
+     button under the answers lets the knight say so before answering: a right
+     guess then counts as half an answer toward the topic, as the ladder's
+     first rungs count less, and says so; a guess that misses is a miss. A
+     first meeting asks nothing, so it offers none. The drill's summary
+     counts the guesses. Nothing new is saved. */
+  GUESS:0.5, guess:false, guesses:null,
+  canGuess(){ const e=document.getElementById('tExplain'); return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },
+  showGuess(){
+    const b=document.getElementById('tGuess'); if(!b) return;
+    b.hidden=!this.canGuess();
+    b.textContent=this.guess ? '🤔 Marked as a guess' : '🤔 I\\'m guessing this one';
+    b.setAttribute('aria-pressed', this.guess ? 'true' : 'false');
+  },
+  markGuess(){ if(!this.canGuess()) return false; this.guess=!this.guess; this.showGuess(); return this.guess; },
+  guessHtml(ok, g){
+    if(!g) return '';
+    return \`<div class="miss" id="tGuessSay">\${ok ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed. The rule below is the way to the answer.'}</div>\`;
+  },
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
@@ -47990,6 +48011,7 @@ const Train = {
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
+    this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -48040,6 +48062,7 @@ const Train = {
       if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked
     }
     this.showHood();
+    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked
     document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){
@@ -48059,11 +48082,13 @@ const Train = {
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
+    const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
+    if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
     this.redo=this.redoOf(ok);
     let was=null, now=null, res=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
-      res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format));
+      res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));   // a right guess counts as half an answer
       now=Mastery.eff(this.cur.key);
       Game.save();
     }
@@ -48090,11 +48115,12 @@ const Train = {
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
-      \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
+      \${this.guessHtml(ok, guessed)}\${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
              : \`<button class="btn gold" style="margin-top:10px" onclick="Train.next()">\${this.redo?'One like it ▶':'Next riddle ▶'}</button>\`}\`;
     document.getElementById('tScore').textContent=this.score();
+    this.showGuess();   // answered: nothing left to mark
   },
   /* A miss earns one more go at the same topic and rung, unless it was
      already the second go or a first meeting, where nothing is tested. */
@@ -48125,7 +48151,7 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos};
+    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};
   },
   /* What climbed a band. Every topic of the drill that left it in a higher
      band than it came in at (weak, shaky, steady, solid), in the drill's
@@ -48195,9 +48221,12 @@ const Train = {
      asked again after a miss were landed, which is whether the explanation
      was used. Counted for the drill alone. */
   redoSumHtml(s){
-    const r=s && s.redos; if(!r || !(r.n>0)) return '';
+    const r=s && s.redos, g=s && s.guesses;
+    // and the guesses said as guesses, right or not
+    const guess = g && g.n>0 ? \` · <span id="trainGuesses" data-n="\${g.n}" data-r="\${g.r}" style="white-space:nowrap">🤔 \${g.n===1 ? \`1 guess, \${g.r ? 'right' : 'missed'}\` : \`\${g.n} guesses, \${g.r} right\`}</span>\` : '';
+    if(!r || !(r.n>0)) return guess;
     const say = r.n===1 ? \`the second go \${r.l?'landed':'missed'}\` : \`\${r.l} of \${r.n} second goes landed\`;
-    return \` · <span id="trainRedos" data-n="\${r.n}" data-l="\${r.l}" style="white-space:nowrap">↺ \${say}</span>\`;
+    return \` · <span id="trainRedos" data-n="\${r.n}" data-l="\${r.l}" style="white-space:nowrap">↺ \${say}</span>\`+guess;
   },
   summaryHtml(s){
     if(!s) return '';

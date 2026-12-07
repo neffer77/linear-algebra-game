@@ -1,88 +1,88 @@
 {
-  "change": "Elite waves in the Arena",
+  "change": "Say it is a guess",
   "mutations": [
     {
-      "name": "arena elite: every wave",
-      "find": "  eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },",
-      "replace": "  eliteWave(w){ return true; },",
+      "name": "guess: counts whole",
+      "find": "  GUESS:0.5, guess:false, guesses:null,",
+      "replace": "  GUESS:1, guess:false, guesses:null,",
       "run": "verify"
     },
     {
-      "name": "arena elite: never",
-      "find": "  eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },",
-      "replace": "  eliteWave(w){ return false; },",
+      "name": "guess: counts nothing",
+      "find": "  GUESS:0.5, guess:false, guesses:null,",
+      "replace": "  GUESS:0, guess:false, guesses:null,",
       "run": "verify"
     },
     {
-      "name": "arena elite: fourth of five",
-      "find": "  ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,",
-      "replace": "  ELITE_EVERY:5, ELITE_AT:4, ELITE_PAY:1.5,",
+      "name": "guess: meeting markable",
+      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
+      "replace": "return !!this.cur && !(e && e.style.display==='block'); },",
       "run": "verify"
     },
     {
-      "name": "arena elite: cunning too",
-      "find": "  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning'); },",
-      "replace": "  eliteKinds(){ return Elite.ORDER; },",
+      "name": "guess: answered markable",
+      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
+      "replace": "return !!this.cur && !(this.lesson && this.lesson.format==='meet'); },",
       "run": "verify"
     },
     {
-      "name": "arena elite: one twist only",
-      "find": "Elite.make(f, R.pick(this.eliteKinds()))",
-      "replace": "Elite.make(f, this.eliteKinds()[0])",
+      "name": "guess: no riddle markable",
+      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
+      "replace": "return !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
       "run": "verify"
     },
     {
-      "name": "arena elite: card plain",
-      "find": "  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },",
-      "replace": "  roll(){ const w=this.wave+1; this.ahead={w, f:this.foeFor(w)}; return this.ahead; },",
+      "name": "guess: no unmark",
+      "find": "this.guess=!this.guess; this.showGuess(); return this.guess; },",
+      "replace": "this.guess=true; this.showGuess(); return this.guess; },",
       "run": "verify"
     },
     {
-      "name": "arena elite: first fought plain",
-      "find": "this.waveFoe(this.wave), this.wave);",
-      "replace": "this.foeFor(this.wave), this.wave);",
+      "name": "guess: text stuck",
+      "find": "    b.textContent=this.guess ? '🤔 Marked as a guess' : '🤔 I\\'m guessing this one';\n",
+      "replace": "    b.textContent='🤔 I\\'m guessing this one';\n",
       "run": "verify"
     },
     {
-      "name": "arena elite: pays plain",
-      "find": "const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));",
-      "replace": "const gold=Math.round(foe.gold*this.mods.gold);",
+      "name": "guess: miss halved",
+      "find": "*(guessed && ok ? this.GUESS : 1));",
+      "replace": "*(guessed ? this.GUESS : 1));",
       "run": "verify"
     },
     {
-      "name": "arena elite: pays double",
-      "find": "  ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,",
-      "replace": "  ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:2,",
+      "name": "guess: mark carried",
+      "find": "    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n",
+      "replace": "    this.showGuess();   // a fresh riddle starts unmarked\n",
       "run": "verify"
     },
     {
-      "name": "arena elite: no sure chest",
-      "find": "const drop = R.chance(foe.boss || foe.elite ? 1 : .34)",
-      "replace": "const drop = R.chance(foe.boss ? 1 : .34)",
+      "name": "guess: not tallied",
+      "find": "if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }",
+      "replace": "if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; }",
       "run": "verify"
     },
     {
-      "name": "arena elite: not said",
-      "find": "        ${this.eliteNextHtml(ahead)}\n",
+      "name": "guess: not said",
+      "find": "${this.guessHtml(ok, guessed)}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "arena elite: said of plain",
-      "find": "    return K ? `<div id=\"arenaEliteNext\"",
-      "replace": "    return f ? `<div id=\"arenaEliteNext\"",
+      "name": "guess: said alike",
+      "find": "${ok ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed.",
+      "replace": "${true ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed.",
       "run": "verify"
     },
     {
-      "name": "arena elite: no star",
-      "find": "${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}",
-      "replace": "${f.boss?'👑 ':''}${f.nm}",
+      "name": "guess: summary silent",
+      "find": "    if(!r || !(r.n>0)) return guess;\n",
+      "replace": "    if(!r || !(r.n>0)) return '';\n",
       "run": "verify"
     },
     {
-      "name": "arena elite: won silent",
-      "find": "          ${foe.elite?`<div id=\"arenaEliteWon\"",
-      "replace": "          ${false?`<div id=\"arenaEliteWon\"",
+      "name": "guess: button stays",
+      "find": "    this.showGuess();   // answered: nothing left to mark\n",
+      "replace": "",
       "run": "verify"
     }
   ]
