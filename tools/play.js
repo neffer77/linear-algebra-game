@@ -150,6 +150,7 @@ const SUITES = [
   require('./play/echoing'),     // an eleventh elite twist: a topic just got right is asked again two riddles on
   require('./play/exacting'),    // a twelfth elite twist: an answer that can be built must be built
   require('./play/climbelite'),  // a thirteenth elite twist: each right answer lifts the next riddle a step, up to two
+  require('./play/twinelite'),  // a fourteenth elite twist: fell it and its twin steps in at half health
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer

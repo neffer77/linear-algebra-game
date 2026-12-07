@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9605,7 +9605,8 @@ const Elite = {
     hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'},
     echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'},
     exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'},
-    climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'}
+    climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
+    twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9638,6 +9639,26 @@ const Elite = {
     const say=!top ? 'The climbing foe lifted no riddle this fight: each was asked as it would have been.'
       : \`The climbing foe took the riddles up to \${top===1 ? 'a step' : 'two steps'} harder, and you answered \${r===0 ? 'none' : r===1 ? 'one' : r} right up there.\`;
     return \`<div id="eliteClimbLine" style="color:#9be7a8;font-weight:800;margin-top:6px">🧗 \${say}</div>\`;
+  },
+  /* A twinned elite. A foe beaten once is beaten; a twinned one has a twin
+     who steps in the moment it falls, at half its health, so the knight has
+     to keep the run going a second time. Its blow and its riddles are its
+     own, and it rises once, in the campaign: the Arena and the Deep never
+     send one. Above each riddle after it rises, and on the victory card, it
+     says the twin stepped in. Nothing is saved. */
+  twinRise(B){
+    if(!B || !B.foe || B.foe.elite!=='twinned' || B.mode!=='campaign' || B.twinUp || !(B.ehp<=0)) return false;
+    B.twinUp=true; B.ehp=Math.round(B.emax/2);
+    Anim.float(610, H-300, 'ITS TWIN STEPS IN', '#c9a0ff', true); Sfx.milestone();
+    return true;
+  },
+  twinTele(B){
+    return B && B.foe && B.foe.elite==='twinned' && B.twinUp && B.mode==='campaign'
+      ? \`<span id="eliteTwinTele" style="color:#c9a0ff">👯 <b>Twinned</b>: its twin has stepped in at half health. Fell this one and the fight is won.</span>\` : '';
+  },
+  twinLine(B){
+    return B && B.foe && B.foe.elite==='twinned' && B.twinUp
+      ? \`<div id="eliteTwinLine" style="color:#c9a0ff;font-weight:800;margin-top:6px">👯 Its twin stepped in at half health, and you felled that one too.</div>\` : '';
   },
   /* An exacting elite. Picking an answer from four is knowing it when it is
      seen; building it is knowing it, and the Perfect Strike already pays
@@ -12721,6 +12742,7 @@ const Battle = {
     this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;   // nor a topic an echoing elite asks again
     this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built
     this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
+    this.twinUp=false;   // nor has any twin stepped in
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13054,6 +13076,8 @@ const Battle = {
     if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }
     const cl=Elite.climbTele(this);
     if(cl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cl; tg.style.display='block'; }
+    const tw=Elite.twinTele(this);
+    if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13415,6 +13439,7 @@ const Battle = {
       Heaviest.note(this, hit, crit, this.cur.key);
       this.ehp=Math.max(0,this.ehp-hit);
       const rallied=Phase.check(this, was);
+      Elite.twinRise(this);   // a twinned elite felled the first time: its twin steps in at half health
       if(this.ehp<=0){ this.overkill=Overkill.of(hit, was); if(this.overkill && this.mode==='campaign') Anim.float(610, H-370, 'OVERKILL +'+this.overkill, '#ff8a80', true); }
       Anim.strike('p',hit,crit,null,this.ehp<=0);
       // The foe answers the blow: nearly beaten (once), rattled by a streak of
@@ -13940,6 +13965,7 @@ const Battle = {
           \${Elite.echoLine(this)}
           \${Elite.exactLine(this)}
           \${Elite.climbLine(this)}
+          \${Elite.twinLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -16978,11 +17004,12 @@ const Arena = {
      left behind the gate. Now the third wave of every five, 3, 8, 13 and on,
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
-     climbing are left out, since every Arena riddle is already the hardest. An elite wave
+     climbing are left out, since every Arena riddle is already the hardest,
+     and so is twinned, since a wave falls once. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
