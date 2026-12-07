@@ -5589,6 +5589,60 @@ const guessNotes = (() => {
   return checks;
 })();
 
+/* Build every answer. In the Training Grounds a button under the drill turns
+   on building for the sitting: a riddle whose answer can be built comes as
+   tiles with nothing to pick from, at once if it is unanswered and on every
+   riddle after; turned off, a riddle it built goes back to its answers; a
+   ladder's easier forms, a find-the-slip and an answer that cannot be built
+   are left as they are, and an answered riddle is never changed. */
+const buildAllNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('build every answer', key, msg); };
+  const ts = html.indexOf('\nconst Train = {'), te = html.indexOf('\n};\n', ts);
+  const grab = sig => {
+    const a = html.indexOf('\n  ' + sig, ts); if (!(a > ts && a < te)) return '';
+    const eol = html.indexOf('\n', a + 1), line = html.slice(a, eol);
+    return line.trimEnd().endsWith('},') ? line.trimEnd().slice(0, -1) : html.slice(a, html.indexOf('\n  },\n', a) + 4);
+  };
+  const el = id => ({ id, innerHTML: '', textContent: '', kids: [], attrs: {}, style: { display: 'none' }, classList: { removed: [], remove(...c) { this.removed.push(...c); } }, setAttribute(k, v) { this.attrs[k] = v; }, appendChild(k) { this.kids.push(k); } });
+  const els = { tExplain: el('tExplain'), tChoices: el('tChoices'), tBuild: el('tBuild') };
+  const document = { getElementById: id => els[id] || null, createElement: () => ({ dataset: {} }) };
+  const can = { dot: 1, det2: 1 }, log = [];
+  const Lesson = { buildable: q => !!(q && can[q.key]), build: (box, a) => { log.push(['build', a]); box.built = a; } };
+  const Tiles = { lay: (box, o) => log.push(['lay', o.length]) };
+  const Elite = { cover: () => log.push(['cover']) };
+  const T = new Function('document', 'Lesson', 'Tiles', 'Elite', 'return {buildAll:false, forced:false, cur:null, lesson:null, hood:false, canHood(){ return this.hood; }, showHood(){}, showGuess(){}, answer(){},' +
+    ['buildLabel(){', 'showBuild(){', 'canBuild(){', 'forceBuild(){', 'toggleBuild(){'].map(grab).join(',') + '};')(document, Lesson, Tiles, Elite);
+  want(T.buildLabel() === '🧩 Build every answer: off', 'label off', T.buildLabel());
+  // nothing to change with no riddle
+  want(T.toggleBuild() === true && T.buildAll && els.tBuild.textContent === '🧩 Build every answer: on' && els.tBuild.attrs['aria-pressed'] === 'true' && !log.length, 'on, no riddle', JSON.stringify(log));
+  want(T.toggleBuild() === false && !T.buildAll && els.tBuild.textContent === '🧩 Build every answer: off' && els.tBuild.attrs['aria-pressed'] === 'false', 'off, no riddle', els.tBuild.textContent);
+  // a riddle that can be built, unanswered: built at once, and back
+  T.cur = { key: 'dot', a: '7', choices: ['7', '5', '9', '−7'] }; T.lesson = { format: 'choose', step: null };
+  want(T.forceBuild() === false && T.lesson.format === 'choose', 'off leaves', 'a riddle was built with building off');
+  T.toggleBuild();
+  want(T.lesson.format === 'build' && T.lesson.step === null && T.forced && els.tChoices.built === '7' && log.join() === 'build,7' && els.tChoices.classList.removed.join() === 'tiles,grid2', 'built at once', JSON.stringify([T.lesson, log]));
+  log.length = 0; T.hood = true;
+  T.toggleBuild();
+  want(T.lesson.format === 'choose' && !T.forced && els.tChoices.kids.length === 4 && els.tChoices.kids.filter(k => k.dataset.correct === '1').length === 1 && els.tChoices.kids[0].innerHTML === '7' && log.join('|') === 'lay,4|cover', 'back to its answers', JSON.stringify([T.lesson, log]));
+  T.hood = false;
+  // what is left as it is
+  for (const [nm, cur, lesson] of [['cannot', { key: 'eigen2', a: 'x', choices: [] }, { format: 'choose' }], ['meet', T.cur, { format: 'meet', step: {} }], ['tf', T.cur, { format: 'tf', step: {} }], ['slip', T.cur, { format: 'slip', step: {} }], ['build', T.cur, { format: 'build', step: null }], ['no lesson', T.cur, null], ['no riddle', null, { format: 'choose' }]]) {
+    T.buildAll = true; T.forced = false; T.cur = cur; T.lesson = lesson ? Object.assign({}, lesson) : null;
+    want(T.forceBuild() === false && !T.forced && (!T.lesson || T.lesson.format === lesson.format), 'leaves ' + nm, JSON.stringify(T.lesson));
+  }
+  // an answered riddle is never changed
+  T.buildAll = false; T.cur = { key: 'dot', a: '7', choices: ['7'] }; T.lesson = { format: 'choose' }; els.tExplain.style.display = 'block'; log.length = 0;
+  T.toggleBuild();
+  want(T.buildAll && T.lesson.format === 'choose' && !log.length, 'answered', JSON.stringify([T.lesson, log]));
+  els.tExplain.style.display = 'none';
+  // wired
+  want(html.includes('      <button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>\n      <button class="btn sm ghost" id="tBuild" aria-pressed="false" onclick="Train.toggleBuild()">🧩 Build every answer: off</button>\n'), 'button', 'the yard does not offer the button');
+  want(html.includes("    this.lesson = Game.s ? Lesson.plan(this.cur, false) : null;\n    this.forced=false; this.forceBuild();   // every answer built, where one can be, while that is on\n    Calc.clearKept();") && html.includes("    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n    this.showBuild();\n"), 'next', 'a fresh riddle is not built, or carries the last one\'s mark');
+  return checks;
+})();
+
 const drillSummaryNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -37411,6 +37465,7 @@ console.log(`  yard run                  ${pad(yardRunNotes.toLocaleString(), 10
 console.log(`  title fading              ${pad(titleFadingNotes.toLocaleString(), 10)}  (the title offers the fading drill with its purse, naming one topic or counting several, and one press starts it; nothing fading, nothing shown)`);
 console.log(`  title fresh               ${pad(titleFreshNotes.toLocaleString(), 10)}  (the title is drawn again each time it is shown, so its level, gold, next foe and fading drill are never stale)`);
 console.log(`  strand solid              ${pad(strandSolidNotes.toLocaleString(), 10)}  (every mix of unseen, slipping and solid over five topics: a strand with nothing needing work counts what is solid, "✓ all solid" in green once every topic is; an unseen topic never counts)`);
+console.log(`  every answer built        ${pad(buildAllNotes.toLocaleString(), 10)}  (in the yard building every answer turns a riddle that can be built to tiles at once, and back)`);
 console.log(`  guesses marked            ${pad(guessNotes.toLocaleString(), 10)}  (in the yard a riddle marked a guess before it is answered counts half when right, and the drill counts the guesses)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  arena elite waves         ${pad(arenaEliteNotes.toLocaleString(), 10)}  (the third wave of every five comes as an elite with a twist, said before it, for half again and a chest)`);

@@ -1,112 +1,88 @@
 {
-  "change": "Exacting elites",
+  "change": "Build every answer",
   "mutations": [
     {
-      "name": "exact: never rolled",
-      "find": "'hooded','echoing','exacting'],",
-      "replace": "'hooded','echoing'],",
+      "name": "build all: label stuck",
+      "find": "  buildLabel(){ return `🧩 Build every answer: ${this.buildAll ? 'on' : 'off'}`; },",
+      "replace": "  buildLabel(){ return `🧩 Build every answer: off`; },",
       "run": "verify"
     },
     {
-      "name": "exact: any foe",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
-      "replace": "    if(!B || !B.foe || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "name": "build all: not pressed",
+      "find": "b.setAttribute('aria-pressed', this.buildAll ? 'true' : 'false'); } },\n  canBuild(){",
+      "replace": "b.setAttribute('aria-pressed', 'false'); } },\n  canBuild(){",
       "run": "verify"
     },
     {
-      "name": "exact: rite built",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
-      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "name": "build all: unbuildable built",
+      "find": "  canBuild(){ return !!this.cur && !!this.lesson && this.lesson.format==='choose' && Lesson.buildable(this.cur); },",
+      "replace": "  canBuild(){ return !!this.cur && !!this.lesson && this.lesson.format==='choose'; },",
       "run": "verify"
     },
     {
-      "name": "exact: old built",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
-      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "name": "build all: ladder built",
+      "find": "  canBuild(){ return !!this.cur && !!this.lesson && this.lesson.format==='choose' && Lesson.buildable(this.cur); },",
+      "replace": "  canBuild(){ return !!this.cur && !!this.lesson && this.lesson.format!=='build' && Lesson.buildable(this.cur); },",
       "run": "verify"
     },
     {
-      "name": "exact: daily built",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
-      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || !B.lesson || !B.cur) return false;",
+      "name": "build all: always",
+      "find": "  forceBuild(){ if(!this.buildAll || !this.canBuild()) return false;",
+      "replace": "  forceBuild(){ if(!this.canBuild()) return false;",
       "run": "verify"
     },
     {
-      "name": "exact: ladder built",
-      "find": "    if(B.lesson.format!=='choose' || !Lesson.buildable(B.cur)) return false;",
-      "replace": "    if(B.lesson.format==='build' || !Lesson.buildable(B.cur)) return false;",
+      "name": "build all: step kept",
+      "find": "this.lesson.format='build'; this.lesson.step=null; this.forced=true; return true; },",
+      "replace": "this.lesson.format='build'; this.forced=true; return true; },",
       "run": "verify"
     },
     {
-      "name": "exact: unbuildable built",
-      "find": "    if(B.lesson.format!=='choose' || !Lesson.buildable(B.cur)) return false;",
-      "replace": "    if(B.lesson.format!=='choose') return false;",
+      "name": "build all: not marked",
+      "find": "this.lesson.format='build'; this.lesson.step=null; this.forced=true; return true; },",
+      "replace": "this.lesson.format='build'; this.lesson.step=null; return true; },",
       "run": "verify"
     },
     {
-      "name": "exact: step kept",
-      "find": "    B.lesson.format='build'; B.lesson.step=null; B.exactAt=B.asked;",
-      "replace": "    B.lesson.format='build'; B.exactAt=B.asked;",
+      "name": "build all: answered changed",
+      "find": "    if(!box || !this.cur || (e && e.style.display==='block')) return this.buildAll;",
+      "replace": "    if(!box || !this.cur) return this.buildAll;",
       "run": "verify"
     },
     {
-      "name": "exact: not marked",
-      "find": "    B.lesson.format='build'; B.lesson.step=null; B.exactAt=B.asked;",
-      "replace": "    B.lesson.format='build'; B.lesson.step=null;",
+      "name": "build all: not at once",
+      "find": "    if(this.buildAll && this.forceBuild()){\n      box.innerHTML=''; box.classList.remove('tiles','grid2');\n      Lesson.build(",
+      "replace": "    if(false && this.forceBuild()){\n      box.innerHTML=''; box.classList.remove('tiles','grid2');\n      Lesson.build(",
       "run": "verify"
     },
     {
-      "name": "exact: shown counted",
-      "find": "!B.exactAt || B.exactAt!==B.asked || B.shownWork) return;",
-      "replace": "!B.exactAt || B.exactAt!==B.asked) return;",
+      "name": "build all: stays built",
+      "find": "    } else if(!this.buildAll && this.forced){",
+      "replace": "    } else if(false && this.forced){",
       "run": "verify"
     },
     {
-      "name": "exact: stale counted",
-      "find": "!B.exactAt || B.exactAt!==B.asked || B.shownWork) return;",
-      "replace": "!B.exactAt || B.shownWork) return;",
+      "name": "build all: hood lost",
+      "find": "      Tiles.lay(box, this.cur.choices);\n      if(this.canHood()) Elite.cover(box);\n",
+      "replace": "      Tiles.lay(box, this.cur.choices);\n",
       "run": "verify"
     },
     {
-      "name": "exact: misses right",
-      "find": "B.exactN=(B.exactN||0)+1; if(ok) B.exactRight=(B.exactRight||0)+1;",
-      "replace": "B.exactN=(B.exactN||0)+1; B.exactRight=(B.exactRight||0)+1;",
+      "name": "build all: right unmarked",
+      "find": "        if(c===this.cur.a) b.dataset.correct='1';\n        b.onclick=()=>this.answer(b,c);\n        box.appendChild(b);\n      });\n      Tiles.lay(box, this.cur.choices);",
+      "replace": "        b.onclick=()=>this.answer(b,c);\n        box.appendChild(b);\n      });\n      Tiles.lay(box, this.cur.choices);",
       "run": "verify"
     },
     {
-      "name": "exact: not wired",
-      "find": "    Elite.exact(this);   // an exacting elite has an answer built, not picked, where it can be\n",
+      "name": "build all: next not built",
+      "find": "    this.forced=false; this.forceBuild();   // every answer built, where one can be, while that is on\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "exact: not counted",
-      "find": "    Elite.built(this, ok);   // and an answer an exacting elite had built\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "exact: not said",
-      "find": "    if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "exact: card silent",
-      "find": "          ${Elite.exactLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "exact: card says all",
-      "find": "r>=n ? (n===1 ? 'you built it right' : 'you built every one right') : r===0",
-      "replace": "r>=0 ? (n===1 ? 'you built it right' : 'you built every one right') : r===0",
-      "run": "verify"
-    },
-    {
-      "name": "exact: carried over",
-      "find": "    this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built\n",
-      "replace": "",
+      "name": "build all: next label",
+      "find": "    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n    this.showBuild();\n",
+      "replace": "    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n",
       "run": "verify"
     }
   ]

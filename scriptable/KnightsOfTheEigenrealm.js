@@ -1172,6 +1172,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="center small" id="tScore"></div>
       <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>
       <button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>
+      <button class="btn sm ghost" id="tBuild" aria-pressed="false" onclick="Train.toggleBuild()">🧩 Build every answer: off</button>
       <button class="btn ghost" onclick="Train.quit()">← Leave the yard</button>
     </div>
     <button class="btn ghost" id="trainBack" onclick="UI.back()">← Back</button>
@@ -47984,6 +47985,43 @@ const Train = {
     if(!this.hood) Elite.unhood(box);
     else if(this.canHood()) Elite.cover(box);
   },
+  /* Build every answer. An exacting elite gives no answers to pick from:
+     picking one of four is knowing it when it is seen, building it is
+     knowing it. The yard can do the same for any drill. One more button
+     under the drill turns it on or off for the sitting: while it is on, each
+     riddle whose answer can be built (a number, a vector or a matrix) comes
+     as tiles to build it from, with nothing to pick from, and turned on or
+     off with a riddle unanswered, that riddle changes form at once. A first
+     meeting, a true or false, a find-the-slip and an answer that cannot be
+     built are left as they are. Nothing is saved. */
+  buildAll:false, forced:false,
+  buildLabel(){ return \`🧩 Build every answer: \${this.buildAll ? 'on' : 'off'}\`; },
+  showBuild(){ const b=document.getElementById('tBuild'); if(b){ b.textContent=this.buildLabel(); b.setAttribute('aria-pressed', this.buildAll ? 'true' : 'false'); } },
+  canBuild(){ return !!this.cur && !!this.lesson && this.lesson.format==='choose' && Lesson.buildable(this.cur); },
+  forceBuild(){ if(!this.buildAll || !this.canBuild()) return false; this.lesson.format='build'; this.lesson.step=null; this.forced=true; return true; },
+  toggleBuild(){
+    this.buildAll=!this.buildAll; this.showBuild();
+    const e=document.getElementById('tExplain'), box=document.getElementById('tChoices');
+    if(!box || !this.cur || (e && e.style.display==='block')) return this.buildAll;
+    if(this.buildAll && this.forceBuild()){
+      box.innerHTML=''; box.classList.remove('tiles','grid2');
+      Lesson.build(box, this.cur.a, this.cur.choices, val=>this.answer(null, val), 'Check ▶');
+    } else if(!this.buildAll && this.forced){
+      this.forced=false; this.lesson.format='choose';
+      box.innerHTML=''; box.classList.remove('tiles','grid2');
+      this.cur.choices.forEach(c=>{
+        const b=document.createElement('button');
+        b.className='btn choice'; b.innerHTML=c;
+        if(c===this.cur.a) b.dataset.correct='1';
+        b.onclick=()=>this.answer(b,c);
+        box.appendChild(b);
+      });
+      Tiles.lay(box, this.cur.choices);
+      if(this.canHood()) Elite.cover(box);
+    }
+    this.showHood(); this.showGuess();
+    return this.buildAll;
+  },
   /* Name it as you go. One more button under a drill: with it on, a right
      answer is followed by four rules, the topic's own and three others, and
      the knight says which one did the work. Getting a riddle right by feel is
@@ -48072,6 +48110,7 @@ const Train = {
        same mastery — so drilling a topic here walks it up the same rungs, and
        nothing learned in one place is asked as if it were new in the other. */
     this.lesson = Game.s ? Lesson.plan(this.cur, false) : null;
+    this.forced=false; this.forceBuild();   // every answer built, where one can be, while that is on
     Calc.clearKept();
     const st=this.step();
     document.getElementById('tTopic').innerHTML =
@@ -48099,6 +48138,7 @@ const Train = {
     }
     this.showHood();
     this.guess=false; this.showGuess();   // a fresh riddle starts unmarked
+    this.showBuild();
     document.getElementById('tScore').textContent=this.score();
   },
   answer(btn,choice){

@@ -132,6 +132,7 @@ const SUITES = [
   require('./play/yardredosum'), // leaving a drill says how many second goes landed
   require('./play/yardrule'),    // a miss in a drill restates the rule; the second brings an example
   require('./play/guess'),       // a riddle marked a guess counts half when right, and the drill counts the guesses
+  require('./play/buildall'),    // in the yard, a riddle that can be built comes as tiles, with nothing to pick from
   require('./play/yardredo'),    // a miss in a drill asks the same topic again, once
   require('./play/retryreckon'), // the fall card reckons the retry now and after a rest
   require('./play/chestroad'),   // a blade or plate in the chest says what it does to the next fight
