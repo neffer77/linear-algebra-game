@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9614,7 +9614,8 @@ const Elite = {
     brittle:  {ic:'🧊', nm:'Brittle',  say:'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.'},
     gloating: {ic:'😏', nm:'Gloating', say:'every miss sets it gloating, off its guard, so your next right answer lands double.'},
     seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'},
-    stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'}
+    stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'},
+    waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9951,6 +9952,46 @@ const Elite = {
     const say=!n ? 'It shrugged off nothing: every blow you landed was a first answer.'
       : \`It shrugged off \${n===1 ? 'one blow' : n===2 ? 'two blows' : n+' blows'} from second goes, and your first answers did the rest.\`;
     return \`<div id="eliteStubbornLine" style="color:#c9b79c;font-weight:800;margin-top:6px">🪨 \${say}</div>\`;
+  },
+  /* A waning elite. Every other twist that touches its blows makes them
+     harder; a waning elite pays for being right. Every right answer saps it,
+     and its blows land a tenth softer for each, down to half as hard; every
+     miss lets it win two tenths back. It is sapped after the riddle, so a
+     miss's own blow lands at what was sapped before it. A first meeting,
+     which is taught, saps nothing and gives nothing back. Above each riddle
+     it says how sapped it is, and the victory card says how far it waned.
+     Only in the campaign: the Arena and the Deep count a wave's blows on its
+     card, so they never send one. Nothing is saved. */
+  WANE_STEP:0.1, WANE_MAX:5, WANE_BACK:2,
+  waning(B){ return !!B && !!B.foe && B.foe.elite==='waning' && B.mode==='campaign'; },
+  waneNote(B, ok, meet){
+    if(!this.waning(B) || meet) return 0;
+    if(B.wnBase==null) B.wnBase=B.foe.atk;
+    if(ok){
+      B.wnSap=Math.min(this.WANE_MAX, (B.wnSap||0)+1);
+      B.wnTop=Math.max(B.wnTop||0, B.wnSap);
+    } else if(B.wnSap){
+      B.wnSap=Math.max(0, B.wnSap-this.WANE_BACK); B.wnBack=(B.wnBack||0)+1;
+      Anim.float(610, H-300, 'WAXING', '#d8c8ff', true);
+    }
+    B.foe.atk=Math.round(B.wnBase*(1-this.WANE_STEP*B.wnSap));
+    return B.wnSap;
+  },
+  softer(n){ return n>=this.WANE_MAX ? 'half as hard' : ['','a tenth','two tenths','three tenths','four tenths'][n]+' softer'; },
+  waneTele(B){
+    if(!this.waning(B)) return '';
+    const n=B.wnSap||0;
+    const say=!n ? 'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'
+      : \`it is sapped, its blows \${this.softer(n)}\${n<this.WANE_MAX ? ', and another right answer saps it again' : ', as weak as it wanes'}; a miss lets it win two tenths back.\`;
+    return \`<span id="eliteWaneTele" style="color:#d8c8ff">🌒 <b>Waning</b>: \${say}</span>\`;
+  },
+  waneLine(B){
+    if(!this.waning(B)) return '';
+    const top=B.wnTop||0, b=B.wnBack||0;
+    const say=!top ? 'It never waned: no right answer sapped it.'
+      : !b ? \`Your right answers sapped it until its blows landed \${this.softer(top)}, and it never won any back.\`
+      : \`At its weakest its blows landed \${this.softer(top)}, and \${b===1 ? 'one miss' : b+' misses'} let it win some back.\`;
+    return \`<div id="eliteWaneLine" style="color:#d8c8ff;font-weight:800;margin-top:6px">🌒 \${say}</div>\`;
   },
 
 
@@ -13054,6 +13095,7 @@ const Battle = {
     this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard
     this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool
     this.stShrugs=0;   // and a stubborn elite has shrugged nothing off
+    this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13410,6 +13452,8 @@ const Battle = {
     if(sh){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sh; tg.style.display='block'; }
     const sb=Elite.stubbornTele(this);
     if(sb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sb; tg.style.display='block'; }
+    const wn=Elite.waneTele(this);
+    if(wn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wn; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13871,6 +13915,7 @@ const Battle = {
     Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots
     Elite.prick(this);   // and every barb a barbed elite left pricks the knight
     Elite.seetheNote(this, ok, this.lessonIs('meet'));   // and a seething elite is stoked by a miss once its blow has landed, cooled by a right answer
+    Elite.waneNote(this, ok, this.lessonIs('meet'));   // and a waning elite is sapped by a right answer, and wins two tenths back on a miss once its blow has landed
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14319,6 +14364,7 @@ const Battle = {
           \${Elite.gloatLine(this)}
           \${Elite.seetheLine(this)}
           \${Elite.stubbornLine(this)}
+          \${Elite.waneLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17393,11 +17439,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething and stubborn, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn and waning, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
