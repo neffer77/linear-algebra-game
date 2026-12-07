@@ -420,6 +420,7 @@ const SUITES = [
   require('./play/areaturn'), // see four curves cut into rectangles, call each sum over, exact or under
   require('./play/chainpick'), // see y = f(g(x)), pick which of four formulas is its slope
   require('./play/chaincurve'), // step t along a curve and read dy/dx as dy/dt over dx/dt
+  require('./play/chainslip'), // see dy/dx worked by the chain rule, find the line that goes wrong
   require('./play/productpick'), // see y = f(x) · g(x), pick which of four formulas is its slope
   require('./play/productturn'), // see four products at a point each, call each rising, flat or falling
   require('./play/quotpick'), // see y = f(x) / g(x), pick which of four formulas is its slope

@@ -32858,6 +32858,148 @@ const cofSlipNotes = (() => {
   return { rounds, holds, zeros };
 })();
 
+/* Find the slip in the chain rule workshop. Every round's four lines are read
+   back off their buttons and checked from y alone, as the page shows it above
+   them: line 1 against the slope of the inside, line 2 against the power rule,
+   line 3 against the chain rule with lines 1 and 2 as written, and line 4
+   against line 3 at its x, with every power and product worked again here.
+   Exactly one line must go wrong, at the slip's own line and as the slip it is
+   named, each line after it following from it correctly, and the value must
+   come out wrong. dy/dx itself is checked against a nudge of y worked here. */
+const chainSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Chain = {render(){ env.renders++; }};" +
+    cut('const ChainSlip = {', "/* ---------- Along a curve: the chain rule workshop's third mode") + 'return ChainSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? '(' + ng(n) + ')' : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const SUP = { '': 1, '²': 2, '³': 3, '⁴': 4 }, UP = ['', '', '²', '³', '⁴'];
+  const pw = (t, k) => (k === 1 ? t : t + UP[k]);
+  const pm = b => (b > 0 ? ' + ' + b : b < 0 ? ' − ' + (-b) : '');
+  const read = () => txt(S.html().split('id="chsRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['const', 'kept', 'noinner', 'atx', 'times'];
+  if (S.round !== null || S.found !== 0) fail('chainslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0, squares = 0;
+  const kinds = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (!LINE.includes(Q.slip)) fail('chainslip', key, `the slip ${Q.slip} is not one of the five`);
+      if (prevSlip && prevSlip === Q.slip) fail('chainslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const h0 = S.html();
+      // y as shown, read back: (a x + b)ⁿ or (x² + b)ⁿ
+      const ym = txt(h0).slice(S.RULE.length).trim().match(/^y = \((−?\d*)x(²?)(?: ([+−]) (\d+))?\)(²|³|⁴) 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' y = ') || !ym) { fail('chainslip', key, 'the rule and y are not shown first'); continue; }
+      const sq = ym[2] === '²', a = sq ? 1 : ym[1] === '−' ? -1 : num(ym[1]), b = ym[3] ? (ym[3] === '+' ? 1 : -1) * +ym[4] : 0, n = SUP[ym[5]];
+      if (sq && ym[1] !== '') fail('chainslip', key, 'x² carries a number');
+      if (sq) squares++;
+      const gs = sq ? 'x²' + pm(b) : (a === -1 ? '−' : ng(a)) + 'x' + pm(b);
+      const gf = x => (sq ? x * x + b : a * x + b), gdf = x => (sq ? 2 * x : a), gds = sq ? '2x' : ng(a);
+      if (n < 2 || n > 4 || (!sq && (a === 0 || a === 1))) fail('chainslip', key, `y is not a power 2 to 4 of an inside worth a chain: ${ym[0]}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="ChainSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('chainslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      const m1 = L[0].match(/^u = (.+), so du\/dx = (.+)$/), m2 = L[1].match(/^y = u(²|³|⁴), so dy\/du = (\d)u(²|³|⁴)?$/);
+      const m3 = L[2].match(/^dy\/dx = dy\/du × du\/dx = (.+)$/), m4 = L[3].match(/^At x = (−?\d+), u = (.+) = (−?\d+), so dy\/dx = (.+)$/);
+      if (!m1 || !m2 || !m3 || !m4) { fail('chainslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: u is y's inside, and its slope
+      if (m1[1] !== gs) fail('chainslip', key, `line 1's u is not y's inside: ${L[0]}`);
+      const d1 = m1[2], slip1 = sq ? '2x' + pm(b) : ng(a + b);
+      ok[0] = d1 === gds; kind[0] = !ok[0] && b !== 0 && d1 === slip1 ? 'const' : null;
+      const iv = x => (/^−?\d+$/.test(d1) ? num(d1) : d1 === '2x' ? 2 * x : d1.startsWith('2x ') ? 2 * x + num(d1.slice(3).replace(' ', '')) : NaN);
+      const ifmt = /^−?\d+$/.test(d1) ? pn(num(d1)) : d1.includes(' ') ? '(' + d1 + ')' : d1;
+      // line 2: y = uⁿ, and its slope by the power rule
+      if (SUP[m2[1]] !== n) fail('chainslip', key, `line 2's power is not y's: ${L[1]}`);
+      const c2 = +m2[2], p2 = SUP[m2[3] || ''];
+      ok[1] = c2 === n && p2 === n - 1; kind[1] = !ok[1] && c2 === n && p2 === n ? 'kept' : null;
+      // line 3: the chain rule with lines 1 and 2 as written
+      const follow3 = `${c2}${pw('(' + gs + ')', p2)} × ${ifmt}`;
+      ok[2] = m3[1] === follow3;
+      kind[2] = ok[2] ? null : m3[1] === `${c2}${pw('(' + gs + ')', p2)}` ? 'noinner' : m3[1] === `${c2}${pw('x', p2)} × ${ifmt}` ? 'atx' : null;
+      const atx = m3[1].startsWith(`${c2}${pw('x', p2)}`) && !m3[1].startsWith(`${c2}(`), inner = m3[1].includes(' × ');
+      // line 4: line 3 at x, worked through
+      const x0 = num(m4[1]), u0 = gf(x0);
+      if (num(m4[3]) !== u0 || m4[2] !== (sq ? `${pn(x0)}²${pm(b)}` : `${ng(a)} × ${pn(x0)}${pm(b)}`)) fail('chainslip', key, `line 4's u is not the inside at x: ${L[3]}`);
+      const base = atx ? x0 : u0, tail = inner ? ' × ' + pn(iv(x0)) : '';
+      const sum4 = P => `${c2} × ${pw(pn(base), p2)}${tail}${p2 === 1 ? '' : ` = ${c2} × ${pn(P)}${tail}`} = ${ng(c2 * P * (inner ? iv(x0) : 1))}`;
+      ok[3] = m4[4] === sum4(Math.pow(base, p2));
+      kind[3] = !ok[3] && p2 > 1 && m4[4] === sum4(base * p2) ? 'times' : null;
+      const V = num(m4[4].split(' = ').pop());
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('chainslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('chainslip', key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      // dy/dx done right, checked against a nudge of y worked here
+      const D = n * Math.pow(u0, n - 1) * gdf(x0), yv = x => Math.pow(gf(x), n), nud = (yv(x0 + 1e-4) - yv(x0 - 1e-4)) / 2e-4;
+      if (Math.abs(nud - D) > 1e-3 * Math.max(1, Math.abs(D))) fail('chainslip', key, `dy/dx = ${D} disagrees with a nudge, ${nud}`);
+      if (V === D) fail('chainslip', key, 'the slip leaves dy/dx right');
+      if (!D || u0 === 0 || gdf(x0) === 0) fail('chainslip', key, 'a round whose right answer is 0, or whose inside or slope is 0 at x');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('chainslip', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let q = 0; q < missN; q++) {
+        const i = fine[q], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('chainslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: the slope of ${gs} is ${gds}${b ? `, and the ${ng(b)} only shifts u, so it adds nothing to the slope` : ''}.`,
+          `Line 2 holds: the power rule brings the ${n} down and takes one off it, so u${UP[n]} has slope ${n}${pw('u', n - 1)}.`,
+          `Line 3 holds: with dy/du and du/dx as lines 1 and 2 have them, the chain rule puts u = ${gs} into dy/du and multiplies by du/dx.`,
+          `Line 4 holds: put x = ${ng(x0)} into line 3 as it stands, and it gives ${m4[4]}.`][i];
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('chainslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="ChainSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== q + 1) fail('chainslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== q + 1 || env.renders !== r0) fail('chainslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('chainslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('chainslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('chainslip', key, 'no fresh y after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'LINK MENDER / 5 slips found') fail('chainslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('chainslip', key, `the toast is ${env.toasts[nt]}`); }
+      const right3 = `${n}${pw('(' + gs + ')', n - 1)} × ${sq ? '2x' : pn(a)}`, U = pn(u0);
+      const named = {
+        const: `Line 1 is the slip: it lets the ${ng(b)} into the slope. A constant only shifts u up or down, so du/dx = ${gds}.`,
+        kept: `Line 2 is the slip: it keeps the power at ${n}. The power rule takes one off: dy/du = ${n}${pw('u', n - 1)}.`,
+        noinner: `Line 3 is the slip: it stops at the outer slope and leaves du/dx off. The chain rule multiplies by it: dy/dx = ${right3}.`,
+        atx: `Line 3 is the slip: it takes the outer slope at x, not at u = ${gs}. Put u in: dy/dx = ${right3}.`,
+        times: `Line 4 is the slip: it works ${U}${UP[n - 1]} as ${U} × ${n - 1}. A power multiplies ${U} by itself: ${U}${UP[n - 1]} = ${ng(Math.pow(u0, n - 1))}.`
+      }[Q.slip];
+      const nr = Math.round(nud * 100) / 100;
+      const after = `${named} Done right, dy/dx = ${ng(D)} at x = ${ng(x0)}, and a nudge agrees: from x = ${ng(x0)} − 0.001 to ${ng(x0)} + 0.001, Δy/Δx ≈ ${ng(Object.is(nr, -0) ? 0 : nr)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('chainslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('chainslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if (squares < rounds * 0.2) fail('chainslip', 'deal', `an inside x² + b comes ${squares} times in ${rounds} rounds`);
+  if (fives !== 20) fail('chainslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See a chain rule slope worked through, and find the line where it goes wrong']]")) fail('chainslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.mode==='curve' ? ParamWalk.html() : this.mode==='slip' ? ChainSlip.html() : '';")) fail('chainslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see a chain rule slope worked through, and find the line where it goes wrong.</div>')) fail('chainslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, squares };
+})();
+
 /* Which det A? The pick-a-determinant round in the cofactor workshop. Every
    number on screen is read back off its button and checked against the slip
    it is named as, worked out here from A alone (det A by Sarrus' rule, so it
@@ -40567,6 +40709,7 @@ console.log(`  row moves pressed ${pad(cofMovesNotes.presses.toLocaleString(), 1
 console.log(`  Cramer ratios read ${pad(elimCramerNotes.ratios.toLocaleString(), 16)}  (every b the steppers allow on the elimination workshop's three systems, b put in each column: every det worked again, each ratio checked to solve its system, ${elimCramerNotes.drawn.toLocaleString()} gold parallelograms read back off the drawing and measured by the shoelace rule against the blue one, ${elimCramerNotes.flats.toLocaleString()} flat states told apart into no solution or a whole line, ${elimCramerNotes.checks.toLocaleString()} checks put back into both equations)`);
 console.log(`  slips found         ${pad(elimSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the elimination workshop, all four lines read back off their buttons and checked against the line before from the rows alone, exactly one going wrong and as the slip it is named; ${elimSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${elimSlipNotes.fracs.toLocaleString()} rounds carrying a fraction)`);
 console.log(`  minors mended       ${pad(cofSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the cofactor workshop, all four lines read back off their buttons and checked from A alone, exactly one going wrong and as the slip it is named, det A worked by Sarrus' rule; ${cofSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${cofSlipNotes.zeros.toLocaleString()} matrices with a 0 in them)`);
+console.log(`  links mended        ${pad(chainSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the chain rule workshop, all four lines read back off their buttons and checked from y alone, exactly one going wrong and as the slip it is named, dy/dx checked by a nudge; ${chainSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${chainSlipNotes.squares.toLocaleString()} with x² inside)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
 console.log(`  hidden slopes found ${pad(impPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-slope in the implicit slope workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the curve's real slope; ${impPickNotes.misses.toLocaleString()} wrong picks checked against 2ax + by + (bx + 2cy)·y′ = 0, ${impPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${impPickNotes.wholeR.toLocaleString()} rounds whose slope is whole)`);

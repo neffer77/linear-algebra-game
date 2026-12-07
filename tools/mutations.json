@@ -1,82 +1,136 @@
 {
-  "change": "A hunt for comebacks",
+  "change": "Find the slip in the chain rule workshop",
   "mutations": [
     {
-      "name": "back: never rolled",
-      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
-      "replace": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>false,",
+      "name": "chainslip: the constant slip not made",
+      "find": "    const inner = s==='const' ? (S.sq ? '2x'+this.pm(S.b) : neg(S.a+S.b)) : this.gd(S);",
+      "replace": "    const inner = this.gd(S);",
       "run": "verify"
     },
     {
-      "name": "back: rolled before any foe is beaten",
-      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
-      "replace": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!Game.s,",
+      "name": "chainslip: the constant slip not followed",
+      "find": "    const iv = s==='const' ? (S.sq ? 2*x+S.b : S.a+S.b) : this.gdAt(S,x);",
+      "replace": "    const iv = this.gdAt(S,x);",
       "run": "verify"
     },
     {
-      "name": "back: asks for too many",
-      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}),",
-      "replace": "  {id:'back',   mk:()=>({n:R.i(1,4)}),",
+      "name": "chainslip: the kept power not followed",
+      "find": "    const k = s==='kept' ? n : n-1, base",
+      "replace": "    const k = n-1, base",
       "run": "verify"
     },
     {
-      "name": "back: pays too little",
-      "find": "from a quarter of your health or less`, gold:b=>150*b.n}",
-      "replace": "from a quarter of your health or less`, gold:b=>50*b.n}",
+      "name": "chainslip: the slope at x not followed",
+      "find": ", base = s==='atx' ? x : u;",
+      "replace": ", base = u;",
       "run": "verify"
     },
     {
-      "name": "back: plural lost",
-      "find": "`Win ${b.n} fight${b.n>1?'s':''} from a quarter",
-      "replace": "`Win ${b.n} fight from a quarter",
+      "name": "chainslip: the power as a product not made",
+      "find": "    const P = s==='times' ? base*k : Math.pow(base,k);",
+      "replace": "    const P = Math.pow(base,k);",
       "run": "verify"
     },
     {
-      "name": "back: a comeback win not counted",
-      "find": "    if(Comeback.on(this)) Bounty.bump('back',1);",
-      "replace": "    if(false) Bounty.bump('back',1);",
+      "name": "chainslip: the inner slope never left off",
+      "find": "    const D = n*P*(s==='noinner' ? 1 : iv);",
+      "replace": "    const D = n*P*iv;",
       "run": "verify"
     },
     {
-      "name": "back: any win counted",
-      "find": "    if(Comeback.on(this)) Bounty.bump('back',1);",
-      "replace": "    if(true) Bounty.bump('back',1);",
+      "name": "chainslip: line 2 kept as right",
+      "find": "so dy/du = ${n}${this.pw('u', S.slip==='kept' ? n : n-1)}`,",
+      "replace": "so dy/du = ${n}${this.pw('u', n-1)}`,",
       "run": "verify"
     },
     {
-      "name": "back: row points nowhere",
-      "find": "    if(b.id==='back') return Object.assign(w, {ic:'💪'",
-      "replace": "    if(b.id==='backx') return Object.assign(w, {ic:'💪'",
+      "name": "chainslip: line 3 keeps du/dx when it drops it",
+      "find": "    if(s==='noinner') return outer;\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "back: tag says nothing",
-      "find": "    return !b ? '' : b.n-b.p===1 ? `  ·  📜 a win here pays 🪙 ${b.gold}` : `  ·  📜 a win here makes ${b.p+1} of ${b.n}`;",
-      "replace": "    return '';",
+      "name": "chainslip: line 3 at u when the slip is at x",
+      "find": "    const outer = n+(s==='atx' ? this.pw('x',v.k) : this.pw(G,v.k));",
+      "replace": "    const outer = n+this.pw(G,v.k);",
       "run": "verify"
     },
     {
-      "name": "back: tag never says the last",
-      "find": "    return !b ? '' : b.n-b.p===1 ? `  ·  📜 a win here pays",
-      "replace": "    return !b ? '' : b.n-b.p===0 ? `  ·  📜 a win here pays",
+      "name": "chainslip: a slip that changes nothing kept",
+      "find": "    return v.D!==D && Math.abs(v.D)<=2000;",
+      "replace": "    return Math.abs(v.D)<=2000;",
       "run": "verify"
     },
     {
-      "name": "back: tag counts wrong",
-      "find": "a win here makes ${b.p+1} of ${b.n}`;",
-      "replace": "a win here makes ${b.p} of ${b.n}`;",
+      "name": "chainslip: a constant slip with no constant",
+      "find": "    if(s==='const' && S.b===0) return false;\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "back: a met hunt still said",
-      "find": "g.bounties.find(x=>x.id==='back' && x.p<x.n) : null;\n    return !b",
-      "replace": "g.bounties.find(x=>x.id==='back') : null;\n    return !b",
+      "name": "chainslip: a zero inside kept",
+      "find": "    if(u===0 || gv===0 || D===0",
+      "replace": "    if(gv===0 || D===0",
       "run": "verify"
     },
     {
-      "name": "back: not said beside the comeback",
-      "find": "'+Math.round(this.MUL*100)+'%'+Bounty.backTag() : ''; },",
-      "replace": "'+Math.round(this.MUL*100)+'%' : ''; },",
+      "name": "chainslip: the slips at the wrong lines",
+      "find": "  at(s){ return {const:0,kept:1,noinner:2,atx:2,times:3}[s]; },",
+      "replace": "  at(s){ return {const:0,kept:1,noinner:2,atx:3,times:3}[s]; },",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: the same slip twice running",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={n:",
+      "replace": "    const kinds=this.SLIPS.slice();\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={n:",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: no x² inside",
+      "find": "sq:R.i(0,2)===0, a:R.pick([2,3,-2])",
+      "replace": "sq:false, a:R.pick([2,3,-2])",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: a first try not counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LINK MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LINK MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: no banner at five",
+      "find": "Celebrate.banner('LINK MENDER'",
+      "replace": "Celebrate.banner('LINK MENDERS'",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: a holding line not shut",
+      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ChainSlip",
+      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ChainSlip",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: the line 1 check says the wrong slope",
+      "find": "    if(i===0) return `Line 1 holds: the slope of ${this.g(S)} is ${this.gd(S)}",
+      "replace": "    if(i===0) return `Line 1 holds: the slope of ${this.g(S)} is ${this.carry(S).inner}",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: the times slip names the wrong power",
+      "find": "it works ${U}${this.SUP[n-1]} as ${U} × ${n-1}.",
+      "replace": "it works ${U}${this.SUP[n]} as ${U} × ${n}.",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: the nudge reads the slip",
+      "find": "  nudge(S){ const x=S.x0, h=this.H; return (this.yAt(S,x+h)-this.yAt(S,x-h))/(2*h); },",
+      "replace": "  nudge(S){ return this.carry(S).D; },",
+      "run": "verify"
+    },
+    {
+      "name": "chainslip: the mode offered nowhere",
+      "find": "['slip','🔎 Find the slip','See a chain rule slope worked through",
+      "replace": "['slip!','🔎 Find the slip','See a chain rule slope worked through",
       "run": "verify"
     }
   ]

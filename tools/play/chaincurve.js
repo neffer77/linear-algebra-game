@@ -38,9 +38,9 @@ module.exports = {
       /Or let x and y both move with t: step along a curve and read its slope as dy\/dt over dx\/dt\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeChain');
     t.eq('the chain rule workshop opens', await t.screen(), 's-chain');
-    t.eq('the two links is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('the two links is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Along a curve/);
-    t.eq('along a curve is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('along a curve is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the two links step aside', away);
 

@@ -1427,7 +1427,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 
   <div class="screen" id="s-chain">
     <div class="panel"><h2>⛓️ Chain Rule Workshop</h2><div class="sub">y is built in two links: u = g(x), then y = f(u). Move x and watch how fast each link moves: u moves g′(x) times as fast as x, y moves f′(u) times as fast as u, so y moves f′(u) × g′(x) times as fast as x.</div></div>
-    <div id="chMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Follow the two links, pick dy/dx, or step along a curve"></div>
+    <div id="chMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Follow the two links, pick dy/dx, step along a curve, or find the slip"></div>
     <div class="panel">
       <div id="chPick"></div>
       <div id="chPairs" class="wsModes" role="group" aria-label="The two links"></div>
@@ -20907,7 +20907,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⛓️ Chain Rule Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">One function inside another: see why their slopes multiply, check it with a nudge, and catch out the slip everybody makes once. Then turn it round: see y = f(g(x)), and pick which of four formulas is its slope. Or let x and y both move with t: step along a curve and read its slope as dy/dt over dx/dt.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">One function inside another: see why their slopes multiply, check it with a nudge, and catch out the slip everybody makes once. Then turn it round: see y = f(g(x)), and pick which of four formulas is its slope. Or let x and y both move with t: step along a curve and read its slope as dy/dt over dx/dt. Or find the slip: see a chain rule slope worked through, and find the line where it goes wrong.</div>
          <button class="btn sm" id="tomeChain" style="width:auto;margin-top:8px" onclick="Chain.open()">Open the chain rule workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -28938,11 +28938,11 @@ const Chain = {
   rule(s){ this.slip=s; this.touched=true; this.render(); },
   moveX(by){ const v=this.xh+by; if(v<this.XLO || v>this.XHI) return; this.xh=v; this.touched=true; this.render(); },
   render(){
-    document.getElementById('chMode').innerHTML=[['link','⛓️ Two links','Follow the two links and watch their slopes multiply'],['pick','🎯 Which dy/dx?','See y = f(g(x)) and pick which of four formulas is its slope'],['curve','🌀 Along a curve','Step t along a curve drawn by x(t) and y(t), and read its slope as dy/dt over dx/dt']]
+    document.getElementById('chMode').innerHTML=[['link','⛓️ Two links','Follow the two links and watch their slopes multiply'],['pick','🎯 Which dy/dx?','See y = f(g(x)) and pick which of four formulas is its slope'],['curve','🌀 Along a curve','Step t along a curve drawn by x(t) and y(t), and read its slope as dy/dt over dx/dt'],['slip','🔎 Find the slip','See a chain rule slope worked through, and find the line where it goes wrong']]
       .map(([m,t,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.mode===m}" onclick="Chain.setMode('\${m}')" aria-label="\${l}">\${t}</button>\`).join('');
     const pick=this.mode!=='link';
     for(const id of ['chPairs','chFig','chRules','chXs','chRead','chGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('chPick').innerHTML=this.mode==='pick' ? ChainPick.html() : this.mode==='curve' ? ParamWalk.html() : '';
+    document.getElementById('chPick').innerHTML=this.mode==='pick' ? ChainPick.html() : this.mode==='curve' ? ParamWalk.html() : this.mode==='slip' ? ChainSlip.html() : '';
     if(pick) return;
     const P=this.pair(), x=this.x();
     document.getElementById('chPairs').innerHTML=this.PAIRS.map((p,i)=>
@@ -28971,6 +28971,153 @@ const Chain = {
         Celebrate.banner('LINK BY LINK','every chain followed','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip. The chain rule workshop's fourth mode ----------
+   y = (g(x))ⁿ is worked through in four lines: u = g(x) and du/dx, then
+   y = uⁿ and dy/du, then the chain rule dy/dx = dy/du × du/dx, then its value
+   at one x. One line holds a slip people make, and every line after it
+   follows from that slip correctly, so the value comes out wrong and the
+   knight checks each line to find where. The slips: a constant let into the
+   inner slope, the power kept in the outer slope, the inner slope left off,
+   the outer slope taken at x instead of at u, and a power worked as a
+   product. A line that holds is shut and checked; the slip, found, is named
+   and put right, and the value is checked with a nudge of the curve. No two
+   rounds in a row share a slip. Nothing is saved, and there is no clock. */
+const ChainSlip = {
+  SLIPS:['const','kept','noinner','atx','times'],
+  RULE:'dy/dx is worked through line by line: the inside u and its slope du/dx, the outside y = uⁿ and its slope dy/du, then the chain rule dy/dx = dy/du × du/dx, then its value at one x. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  SUP:['⁰','','²','³','⁴'],
+  H:0.001,
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  pm:b=>b>0 ? ' + '+b : b<0 ? ' − '+(-b) : '',
+  // the inside, u = g(x): a x + b, or x² + b
+  g(S){ return S.sq ? 'x²'+this.pm(S.b) : (S.a===-1?'−':neg(S.a))+'x'+this.pm(S.b); },
+  gd(S){ return S.sq ? '2x' : neg(S.a); },
+  gAt(S,x){ return S.sq ? x*x+S.b : S.a*x+S.b; },
+  gdAt(S,x){ return S.sq ? 2*x : S.a; },
+  yAt(S,x){ return Math.pow(this.gAt(S,x), S.n); },
+  dy(S){ return S.n*Math.pow(this.gAt(S,S.x0), S.n-1)*this.gdAt(S,S.x0); },
+  at(s){ return {const:0,kept:1,noinner:2,atx:2,times:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, n=S.n, x=S.x0, u=this.gAt(S,x);
+    const inner = s==='const' ? (S.sq ? '2x'+this.pm(S.b) : neg(S.a+S.b)) : this.gd(S);
+    const iv = s==='const' ? (S.sq ? 2*x+S.b : S.a+S.b) : this.gdAt(S,x);
+    const k = s==='kept' ? n : n-1, base = s==='atx' ? x : u;
+    const P = s==='times' ? base*k : Math.pow(base,k);
+    const D = n*P*(s==='noinner' ? 1 : iv);
+    return {inner, iv, k, base, P, D, u};
+  },
+  ok(S){
+    const u=this.gAt(S,S.x0), gv=this.gdAt(S,S.x0), D=this.dy(S), s=S.slip;
+    if(u===0 || gv===0 || D===0 || Math.abs(D)>400 || Math.abs(u)>5) return false;
+    if(s==='const' && S.b===0) return false;
+    if(s==='times' && S.n<3) return false;
+    const v=this.carry(S);
+    return v.D!==D && Math.abs(v.D)<=2000;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const S={n:R.i(2,4), sq:R.i(0,2)===0, a:R.pick([2,3,-2]), b:R.i(-3,3), x0:R.i(-1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {n:3, sq:false, a:3, b:-1, x0:1, slip:'kept'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || this.g(S)+S.n+S.x0!==this.g(prev)+prev.n+prev.x0) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a power of something written: (3x − 1)³, or just (3x − 1) to the first
+  pw(t,k){ return k===1 ? t : t+this.SUP[k]; },
+  // dy/dx in x, as line 3 writes it
+  three(S,v){
+    const s=S.slip, n=S.n, G='('+this.g(S)+')';
+    const outer = n+(s==='atx' ? this.pw('x',v.k) : this.pw(G,v.k));
+    if(s==='noinner') return outer;
+    return \`\${outer} × \${/^−?\\d+$/.test(v.inner) ? this.pn(v.iv) : v.inner.includes(' ') ? '('+v.inner+')' : v.inner}\`;
+  },
+  usub(S){ const x=this.pn(S.x0); return S.sq ? \`\${x}²\${this.pm(S.b)}\` : \`\${neg(S.a)} × \${x}\${this.pm(S.b)}\`; },
+  // line 4's sum: n × base^k × du/dx, with the power worked out, = the value
+  four(S,v){
+    const s=S.slip, n=S.n, B=this.pn(v.base);
+    const tail = s==='noinner' ? '' : ' × '+this.pn(v.iv);
+    const first = \`\${n} × \${this.pw(B,v.k)}\${tail}\`;
+    const mid = v.k===1 ? '' : \` = \${n} × \${this.pn(v.P)}\${tail}\`;
+    return \`\${first}\${mid} = \${neg(v.D)}\`;
+  },
+  lines(S){
+    const v=this.carry(S), n=S.n;
+    return [
+      \`u = \${this.g(S)}, so du/dx = \${v.inner}\`,
+      \`y = u\${this.SUP[n]}, so dy/du = \${n}\${this.pw('u', S.slip==='kept' ? n : n-1)}\`,
+      \`dy/dx = dy/du × du/dx = \${this.three(S,v)}\`,
+      \`At x = \${neg(S.x0)}, u = \${this.usub(S)} = \${neg(v.u)}, so dy/dx = \${this.four(S,v)}\`
+    ];
+  },
+  holds(S,i){
+    const n=S.n, v=this.carry(S);
+    if(i===0) return \`Line 1 holds: the slope of \${this.g(S)} is \${this.gd(S)}\${S.b ? \`, and the \${neg(S.b)} only shifts u, so it adds nothing to the slope\` : ''}.\`;
+    if(i===1) return \`Line 2 holds: the power rule brings the \${n} down and takes one off it, so u\${this.SUP[n]} has slope \${n}\${this.pw('u',n-1)}.\`;
+    if(i===2) return \`Line 3 holds: with dy/du and du/dx as lines 1 and 2 have them, the chain rule puts u = \${this.g(S)} into dy/du and multiplies by du/dx.\`;
+    return \`Line 4 holds: put x = \${neg(S.x0)} into line 3 as it stands, and it gives \${this.four(S,v)}.\`;
+  },
+  named(S){
+    const n=S.n, u=this.gAt(S,S.x0), T=Object.assign({},S,{slip:''}), right=this.three(T, this.carry(T));
+    if(S.slip==='const') return \`Line 1 is the slip: it lets the \${neg(S.b)} into the slope. A constant only shifts u up or down, so du/dx = \${this.gd(S)}.\`;
+    if(S.slip==='kept') return \`Line 2 is the slip: it keeps the power at \${n}. The power rule takes one off: dy/du = \${n}\${this.pw('u',n-1)}.\`;
+    if(S.slip==='noinner') return \`Line 3 is the slip: it stops at the outer slope and leaves du/dx off. The chain rule multiplies by it: dy/dx = \${right}.\`;
+    if(S.slip==='atx') return \`Line 3 is the slip: it takes the outer slope at x, not at u = \${this.g(S)}. Put u in: dy/dx = \${right}.\`;
+    const U=this.pn(u);
+    return \`Line 4 is the slip: it works \${U}\${this.SUP[n-1]} as \${U} × \${n-1}. A power multiplies \${U} by itself: \${U}\${this.SUP[n-1]} = \${neg(Math.pow(u,n-1))}.\`;
+  },
+  nudge(S){ const x=S.x0, h=this.H; return (this.yAt(S,x+h)-this.yAt(S,x-h))/(2*h); },
+  worked(S){
+    const r=Math.round(this.nudge(S)*100)/100;
+    return \`\${this.named(S)} Done right, dy/dx = \${neg(this.dy(S))} at x = \${neg(S.x0)}, and a nudge agrees: from x = \${neg(S.x0)} − 0.001 to \${neg(S.x0)} + 0.001, Δy/Δx ≈ \${neg(Object.is(r,-0)?0:r)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LINK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Chain.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="chsY" style="text-align:center;margin-bottom:4px;font-size:18px;font-weight:700">y = \${this.pw('('+this.g(S)+')', S.n)}</div>\`;
+    out+=\`<div id="chsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ChainSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="chsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 
