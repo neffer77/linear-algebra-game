@@ -37451,6 +37451,14 @@ const matchUpNotes = (() => {
   // the answers are shuffled, not shown in the riddles' order
   want(same < made / 3, 'shuffled', `${same} of ${made} in the riddles' order`);
   want(MU.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no three: met alone, it is not offered; met beside one that deals, the three always come
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(MU.btn() === '' && !MU.able('dot') && !MU.able('mag'), 'figures only', MU.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { MU.cur = null; MU.ask(); if (MU.cur && MU.cur.k === 'det2') dealt++; }
+  want(MU.btn().includes('id="trainMatch"') && MU.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  MU.cur = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (MU.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
   want(MU.btn().includes('id="trainMatch" onclick="MatchUp.ask()">🔗 Match up'), 'met', MU.btn());
@@ -37647,6 +37655,18 @@ const oddOneNotes = (() => {
   want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
   // only for a knight who has met a topic
   want(OD.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no four: met alone, it is not offered; met beside one that deals, the four always comes
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(OD.btn() === '' && !OD.able('dot') && !OD.able('mag'), 'figures only', OD.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { OD.cur = null; OD.ask(); if (OD.cur && OD.cur.k === 'det2') dealt++; }
+  want(OD.btn().includes('id="trainOdd"') && OD.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // the odd one is taken from the next other rule when the first is drawn only with a figure
+  let past = 0;
+  for (let i = 0; i < 200; i++) { const c = OD.make('det2'); if (c && !buildQuestion(c.j, 2).fig) past++; }
+  want(past === 200, 'odd figure', `${past} of 200`);
+  OD.cur = null; els.trainPick = null; els.trainRun = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (OD.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
   want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out'), 'met', OD.btn());

@@ -1,5 +1,5 @@
 {
-  "change": "The call out says what its twist does",
+  "change": "The call out says what its twist does Odd one out and Match up always deal.",
   "mutations": [
     {
       "name": "call says: line dropped",
@@ -13,6 +13,42 @@
       "file": "index.html",
       "find": "id=\"eliteCallSay\">${K.ic} ${K.nm}: ${K.say}</div>",
       "replace": "id=\"eliteCallSay\">${K.ic} ${K.nm}</div>",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: odd one from the first other rule only",
+      "find": "    for(const o of opts){ if(o.k===k || odd) continue; const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }",
+      "replace": "    for(const o of opts.filter(o=>o.k!==k).slice(0,1)){ if(o.k===k || odd) continue; const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: odd one out offered on figures",
+      "find": "    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainOdd\"",
+      "replace": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainOdd\"",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: match up offered on figures",
+      "find": "    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainMatch\"",
+      "replace": "    if(!Game.s || !NameRule.met().length) return '';\n    return `<button class=\"btn sm\" id=\"trainMatch\"",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: draws from every met topic",
+      "find": "  topics(){ return NameRule.met().filter(k=>this.able(k)); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainOdd\"",
+      "replace": "  topics(){ return NameRule.met(); },\n  btn(){\n    if(!Game.s || !this.topics().length) return '';\n    return `<button class=\"btn sm\" id=\"trainOdd\"",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: odd tries one topic",
+      "find": "    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"oddDrill\"",
+      "replace": "    for(const k of R.shuffle(met).slice(0,1)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"oddDrill\"",
+      "run": "verify"
+    },
+    {
+      "name": "always deals: match tries one topic",
+      "find": "    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"matchDrill\"",
+      "replace": "    for(const k of R.shuffle(met).slice(0,1)) for(let i=0; i<6 && !c; i++) c=this.make(k);\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"matchDrill\"",
       "run": "verify"
     }
   ]

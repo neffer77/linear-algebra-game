@@ -47223,7 +47223,7 @@ const KindUp = {
    rules. Riddles drawn with a figure are left out, so the four read as words.
    Nothing is recorded and nothing saved: the tally is the sitting's. */
 const OddOne = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
   one(k){
     let st=null;
@@ -47233,26 +47233,35 @@ const OddOne = {
   },
   make(k){
     const opts=NameRule.options(k); if(!opts) return null;
-    const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();
+    const qs=[], seen=new Set();
     for(let i=0; i<12 && qs.length<3; i++){
       const x=this.one(k);
       if(x && !seen.has(x.q)){ seen.add(x.q); qs.push(x); }
     }
     if(qs.length<3) return null;
-    const odd=this.one(j);
-    if(!odd || seen.has(odd.q)) return null;
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    let odd=null;
+    for(const o of opts){ if(o.k===k || odd) continue; const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }
+    if(!odd) return null;
+    const j=odd.k;
     return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false};
   },
+  // a topic whose riddles all come with a figure deals no four, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
+    if(!Game.s || !this.topics().length) return '';
     return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out
         <span class="small" style="font-weight:400"><br>Four riddles, three of one kind: spot the one that needs another rule</span></button>\`;
   },
   tally(){ return this.n ? \`Spotted \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
@@ -47298,7 +47307,7 @@ const OddOne = {
    answer after. Riddles drawn with a figure are left out. Nothing is recorded
    and nothing saved: the tally is the sitting's. */
 const MatchUp = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic and its answer, read without a figure, or none
   one(k){
     let st=null;
@@ -47319,16 +47328,22 @@ const MatchUp = {
     if(xs.length<3) return null;
     return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
   },
+  // a topic whose riddles all come with a figure deals no three, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
+    if(!Game.s || !this.topics().length) return '';
     return \`<button class="btn sm" id="trainMatch" onclick="MatchUp.ask()">🔗 Match up
         <span class="small" style="font-weight:400"><br>Three riddles, three answers: say which answer is whose</span></button>\`;
   },
   tally(){ return this.n ? \`Matched \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
