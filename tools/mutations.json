@@ -1,82 +1,10 @@
 {
-  "change": "Sir Corvin at your side",
+  "change": "Fill the gap: other lengths checked",
   "mutations": [
     {
-      "name": "corvin: rides into any fight",
-      "find": "B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]",
-      "replace": "B.mode==='campaign' && B.foe && !B.foe.rival && B.ri!=null && this.beat[B.ri]",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: rides unbeaten",
-      "find": "B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]",
-      "replace": "B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: rides any mode",
-      "find": "B.mode==='campaign' && B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]",
-      "replace": "B.foe && B.foe.boss && !B.foe.rival && B.ri!=null && this.beat[B.ri]",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: takes every blow",
-      "find": "    B.corvin=false; B.corvinTook=true;",
-      "replace": "    B.corvinTook=true;",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: takes a rite's blow",
-      "find": "    if(!B || !B.corvin || B.rite) return false;",
-      "replace": "    if(!B || !B.corvin) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: never takes it",
-      "find": "    if(Rival.cover(this)) return 0;\n",
-      "replace": "    if(false) return 0;\n",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: after the parry",
-      "find": "    if(Rival.cover(this)) return 0;\n    if(Parry.turn(this)) return 0;",
-      "replace": "    if(Parry.turn(this)) return 0;\n    if(Rival.cover(this)) return 0;",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: not on the power bar",
-      "find": "+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)",
-      "replace": "+Parry.tag(this)+Satchel.tag(this)",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: not told",
-      "find": "      Rival.covered(!inRite && this.corvinTook)+\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: told again",
-      "find": "this.parried=false; this.corvinTook=false;",
-      "replace": "this.parried=false;",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: not ridden",
-      "find": "    this.corvin=Rival.rides(this); this.corvinTook=false;",
-      "replace": "    this.corvin=false; this.corvinTook=false;",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: tag stays",
-      "find": "  tag(B){ return B && B.corvin ? '  ·  🤝 Corvin at your side' : ''; },",
-      "replace": "  tag(B){ return B && (B.corvin || B.corvinTook) ? '  ·  🤝 Corvin at your side' : ''; },",
-      "run": "verify"
-    },
-    {
-      "name": "corvin: yield silent",
-      "find": "<div class=\"small\" id=\"rivalRides\"",
-      "replace": "<div class=\"small\" hidden id=\"rivalRides\"",
+      "name": "gap: other lengths",
+      "find": "        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;",
+      "replace": "        const b=this.one(k); if(!b) continue;",
       "run": "verify"
     }
   ]

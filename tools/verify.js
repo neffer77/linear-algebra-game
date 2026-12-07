@@ -37827,6 +37827,9 @@ const gapStepNotes = (() => {
   for (let r = 0; r < 20; r++) { const c = G.make('x'); want(!!c && c.j === 1, 'same steps', JSON.stringify(c && c.j)); }
   G.one = () => ({ q: 'q', xs: ['a', 'b', 'c'] });
   want(G.make('x') === null, 'none differ', 'a gap dealt where no step differs');
+  // only riddles of the same length line up step for step, so others give no fakes
+  let k2 = 0; G.one = () => k2++ ? { q: 'q', xs: ['the rule', `other ${k2}`, 'what it means', 'one more'] } : { q: 'q', xs: ['the rule', 'numbers', 'what it means'] };
+  want(G.make('x') === null, 'other lengths', 'a gap filled from riddles of another length');
   G.one = one;
   // offered once a met topic can be dealt a gap
   want(G.btn() === '', 'none met', G.btn());
