@@ -42590,6 +42590,142 @@ const simpSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  parabolas mended         ${pad(simpSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Simpson workshop, every line read back off its button and worked again from the quartic, its interval and its strips alone, exactly one going wrong at its slip's own line, the right S over the exact area by just 2c·(b − a)·h⁴/15; ${simpSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the cross product workshop. Every round's four lines are
+   read back off their buttons as numbers and checked from u and v alone: each
+   slot against the two products the rule builds it from, taken away, and the
+   square test against the slots as written, each part times u's matching
+   part. Exactly one line must go wrong, at the slip's own line and as the slip
+   it is named, each line after it following from it correctly, and the test
+   must come out other than 0. u × v itself is worked here as a determinant
+   along its top row, and checked square to both u and v. */
+const crossSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Cross = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    cut('const CrossPick = {', '/* ---------- Find the slip. The cross product') +
+    cut('const CrossSlip = {', '\nconst Cross = {') + 'return CrossSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('crossslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? '(' + ng(n) + ')' : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const vec = w => `⟨${w.map(ng).join(', ')}⟩`;
+  const read = () => txt(S.html().split('id="crsRead"')[1].replace(/^[^>]*>/, ''));
+  // u × v as a determinant along its top row of i, j, k: i(u₂v₃ − u₃v₂) − j(u₁v₃ − u₃v₁) + k(u₁v₂ − u₂v₁)
+  const crossOf = (u, v) => [u[1] * v[2] - u[2] * v[1], -(u[0] * v[2] - u[2] * v[0]), u[0] * v[1] - u[1] * v[0]];
+  const dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+  const dw = (w, x, L, X) => { const t = w.map((c, i) => c * x[i]); let s = ng(t[0]); for (const q of t.slice(1)) s += ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}`;
+    return `${L}·${X} = ${w.map((c, i) => pn(c) + '·' + pn(x[i])).join(' + ')} = ${s} = ${ng(dot(w, x))}`; };
+  const P_ = '(\\(?−?\\d+\\)?)';
+  const sre = new RegExp(`^(First|Middle|Last) slot: (u₂v₃ [−+] u₃v₂|u₃v₁ − u₁v₃|u₁v₃ − u₃v₁|u₁v₂ − u₂v₁) = ${P_}·${P_} ([−+]) ${P_}·${P_} = (−?\\d+) ([−+]) ${P_} = (−?\\d+)$`);
+  const tre = new RegExp(`^Square test: \\(u × v\\)·u = ${P_}·${P_} \\+ ${P_}·${P_} \\+ ${P_}·${P_} = (−?\\d+) ([−+]) (\\d+) ([−+]) (\\d+) = (−?\\d+)$`);
+  const NM = ['First', 'Middle', 'Last'], FORM = ['u₂v₃ − u₃v₂', 'u₃v₁ − u₁v₃', 'u₁v₂ − u₂v₁'], KIND = ['plus', 'mid', 'neg', 'negneg'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 6131; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, u = Q.u, v = Q.v, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([u, v].every(x => x.length === 3 && x.every(c => Number.isInteger(c) && Math.abs(c) <= 3) && x.filter(c => c).length >= 2), key, `u or v is not small, or has two parts at 0: ${JSON.stringify([u, v])}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.u.join() + prev.v.join() !== u.join() + v.join(), key, 'the same pair comes twice in a row'); }
+      prev = Q;
+      const W = crossOf(u, v);
+      want(W.some(c => c) && dot(W, u) === 0 && dot(W, v) === 0, key, `u × v is not square to both, or is 0: ${W}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` u = ${vec(u)} , v = ${vec(v)} 1 `), key, 'the rule, u and v are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CrossSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('crossslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), sm = L.slice(0, 3).map(t => t.match(sre)), tm = L[3].match(tre);
+      if (sm.some(m => !m) || !tm) { fail('crossslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [], w = [];
+      // the products each slot is built from, in the rule's order: u₂v₃, u₃v₂; u₃v₁, u₁v₃; u₁v₂, u₂v₁
+      const PR = [[u[1], v[2], u[2], v[1]], [u[2], v[0], u[0], v[2]], [u[0], v[1], u[1], v[0]]];
+      for (let j = 0; j < 3; j++) {
+        const m = sm[j], f = [m[3], m[4], m[6], m[7]].map(num), op = m[5], p1 = num(m[8]), op2 = m[9], p2 = num(m[10]), res = num(m[11]);
+        w.push(res);
+        want(m[1] === NM[j], key, `line ${j + 1} is not the ${NM[j].toLowerCase()} slot`);
+        want(p1 === f[0] * f[1] && p2 === f[2] * f[3] && op2 === op, key, `line ${j + 1} gets its own products wrong: ${L[j]}`);
+        const shown = op === '+' ? p1 + p2 : p1 - p2;
+        ok[j] = m[2] === FORM[j] && op === '−' && f.join() === PR[j].join() && res === shown;
+        kind[j] = j === 0 && m[2] === 'u₂v₃ + u₃v₂' && op === '+' && f.join() === PR[0].join() && res === shown ? 'plus'
+          : j === 1 && m[2] === 'u₁v₃ − u₃v₁' && op === '−' && f.join() === [PR[1][2], PR[1][3], PR[1][0], PR[1][1]].join() && res === shown ? 'mid'
+          : j === 2 && m[2] === FORM[2] && op === '−' && f.join() === PR[2].join() && p2 < 0 && res === p1 + p2 ? 'neg' : null;
+        if (!ok[j] && !kind[j]) want(false, key, `line ${j + 1} goes wrong as no named slip: ${L[j]}`);
+      }
+      // the square test: the slots as lines 1 to 3 have them, times u's matching parts
+      const f = [tm[1], tm[2], tm[3], tm[4], tm[5], tm[6]].map(num), T = [num(tm[7]), (tm[8] === '+' ? 1 : -1) * +tm[9], (tm[10] === '+' ? 1 : -1) * +tm[11]], D = num(tm[12]);
+      want(f[0] === w[0] && f[2] === w[1] && f[4] === w[2] && f[1] === u[0] && f[3] === u[1] && f[5] === u[2], key, `line 4 is not the slots as written times u: ${L[3]}`);
+      want(D === T[0] + T[1] + T[2], key, `line 4 gets its own sum wrong: ${L[3]}`);
+      const tr = [0, 1, 2].map(i => f[2 * i] * f[2 * i + 1]);
+      ok[3] = T.join() === tr.join();
+      const flip = [0, 1, 2].filter(i => T[i] !== tr[i]);
+      kind[3] = flip.length && flip.every(i => f[2 * i] < 0 && f[2 * i + 1] < 0 && T[i] === -tr[i]) ? 'negneg' : null;
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('crossslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      if (at < 3) want(w[at] !== W[at], key, 'the slipped slot is the right number after all');
+      want(D !== 0, key, 'the square test comes out 0, so nothing is seen to go wrong');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let q = 0; q < missN; q++) {
+        const i = fine[q], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const PRi = PR[Math.min(i, 2)];
+        const wantH = i < 3
+          ? `Line ${i + 1} holds: the ${NM[i].toLowerCase()} slot is ${FORM[i]}, built from the other two parts and taking away: ${ng(PRi[0] * PRi[1])} − ${pn(PRi[2] * PRi[3])} = ${ng(W[i])}.`
+          : `Line 4 holds: a dot product multiplies matching parts and adds them, so with u × v as lines 1 to 3 have it, ${dw(w, u, '(u × v)', 'u')}. That is not 0, so the slip is in a line above.`;
+        want(read() === `${wantH} ${S.found} found this visit, ${S.firstTry} on the first try.`, key, `line ${i + 1} is checked as: ${read()} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CrossSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === q + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === q + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh pair after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'CROSS MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const sl = (a, b) => `${ng(a)} − ${pn(b)} = ${ng(a - b)}`;
+      let named;
+      if (Q.slip === 'plus') named = `Line 1 is the slip: it adds where the slot takes away. The first slot is u₂v₃ − u₃v₂ = ${sl(PR[0][0] * PR[0][1], PR[0][2] * PR[0][3])}.`;
+      else if (Q.slip === 'mid') named = `Line 2 is the slip: it works the middle slot the wrong way round, u₁v₃ − u₃v₁. The slots go round 2·3, 3·1, 1·2, so the middle one is u₃v₁ − u₁v₃ = ${sl(PR[1][0] * PR[1][1], PR[1][2] * PR[1][3])}.`;
+      else if (Q.slip === 'neg') { const a = PR[2][0] * PR[2][1], b = PR[2][2] * PR[2][3];
+        named = `Line 3 is the slip: it takes away ${pn(b)} as if it were ${-b}. Taking away a negative adds its size: ${sl(a, b)}, not ${ng(a + b)}.`; }
+      else { const i = [0, 1, 2].find(j => W[j] < 0 && u[j] < 0);
+        named = `Line 4 is the slip: it takes ${pn(W[i])}·${pn(u[i])} as ${ng(-W[i] * u[i])}. A negative times a negative is positive, ${pn(W[i])}·${pn(u[i])} = ${W[i] * u[i]}, so done right the test gives ${dw(W, u, '(u × v)', 'u')}.`; }
+      const after = `${named} Done right, u × v = ${vec(W)}, and it is square to both: ${dw(W, u, '(u × v)', 'u')} and ${dw(W, v, '(u × v)', 'v')}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === after, key, `after the find: ${read()} | want ${after}`);
+      want(/= 0 and \(u × v\)·v = .* = 0\. Here is a new one\./.test(after), key, 'u × v is not seen square to both');
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  want(script.includes("['slip','🔎 Find the slip','See u × v worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? CrossPick.html() : this.tab==='turn' ? CrossTurn.html() : CrossSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Turn v by hand, pick u × v, call it in or out, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see u × v worked out, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  cross products mended    ${pad(crossSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cross product workshop, every line read back off its button and checked from u and v alone, exactly one going wrong at its slip's own line, u × v worked again as a determinant and seen square to both; ${crossSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

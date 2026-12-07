@@ -450,6 +450,7 @@ const SUITES = [
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v
   require('./play/crossturn'), // call four pairs flat on the page: u × v out, in or zero
+  require('./play/crossslip'), // find the line where u × v goes wrong
   require('./play/undopick'), // see A, pick which of four matrices is A⁻¹
   require('./play/undosort'), // see four matrices, name what undoes each
   require('./play/nullpick'), // see a flat A, pick which of four arrows it crushes

@@ -1883,7 +1883,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ CROSS WORKSHOP ============ -->
   <div class="screen" id="s-cross">
     <div class="panel"><h2>✖️ Cross Product Workshop</h2><div class="sub">The cross product of two arrows in 3D is a third arrow, square to both. Turn v one part at a time and watch u × v worked out from the other two slots, check it is square to both, and see its length measure the area they span.</div></div>
-    <div id="crTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Turn v by hand, pick u × v, or call it in or out"></div>
+    <div id="crTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Turn v by hand, pick u × v, call it in or out, or find the slip"></div>
     <div class="panel">
       <div id="ckBox"></div>
       <div id="crSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which u"></div>
@@ -21213,7 +21213,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">✖️ Cross Product Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Turn v one part at a time and watch u × v come out square to both, worked from the other two slots. Point it straight up, set the area it measures, line v up with u, hit a target, and swap the order. Then turn it round: see u and v, and pick which of four arrows is u × v. Or call it in or out: for four pairs flat on the page, say whether u × v points out of the page, into it, or is zero.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Turn v one part at a time and watch u × v come out square to both, worked from the other two slots. Point it straight up, set the area it measures, line v up with u, hit a target, and swap the order. Then turn it round: see u and v, and pick which of four arrows is u × v. Or call it in or out: for four pairs flat on the page, say whether u × v points out of the page, into it, or is zero. Or find the slip: see u × v worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeCross" style="width:auto;margin-top:8px" onclick="Cross.open()">Open the cross product workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -39551,6 +39551,134 @@ const CrossPick = {
   }
 };
 
+/* ---------- Find the slip. The cross product workshop's fourth mode ----------
+   u × v is worked in four lines: its three slots, each built from the other
+   two parts and each taking away, then the square test, (u × v)·u, which
+   must come out 0. Here it does not: one line holds a slip people make (the
+   first slot added instead of taken away, the middle slot worked the wrong
+   way round, a negative taken away as if it were positive, or a negative
+   times a negative taken as negative) and every line after it follows from
+   that slip correctly. Tap the line that goes wrong. A line that holds is
+   shut and says why; the slip, found, is named and put right, and u × v is
+   checked square to both u and v. No two rounds in a row share a slip.
+   Nothing is saved, and there is no clock. */
+const CrossSlip = {
+  SLIPS:['plus','mid','neg','negneg'],
+  RULE:'u × v is worked line by line: the three slots u₂v₃ − u₃v₂, u₃v₁ − u₁v₃ and u₁v₂ − u₂v₁, each built from the other two parts and each taking away, then the square test: u × v stands square to u, so (u × v)·u must come out 0. Here it does not. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>CrossPick,
+  NM:['First','Middle','Last'],
+  FORM:['u₂v₃ − u₃v₂','u₃v₁ − u₁v₃','u₁v₂ − u₂v₁'],
+  at(s){ return {plus:0, mid:1, neg:2, negneg:3}[s]; },
+  // each slot as two products x·y and z·t, in the order the rule writes them
+  pairs(u,v){ const [a,b,e]=u, [p,q,s]=v; return [[b,s,e,q],[e,p,a,s],[a,q,b,p]]; },
+  // the parts of the square test, a negative times a negative taken as negative where the slip says
+  terms(w,u,slip){ return w.map((c,i)=>slip==='negneg' && c<0 && u[i]<0 ? -c*u[i] : c*u[i]); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, pr=this.pairs(S.u,S.v);
+    if(s==='mid') pr[1]=[pr[1][2],pr[1][3],pr[1][0],pr[1][1]];   // u₁v₃ − u₃v₁
+    const L=pr.map(([x,y,z,t])=>[x*y, z*t]);
+    const w=L.map(([m,n],i)=>(s==='plus' && i===0) || (s==='neg' && i===2) ? m+n : m-n);
+    const T=this.terms(w,S.u,s);
+    return {pr, L, w, T, D:T.reduce((x,y)=>x+y,0)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!r.w.some(c=>c)) return false;   // u and v on one line: u × v is 0, and the test passes whatever
+    if(S.slip==='plus' && !v.L[0][1]) return false;
+    if(S.slip==='neg' && !(v.L[2][1]<0)) return false;
+    if(S.slip==='negneg' && !r.w.some((c,i)=>c<0 && S.u[i]<0)) return false;
+    return v.D!==0;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const w=()=>[R.i(-3,3),R.i(-3,3),R.i(-3,3)];
+      const S={u:w(), v:w(), slip:s};
+      if(S.u.filter(x=>x).length<2 || S.v.filter(x=>x).length<2) continue;   // an arrow with two parts at 0 hides most slips
+      if(this.ok(S)) return S;
+    }
+    return {u:[1,-2,3], v:[2,1,-1], slip:'negneg'};
+  },
+  same(A,B){ return A.u.join()===B.u.join() && A.v.join()===B.v.join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a sum as written: 7 − 4 + 3
+  sum(T){ let s=neg(T[0]); for(const t of T.slice(1)) s+=` ${t<0?'−':'+'} ${Math.abs(t)}`; return s; },
+  slot(pr,L,w,i,form,op){
+    const P=this.P().pn, [x,y,z,t]=pr, [m,n]=L;
+    return `${this.NM[i]} slot: ${form} = ${P(x)}·${P(y)} ${op} ${P(z)}·${P(t)} = ${neg(m)} ${op} ${P(n)} = ${neg(w)}`;
+  },
+  test(S,v){ const P=this.P().pn; return `(u × v)·u = ${v.w.map((c,i)=>`${P(c)}·${P(S.u[i])}`).join(' + ')} = ${this.sum(v.T)} = ${neg(v.D)}`; },
+  lines(S){
+    const v=this.carry(S), s=S.slip;
+    return [0,1,2].map(i=>this.slot(v.pr[i], v.L[i], v.w[i], i,
+      s==='plus' && i===0 ? 'u₂v₃ + u₃v₂' : s==='mid' && i===1 ? 'u₁v₃ − u₃v₁' : this.FORM[i], s==='plus' && i===0 ? '+' : '−'))
+      .concat(`Square test: ${this.test(S,v)}`);
+  },
+  holds(S,i){
+    const v=this.carry(S), r=this.carry(this.right(S)), P=this.P().pn;
+    if(i<3){ const [m,n]=r.L[i];
+      return `Line ${i+1} holds: the ${this.NM[i].toLowerCase()} slot is ${this.FORM[i]}, built from the other two parts and taking away: ${neg(m)} − ${P(n)} = ${neg(m-n)}.`; }
+    return `Line 4 holds: a dot product multiplies matching parts and adds them, so with u × v as lines 1 to 3 have it, ${this.test(S,v)}. That is not 0, so the slip is in a line above.`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=this.P().pn, s=S.slip;
+    if(s==='plus'){ const [m,n]=r.L[0]; return `Line 1 is the slip: it adds where the slot takes away. The first slot is u₂v₃ − u₃v₂ = ${neg(m)} − ${P(n)} = ${neg(m-n)}.`; }
+    if(s==='mid'){ const [m,n]=r.L[1]; return `Line 2 is the slip: it works the middle slot the wrong way round, u₁v₃ − u₃v₁. The slots go round 2·3, 3·1, 1·2, so the middle one is u₃v₁ − u₁v₃ = ${neg(m)} − ${P(n)} = ${neg(m-n)}.`; }
+    if(s==='neg'){ const [m,n]=r.L[2]; return `Line 3 is the slip: it takes away ${P(n)} as if it were ${-n}. Taking away a negative adds its size: ${neg(m)} − ${P(n)} = ${neg(m-n)}, not ${neg(m+n)}.`; }
+    const i=r.w.findIndex((c,j)=>c<0 && S.u[j]<0), c=r.w[i], x=S.u[i];
+    return `Line 4 is the slip: it takes ${P(c)}·${P(x)} as ${neg(-c*x)}. A negative times a negative is positive, ${P(c)}·${P(x)} = ${c*x}, so done right the test gives ${this.test(S,r)}.`;
+  },
+  worked(S){
+    const F=this.P(), w=this.carry(this.right(S)).w;
+    return `${this.named(S)} Done right, u × v = ${F.vec(w)}, and it is square to both: ${F.dotWork(w,S.u,'(u × v)','u')} and ${F.dotWork(w,S.v,'(u × v)','v')}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CROSS MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cross.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="crsUV" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:${FIG_COL.a}">u = ${F.vec(S.u)}</span>, <span style="color:${FIG_COL.b}">v = ${F.vec(S.v)}</span></div>`;
+    out+=`<div id="crsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="CrossSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="crsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 const Cross = {
   SETS:[
     {id:'floor', btn:'On the floor', u:[2,0,0], v:[1,1,1]},
@@ -39659,11 +39787,11 @@ const Cross = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('crTab').innerHTML=[['hand','✖️ Turn v by hand','Turn v by hand and watch u × v worked out'],['pick','🎯 Which u × v?','See u and v, and pick which of four arrows is u × v'],['turn','🧭 In or out?','See pairs u and v flat on the page, and say whether u × v points out of it, into it, or is zero']]
+    document.getElementById('crTab').innerHTML=[['hand','✖️ Turn v by hand','Turn v by hand and watch u × v worked out'],['pick','🎯 Which u × v?','See u and v, and pick which of four arrows is u × v'],['turn','🧭 In or out?','See pairs u and v flat on the page, and say whether u × v points out of it, into it, or is zero'],['slip','🔎 Find the slip','See u × v worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Cross.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['crSets','crFig','crSteps','crSwapRow','crRead','crGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('ckBox').innerHTML=!pick ? '' : this.tab==='pick' ? CrossPick.html() : CrossTurn.html();
+    document.getElementById('ckBox').innerHTML=!pick ? '' : this.tab==='pick' ? CrossPick.html() : this.tab==='turn' ? CrossTurn.html() : CrossSlip.html();
     if(pick) return;
     document.getElementById('crSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Cross.pick(${i})" aria-label="${s.btn}: u = ${this.vec(s.u)}">${s.btn}</button>`).join('');
