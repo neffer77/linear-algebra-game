@@ -48,13 +48,13 @@ module.exports = {
     await t.ev(() => { window.__keep = [Bounty.claim, Quarry.of]; Bounty.claim = () => {}; Quarry.of = () => null; });
     await win(t, 'swift'); await finish(t);
     let r = await line(t);
-    t.ok('a first twist felled is said on the card, on a phone', r.text === '⭐ A twist new to this sitting: 💨 Swift, 1 of 11 felled.' && r.fits && r.wide, JSON.stringify(r));
+    t.ok('a first twist felled is said on the card, on a phone', r.text === '⭐ A twist new to this sitting: 💨 Swift, 1 of 12 felled.' && r.fits && r.wide, JSON.stringify(r));
     await win(t, 'swift'); await finish(t);
     r = await line(t);
     t.ok('the same twist again says nothing', r.text === null, JSON.stringify(r));
     await win(t, 'veiled'); await finish(t);
     r = await line(t);
-    t.ok('a second twist counts two', r.text === '⭐ A twist new to this sitting: 🌫️ Veiled, 2 of 11 felled.', JSON.stringify(r));
+    t.ok('a second twist counts two', r.text === '⭐ A twist new to this sitting: 🌫️ Veiled, 2 of 12 felled.', JSON.stringify(r));
     await t.ev(() => { UI.go('s-map'); UI.go('s-bestiary'); });
     await sleep(150);
     const p = await t.ev(() => {

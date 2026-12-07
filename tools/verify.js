@@ -12671,7 +12671,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 11 && E.ORDER.every(k => E.KINDS[k]), 'eleven', 'the twists the fight rolls moved; this check copies eleven');
+  want(E.ORDER.length === 12 && E.ORDER.every(k => E.KINDS[k]), 'twelve', 'the twists the fight rolls moved; this check copies twelve');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -38096,14 +38096,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 11 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 12 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 11 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 12 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 11 && S.twistLine(true) === head + 'Every twist felled this sitting, all 11: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 12 && S.twistLine(true) === head + 'Every twist felled this sitting, all 12: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -38119,7 +38119,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the eleven it has felled beside the elites, all eleven once they are,
+   many of the twelve it has felled beside the elites, all twelve once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -38148,7 +38148,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the eleven twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the twelve twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -38246,7 +38246,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the eleven twists this sitting
+/* The full set. The win that fells the last of the twelve twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -38284,7 +38284,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the eleven twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the twelve twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -38348,7 +38348,7 @@ const echoNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('echoing', key, msg); };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Magnitude' });
   const K = E.KINDS.echoing;
-  want(E.ORDER[E.ORDER.length - 1] === 'echoing' && K && K.nm === 'Echoing' && K.ic === '🔁' && K.say.endsWith('.') && !E.ORDER.slice(0, -1).some(k => E.KINDS[k].ic === '🔁'), 'kind', 'the dice never bring an echoing elite, or its sign is another\'s');
+  want(E.ORDER.includes('echoing') && K && K.nm === 'Echoing' && K.ic === '🔁' && K.say.endsWith('.') && !E.ORDER.filter(k => k !== 'echoing').some(k => E.KINDS[k].ic === '🔁'), 'kind', 'the dice never bring an echoing elite, or its sign is another\'s');
   // a fight, asked and answered as the fight does it
   const B = { foe: { nm: 'Meadow Slime', elite: 'echoing' }, asked: 0, cur: null, rite: null, old: null };
   const ask = (k, redo) => { B.asked++; const key = redo ? k : E.echo(B, k); B.cur = { key, redo: !!redo }; return key; };
@@ -38413,6 +38413,67 @@ const echoNotes = (() => {
   return { checks };
 })();
 console.log(`  echoing elite      ${pad(echoNotes.checks.toLocaleString(), 12)}  (an eleventh twist: a topic just got right is asked again two riddles on)`);
+/* An exacting elite: a twelfth twist. Every riddle whose answer can be built
+   (a number, a vector, a matrix) comes as a build, with nothing to pick
+   from, said above it; a first meeting, a true or false, a find-the-slip,
+   an answer that cannot be built, an old riddle, a rite, the daily and any
+   other foe are left as they are; the answers built are counted, right or
+   not, and the victory card reads them back. */
+const exactNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('exacting', key, msg); };
+  const can = { dot: 1, det2: 1 };
+  const Lesson = { buildable: q => !!(q && can[q.key]) };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'Lesson', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {}, Lesson);
+  const K = E.KINDS.exacting;
+  want(E.ORDER[E.ORDER.length - 1] === 'exacting' && K && K.nm === 'Exacting' && K.ic === '🧩' && K.say === 'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.' && !E.ORDER.slice(0, -1).some(k => E.KINDS[k].ic === '🧩'), 'kind', 'the dice never bring an exacting elite, or its sign is another\'s');
+  const fight = (o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'exacting' }, asked: 3, mode: 'campaign', rite: null, old: null, cur: { key: 'dot' }, lesson: { format: 'choose', step: null } }, o || {});
+  // what it builds
+  let B = fight();
+  want(E.exact(B) === true && B.lesson.format === 'build' && B.lesson.step === null && B.exactAt === 3, 'built', JSON.stringify(B));
+  want(E.exactTele(B) === '<span id="exactTele" style="color:#ffd166">🧩 <b>Exacting</b>: no answers to pick from. Build this one, and a right one lands a Perfect Strike.</span>', 'said', E.exactTele(B));
+  B = fight({ lesson: { format: 'choose', step: { lesson: 'x' } } });
+  want(E.exact(B) && B.lesson.step === null, 'step cleared', 'a built riddle kept a step in its place');
+  // what it leaves
+  for (const f of ['meet', 'tf', 'slip', 'build', 'rite']) {
+    B = fight({ lesson: { format: f, step: f === 'build' ? null : { lesson: f } } });
+    want(E.exact(B) === false && B.lesson.format === f && !B.exactAt && E.exactTele(B) === '', 'leaves ' + f, JSON.stringify(B));
+  }
+  for (const [nm, o] of [['cannot', { cur: { key: 'eigen2' } }], ['old', { old: { key: 'dot' } }], ['rite', { rite: { i: 0 } }], ['daily', { mode: 'daily' }], ['no lesson', { lesson: null }], ['no riddle', { cur: null }]]) {
+    B = fight(o);
+    want(E.exact(B) === false && !B.exactAt && (!B.lesson || B.lesson.format === 'choose') && E.exactTele(B) === '', nm, JSON.stringify(B));
+  }
+  for (const el of [...E.ORDER.filter(x => x !== 'exacting'), undefined]) {
+    B = fight({ foe: { nm: 'X', elite: el } });
+    want(E.exact(B) === false && B.lesson.format === 'choose' && E.exactTele(B) === '', 'other ' + el, 'another foe has its answers built');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.built(n, true); want(E.exact(n) === false && E.exactTele(n) === '' && E.exactLine(n) === '', 'none', 'no foe builds'); }
+  // what it counts: answers it had built, right or not; not a riddle it left, nor one whose working was shown
+  B = fight(); E.exact(B); E.built(B, true);
+  want(B.exactN === 1 && B.exactRight === 1, 'counted right', JSON.stringify(B));
+  B.asked = 4; B.lesson = { format: 'choose' }; E.exact(B); E.built(B, false);
+  want(B.exactN === 2 && B.exactRight === 1, 'counted miss', JSON.stringify(B));
+  B.asked = 5; B.cur = { key: 'eigen2' }; B.lesson = { format: 'choose' }; E.exact(B); E.built(B, true);
+  want(B.exactN === 2 && E.exactTele(B) === '', 'left uncounted', JSON.stringify(B));
+  B.asked = 6; B.cur = { key: 'det2' }; B.lesson = { format: 'choose' }; E.exact(B); B.shownWork = true; E.built(B, false);
+  want(B.exactN === 2, 'shown uncounted', 'an answer whose working was shown was counted as built');
+  B.shownWork = false; B.rite = { i: 0 }; E.built(B, true); B.rite = null;
+  want(B.exactN === 2 && E.exactTele(Object.assign({}, B, { rite: { i: 0 } })) === '', 'rite uncounted', JSON.stringify(B));
+  // the card
+  const L = (n, r) => E.exactLine({ exactN: n, exactRight: r }), head = '<div id="exactLine" style="color:#ffd166;font-weight:800;margin-top:6px">🧩 The exacting foe had you build ';
+  want(L(0, 0) === '' && E.exactLine({}) === '', 'card none', L(0, 0));
+  want(L(1, 1) === head + 'an answer with nothing to pick from, and you built it right.</div>' && L(1, 0) === head + 'an answer with nothing to pick from, and it slipped.</div>', 'card once', L(1, 0));
+  want(L(4, 4) === head + '4 answers with nothing to pick from, and you built every one right.</div>' && L(4, 3) === head + '4 answers with nothing to pick from, and you built 3 of 4 right.</div>' && L(4, 0) === head + '4 answers with nothing to pick from, and each slipped.</div>', 'card many', L(4, 3));
+  // wired into the fight
+  want(html.includes("          'Now you — an easy one first. Nothing strikes you for getting a first meeting wrong.');\n    Elite.exact(this);   // an exacting elite has an answer built, not picked, where it can be\n"), 'asked', 'the fight does not have the answer built');
+  want(html.includes("    Elite.built(this, ok);   // and an answer an exacting elite had built\n") && html.indexOf('    Elite.built(this, ok);') > html.indexOf("    if(this.mode==='daily'){\n      this.combo = ok ? this.combo+1 : 0;") && html.includes("    this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built"), 'heard', 'the fight does not count its answers, or a fight starts with them counted');
+  want(html.includes('          ${Elite.echoLine(this)}\n          ${Elite.exactLine(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes("    const xt=Elite.exactTele(this);\n    if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }"), 'tele wired', 'the build is not said above its riddle');
+  want(html.includes("    if(this.lessonIs('build') && !this.rite){ this.openPad(); return; }") && html.includes('const bonus = Stance.deal(this) * (this.perfect?3:1)'), 'strike', 'a built answer no longer opens the pad, or no longer lands a Perfect Strike');
+  return { checks };
+})();
+console.log(`  exacting elite     ${pad(exactNotes.checks.toLocaleString(), 12)}  (a twelfth twist: an answer that can be built must be built, for a Perfect Strike)`);
 /* A hooded elite: a tenth twist. Its riddle's answers are hooded under one
    button until the knight asks to see them; the button lifts the hood, and so
    does a key pressed for an answer, or an answer built on the keypad. A

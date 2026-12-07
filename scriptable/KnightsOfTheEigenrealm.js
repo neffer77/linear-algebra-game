@@ -9566,7 +9566,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9579,7 +9579,37 @@ const Elite = {
     relentless:{ic:'🔂', nm:'Relentless', say:'once you miss a topic, it asks on that topic until you answer a fresh riddle on it right.'},
     shifting:{ic:'🌀', nm:'Shifting', say:'it never asks the same topic twice running, so every riddle needs its rule found afresh.'},
     hooded:  {ic:'🙈', nm:'Hooded',   say:'its answers stay hooded until you ask to see them, so work each riddle out before you look.'},
-    echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'}
+    echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'},
+    exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'}
+  },
+  /* An exacting elite. Picking an answer from four is knowing it when it is
+     seen; building it is knowing it, and the Perfect Strike already pays
+     three times over for the knight who chooses to build. An exacting elite
+     makes the choice: every riddle whose answer can be built (a number, a
+     vector or a matrix) comes with the keypad or the tiles and no answers to
+     pick from, said above it. A first meeting and a true or false are the
+     ladder's to pace, a find-the-slip keeps its own form, and an old riddle,
+     a rite's steps and the daily are left as they are. */
+  exact(B){
+    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;
+    if(B.lesson.format!=='choose' || !Lesson.buildable(B.cur)) return false;
+    B.lesson.format='build'; B.lesson.step=null; B.exactAt=B.asked;
+    return true;
+  },
+  built(B, ok){
+    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || !B.exactAt || B.exactAt!==B.asked || B.shownWork) return;
+    B.exactN=(B.exactN||0)+1; if(ok) B.exactRight=(B.exactRight||0)+1;
+  },
+  exactTele(B){
+    return B && B.foe && B.foe.elite==='exacting' && B.exactAt && B.exactAt===B.asked && !B.rite
+      ? \`<span id="exactTele" style="color:#ffd166">🧩 <b>Exacting</b>: no answers to pick from. Build this one, and a right one lands a Perfect Strike.</span>\` : '';
+  },
+  /* The victory card over an exacting elite says how many answers it had
+     built and how many were built right. A fight with none says nothing. */
+  exactLine(B){
+    const n=B && B.exactN; if(!(n>0)) return '';
+    const r=B.exactRight||0;
+    return \`<div id="exactLine" style="color:#ffd166;font-weight:800;margin-top:6px">🧩 The exacting foe had you build \${n===1 ? 'an answer' : n+' answers'} with nothing to pick from, and \${r>=n ? (n===1 ? 'you built it right' : 'you built every one right') : r===0 ? (n===1 ? 'it slipped' : 'each slipped') : \`you built \${r} of \${n} right\`}.</div>\`;
   },
   /* An echoing elite. A right answer shows a rule was there a moment ago,
      not that it stays: the same topic asked again a little later, with
@@ -9729,9 +9759,9 @@ const Elite = {
     return this.make(foe, R.pick(this.fresh()));
   },
   /* Fresh twists first. While the sitting has twists still to fell, an elite
-     comes with one of those, so a sitting can collect all eleven in eleven
+     comes with one of those, so a sitting can collect all twelve in twelve
      elite wins, not the thirty or so the dice take on average; once all
-     eleven have fallen, any of them. */
+     twelve have fallen, any of them. */
   fresh(){
     const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
     return left.length ? left : this.ORDER;
@@ -12198,7 +12228,7 @@ const Sitting = {
     const n=this.twists.length, all=E.ORDER.length;
     return \`<div class="small" id="twistLine" style="color:var(--gold);margin-top:4px">⭐ \${n>=all ? \`Every twist felled this sitting, all \${all}: the last was \${K.ic} \${K.nm}. The full set: an epic find at the least.\` : \`A twist new to this sitting: \${K.ic} \${K.nm}, \${n} of \${all} felled.\`}</div>\`;
   },
-  /* The full set. The win that fells the last of the eleven twists this
+  /* The full set. The win that fells the last of the twelve twists this
      sitting drops an epic find at the least, as a realm march does. Only
      that win: the set is complete once, and a twist felled again is not new. */
   fullSet(counted){
@@ -12286,7 +12316,7 @@ const Sitting = {
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
   /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
-     how many of the eleven twists the sitting has felled, or that it has all of
+     how many of the twelve twists the sitting has felled, or that it has all of
      them, so the set can be followed from the map between fights. */
   twistTally(){
     const n=this.twists.length, E=typeof Elite!=='undefined' ? Elite : null;
@@ -12586,6 +12616,7 @@ const Battle = {
     this.hound=null; this.houndRuns=0; this.houndShook=0;   // nor a topic a relentless elite keeps on
     this.shiftN=0; this.shiftRight=0;   // nor a topic a shifting elite moved to
     this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;   // nor a topic an echoing elite asks again
+    this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -12888,6 +12919,7 @@ const Battle = {
     this.lesson = this.mode==='daily' ? null
       : Lesson.plan(this.cur, !!this.rite,
           'Now you — an easy one first. Nothing strikes you for getting a first meeting wrong.');
+    Elite.exact(this);   // an exacting elite has an answer built, not picked, where it can be
     Calc.clearKept();                 // last question's sums are not this one's
     const tg=document.getElementById('telegraph');
     if(this.slamNext){
@@ -12909,6 +12941,8 @@ const Battle = {
     if(hd){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hd; tg.style.display='block'; }
     const eo=Elite.echoTele(this);
     if(eo){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+eo; tg.style.display='block'; }
+    const xt=Elite.exactTele(this);
+    if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13232,6 +13266,7 @@ const Battle = {
     Elite.dog(this, ok);   // a relentless elite takes up a topic missed, and lets it go at a fresh one right
     Elite.shiftNote(this, ok);   // and a topic a shifting elite moved to, first answer right or not
     Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
+    Elite.built(this, ok);   // and an answer an exacting elite had built
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -13727,7 +13762,7 @@ const Battle = {
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
-    const fullset=Sitting.fullSet(counted);   // the last of the eleven twists felled this sitting: an epic find at the least
+    const fullset=Sitting.fullSet(counted);   // the last of the twelve twists felled this sitting: an epic find at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
@@ -13786,6 +13821,7 @@ const Battle = {
           \${Elite.houndLine(this)}
           \${Elite.shiftLine(this)}
           \${Elite.echoLine(this)}
+          \${Elite.exactLine(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}

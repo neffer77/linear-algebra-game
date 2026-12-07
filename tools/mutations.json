@@ -1,87 +1,111 @@
 {
-  "change": "Say it is a guess",
+  "change": "Exacting elites",
   "mutations": [
     {
-      "name": "guess: counts whole",
-      "find": "  GUESS:0.5, guess:false, guesses:null,",
-      "replace": "  GUESS:1, guess:false, guesses:null,",
+      "name": "exact: never rolled",
+      "find": "'hooded','echoing','exacting'],",
+      "replace": "'hooded','echoing'],",
       "run": "verify"
     },
     {
-      "name": "guess: counts nothing",
-      "find": "  GUESS:0.5, guess:false, guesses:null,",
-      "replace": "  GUESS:0, guess:false, guesses:null,",
+      "name": "exact: any foe",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "replace": "    if(!B || !B.foe || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
       "run": "verify"
     },
     {
-      "name": "guess: meeting markable",
-      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
-      "replace": "return !!this.cur && !(e && e.style.display==='block'); },",
+      "name": "exact: rite built",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
       "run": "verify"
     },
     {
-      "name": "guess: answered markable",
-      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
-      "replace": "return !!this.cur && !(this.lesson && this.lesson.format==='meet'); },",
+      "name": "exact: old built",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.mode==='daily' || !B.lesson || !B.cur) return false;",
       "run": "verify"
     },
     {
-      "name": "guess: no riddle markable",
-      "find": "return !!this.cur && !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
-      "replace": "return !(this.lesson && this.lesson.format==='meet') && !(e && e.style.display==='block'); },",
+      "name": "exact: daily built",
+      "find": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || B.mode==='daily' || !B.lesson || !B.cur) return false;",
+      "replace": "    if(!B || !B.foe || B.foe.elite!=='exacting' || B.rite || B.old || !B.lesson || !B.cur) return false;",
       "run": "verify"
     },
     {
-      "name": "guess: no unmark",
-      "find": "this.guess=!this.guess; this.showGuess(); return this.guess; },",
-      "replace": "this.guess=true; this.showGuess(); return this.guess; },",
+      "name": "exact: ladder built",
+      "find": "    if(B.lesson.format!=='choose' || !Lesson.buildable(B.cur)) return false;",
+      "replace": "    if(B.lesson.format==='build' || !Lesson.buildable(B.cur)) return false;",
       "run": "verify"
     },
     {
-      "name": "guess: text stuck",
-      "find": "    b.textContent=this.guess ? '🤔 Marked as a guess' : '🤔 I\\'m guessing this one';\n",
-      "replace": "    b.textContent='🤔 I\\'m guessing this one';\n",
+      "name": "exact: unbuildable built",
+      "find": "    if(B.lesson.format!=='choose' || !Lesson.buildable(B.cur)) return false;",
+      "replace": "    if(B.lesson.format!=='choose') return false;",
       "run": "verify"
     },
     {
-      "name": "guess: miss halved",
-      "find": "*(guessed && ok ? this.GUESS : 1));",
-      "replace": "*(guessed ? this.GUESS : 1));",
+      "name": "exact: step kept",
+      "find": "    B.lesson.format='build'; B.lesson.step=null; B.exactAt=B.asked;",
+      "replace": "    B.lesson.format='build'; B.exactAt=B.asked;",
       "run": "verify"
     },
     {
-      "name": "guess: mark carried",
-      "find": "    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n",
-      "replace": "    this.showGuess();   // a fresh riddle starts unmarked\n",
+      "name": "exact: not marked",
+      "find": "    B.lesson.format='build'; B.lesson.step=null; B.exactAt=B.asked;",
+      "replace": "    B.lesson.format='build'; B.lesson.step=null;",
       "run": "verify"
     },
     {
-      "name": "guess: not tallied",
-      "find": "if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }",
-      "replace": "if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; }",
+      "name": "exact: shown counted",
+      "find": "!B.exactAt || B.exactAt!==B.asked || B.shownWork) return;",
+      "replace": "!B.exactAt || B.exactAt!==B.asked) return;",
       "run": "verify"
     },
     {
-      "name": "guess: not said",
-      "find": "${this.guessHtml(ok, guessed)}",
+      "name": "exact: stale counted",
+      "find": "!B.exactAt || B.exactAt!==B.asked || B.shownWork) return;",
+      "replace": "!B.exactAt || B.shownWork) return;",
+      "run": "verify"
+    },
+    {
+      "name": "exact: misses right",
+      "find": "B.exactN=(B.exactN||0)+1; if(ok) B.exactRight=(B.exactRight||0)+1;",
+      "replace": "B.exactN=(B.exactN||0)+1; B.exactRight=(B.exactRight||0)+1;",
+      "run": "verify"
+    },
+    {
+      "name": "exact: not wired",
+      "find": "    Elite.exact(this);   // an exacting elite has an answer built, not picked, where it can be\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "guess: said alike",
-      "find": "${ok ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed.",
-      "replace": "${true ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed.",
+      "name": "exact: not counted",
+      "find": "    Elite.built(this, ok);   // and an answer an exacting elite had built\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "guess: summary silent",
-      "find": "    if(!r || !(r.n>0)) return guess;\n",
-      "replace": "    if(!r || !(r.n>0)) return '';\n",
+      "name": "exact: not said",
+      "find": "    if(xt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+xt; tg.style.display='block'; }\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "guess: button stays",
-      "find": "    this.showGuess();   // answered: nothing left to mark\n",
+      "name": "exact: card silent",
+      "find": "          ${Elite.exactLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "exact: card says all",
+      "find": "r>=n ? (n===1 ? 'you built it right' : 'you built every one right') : r===0",
+      "replace": "r>=0 ? (n===1 ? 'you built it right' : 'you built every one right') : r===0",
+      "run": "verify"
+    },
+    {
+      "name": "exact: carried over",
+      "find": "    this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built\n",
       "replace": "",
       "run": "verify"
     }
