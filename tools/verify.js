@@ -42718,6 +42718,11 @@ const crossSlipNotes = (() => {
     }
   }
   for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  // a pair dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { u: [1, 2, 0], v: [0, 1, 3], slip: 'plus' }, B = { u: [2, 1, 0], v: [0, 1, 3], slip: 'mid' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { u: [1, 2, 0], v: [0, 1, 3], slip: 'mid' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same pair', 'the same pair can come twice in a row'); }
   want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
   want(script.includes("['slip','🔎 Find the slip','See u × v worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
   want(script.includes("this.tab==='pick' ? CrossPick.html() : this.tab==='turn' ? CrossTurn.html() : CrossSlip.html();"), 'tab', 'the slip tab does not open the mode');
