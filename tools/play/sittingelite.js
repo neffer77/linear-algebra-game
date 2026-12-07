@@ -1,7 +1,7 @@
 /* Elites, in the sitting's tally.
  *
  * The map's tally of this sitting counts the elites felled, once there is one,
- * and beside them how many of the sixteen twists have fallen.
+ * and beside them how many of the seventeen twists have fallen.
  * These checks win a plain rematch and then an elite on a phone, and read the
  * tally after each. Nothing new is saved.
  */
@@ -52,7 +52,7 @@ module.exports = {
     t.eq('the next fight is an elite', await t.ev(() => Battle.foe.elite), 'swift');
     await finish(t);
     r = await tally(t);
-    t.ok('an elite felled is counted', r.text.includes('2 victories') && r.text.includes('⭐ 1 elite, 1 of 16 twists ·'), JSON.stringify(r));
+    t.ok('an elite felled is counted', r.text.includes('2 victories') && r.text.includes('⭐ 1 elite, 1 of 17 twists ·'), JSON.stringify(r));
     t.ok('the tally fits the phone', r.fits && r.wide, JSON.stringify(r));
     await t.ev(() => { [Bounty.claim, Quarry.of] = window.__keep; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

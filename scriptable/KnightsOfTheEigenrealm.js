@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9608,7 +9608,8 @@ const Elite = {
     climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
     twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
     regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
-    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'}
+    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'},
+    thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9728,6 +9729,44 @@ const Elite = {
     const say=!t ? 'It never got a barb in you.'
       : \`Its barbs pricked you for \${B.pricked||0} health. You pulled out \${B.pulled||0} of \${t}\${k ? \`, and the win pulled out the \${k===1 ? 'last' : k}\` : ''}.\`;
     return \`<div id="eliteBarbLine" style="color:#ff9e6b;font-weight:800;margin-top:6px">🪝 \${say}</div>\`;
+  },
+  /* A thieving elite. Most foes pay the same whatever the misses on the
+     way; a thieving one dips into the purse it will pay. Every miss it takes
+     a handful, a tenth of its gold, up to five, and every two right answers
+     in a row win a handful back, so a slip is put right by steadiness, not
+     by one lucky answer. What it still holds when it falls is taken off the
+     win's gold, never below nothing. Above each riddle it says how many
+     handfuls it holds and how far the run back has got, and the victory card
+     says what it kept. Only in the campaign, and never on a first meeting,
+     which is taught, not tested. Nothing is saved. */
+  HAND:0.1, HANDS:5,
+  handOf(B){ return Math.max(1, Math.round(((B && B.foe && B.foe.gold)||0)*this.HAND)); },
+  thieving(B){ return !!B && !!B.foe && B.foe.elite==='thieving' && B.mode==='campaign'; },
+  thiefNote(B, ok, meet){
+    if(!this.thieving(B) || meet) return;
+    if(ok){
+      if((B.hands||0)>0 && ++B.handRun>=2){ B.hands--; B.handRun=0; B.handsBack=(B.handsBack||0)+1; Anim.float(220, H-300, 'HANDFUL BACK', '#ffd76b', true); }
+    } else {
+      B.handRun=0;
+      if((B.hands||0)<this.HANDS){ B.hands=(B.hands||0)+1; B.handsIn=(B.handsIn||0)+1; Anim.float(610, H-300, 'HANDFUL TAKEN', '#ffb347', true); }
+    }
+  },
+  // the gold a thieving elite keeps of the win: what it still holds, never more than the win
+  kept(B, gold){ return this.thieving(B) ? Math.min(Math.max(0, gold|0), (B.hands||0)*this.handOf(B)) : 0; },
+  thiefTele(B){
+    if(!this.thieving(B)) return '';
+    const k=B.hands||0, h=this.handOf(B);
+    const say=k ? \`it holds \${k===1 ? 'a handful' : k+' handfuls'} of your gold, \${k*h} in all. Two right in a row win one back; you are on \${B.handRun||0}.\`
+      : \`every miss it takes a handful of \${h} gold from what it will pay, up to five. It holds none.\`;
+    return \`<span id="eliteThiefTele" style="color:#ffb347">🦝 <b>Thieving</b>: \${say}</span>\`;
+  },
+  thiefLine(B, kept){
+    if(!this.thieving(B)) return '';
+    const t=B.handsIn||0;
+    const say=!t ? 'It never got a hand in your purse.'
+      : kept ? \`It ran off with \${kept} gold. You won back \${B.handsBack||0} of \${t} handful\${t===1?'':'s'}.\`
+      : \`You won back every handful it took, all \${t}.\`;
+    return \`<div id="eliteThiefLine" style="color:#ffb347;font-weight:800;margin-top:6px">🦝 \${say}</div>\`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12820,6 +12859,7 @@ const Battle = {
     this.twinUp=false;   // nor has any twin stepped in
     this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
     this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
+    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13163,6 +13203,8 @@ const Battle = {
     if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }
     const bb=Elite.barbTele(this);
     if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }
+    const th=Elite.thiefTele(this);
+    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13491,6 +13533,7 @@ const Battle = {
     Elite.built(this, ok);   // and an answer an exacting elite had built
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
     Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
+    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -13968,11 +14011,14 @@ const Battle = {
     // the first victory of a sitting pays a tenth more gold for each day in a row, up to seven
     const eGold=Hearth.gold(this, g, gold);
     g.gold+=eGold;
-    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold);
+    // a thieving elite keeps what it still holds, taken off the win's gold
+    const tKept=Elite.kept(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold), tGold=-tKept;
+    g.gold=Math.max(0, g.gold+tGold);
+    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold);
     // every fifth victory this sitting is a milestone with a sure chest
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
-    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);   // a dicer: double or nothing on the purse
+    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a dicer: double or nothing on the purse
     const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
@@ -14057,6 +14103,7 @@ const Battle = {
           \${Elite.twinLine(this)}
           \${Elite.regrowLine(this)}
           \${Elite.barbLine(this)}
+          \${Elite.thiefLine(this, tKept)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -14099,9 +14146,9 @@ const Battle = {
       LevelBar.fill(lvl);   // and the way to the next level fills
       Haul.fold(document.getElementById('haul'));   // and the bonuses list, folded past the first few
       if(drop) setTimeout(()=>Chest.open(drop), 700);
-      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900);
+      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, 900);
       countUp(document.getElementById('rXp'),   xp+fXp,   900);
-      for(let i=0;i<Math.min(8,Math.ceil((gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold)/25));i++) Sfx.coin(i);
+      for(let i=0;i<Math.min(8,Math.ceil((gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold)/25));i++) Sfx.coin(i);
       Haptic.win();
       if(ups) Celebrate.banner('LEVEL '+g.lvl, 'Maximum health now '+g.maxHp, 'var(--gold)', ()=>Sfx.level());
       else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH', 'six in a row: half again the gold', '#ff9c3d', ()=>Sfx.milestone());
@@ -17130,12 +17177,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so are twinned, since a wave falls once, and regrowing and barbed,
-     since the blows a wave takes and gives are counted on its card. An elite wave
+     and so are twinned, since a wave falls once, and regrowing, barbed and
+     thieving, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];

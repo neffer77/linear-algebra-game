@@ -155,6 +155,7 @@ const SUITES = [
   require('./play/twinelite'),  // a fourteenth elite twist: fell it and its twin steps in at half health
   require('./play/regrowelite'),  // a fifteenth elite twist: it regrows after every riddle until three right in a row cut its roots
   require('./play/barbelite'),  // a sixteenth elite twist: every miss leaves a barb that pricks until a right answer pulls it out
+  require('./play/thiefelite'),  // a seventeenth elite twist: every miss takes a handful of the win's gold, and two right in a row win one back
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
