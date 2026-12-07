@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9596,7 +9596,8 @@ const Elite = {
     gloating: {ic:'😏', nm:'Gloating', say:'every miss sets it gloating, off its guard, so your next right answer lands double.'},
     seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'},
     stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'},
-    waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'}
+    waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'},
+    bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9973,6 +9974,47 @@ const Elite = {
       : !b ? `Your right answers sapped it until its blows landed ${this.softer(top)}, and it never won any back.`
       : `At its weakest its blows landed ${this.softer(top)}, and ${b===1 ? 'one miss' : b+' misses'} let it win some back.`;
     return `<div id="eliteWaneLine" style="color:#d8c8ff;font-weight:800;margin-top:6px">🌒 ${say}</div>`;
+  },
+  /* A bleeding elite: a barbed one turned round. Against a barbed foe a miss
+     leaves a barb in the knight; against a bleeding one a right answer opens
+     a cut in it, up to three at once, and every cut bleeds it for three
+     hundredths of its full health after each riddle, until a miss lets it
+     bind one. So a run of right answers keeps paying while it lasts. A bleed
+     never fells it: it stops at 1 health, and the last blow is the knight's.
+     A first meeting, which is taught, opens and binds nothing. Above each
+     riddle it says how many cuts are open and what they bleed, and the
+     victory card says what they cost it. Only in the campaign: the Arena and
+     the Deep count a wave's blows on its card, so they never send one.
+     Nothing is saved. */
+  CUT:0.03, CUTS:3,
+  bleedsBy(B){ return Math.max(1, Math.round(((B && B.emax)||0)*this.CUT)); },
+  bleeding(B){ return !!B && !!B.foe && B.foe.elite==='bleeding' && B.mode==='campaign'; },
+  cutNote(B, ok, meet){
+    if(!this.bleeding(B) || meet) return;
+    if(ok){
+      if((B.cuts||0)<this.CUTS){ B.cuts=(B.cuts||0)+1; B.cutsIn=(B.cutsIn||0)+1; }
+    } else if((B.cuts||0)>0){ B.cuts--; B.bound=(B.bound||0)+1; Anim.float(610, H-300, 'BOUND', '#ffb0b0', true); }
+  },
+  bleed(B){
+    if(!this.bleeding(B) || !((B.cuts||0)>0) || !(B.ehp>1) || !(Game.s.hp>0)) return 0;
+    const n=Math.min(B.cuts*this.bleedsBy(B), B.ehp-1);
+    B.ehp-=n; B.bled=(B.bled||0)+n;
+    Anim.float(610, H-330, '−'+n+' BLEEDS', '#ff6b6b', true);
+    return n;
+  },
+  bleedTele(B){
+    if(!this.bleeding(B)) return '';
+    const k=B.cuts||0, b=this.bleedsBy(B);
+    const say=k ? `${k===1 ? 'a cut is' : k+' cuts are'} open in it, bleeding it for ${k*b} health after each riddle. A miss lets it bind one.`
+      : `every right answer opens a cut that bleeds it for ${b} health after each riddle, up to three at once. None are open.`;
+    return `<span id="eliteBleedTele" style="color:#ff8a8a">🔪 <b>Bleeding</b>: ${say}</span>`;
+  },
+  bleedLine(B){
+    if(!this.bleeding(B)) return '';
+    const t=B.cutsIn||0, b=B.bound||0;
+    const say=!t ? 'You never opened a cut in it.'
+      : `Your cuts bled it for ${B.bled||0} health. You opened ${t===1 ? 'one' : t}, and it bound ${!b ? 'none' : b===t ? (t===1 ? 'it' : 'all '+t) : b}.`;
+    return `<div id="eliteBleedLine" style="color:#ff8a8a;font-weight:800;margin-top:6px">🔪 ${say}</div>`;
   },
 
 
@@ -13077,6 +13119,7 @@ const Battle = {
     this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool
     this.stShrugs=0;   // and a stubborn elite has shrugged nothing off
     this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped
+    this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13435,6 +13478,8 @@ const Battle = {
     if(sb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sb; tg.style.display='block'; }
     const wn=Elite.waneTele(this);
     if(wn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wn; tg.style.display='block'; }
+    const bl=Elite.bleedTele(this);
+    if(bl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bl; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13897,6 +13942,8 @@ const Battle = {
     Elite.prick(this);   // and every barb a barbed elite left pricks the knight
     Elite.seetheNote(this, ok, this.lessonIs('meet'));   // and a seething elite is stoked by a miss once its blow has landed, cooled by a right answer
     Elite.waneNote(this, ok, this.lessonIs('meet'));   // and a waning elite is sapped by a right answer, and wins two tenths back on a miss once its blow has landed
+    Elite.cutNote(this, ok, this.lessonIs('meet'));   // and a right answer opens a cut in a bleeding elite, bound again by a miss
+    Elite.bleed(this);   // and every cut open in a bleeding elite bleeds it
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14346,6 +14393,7 @@ const Battle = {
           ${Elite.seetheLine(this)}
           ${Elite.stubbornLine(this)}
           ${Elite.waneLine(this)}
+          ${Elite.bleedLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17420,11 +17468,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn and waning, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning and bleeding, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
