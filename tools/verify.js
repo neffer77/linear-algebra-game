@@ -41982,6 +41982,149 @@ const hopSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  ratios mended            ${pad(hopSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the L'Hôpital workshop, every line read back off its button and worked again from the ratio alone, exactly one going wrong at its slip's own line, the ratio itself landing on the right limit and not the slip's; ${hopSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the Newton's method workshop. Every round's four lines
+   are read back off their buttons and checked from the curve and its first
+   guess alone, as the page shows them above: line 1 against the height
+   f(x₀), line 2 against differentiating f, line 3 against lines 1 and 2 put
+   into Newton's step, and line 4 against line 3, with every fraction worked
+   again here. Exactly one line must go wrong, at the slip's own line and as
+   the slip it is named, each line after it following from it correctly, and
+   the answer must come out wrong: the tangent at x₀ must meet the axis at
+   the right x₁ and not at the slip's. */
+const newtonSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Newton = {render(){ env.renders++; }};" +
+    cut('const NewtonPick = {', "/* -------------------- find the slip (Newton's method workshop)") +
+    cut('const NewtonSlip = {', "/* ---------- Which way next? The Newton's method workshop's third mode") + 'return NewtonSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace('−', '-');
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  // px² + qx + r written as a reader writes it: a 1 left out, a 0 term dropped, a minus where a plus would be
+  const poly = T => { const t = [[T[0], 'x²'], [T[1], 'x'], [T[2], '']].filter(([k]) => k !== 0); if (!t.length) return '0';
+    return t.map(([k, v], i) => { const body = (Math.abs(k) === 1 && v ? '' : Math.abs(k)) + v; return i === 0 ? (k < 0 ? '−' : '') + body : (k < 0 ? ' − ' : ' + ') + body; }).join(''); };
+  // and read back: each term's number, by what it multiplies
+  const parse = t => { const P = [0, 0, 0]; const s = t.replace(/ − /g, ' + −').split(' + ');
+    for (const w of s) { const m = w.match(/^(−?)(\d*)(x²|x|)$/); if (!m || (m[2] === '' && m[3] === '')) return null;
+      const k = (m[1] ? -1 : 1) * (m[2] === '' ? 1 : +m[2]); P[m[3] === 'x²' ? 0 : m[3] === 'x' ? 1 : 2] += k; }
+    return poly(P) === t ? P : null; };
+  const ev = (P, x) => P[0] * x * x + P[1] * x + P[2];
+  const read = () => txt(S.html().split('id="nssRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['sq', 'two', 'plus', 'order'];
+  if (S.round !== null || S.found !== 0) fail('newtonslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, signs = {}, fracs = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (!LINE.includes(Q.slip)) fail('newtonslip', key, `the slip ${Q.slip} is not one of the four`);
+      if (prevSlip && prevSlip === Q.slip) fail('newtonslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const h0 = S.html();
+      // the curve and its first guess as shown, read back
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^f\(x\) = (.+?), first guess x₀ = (−?\d): Newton’s next guess 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ') || !im) { fail('newtonslip', key, 'the rule and the curve are not shown first'); continue; }
+      const f = parse(im[1]), x0 = num(im[2]);
+      if (!f) { fail('newtonslip', key, `the curve does not read back: ${im[0]}`); continue; }
+      if (!f[0] || ![1, 2, -1].includes(f[0]) || Math.abs(f[1]) > 4 || Math.abs(f[2]) > 6 || Math.abs(x0) > 3) fail('newtonslip', key, `the curve or the guess is not as dealt: ${im[0]}`);
+      signs[x0 < 0] = (signs[x0 < 0] || 0) + 1;
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="NewtonSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('newtonslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      const bad = [], kind = [], X = ng(x0);
+      // line 1: the height, or a negative squared to a negative
+      const Fr = ev(f, x0), Fs = -f[0] * x0 * x0 + f[1] * x0 + f[2];
+      let F;
+      if (L[0] === `Height: f(${X}) = ${ng(Fr)}`) F = Fr; else if (x0 < 0 && L[0] === `Height: f(${X}) = ${ng(Fs)}`) { F = Fs; bad.push(0); kind[0] = 'sq'; } else { fail('newtonslip', key, `line 1 is neither right nor a known slip: ${L[0]}`); continue; }
+      // line 2: the slope, or the 2 left out
+      const l2 = m => `Slope: f′(x) = ${poly([0, m, f[1]])}, so f′(${X}) = ${ng(m * x0 + f[1])}`;
+      let D;
+      if (L[1] === l2(2 * f[0])) D = 2 * f[0] * x0 + f[1]; else if (x0 && L[1] === l2(f[0])) { D = f[0] * x0 + f[1]; bad.push(1); kind[1] = 'two'; } else { fail('newtonslip', key, `line 2 is neither right nor a known slip: ${L[1]}`); continue; }
+      if (!D) { fail('newtonslip', key, 'line 2 leaves a 0 to divide by'); continue; }
+      // line 3: the step taken away, or added
+      let sg;
+      if (L[2] === `Step: x₁ = x₀ − f(x₀)/f′(x₀) = ${X} − ${pn(F)}/${pn(D)}`) sg = -1; else if (L[2] === `Step: x₁ = x₀ + f(x₀)/f′(x₀) = ${X} + ${pn(F)}/${pn(D)}`) { sg = 1; bad.push(2); kind[2] = 'plus'; } else { fail('newtonslip', key, `line 3 does not put lines 1 and 2 into the step: ${L[2]}`); continue; }
+      // line 4: the step worked out, or x₀ − f taken before dividing
+      let W;
+      const Wg = fr(x0 * D + sg * F, D), Wo = fr(x0 - F, D);
+      if (L[3] === `So x₁ = ${fs2(Wg)}`) W = Wg; else if (L[3] === `So x₁ = ${fs2(Wo)}`) { W = Wo; bad.push(3); kind[3] = 'order'; } else { fail('newtonslip', key, `line 4 does not carry line 3: ${L[3]}`); continue; }
+      if (bad.length !== 1) { fail('newtonslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('newtonslip', key, `line ${at + 1} goes wrong as ${kind[at]}, but the round is ${Q.slip}`);
+      // the tangent at x₀ meets the axis at the right x₁, and not at the slip's
+      const Dr = 2 * f[0] * x0 + f[1], Wr = fr(x0 * Dr - Fr, Dr);
+      fracs[Wr[1] !== 1] = (fracs[Wr[1] !== 1] || 0) + 1;
+      if (!Fr || !Dr) fail('newtonslip', key, 'the first guess is a root or sits on a flat tangent');
+      const tan = v => Fr * v[1] + Dr * (v[0] - x0 * v[1]);
+      if (tan(Wr) !== 0) fail('newtonslip', key, `the tangent does not meet the axis at the right x₁ ${fs2(Wr)}`);
+      if (fs2(W) === fs2(Wr) || tan(W) === 0) fail('newtonslip', key, 'the slip leaves x₁ right');
+      if (Math.abs(W[0]) > 40 || W[1] > 40 || Math.abs(Wr[0]) > 40 || Wr[1] > 40 || Math.abs(Fr) > 15 || Math.abs(Dr) > 12) fail('newtonslip', key, 'a number is too big to work by hand');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('newtonslip', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('newtonslip', key, 'a line that holds is counted, or not shut');
+        const op = sg < 0 ? '−' : '+';
+        const want = [
+          `Line 1 holds: (${X})² = ${x0 * x0}, so f(${X}) = ${pn(f[0])} × ${x0 * x0} + ${pn(f[1])} × ${pn(x0)} + ${pn(f[2])} = ${ng(F)}.`,
+          `Line 2 holds: the power brings its 2 down, so ${poly([f[0], 0, 0])} gives ${poly([0, 2 * f[0], 0])}${f[1] ? `, ${poly([0, f[1], 0])} gives ${ng(f[1])}` : ''}, and a number on its own gives 0. At ${X} that is ${ng(D)}.`,
+          'Line 3 holds: the tangent meets the axis f(x₀)/f′(x₀) back toward the root, so the step is taken away from x₀, with f(x₀) and f′(x₀) as lines 1 and 2 have them.',
+          `Line 4 holds: only f(x₀) is divided by f′(x₀), so ${X} ${op} ${pn(F)}/${pn(D)} = (${X} × ${pn(D)} ${op} ${pn(F)})/${pn(D)} = ${fs2(Wg)}.`][i];
+        if (i === 0 && F !== Fr) fail('newtonslip', key, 'a line 1 that holds is not the right height');
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('newtonslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="NewtonSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== qq + 1) fail('newtonslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('newtonslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('newtonslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('newtonslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('newtonslip', key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'STEP MENDER / 5 slips found') fail('newtonslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('newtonslip', key, `the toast is ${env.toasts[nt]}`); }
+      const named = {
+        sq: `Line 1 is the slip: it takes (${X})² as ${ng(-x0 * x0)}. A negative number squared is positive: (${X})² = ${x0 * x0}, so f(${X}) = ${ng(Fr)}.`,
+        two: `Line 2 is the slip: it takes ${poly([f[0], 0, 0])} to ${poly([0, f[0], 0])}, leaving out the 2 the power brings down. ${poly([f[0], 0, 0])} gives ${poly([0, 2 * f[0], 0])}, so f′(x) = ${poly([0, 2 * f[0], f[1]])} and f′(${X}) = ${ng(Dr)}.`,
+        plus: `Line 3 is the slip: it adds the step. The tangent meets the axis back toward the root, so f(x₀)/f′(x₀) is taken away: x₁ = ${X} − ${pn(Fr)}/${pn(Dr)}.`,
+        order: `Line 4 is the slip: it takes ${pn(Fr)} from ${X} before dividing, as (${X} − ${pn(Fr)})/${pn(Dr)}. Only f(x₀) is divided by f′(x₀).`
+      }[Q.slip];
+      const after = `${named} Done right, x₁ = ${fs2(Wr)}, and the tangent checks it: y = ${ng(Fr)} + ${pn(Dr)}(x − ${pn(x0)}) is 0 at x = ${fs2(Wr)}, so x₁ is where it meets the axis. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('newtonslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('newtonslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if ((signs.true || 0) < rounds * 0.25 || (signs.false || 0) < rounds * 0.25) fail('newtonslip', 'deal', `the first guess is negative in ${signs.true || 0} of ${rounds} rounds`);
+  if ((fracs.true || 0) < rounds * 0.2 || (fracs.false || 0) < rounds * 0.2) fail('newtonslip', 'deal', `x₁ is a fraction in ${fracs.true || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('newtonslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See Newton’s next guess worked out, and find the line where it goes wrong']]")) fail('newtonslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='turn' ? NewtonTurn.html() : NewtonSlip.html();")) fail('newtonslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see Newton’s next guess worked, and find the line that goes wrong.</div>')) fail('newtonslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  steps mended             ${pad(newtonSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Newton's method workshop, every line read back off its button and worked again from the curve alone, exactly one going wrong at its slip's own line, the tangent meeting the axis at the right x₁ and not the slip's; ${newtonSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

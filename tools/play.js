@@ -459,6 +459,7 @@ const SUITES = [
   require('./play/hopslip'), // see a 0/0 limit worked by the rule in four lines, and find the line where it goes wrong
   require('./play/newtonpick'), // see a curve and a first guess, pick which of four numbers is the next guess
   require('./play/newtonturn'), // see four curves with a first guess each, call where each Newton step goes
+  require('./play/newtonslip'), // see Newton's next guess worked in four lines, and find the line where it goes wrong
   require('./play/avgpick'), // see a curve and its area, pick which of four numbers is its average value
   require('./play/avgturn'), // see four curves, call each average above f at the middle, equal to it or below it
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
