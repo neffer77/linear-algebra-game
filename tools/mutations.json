@@ -8,12 +8,6 @@
       "run": "verify"
     },
     {
-      "name": "regrow: never less than one point dropped",
-      "find": "  regrowsBy(B){ return Math.max(1, Math.round((B.emax||0)*this.REGROW)); },",
-      "replace": "  regrowsBy(B){ return Math.round((B.emax||0)*this.REGROW); },",
-      "run": "verify"
-    },
-    {
       "name": "regrow: in the arena too",
       "find": "B.foe.elite==='regrowing' && B.mode==='campaign'; },",
       "replace": "B.foe.elite==='regrowing'; },",

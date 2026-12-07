@@ -9646,7 +9646,7 @@ const Elite = {
      says how much it regrew in all. Only in the campaign: the Arena and the
      Deep never send one. Nothing is saved. */
   REGROW:0.1,
-  regrowsBy(B){ return Math.max(1, Math.round((B.emax||0)*this.REGROW)); },
+  regrowsBy(B){ return Math.round((B.emax||0)*this.REGROW); },
   regrowing(B){ return !!B && !!B.foe && B.foe.elite==='regrowing' && B.mode==='campaign'; },
   regrow(B){
     if(!this.regrowing(B) || B.rootsCut || !(B.ehp>0) || !(Game.s.hp>0)) return 0;
