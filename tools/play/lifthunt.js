@@ -14,6 +14,7 @@ const { sleep } = require('./harness');
 const win = async (t, m) => {
   const r = await t.ev(m => {
     document.getElementById('resultBody').innerHTML = '';
+    window.__lift = Game.s.bounties.find(b => b.id === 'lift');   // the hunt on the board as the fight begins
     const k = REALMS[0].pool[0];
     Game.s.topicStats[k] = { c: 3, w: 1, m, seen: 4, last: Game.s.qCount, t: Date.now() };
     Battle.begin(0, 0);
@@ -31,7 +32,8 @@ const win = async (t, m) => {
   await t.ev(() => { const b = document.getElementById('contBtn'); if (b) b.click(); });
   for (let i = 0; i < 30 && !(await t.ev(() => !!document.getElementById('gradeLet'))); i++) await sleep(250);
   await sleep(300);
-  return Object.assign(r, await t.ev(() => ({ hunt: Game.s.bounties.find(b => b.id === 'lift') || null, gold: Game.s.gold,
+  // a paid hunt leaves the board, and the board may roll a fresh one of the same kind in its place
+  return Object.assign(r, await t.ev(() => ({ hunt: Game.s.bounties.find(b => b.id === 'lift') || null, paid: !Game.s.bounties.includes(window.__lift), gold: Game.s.gold,
     band: (document.querySelector('#learned .band') || {}).textContent || null })));
 };
 
@@ -58,11 +60,11 @@ module.exports = {
     const w = await t.ev(() => Bounty.where(Game.s.bounties[0]));
     t.ok('its row points at the next fight and says what a band is', !!w && w.ic === '📈' && /^Battle\.begin\(\d+,\d+\)$/.test(w.go) && w.tip.startsWith('A topic goes up a band (weak, shaky, steady, solid)'), JSON.stringify(w));
     const a = await win(t, 0.4);
-    t.ok('a win that moves a topic inside its band leaves the hunt, and its riddle said nothing', a.chip === null && a.up.length === 0 && a.from === 0.4 && a.to > 0.4 && a.to < 0.6 && !!a.hunt && a.hunt.p === 0 && a.band === null, JSON.stringify(a));
+    t.ok('a win that moves a topic inside its band leaves the hunt, and its riddle said nothing', a.chip === null && a.up.length === 0 && a.from === 0.4 && a.to > 0.4 && a.to < 0.6 && !!a.hunt && a.hunt.p === 0 && !a.paid && a.band === null, JSON.stringify(a));
     const b = await win(t, 0.58);
     t.ok('a riddle whose right answer lifts its topic says so', b.chip === '📈 a right answer lifts it to steady', JSON.stringify(b));
     t.ok('and the answer that lifts it says UP TO STEADY over the knight', b.up.join() === 'UP TO STEADY', JSON.stringify(b));
-    t.ok('a win that carries it over a line pays the hunt, and the card says the new band', b.from === 0.58 && b.to >= 0.6 && !b.hunt && b.gold >= a.gold + 90 && !!b.band && b.band.includes('now steady'), JSON.stringify(b));
+    t.ok('a win that carries it over a line pays the hunt, and the card says the new band', b.from === 0.58 && b.to >= 0.6 && b.paid && (!b.hunt || b.hunt.p === 0) && b.gold >= a.gold + 90 && !!b.band && b.band.includes('now steady'), JSON.stringify(b));
     await t.ev(() => { Elite.CHANCE = window.__eliteChance; UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
