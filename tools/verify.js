@@ -43175,6 +43175,154 @@ const dotSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  shadows mended           ${pad(dotSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the dot product workshop, every line read back off its button and checked from u and v alone, exactly one going wrong at its slip's own line, the shadow worked again as fractions and what is left seen square to v; ${dotSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the water level workshop. Every round's four lines are
+   read back off their buttons and checked from f, a and b alone: F against
+   the power rule, the area against F(b) − F(a) with F as line 1 writes it,
+   the width against b − a, and the average against line 2 ÷ line 3 as they
+   stand. Exactly one line must go wrong, at the slip's own line and as the
+   slip it is named, each line after it following from it correctly, so the
+   average shown is not the curve's. The true average is worked again here
+   from scratch, and checked to hold the area across the width. */
+const avgSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a; R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)}; const Avg = {render(){ env.renders++; }};" +
+    cut('const AvgPick = {', '\nconst AvgSlip = {') + cut('const AvgSlip = {', '\nconst Avg = {') + 'return AvgSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('avgslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const red = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return [n / g, d / g]; };
+  const plus = (x, y) => red(x[0] * y[1] + y[0] * x[1], x[1] * y[1]);
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const fr = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fs_ = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  // F read back off line 1: its coefficients of x³, x² and x, each as written
+  const poly = t => { const C = { '³': [0, 1], '²': [0, 1], '': [0, 1] };
+    for (const term of t.replace(/ − /g, ' + −').split(' + ')) {
+      const m = term.match(/^(−?)(\d*)x(³|²)?(?:\/(\d+))?$/); if (!m) return null;
+      const c = [(m[1] ? -1 : 1) * (m[2] === '' ? 1 : +m[2]), m[4] ? +m[4] : 1];
+      if (!low(c) || !c[0]) return null; C[m[3] || ''] = c; }
+    return [C['³'], C['²'], C['']]; };
+  const at = (C, x) => [3, 2, 1].reduce((s, k, i) => plus(s, red(C[i][0] * x ** k, C[i][1])), [0, 1]);
+  const read = () => txt(S.html().split('id="agsRead"')[1].replace(/^[^>]*>/, ''));
+  const F_ = '(\\(?−?\\d+(?:/\\d+)?\\)?)';
+  const l2 = new RegExp(`^Area: F\\((−?\\d+)\\) − F\\((−?\\d+)\\) = ${F_} − ${F_} = ${F_}$`);
+  const l3 = /^Width: (−?\d+) − (\(?−?\d+\)?) = (−?\d+)$/;
+  const l4 = new RegExp(`^Average: area (÷|×) width = ${F_} (÷|×) (\\d+) = ${F_}$`);
+  const KIND = ['pow', 'drop', 'sign', 'times'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7717; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, [p, q, c] = Q.f, a = Q.a, b = Q.b, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([p, q, c].every(n => Number.isInteger(n) && Math.abs(n) <= 3) && p !== 0 && Number.isInteger(a) && b - a >= 2 && b <= 3 && a >= -2, key, `the curve or the interval is not small: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.a, prev.b, ...prev.f].join() !== [a, b, ...Q.f].join(), key, 'the same curve comes twice in a row'); }
+      prev = Q;
+      // the true area and average from scratch, and the level holds the area
+      const area = red(2 * p * (b ** 3 - a ** 3) + 3 * q * (b * b - a * a) + 6 * c * (b - a), 6), avg = red(area[0], area[1] * (b - a));
+      want(area[0] !== 0 && eq([avg[0] * (b - a), avg[1]], area), key, `no area, or the average does not hold it: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` f(x) = ${S.P().poly(Q.f)} on [${ng(a)}, ${ng(b)}] 1 `), key, 'the rule and the curve are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="AvgSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('avgslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(/^Antiderivative: F\(x\) = (.+)$/), C = m1 && poly(m1[1]), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!C || !m2 || !m3 || !m4) { fail('avgslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the power rule, each power up by one and divided by its new power
+      const RC = [red(p, 3), red(q, 2), [c, 1]].map(x => (x[0] ? x : [0, 1])), PC = [[p, 1], [q, 1], [c, 1]].map(x => (x[0] ? x : [0, 1]));
+      ok[0] = C.every((x, i) => eq(x, RC[i]));
+      kind[0] = !ok[0] && C.every((x, i) => eq(x, PC[i])) ? 'pow' : null;
+      // line 2: F(b) − F(a), with F as line 1 writes it
+      const Fb = fr(m2[3]), Fa = fr(m2[4]), A = fr(m2[5]);
+      want(+m2[1].replace('−', '-') === b && +m2[2].replace('−', '-') === a && [Fb, Fa, A].every(low), key, `line 2 does not take b and a, or does not cut down: ${L[1]}`);
+      want(eq(Fb, at(C, b)) && eq(A, plus(Fb, [-Fa[0], Fa[1]])) && m2[3] === fs_(Fb) && m2[5] === fs_(A) && m2[4] === (Fa[0] < 0 ? `(${fs_(Fa)})` : fs_(Fa)), key, `line 2 gets F(b) or its own sum wrong: ${L[1]}`);
+      ok[1] = eq(Fa, at(C, a));
+      kind[1] = !ok[1] && Fa[0] === 0 ? 'drop' : null;
+      // line 3: b − a, minding the sign
+      const w = +m3[3].replace('−', '-');
+      want(+m3[1].replace('−', '-') === b && m3[2] === (a < 0 ? `(${ng(a)})` : ng(a)), key, `line 3 does not take b and a: ${L[2]}`);
+      ok[2] = w === b - a;
+      kind[2] = !ok[2] && a < 0 && w === b + a ? 'sign' : null;
+      // line 4: line 2 ÷ line 3 as they stand
+      const A4 = fr(m4[2]), v = fr(m4[5]);
+      want(m4[1] === m4[3] && eq(A4, A) && +m4[4] === w && low(v) && m4[5] === fs_(v) && m4[2] === (A[0] < 0 || A[1] !== 1 ? `(${fs_(A)})` : fs_(A)), key, `line 4 does not carry lines 2 and 3: ${L[3]}`);
+      want(eq(v, m4[1] === '÷' ? red(A[0], A[1] * w) : red(A[0] * w, A[1])), key, `line 4 gets its own sum wrong: ${L[3]}`);
+      ok[3] = m4[1] === '÷';
+      kind[3] = !ok[3] ? 'times' : null;
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('avgslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kind[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kind[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!eq(v, avg), key, 'the average shown is the curve\'s after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: each power goes up by one and is divided by its new power, so x² gives x³/3, x gives x²/2 and a number r gives rx: F(x) = ${m1[1]}.`,
+          `Line 2 holds: the area from ${ng(a)} to ${ng(b)} is F(${ng(b)}) − F(${ng(a)}), with F as line 1 has it: ${L[1].slice(6)}.`,
+          `Line 3 holds: the width is b − a, minding the sign: ${L[2].slice(7)}.`,
+          `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${L[3].slice(24)}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="AvgSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'LEVEL MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read();
+      const tFa = at(RC, a), tFb = at(RC, b), pa = x => (x[0] < 0 || x[1] !== 1 ? `(${fs_(x)})` : fs_(x));
+      const lead = [`Line 1 is the slip: it raises each power by one but never divides by the new power. x² gives x³/3 and x gives x²/2, so F(x) = `,
+        `Line 2 is the slip: it takes F(${ng(a)}) as 0, as if F were 0 wherever an area starts. F(${ng(a)}) = ${fs_(tFa)}, so the area is F(${ng(b)}) − F(${ng(a)}) = ${fs_(tFb)} − ${tFa[0] < 0 ? `(${fs_(tFa)})` : fs_(tFa)} = ${fs_(area)}.`,
+        `Line 3 is the slip: it takes ${ng(b)} − (${ng(a)}) as ${ng(b)} − ${-a}. Taking away a negative adds it, so the width is ${ng(b)} + ${-a} = ${b - a}.`,
+        `Line 4 is the slip: it multiplies the area by the width. The average spreads the area across the width, so it is area ÷ width: ${pa(area)} ÷ ${b - a} = ${fs_(avg)}.`][sl];
+      const pw = sl === 0 && said.match(/^Line 1 is the slip: [^]*? so F\(x\) = (.+?)\. Done right/), PF = pw && poly(pw[1]);
+      want(sl !== 0 || (PF && PF.every((x, i) => eq(x, RC[i]))), key, `the slip named does not give the right F: ${said}`);
+      const after = ` Done right, the average is ${fs_(avg)}: a level of ${fs_(avg)} across the width ${b - a} holds ${fs_(avg)} × ${b - a} = ${fs_(area)}, the area exactly. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said.startsWith(lead) && said.endsWith(after) && (sl === 0 || said === lead + after.slice(0)), key, `after the find: ${said}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a curve dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { f: [1, 0, 1], a: -1, b: 2, slip: 'sign' }, B = { f: [2, 0, 1], a: -1, b: 2, slip: 'pow' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { f: [1, 0, 1], a: -1, b: 2, slip: 'pow' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve can come twice in a row'); }
+  want(script.includes("['slip','🔎 Find the slip','See an average value worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? AvgPick.html() : this.tab==='turn' ? AvgTurn.html() : AvgSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Level the tank by hand, pick the average, call where it sits against the middle, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see an average value worked out, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  levels mended            ${pad(avgSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the water level workshop, every line read back off its button and checked from f, a and b alone, exactly one going wrong at its slip's own line, the true average worked again and seen to hold the area; ${avgSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

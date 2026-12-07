@@ -1597,7 +1597,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ WATER LEVEL WORKSHOP ============ -->
   <div class="screen" id="s-avg">
     <div class="panel"><h2>🌊 Water Level Workshop</h2><div class="sub">Pour the area under a curve into a flat tank of the same width and it settles at one height: the curve's average value. Raise or lower the level until the part of the curve sticking up above it exactly fills the gaps beneath it.</div></div>
-    <div id="avTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Level the tank by hand, pick the average, or call where it sits against the middle"></div>
+    <div id="avTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Level the tank by hand, pick the average, call where it sits against the middle, or find the slip"></div>
     <div class="panel">
       <div id="agBox"></div>
       <div id="avSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -21416,7 +21416,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌊 Water Level Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Pour the area under a curve into a flat tank and find the height it settles at: the average value. See why it is not the middle of the two ends, unless the curve is a straight line. Then turn it round: see a curve and its area, and pick which of four numbers is its average value. Or call four curves: does each average sit above f at the middle, equal it, or sit below it?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Pour the area under a curve into a flat tank and find the height it settles at: the average value. See why it is not the middle of the two ends, unless the curve is a straight line. Then turn it round: see a curve and its area, and pick which of four numbers is its average value. Or call four curves: does each average sit above f at the middle, equal it, or sit below it? Or find the slip: see an average value worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeAvg" style="width:auto;margin-top:8px" onclick="Avg.open()">Open the water level workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -33485,6 +33485,139 @@ const AvgPick = {
   }
 };
 
+/* -------------------- find the slip (water level workshop) -------------------- */
+/* Find the slip. A curve f(x) = px² + qx + r on [a, b], and its average
+   value worked in four lines: the antiderivative F, the area F(b) − F(a),
+   the width b − a, and the average, the area ÷ the width. One line holds a
+   slip people make (each power raised without dividing by the new one,
+   F(a) taken as 0, b − (−k) taken as b − k, or the area multiplied by the
+   width), and every line after it follows from it correctly, so the
+   average comes out wrong. Tap the line that goes wrong. A line that holds
+   is shut and says why; the slip, found, is named and put right, and the
+   right level is checked against the area it holds. Nothing is saved. */
+const AvgSlip = {
+  SLIPS:['pow','drop','sign','times'],
+  RULE:'The average value is worked line by line: the antiderivative F, then the area F(b) − F(a), then the width b − a, then the average, the area ÷ the width. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>AvgPick,
+  at(s){ return {pow:0, drop:1, sign:2, times:3}[s]; },
+  add(x,y){ return this.P().frac(x[0]*y[1]+y[0]*x[1], x[1]*y[1]); },
+  mul(x,y){ return this.P().frac(x[0]*y[0], x[1]*y[1]); },
+  // a fraction in brackets where it is negative or has a bottom
+  fp(f){ const t=this.P().fs(f); return f[0]<0 || f[1]!==1 ? `(${t})` : t; },
+  // a fraction taken away, in brackets where it is negative
+  fm(f){ const t=this.P().fs(f); return f[0]<0 ? `(${t})` : t; },
+  // F's three coefficients, of x³, x² and x
+  coef(S){ const F=this.P(), [p,q,r]=S.f; return S.slip==='pow' ? [[p,1],[q,1],[r,1]] : [F.frac(p,3), F.frac(q,2), [r,1]]; },
+  F(C,x){ return [3,2,1].reduce((s,k,i)=>this.add(s, this.mul(C[i],[x**k,1])), [0,1]); },
+  // F as the workshop writes it: 2x³/3 − x² + 3x
+  poly(C){
+    const t=(c,v,first)=>{ if(!c[0]) return ''; const m=Math.abs(c[0]), b=(m===1 ? '' : m)+v+(c[1]===1 ? '' : '/'+c[1]);
+      return first ? (c[0]<0 ? '−' : '')+b : (c[0]<0 ? ' − ' : ' + ')+b; };
+    const a=t(C[0],'x³',true), b=t(C[1],'x²',!a), c=t(C[2],'x',!a && !b);
+    return (a+b+c) || '0';
+  },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, C=this.coef(S), Fb=this.F(C,S.b), Fa=this.F(C,S.a);
+    const A = s==='drop' ? Fb : this.add(Fb, [-Fa[0], Fa[1]]);                // F(a) taken as 0, or taken away
+    const w = s==='sign' ? S.b+S.a : S.b-S.a;                                 // b − (−k) as b − k, or b + k
+    const v = s==='times' ? this.mul(A,[w,1]) : this.P().frac(A[0], A[1]*w);  // the area times the width, or over it
+    return {C, Fb, Fa, A, w, v};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  small(f){ return Math.abs(f[0])<=150 && f[1]<=12; },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!r.A[0] || r.w<2 || v.w<1) return false;                              // no area, or too narrow a width to spread it over
+    if(S.slip==='drop' && !r.Fa[0]) return false;                             // F(a) is 0 already, so dropping it is no slip
+    if(S.slip==='sign' && S.a>=0) return false;                               // only a negative a can lose its sign
+    if(![v,r].every(c=>[...c.C, c.Fb, c.Fa, c.A, c.v].every(f=>this.small(f)))) return false;
+    return this.P().fs(v.v)!==this.P().fs(r.v);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const a=s==='sign' ? R.i(-2,-1) : R.i(-2,1), S={f:[R.pick([1,1,2,3,-1]), R.i(-3,3), R.i(-3,3)], a, b:a+R.i(1,3), slip:s};
+      if(S.b>3) continue;
+      if(this.ok(S)) return S;
+    }
+    return {f:[1,0,1], a:-1, b:2, slip:'sign'};
+  },
+  same(A,B){ return A.a===B.a && A.b===B.b && A.f.join()===B.f.join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  area(S,v){ const F=this.P(); return `F(${neg(S.b)}) − F(${neg(S.a)}) = ${F.fs(v.Fb)} − ${this.fm(v.Fa)} = ${F.fs(v.A)}`; },
+  width(S,w){ return `${neg(S.b)} − ${this.P().pn(S.a)} = ${w}`; },
+  avg(v){ return `${this.fp(v.A)} ÷ ${v.w} = ${this.P().fs(v.v)}`; },
+  lines(S){
+    const F=this.P(), v=this.carry(S), s=S.slip;
+    return [`Antiderivative: F(x) = ${this.poly(v.C)}`,
+      s==='drop' ? `Area: F(${neg(S.b)}) − F(${neg(S.a)}) = ${F.fs(v.Fb)} − 0 = ${F.fs(v.A)}` : `Area: ${this.area(S,v)}`,
+      `Width: ${this.width(S,v.w)}`,
+      s==='times' ? `Average: area × width = ${this.fp(v.A)} × ${v.w} = ${F.fs(v.v)}` : `Average: area ÷ width = ${this.avg(v)}`];
+  },
+  holds(S,i){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(i===0) return `Line 1 holds: each power goes up by one and is divided by its new power, so x² gives x³/3, x gives x²/2 and a number r gives rx: F(x) = ${this.poly(r.C)}.`;
+    if(i===1) return `Line 2 holds: the area from ${neg(S.a)} to ${neg(S.b)} is F(${neg(S.b)}) − F(${neg(S.a)}), with F as line 1 has it: ${this.area(S,v)}.`;
+    if(i===2) return `Line 3 holds: the width is b − a, minding the sign: ${this.width(S,r.w)}.`;
+    return `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${this.avg(v)}.`;
+  },
+  named(S){
+    const F=this.P(), r=this.carry(this.right(S)), s=S.slip;
+    if(s==='pow') return `Line 1 is the slip: it raises each power by one but never divides by the new power. x² gives x³/3 and x gives x²/2, so F(x) = ${this.poly(r.C)}.`;
+    if(s==='drop') return `Line 2 is the slip: it takes F(${neg(S.a)}) as 0, as if F were 0 wherever an area starts. F(${neg(S.a)}) = ${F.fs(r.Fa)}, so the area is ${this.area(S,r)}.`;
+    if(s==='sign') return `Line 3 is the slip: it takes ${neg(S.b)} − (${neg(S.a)}) as ${neg(S.b)} − ${-S.a}. Taking away a negative adds it, so the width is ${neg(S.b)} + ${-S.a} = ${r.w}.`;
+    return `Line 4 is the slip: it multiplies the area by the width. The average spreads the area across the width, so it is area ÷ width: ${this.avg(r)}.`;
+  },
+  worked(S){
+    const F=this.P(), r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, the average is ${F.fs(r.v)}: a level of ${F.fs(r.v)} across the width ${r.w} holds ${F.holds(S,r.v)}, the area exactly. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LEVEL MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Avg.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="agsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">f(x) = ${F.poly(S.f)} on [${neg(S.a)}, ${neg(S.b)}]</div>`;
+    out+=`<div id="agsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="AvgSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="agsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 const Avg = {
   SETS:[
     {id:'bowl', btn:'Bowl', fs:'x²', Fs:'x³/3', a:0, b:3, f:x=>x*x, F:x=>x**3/3, inv:c=>Math.sqrt(c), area:[9,1], sn:1, sd:2, top:18},
@@ -33573,11 +33706,11 @@ const Avg = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('avTab').innerHTML=[['hand','🌊 Level it by hand','Raise and lower the level by hand until it holds the area'],['pick','🎯 Which level?','See a curve and its area, and pick which of four numbers is its average value'],['turn','📏 Above or below?','See four curves and call whether each average sits above f at the middle, equals it, or sits below it']]
+    document.getElementById('avTab').innerHTML=[['hand','🌊 Level it by hand','Raise and lower the level by hand until it holds the area'],['pick','🎯 Which level?','See a curve and its area, and pick which of four numbers is its average value'],['turn','📏 Above or below?','See four curves and call whether each average sits above f at the middle, equals it, or sits below it'],['slip','🔎 Find the slip','See an average value worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Avg.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['avSets','avFig','avStep','avRead','avGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('agBox').innerHTML=!pick ? '' : this.tab==='pick' ? AvgPick.html() : AvgTurn.html();
+    document.getElementById('agBox').innerHTML=!pick ? '' : this.tab==='pick' ? AvgPick.html() : this.tab==='turn' ? AvgTurn.html() : AvgSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('avSets').innerHTML=this.SETS.map((s,i)=>

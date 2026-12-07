@@ -470,6 +470,7 @@ const SUITES = [
   require('./play/newtonslip'), // see Newton's next guess worked in four lines, and find the line where it goes wrong
   require('./play/avgpick'), // see a curve and its area, pick which of four numbers is its average value
   require('./play/avgturn'), // see four curves, call each average above f at the middle, equal to it or below it
+  require('./play/agslip'),  // find the line where an average value goes wrong
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
   require('./play/georeach'), // step x along a power series and find how far it still adds up
   require('./play/rowmoves'), // work a 3×3 matrix down with row moves and keep track of its determinant

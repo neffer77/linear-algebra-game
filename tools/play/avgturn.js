@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeAvg');
     t.eq('the water level workshop opens', await t.screen(), 's-avg');
     await t.tapText(/Above or below\?/);
-    t.eq('above or below is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('above or below is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('levelling by hand steps aside', away);
 
