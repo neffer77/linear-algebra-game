@@ -28399,6 +28399,12 @@ const slopeRankNotes = (() => {
   if (env.toasts.join(' | ') !== '✓ Height is not slope · One curve, two slopes · Level sits in the middle · A slip caught and fixed | ✓ Right on the first check') fail('sloperank', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
   if (env.banners.join() !== 'STEEPEST CLIMB / every slope ranked') fail('sloperank', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   // the tab is offered beside the other three, and the Tome names it
+  // with a higher point beside three steeper ones, the readout names the pair furthest apart in height, wherever it falls in the round
+  { const keep = S.ROUNDS, ri = S.ri;
+    S.ROUNDS = [[['cap', 0], ['sq', 1], ['cube', 1], ['dip', 2]]]; S.ri = 0;
+    const hi = S.highs();
+    if (hi.length !== 3 || hi[0].join() !== '0,3') fail('sloperank', 'highest', `the high pairs come as ${JSON.stringify(hi)}, not with A against D first`);
+    S.ROUNDS = keep; S.ri = ri; }
   if (!/\['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'\]\]/.test(script)) fail('sloperank', 'tab', 'the workshop does not offer Rank the slopes');
   if (!/this\.tab==='turn' \? SecTurn\.html\(\) : SlopeRank\.html\(\)/.test(script)) fail('sloperank', 'tab', 'the rank tab does not open the slopes');
   if (!html.includes('Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.')) fail('sloperank', 'tome', 'the Tome does not say the slopes can be ranked');
