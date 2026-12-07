@@ -1,82 +1,82 @@
 {
-  "change": "Kept or flipped? in the matrix workshop",
+  "change": "Reach higher",
   "mutations": [
     {
-      "name": "kept or flipped: signs swapped",
-      "find": "return D>0 ? 'keep' : D<0 ? 'flip' : 'flat'; },",
-      "replace": "return D>0 ? 'flip' : D<0 ? 'keep' : 'flat'; },",
+      "name": "reach: offered in the Deep",
+      "find": "return !!(B && B.mode==='campaign' && !B.over && !B.answered && B.cur && !B.rite",
+      "replace": "return !!(B && (B.mode==='campaign'||B.mode==='dungeon') && !B.over && !B.answered && B.cur && !B.rite",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: any flip has no minus",
-      "find": "    if(D<0 && m.every(v=>v>=0)) return 'plus';",
-      "replace": "    if(D<0) return 'plus';",
+      "name": "reach: the button stays once answered",
+      "find": "    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step",
+      "replace": "\n\n    // A ladder step",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: the turn read off d",
-      "find": "    if(D>0 && m[0]<0) return 'turn';",
-      "replace": "    if(D>0 && m[3]<0) return 'turn';",
+      "name": "reach: fight carries reaches over",
+      "find": "    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: ĵ drawn from the rows",
-      "find": "['j',b,d,FIG_COL.c,'ĵ']",
-      "replace": "['j',c,d,FIG_COL.c,'ĵ']",
+      "name": "reach: past the top",
+      "find": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked && (B.curDiff||3)<3",
+      "replace": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked && (B.curDiff||3)<4",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: the left side for a flip",
-      "find": "'above 0, so it keeps the square\\'s side: ĵ lands on î\\'s left.'",
-      "replace": "'above 0, so it keeps the square\\'s side: ĵ lands on î\\'s right.'",
+      "name": "reach: twice on a riddle",
+      "find": "&& !B.nudged && !B.shownWork && B.reachAt!==B.asked",
+      "replace": "&& !B.nudged && !B.shownWork",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: outweighs turned round",
-      "find": "${b}·${c} outweighs ${a}·${d}",
-      "replace": "${a}·${d} outweighs ${b}·${c}",
+      "name": "reach: from a slip",
+      "find": "&& B.lesson && (B.lesson.format==='choose' || B.lesson.format==='build')",
+      "replace": "&& B.lesson && B.lesson.format!=='meet'",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: not offered",
-      "find": "this.mode==='flip' ? FlipCall.html() : ''",
-      "replace": "''",
+      "name": "reach: over an exacting build",
+      "find": "      && !(B.exactAt && B.exactAt===B.asked));",
+      "replace": "      );",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: steppers stay",
-      "find": "rank=this.mode==='rank' || this.mode==='flip';",
-      "replace": "rank=this.mode==='rank';",
+      "name": "reach: two steps",
+      "find": "const key=B.cur.key, diff=B.curDiff+1,",
+      "replace": "const key=B.cur.key, diff=Math.min(3,B.curDiff+2),",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: calls given away",
-      "find": "      if(this.solved) out+=`<text data-k=\"call\"",
-      "replace": "      if(true) out+=`<text data-k=\"call\"",
+      "name": "reach: build kept when it cannot be",
+      "find": "format:(B.lesson.format==='build' && !Lesson.buildable(B.cur)) ? 'choose' : B.lesson.format}",
+      "replace": "format:B.lesson.format}",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: words",
-      "find": "WORD:{keep:'kept', flip:'flipped', flat:'flat'},",
-      "replace": "WORD:{keep:'kept', flip:'turned', flat:'flat'},",
+      "name": "reach: the clock runs on",
+      "find": "    B.qStart=performance.now();\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: ring kept on a change",
-      "find": "    if(this.marks) this.marks[i]=null;\n    Workshop.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
-      "replace": "    Workshop.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "name": "reach: a miss counted",
+      "find": "  note(B, ok){ if(this.on(B) && ok)",
+      "replace": "  note(B, ok){ if(this.on(B))",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: a miss keeps the run",
-      "find": "    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
-      "replace": "    }\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "name": "reach: triple",
+      "find": "  MUL: 2,\n  can(B){\n",
+      "replace": "  MUL: 3,\n  can(B){\n",
       "run": "verify"
     },
     {
-      "name": "kept or flipped: a fix counted first",
-      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
-      "replace": "      if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "name": "reach: none right said wrongly",
+      "find": "r===0 ? 'none' : r}",
+      "replace": "r===0 ? 'one' : r}",
       "run": "verify"
     }
   ]

@@ -1063,6 +1063,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div id="qfig"></div>
       <div class="slate"></div>
       <div id="choices"></div>
+      <div id="reachRow"></div>
       <div id="pstrike" style="display:none"></div>
       <div id="showwork" style="display:none"></div>
     </div>
@@ -12127,6 +12128,51 @@ const Oath = {
   }
 };
 
+/* Reach higher. A campaign riddle below the top step can be swapped, before
+   it is answered, for one a step harder on the same topic. Answered right, it
+   strikes twice as hard; missed, it is a miss like any other. It costs nothing
+   but the work, so it is the knight's own call on what they are ready for,
+   and the victory card reads back how the reaches went. A first meeting, a
+   claim to judge, a slip to find, a ladder, a riddle asked again, an old
+   riddle, a peeked or worked one and an exacting elite's built answer are
+   left as they are. Nothing is saved: a reach is the fight's. */
+const Reach = {
+  MUL: 2,
+  can(B){
+    return !!(B && B.mode==='campaign' && !B.over && !B.answered && B.cur && !B.rite && !B.old && !B.cur.redo
+      && !B.nudged && !B.shownWork && B.reachAt!==B.asked && (B.curDiff||3)<3
+      && B.lesson && (B.lesson.format==='choose' || B.lesson.format==='build') && !B.lesson.card
+      && !(B.exactAt && B.exactAt===B.asked));
+  },
+  on(B){ return !!(B && B.reachAt && B.reachAt===B.asked && !B.rite); },
+  // the same topic, a step harder, asked in the same form where it can be
+  go(B){
+    if(!this.can(B)) return false;
+    const key=B.cur.key, diff=B.curDiff+1, shifted=B.cur.shifted;
+    B.cur=buildQuestion(key, diff); if(shifted) B.cur.shifted=true; B.curDiff=diff; B.reachAt=B.asked; B.reachN=(B.reachN||0)+1;
+    B.lesson={...B.lesson, step:null, format:(B.lesson.format==='build' && !Lesson.buildable(B.cur)) ? 'choose' : B.lesson.format};
+    Calc.clearKept();
+    B.renderStep();
+    B.qStart=performance.now();
+    Anim.float(220, H-260, 'REACHED', '#9be7a8', true);
+    return true;
+  },
+  note(B, ok){ if(this.on(B) && ok) B.reachRight=(B.reachRight||0)+1; },
+  bonus(B){ return this.on(B) ? this.MUL : 1; },
+  html(B){
+    if(this.on(B) && !B.answered) return \`<div id="reachNote" class="small" style="color:#9be7a8;margin-top:6px">⬆️ <b>Reached a step higher</b>: answer this one right and it strikes for double.</div>\`;
+    if(!this.can(B)) return '';
+    return \`<button class="btn ghost" id="reachGo" style="margin-top:8px" onclick="Reach.go(Battle)" aria-label="Reach a step higher: a harder riddle on this topic, struck for double if right">⬆️ Reach a step higher: struck for double</button>\`;
+  },
+  line(B){
+    const n=(B && B.reachN)||0;
+    if(!n) return '';
+    const r=B.reachRight||0;
+    const said = \`You reached a step higher \${n===1?'once':n===2?'twice':n+' times'} and answered \${r===n ? (n===1?'it':n===2?'both':'all') : r===0 ? 'none' : r} right\${r ? ', each for double' : ''}.\`;
+    return \`<div id="reachLine" style="color:#9be7a8;font-weight:800;margin-top:6px">⬆️ \${said}</div>\`;
+  }
+};
+
 /* A gilded question. Now and then a campaign question comes gilded, said
    above it before you answer. Answer it right and it pays gold on the spot,
    a fifth of the foe's gold, with a shower of coins; a miss costs nothing
@@ -12674,6 +12720,7 @@ const Battle = {
     this.echoQ=null; this.echoAt=0; this.echoN=0; this.echoRight=0;   // nor a topic an echoing elite asks again
     this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built
     this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
+    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
     this.flourish=false;   // nor any flourish
@@ -13106,6 +13153,7 @@ const Battle = {
     });
     Tiles.lay(box, choices);
     Elite.hood(this, st, box);   // a hooded elite keeps the answers hooded until asked
+    document.getElementById('reachRow').innerHTML=Reach.html(this);   // a riddle below the top step can be swapped for a harder one
     this.renderPerfect();
     this.renderWork();
     // The power bar is re-read here because more than one ability's readiness
@@ -13251,6 +13299,7 @@ const Battle = {
     });
     document.getElementById('pstrike').style.display='none';
     document.getElementById('showwork').style.display='none';
+    document.getElementById('reachRow').innerHTML='';
 
     // A ladder step is one small piece of a topic, so it moves mastery by a
     // fraction; the parent problem still counts in full.
@@ -13331,6 +13380,7 @@ const Battle = {
     Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
     Elite.built(this, ok);   // and an answer an exacting elite had built
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
+    Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
       Game.s.stats.best=Math.max(Game.s.stats.best,this.combo);
@@ -13350,12 +13400,13 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
       this.rage=false;
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
+      if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
       Flourish.spend(this);   // a flourish lands once
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
@@ -13887,6 +13938,7 @@ const Battle = {
           \${Elite.echoLine(this)}
           \${Elite.exactLine(this)}
           \${Elite.climbLine(this)}
+          \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}

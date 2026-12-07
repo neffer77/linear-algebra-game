@@ -2480,7 +2480,7 @@ const eliteNotes = (() => {
   for (let fi = 0; fi < 8; fi++) for (const boss of [false, true])
     want(clamp3(1 + Math.floor(fi / 2) + (boss ? 1 : 0) + Elite.hard({ foe: { elite: 'cunning' } })) === 3, 'cunning', `a cunning foe at ${fi} does not ask at the hardest`);
   want(html.includes("clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0) + Elite.hard(this), 1, 3))"), 'cunning', 'a campaign riddle does not ask a cunning foe\'s steps harder');
-  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'cunning', 'a right answer on a cunning foe does not land harder');
+  want(html.includes('* Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this)'), 'cunning', 'a right answer on a cunning foe does not land harder');
   return { checks, foes: foes.length };
 })();
 /* A boss's second phase: when it comes, what it does to the boss's blows
@@ -13107,7 +13107,7 @@ const oldRiddleNotes = (() => {
   want(html.includes("      this.old=OldRiddle.roll(this);\n      key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);\n"), 'asked', 'a fight never asks an old riddle');
   want(html.includes("    let key, diff, moved=false;\n    this.old=null;\n"), 'cleared', 'an old riddle outlasts its question');
   want(html.includes("+OldRiddle.tele(this.old); tg.style.display='block'; }"), 'said', 'an old riddle is not said above it');
-  want(html.includes("    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this);'), 'struck', 'an old riddle is not counted or does not land harder');
+  want(html.includes("    if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it\n") && html.includes('SecondWind.bonus(this) * OldRiddle.bonus(this)'), 'struck', 'an old riddle is not counted or does not land harder');
   want(html.includes('          ${OldRiddle.line(this)}\n') && html.includes('this.old=null; this.oldAsked=0; this.oldRight=0;   // nor any old riddle'), 'card wired', 'the card does not count a fight\'s old riddles');
   return { checks };
 })();
@@ -39384,6 +39384,78 @@ const climbEliteNotes = (() => {
   return { checks };
 })();
 console.log(`  climbing elite     ${pad(climbEliteNotes.checks.toLocaleString(), 12)}  (a thirteenth twist: each right answer lifts the next riddle a step, up to two)`);
+/* Reach higher. A campaign riddle below the top step can be swapped, before it
+   is answered, for one a step harder on the same topic, which strikes for
+   double if right. These checks run the module over stubs: when the swap is
+   offered and when it is not, what it builds, what it doubles and counts, and
+   what the button, the note and the victory card say. */
+const reachNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('reach', key, msg); };
+  const a = html.indexOf('\nconst Reach = {');
+  const built = [], floats = []; let kept = 0;
+  const Ls = { buildable: q => !/frac/.test(q.key) };
+  const Rc = new Function('buildQuestion', 'Lesson', 'Calc', 'Anim', 'H', 'performance', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Reach;')(
+    (key, diff) => { const q = { key, diff, q: key + ' at ' + diff }; built.push(q); return q; }, Ls, { clearKept: () => { kept++; } },
+    { float: (x, y, t) => floats.push(t) }, 600, { now: () => 42 });
+  const fight = o => {
+    const B = Object.assign({ mode: 'campaign', over: false, answered: false, rite: null, old: null, nudged: null, shownWork: false,
+      asked: 3, reachAt: 0, reachN: 0, reachRight: 0, curDiff: 1, exactAt: 0, gilded: false, renders: 0,
+      lesson: { format: 'choose', step: null, card: '' } }, o || {});
+    if (!B.cur) B.cur = { key: 'dot', q: 'dot at ' + B.curDiff };
+    B.renderStep = function () { this.renders++; };
+    return B;
+  };
+  // offered: a campaign riddle below the top, in the choose or build form, not yet answered or reached
+  want(Rc.can(fight()) && Rc.can(fight({ curDiff: 2 })) && Rc.can(fight({ lesson: { format: 'build', step: null, card: '' } })), 'offered', 'a plain riddle below the top cannot be reached from');
+  const no = {
+    top: { curDiff: 3 }, arena: { mode: 'arena' }, dungeon: { mode: 'dungeon' }, daily: { mode: 'daily' }, over: { over: 'win' },
+    answered: { answered: true }, rite: { rite: { i: 0 } }, old: { old: { key: 'dot' } }, redo: { cur: { key: 'dot', redo: true } },
+    peeked: { nudged: 'peek' }, worked: { shownWork: true },
+    meet: { lesson: { format: 'meet', step: {}, card: 'a card' } }, tf: { lesson: { format: 'tf', step: {}, card: '' } },
+    slip: { lesson: { format: 'slip', step: {}, card: '' } }, card: { lesson: { format: 'choose', step: null, card: 'a card' } },
+    nolesson: { lesson: null }, exacting: { exactAt: 3 }, nocur: { cur: null }
+  };
+  for (const k in no) { const B = fight(no[k]); if (k === 'nocur') B.cur = null; want(!Rc.can(B) && Rc.html(B) === '', 'not ' + k, 'a reach is offered: ' + k); }
+  for (const n of [null, undefined]) want(!Rc.can(n) && !Rc.on(n) && Rc.bonus(n) === 1 && Rc.line(n) === '' && Rc.go(n) === false, 'none', 'no fight reaches');
+  want(Rc.can(fight({ exactAt: 2 })), 'exacting before', 'an exacting elite\'s earlier riddle stops a reach on this one');
+  // the swap: the same topic a step harder, the same form, gilding and a shifting elite's mark kept
+  let B = fight({ gilded: true, cur: { key: 'dot', shifted: true } });
+  want(Rc.go(B) === true && built.length === 1 && built[0].key === 'dot' && built[0].diff === 2 && B.cur === built[0] && B.curDiff === 2, 'built', JSON.stringify(built));
+  want(B.reachAt === 3 && B.reachN === 1 && B.gilded === true && B.cur.shifted === true && B.lesson.format === 'choose' && B.lesson.step === null, 'kept', JSON.stringify(B));
+  want(B.renders === 1 && kept === 1 && B.qStart === 42 && floats.join() === 'REACHED', 'redrawn', 'the harder riddle is not drawn, or its clock is not restarted');
+  want(Rc.on(B) && Rc.bonus(B) === 2 && Rc.MUL === 2 && !Rc.can(B) && Rc.go(B) === false && built.length === 1, 'once', 'a riddle can be reached twice, or does not strike for double');
+  want(Rc.html(B) === '<div id="reachNote" class="small" style="color:#9be7a8;margin-top:6px">⬆️ <b>Reached a step higher</b>: answer this one right and it strikes for double.</div>', 'note', Rc.html(B));
+  want(Rc.html(Object.assign(fight(), { reachAt: 3, answered: true })) === '', 'note gone', 'the note stays once the riddle is answered');
+  B.asked = 4; want(!Rc.on(B) && Rc.bonus(B) === 1 && Rc.can(B), 'next riddle', 'the next riddle is still doubled, or cannot be reached from');
+  B = fight({ cur: { key: 'frac' }, curDiff: 2, lesson: { format: 'build', step: null, card: '' } }); Rc.go(B);
+  want(B.curDiff === 3 && B.lesson.format === 'choose', 'unbuildable', 'a harder riddle that cannot be built is still asked to be built');
+  B = fight({ lesson: { format: 'build', step: null, card: '' } }); Rc.go(B);
+  want(B.lesson.format === 'build', 'build kept', 'a buildable riddle loses its form');
+  B = fight({ rite: null, reachAt: 3 }); B.rite = { i: 0 }; want(!Rc.on(B), 'rite', 'a rite\'s step is doubled');
+  // the button
+  want(Rc.html(fight()) === '<button class="btn ghost" id="reachGo" style="margin-top:8px" onclick="Reach.go(Battle)" aria-label="Reach a step higher: a harder riddle on this topic, struck for double if right">⬆️ Reach a step higher: struck for double</button>', 'button', Rc.html(fight()));
+  // counted: a right answer to a reached riddle, nothing else
+  B = fight(); Rc.note(B, true); want(!B.reachRight, 'plain right', 'a riddle not reached is counted');
+  Rc.go(B); Rc.note(B, false); want(!B.reachRight && B.reachN === 1, 'reached miss', 'a missed reach is counted right');
+  B.asked = 4; Rc.go(B); Rc.note(B, true); want(B.reachRight === 1 && B.reachN === 2, 'reached right', JSON.stringify(B));
+  // the card
+  const L = (n, r) => Rc.line(fight({ reachN: n, reachRight: r })), head = '<div id="reachLine" style="color:#9be7a8;font-weight:800;margin-top:6px">⬆️ ';
+  want(L(0, 0) === '', 'card none', 'a fight with no reach says so');
+  want(L(1, 0) === head + 'You reached a step higher once and answered none right.</div>' && L(1, 1) === head + 'You reached a step higher once and answered it right, each for double.</div>', 'card one', L(1, 1));
+  want(L(2, 2) === head + 'You reached a step higher twice and answered both right, each for double.</div>' && L(2, 1) === head + 'You reached a step higher twice and answered 1 right, each for double.</div>', 'card two', L(2, 1));
+  want(L(4, 4) === head + 'You reached a step higher 4 times and answered all right, each for double.</div>' && L(4, 3) === head + 'You reached a step higher 4 times and answered 3 right, each for double.</div>', 'card four', L(4, 3));
+  // wired into the fight
+  want(html.includes("    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n"), 'reset', 'a fight starts with reaches carried over');
+  want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
+  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
+  want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
+  want(html.includes('          ${Elite.climbLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  reach higher       ${pad(reachNotes.checks.toLocaleString(), 12)}  (a riddle swapped for one a step harder, struck for double if right)`);
 /* A hooded elite: a tenth twist. Its riddle's answers are hooded under one
    button until the knight asks to see them; the button lifts the hood, and so
    does a key pressed for an answer, or an answer built on the keypad. A
