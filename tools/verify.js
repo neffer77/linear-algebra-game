@@ -33199,7 +33199,8 @@ const swapSlipNotes = (() => {
       if (!P || m2[1] !== xo || d2 !== d || SUP.indexOf(m2[5]) !== n) fail('swapslip', key, `line 2 does not carry line 1's du: ${L[1]}`);
       if (!P) continue;
       ok[1] = !mult && eq(P, fr(c, d)); kind[1] = mult && eq(P, fr(c * d, 1)) ? 'mult' : null;
-      if (!mult && L[1].includes(`du/${d2}`) !== (d2 > 0)) fail('swapslip', key, `line 2 does not bracket a negative number: ${L[1]}`);
+      if (!mult && L[1].includes('du/(') !== (d2 < 0)) fail('swapslip', key, `line 2 does not bracket a negative number: ${L[1]}`);
+      if (Math.abs(d2) === 1) fail('swapslip', key, `line 2 divides by one, so du has no number to lose: ${L[1]}`);
       // line 3: ∫ uⁿ du worked, with line 2's number on both sides
       const P3 = untm(m3[1]), P3b = untm(m3[3]), q = +m3[5];
       if (!P3 || !P3b || !eq(P3, P) || !eq(P3b, P) || SUP.indexOf(m3[2]) !== n || SUP.indexOf(m3[4]) !== n + 1) { fail('swapslip', key, `line 3 does not carry line 2: ${L[2]}`); continue; }
