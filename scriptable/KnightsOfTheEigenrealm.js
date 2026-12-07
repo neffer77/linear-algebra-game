@@ -39389,9 +39389,10 @@ const QuotSlip = {
   right(S){ return Object.assign({}, S, {slip:''}); },
   ok(S){
     const T=this.carry(this.right(S)), v=this.carry(S), s=S.slip;
-    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.gv)>5 || Math.abs(T.N)>60) return false;
+    // a g that meets 0, or a constant slip with no constant, is turned away by the value checks below
+    if(T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.gv)>5 || Math.abs(T.N)>60) return false;
     if(S.q===0) return false;
-    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;
+    if(s==='fconst' && !S.fq && S.a+S.b<1) return false;
     if(s==='gconst' && !S.gq && S.p+S.q<1) return false;
     if(v.D===0 || Math.abs(v.N)>99) return false;
     return this.fr(v.N,v.D)!==this.fr(T.N,T.D);
