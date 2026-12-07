@@ -6183,6 +6183,8 @@ const deepEliteNotes = (() => {
   want(html.includes("if(name==='monster') foe=this.elite(WaveEngine.foe(depth, set.waves, this.rough(depth, set)), depth, set);"), 'peek', 'Farsight reads a room without its elite roll');
   want(html.includes("blows before you fall — ${read}.${this.eliteSay(f)}`;"), 'farsight', 'Farsight does not say an elite');
   want(html.includes("icon = sp.foe.boss?'👑':sp.foe.elite?'⭐':w.ic;") && html.includes('<span id="deepEliteWon">The ${Elite.KINDS[sp.foe.elite].nm.toLowerCase()} ${sp.foe.nm} falls: an elite, so half again its gold.</span> ${PASSAGE}'), 'fork', 'the fork does not say an elite fell');
+  // and says it whenever the felled foe was an elite of a known kind, and only then
+  want(html.includes("      line = sp.foe.elite && Elite.KINDS[sp.foe.elite]\n        ? `<span id=\"deepEliteWon\">"), 'fork', 'the elite line is not said for every elite felled');
   return checks;
 })();
 
