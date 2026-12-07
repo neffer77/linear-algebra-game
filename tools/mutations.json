@@ -1,76 +1,106 @@
 {
-  "change": "A hunt for reaches",
+  "change": "Find the slip",
   "mutations": [
     {
-      "name": "reach hunt: not moved",
-      "find": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); }",
-      "replace": "B.reachRight=(B.reachRight||0)+1; }",
+      "name": "slip: the right side slip not made",
+      "find": "const N=s==='ysign' ? e-k*b : e+k*b, M=s==='rhs' ? f : f+k*c;",
+      "replace": "const N=s==='ysign' ? e-k*b : e+k*b, M=f+k*c;",
       "run": "verify"
     },
     {
-      "name": "reach hunt: moved twice",
-      "find": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); }",
-      "replace": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 2); }",
+      "name": "slip: the y sign slip not made",
+      "find": "const N=s==='ysign' ? e-k*b : e+k*b, M=s==='rhs' ? f : f+k*c;",
+      "replace": "const N=e+k*b, M=s==='rhs' ? f : f+k*c;",
       "run": "verify"
     },
     {
-      "name": "reach hunt: a miss moves it",
-      "find": "note(B, ok){ if(this.on(B) && ok){",
-      "replace": "note(B, ok){ if(this.on(B)){",
+      "name": "slip: the flip not made",
+      "find": "const Y=s==='flip' ? this.frac(N,M) : this.frac(M,N);",
+      "replace": "const Y=this.frac(M,N);",
       "run": "verify"
     },
     {
-      "name": "reach hunt: rolled for a new knight",
-      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),\n   txt:b=>`Reach",
-      "replace": "when:()=>!!Game.s,\n   txt:b=>`Reach",
+      "name": "slip: the sign kept slip not made",
+      "find": "const V=s==='move' ? this.frac(c*Y[1]+b*Y[0],Y[1]) : this.frac(c*Y[1]-b*Y[0],Y[1]);",
+      "replace": "const V=this.frac(c*Y[1]-b*Y[0],Y[1]);",
       "run": "verify"
     },
     {
-      "name": "reach hunt: paid less",
-      "find": "answer ${b.n} right`,       gold:b=>80*b.n}",
-      "replace": "answer ${b.n} right`,       gold:b=>60*b.n}",
+      "name": "slip: the undivided slip not made",
+      "find": "const X=s==='nodiv' ? V : this.frac(V[0],V[1]*a);",
+      "replace": "const X=this.frac(V[0],V[1]*a);",
       "run": "verify"
     },
     {
-      "name": "reach hunt: asks for one",
-      "find": "{id:'reach',  mk:()=>({n:R.i(2,3)})",
-      "replace": "{id:'reach',  mk:()=>({n:R.i(1,3)})",
+      "name": "slip: y moved without its sign every time",
+      "find": "this.frac(c*Y[1]+b*Y[0],Y[1]) : this.frac(c*Y[1]-b*Y[0],Y[1]);",
+      "replace": "this.frac(c*Y[1]+b*Y[0],Y[1]) : this.frac(c*Y[1]+b*Y[0],Y[1]);",
       "run": "verify"
     },
     {
-      "name": "reach hunt: points nowhere",
-      "find": "    if(b.id==='reach') return Object.assign(w, {ic:'⬆️',",
-      "replace": "    if(b.id==='reach!') return Object.assign(w, {ic:'⬆️',",
+      "name": "slip: the flip at the wrong line",
+      "find": "at(s){ return {rhs:0,ysign:0,flip:1,move:2,nodiv:3}[s]; },",
+      "replace": "at(s){ return {rhs:0,ysign:0,flip:2,move:2,nodiv:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "reach hunt: chip for a hunt met",
-      "find": "const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';",
-      "replace": "const b=g.bounties.find(x=>x.id==='reach'); if(!b) return '';",
+      "name": "slip: the same slip twice running",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip);",
+      "replace": "const kinds=this.SLIPS.slice();",
       "run": "verify"
     },
     {
-      "name": "reach hunt: chip for any hunt",
-      "find": "const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';",
-      "replace": "const b=g.bounties.find(x=>x.p<x.n); if(!b) return '';",
+      "name": "slip: a flip that changes nothing",
+      "find": "if(s==='flip') return M!==0 && M*M!==N*N;",
+      "replace": "if(s==='flip') return M!==0;",
       "run": "verify"
     },
     {
-      "name": "reach hunt: chip counts the goal",
-      "find": "🎯 ${b.p} of ${b.n} for a bounty",
-      "replace": "🎯 ${b.n} of ${b.n} for a bounty",
+      "name": "slip: a first try not counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLIP FINDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLIP FINDER'",
       "run": "verify"
     },
     {
-      "name": "reach hunt: button says nothing",
-      "find": "⬆️ Reach a step higher: struck for double</button>${Bounty.reachChip()}`;",
-      "replace": "⬆️ Reach a step higher: struck for double</button>`;",
+      "name": "slip: a holding line not shut",
+      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line",
+      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line",
       "run": "verify"
     },
     {
-      "name": "reach hunt: note says nothing",
-      "find": "strikes for double.${Bounty.reachChip()}</div>`;",
-      "replace": "strikes for double.</div>`;",
+      "name": "slip: a holding line not told",
+      "find": "if(m!==null) lines.push(this.holds(S,m));",
+      "replace": "if(m!==null) lines.push('');",
+      "run": "verify"
+    },
+    {
+      "name": "slip: the slip not put right",
+      "find": "else if(this.last) lines.push(this.worked(this.last.S));\n    lines.push(`${this.found} found this visit",
+      "replace": "else if(this.last) lines.push('');\n    lines.push(`${this.found} found this visit",
+      "run": "verify"
+    },
+    {
+      "name": "slip: holding line said wrong",
+      "find": "if(i===1) return `Line 2 holds: ${this.term(v.N,'y',true)} = ${neg(v.M)} gives y = ${neg(v.M)} ÷ ${this.pn(v.N)} = ${this.fs(v.Y)}.`;",
+      "replace": "if(i===1) return `Line 2 holds: ${this.term(v.N,'y',true)} = ${neg(v.M)} gives y = ${neg(v.N)} ÷ ${this.pn(v.M)} = ${this.fs(v.Y)}.`;",
+      "run": "verify"
+    },
+    {
+      "name": "slip: no banner at five",
+      "find": "if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLIP FINDER'",
+      "replace": "if(this.found===10||this.found===25)\n        Celebrate.banner('SLIP FINDER'",
+      "run": "verify"
+    },
+    {
+      "name": "slip: the tab offered nowhere",
+      "find": "['slip','🔎 Find the slip','See a system worked through, and find the line where it goes wrong']",
+      "replace": "['slip!','🔎 Find the slip','See a system worked through, and find the line where it goes wrong']",
+      "run": "verify"
+    },
+    {
+      "name": "slip: a line two not divided",
+      "find": "`So y = ${neg(v.M)} ÷ ${this.pn(v.N)} = ${this.fs(v.Y)}`,\n",
+      "replace": "`So y = ${this.fs(v.Y)}`,\n",
       "run": "verify"
     }
   ]

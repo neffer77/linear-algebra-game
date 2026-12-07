@@ -19030,7 +19030,7 @@ const elimCramerNotes = (() => {
     "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
     "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
     "const Elim = {render(){ env.renders++; }};" +
-    cut('const ElimCramer = {', '/* ============ UNDO WORKSHOP') + 'return ElimCramer;')(env, COL);
+    cut('const ElimCramer = {', '/* ---------- Find the slip. The elimination') + 'return ElimCramer;')(env, COL);
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
   const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
@@ -32530,6 +32530,140 @@ const elimPickNotes = (() => {
   if (fives !== 30) fail('elimpick', 'banner', `five were picked ${fives} times, not 30`);
   return { rounds, misses, worked, fracs, fracK };
 })();
+/* Find the slip, the elimination workshop's fourth mode. A system is worked in
+   four lines, and these checks read every line back off its button as numbers
+   and check each against the line before it, from the rows alone: exactly one
+   line goes wrong, it is the line the round's slip belongs to, and the slip
+   is the kind it is named as, with the answer at the end wrong because of it.
+   A line that holds, picked, is shut and checked; the slip, found, is named,
+   put right and the true x and y checked in row 2. Nothing is saved. */
+const elimSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Elim = {render(){ env.renders++; }};" +
+    cut('const ElimSlip = {', '/* ============ UNDO WORKSHOP') + 'return ElimSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? '(' + ng(n) + ')' : ng(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const N_ = '\\(?−?\\d+(?:/\\d+)?\\)?';
+  const rd = t => { const m = t.replace(/[()]/g, '').replace('−', '-').match(/^(-?\d+)(?:\/(\d+))?$/); return m ? fr(+m[1], m[2] ? +m[2] : 1) : null; };
+  const same = (f, g) => !!f && !!g && f[0] * g[1] === g[0] * f[1];
+  const tm = (n, v, first) => { if (!n) return ''; const m = Math.abs(n), b = (m === 1 ? '' : m) + v; return first ? (n < 0 ? '−' : '') + b : (n < 0 ? ' − ' : ' + ') + b; };
+  const eqn = r => { const x = tm(r[0], 'x', true), y = tm(r[1], 'y', !x); return `${(x + y) || '0'} = ${ng(r[2])}`; };
+  // "Ny" or "ax" as written back to its number
+  const coef = t => { const n = t.slice(0, -1); return n === '' ? 1 : n === '−' ? -1 : +n.replace('−', '-'); };
+  const read = () => txt(S.html().split('id="elsRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['rhs', 'ysign', 'flip', 'move', 'nodiv'];
+  if (S.round !== null || S.found !== 0) fail('elimslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0, fracs = 0;
+  const kinds = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prevSlip = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, [[a, b, c], [d, e, f]] = Q.rows, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      if (![1, 2].includes(a) || !b || Math.abs(b) > 3 || Math.abs(e) > 3 || d % a || !d || Math.abs(d / a) > 3) fail('elimslip', key, `${eqn(Q.rows[0])} and ${eqn(Q.rows[1])} are not small, or k is not a whole number`);
+      if (a * e === b * d) fail('elimslip', key, 'the rows have no single crossing');
+      if (a * Q.x + b * Q.y !== c || d * Q.x + e * Q.y !== f || Math.abs(Q.x) > 3 || Math.abs(Q.y) > 3) fail('elimslip', key, `x = ${Q.x}, y = ${Q.y} does not fit both rows`);
+      if (!LINE.includes(Q.slip)) fail('elimslip', key, `the slip ${Q.slip} is not one of the five`);
+      if (prevSlip && prevSlip === Q.slip) fail('elimslip', key, 'the same slip comes twice in a row');
+      prevSlip = Q.slip;
+      const h0 = S.html();
+      if (!txt(h0).startsWith(S.RULE + ` row 1: ${eqn(Q.rows[0])} row 2: ${eqn(Q.rows[1])} 1 `)) fail('elimslip', key, 'the rule and the rows are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="ElimSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('elimslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      // line 1: row 2 + K × row 1: Ny = M
+      const m1 = L[0].match(/^Row 2 \+ (\(?−?\d+\)?) × row 1: (−?\d*y) = (−?\d+)$/);
+      const m2 = L[1].match(new RegExp(`^So y = (−?\\d+) ÷ (\\(?−?\\d+\\)?) = (−?\\d+(?:/\\d+)?)$`));
+      const m3 = L[2].match(new RegExp(`^Put y = (−?\\d+(?:/\\d+)?) in row 1: (−?\\d*x) = (−?\\d+) ([+−]) (\\(?−?\\d+\\)?) × (${N_}) = (−?\\d+(?:/\\d+)?)$`));
+      const m4 = L[3].match(/^So x = (−?\d+(?:\/\d+)?)(?: ÷ (\d) = (−?\d+(?:\/\d+)?))?$/);
+      if (!m1 || !m2 || !m3 || !m4) { fail('elimslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const K = rd(m1[1])[0], Ny = coef(m1[2]), My = rd(m1[3])[0];
+      if (K !== -d / a) fail('elimslip', key, `line 1 adds ${K} times row 1, which does not clear x`);
+      const Nt = e + K * b, Mt = f + K * c;
+      const ok = [], kind = [];
+      ok[0] = Ny === Nt && My === Mt;
+      kind[0] = Ny === Nt && My === f ? 'rhs' : Ny === e - K * b && My === Mt ? 'ysign' : null;
+      const P = rd(m2[1]), Qd = rd(m2[2]), Y2 = rd(m2[3]);
+      ok[1] = same(P, [My, 1]) && same(Qd, [Ny, 1]) && same(Y2, fr(My, Ny));
+      kind[1] = same(P, [Ny, 1]) && same(Qd, [My, 1]) && same(Y2, fr(Ny, My)) ? 'flip' : null;
+      const Y3 = rd(m3[1]), A3 = coef(m3[2]), c3 = rd(m3[3])[0], b3 = rd(m3[5])[0], Y3b = rd(m3[6]), V = rd(m3[7]);
+      if (A3 !== a || c3 !== c || b3 !== b) fail('elimslip', key, `line 3 is not row 1: ${L[2]}`);
+      const right3 = fr(c * Y2[1] - b * Y2[0], Y2[1]), moved = fr(c * Y2[1] + b * Y2[0], Y2[1]);
+      ok[2] = same(Y3, Y2) && same(Y3b, Y2) && m3[4] === '−' && same(V, right3);
+      kind[2] = same(Y3, Y2) && same(Y3b, Y2) && m3[4] === '+' && same(V, moved) ? 'move' : null;
+      const V4 = rd(m4[1]), X = m4[2] ? rd(m4[3]) : V4;
+      ok[3] = m4[2] ? (+m4[2] === a && a !== 1 && same(V4, V) && same(X, fr(V[0], V[1] * a))) : (a === 1 && same(V4, V));
+      kind[3] = !m4[2] && a === 2 && same(V4, V) ? 'nodiv' : null;
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('elimslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(Q.slip) || kind[at] !== Q.slip) fail('elimslip', key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      if (same(Y2, [Q.y, 1]) && same(X, [Q.x, 1])) fail('elimslip', key, 'the slip leaves the answer right');
+      if ([Y2, V, X].some(v => v[1] !== 1)) fracs++;
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('elimslip', key, `before a pick the readout says ${read()}`);
+      // the lines that hold, picked first now and then
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let q = 0; q < missN; q++) {
+        const i = fine[q], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('elimslip', key, 'a line that holds is counted, or not shut');
+        const rt = read();
+        const want = i === 0 ? `Line 1 holds: x goes, as ${ng(d)} + ${pn(K)} × ${pn(a)} = 0; y keeps ${ng(e)} + ${pn(K)} × ${pn(b)} = ${ng(Nt)}, and the right side ${ng(f)} + ${pn(K)} × ${pn(c)} = ${ng(Mt)}.`
+          : i === 1 ? `Line 2 holds: ${m1[2]} = ${ng(My)} gives y = ${ng(My)} ÷ ${pn(Ny)} = ${m2[3]}.`
+          : i === 2 ? `Line 3 holds: row 1 is ${eqn(Q.rows[0])}, so ${m3[2]} = ${ng(c)} − ${m3[5]} × ${m3[6]} = ${m3[7]}.`
+          : a === 1 ? `Line 4 holds: line 3 already reads x = ${m4[1]}.` : `Line 4 holds: ${m3[2]} = ${m3[7]} gives x = ${m4[3]}.`;
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('elimslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        if (i === 0 && (d + K * a !== 0 || e + K * b !== Nt)) fail('elimslip', key, 'line 1 is checked wrong');
+        const h = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="ElimSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) || (h.match(/ disabled /g) || []).length !== q + 1) fail('elimslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== q + 1 || env.renders !== r0) fail('elimslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('elimslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('elimslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('elimslip', key, 'no fresh system after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'SLIP FINDER / 5 slips found') fail('elimslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('elimslip', key, `the toast is ${env.toasts[nt]}`); }
+      const row = `${tm(Nt, 'y', true)} = ${ng(Mt)}`, ax = tm(a, 'x', true);
+      const named = {
+        rhs: `Line 1 is the slip: k times row 1 is added to the left side only. The right side takes it too, ${ng(f)} + ${pn(K)} × ${pn(c)} = ${ng(Mt)}, so it reads ${row}.`,
+        ysign: `Line 1 is the slip: it takes k times row 1's y away instead of adding it. ${ng(e)} + ${pn(K)} × ${pn(b)} = ${ng(Nt)}, so it reads ${row}.`,
+        flip: `Line 2 is the slip: it divides the wrong way. ${row} gives y = ${ng(Mt)} ÷ ${pn(Nt)} = ${ng(Q.y)}, not ${ng(Nt)} ÷ ${pn(Mt)}.`,
+        move: `Line 3 is the slip: ${pn(b)} × ${pn(Q.y)} crosses the equals sign without changing its sign. ${ax} = ${ng(c)} − ${pn(b)} × ${pn(Q.y)} = ${ng(c - b * Q.y)}.`,
+        nodiv: `Line 4 is the slip: it stops at ${ax} = ${m3[7]}, which is ${a} x's. Divide by ${a}: x = ${ng(Q.x)}.`
+      }[Q.slip];
+      const after = `${named} Done right, x = ${ng(Q.x)} and y = ${ng(Q.y)}, and row 2 agrees: ${ng(d)} × ${pn(Q.x)} + ${pn(e)} × ${pn(Q.y)} = ${ng(f)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('elimslip', key, `after the find: ${read()} | want ${after}`);
+      if (Mt !== Nt * Q.y || c - b * Q.y !== a * Q.x) fail('elimslip', key, 'the true y and x do not follow from the rows');
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('elimslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if (!fracs) fail('elimslip', 'deal', 'no slip ever leaves a fraction to carry');
+  if (fives !== 20) fail('elimslip', 'banner', `five were found ${fives} times, not 20`);
+  // the tab is offered beside the other three, and the Tome names it
+  if (!script.includes("['slip','🔎 Find the slip','See a system worked through, and find the line where it goes wrong']]")) fail('elimslip', 'tab', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='cramer' ? ElimCramer.html() : this.tab==='slip' ? ElimSlip.html() : '';")) fail('elimslip', 'tab', 'the slip tab does not open the mode');
+  if (!html.includes('Or find the slip: see a system worked through, and find the line where it goes wrong.</div>')) fail('elimslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, fracs };
+})();
 
 /* Which det A? The pick-a-determinant round in the cofactor workshop. Every
    number on screen is read back off its button and checked against the slip
@@ -40237,6 +40371,7 @@ console.log(`  power series stepped ${pad(geoReachNotes.steps.toLocaleString(), 
 console.log(`  curves walked       ${pad(paramWalkNotes.steps.toLocaleString(), 12)}  (every t the along-a-curve mode allows on its four curves, each sentence worked again from the curve alone: ${paramWalkNotes.slopes} slopes as dy/dt over dx/dt checked against the curve, ${paramWalkNotes.ups} straight-up tangents, ${paramWalkNotes.stops} dead stop, ${paramWalkNotes.drawn} drawings with the point, the tangent and the stub)`);
 console.log(`  row moves pressed ${pad(cofMovesNotes.presses.toLocaleString(), 15)}  (random runs of swaps, scalings and additions on the cofactor workshop's three matrices, det A = tally × det M checked after every one with det M worked by Sarrus' rule; ${cofMovesNotes.tris.toLocaleString()} triangular matrices read off their diagonals, ${cofMovesNotes.hints} zeros on the diagonal pointed to a swap, ${cofMovesNotes.shut} moves shut for running an entry too far)`);
 console.log(`  Cramer ratios read ${pad(elimCramerNotes.ratios.toLocaleString(), 16)}  (every b the steppers allow on the elimination workshop's three systems, b put in each column: every det worked again, each ratio checked to solve its system, ${elimCramerNotes.drawn.toLocaleString()} gold parallelograms read back off the drawing and measured by the shoelace rule against the blue one, ${elimCramerNotes.flats.toLocaleString()} flat states told apart into no solution or a whole line, ${elimCramerNotes.checks.toLocaleString()} checks put back into both equations)`);
+console.log(`  slips found         ${pad(elimSlipNotes.rounds.toLocaleString(), 13)}  (rounds of find-the-slip in the elimination workshop, all four lines read back off their buttons and checked against the line before from the rows alone, exactly one going wrong and as the slip it is named; ${elimSlipNotes.holds.toLocaleString()} lines that hold picked and checked, ${elimSlipNotes.fracs.toLocaleString()} rounds carrying a fraction)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
 console.log(`  hidden slopes found ${pad(impPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-slope in the implicit slope workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the curve's real slope; ${impPickNotes.misses.toLocaleString()} wrong picks checked against 2ax + by + (bx + 2cy)·y′ = 0, ${impPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${impPickNotes.wholeR.toLocaleString()} rounds whose slope is whole)`);

@@ -37,9 +37,9 @@ module.exports = {
       /Or read the rows as columns, and find each unknown by Cramer's rule as a ratio of two areas\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeElim');
     t.eq('the elimination workshop opens', await t.screen(), 's-elim');
-    t.eq('row operations by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('row operations by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Cramer's rule/);
-    t.eq("Cramer's rule is now the pressed mode", await pressed(t), 'false,false,true');
+    t.eq("Cramer's rule is now the pressed mode", await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the row workshop steps aside', away);
 

@@ -1265,7 +1265,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ELIMINATION WORKSHOP ============ -->
   <div class="screen" id="s-elim">
     <div class="panel"><h2>⚖️ Elimination Workshop</h2><div class="sub">Two equations, two unknowns. Change one row at a time: add k times the other row to it, multiply or divide it by k, or swap the rows. Clear x out of one row, then y out of the other, and the answer is left standing. Each row is drawn as its line.</div></div>
-    <div id="elTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Row operations by hand, pick k or Cramer's rule"></div>
+    <div id="elTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Row operations by hand, pick k, Cramer's rule or find the slip"></div>
     <div class="panel">
       <div id="epBox"></div>
       <div id="elSys" class="wsModes" role="group" aria-label="Which system"></div>
@@ -20810,7 +20810,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⚖️ Elimination Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Solve two equations by hand with row operations, and watch the lines move while the point where they cross stays put. Then turn it round: see two rows, and pick which of four numbers k clears x. Or read the rows as columns, and find each unknown by Cramer's rule as a ratio of two areas.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Solve two equations by hand with row operations, and watch the lines move while the point where they cross stays put. Then turn it round: see two rows, and pick which of four numbers k clears x. Or read the rows as columns, and find each unknown by Cramer's rule as a ratio of two areas. Or find the slip: see a system worked through, and find the line where it goes wrong.</div>
          <button class="btn sm" id="tomeElim" style="width:auto;margin-top:8px" onclick="Elim.open()">Open the elimination workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -24887,11 +24887,11 @@ const Elim = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('elTab').innerHTML=[['hand','⚖️ Row operations by hand','Change the rows by hand with row operations'],['pick','🎯 Which k?','See two rows, and pick which of four numbers k clears x'],['cramer',"🪟 Cramer's rule",'Read the system as columns and find each unknown as a ratio of two areas']]
+    document.getElementById('elTab').innerHTML=[['hand','⚖️ Row operations by hand','Change the rows by hand with row operations'],['pick','🎯 Which k?','See two rows, and pick which of four numbers k clears x'],['cramer',"🪟 Cramer's rule",'Read the system as columns and find each unknown as a ratio of two areas'],['slip','🔎 Find the slip','See a system worked through, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Elim.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['elSys','elRows','elK','elOps','elFig','elRead','elGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('epBox').innerHTML=this.tab==='pick' ? ElimPick.html() : this.tab==='cramer' ? ElimCramer.html() : '';
+    document.getElementById('epBox').innerHTML=this.tab==='pick' ? ElimPick.html() : this.tab==='cramer' ? ElimCramer.html() : this.tab==='slip' ? ElimSlip.html() : '';
     if(pick) return;
     const rows=this.R(), P=this.point();
     document.getElementById('elSys').innerHTML=this.SYSTEMS.map((S,i)=>
@@ -25052,6 +25052,140 @@ const ElimCramer = {
       if(this.done.size===this.GOALS.length) Celebrate.banner("MASTER OF CRAMER'S RULE",'every ratio read','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip. The elimination workshop's fourth mode ----------
+   A system is worked through in four lines: clear x out of row 2, solve for
+   y, put y back in row 1, and solve for x. One line holds a slip people make,
+   and every line after it follows from that slip correctly, so the answer at
+   the end is wrong and only one line is: the right side left out of the row
+   added, y's copies taken away instead of added, y's fraction turned upside
+   down, a term moved over the equals sign with its sign kept, or x left
+   undivided. A line that holds is shut and checked against the one before
+   it; the slip, once found, is named and put right, and the true x and y are
+   checked in row 2. Nothing is saved. */
+const ElimSlip = {
+  SLIPS:['rhs','ysign','flip','move','nodiv'],
+  RULE:'A system is worked through line by line to x and y. One line has a slip, and every line after it follows from that slip correctly, so check each line against the one before it. Which line goes wrong?',
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  fs:f=>f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`,
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  // a fraction as it stands in a product: bracketed when it is negative or a fraction
+  ct(f){ return f[1]===1 ? this.pn(f[0]) : \`(\${this.fs(f)})\`; },
+  term(n,v,first){
+    if(!n) return '';
+    const m=Math.abs(n), body=(m===1?'':m)+v;
+    return first ? (n<0?'−':'')+body : (n<0?' − ':' + ')+body;
+  },
+  eq(r){ const x=this.term(r[0],'x',true), y=this.term(r[1],'y',!x); return \`\${(x+y)||'0'} = \${neg(r[2])}\`; },
+  ok(S,s){
+    const [[a,b,c],[d,e,f]]=S.rows, k=S.k, N=e+k*b, M=f+k*c;
+    if(s==='rhs') return c!==0;
+    if(s==='ysign') return e-k*b!==0 && M!==0;
+    if(s==='flip') return M!==0 && M*M!==N*N;
+    if(s==='move') return S.y!==0;
+    return a!==1 && S.x!==0;
+  },
+  // the values the four lines carry, with the slip made at its line and followed through after it
+  carry(S){
+    const [[a,b,c],[d,e,f]]=S.rows, k=S.k, s=S.slip;
+    const N=s==='ysign' ? e-k*b : e+k*b, M=s==='rhs' ? f : f+k*c;
+    const Y=s==='flip' ? this.frac(N,M) : this.frac(M,N);
+    const V=s==='move' ? this.frac(c*Y[1]+b*Y[0],Y[1]) : this.frac(c*Y[1]-b*Y[0],Y[1]);
+    const X=s==='nodiv' ? V : this.frac(V[0],V[1]*a);
+    return {N,M,Y,V,X};
+  },
+  at(s){ return {rhs:0,ysign:0,flip:1,move:2,nodiv:3}[s]; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const a=R.i(1,2), m=R.i(1,3)*(R.i(0,1) ? 1 : -1), d=m*a, k=-m;
+      const b=R.i(1,3)*(R.i(0,1) ? 1 : -1), e=R.i(-3,3);
+      if(a*e===b*d) continue;
+      const x=R.i(-3,3), y=R.i(-3,3);
+      const S={rows:[[a,b,a*x+b*y],[d,e,d*x+e*y]], x, y, k, slip:s};
+      if(!this.ok(S,s)) continue;
+      return S;
+    }
+    return {rows:[[1,2,5],[3,4,11]], x:1, y:2, k:-3, slip:'rhs'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev||S.rows.flat().join()!==prev.rows.flat().join()) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // the four lines as written, each following from the one before
+  lines(S){
+    const [[a,b,c]]=S.rows, v=this.carry(S), ax=this.term(a,'x',true);
+    return [
+      \`Row 2 + \${this.pn(S.k)} × row 1: \${this.term(v.N,'y',true)} = \${neg(v.M)}\`,
+      S.slip==='flip' ? \`So y = \${neg(v.N)} ÷ \${this.pn(v.M)} = \${this.fs(v.Y)}\` : \`So y = \${neg(v.M)} ÷ \${this.pn(v.N)} = \${this.fs(v.Y)}\`,
+      \`Put y = \${this.fs(v.Y)} in row 1: \${ax} = \${neg(c)} \${S.slip==='move'?'+':'−'} \${this.pn(b)} × \${this.ct(v.Y)} = \${this.fs(v.V)}\`,
+      S.slip==='nodiv' || a===1 ? \`So x = \${this.fs(v.X)}\` : \`So x = \${this.fs(v.V)} ÷ \${a} = \${this.fs(v.X)}\`
+    ];
+  },
+  // why a line that holds does, from the line before it
+  holds(S,i){
+    const [[a,b,c],[d,e,f]]=S.rows, v=this.carry(S), k=this.pn(S.k), ax=this.term(a,'x',true);
+    if(i===0) return \`Line 1 holds: x goes, as \${neg(d)} + \${k} × \${this.pn(a)} = 0; y keeps \${neg(e)} + \${k} × \${this.pn(b)} = \${neg(v.N)}, and the right side \${neg(f)} + \${k} × \${this.pn(c)} = \${neg(v.M)}.\`;
+    if(i===1) return \`Line 2 holds: \${this.term(v.N,'y',true)} = \${neg(v.M)} gives y = \${neg(v.M)} ÷ \${this.pn(v.N)} = \${this.fs(v.Y)}.\`;
+    if(i===2) return \`Line 3 holds: row 1 is \${this.eq(S.rows[0])}, so \${ax} = \${neg(c)} − \${this.pn(b)} × \${this.ct(v.Y)} = \${this.fs(v.V)}.\`;
+    return a===1 ? \`Line 4 holds: line 3 already reads x = \${this.fs(v.X)}.\` : \`Line 4 holds: \${ax} = \${this.fs(v.V)} gives x = \${this.fs(v.X)}.\`;
+  },
+  // the slip named and put right
+  named(S){
+    const [[a,b,c],[d,e,f]]=S.rows, k=this.pn(S.k), N=e+S.k*b, M=f+S.k*c, v=this.carry(S), ax=this.term(a,'x',true), row=\`\${this.term(N,'y',true)} = \${neg(M)}\`;
+    if(S.slip==='rhs') return \`Line 1 is the slip: k times row 1 is added to the left side only. The right side takes it too, \${neg(f)} + \${k} × \${this.pn(c)} = \${neg(M)}, so it reads \${row}.\`;
+    if(S.slip==='ysign') return \`Line 1 is the slip: it takes k times row 1's y away instead of adding it. \${neg(e)} + \${k} × \${this.pn(b)} = \${neg(N)}, so it reads \${row}.\`;
+    if(S.slip==='flip') return \`Line 2 is the slip: it divides the wrong way. \${row} gives y = \${neg(M)} ÷ \${this.pn(N)} = \${neg(S.y)}, not \${neg(N)} ÷ \${this.pn(M)}.\`;
+    if(S.slip==='move') return \`Line 3 is the slip: \${this.pn(b)} × \${this.pn(S.y)} crosses the equals sign without changing its sign. \${ax} = \${neg(c)} − \${this.pn(b)} × \${this.pn(S.y)} = \${neg(c-b*S.y)}.\`;
+    return \`Line 4 is the slip: it stops at \${ax} = \${this.fs(v.V)}, which is \${a} x's. Divide by \${a}: x = \${neg(S.x)}.\`;
+  },
+  worked(S){
+    const [,[d,e,f]]=S.rows;
+    return \`\${this.named(S)} Done right, x = \${neg(S.x)} and y = \${neg(S.y)}, and row 2 agrees: \${neg(d)} × \${this.pn(S.x)} + \${this.pn(e)} × \${this.pn(S.y)} = \${neg(f)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r||r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SLIP FINDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Elim.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="elsRows" style="text-align:center;margin-bottom:4px;font-size:16px;line-height:1.5"><div>row 1: \${this.eq(S.rows[0])}</div><div>row 2: \${this.eq(S.rows[1])}</div></div>\`;
+    out+=\`<div id="elsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ElimSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="elsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
