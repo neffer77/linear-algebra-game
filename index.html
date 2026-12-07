@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9593,7 +9593,8 @@ const Elite = {
     thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'},
     sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'},
     brittle:  {ic:'🧊', nm:'Brittle',  say:'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.'},
-    gloating: {ic:'😏', nm:'Gloating', say:'every miss sets it gloating, off its guard, so your next right answer lands double.'}
+    gloating: {ic:'😏', nm:'Gloating', say:'every miss sets it gloating, off its guard, so your next right answer lands double.'},
+    seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9862,7 +9863,48 @@ const Elite = {
       : !c ? `It gloated ${t(g)}, and you never caught it off its guard.`
       : `You caught it gloating ${t(c)}, each time with a blow that landed double.`;
     return `<div id="eliteGloatLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">😏 ${say}</div>`;
+  },  /* A seething elite. One miss is a lesson; a run of them is guessing, and
+     a knight who guesses after a miss is the one a seething elite punishes.
+     Every miss in a row stokes it, and its blows land a fifth harder for each
+     miss stoked, up to three fifths; a right answer cools it all the way
+     down. It is stoked after the blow lands, so the first miss of a run hits
+     as usual and only the misses after it land harder. A first meeting, which
+     is taught, stokes nothing. Above each riddle it says how hot it runs and
+     what the next miss costs, and the victory card says how often it was
+     cooled. Only in the campaign: the Arena and the Deep count a wave's blows
+     on its card, so they never send one. Nothing is saved. */
+  SEETHE_STEP:0.2, SEETHE_MAX:3,
+  seething(B){ return !!B && !!B.foe && B.foe.elite==='seething' && B.mode==='campaign'; },
+  seetheNote(B, ok, meet){
+    if(!this.seething(B) || meet) return 0;
+    if(B.seBase==null) B.seBase=B.foe.atk;
+    if(ok){
+      if(B.seHeat){ B.seCooled=(B.seCooled||0)+1; Anim.float(610, H-300, 'COOLED', '#ffb38a', true); }
+      B.seHeat=0;
+    } else {
+      B.seHeat=Math.min(this.SEETHE_MAX, (B.seHeat||0)+1);
+      B.seTop=Math.max(B.seTop||0, B.seHeat);
+    }
+    B.foe.atk=Math.round(B.seBase*(1+this.SEETHE_STEP*B.seHeat));
+    return B.seHeat;
   },
+  fifths(n){ return n===1 ? 'a fifth' : ['','one','two','three'][n]+' fifths'; },
+  seetheTele(B){
+    if(!this.seething(B)) return '';
+    const h=B.seHeat||0;
+    const say=!h ? 'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'
+      : `it is seething, its blows ${this.fifths(h)} harder${h<this.SEETHE_MAX ? ', and another miss stokes it again' : ', as hot as it runs'}; a right answer cools it all the way down.`;
+    return `<span id="eliteSeetheTele" style="color:#ffb38a">😤 <b>Seething</b>: ${say}</span>`;
+  },
+  seetheLine(B){
+    if(!this.seething(B)) return '';
+    const top=B.seTop||0, c=B.seCooled||0, t=n=>n===1 ? 'once' : n===2 ? 'twice' : n+' times';
+    const say=!top ? 'It never seethed: you never gave it a miss.'
+      : !c ? `It ran ${this.fifths(top)} harder at its hottest, and you never cooled it.`
+      : `You cooled it ${t(c)}, and at its hottest it ran ${this.fifths(top)} harder.`;
+    return `<div id="eliteSeetheLine" style="color:#ffb38a;font-weight:800;margin-top:6px">😤 ${say}</div>`;
+  },
+
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
       ? `<div id="eliteTwinLine" style="color:#c9a0ff;font-weight:800;margin-top:6px">👯 Its twin stepped in at half health, and you felled that one too.</div>` : '';
@@ -12959,6 +13001,7 @@ const Battle = {
     this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;   // and a sealing elite's seal is whole
     this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked
     this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard
+    this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13311,6 +13354,8 @@ const Battle = {
     if(bt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bt; tg.style.display='block'; }
     const gl=Elite.gloatTele(this);
     if(gl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gl; tg.style.display='block'; }
+    const sh=Elite.seetheTele(this);
+    if(sh){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sh; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13770,6 +13815,7 @@ const Battle = {
     }
     Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots
     Elite.prick(this);   // and every barb a barbed elite left pricks the knight
+    Elite.seetheNote(this, ok, this.lessonIs('meet'));   // and a seething elite is stoked by a miss once its blow has landed, cooled by a right answer
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14216,6 +14262,7 @@ const Battle = {
           ${Elite.sealLine(this)}
           ${Elite.brittleLine(this)}
           ${Elite.gloatLine(this)}
+          ${Elite.seetheLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17290,11 +17337,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle and gloating, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating and seething, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
