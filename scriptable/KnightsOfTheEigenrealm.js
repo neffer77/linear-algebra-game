@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9607,7 +9607,8 @@ const Elite = {
     exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'},
     climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
     twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
-    regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'}
+    regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
+    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9688,6 +9689,45 @@ const Elite = {
     const say=B.rootsCut ? (g ? \`It regrew \${g} health before three right in a row cut its roots.\` : 'You cut its roots before it regrew any health.')
       : \`It regrew \${g} health in all, and its roots were never cut.\`;
     return \`<div id="eliteRegrowLine" style="color:#7ee08a;font-weight:800;margin-top:6px">🌿 \${say}</div>\`;
+  },
+  /* A barbed elite. Against most foes a miss costs one blow and is done
+     with; against a barbed one it leaves a barb in the knight, up to three
+     at once, and every barb pricks for a little after each riddle until a
+     right answer pulls one out. So a slip keeps costing until it is put
+     right, and the right answers after it are worth more. A prick never
+     fells the knight: it stops at 1 health. Above each riddle it says how
+     many barbs are in and what they prick for, and the victory card says
+     what they cost. Only in the campaign, and never on a first meeting,
+     which is taught, not tested. Nothing is saved. */
+  BARB:0.03, BARBS:3,
+  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.maxHp)||0)*this.BARB)); },
+  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed' && B.mode==='campaign'; },
+  barbNote(B, ok, meet){
+    if(!this.barbed(B) || meet) return;
+    if(ok){
+      if((B.barbs||0)>0){ B.barbs--; B.pulled=(B.pulled||0)+1; Anim.float(220, H-300, 'BARB OUT', '#9be7a8', true); }
+    } else if((B.barbs||0)<this.BARBS){ B.barbs=(B.barbs||0)+1; B.barbsIn=(B.barbsIn||0)+1; }
+  },
+  prick(B){
+    if(!this.barbed(B) || !((B.barbs||0)>0) || !(B.ehp>0) || !(Game.s.hp>1)) return 0;
+    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);
+    Game.s.hp-=n; B.pricked=(B.pricked||0)+n;
+    Anim.float(220, H-330, '−'+n+' BARBS', '#ff9e6b', true);
+    return n;
+  },
+  barbTele(B){
+    if(!this.barbed(B)) return '';
+    const k=B.barbs||0, p=this.pricksBy();
+    const say=k ? \`\${k===1 ? 'a barb is' : k+' barbs are'} in you, pricking for \${k*p} health after each riddle. A right answer pulls one out.\`
+      : \`every miss leaves a barb that pricks for \${p} health after each riddle, up to three at once. None are in you.\`;
+    return \`<span id="eliteBarbTele" style="color:#ff9e6b">🪝 <b>Barbed</b>: \${say}</span>\`;
+  },
+  barbLine(B){
+    if(!this.barbed(B)) return '';
+    const t=B.barbsIn||0, k=B.barbs||0;
+    const say=!t ? 'It never got a barb in you.'
+      : \`Its barbs pricked you for \${B.pricked||0} health. You pulled out \${B.pulled||0} of \${t}\${k ? \`, and the win pulled out the \${k===1 ? 'last' : k}\` : ''}.\`;
+    return \`<div id="eliteBarbLine" style="color:#ff9e6b;font-weight:800;margin-top:6px">🪝 \${say}</div>\`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12779,6 +12819,7 @@ const Battle = {
     this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
     this.twinUp=false;   // nor has any twin stepped in
     this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
+    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13120,6 +13161,8 @@ const Battle = {
     if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }
     const rg=Elite.regrowTele(this);
     if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }
+    const bb=Elite.barbTele(this);
+    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13447,6 +13490,7 @@ const Battle = {
     Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
     Elite.built(this, ok);   // and an answer an exacting elite had built
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
+    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -13573,6 +13617,7 @@ const Battle = {
       this.missed++;
     }
     Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots
+    Elite.prick(this);   // and every barb a barbed elite left pricks the knight
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14011,6 +14056,7 @@ const Battle = {
           \${Elite.climbLine(this)}
           \${Elite.twinLine(this)}
           \${Elite.regrowLine(this)}
+          \${Elite.barbLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17084,12 +17130,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so are twinned, since a wave falls once, and regrowing, since the
-     blows a wave takes are counted on its card. An elite wave
+     and so are twinned, since a wave falls once, and regrowing and barbed,
+     since the blows a wave takes and gives are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];

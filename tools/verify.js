@@ -6114,7 +6114,7 @@ const arenaEliteNotes = (() => {
   const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
   const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
-  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing').join(), 'kinds', Ar.eliteKinds().join());
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed').join(), 'kinds', Ar.eliteKinds().join());
   const seen = {};
   for (let w = 1; w <= 60; w++) {
     const elite = w % 5 === 3;
@@ -6123,11 +6123,11 @@ const arenaEliteNotes = (() => {
       const base = WE.foe(w, { championEvery: 5 }), f = Ar.waveFoe(w);
       if (!elite) { want(!f.elite && f.hp === base.hp && f.atk === base.atk && f.gold === base.gold && f.nm === base.nm, `plain ${w}`, JSON.stringify(f)); continue; }
       seen[f.elite] = (seen[f.elite] || 0) + 1;
-      want(E.KINDS[f.elite] && f.elite !== 'cunning' && f.elite !== 'climbing' && f.elite !== 'twinned' && f.elite !== 'regrowing' && !f.boss, `twist ${w}`, JSON.stringify(f));
+      want(E.KINDS[f.elite] && f.elite !== 'cunning' && f.elite !== 'climbing' && f.elite !== 'twinned' && f.elite !== 'regrowing' && f.elite !== 'barbed' && !f.boss, `twist ${w}`, JSON.stringify(f));
       want(f.hp === Math.round(base.hp * 1.25 * (f.elite === 'frenzied' ? 0.75 : 1)) && f.atk === (f.elite === 'frenzied' ? Math.round(base.atk * 1.5) : base.atk) && f.gold === base.gold && f.nm === base.nm, `made ${w}`, JSON.stringify([base, f]));
     }
   }
-  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing, 'every twist', JSON.stringify(seen));
+  want(Ar.eliteKinds().every(k => seen[k] > 0) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed, 'every twist', JSON.stringify(seen));
   // the card before it
   const K = E.KINDS.hooded;
   want(Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }) === `<div id="arenaEliteNext" class="small" style="color:var(--gold);margin-bottom:6px">⭐ Wave 8 comes as an elite. ${K.ic} <b>${K.nm}</b>: ${K.say} It pays half again the gold and a sure chest.</div>`, 'said', Ar.eliteNextHtml({ w: 8, f: { nm: 'X', elite: 'hooded' } }));
@@ -6145,7 +6145,7 @@ const deepEliteNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deep elites', key, msg); };
   const es = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(es, html.indexOf('\n};\n', es) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
-  const kinds = E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing');
+  const kinds = E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed');
   const Arena = { eliteKinds: () => kinds.slice() };
   const SETTINGS = { deep: { key: 'deep' }, cellar: { key: 'cellar' }, sea: { key: 'sea' } };
   const ds = html.indexOf('\n  ELITE_FROM:3,'), de = html.indexOf('\n  peek(depth){', ds);
@@ -6176,7 +6176,7 @@ const deepEliteNotes = (() => {
   let n = 0; const seen = {};
   for (let i = 0; i < 4000; i++) { const f = D.elite(foe(12), 12, SETTINGS.deep); if (f.elite) { n++; seen[f.elite] = 1; } }
   want(n > 640 && n < 960, 'one in five', `${n} of 4000`);
-  want(kinds.every(k => seen[k]) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing, 'every twist', JSON.stringify(seen));
+  want(kinds.every(k => seen[k]) && !seen.cunning && !seen.climbing && !seen.twinned && !seen.regrowing && !seen.barbed, 'every twist', JSON.stringify(seen));
   // seeded, so the same room comes the same twice: what Farsight reads is what the door opens on
   const lcg = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   let same = 0;
@@ -13052,7 +13052,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 15 && E.ORDER.every(k => E.KINDS[k]), 'fifteen', 'the twists the fight rolls moved; this check copies fifteen');
+  want(E.ORDER.length === 16 && E.ORDER.every(k => E.KINDS[k]), 'sixteen', 'the twists the fight rolls moved; this check copies sixteen');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -40642,14 +40642,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 15 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 16 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 15 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 16 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 15 && S.twistLine(true) === head + 'Every twist felled this sitting, all 15: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 16 && S.twistLine(true) === head + 'Every twist felled this sitting, all 16: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -40665,7 +40665,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the fifteen it has felled beside the elites, all fifteen once they are,
+   many of the sixteen it has felled beside the elites, all sixteen once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -40694,7 +40694,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the fifteen twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the sixteen twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -40792,7 +40792,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the fifteen twists this sitting
+/* The full set. The win that fells the last of the sixteen twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -40830,7 +40830,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the fifteen twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the sixteen twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -41134,7 +41134,7 @@ const twinEliteNotes = (() => {
   want(html.includes("    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom\n    this.twinUp=false;   // nor has any twin stepped in\n"), 'reset', 'a fight starts with a twin already up');
   want(html.includes('          ${Elite.climbLine(this)}\n          ${Elite.twinLine(this)}\n'), 'card wired', 'the victory card does not say the twin fell');
   want(html.includes("    const tw=Elite.twinTele(this);\n    if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }\n"), 'tele wired', 'the twin is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
   want(!/Game\.s\.twin/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41153,7 +41153,7 @@ const regrowEliteNotes = (() => {
   const floats = [], sfx = [], G = { s: { hp: 50 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => sfx.push('m') }, G, {}, {}, 600);
   const K = E.KINDS.regrowing;
-  want(E.ORDER[E.ORDER.length - 1] === 'regrowing' && E.ORDER.length === 15 && K && K.nm === 'Regrowing' && K.ic === '🌿' && K.say === 'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌿').length === 1, 'kind', 'the dice never bring a regrowing elite, or its sign is another\'s');
+  want(E.ORDER[14] === 'regrowing' && K && K.nm === 'Regrowing' && K.ic === '🌿' && K.say === 'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌿').length === 1, 'kind', 'the dice never bring a regrowing elite, or its sign is another\'s');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'regrowing' }, mode: 'campaign', combo: 0, emax: 80, ehp: 40, regrown: 0, rootsCut: false }, o || {});
   // a tenth, rounded, at least one, never past full
   for (const [emax, ehp, want1] of [[80, 40, 8], [75, 10, 8], [5, 1, 1], [9, 4, 1], [101, 100, 1], [250, 250, 0], [120, 115, 5]]) {
@@ -41196,15 +41196,88 @@ const regrowEliteNotes = (() => {
   want(E.regrowLine(fight({ regrown: 0, rootsCut: true })) === line('You cut its roots before it regrew any health.'), 'card clean', E.regrowLine(fight({ rootsCut: true })));
   want(E.regrowLine(fight({ regrown: 31 })) === line('It regrew 31 health in all, and its roots were never cut.'), 'card uncut', E.regrowLine(fight({ regrown: 31 })));
   // wired into the fight: after every riddle is judged, reset as a fight starts, said above riddles and on the card
-  want(html.includes("    Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots\n    if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);\n"), 'wired', 'the fight does not let it regrow');
+  want(html.includes("    Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots\n"), 'wired', 'the fight does not let it regrow');
   want(html.includes("    this.twinUp=false;   // nor has any twin stepped in\n    this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole\n"), 'reset', 'a fight starts with roots already cut');
   want(html.includes('          ${Elite.twinLine(this)}\n          ${Elite.regrowLine(this)}\n'), 'card wired', 'the victory card does not say what it regrew');
   want(html.includes("    const rg=Elite.regrowTele(this);\n    if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }\n"), 'tele wired', 'its regrowth is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
   want(!/Game\.s\.(regrown|rootsCut)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  regrowing elite    ${pad(regrowEliteNotes.checks.toLocaleString(), 12)}  (a fifteenth twist: it regrows a tenth of its health after every riddle, until three right in a row cut its roots)`);
+/* A barbed elite: a sixteenth twist. In the campaign every miss leaves a
+   barb in the knight, up to three at once, and every barb pricks for three
+   hundredths of the knight's full health, rounded and at least one, after
+   each riddle, until a right answer pulls one out. A prick never fells the
+   knight, and a first meeting, which is taught, leaves no barb. Its barbs
+   are said above each riddle and what they cost on the victory card. Any
+   other foe, a fight outside the campaign, a felled foe or a knight at 1
+   health is pricked by nothing, and the Arena and the Deep never send one.
+   Nothing is saved. */
+const barbEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('barbed', key, msg); };
+  const floats = [], G = { s: { hp: 100, maxHp: 100 } };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
+  const K = E.KINDS.barbed;
+  want(E.ORDER[E.ORDER.length - 1] === 'barbed' && E.ORDER.length === 16 && K && K.nm === 'Barbed' && K.ic === '🪝' && K.say === 'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.' && E.ORDER.filter(k => E.KINDS[k].ic === '🪝').length === 1, 'kind', 'the dice never bring a barbed elite, or its sign is another\'s');
+  const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'barbed' }, mode: 'campaign', emax: 80, ehp: 40, barbs: 0, barbsIn: 0, pulled: 0, pricked: 0 }, o || {});
+  // what a barb pricks for, by the knight's full health
+  for (const [mx, p] of [[100, 3], [50, 2], [10, 1], [1, 1], [0, 1], [217, 7], [250, 8]]) { G.s.maxHp = mx; want(E.pricksBy() === p, 'pricks ' + mx, String(E.pricksBy())); }
+  G.s.maxHp = 100;
+  // a miss leaves a barb, up to three; a right answer pulls one out; a first meeting leaves none
+  { const B = fight();
+    E.barbNote(B, false); want(B.barbs === 1 && B.barbsIn === 1, 'one', JSON.stringify(B));
+    E.barbNote(B, false); E.barbNote(B, false); want(B.barbs === 3 && B.barbsIn === 3, 'three', JSON.stringify(B));
+    E.barbNote(B, false); want(B.barbs === 3 && B.barbsIn === 3, 'capped', 'a fourth barb went in');
+    E.barbNote(B, false, true); want(B.barbs === 3 && B.barbsIn === 3, 'meet', 'a first meeting left a barb');
+    const f0 = floats.length;
+    E.barbNote(B, true); want(B.barbs === 2 && B.pulled === 1 && floats.length === f0 + 1 && floats[f0][2] === 'BARB OUT', 'pulled', JSON.stringify([B, floats[f0]]));
+    E.barbNote(B, true); E.barbNote(B, true); want(B.barbs === 0 && B.pulled === 3, 'all out', JSON.stringify(B));
+    const f1 = floats.length; E.barbNote(B, true); want(B.barbs === 0 && B.pulled === 3 && floats.length === f1, 'none to pull', JSON.stringify(B));
+    E.barbNote(B, true, true); want(B.barbs === 0 && B.pulled === 3, 'meet right', JSON.stringify(B)); }
+  // every barb pricks after each riddle, and a prick never fells the knight
+  for (const [k, hp, n] of [[1, 100, 3], [2, 100, 6], [3, 100, 9], [3, 5, 4], [2, 2, 1], [1, 1, 0], [0, 100, 0]]) {
+    G.s.hp = hp; const B = fight({ barbs: k, pricked: 5 }), f0 = floats.length;
+    want(E.prick(B) === n && G.s.hp === hp - n && B.pricked === 5 + n && B.barbs === k, `prick ${k} ${hp}`, JSON.stringify([B, G.s.hp]));
+    want(n ? floats.length === f0 + 1 && floats[f0][2] === `−${n} BARBS` : floats.length === f0, `said ${k} ${hp}`, JSON.stringify(floats[f0]));
+  }
+  G.s.hp = 100;
+  // a felled foe, another foe, another mode, or nothing at all: nothing pricks
+  { const B = fight({ barbs: 2, ehp: 0 }); want(E.prick(B) === 0 && G.s.hp === 100, 'felled', 'a felled foe\'s barbs pricked'); }
+  for (const el of [...E.ORDER.filter(x => x !== 'barbed'), undefined]) {
+    const B = fight({ foe: { nm: 'X', elite: el }, barbs: 2 });
+    E.barbNote(B, false);
+    want(E.prick(B) === 0 && G.s.hp === 100 && B.barbs === 2 && !B.barbsIn && E.barbTele(B) === '' && E.barbLine(B) === '', 'other ' + el, 'another foe leaves barbs');
+  }
+  for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
+    const B = fight({ mode, barbs: 2 }); E.barbNote(B, false);
+    want(E.prick(B) === 0 && G.s.hp === 100 && B.barbs === 2 && E.barbTele(B) === '' && E.barbLine(B) === '', 'mode ' + mode, 'it left barbs outside the campaign');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.barbNote(n, false); want(E.prick(n) === 0 && E.barbTele(n) === '' && E.barbLine(n) === '', 'none', 'no foe pricks'); }
+  // said above each riddle, and on the card
+  const tele = s => `<span id="eliteBarbTele" style="color:#ff9e6b">🪝 <b>Barbed</b>: ${s}</span>`;
+  want(E.barbTele(fight()) === tele('every miss leaves a barb that pricks for 3 health after each riddle, up to three at once. None are in you.'), 'tele none', E.barbTele(fight()));
+  want(E.barbTele(fight({ barbs: 1 })) === tele('a barb is in you, pricking for 3 health after each riddle. A right answer pulls one out.'), 'tele one', E.barbTele(fight({ barbs: 1 })));
+  want(E.barbTele(fight({ barbs: 3 })) === tele('3 barbs are in you, pricking for 9 health after each riddle. A right answer pulls one out.'), 'tele three', E.barbTele(fight({ barbs: 3 })));
+  G.s.maxHp = 40; want(E.barbTele(fight({ barbs: 2 })) === tele('2 barbs are in you, pricking for 2 health after each riddle. A right answer pulls one out.'), 'tele small', E.barbTele(fight({ barbs: 2 }))); G.s.maxHp = 100;
+  const line = s => `<div id="eliteBarbLine" style="color:#ff9e6b;font-weight:800;margin-top:6px">🪝 ${s}</div>`;
+  want(E.barbLine(fight()) === line('It never got a barb in you.'), 'card clean', E.barbLine(fight()));
+  want(E.barbLine(fight({ barbsIn: 3, pulled: 3, pricked: 12 })) === line('Its barbs pricked you for 12 health. You pulled out 3 of 3.'), 'card all', E.barbLine(fight({ barbsIn: 3, pulled: 3, pricked: 12 })));
+  want(E.barbLine(fight({ barbsIn: 2, pulled: 1, barbs: 1, pricked: 6 })) === line('Its barbs pricked you for 6 health. You pulled out 1 of 2, and the win pulled out the last.'), 'card last', E.barbLine(fight({ barbsIn: 2, pulled: 1, barbs: 1, pricked: 6 })));
+  want(E.barbLine(fight({ barbsIn: 4, pulled: 1, barbs: 3, pricked: 0 })) === line('Its barbs pricked you for 0 health. You pulled out 1 of 4, and the win pulled out the 3.'), 'card three', E.barbLine(fight({ barbsIn: 4, pulled: 1, barbs: 3 })));
+  // wired into the fight: noted with the answer, pricking after every riddle, reset as a fight starts, said above riddles and on the card
+  want(html.includes("    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer\n    Reach.note(this, ok);"), 'noted', 'the fight does not leave or pull barbs');
+  want(html.includes("cut its roots\n    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n    if(Oath.check(this))"), 'wired', 'the barbs never prick');
+  want(html.includes("    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n"), 'reset', 'a fight starts with barbs in');
+  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n'), 'card wired', 'the victory card does not say what the barbs cost');
+  want(html.includes("    const bb=Elite.barbTele(this);\n    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n"), 'tele wired', 'its barbs are not said above its riddles');
+  want(html.includes("k!=='regrowing' && k!=='barbed'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
+  want(!/Game\.s\.(barbs|barbsIn|pulled|pricked)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  barbed elite       ${pad(barbEliteNotes.checks.toLocaleString(), 12)}  (a sixteenth twist: every miss leaves a barb that pricks after each riddle until a right answer pulls it out)`);
 /* Reach higher. A campaign riddle below the top step can be swapped, before it
    is answered, for one a step harder on the same topic, which strikes for
    double if right. These checks run the module over stubs: when the swap is
@@ -41279,7 +41352,7 @@ const reachNotes = (() => {
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
   want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
-  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
