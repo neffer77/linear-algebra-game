@@ -20687,7 +20687,7 @@ const UI = {
        </div>` +
       TomeFold.wrap(`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛠 Matrix Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Turn a matrix by hand and watch the plane bend, with its determinant and the directions it keeps. Then turn it round: see a shape, and pick which of four matrices makes it. Or rank the stretch: four matrices, from the biggest stretch of area to the smallest.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Turn a matrix by hand and watch the plane bend, with its determinant and the directions it keeps. Then turn it round: see a shape, and pick which of four matrices makes it. Or rank the stretch: four matrices, from the biggest stretch of area to the smallest. Or call each of four matrices kept, flipped or flat.</div>
          <button class="btn sm" id="tomeWorkshop" style="width:auto;margin-top:8px" onclick="Workshop.open()">Open the workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -21851,13 +21851,13 @@ const Workshop = {
   },
   render(){
     const M=this.M, match=this.mode==='match' && this.goal;
-    document.getElementById('wsMode').innerHTML=[['free','🛠 Free play'],['match','🧩 Match the shape'],['pick','🔢 Which matrix?'],['rank','🏅 Rank the stretch']]
+    document.getElementById('wsMode').innerHTML=[['free','🛠 Free play'],['match','🧩 Match the shape'],['pick','🔢 Which matrix?'],['rank','🏅 Rank the stretch'],['flip','🔄 Kept or flipped?']]
       .map(([m,t])=>`<button class="btn sm ghost" aria-pressed="${this.mode===m}" onclick="Workshop.setMode('${m}')">${t}</button>`).join('');
     // Which matrix? The shape is drawn and four matrices offered: no steppers.
-    const pick=this.mode==='pick', rank=this.mode==='rank';
+    const pick=this.mode==='pick', rank=this.mode==='rank' || this.mode==='flip';
     for(const id of ['wsMat','wsBtns']) document.getElementById(id).style.display=pick||rank?'none':'';
-    document.getElementById('wsPick').innerHTML=pick ? (MatPick.start(), MatPick.html()) : rank ? DetRank.html() : '';
-    // Rank the stretch: four matrices drawn in their own panes, so the shared figure and readout step aside.
+    document.getElementById('wsPick').innerHTML=pick ? (MatPick.start(), MatPick.html()) : this.mode==='rank' ? DetRank.html() : this.mode==='flip' ? FlipCall.html() : '';
+    // Rank the stretch and Kept or flipped?: four matrices drawn in their own panes, so the shared figure and readout step aside.
     if(rank){
       document.getElementById('wsTask').style.display='none';
       for(const id of ['wsFig','wsRead']) document.getElementById(id).innerHTML='';
@@ -22183,6 +22183,178 @@ const DetRank = {
     if(fresh.length){
       if(this.done.size===this.GOALS.length)
         Celebrate.banner('STRETCH JUDGE','every stretch ranked','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
+
+/* ---------- Kept or flipped? The matrix workshop's fifth mode ----------
+   Four whole-number 2×2 matrices, each drawn in its own pane with the shape
+   the unit square lands on and the arrows î and ĵ land on, and the player
+   calls each one: does it keep the square's side, flip it over, or press it
+   flat? The sign of ad − bc says which, and the picture says it too: a turn
+   never flips, so wherever î lands, a kept square has ĵ on its left, a turn
+   anticlockwise round from it, while a flipped one has ĵ on its right. The
+   rounds are chosen so the easy reads mislead: a flip with no minus sign in
+   it, a square turned right round with î pointing left that still keeps its
+   side, and a square pressed flat by a matrix with no 0 in it. A slip rings
+   that pane and works its ad − bc. Nothing is saved, and there is no clock. */
+const FlipCall = {
+  // each matrix its rows run together: [a, b, c, d] for rows (a, b) and (c, d)
+  ROUNDS:[
+    [[2,1,1,2],[1,2,2,1],[-1,0,0,-1],[2,1,0,-1]],
+    [[0,1,1,0],[1,3,1,3],[-2,1,-1,-1],[1,0,1,1]],
+    [[1,3,1,1],[0,-1,1,0],[-2,-1,1,-1],[3,1,0,-1]],
+    [[1,-2,-1,2],[2,0,0,-1],[-1,1,-1,-1],[3,2,2,1]],
+    [[1,1,2,1],[-3,-1,2,-1],[1,2,0,1],[3,-3,-1,1]],
+    [[-1,2,-2,-1],[2,3,1,2],[1,2,3,2],[-1,0,0,1]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',  t:'Call all four matrices right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'plus', t:'Call a flip made by a matrix with no minus sign in it.', toast:'A flip needs no minus sign',
+     ok:K=>K.kinds.has('plus')},
+    {id:'turn', t:'Call a matrix that sends î pointing left and still keeps the square\'s side.', toast:'Turned round, not flipped',
+     ok:K=>K.kinds.has('turn')},
+    {id:'flat', t:'Call a square pressed flat by a matrix with no 0 in it.', toast:'Flat with no 0',
+     ok:K=>K.kinds.has('flat')},
+    {id:'fix',  t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'A matrix keeps the square\'s side when ad − bc is above 0, flips it over when it is below 0, and presses it flat when it is 0. In each pane î lands on the red arrow and ĵ on the green one. Kept, ĵ is on î\'s left, a turn anticlockwise round from it; flipped, ĵ is on its right; flat, the two lie on one line.',
+  L:'ABCD',
+  KS:['keep','flip','flat'],
+  WORD:{keep:'kept', flip:'flipped', flat:'flat'},
+  SAY:{keep:'keeps the square\'s side', flip:'flips the square over', flat:'presses the square flat'},
+  R(){ return this.ROUNDS[this.ri]; },
+  mat(i){ const [a,b,c,d]=this.R()[i]; return `[${neg(a)} ${neg(b)} ; ${neg(c)} ${neg(d)}]`; },
+  rows(i){ const [a,b,c,d]=this.R()[i]; return `rows ${neg(a)}, ${neg(b)} and ${neg(c)}, ${neg(d)}`; },
+  det(i){ const [a,b,c,d]=this.R()[i]; return a*d-b*c; },
+  truth(i){ const D=this.det(i); return D>0 ? 'keep' : D<0 ? 'flip' : 'flat'; },
+  /* what misleads in a matrix: a flip with no minus sign in it, a keep that
+     sends î pointing left, a flat square with no 0 in the matrix */
+  tag(i){
+    const m=this.R()[i], D=this.det(i);
+    if(D<0 && m.every(v=>v>=0)) return 'plus';
+    if(D>0 && m[0]<0) return 'turn';
+    if(D===0 && m.every(v=>v!==0)) return 'flat';
+    return null;
+  },
+  tags(){ return ['plus','turn','flat'].filter(t=>[0,1,2,3].some(i=>this.tag(i)===t)); },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  /* ad − bc worked out: (a)·(d) − (b)·(c) = p − q = D */
+  work(i){ const [a,b,c,d]=this.R()[i], p=a*d, q=b*c;
+    return `${par(a)}·${par(d)} − ${par(b)}·${par(c)} = ${neg(p)} ${q<0?'+':'−'} ${Math.abs(q)} = ${neg(p-q)}`; },
+  why(i){ const D=this.det(i);
+    return D>0 ? 'above 0, so it keeps the square\'s side: ĵ lands on î\'s left.'
+      : D<0 ? 'below 0, so it flips the square over: ĵ lands on î\'s right.'
+      : '0, so it presses the square flat: î and ĵ land on one line.'; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      const first=t=>[0,1,2,3].find(i=>this.tag(i)===t);
+      let i=first('plus');
+      if(i!==undefined){ const [a,b,c,d]=this.R()[i];
+        out.push(`${this.L[i]} has no minus sign in it, yet ad − bc = ${this.work(i)}: ${b}·${c} outweighs ${a}·${d}, so ĵ crosses to î's right and the square is flipped over.`); }
+      i=first('turn');
+      if(i!==undefined){ const [a,b,c,d]=this.R()[i];
+        out.push(`${this.L[i]} sends î to (${neg(a)}, ${neg(c)}), pointing left, yet ad − bc = ${this.work(i)}, above 0: the square is turned round, not flipped, and ĵ is still on î's left.`); }
+      i=first('flat');
+      if(i!==undefined){ const [a,b,c,d]=this.R()[i];
+        out.push(`${this.L[i]} has no 0 in it, yet ad − bc = ${this.work(i)}: its columns (${neg(a)}, ${neg(c)}) and (${neg(b)}, ${neg(d)}) lie on one line, so the square is pressed flat.`); }
+      out.push(`The calls: ${[0,1,2,3].map(i=>`${this.L[i]} ${this.WORD[this.truth(i)]}, ${neg(this.det(i))}`).join('; ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad) out.push(`${this.L[i]}, ${this.mat(i)}: ad − bc = ${this.work(i)}, ${this.why(i)} You called it ${this.WORD[this.calls[i]]}.`);
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 called.`);
+    }
+    out.push(`${this.wins} called right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* each matrix in its own pane, 8 pixels to a unit: the dashed unit square,
+     in blue the shape it lands on, with corners at 0, the first column, both
+     columns and the second, and the arrows î and ĵ land on, red and green;
+     a slip rings that pane, and once all are right each pane gets its call */
+  U:8,
+  svg(){
+    const f=n=>n.toFixed(2), R=this.R(), U=this.U;
+    let out=`<svg viewBox="0 0 360 240" style="width:100%;height:auto;display:block" role="img" aria-label="Four matrices, each with the shape the unit square lands on and the arrows î and ĵ land on: ${[0,1,2,3].map(i=>{ const [a,b,c,d]=R[i]; return `${this.L[i]}, ${this.rows(i)}, î to (${neg(a)}, ${neg(c)}) and ĵ to (${neg(b)}, ${neg(d)})`; }).join('; ')}${this.solved?', each with its call':''}">`;
+    for(let i=0;i<4;i++){
+      const X=(i%2)*180, Y=Math.floor(i/2)*120, [a,b,c,d]=R[i];
+      const PX=x=>X+90+x*U, PY=y=>Y+60-y*U;
+      const pts=[[0,0],[a,c],[a+b,c+d],[b,d]].map(([x,y])=>`${f(PX(x))},${f(PY(y))}`).join(' ');
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="114" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<line x1="${X+10}" y1="${Y+60}" x2="${X+170}" y2="${Y+60}" stroke="${FIG_COL.axis}" stroke-width="1"/>`;
+      out+=`<line x1="${X+90}" y1="${Y+8}" x2="${X+90}" y2="${Y+112}" stroke="${FIG_COL.axis}" stroke-width="1"/>`;
+      out+=`<rect data-k="unit" x="${f(PX(0))}" y="${f(PY(1))}" width="${U}" height="${U}" fill="none" stroke="${FIG_COL.ink}" stroke-width="1" stroke-dasharray="2 2"/>`;
+      out+=`<polygon data-k="shape" points="${pts}" fill="${FIG_COL.a}" fill-opacity="0.22" stroke="${FIG_COL.a}" stroke-width="1.5" stroke-linejoin="round"/>`;
+      for(const [k,x,y,col,nm] of [['i',a,c,FIG_COL.d,'î'],['j',b,d,FIG_COL.c,'ĵ']]){
+        const L=Math.hypot(x,y)||1;
+        out+=`<line data-k="${k}" x1="${f(PX(0))}" y1="${f(PY(0))}" x2="${f(PX(x))}" y2="${f(PY(y))}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+        out+=`<circle cx="${f(PX(x))}" cy="${f(PY(y))}" r="3.5" fill="${col}"/>`;
+        out+=`<text x="${f(PX(x)+x/L*10)}" y="${f(PY(y)-y/L*10+4)}" fill="${col}" font-size="12" font-weight="700" text-anchor="middle">${nm}</text>`;
+      }
+      out+=`<text x="${X+16}" y="${Y+22}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="114" rx="8" fill="none" stroke="${FIG_COL.b}" stroke-width="2.5"/>`;
+      if(this.solved) out+=`<text data-k="call" x="${X+168}" y="${Y+22}" fill="${FIG_COL.c}" font-size="13" font-weight="700" text-anchor="end">${this.WORD[this.truth(i)]} · ${neg(this.det(i))}</text>`;
+    }
+    return out+`</svg>`;
+  },
+  call(i,k){
+    if(this.solved || this.calls[i]===k) return;
+    this.calls=this.calls.slice(); this.calls[i]=k; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Workshop.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(const t of this.tags()) this.kinds.add(t);
+    } else this.streak=0;
+    Workshop.render();
+  },
+  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },
+  btn(i,k){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 2px" data-k="${k}" aria-pressed="${this.calls[i]===k}" ${this.solved?'disabled ':''}onclick="FlipCall.call(${i},'${k}')" aria-label="Matrix ${this.L[i]}, ${this.rows(i)}, ${this.SAY[k]}">${this.WORD[k][0].toUpperCase()+this.WORD[k].slice(1)}</button>`;
+  },
+  html(){
+    const R=this.R();
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four matrices. Call each one kept, flipped or flat.</div>`;
+    out+=`<div id="fcpFig">${this.svg()}<div class="figcap">Each pane shows the dashed unit square and, in blue, the shape one matrix lands it on, with î landing on the red arrow and ĵ on the green one. Once all four are called right, each pane gets its call and its ad − bc.</div></div>`;
+    out+=`<div id="fcpStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+R.map((l,i)=>{
+      const m=this.marks?this.marks[i]:null;
+      return `<div class="fcpStop" data-i="${i}" style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:8px;padding:4px;border:1px solid ${m===false?FIG_COL.b:m===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 4;text-align:center;color:${m===false?FIG_COL.b:'var(--gold)'}">${this.L[i]} <span class="small">${this.mat(i)}</span></b>`+
+        this.KS.map(k=>this.btn(i,k)).join('')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="fcpRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="fcpNext" onclick="FlipCall.next()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="fcpCheck" ${this.ready()?'':'disabled '}onclick="FlipCall.check()" aria-label="${this.ready()?'Check the four calls':'Call all four matrices to check them'}">${this.ready()?'Check my calls':'Call all four'}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="fcpGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="fcpGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('SIDE KEEPER','every side called','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
     return out;

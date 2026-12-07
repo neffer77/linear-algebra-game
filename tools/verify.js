@@ -14372,7 +14372,7 @@ const detRankNotes = (() => {
     "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
     "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
     "const Workshop = {render(){ env.renders++; }};" +
-    cut('const DetRank = {', "/* ---------- More or less? The slope workshop's third mode") + 'return DetRank;')(env, COL);
+    cut('const DetRank = {', "/* ---------- Kept or flipped? The matrix workshop's fifth mode") + 'return DetRank;')(env, COL);
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const pr = n => (n < 0 ? '(' + ng(n) + ')' : String(n));
   const ORD = ['1st', '2nd', '3rd', '4th'];
@@ -14493,6 +14493,131 @@ const detRankNotes = (() => {
   if (env.toasts.join(' | ') !== '✓ A flip is still a stretch · Big numbers, small stretch · A slip caught and fixed | ✓ Right on the first check | ✓ Three in a row') fail('detrank', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
   if (env.banners.join() !== 'STRETCH JUDGE / every stretch ranked') fail('detrank', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, shapes };
+})();
+/* Kept or flipped? The matrix workshop's fifth mode. Every matrix is worked
+   again from its numbers: ad − bc and its sign, and what in it misleads (a
+   flip with no minus sign, a keep that sends î left, a flat square with no
+   0). Every matrix is called wrong both wrong ways and the slip worked and
+   ringed; a fix is counted as one; the buttons make the right calls; the
+   drawing puts î and ĵ where the columns say, and the picture agrees with the
+   sign: ĵ on î's left for a keep, on its right for a flip. */
+const flipCallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const par = n => (n<0? '('+neg(n)+')' : String(n)); const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Workshop = {render(){ env.renders++; }};" +
+    cut('const FlipCall = {', "/* ---------- More or less? The slope workshop's third mode") + 'return FlipCall;')(env, COL);
+  let checks = 0, wrongs = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('flipcall', key, msg); };
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pr = n => (n < 0 ? '(' + ng(n) + ')' : String(n));
+  const WORD = { keep: 'kept', flip: 'flipped', flat: 'flat' };
+  const reset = ri => { S.ri = ri; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  want(S.ROUNDS.length === 6, 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  want(S.RULE === 'A matrix keeps the square\'s side when ad − bc is above 0, flips it over when it is below 0, and presses it flat when it is 0. In each pane î lands on the red arrow and ĵ on the green one. Kept, ĵ is on î\'s left, a turn anticlockwise round from it; flipped, ĵ is on its right; flat, the two lie on one line.', 'rule', S.RULE);
+  // the tags read î's own direction, (a, c): a turn is kept with a below 0, whatever d is
+  { const R0 = S.R, T = [[-1, -1, 1, 0], [0, -1, 1, -1], [1, 2, 2, 1], [2, 4, 1, 2], [-1, 0, 0, -1], [0, 1, 1, 0]];
+    S.R = () => T; const got = JSON.stringify(T.map((m, i) => S.tag(i))); S.R = R0;
+    want(got === JSON.stringify(['turn', null, 'plus', 'flat', 'turn', 'plus']), 'tags', got); }
+  const seen = new Set();
+  S.ROUNDS.forEach((Ms, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(ri);
+    want(Ms.length === 4 && Ms.every(m => m.length === 4 && m.every(v => Number.isInteger(v) && Math.abs(v) <= 3)), key, 'it does not hold four whole-number matrices from −3 to 3');
+    want(new Set(Ms.map(m => m.join())).size === 4, key, 'two matrices are the same');
+    const det = Ms.map(([a, b, c, d]) => a * d - b * c), truth = det.map(D => D > 0 ? 'keep' : D < 0 ? 'flip' : 'flat');
+    want(truth.every((t, i) => S.truth(i) === t && S.det(i) === det[i]), key, `its calls are ${[0, 1, 2, 3].map(i => S.truth(i))}, not ${truth}`);
+    want(truth.includes('keep') && truth.includes('flip'), key, 'a round lacks a keep or a flip');
+    // no column lands on 0, every corner stays in its pane: 8 pixels a unit, 80 across and 48 up or down
+    Ms.forEach(([a, b, c, d], i) => {
+      want((a || c) && (b || d), `${key} ${'ABCD'[i]} column`, 'a column lands on 0, so its arrow cannot be seen');
+      want(![a, b, a + b].some(x => Math.abs(x) > 9) && ![c, d, c + d].some(y => Math.abs(y) > 6), `${key} ${'ABCD'[i]} pane`, 'the shape leaves its pane');
+      // the picture agrees with the sign: ĵ on î's left (anticlockwise) is the cross a·d − c·b above 0
+      const crossSide = Math.sign(a * d - c * b);
+      want(crossSide === Math.sign(det[i]), `${key} ${'ABCD'[i]} side`, 'the side ĵ lands on disagrees with ad − bc');
+    });
+    // what misleads, found afresh
+    const tag = Ms.map((m, i) => det[i] < 0 && m.every(v => v >= 0) ? 'plus' : det[i] > 0 && m[0] < 0 ? 'turn' : det[i] === 0 && m.every(v => v !== 0) ? 'flat' : null);
+    const tags = ['plus', 'turn', 'flat'].filter(t => tag.includes(t));
+    tags.forEach(t => seen.add(t));
+    want(tags.length >= 2, key, 'too little in it misleads');
+    want(S.tags().join() === tags.join() && tag.every((t, i) => S.tag(i) === t), key, `it is told as holding ${S.tags()}, not ${tags}`);
+    const mat = ([a, b, c, d]) => `[${ng(a)} ${ng(b)} ; ${ng(c)} ${ng(d)}]`;
+    const work = ([a, b, c, d]) => `${pr(a)}·${pr(d)} − ${pr(b)}·${pr(c)} = ${ng(a * d)} ${b * c < 0 ? '+' : '−'} ${Math.abs(b * c)} = ${ng(a * d - b * c)}`;
+    const rows = ([a, b, c, d]) => `rows ${ng(a)}, ${ng(b)} and ${ng(c)}, ${ng(d)}`;
+    const why = D => D > 0 ? 'above 0, so it keeps the square\'s side: ĵ lands on î\'s left.' : D < 0 ? 'below 0, so it flips the square over: ĵ lands on î\'s right.' : '0, so it presses the square flat: î and ĵ land on one line.';
+    // every matrix called wrong, both wrong ways
+    Ms.forEach((m, i) => {
+      for (const k of ['keep', 'flip', 'flat']) {
+        if (k === truth[i]) continue;
+        reset(ri); S.streak = 2; S.calls = truth.slice(); S.calls[i] = k; S.check(); wrongs++;
+        const w = S.working().join(' | ');
+        want(w === ['3 of 4 right. Fix the ones in red and check again.', `${'ABCD'[i]}, ${mat(m)}: ad − bc = ${work(m)}, ${why(det[i])} You called it ${WORD[k]}.`, '0 called right on the first check this visit.'].join(' | '), `${key} ${'ABCD'[i]} as ${k}`, w);
+        const svg = S.svg(), ring = [...svg.matchAll(/data-k="miss" x="([^"]+)" y="([^"]+)"/g)];
+        want(ring.length === 1 && +ring[0][1] === (i % 2) * 180 + 3 && +ring[0][2] === Math.floor(i / 2) * 120 + 3, `${key} ${'ABCD'[i]} ring`, 'the slip is not ringed alone');
+        want(!/data-k="call"/.test(svg) && !S.solved && !S.streak, `${key} ${'ABCD'[i]} counted`, 'a wrong set of calls is counted, or its calls given away');
+        S.call(i, truth[i]);
+        want(S.marks[i] === null && !/data-k="miss"/.test(S.svg()) && S.working().join(' | ') === '3 of 4 right. Check again. | 0 called right on the first check this visit.', `${key} ${'ABCD'[i]} change`, S.working().join(' | '));
+        S.check();
+        want(S.solved && S.fixed && !S.wins && S.streak === 0, `${key} ${'ABCD'[i]} fix`, 'a fix is not counted as one');
+      }
+    });
+    // right on the first check, made with the buttons
+    reset(ri);
+    want(/id="fcpCheck" disabled /.test(S.html()), `${key} shut`, 'the check is open before the matrices are called');
+    S.calls = ['keep', null, 'flip', 'flat']; S.check();
+    want(!S.tries && !S.marks, `${key} half`, 'a check runs with a matrix uncalled');
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      for (const k of ['keep', 'flip', 'flat']) {
+        const say = { keep: 'keeps the square\'s side', flip: 'flips the square over', flat: 'presses the square flat' }[k];
+        want(h0.includes(`onclick="FlipCall.call(${i},'${k}')" aria-label="Matrix ${'ABCD'[i]}, ${rows(Ms[i])}, ${say}">${WORD[k][0].toUpperCase() + WORD[k].slice(1)}</button>`), `${key} ${'ABCD'[i]} ${k} button`, 'a call button is missing or misnamed');
+      }
+      S.call(i, t);
+    });
+    want(S.calls.join() === truth.join() && !/id="fcpCheck" disabled /.test(S.html()), `${key} ready`, 'the buttons cannot make the right calls');
+    S.check();
+    want(S.solved && S.wins === 1 && S.streak === 1 && tags.every(t => S.kinds.has(t)), `${key} right`, 'a first-try round is not counted');
+    const lines = ['Yes: all four are called right.'];
+    const first = t => tag.indexOf(t);
+    if (first('plus') >= 0) { const i = first('plus'), [a, b, c, d] = Ms[i];
+      lines.push(`${'ABCD'[i]} has no minus sign in it, yet ad − bc = ${work(Ms[i])}: ${b}·${c} outweighs ${a}·${d}, so ĵ crosses to î's right and the square is flipped over.`); }
+    if (first('turn') >= 0) { const i = first('turn'), [a, b, c, d] = Ms[i];
+      lines.push(`${'ABCD'[i]} sends î to (${ng(a)}, ${ng(c)}), pointing left, yet ad − bc = ${work(Ms[i])}, above 0: the square is turned round, not flipped, and ĵ is still on î's left.`); }
+    if (first('flat') >= 0) { const i = first('flat'), [a, b, c, d] = Ms[i];
+      lines.push(`${'ABCD'[i]} has no 0 in it, yet ad − bc = ${work(Ms[i])}: its columns (${ng(a)}, ${ng(c)}) and (${ng(b)}, ${ng(d)}) lie on one line, so the square is pressed flat.`); }
+    lines.push(`The calls: ${Ms.map((m, i) => `${'ABCD'[i]} ${WORD[truth[i]]}, ${ng(det[i])}`).join('; ')}.`);
+    lines.push('1 called right on the first check this visit.');
+    want(S.working().join(' | ') === lines.join(' | '), `${key} solved`, S.working().join(' | '));
+    // the drawing: the shape's corners and the arrows where the columns land, and each call once solved
+    const svg = S.svg();
+    Ms.forEach(([a, b, c, d], i) => {
+      const X = (i % 2) * 180, Y = Math.floor(i / 2) * 120, px = x => (X + 90 + x * 8).toFixed(2), py = y => (Y + 60 - y * 8).toFixed(2);
+      want(svg.includes(`points="${[[0, 0], [a, c], [a + b, c + d], [b, d]].map(([x, y]) => px(x) + ',' + py(y)).join(' ')}"`), `${key} ${'ABCD'[i]} shape`, 'the shape is not where the square lands');
+      want(svg.includes(`<line data-k="i" x1="${px(0)}" y1="${py(0)}" x2="${px(a)}" y2="${py(c)}" stroke="red"`) && svg.includes(`<line data-k="j" x1="${px(0)}" y1="${py(0)}" x2="${px(b)}" y2="${py(d)}" stroke="green"`), `${key} ${'ABCD'[i]} arrows`, 'î or ĵ is not drawn where its column lands');
+      want(svg.includes(`text-anchor="end">${WORD[truth[i]]} · ${ng(det[i])}</text>`), `${key} ${'ABCD'[i]} told`, 'a solved pane does not say its call');
+    });
+    want(/id="fcpNext"/.test(S.html()) && !/id="fcpCheck"/.test(S.html()), `${key} next`, 'a solved round does not offer the next');
+    S.next(); want(S.ri === (ri + 1) % 6 && S.calls.every(c => c === null) && !S.solved && !S.marks, `${key} moves on`, 'the next round does not start clean');
+  });
+  want(['plus', 'turn', 'flat'].every(t => seen.has(t)), 'kinds', `the rounds hold ${[...seen]}`);
+  // the goals, and the banner
+  reset(0);
+  for (let ri = 0; ri < 3; ri++) { S.ri = ri; S.calls = [0, 1, 2, 3].map(i => S.truth(i)); S.check(); S.html(); S.next(); }
+  S.ri = 3; S.calls = [0, 1, 2, 3].map(i => S.truth(i)); S.calls[0] = S.calls[0] === 'keep' ? 'flip' : 'keep'; S.check(); S.call(0, S.truth(0)); S.check(); S.html();
+  want(S.done.size === 6 && env.banners.join() === 'SIDE KEEPER / every side called', 'goals', `${[...S.done]} ${env.banners}`);
+  // wired into the workshop
+  want(html.includes("['rank','🏅 Rank the stretch'],['flip','🔄 Kept or flipped?']]") && html.includes("this.mode==='flip' ? FlipCall.html() : ''") && html.includes("rank=this.mode==='rank' || this.mode==='flip';"), 'wired', 'the workshop does not offer the mode');
+  want(!/Game\.s\.(flip|fcp)/.test(html), 'saved', 'it saves something');
+  return { checks, wrongs };
 })();
 
 const slipNotes = (() => {
@@ -39573,6 +39698,7 @@ console.log(`  next fights checked        ${pad(nextFightNotes.toLocaleString(),
 console.log(`  second winds checked       ${pad(secondWindNotes.toLocaleString(), 10)}  (a blow that would fell a knight on a campaign road leaves them at 1 health once a fight, with the turn's second blow held too, and the answer after strikes twice as hard; never in the arena, the Deep, a rite or the daily, with nothing saved)`);
 console.log(`  bestiary tales checked     ${pad(bestiaryNotes.checks.toLocaleString(), 10)}  (a tale for each of the ${bestiaryNotes.foes} campaign foes, none too long and none shared, and the count of foes beaten)`);
 console.log(`  stretches ranked           ${pad(detRankNotes.checks.toLocaleString(), 10)}  (checks of four matrices ranked by the size of their determinants in the matrix workshop, ${detRankNotes.wrongs} of them with one matrix ranked wrong and caught, and ${detRankNotes.shapes} drawn shapes whose corners and area were read back)`);
+console.log(`  sides called              ${pad(flipCallNotes.checks.toLocaleString(), 10)}  (checks of four matrices called kept, flipped or flat in the matrix workshop, ${flipCallNotes.wrongs} of them with one matrix called wrong and caught)`);
 console.log(`  weak points                ${pad(weakNotes.foes.toLocaleString(), 10)}  (every campaign foe's weak point a topic its own realm tests, none shared in a realm, ${weakNotes.checks} checks of when it is in force, the blow it adds and what is said)`);
 console.log(`  generators independently   ${pad(`${verified}/${total}`, 10)}`);
 console.log(`    verified against maths                 (${(verified / total * 100).toFixed(0)}% coverage)`);

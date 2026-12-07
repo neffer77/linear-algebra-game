@@ -1,106 +1,82 @@
 {
-  "change": "Climbing elites",
+  "change": "Kept or flipped? in the matrix workshop",
   "mutations": [
     {
-      "name": "climbing: no step up",
-      "find": "B.climb=ok ? Math.min((B.climb||0)+1, this.CLIMB)",
-      "replace": "B.climb=ok ? Math.min((B.climb||0)+0, this.CLIMB)",
+      "name": "kept or flipped: signs swapped",
+      "find": "return D>0 ? 'keep' : D<0 ? 'flip' : 'flat'; },",
+      "replace": "return D>0 ? 'flip' : D<0 ? 'keep' : 'flat'; },",
       "run": "verify"
     },
     {
-      "name": "climbing: no top",
-      "find": "Math.min((B.climb||0)+1, this.CLIMB) :",
-      "replace": "Math.min((B.climb||0)+1, 9) :",
+      "name": "kept or flipped: any flip has no minus",
+      "find": "    if(D<0 && m.every(v=>v>=0)) return 'plus';",
+      "replace": "    if(D<0) return 'plus';",
       "run": "verify"
     },
     {
-      "name": "climbing: a miss keeps the climb",
-      "find": ": Math.max((B.climb||0)-1, 0);",
-      "replace": ": Math.max((B.climb||0), 0);",
+      "name": "kept or flipped: the turn read off d",
+      "find": "    if(D>0 && m[0]<0) return 'turn';",
+      "replace": "    if(D>0 && m[3]<0) return 'turn';",
       "run": "verify"
     },
     {
-      "name": "climbing: a rite climbs",
-      "find": "    if(!B || !B.foe || B.foe.elite!=='climbing' || B.rite) return;",
-      "replace": "    if(!B || !B.foe || B.foe.elite!=='climbing') return;",
+      "name": "kept or flipped: ĵ drawn from the rows",
+      "find": "['j',b,d,FIG_COL.c,'ĵ']",
+      "replace": "['j',c,d,FIG_COL.c,'ĵ']",
       "run": "verify"
     },
     {
-      "name": "climbing: hard ignores the climb",
-      "find": "B.foe.elite==='climbing' ? B.climb||0 : 0; },",
-      "replace": "B.foe.elite==='climbing' ? 0 : 0; },",
+      "name": "kept or flipped: the left side for a flip",
+      "find": "'above 0, so it keeps the square\\'s side: ĵ lands on î\\'s left.'",
+      "replace": "'above 0, so it keeps the square\\'s side: ĵ lands on î\\'s right.'",
       "run": "verify"
     },
     {
-      "name": "climbing: lifts in the Arena",
-      "find": "(B.climb||0)>0 && B.mode!=='arena' && B.mode!=='daily'",
-      "replace": "(B.climb||0)>0 && B.mode!=='daily'",
+      "name": "kept or flipped: outweighs turned round",
+      "find": "${b}·${c} outweighs ${a}·${d}",
+      "replace": "${a}·${d} outweighs ${b}·${c}",
       "run": "verify"
     },
     {
-      "name": "climbing: lifts a heroic fight",
-      "find": "B.mode!=='daily' && !Heroic.on(B); },",
-      "replace": "B.mode!=='daily'; },",
+      "name": "kept or flipped: not offered",
+      "find": "this.mode==='flip' ? FlipCall.html() : ''",
+      "replace": "''",
       "run": "verify"
     },
     {
-      "name": "climbing: counts a riddle not lifted",
-      "find": "    if(B.climbed>0){ B.climbTop=",
-      "replace": "    if(B.climbed>=0){ B.climbTop=",
+      "name": "kept or flipped: steppers stay",
+      "find": "rank=this.mode==='rank' || this.mode==='flip';",
+      "replace": "rank=this.mode==='rank';",
       "run": "verify"
     },
     {
-      "name": "climbing: lift not cleared per riddle",
-      "find": "    this.old=null;\n    this.climbed=0;\n",
-      "replace": "    this.old=null;\n",
+      "name": "kept or flipped: calls given away",
+      "find": "      if(this.solved) out+=`<text data-k=\"call\"",
+      "replace": "      if(true) out+=`<text data-k=\"call\"",
       "run": "verify"
     },
     {
-      "name": "climbing: lift measured whole",
-      "find": "this.climbed=diff-Lesson.diff(key,",
-      "replace": "this.climbed=diff-0*Lesson.diff(key,",
+      "name": "kept or flipped: words",
+      "find": "WORD:{keep:'kept', flip:'flipped', flat:'flat'},",
+      "replace": "WORD:{keep:'kept', flip:'turned', flat:'flat'},",
       "run": "verify"
     },
     {
-      "name": "climbing: lift said on a second go",
-      "find": "if(!this.redo && Elite.climbs(this)) this.climbed=",
-      "replace": "if(Elite.climbs(this)) this.climbed=",
+      "name": "kept or flipped: ring kept on a change",
+      "find": "    if(this.marks) this.marks[i]=null;\n    Workshop.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "replace": "    Workshop.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
       "run": "verify"
     },
     {
-      "name": "climbing: said on a rite",
-      "find": "B.foe.elite==='climbing' && !B.rite ? B.climbed||0 : 0;",
-      "replace": "B.foe.elite==='climbing' ? B.climbed||0 : 0;",
+      "name": "kept or flipped: a miss keeps the run",
+      "find": "    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "replace": "    }\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
       "run": "verify"
     },
     {
-      "name": "climbing: card dropped",
-      "find": "          ${Elite.exactLine(this)}\n          ${Elite.climbLine(this)}\n",
-      "replace": "          ${Elite.exactLine(this)}\n",
-      "run": "verify"
-    },
-    {
-      "name": "climbing: one as a figure",
-      "find": "r===0 ? 'none' : r===1 ? 'one' : r} right up there",
-      "replace": "r===0 ? 'none' : r===1 ? '1' : r} right up there",
-      "run": "verify"
-    },
-    {
-      "name": "climbing: carried between fights",
-      "find": "    this.climb=0; this.climbed=0; this.climbTop=0;",
-      "replace": "    this.climbed=0; this.climbTop=0;",
-      "run": "verify"
-    },
-    {
-      "name": "climbing: the Arena sends it",
-      "find": "Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing')",
-      "replace": "Elite.ORDER.filter(k=>k!=='cunning')",
-      "run": "verify"
-    },
-    {
-      "name": "climbing: never heard",
-      "find": "    Elite.climbNote(this, ok);   // and a climbing elite climbs",
-      "replace": "    // Elite.climbNote(this, ok);   // and a climbing elite climbs",
+      "name": "kept or flipped: a fix counted first",
+      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
+      "replace": "      if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Workshop.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Workshop.render(); },\n  btn(i,k){\n    return `<button class=\"btn sm ghost\" style=\"margin:0;padding:4px 2px\" data-k=\"${k}\" aria-pressed=\"${this.calls[i]===k}\" ${this.solved?'disabled ':''}onclick=\"F",
       "run": "verify"
     }
   ]
