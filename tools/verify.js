@@ -42731,6 +42731,154 @@ const crossSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  cross products mended    ${pad(crossSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cross product workshop, every line read back off its button and checked from u and v alone, exactly one going wrong at its slip's own line, u × v worked again as a determinant and seen square to both; ${crossSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the tangent plane workshop. Every round's four lines are
+   read back off their buttons as numbers and checked from the surface and
+   the point alone: the height against f at the point, each slope against its
+   own rule with the other coordinate held still, and the plane against the
+   three lines as written, f_x with (x − x₀) and f_y with (y − y₀). Exactly
+   one line must go wrong, at the slip's own line and as the slip it is named,
+   each line after it following from it correctly, so the plane shown is not
+   the tangent plane. The tangent plane is worked again here from scratch. */
+const tanSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const TanPlane = {render(){ env.renders++; }};" +
+    cut('const TanPick = {', '/* ---------- Find the slip. The tangent plane') +
+    cut('const TanSlip = {', '\nconst TanPlane = {') + 'return TanSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('tanslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const sgn = (op, n) => (op === '−' ? -1 : 1) * n;
+  const read = () => txt(S.html().split('id="tpsRead"')[1].replace(/^[^>]*>/, ''));
+  // a rule's terms as written: 4x − 3y, with a 1 left off
+  const co = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const form = (k, u, l, w) => `${co(k)}${u} ${l < 0 ? '−' : '+'} ${Math.abs(l) === 1 ? '' : Math.abs(l)}${w}`;
+  const br = (v, at) => `(${v} ${at < 0 ? '+' : '−'} ${Math.abs(at)})`;
+  const plane = (x, y, h, p, q) => `z = ${ng(h)} ${p < 0 ? '−' : '+'} ${Math.abs(p) === 1 ? '' : Math.abs(p)}${br('x', x)} ${q < 0 ? '−' : '+'} ${Math.abs(q) === 1 ? '' : Math.abs(q)}${br('y', y)}`;
+  const P_ = '(\\(?−?\\d+\\)?)', N_ = '(−?\\d+)';
+  const h1 = new RegExp(`^Height: f\\(${N_}, ${N_}\\) = ${P_}·${P_}² \\+ ${P_}·${P_}·${P_} \\+ ${P_}·${P_}² = ${N_} ([−+]) (\\d+) ([−+]) (\\d+) = ${N_}$`);
+  const s2 = new RegExp(`^Slope along x: f_x = ([^=]+) = ${P_}·${P_} \\+ ${P_}·${P_} = ${N_} ([−+]) (\\d+) = ${N_}$`);
+  const s3 = new RegExp(`^Slope along y: f_y = ([^=]+) = ${P_}·${P_} \\+ ${P_}·${P_} = ${N_} ([−+]) (\\d+) = ${N_}$`);
+  const p4 = /^So the plane is z = (−?\d+) ([−+]) (\d*)\((x [−+] \d)\) ([−+]) (\d*)\((y [−+] \d)\)$/;
+  const KIND = ['sq', 'two', 'xy', 'swap'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, { a, b, c, x, y } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([a, b].every(n => [-2, -1, 1, 2].includes(n)) && [-3, -2, -1, 1, 2, 3].includes(c) && [x, y].every(n => [-2, -1, 1, 2].includes(n)), key, `the surface or point is not small: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([a, b, c, x, y].join() !== [prev.a, prev.b, prev.c, prev.x, prev.y].join(), key, 'the same surface and point come twice in a row'); }
+      prev = Q;
+      // the tangent plane from scratch: the height, and each slope with the other coordinate held still
+      const H = a * x * x + c * x * y + b * y * y, PX = 2 * a * x + c * y, QY = c * x + 2 * b * y;
+      want(H && PX && QY && [H, PX, QY].every(n => Math.abs(n) <= 24), key, `the height or a slope is 0 or large: ${[H, PX, QY]}`);
+      const h0 = S.html();
+      const surf = `${co(a)}x² ${c < 0 ? '−' : '+'} ${Math.abs(c) === 1 ? '' : Math.abs(c)}xy ${b < 0 ? '−' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y²`;
+      want(txt(h0).startsWith(S.RULE + ` z = ${surf} at (${ng(x)}, ${ng(y)}) 1 `), key, 'the rule, the surface and the point are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="TanSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('tanslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(h1), m2 = L[1].match(s2), m3 = L[2].match(s3), m4 = L[3].match(p4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('tanslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the height, each part a coefficient times the point's coordinates
+      { const f = m1.slice(3, 10).map(num), T = [num(m1[10]), sgn(m1[11], +m1[12]), sgn(m1[13], +m1[14])], h = num(m1[15]);
+        want(num(m1[1]) === x && num(m1[2]) === y && f.join() === [a, x, c, x, y, b, y].join(), key, `line 1 does not put the point into f: ${L[0]}`);
+        want(h === T[0] + T[1] + T[2] && T[1] === c * x * y, key, `line 1 gets its own sum or its middle part wrong: ${L[0]}`);
+        const sq = v => (v < 0 ? -v * v : v * v);
+        ok[0] = T[0] === a * x * x && T[2] === b * y * y;
+        kind[0] = !ok[0] && T[0] === a * sq(x) && T[2] === b * sq(y) ? 'sq' : null;
+        var hv = h; }
+      // line 2: the slope along x, 2ax + cy
+      { const f = m2.slice(2, 6).map(num), T = [num(m2[6]), sgn(m2[7], +m2[8])], p = num(m2[9]);
+        want(T[0] === f[0] * f[1] && T[1] === f[2] * f[3] && p === T[0] + T[1], key, `line 2 gets its own products or sum wrong: ${L[1]}`);
+        ok[1] = m2[1] === form(2 * a, 'x', c, 'y') && f.join() === [2 * a, x, c, y].join();
+        kind[1] = m2[1] === form(a, 'x', c, 'y') && f.join() === [a, x, c, y].join() ? 'two' : null;
+        var pv = p; }
+      // line 3: the slope along y, cx + 2by
+      { const f = m3.slice(2, 6).map(num), T = [num(m3[6]), sgn(m3[7], +m3[8])], q = num(m3[9]);
+        want(T[0] === f[0] * f[1] && T[1] === f[2] * f[3] && q === T[0] + T[1], key, `line 3 gets its own products or sum wrong: ${L[2]}`);
+        ok[2] = m3[1] === form(c, 'x', 2 * b, 'y') && f.join() === [c, x, 2 * b, y].join();
+        kind[2] = m3[1] === form(c, 'y', 2 * b, 'y') && f.join() === [c, y, 2 * b, y].join() && x !== y ? 'xy' : null;
+        var qv = q; }
+      // line 4: the plane from lines 1 to 3 as written, round the point
+      { const zh = num(m4[1]), zp = sgn(m4[2], m4[3] === '' ? 1 : +m4[3]), zq = sgn(m4[5], m4[6] === '' ? 1 : +m4[6]);
+        want(m4[3] !== '1' && m4[6] !== '1' && `(${m4[4]})` === br('x', x) && `(${m4[7]})` === br('y', y), key, `line 4 is not built round the point: ${L[3]}`);
+        want(zh === hv, key, `line 4 does not carry the height from line 1: ${L[3]}`);
+        ok[3] = zp === pv && zq === qv;
+        kind[3] = zp === qv && zq === pv && pv !== qv ? 'swap' : null;
+        var shown = [zh, zp, zq]; }
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('tanslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(shown.join() !== [H, PX, QY].join(), key, 'the plane shown is the tangent plane after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      const RV = [H, PX, QY];
+      for (let q = 0; q < missN; q++) {
+        const i = fine[q], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const lead = ['Line 1 holds: put the point into f, squaring each coordinate first. A square is never negative, so f',
+          'Line 2 holds: along x, y is held still, so x² gives 2x and xy gives y: f_x = ', 'Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: f_y = ',
+          `Line 4 holds: the plane is the height plus each slope times how far you move, f_x with ${br('x', x)} and f_y with ${br('y', y)}, so with lines 1 to 3 as they stand it is ${plane(x, y, hv, pv, qv)}.`][i];
+        want(said.startsWith(lead) && said.endsWith(tail) && (i === 3 || said.endsWith(`= ${ng(RV[i])}.${tail}`)), key, `line ${i + 1} is checked as: ${said}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TanSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === q + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === q + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh surface after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'PLANE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), ps = n => (n < 0 ? `(${ng(n)})` : ng(n));
+      const named = Q.slip === 'sq' ? `Line 1 is the slip: it takes ${[...new Set([x, y].filter(n => n < 0))].map(n => `${ps(n)}² as ${ng(-n * n)}`).join(' and ')}. A negative times a negative is positive, so `
+        : Q.slip === 'two' ? `Line 2 is the slip: it takes the slope of ${co(a)}x² as ${co(a)}x. The power comes down in front, so x² gives 2x, and f_x = ${form(2 * a, 'x', c, 'y')} = `
+        : Q.slip === 'xy' ? `Line 3 is the slip: it takes the slope of ${co(c)}xy along y as ${co(c)}y. Along y, x is held still, so ${co(c)}xy gives ${co(c)}x, and f_y = ${form(c, 'x', 2 * b, 'y')} = `
+        : `Line 4 is the slip: it puts the two slopes in each other's places. f_x is the slope as x moves, so ${ng(PX)} goes with ${br('x', x)}, and f_y = ${ng(QY)} goes with ${br('y', y)}.`;
+      const after = ` Done right, the plane is ${plane(x, y, H, PX, QY)}. At (${ng(x)}, ${ng(y)}) both brackets are 0, so it meets the surface at height ${ng(H)}, and both its slices touch there. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said.startsWith(named) && said.endsWith(after), key, `after the find: ${said}`);
+      if (Q.slip !== 'swap') want(said.includes(`= ${ng([H, PX, QY][at])}. Done right`), key, `the slip is not put right: ${said}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a surface dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { a: 1, b: 1, c: 1, x: 1, y: 2, slip: 'two' }, B = { a: 2, b: 1, c: 1, x: 1, y: 2, slip: 'xy' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { a: 1, b: 1, c: 1, x: 1, y: 2, slip: 'xy' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same surface', 'the same surface and point can come twice in a row'); }
+  want(script.includes("['slip','🔎 Find the slip','See a tangent plane worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? TanPick.html() : this.tab==='turn' ? PlaneTurn.html() : TanSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Build a plane by hand, pick the one that touches, call whether a surface stays above it, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a tangent plane worked out, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  tangent planes mended    ${pad(tanSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the tangent plane workshop, every line read back off its button and checked from the surface and point alone, exactly one going wrong at its slip's own line, the tangent plane worked again from scratch; ${tanSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

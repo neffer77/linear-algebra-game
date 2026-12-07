@@ -2036,7 +2036,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TANGENT PLANE WORKSHOP ============ -->
   <div class="screen" id="s-tanplane">
     <div class="panel"><h2>🪁 Tangent Plane Workshop</h2><div class="sub">A tangent plane is built from three numbers: the height at the point and a slope along each axis. Set them by hand and watch two slices through the surface, one along x and one along y, to see whether the plane touches.</div></div>
-    <div id="tqTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build a plane by hand, pick the one that touches, or call whether a surface stays above it"></div>
+    <div id="tqTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build a plane by hand, pick the one that touches, call whether a surface stays above it, or find the slip"></div>
     <div class="panel">
       <div id="tnBox"></div>
       <div id="tqSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which surface"></div>
@@ -21262,7 +21262,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪁 Tangent Plane Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Build a tangent plane from its height and two slopes, and watch it touch a bowl, a saddle and a dome in two side views. Swap the slopes, forget the height, and see why a plane has to fit both slices at once. Then turn it round: see a surface and a point, and pick which of four planes touches it there. Or call four surfaces: does each stay above its tangent plane, below it, or cross it?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Build a tangent plane from its height and two slopes, and watch it touch a bowl, a saddle and a dome in two side views. Swap the slopes, forget the height, and see why a plane has to fit both slices at once. Then turn it round: see a surface and a point, and pick which of four planes touches it there. Or call four surfaces: does each stay above its tangent plane, below it, or cross it? Or find the slip: see a tangent plane worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeTanPlane" style="width:auto;margin-top:8px" onclick="TanPlane.open()">Open the tangent plane workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -42988,6 +42988,127 @@ const TanPick = {
    the plane shows in it as a line with slope p or q. The plane touches only
    when the height matches and both lines are tangent at once. Nothing is
    saved. */
+/* ---------- Find the slip. The tangent plane workshop's fourth mode ----------
+   The tangent plane to z = ax² + cxy + by² at a point is worked in four
+   lines: the height, found by putting the point into f, the slope along x,
+   the slope along y, and the plane built from those three. One line holds a
+   slip people make (a negative squared taken as negative, x² differentiated
+   as x, the xy term's slope along y taken as cy, or the two slopes put in
+   each other's places) and every line after it follows from that slip
+   correctly. Tap the line that goes wrong. A line that holds is shut and
+   says why; the slip, found, is named and put right. No two rounds in a row
+   share a slip. Nothing is saved, and there is no clock. */
+const TanSlip = {
+  SLIPS:['sq','two','xy','swap'],
+  RULE:'The tangent plane is worked line by line: the height f(x₀, y₀), found by putting the point into f, then the slope along x, f_x, with y held still, then the slope along y, f_y, with x held still, then the plane z = f(x₀, y₀) + f_x·(x − x₀) + f_y·(y − y₀). One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>TanPick,
+  at(s){ return {sq:0, two:1, xy:2, swap:3}[s]; },
+  // the three parts of the height, a negative squared taken as negative where the slip says
+  hts(S,slip){ const q=v=>slip==='sq' && v<0 ? -v*v : v*v; return [S.a*q(S.x), S.c*S.x*S.y, S.b*q(S.y)]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, T=this.hts(S,s), h=T[0]+T[1]+T[2];
+    const px=[s==='two' ? S.a : 2*S.a, S.c], X=[px[0]*S.x, px[1]*S.y];
+    const qy=[S.c, 2*S.b], Y=[S.c*(s==='xy' ? S.y : S.x), 2*S.b*S.y];
+    const p=X[0]+X[1], q=Y[0]+Y[1];
+    return {T, h, px, X, p, qy, Y, q, v:s==='swap' ? [h,q,p] : [h,p,q]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(![r.h, r.p, r.q, v.h, v.p, v.q].every(n=>Math.abs(n)<=24) || !r.h || !r.p || !r.q || !v.h || !v.p || !v.q) return false;
+    if(S.slip==='sq') return v.h!==r.h;
+    if(S.slip==='xy') return v.q!==r.q;
+    if(S.slip==='swap') return r.p!==r.q;
+    return v.p!==r.p;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], F=this.P();
+    for(let g=0;g<500;g++){
+      const sg=()=>R.i(0,1)?1:-1;
+      const S={a:R.i(1,2)*sg(), b:R.i(1,2)*sg(), c:R.i(1,3)*sg(), x:F.P[R.i(0,3)], y:F.P[R.i(0,3)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:1, b:-1, c:2, x:-2, y:1, slip:'sq'};
+  },
+  same(A,B){ return ['a','b','c','x','y'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a sum as written: 7 − 4 + 3
+  sum(T){ let s=neg(T[0]); for(const t of T.slice(1)) s+=\` \${t<0?'−':'+'} \${Math.abs(t)}\`; return s; },
+  // a slope's rule as written: 2x − 3y
+  form(k,u,l,w){ const F=this.P(); return \`\${F.co(k)}\${u} \${F.sg(l)} \${F.ab(l)}\${w}\`; },
+  height(S,v){ const P=this.P().pn; return \`f\${this.P().pt(S)} = \${P(S.a)}·\${P(S.x)}² + \${P(S.c)}·\${P(S.x)}·\${P(S.y)} + \${P(S.b)}·\${P(S.y)}² = \${this.sum(v.T)} = \${neg(v.h)}\`; },
+  slopeX(S,v){ const P=this.P().pn; return \`f_x = \${this.form(v.px[0],'x',S.c,'y')} = \${P(v.px[0])}·\${P(S.x)} + \${P(S.c)}·\${P(S.y)} = \${this.sum(v.X)} = \${neg(v.p)}\`; },
+  slopeY(S,v,w){ const P=this.P().pn; return \`f_y = \${this.form(S.c,w,2*S.b,'y')} = \${P(S.c)}·\${P(w==='x' ? S.x : S.y)} + \${P(2*S.b)}·\${P(S.y)} = \${this.sum(v.Y)} = \${neg(v.q)}\`; },
+  lines(S){
+    const v=this.carry(S), F=this.P();
+    return [\`Height: \${this.height(S,v)}\`, \`Slope along x: \${this.slopeX(S,v)}\`, \`Slope along y: \${this.slopeY(S,v,S.slip==='xy' ? 'y' : 'x')}\`,
+      \`So the plane is \${F.plane(S,v.v)}\`];
+  },
+  holds(S,i){
+    const v=this.carry(S), r=this.carry(this.right(S)), F=this.P();
+    if(i===0) return \`Line 1 holds: put the point into f, squaring each coordinate first. A square is never negative, so \${this.height(S,r)}.\`;
+    if(i===1) return \`Line 2 holds: along x, y is held still, so x² gives 2x and xy gives y: \${this.slopeX(S,r)}.\`;
+    if(i===2) return \`Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: \${this.slopeY(S,r,'x')}.\`;
+    return \`Line 4 holds: the plane is the height plus each slope times how far you move, f_x with \${F.br('x',S.x)} and f_y with \${F.br('y',S.y)}, so with lines 1 to 3 as they stand it is \${F.plane(S,[v.h,v.p,v.q])}.\`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), F=this.P(), P=F.pn, s=S.slip;
+    if(s==='sq'){ const ns=[...new Set([S.x,S.y].filter(n=>n<0))];
+      return \`Line 1 is the slip: it takes \${ns.map(n=>\`\${P(n)}² as \${neg(-n*n)}\`).join(' and ')}. A negative times a negative is positive, so \${ns.map(n=>\`\${P(n)}² = \${n*n}\`).join(' and ')}, and \${this.height(S,r)}.\`; }
+    if(s==='two') return \`Line 2 is the slip: it takes the slope of \${F.co(S.a)}x² as \${F.co(S.a)}x. The power comes down in front, so x² gives 2x, and \${this.slopeX(S,r)}.\`;
+    if(s==='xy') return \`Line 3 is the slip: it takes the slope of \${F.co(S.c)}xy along y as \${F.co(S.c)}y. Along y, x is held still, so \${F.co(S.c)}xy gives \${F.co(S.c)}x, and \${this.slopeY(S,r,'x')}.\`;
+    return \`Line 4 is the slip: it puts the two slopes in each other's places. f_x is the slope as x moves, so \${neg(r.p)} goes with \${F.br('x',S.x)}, and f_y = \${neg(r.q)} goes with \${F.br('y',S.y)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), F=this.P();
+    return \`\${this.named(S)} Done right, the plane is \${F.plane(S,[r.h,r.p,r.q])}. At \${F.pt(S)} both brackets are 0, so it meets the surface at height \${neg(r.h)}, and both its slices touch there. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('PLANE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    TanPlane.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="tpsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">z = \${F.surf(S)} at \${F.pt(S)}</div>\`;
+    out+=\`<div id="tpsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="TanSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="tpsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const TanPlane = {
   SETS:[
     {id:'bowl', btn:'Bowl', name:'a bowl', a:1, b:1, x0:1, y0:2, z:[-4,18]},
@@ -43089,11 +43210,11 @@ const TanPlane = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tqTab').innerHTML=[['hand','🪁 Build it by hand','Set a plane’s height and slopes by hand'],['pick','🎯 Which plane?','See a surface and a point, and pick which of four planes touches it there'],['turn','🥣 Bowl or saddle?','See four surfaces and call whether each stays above its tangent plane, stays below it, or crosses it']]
+    document.getElementById('tqTab').innerHTML=[['hand','🪁 Build it by hand','Set a plane’s height and slopes by hand'],['pick','🎯 Which plane?','See a surface and a point, and pick which of four planes touches it there'],['turn','🥣 Bowl or saddle?','See four surfaces and call whether each stays above its tangent plane, stays below it, or crosses it'],['slip','🔎 Find the slip','See a tangent plane worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="TanPlane.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tqSets','tqFig','tqP','tqStep','tqRead','tqGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('tnBox').innerHTML=!pick ? '' : this.tab==='pick' ? TanPick.html() : PlaneTurn.html();
+    document.getElementById('tnBox').innerHTML=!pick ? '' : this.tab==='pick' ? TanPick.html() : this.tab==='turn' ? PlaneTurn.html() : TanSlip.html();
     if(pick) return;
     document.getElementById('tqSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="TanPlane.pick(\${i})" aria-label="\${s.btn}: z = \${this.sq(s.a,'x')} \${s.b<0?'−':'+'} \${this.sq(Math.abs(s.b),'y')} at (\${neg(s.x0)}, \${neg(s.y0)})">\${s.btn}</button>\`).join('');
