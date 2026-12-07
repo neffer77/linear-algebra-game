@@ -30274,9 +30274,9 @@ const ProductSlip = {
   ok(S){
     const T=this.carry(this.right(S)), v=this.carry(S), s=S.slip;
     if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;
-    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;
-    if(s==='gconst' && (S.q===0 || (!S.gq && S.p+S.q<1))) return false;
-    if(s==='twox' && !S.fq && !S.gq) return false;
+    // a constant slip with no constant, or a doubling slip with no x², leaves dy/dx as it was, so the last check turns it away
+    if(s==='fconst' && !S.fq && S.a+S.b<1) return false;
+    if(s==='gconst' && !S.gq && S.p+S.q<1) return false;
     if(Math.abs(v.N)>99) return false;
     return v.N!==T.N;
   },

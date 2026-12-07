@@ -62,12 +62,6 @@
       "run": "verify"
     },
     {
-      "name": "productslip: a doubling slip with no x²",
-      "find": "    if(s==='twox' && !S.fq && !S.gq) return false;\n",
-      "replace": "\n",
-      "run": "verify"
-    },
-    {
       "name": "productslip: a part that meets 0 kept",
       "find": "    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
       "replace": "    if(T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
