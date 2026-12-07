@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9591,7 +9591,8 @@ const Elite = {
     regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
     barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'},
     thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'},
-    sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'}
+    sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'},
+    brittle:  {ic:'🧊', nm:'Brittle',  say:'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9788,6 +9789,44 @@ const Elite = {
       : `You broke its seal ${times(n)}${t ? `, and it sealed your satchel again ${times(t)}` : ''}.`;
     return `<div id="eliteSealLine" style="color:#9ecbff;font-weight:800;margin-top:6px">🔒 ${say}</div>`;
   },
+  /* A brittle elite. It hits a quarter harder than its kind, so a fight
+     against it is lost by trading blows; but it is brittle, and every three
+     right answers in a row crack a fifth of its health clean off, on top of
+     the blow that lands. So a steady run is the way through, and a knight who
+     keeps one going sees it break apart. A crack never fells it: it stops at
+     1 health, for a blow to finish. A miss starts the run over, and a first
+     meeting, which is taught, runs nothing. Above each riddle it says how far
+     the run has got, and the victory card says how many cracks it took. Only
+     in the campaign: the Arena and the Deep count a wave's blows on its card,
+     so they never send one. Nothing is saved. */
+  BRITTLE_HIT:1.25, BRITTLE_RUN:3, BRITTLE_CRACK:0.2,
+  brittle(B){ return !!B && !!B.foe && B.foe.elite==='brittle' && B.mode==='campaign'; },
+  cracksBy(B){ return Math.max(1, Math.round((B.emax||0)*this.BRITTLE_CRACK)); },
+  brittleNote(B, ok, meet){
+    if(!this.brittle(B) || meet) return 0;
+    if(!ok){ B.brRun=0; return 0; }
+    if(++B.brRun<this.BRITTLE_RUN) return 0;
+    B.brRun=0;
+    const n=Math.min(this.cracksBy(B), (B.ehp||0)-1);
+    if(n<=0) return 0;
+    B.ehp-=n; B.brCracks=(B.brCracks||0)+1; B.brCracked=(B.brCracked||0)+n;
+    Anim.float(610, H-300, '−'+n+' CRACKED', '#bfe8ff', true); Sfx.milestone();
+    return n;
+  },
+  brittleTele(B){
+    if(!this.brittle(B)) return '';
+    const r=B.brRun||0, left=this.BRITTLE_RUN-r;
+    const say=r ? `${left===1 ? 'one more right answer cracks' : 'two more right answers in a row crack'} ${this.cracksBy(B)} health off it. A miss starts the run over.`
+      : `it hits a quarter harder, but three right answers in a row crack ${this.cracksBy(B)} health off it.`;
+    return `<span id="eliteBrittleTele" style="color:#bfe8ff">🧊 <b>Brittle</b>: ${say}</span>`;
+  },
+  brittleLine(B){
+    if(!this.brittle(B)) return '';
+    const c=B.brCracks||0;
+    const say=!c ? 'It never cracked: no three right answers ran in a row.'
+      : `It cracked ${c===1 ? 'once' : c===2 ? 'twice' : c+' times'}, losing ${B.brCracked||0} health to your runs.`;
+    return `<div id="eliteBrittleLine" style="color:#bfe8ff;font-weight:800;margin-top:6px">🧊 ${say}</div>`;
+  },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
       ? `<div id="eliteTwinLine" style="color:#c9a0ff;font-weight:800;margin-top:6px">👯 Its twin stepped in at half health, and you felled that one too.</div>` : '';
@@ -9979,7 +10018,8 @@ const Elite = {
   make(foe, k){
     if(!this.KINDS[k]) return foe;
     const hp=Math.round(foe.hp*1.25*(k==='frenzied'?0.75:1));
-    return Object.assign({}, foe, {hp, atk:k==='frenzied' ? Math.round(foe.atk*1.5) : foe.atk, elite:k});
+    const atk=k==='frenzied' ? Math.round(foe.atk*1.5) : k==='brittle' ? Math.round(foe.atk*this.BRITTLE_HIT) : foe.atk;
+    return Object.assign({}, foe, {hp, atk, elite:k});
   },
   /* A scholarly elite: of the topics a fight draws on, the one the knight knows
      least now, by the same reckoning of fading the map and the Ledger use. Topics
@@ -12881,6 +12921,7 @@ const Battle = {
     this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
     this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip
     this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;   // and a sealing elite's seal is whole
+    this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13229,6 +13270,8 @@ const Battle = {
     if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }
     const se=Elite.sealTele(this);
     if(se){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+se; tg.style.display='block'; }
+    const bt=Elite.brittleTele(this);
+    if(bt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bt; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13559,6 +13602,7 @@ const Battle = {
     Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
     Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row
     Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss
+    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -14130,6 +14174,7 @@ const Battle = {
           ${Elite.barbLine(this)}
           ${Elite.thiefLine(this, tKept)}
           ${Elite.sealLine(this)}
+          ${Elite.brittleLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17203,12 +17248,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so are twinned, since a wave falls once, and regrowing, barbed and
-     thieving, since the blows and gold of a wave are counted on its card. An elite wave
+     and so are twinned, since a wave falls once, and regrowing, barbed,
+     thieving and brittle, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
