@@ -1,34 +1,58 @@
 {
-  "change": "Tomorrow's twist",
+  "change": "Over or under? in the Simpson workshop",
   "mutations": [
     {
-      "name": "tomorrow: today's twist",
-      "find": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12), k=this.twist(t)",
-      "replace": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k=this.twist(t)",
+      "name": "simp turn: called from the bend",
+      "find": "  truth(i){ return Math.sign(this.d4(this.Q(i))); },",
+      "replace": "  truth(i){ return this.bend(i); },",
       "run": "verify"
     },
     {
-      "name": "tomorrow: two days on",
-      "find": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12), k=this.twist(t)",
-      "replace": "    const t=new Date(d.getFullYear(), d.getMonth(), d.getDate()+2, 12), k=this.twist(t)",
+      "name": "simp turn: gap over ninety",
+      "find": "}/180 = ${this.fs(g)}.`",
+      "replace": "}/90 = ${this.fs(g)}.`",
       "run": "verify"
     },
     {
-      "name": "tomorrow: plain day silent",
-      "find": "'Tomorrow is a plain day, with no twist.'}</div>`;",
-      "replace": "''}</div>`;",
+      "name": "simp turn: twist line dropped",
+      "find": "      if(tw!==undefined) out.push(`${this.L[tw]} bends",
+      "replace": "      if(false) out.push(`${this.L[tw]} bends",
       "run": "verify"
     },
     {
-      "name": "tomorrow: not drawn",
-      "find": "        ${this.nextLine()}\n",
-      "replace": "\n",
+      "name": "simp turn: sides not kept",
+      "find": "this.kinds.add(k); this.kinds.add(k+' '+this.truth(i)); }",
+      "replace": "this.kinds.add(k); }",
       "run": "verify"
     },
     {
-      "name": "tomorrow: wrong words",
-      "find": "`Tomorrow is ${K.nm.toLowerCase()}: ${this.TWIST_SAY[k]}.`",
-      "replace": "`Tomorrow is ${K.nm.toLowerCase()}.`",
+      "name": "simp turn: ring kept on a change",
+      "find": "    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;\n    if(this.marks) this.marks[i]=null;\n    Simp.render();",
+      "replace": "    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;\n    Simp.render();",
+      "run": "verify"
+    },
+    {
+      "name": "simp turn: a fix counted first",
+      "find": "      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++){ const k=this.kind(i); this.kinds.add(k); this.kinds.add(k+' '+this.truth(i)); }",
+      "replace": "      if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(let i=0;i<4;i++){ const k=this.kind(i); this.kinds.add(k); this.kinds.add(k+' '+this.truth(i)); }",
+      "run": "verify"
+    },
+    {
+      "name": "simp turn: agree and twist swapped",
+      "find": "t===0 ? 'bent' : t===this.bend(i) ? 'agree' : 'twist'; },",
+      "replace": "t===0 ? 'bent' : t===this.bend(i) ? 'twist' : 'agree'; },",
+      "run": "verify"
+    },
+    {
+      "name": "simp turn: calls kept on a deal",
+      "find": "this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Simp.render(); },",
+      "replace": "this.ri=(this.ri+1)%this.ROUNDS.length; this.marks=null; this.tries=0; this.solved=false; Simp.render(); },",
+      "run": "verify"
+    },
+    {
+      "name": "simp turn: not drawn",
+      "find": "this.tab==='pick' ? SimpPick.html() : SimpTurn.html();",
+      "replace": "this.tab==='pick' ? SimpPick.html() : SimpPick.html();",
       "run": "verify"
     }
   ]

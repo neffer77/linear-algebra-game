@@ -11115,6 +11115,195 @@ const arcTurnNotes = (() => {
   if (env.banners.join() !== 'ARC MEASURER / every claim weighed') fail('arcturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
   return { checks, wrongs, panes };
 })();
+/* Over or under? The Simpson workshop's third mode, worked again here.
+   Every curve is a polynomial of degree four at most, at or above 0 on its
+   stretch, cut into an even number of strips. S and the area are worked out
+   again in exact fractions, the call is read off which of the two is bigger,
+   and the gap is held to (b − a)h⁴ × f⁗/180. The bend is read off a fine
+   second difference and must keep one sign inside the stretch. Each round
+   has two calls at least and a curve that bends one way while S misses the
+   other. Every wrong call is made and caught, fixed and counted as a fix;
+   every pane is read back off the drawing, and the goals are hunted. */
+const simpTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [] };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim', fill: 'fill' };
+  const T = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Simp = {render(){}};" +
+    cut('const SimpTurn = {', '/* ---------- The Simpson workshop: strips two at a time') + 'return SimpTurn;')(env, COL);
+  const L = 'ABCD';
+  const WORD = { 1: 'over', 0: 'exact', [-1]: 'under' };
+  const NAME = { 1: 'S is over the area', 0: 'S is the area exactly', [-1]: 'S is under the area' };
+  const MARK = { 1: 'over ▲ over', 0: 'exact = exact', [-1]: 'under ▼ under' };
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q); return [p / g, q / g]; };
+  const ad = (u, v) => fr(u[0] * v[1] + v[0] * u[1], u[1] * v[1]), mu = (u, v) => fr(u[0] * v[0], u[1] * v[1]);
+  const show = u => (u[0] < 0 ? '−' : '') + Math.abs(u[0]) + (u[1] === 1 ? '' : '/' + u[1]);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  // a polynomial written out by hand: the terms that are there, highest power first
+  const POW = ['', 'x', 'x²', 'x³', 'x⁴'];
+  const write = cs => { const terms = [];
+    cs.forEach((k, j) => { const e = cs.length - 1 - j; if (k !== 0) terms.push({ k, t: (Math.abs(k) === 1 && e > 0 ? '' : String(Math.abs(k))) + POW[e] }); });
+    if (!terms.length) return '0';
+    return terms.map((u, j) => (j === 0 ? (u.k < 0 ? '−' : '') : u.k < 0 ? ' − ' : ' + ') + u.t).join(''); };
+  const reset = () => { T.ri = 0; T.calls = [null, null, null, null]; T.marks = null; T.tries = 0; T.solved = false;
+    T.wins = 0; T.streak = 0; T.fixed = false; T.touched = false; T.done = new Set(); T.kinds = new Set(); env.toasts = []; env.banners = []; };
+  const work = ri => T.ROUNDS[ri].map(q => {
+    const key = `round ${ri + 1}`;
+    const [c, a, b, n] = q;
+    if (q.length !== 4 || !Array.isArray(c) || c.length !== 5 || !c.every(Number.isInteger) || ![a, b, n].every(Number.isInteger)) { fail('simpturn', key, `${JSON.stringify(q)} is not a curve, a stretch and a strip count`); return {}; }
+    if (a < 0 || b <= a || b > 3 || ![2, 4].includes(n) || c.every(k => k === 0) || c.some(k => Math.abs(k) > 100)) { fail('simpturn', key, `${JSON.stringify(q)} is out of range`); return {}; }
+    const f = x => c[0] * x ** 4 + c[1] * x ** 3 + c[2] * x ** 2 + c[3] * x + c[4];
+    const fq = x => ad(ad(ad(ad(mu([c[0], 1], mu(x, mu(x, mu(x, x)))), mu([c[1], 1], mu(x, mu(x, x)))), mu([c[2], 1], mu(x, x))), mu([c[3], 1], x)), [c[4], 1]);
+    const h = fr(b - a, n);
+    // Simpson's sum, the heights weighed 1, 4, 2, 4, …, 4, 1
+    let sum = [0, 1];
+    for (let j = 0; j <= n; j++) sum = ad(sum, mu([j === 0 || j === n ? 1 : j % 2 ? 4 : 2, 1], fq(ad([a, 1], mu([j, 1], h)))));
+    const Sv = mu(sum, mu(h, [1, 3]));
+    // the area from the antiderivative, term by term
+    let I = [0, 1];
+    for (let e = 0; e <= 4; e++) I = ad(I, fr(c[4 - e] * (b ** (e + 1) - a ** (e + 1)), e + 1));
+    const gap = ad(Sv, [-I[0], I[1]]);
+    const tr = Math.sign(gap[0]);
+    const d4 = 24 * c[0];
+    if (tr !== Math.sign(d4)) fail('simpturn', key, `${JSON.stringify(q)}: S − area does not follow f⁗`);
+    if (gap[0] * 180 * h[1] ** 4 !== (b - a) * h[0] ** 4 * d4 * gap[1]) fail('simpturn', key, `${JSON.stringify(q)}: the gap is not (b − a)h⁴ × f⁗/180`);
+    // f is not below 0 on the stretch, so the area is an area
+    for (let j = 0; j <= 400; j++) if (f(a + (b - a) * j / 400) < 0) { fail('simpturn', key, `${JSON.stringify(q)} dips below 0`); break; }
+    // the bend, by a fine second difference, keeps one sign inside the stretch
+    const sides = new Set(), dd = 1e-3;
+    for (let j = 1; j < 400; j++) { const x = a + (b - a) * j / 400, v = (f(x + dd) - 2 * f(x) + f(x - dd)) / (dd * dd); sides.add(Math.abs(v) < 1e-6 ? 0 : Math.sign(v)); }
+    if (sides.size !== 1 || sides.has(0)) fail('simpturn', key, `${JSON.stringify(q)} does not bend one way all through the stretch`);
+    const bend = [...sides][0];
+    const kind = tr === 0 ? 'bent' : tr === bend ? 'agree' : 'twist';
+    const f2 = write([12 * c[0], 6 * c[1], 2 * c[2]]), on = `[${a}, ${b}]`;
+    const turn = ` It bends ${bend > 0 ? 'up' : 'down'} on ${on}, with f″(x) = ${f2} ${bend > 0 ? 'above' : 'below'} 0 inside, and that is what would put the trapezoids ${bend > 0 ? 'over' : 'under'}, not S.`;
+    const why = tr === 0
+      ? (c[1] !== 0 ? 'f⁗ = 0 on a cubic, so S is the area exactly: each parabola takes in on one strip just what it misses on the other.' : `f⁗ = 0, and a parabola fits ${write(c)} exactly, so S is the area exactly.`) + turn
+      : `f⁗ = ${ng(d4)} is ${tr > 0 ? 'above' : 'below'} 0, so S comes out ${WORD[tr]}: S − area = ${b - a} × ${h[1] === 1 ? show(h) : `(${show(h)})`}⁴ × ${d4 < 0 ? `(${ng(d4)})` : d4}/180 = ${show(gap)}.` + (kind === 'twist' ? turn : '');
+    const tell = tr === 0 ? `f⁗ = 0, so S = ${show(Sv)} is the area exactly.` : `f⁗ = ${ng(d4)}, so S = ${show(Sv)} is ${WORD[tr]} the area, ${show(I)}, by ${show([Math.abs(gap[0]), gap[1]])}.`;
+    return { c, a, b, n, f, tr, bend, kind, why, tell, Sv, I, given: `y = ${write(c)}`, on: `on [${a}, ${b}], n = ${n}`, deg: c.findIndex(k => k !== 0) };
+  });
+  if (T.ROUNDS.length !== 6) fail('simpturn', 'setup', `there are ${T.ROUNDS.length} rounds, not six`);
+  if (!html.includes(`<div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, or call whether it comes out over the area, exact or under"></div>`)) fail('simpturn', 'host', 'the tabs do not name the third');
+  const host = cut('const Simp = {', '\n};\n');
+  if (!host.includes(`,['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"]]`)) fail('simpturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : SimpTurn.html();\n    if(pick) return;")) fail('simpturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under.</div>')) fail('simpturn', 'tome', 'the Tome does not tell of the calls');
+  if (T.RULE !== 'Simpson’s rule fits a parabola over each pair of strips. On a curve of degree four at most, S − area = (b − a)h⁴ × f⁗/180, with h the width of a strip: S comes out over the area where the fourth derivative f⁗ is above 0, under it where f⁗ is below 0, and exactly the area where f⁗ is 0, as on any cubic. The bend, f″, decides the trapezoids, not this. Is each S over the area, exact, or under?') fail('simpturn', 'rule', 'the rule is not stated before the calls');
+  const seen = new Set(), kindsSeen = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
+  const near = (p, q, e = 0.011) => Math.abs(p - q) < e;
+  const inPane = (p, X, Y) => p.every(([u, v]) => u >= X + 3 && u <= X + 177 && v >= Y + 3 && v <= Y + 127);
+  const scale = (W, i) => { const X = (i % 2) * 180, Y = Math.floor(i / 2) * 130, xs = Array.from({ length: 41 }, (_, j) => W.a + (W.b - W.a) * j / 40);
+    const vs = xs.map(W.f), lo = Math.min(...vs), hi = Math.max(...vs);
+    return { X, Y, xs, P: x => [X + 14 + (x - W.a) / (W.b - W.a) * 152, Y + 112 - (W.f(x) - lo) / (hi - lo) * 44] }; };
+  T.ROUNDS.forEach((Q, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); T.ri = ri;
+    if (Q.length !== 4) { fail('simpturn', key, `it holds ${Q.length} curves, not four`); return; }
+    const Wk = work(ri), truth = Wk.map(W => W.tr);
+    Wk.forEach((W, i) => {
+      const k = JSON.stringify(Q[i].slice(0, 3)); if (seen.has(k)) fail('simpturn', key, `${L[i]} comes round twice`); seen.add(k);
+      kindsSeen.add(W.kind + ' ' + W.tr); if (W.kind === 'bent') kindsSeen.add('bent ' + (W.deg === 1 ? 'cubic' : 'parabola'));
+      if (T.truth(i) !== W.tr) fail('simpturn', key, `${L[i]} is called ${T.truth(i)}, not ${W.tr}`);
+      if (T.kind(i) !== W.kind || T.bend(i) !== W.bend) fail('simpturn', key, `${L[i]} is taken as ${T.kind(i)}, bending ${T.bend(i)}, not ${W.kind}, bending ${W.bend}`);
+      if (T.why(i) !== W.why) fail('simpturn', key, `${L[i]} is worked as ${T.why(i)}, not ${W.why}`);
+    });
+    if (new Set(truth).size < 2) fail('simpturn', key, 'it holds only one call');
+    if (!Wk.some(W => W.kind === 'twist')) fail('simpturn', key, 'no curve bends against its call');
+    Wk.forEach((W, i) => {
+      for (const c of [1, 0, -1]) {
+        if (c === W.tr) continue;
+        reset(); T.ri = ri; T.calls = truth.slice(); T.calls[i] = c; T.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.', `In ${L[i]}, ${W.why} You had it as ${WORD[c]}.`, '0 called right on the first check this visit.'];
+        const got = T.working();
+        if (got.join(' | ') !== want.join(' | ')) fail('simpturn', key, `with ${L[i]} called ${WORD[c]} the readout is ${got.join(' | ')}`);
+        const svg = T.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(val|over|exact|under)"/.test(svg)) fail('simpturn', key, `with ${L[i]} wrong, the wrong pane is not ringed alone or S is given away`);
+        if (T.solved || T.streak) fail('simpturn', key, 'a wrong set of calls is counted');
+        T.call(i, W.tr);
+        if (T.marks[i] !== null || /data-k="miss"/.test(T.svg())) fail('simpturn', key, `changing ${L[i]} leaves its ring`);
+        if (T.working().join(' | ') !== ['3 of 4 right. Check again.', '0 called right on the first check this visit.'].join(' | ')) fail('simpturn', key, `after changing ${L[i]} the readout is ${T.working().join(' | ')}`);
+        T.check();
+        if (!T.solved || !T.fixed || T.wins) fail('simpturn', key, `fixing ${L[i]} is not counted as a fix`);
+      }
+    });
+    reset(); T.ri = ri;
+    if (T.working().join(' | ') !== [T.RULE, '0 of 4 called.', '0 called right on the first check this visit.'].join(' | ')) fail('simpturn', key, 'the rule does not come before the calls');
+    const pre = T.svg().split('data-k="pane"').slice(1);
+    Wk.forEach((W, i) => {
+      const pg = pre[i] || '', { X, Y, xs, P } = scale(W, i);
+      if (/data-k="(val|over|exact|under)"/.test(pg)) fail('simpturn', key, `${L[i]} shows S before it is called`);
+      if (!pg.includes(`data-k="given" x="${X + 90}" y="${Y + 40}" fill="gold" font-size="11" text-anchor="middle">${W.given}</text>`) ||
+          !pg.includes(`data-k="at" x="${X + 90}" y="${Y + 56}" fill="ink" font-size="11" text-anchor="middle">${W.on}</text>`)) fail('simpturn', key, `${L[i]}'s curve, stretch and strips are not written in`);
+      const pc = pts(pg, 'curve'), want = xs.map(P);
+      if (pc.length !== 41 || !pc.every(([u, v], j) => near(u, want[j][0]) && near(v, want[j][1])) || !inPane(pc, X, Y) || !/data-k="curve"[^>]*stroke="gold"/.test(pg)) fail('simpturn', key, `${L[i]}'s curve is not ${W.given} over [${W.a}, ${W.b}]`);
+      const dots = [...pg.matchAll(/<circle data-k="(dot|odd)" cx="([\d.]+)" cy="([\d.]+)" r="3" fill="(\w+)"\/>/g)];
+      if (dots.length !== W.n + 1 || dots.some((d, j) => { const [u, v] = P(W.a + (W.b - W.a) * j / W.n);
+        return d[1] !== (j % 2 ? 'odd' : 'dot') || d[4] !== (j % 2 ? 'green' : 'blue') || !near(+d[2], u) || !near(+d[3], v); })) fail('simpturn', key, `${L[i]}'s strip edges are not marked on the curve`);
+    });
+    if (!/id="sotCheck" disabled /.test(T.html())) fail('simpturn', key, 'the check is open before the calls are made');
+    for (let skip = 0; skip < 4; skip++) {
+      T.calls = truth.map((t, i) => (skip === i ? null : t));
+      if (!/id="sotCheck" disabled /.test(T.html())) fail('simpturn', key, `the check opens with ${L[skip]} uncalled`);
+      T.check();
+      if (T.tries || T.marks) fail('simpturn', key, `a check runs with ${L[skip]} uncalled`);
+    }
+    T.calls = [null, null, null, null];
+    const h0 = T.html();
+    truth.forEach((t, i) => {
+      const m = h0.match(new RegExp(`onclick="SimpTurn\\.call\\(${i},(-?[01])\\)" aria-label="${L[i]}: ${NAME[t]}"`));
+      if (!m || +m[1] !== t) fail('simpturn', key, `the button for ${L[i]}, ${NAME[t]}, does not call it`);
+      else T.call(i, +m[1]);
+      if ((h0.match(new RegExp(`SimpTurn\\.call\\(${i},`, 'g')) || []).length !== 3) fail('simpturn', key, `${L[i]} does not offer over, exact and under`);
+    });
+    if (T.calls.join() !== truth.join()) fail('simpturn', key, 'the buttons cannot make the right calls');
+    if (/id="sotCheck" disabled /.test(T.html())) fail('simpturn', key, 'the check stays shut with every curve called');
+    T.check(); checks++;
+    const want = ['Yes: all four are called right.', ...Wk.map((W, i) => `In ${L[i]}, ${W.tell}`)];
+    const tw = Wk.findIndex(W => W.kind === 'twist');
+    want.push(`${L[tw]} bends ${Wk[tw].bend > 0 ? 'up' : 'down'} and S still comes out ${WORD[Wk[tw].tr]}: the trapezoids follow f″, Simpson’s rule follows f⁗.`);
+    want.push('1 called right on the first check this visit.');
+    if (T.working().join(' | ') !== want.join(' | ')) fail('simpturn', key, `once called the readout is ${T.working().join(' | ')}`);
+    const parts = T.svg().split('data-k="pane"').slice(1);
+    if (parts.length !== 4) fail('simpturn', key, 'not every pane is drawn');
+    else Wk.forEach((W, i) => {
+      const pg = parts[i], X = (i % 2) * 180, Y = Math.floor(i / 2) * 130;
+      if (!pg.startsWith(` x="${X + 3}" y="${Y + 3}"`)) fail('simpturn', key, `${L[i]}'s pane is out of place`);
+      if (!pg.includes(`data-k="val" x="${X + 172}" y="${Y + 21}" fill="green" font-size="10" text-anchor="end">S ${show(W.Sv)}, area ${show(W.I)}</text>`)) fail('simpturn', key, `${L[i]}'s S and area are not written in`);
+      panes++;
+    });
+    const marks = [...T.svg().matchAll(/data-k="(over|exact|under)"[^>]*>([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
+    if (marks.join() !== Wk.map(W => MARK[W.tr]).join()) fail('simpturn', key, `the panes are marked ${marks.join()}`);
+    const hh = T.html();
+    if (!hh.includes('id="sotNext"') || /onclick="SimpTurn\.call/.test(hh.replace(/disabled onclick="SimpTurn\.call/g, ''))) fail('simpturn', key, 'once called, Next is not offered or a call still opens');
+    const before = T.calls.join(); T.call(0, truth[0] === 1 ? 0 : 1);
+    if (T.calls.join() !== before) fail('simpturn', key, 'a call moves after the round is right');
+    T.deal();
+    if (T.ri !== (ri + 1) % 6 || T.solved || T.marks || T.tries || T.calls.some(c => c !== null)) fail('simpturn', key, 'Next does not deal the next round fresh');
+  });
+  for (const s of ['agree 1', 'agree -1', 'twist 1', 'twist -1', 'bent 0', 'bent cubic', 'bent parabola'])
+    if (!kindsSeen.has(s)) fail('simpturn', 'deal', `no curve is ${s}`);
+  reset(); T.html();
+  if (T.done.size) fail('simpturn', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const right = work(T.ri).map(W => W.tr);
+    T.calls = right.slice(); if (slip) T.calls[1] = right[1] === 1 ? -1 : 1;
+    T.touched = true; T.check(); T.html();
+    if (slip) { T.call(1, right[1]); T.html(); T.check(); T.html(); } T.deal(); return [...T.done].sort().join(); };
+  const plan = [[true, 'bent,fix,frown'], [false, 'bent,fix,frown,one,smile'], [false, 'bent,fix,frown,one,smile'], [false, 'bent,fix,frown,one,smile,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want) fail('simpturn', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Bent, and still exact · Over a frown · A slip caught and fixed | ✓ Right on the first check · Under a smile') fail('simpturn', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'PARABOLA JUDGE / every S weighed') fail('simpturn', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  return { checks, wrongs, panes };
+})();
 /* What the peddler's ware comes to. Under his offer the peddler says it for
    the knight, by the fight's own sums: a draught in health of the most they
    hold, half again with the satchel; a rune as their plain blow struck at two
@@ -22231,7 +22420,7 @@ const simpPickNotes = (() => {
     "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
     "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
     "const Simp = {render(){ env.renders++; }};" +
-    cut('const SimpPick = {', '/* ---------- The Simpson workshop: strips two at a time') + 'return SimpPick;')(R, env);
+    cut('const SimpPick = {', '/* ---------- Over or under? The Simpson workshop') + 'return SimpPick;')(R, env);
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
   const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
@@ -39224,6 +39413,7 @@ console.log(`  fight tag row      ${pad(fightTagNotes.checks.toLocaleString(), 1
 console.log(`  dicer's odds       ${pad(dicerOddsNotes.checks.toLocaleString(), 12)}  (the dicer's card says the knight's standing on his topic with its band, what a right answer pays and what a miss costs as the dicer settles it, and folds the topic's rule before the throw)`);
 console.log(`  peddler's ware     ${pad(peddlerForNotes.checks.toLocaleString(), 12)}  (what the peddler's draught and rune come to for many knights and foes, the draught in health and the rune in blows against the next foe struck one at a time, with what the pack holds)`);
 console.log(`  every claim weighed  ${pad(arcTurnNotes.checks.toLocaleString(), 12)}  (checks of four integrals claimed as curves' lengths, each called longer, exact or shorter in the arc length workshop, ${arcTurnNotes.wrongs} of them with one called wrong and caught, and ${arcTurnNotes.panes} panes read back off the drawing)`);
+console.log(`  every S weighed      ${pad(simpTurnNotes.checks.toLocaleString(), 12)}  (checks of four curves called over, exact or under by Simpson's rule in the Simpson workshop, ${simpTurnNotes.wrongs} of them with one called wrong and caught, and ${simpTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every walker weighed  ${pad(pathTurnNotes.checks.toLocaleString(), 12)}  (checks of four walkers on hills along paths, each called climbing, level or descending in the path chain workshop, ${pathTurnNotes.wrongs} of them with one called wrong and caught, and ${pathTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every ln y weighed  ${pad(lnTurnNotes.checks.toLocaleString(), 12)}  (checks of four products of powers, each called rising, level or falling at a point in the log slope workshop, ${lnTurnNotes.wrongs} of them with one called wrong and caught, and ${lnTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F′ weighed  ${pad(growTurnNotes.checks.toLocaleString(), 12)}  (checks of four exponentials, each with an antiderivative tried for it, called more, exactly or less than f in the growth integral workshop, ${growTurnNotes.wrongs} of them with one called wrong and caught, and ${growTurnNotes.panes} panes read back off the drawing)`);

@@ -3754,6 +3754,23 @@ The game is built so that losing teaches you as much as winning.
   whose areas are plain, or on h itself, or shown to be the exact area. The right
   pick works T through. Nothing is saved, and there is no clock. `npm test` deals
   three hundred rounds and works every number, slip and check again.
+
+  **🔺 Over or under?** asks the question the gap answers: four curves, each
+  cut into strips, and the player calls each trapezoid estimate T over the
+  area, under it, or exact. Each trapezoid's top is a straight line between
+  two heights, so where the curve bends up (f″ > 0) it runs above the curve
+  and T is over, where it bends down it runs below, and on a straight line T
+  is exact. The rounds hold falling curves like 1/x and e⁻ˣ that are still
+  overshot, slanted lines, and one curve cut two ways, whose gap shrinks with
+  more strips but stays on the same side. A slip rings that curve and works
+  its f″, T and area; once all four are right, each gets its straight tops
+  in blue and the slivers they take in or miss in red. Six rounds and six
+  things to find. Nothing is saved, and there is no clock. `npm test` takes
+  each area by Simpson's rule and each bend from the curve's own second
+  differences, calls every curve wrong both ways, finds each round's falling
+  curves, lines and pairs afresh, and checks every drawn top runs above,
+  below or along its curve as called.
+
 - **🌈 Simpson Workshop** — a parabola through each pair of strips. Take x⁴, whose
   fourth derivative is 24, 4x³ − x⁴, whose fourth derivative is −24, or the cubic x³ on
   [0, 4], and cut it into 2, 4, 8 or 16 strips. Each count lists h and the heights, adds
@@ -3781,21 +3798,17 @@ The game is built so that losing teaches you as much as winning.
   pair of strips' parabola and taking its area from its antiderivative, and works every
   number, slip and check again.
 
-  **🔺 Over or under?** asks the question the gap answers: four curves, each
-  cut into strips, and the player calls each trapezoid estimate T over the
-  area, under it, or exact. Each trapezoid's top is a straight line between
-  two heights, so where the curve bends up (f″ > 0) it runs above the curve
-  and T is over, where it bends down it runs below, and on a straight line T
-  is exact. The rounds hold falling curves like 1/x and e⁻ˣ that are still
-  overshot, slanted lines, and one curve cut two ways, whose gap shrinks with
-  more strips but stays on the same side. A slip rings that curve and works
-  its f″, T and area; once all four are right, each gets its straight tops
-  in blue and the slivers they take in or miss in red. Six rounds and six
-  things to find. Nothing is saved, and there is no clock. `npm test` takes
-  each area by Simpson's rule and each bend from the curve's own second
-  differences, calls every curve wrong both ways, finds each round's falling
-  curves, lines and pairs afresh, and checks every drawn top runs above,
-  below or along its curve as called.
+  **⚖️ Over or under?** asks the same of S: four curves, each a polynomial of
+  degree four at most, cut into strips, and the player calls Simpson's estimate
+  over the area, exact, or under. On such a curve S − area = (b − a)h⁴ × f⁗/180,
+  so the fourth derivative decides it, not the bend that decides the trapezoids:
+  every cubic and quadratic is met exactly, and the rounds hold curves that bend
+  down and are still overshot, and curves that bend up and are still undershot.
+  A slip rings that curve and works its gap from f⁗, with the bend set beside it;
+  once all four are right, each gets S and its area. Six rounds and six things to
+  find. Nothing is saved, and there is no clock. `npm test` takes every S and area
+  in fractions without the gap formula, checks the formula against them, finds each
+  curve's bend from its second differences, and calls every curve wrong both ways.
 
 - **🎯 Training Grounds** — practise any single topic with no combat, no damage, and no
   gold. Adaptive drills sit at the top: **Bring back what's fading** is the map's review
@@ -4342,6 +4355,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `trapturn` | the Tome says the estimate can be called over or under; the mode is pressed and cutting by hand steps aside; the task and the rule come first, with four lettered curves, no tops drawn and the check shut until all four are called; a set of calls with a slip rings only that curve and works its f″, T and area, giving no top away; changing it clears its ring, and the fix is explained with a falling curve, a line and every gap, draws each curve's tops and slivers, shuts the calls and is not a first check; one curve cut two ways is explained; three first checks in a row are counted; every goal can be found and the last brings a banner; every button and the drawing are named, it fits a phone, cutting by hand comes back, and nothing is saved |
 | `simpson` | the Tome opens the Simpson workshop on x⁴ with two strips, S = 640/3 over the area 1024/5 by 128/15 beside the trapezoids' 416/5, and checked as 4/180 × 2⁴ × 24; four strips take the gap to a sixteenth, 8/15, and find going over, the sixteenth and beating the trapezoids, with a toast; sixteen strips come within 0.01% and stop; halving from sixteen takes the gap back up sixteen times; 4x³ − x⁴ comes out under with its check below 0; the cubic is met exactly with two strips where the trapezoids miss by 16; every goal is found, the last with ARCH MASON; every button and the drawing are named, nothing runs off a phone, and the save is unchanged |
 | `simppick` | the Tome says the Simpson workshop can be turned round; the workshop opens on cutting by hand, and switching to which estimate presses it and puts the curves, figure, strip buttons, readout and goals aside; the rule comes first, then a quartic on [0 or 1, 1 or 2] with two or four strips and its heights, and four named numbers; two wrong picks are each named as their slip, checked on f(x) = 1, x or x², on h, or as the exact area, shut and told as not S, and not counted; the right pick works S through with its 4s and 2s, counts, toasts in 3 tries and deals a new curve; a first try counts as one; the fifth brings PARABOLA TALLIER; every button is named, nothing runs off a phone, cutting by hand comes back, and the save is unchanged |
+| `simpturn` | the Tome says each Simpson estimate can be called; switching to over or under presses it and puts cutting by hand aside; the task and the rule come first, with four lettered curves, each with its stretch and strips, and the check shut until all four are called; a set of calls with a slip rings only that curve and works its f⁗ with the bend set beside it, giving no S away; changing it clears its ring, and the fix gives S and the area in every pane, marks each, names the curve that bends down yet is overshot, shuts the calls and is not a first check; a curve that bends up and is still undershot is named; three first checks in a row are counted; every goal can be found and the last brings PARABOLA JUDGE; every button and the drawing are named, it fits a phone, cutting by hand comes back, and nothing is saved |
 | `stretchpick` | the Tome says the doubling workshop can be turned round; the mode is pressed and the stories, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; y(0) and y one stretch on are shown, a later time asked and four numbers offered, each named; a wrong pick is named as its slip, checked against the factor, shut and told as not y, and not counted; the right pick is worked as a power, counted but not as a first try, toasted, and deals a new question; a first try is counted as one; the fifth brings STRETCH READER; every button is named, it fits a phone with the four two by two, the hand-worked walk comes back with the four put away, and the save is unchanged |
 | `eulerpick` | the Tome says the Euler step workshop can be turned round; the mode is pressed and the equations, the steps, the figure, the walk buttons, the readout and the goals step aside; the rule comes first; the equation is shown with its start and step and four numbers are offered, each named; a wrong pick is named as its slip, checked at the step it gets wrong, shut and told as not Euler's estimate, and not counted; the right pick is worked step by step, counted but not as a first try, toasted, and deals a new equation; a first try is counted as one; the fifth brings SURE-FOOTED; every button is named, it fits a phone with the four two by two, the hand-worked walk comes back with the four put away, and the save is unchanged |
 | `fieldmatch` | the mode is pressed and the walk by hand steps aside; 81 dashes are drawn and four equations offered; the rule comes before any pick; a wrong pick is caught at one point with its own dash and a ring drawn there, and shut; the match is explained and is not a first try after a miss; three first tries in a row are counted; every goal can be found with the buttons and the last brings a banner; every button is named, the drawing is named, it fits a phone, the walk comes back, and nothing is saved |

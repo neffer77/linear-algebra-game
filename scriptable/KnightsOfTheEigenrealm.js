@@ -2171,7 +2171,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SIMPSON WORKSHOP ============ -->
   <div class="screen" id="s-simpson">
     <div class="panel"><h2>🌈 Simpson Workshop</h2><div class="sub">Take the strips two at a time and fit a parabola through each pair's three heights: S = h/3 × (ends + 4 × odd + 2 × even). See it land a cubic exactly, beat the trapezoids on the same strips, and watch its gap fall to a sixteenth each time the strips double.</div></div>
-    <div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, or pick Simpson's estimate"></div>
+    <div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, or call whether it comes out over the area, exact or under"></div>
     <div class="panel">
       <div id="spqBox"></div>
       <div id="spwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -20899,7 +20899,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌈 Simpson Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x⁴, 4x³ − x⁴ or x³ into 2 to 16 strips and fit a parabola through each pair: S = h/3 × (ends + 4 × odd + 2 × even). See a cubic landed exactly, the trapezoids on the same strips missed by far more, and the gap fall to a sixteenth each time the strips double. Then turn it round: see a quartic, its strips and their heights, and pick which of four numbers is S.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x⁴, 4x³ − x⁴ or x³ into 2 to 16 strips and fit a parabola through each pair: S = h/3 × (ends + 4 × odd + 2 × even). See a cubic landed exactly, the trapezoids on the same strips missed by far more, and the gap fall to a sixteenth each time the strips double. Then turn it round: see a quartic, its strips and their heights, and pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under.</div>
          <button class="btn sm" id="tomeSimp" style="width:auto;margin-top:8px" onclick="Simp.open()">Open the Simpson workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -43864,6 +43864,183 @@ const SimpPick = {
   }
 };
 
+/* ---------- Over or under? The Simpson workshop's third mode ----------
+   Four curves, each a polynomial of degree four at most cut into strips, and
+   the player calls whether Simpson's S comes out over the area, exact, or
+   under. The rule comes first: on such a curve S − area = (b − a)h⁴ × f⁗/180,
+   so the call follows the sign of the fourth derivative and not the bend f″,
+   which is what decides the trapezoids. Every round holds a curve that bends
+   one way while S misses the other way, and most hold a bending cubic or
+   parabola that S lands exactly. A wrong call rings its pane and is worked
+   through; once all four are right, each pane gives S and the area. Nothing
+   is saved, and there is no clock. */
+const SimpTurn = {
+  // [[c₄, c₃, c₂, c₁, c₀], a, b, n]: f(x) = c₄x⁴ + c₃x³ + c₂x² + c₁x + c₀ on [a, b], cut into n strips
+  ROUNDS:[
+    [[[1,0,0,0,0],1,2,2], [[0,1,0,0,0],1,3,2], [[1,0,-12,0,12],0,1,2], [[-1,0,0,0,20],1,2,2]],
+    [[[-1,0,12,0,0],0,1,2], [[0,0,1,0,1],0,2,2], [[1,1,0,0,0],0,2,4], [[0,-1,0,0,9],1,2,2]],
+    [[[1,0,-6,0,6],0,1,4], [[-1,0,6,0,0],0,1,4], [[0,1,0,2,0],0,2,4], [[-1,0,0,2,20],0,2,2]],
+    [[[1,-2,0,0,0],2,3,2], [[0,0,-1,0,5],0,2,2], [[-1,0,24,0,0],1,2,2], [[0,1,0,0,0],0,2,4]],
+    [[[-1,4,0,0,0],0,2,4], [[2,0,0,0,0],0,1,4], [[0,1,-6,0,20],0,2,2], [[1,0,-24,0,100],1,2,2]],
+    [[[1,-4,0,0,20],0,2,2], [[0,0,3,0,0],0,2,4], [[-2,0,0,1,40],0,2,2], [[1,0,2,0,0],0,1,2]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',   t:'Call all four right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'bent',  t:'Call S exact on a curve that bends.', toast:'Bent, and still exact',
+     ok:K=>K.kinds.has('bent')},
+    {id:'frown', t:'Call S over the area of a curve that bends down.', toast:'Over a frown',
+     ok:K=>K.kinds.has('twist 1')},
+    {id:'smile', t:'Call S under the area of a curve that bends up.', toast:'Under a smile',
+     ok:K=>K.kinds.has('twist -1')},
+    {id:'fix',   t:'Check a set of calls with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three', t:'Call three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'Simpson’s rule fits a parabola over each pair of strips. On a curve of degree four at most, S − area = (b − a)h⁴ × f⁗/180, with h the width of a strip: S comes out over the area where the fourth derivative f⁗ is above 0, under it where f⁗ is below 0, and exactly the area where f⁗ is 0, as on any cubic. The bend, f″, decides the trapezoids, not this. Is each S over the area, exact, or under?',
+  L:'ABCD',
+  WORD:{1:'over',0:'exact',[-1]:'under'},
+  NAMES:{1:'S is over the area',0:'S is the area exactly',[-1]:'S is under the area'},
+  R(){ return this.ROUNDS[this.ri]; },
+  Q(i){ const [c,a,b,n]=this.R()[i]; return {c,a,b,n}; },
+  // exact fractions as [top, bottom], bottom above 0
+  gcd(m,n){ return n ? this.gcd(n,m%n) : Math.abs(m)||1; },
+  fr(p,q=1){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q); return [p/g,q/g]; },
+  add(u,v){ return this.fr(u[0]*v[1]+v[0]*u[1],u[1]*v[1]); },
+  mul(u,v){ return this.fr(u[0]*v[0],u[1]*v[1]); },
+  fs(u){ return u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`; },
+  // a polynomial written from its coefficients, highest power first
+  poly(c){ const P=['','x','x²','x³','x⁴'], d=c.length-1; let s='';
+    c.forEach((k,j)=>{ const e=d-j; if(!k) return; const m=Math.abs(k), t=(m===1&&e ? '' : m)+P[e];
+      s+= s ? (k<0?' − ':' + ')+t : (k<0?'−':'')+t; });
+    return s||'0'; },
+  f(S,x){ return S.c.reduce((v,k)=>v*x+k,0); },
+  fq(S,x){ return S.c.reduce((v,k)=>this.add(this.mul(v,x),[k,1]),[0,1]); },
+  d2c(S){ return [12*S.c[0],6*S.c[1],2*S.c[2]]; },
+  d2(S,x){ const [p,q,r]=this.d2c(S); return (p*x+q)*x+r; },
+  d4(S){ return 24*S.c[0]; },
+  h(S){ return this.fr(S.b-S.a,S.n); },
+  S(S){ const h=this.h(S); let t=[0,1];
+    for(let j=0;j<=S.n;j++){ const w=j===0||j===S.n ? 1 : j%2 ? 4 : 2; t=this.add(t,this.mul([w,1],this.fq(S,this.add([S.a,1],this.mul([j,1],h))))); }
+    return this.mul(t,this.mul(h,[1,3])); },
+  area(S){ let t=[0,1];
+    S.c.forEach((k,j)=>{ const e=4-j+1; t=this.add(t,this.fr(k*(S.b**e-S.a**e),e)); });
+    return t; },
+  gap(S){ return this.add(this.S(S),this.mul([-1,1],this.area(S))); },
+  truth(i){ return Math.sign(this.d4(this.Q(i))); },
+  // which way the curve bends inside the stretch: 1 up, −1 down
+  bend(i){ const S=this.Q(i); return Math.sign(this.d2(S,(S.a+S.b)/2)); },
+  kind(i){ const t=this.truth(i); return t===0 ? 'bent' : t===this.bend(i) ? 'agree' : 'twist'; },
+  given(S){ return \`y = \${this.poly(S.c)}\`; },
+  on(S){ return \`on [\${S.a}, \${S.b}], n = \${S.n}\`; },
+  why(i){ const S=this.Q(i), t=this.truth(i), b=this.bend(i), f2=this.poly(this.d2c(S)), on=\`[\${S.a}, \${S.b}]\`;
+    const turn=\` It bends \${b>0?'up':'down'} on \${on}, with f″(x) = \${f2} \${b>0?'above':'below'} 0 inside, and that is what would put the trapezoids \${b>0?'over':'under'}, not S.\`;
+    if(t===0) return (S.c[1] ? \`f⁗ = 0 on a cubic, so S is the area exactly: each parabola takes in on one strip just what it misses on the other.\`
+      : \`f⁗ = 0, and a parabola fits \${this.poly(S.c)} exactly, so S is the area exactly.\`)+turn;
+    const h=this.h(S), g=this.gap(S);
+    return \`f⁗ = \${neg(this.d4(S))} is \${t>0?'above':'below'} 0, so S comes out \${this.WORD[t]}: S − area = \${S.b-S.a} × \${h[1]===1?this.fs(h):\`(\${this.fs(h)})\`}⁴ × \${this.d4(S)<0?\`(\${neg(this.d4(S))})\`:this.d4(S)}/180 = \${this.fs(g)}.\`+(this.kind(i)==='twist' ? turn : ''); },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  tell(i){ const S=this.Q(i), t=this.truth(i), L=this.L[i];
+    return t===0 ? \`In \${L}, f⁗ = 0, so S = \${this.fs(this.S(S))} is the area exactly.\`
+      : \`In \${L}, f⁗ = \${neg(this.d4(S))}, so S = \${this.fs(this.S(S))} is \${this.WORD[t]} the area, \${this.fs(this.area(S))}, by \${this.fs(this.fr(Math.abs(this.gap(S)[0]),this.gap(S)[1]))}.\`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are called right.');
+      for(let i=0;i<4;i++) out.push(this.tell(i));
+      const tw=[0,1,2,3].find(i=>this.kind(i)==='twist');
+      if(tw!==undefined) out.push(\`\${this.L[tw]} bends \${this.bend(tw)>0?'up':'down'} and S still comes out \${this.WORD[this.truth(tw)]}: the trapezoids follow f″, Simpson’s rule follows f⁗.\`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(\`\${this.got} of 4 right. \${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}\`);
+      for(const i of bad) out.push(\`In \${this.L[i]}, \${this.why(i)} You had it as \${this.WORD[this.calls[i]]}.\`);
+    } else {
+      out.push(this.RULE);
+      out.push(\`\${this.count()} of 4 called.\`);
+    }
+    out.push(\`\${this.wins} called right on the first check this visit\${this.streak>1 ? \`, \${this.streak} in a row\` : ''}.\`);
+    return out;
+  },
+  // each pane draws its curve over [a, b] on a scale of its own, with a dot at each strip's edge
+  frame(i){
+    const S=this.Q(i), X=(i%2)*180, Y=Math.floor(i/2)*130, vs=[];
+    for(let j=0;j<=40;j++) vs.push(this.f(S,S.a+(S.b-S.a)*j/40));
+    const lo=Math.min(...vs), hi=Math.max(...vs);
+    return {X, Y, px:x=>X+14+(x-S.a)/(S.b-S.a)*152, py:q=>Y+112-(q-lo)/(hi-lo)*44};
+  },
+  svg(){
+    let out=\`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four curves, each cut into strips: \${[0,1,2,3].map(i=>{ const S=this.Q(i); return \`\${this.L[i]}, \${this.given(S)} \${this.on(S)}\`; }).join('; ')}\${this.solved ? \`. S is \${[0,1,2,3].map(i=>\`\${this.WORD[this.truth(i)]} in \${this.L[i]}\`).join(', ')}\` : ''}">\`;
+    for(let i=0;i<4;i++){
+      const S=this.Q(i), {X,Y,px,py}=this.frame(i), pts=[];
+      out+=\`<rect data-k="pane" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.grid}" stroke-width="1"/>\`;
+      out+=\`<text x="\${X+14}" y="\${Y+21}" fill="\${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">\${this.L[i]}</text>\`;
+      out+=\`<text data-k="given" x="\${X+90}" y="\${Y+40}" fill="\${FIG_COL.b}" font-size="11" text-anchor="middle">\${this.given(S)}</text>\`;
+      out+=\`<text data-k="at" x="\${X+90}" y="\${Y+56}" fill="\${FIG_COL.ink}" font-size="11" text-anchor="middle">\${this.on(S)}</text>\`;
+      for(let j=0;j<=40;j++){ const x=S.a+(S.b-S.a)*j/40; pts.push(\`\${px(x).toFixed(2)},\${py(this.f(S,x)).toFixed(2)}\`); }
+      out+=\`<polyline data-k="curve" points="\${pts.join(' ')}" fill="none" stroke="\${FIG_COL.b}" stroke-width="2.5"/>\`;
+      for(let j=0;j<=S.n;j++){ const x=S.a+(S.b-S.a)*j/S.n;
+        out+=\`<circle data-k="\${j%2?'odd':'dot'}" cx="\${px(x).toFixed(2)}" cy="\${py(this.f(S,x)).toFixed(2)}" r="3" fill="\${j%2?FIG_COL.c:FIG_COL.a}"/>\`; }
+      if(this.solved){ const t=this.truth(i);
+        out+=\`<text data-k="val" x="\${X+172}" y="\${Y+21}" fill="\${FIG_COL.c}" font-size="10" text-anchor="end">S \${this.fs(this.S(S))}, area \${this.fs(this.area(S))}</text>\`;
+        out+=\`<text data-k="\${this.WORD[t]}" x="\${X+14}" y="\${Y+124}" fill="\${FIG_COL.c}" font-size="11" font-weight="700">\${{1:'▲ over',0:'= exact',[-1]:'▼ under'}[t]}</text>\`; }
+      if(this.marks && this.marks[i]===false) out+=\`<rect data-k="miss" x="\${X+3}" y="\${Y+3}" width="174" height="124" rx="8" fill="none" stroke="\${FIG_COL.d}" stroke-width="2.5"/>\`;
+    }
+    return out+\`</svg>\`;
+  },
+  call(i,c){
+    if(this.solved || this.calls[i]===c) return;
+    this.calls=this.calls.slice(); this.calls[i]=c; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Simp.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(let i=0;i<4;i++){ const k=this.kind(i); this.kinds.add(k); this.kinds.add(k+' '+this.truth(i)); }
+    } else this.streak=0;
+    Simp.render();
+  },
+  deal(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Simp.render(); },
+  btn(i,c,b){
+    return \`<button class="btn sm ghost" style="margin:0;padding:4px 1px" data-c="\${c}" aria-pressed="\${this.calls[i]===c}" \${this.solved?'disabled ':''}onclick="SimpTurn.call(\${i},\${c})" aria-label="\${this.L[i]}: \${this.NAMES[c]}">\${b}</button>\`;
+  },
+  html(){
+    let out=\`<div class="small" style="margin:2px 0 6px">Round \${this.ri+1} of \${this.ROUNDS.length}: four curves, each cut into strips. Is Simpson’s S over the area, exact, or under?</div>\`;
+    out+=\`<div id="sotFig">\${this.svg()}<div class="figcap">Each pane draws its curve in gold, with a dot at each strip’s edge, the green ones in the middle of each pair. Once all four are called right, each pane gives S and the area.</div></div>\`;
+    out+=\`<div id="sotStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">\`+[0,1,2,3].map(i=>{
+      const m=this.marks?this.marks[i]:null;
+      return \`<div class="sotStop" data-i="\${i}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border-radius:8px;padding:4px;border:1px solid \${m===false?FIG_COL.d:m===true?FIG_COL.c:FIG_COL.grid}">\`+
+        \`<b style="grid-column:1 / 4;text-align:center;color:\${m===false?FIG_COL.d:'var(--gold)'}">\${this.L[i]} <span style="font-weight:400;font-size:12px;color:var(--ink)">S is</span></b>\`+
+        this.btn(i,1,'▲ Over')+this.btn(i,0,'= Exact')+this.btn(i,-1,'▼ Under')+\`</div>\`;
+    }).join('')+\`</div>\`;
+    out+=\`<div id="sotRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${this.working().map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    out+=this.solved
+      ? \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="sotNext" onclick="SimpTurn.deal()" aria-label="Show the next round">Next round →</button></div>\`
+      : \`<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="sotCheck" \${this.ready()?'':'disabled '}onclick="SimpTurn.check()" aria-label="\${this.ready()?'Check the four calls':'Call all four to check them'}">\${this.ready()?'Check my calls':\`Call all four (\${this.count()} of 4)\`}</button></div>\`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=\`<div class="panel" id="sotGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="sotGoals">\`+
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('')+\`</div></div>\`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('PARABOLA JUDGE','every S weighed','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
+  }
+};
+
 /* ---------- The Simpson workshop: strips two at a time ----------
    Three curves on [0, 4]: x⁴, whose fourth derivative is 24; 4x³ − x⁴,
    whose fourth derivative is −24; and the cubic x³. Cut the interval into
@@ -43979,14 +44156,14 @@ const Simp = {
   more(){ if(!this.can(1)) return; this.ni++; this.moved=1; this.touched=true; this.render(); },
   fewer(){ if(!this.can(-1)) return; this.ni--; this.moved=-1; this.touched=true; this.render(); },
   again(){ this.ni=0; this.moved=0; this.touched=true; this.render(); },
-  tab:'hand', // cut by hand, or which estimate
+  tab:'hand', // cut by hand, which estimate, or over or under
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('spwTab').innerHTML=[['hand','🌈 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?',"See a curve, its strips and their heights, and pick which number is Simpson's estimate"]]
+    document.getElementById('spwTab').innerHTML=[['hand','🌈 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?',"See a curve, its strips and their heights, and pick which number is Simpson's estimate"],['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"]]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Simp.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['spwSets','spwFig','spwMoveRow','spwRead','spwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('spqBox').innerHTML=pick ? SimpPick.html() : '';
+    document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : SimpTurn.html();
     if(pick) return;
     document.getElementById('spwSets').innerHTML=this.CURVES.map((c,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.ci}" onclick="Simp.pick(\${i})" aria-label="Cut the area under \${c.name}">\${c.btn}</button>\`).join('');
