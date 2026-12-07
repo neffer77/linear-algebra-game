@@ -117,7 +117,7 @@ function loadGame() {
   try { new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]); }
   catch (e) { console.log(`FAIL [page] script: the page script does not parse: ${e.message}`); process.exit(1); }
 }
-const { GEN, trailQ, buildQuestion, buildMote, mat, Figure, figEval, Build, Slip, Workshop, Slope, Area, Dot, Eigen, Taylor, Compose, Limit, Descent, Span, Elim, Undo, Fit, Newton, Chain, Castles, Optim, Cistern, Hopital, Product, Ladder, Kernel, Gram, Geo, Bend, Avg, Tail, Lathe, Swap, Implicit, Parts, Detect, Hill, Cofactor, Cover, Slice, Tracer, Arrow, Horizon, Cross, Quot, Anti, Transpose, Diag, TrigInt, TanPlane, InvSlope, LogDiff, PathChain, ExpInt, EulerWalk, Doubling, MeanValue, TanLine, ArcLen, LogiGrow, Trap, Simp } = loadGame();
+const { GEN, trailQ, buildQuestion, buildMote, mat, Figure, figEval, Build, Slip, Workshop, Slope, Area, Dot, Eigen, Taylor, Compose, Limit, Descent, Span, Elim, Undo, Fit, Newton, Chain, Castles, Optim, Cistern, Hopital, Product, Ladder, Kernel, Gram, Geo, Bend, Avg, Tail, Lathe, Swap, Implicit, Parts, Detect, Hill, Cofactor, Cover, Slice, Tracer, Arrow, Horizon, Cross, Quot, Anti, Transpose, Diag, TrigInt, TanPlane, InvSlope, LogDiff, PathChain, ExpInt, EulerWalk, Doubling, MeanValue, TanLine, ArcLen, LogiGrow, Trap, Simp, R: GameR } = loadGame();
 
 /* Figures are data, so their contract can be checked without a browser. Each
    kind names the fields it cannot draw without; the reveal flags are the ones
@@ -2374,10 +2374,15 @@ const workflowNotes = (() => {
    This plays that strategy on thousands of banks and compares it with picking
    the same number of tiles at random. The bound is loose on purpose: some
    crowding is honest (small answers like ⟨0, 1⟩ live among small numbers), but
-   a bank built around the answer alone lands well above it. */
+   a bank built around the answer alone lands well above it.
+
+   The questions are drawn from a seeded stream, so the ratio comes out the
+   same on every run. Drawn afresh, one run landed at 1.30 by chance, with
+   nothing in the game changed; seeded, a failure means the banks changed. */
 const bankTell = (() => {
   const val = s => Number(String(s).replace('−', '-'));
   let n = 0, hits = 0, chance = 0;
+  GameR.seed(20261207);
   for (const key of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let i = 0; i < 150; i++) {
     const q = buildQuestion(key, d);
     const sh = Build.shape(q.a);
@@ -2394,6 +2399,7 @@ const bankTell = (() => {
     for (let j = 0; j < want.length; j++) ways *= (tiles.length - j) / (want.length - j);
     chance += 1 / ways;
   }
+  GameR.unseed();
   const ratio = hits / chance;
   if (ratio > 1.3)
     fail('tiles', 'bank', `picking the most crowded tiles finds the answer ${ratio.toFixed(2)}× as often as chance`);
