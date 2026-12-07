@@ -37458,6 +37458,17 @@ const matchUpNotes = (() => {
   let dealt = 0;
   for (let i = 0; i < 60; i++) { MU.cur = null; MU.ask(); if (MU.cur && MU.cur.k === 'det2') dealt++; }
   want(MU.btn().includes('id="trainMatch"') && MU.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // every met topic is tried before the drill gives up, not only the first one drawn
+  {
+    const mk = MU.make, able = keys.filter(k => MU.able(k)).slice(0, 4), only = able[able.length - 1];
+    Game.s.topicStats = Object.fromEntries(able.map(k => [k, { seen: 4 }]));
+    MU.make = function (k) { return k === only ? mk.call(this, k) : null; };
+    let got = 0;
+    for (let i = 0; i < 40; i++) { MU.cur = null; MU.ask(); if (MU.cur && MU.cur.k === only) got++; }
+    MU.make = mk; MU.cur = null;
+    want(able.length === 4 && MU.topics().length === 4 && got === 40, 'tries every topic', `${got} of 40 dealt from ${able.join()}`);
+    Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 }, det2: { seen: 4 } };
+  }
   MU.cur = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (MU.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
@@ -37662,6 +37673,17 @@ const oddOneNotes = (() => {
   let dealt = 0;
   for (let i = 0; i < 60; i++) { OD.cur = null; OD.ask(); if (OD.cur && OD.cur.k === 'det2') dealt++; }
   want(OD.btn().includes('id="trainOdd"') && OD.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // every met topic is tried before the drill gives up, not only the first one drawn
+  {
+    const mk = OD.make, able = keys.filter(k => OD.able(k)).slice(0, 4), only = able[able.length - 1];
+    Game.s.topicStats = Object.fromEntries(able.map(k => [k, { seen: 4 }]));
+    OD.make = function (k) { return k === only ? mk.call(this, k) : null; };
+    let got = 0;
+    for (let i = 0; i < 40; i++) { OD.cur = null; OD.ask(); if (OD.cur && OD.cur.k === only) got++; }
+    OD.make = mk; OD.cur = null;
+    want(able.length === 4 && OD.topics().length === 4 && got === 40, 'tries every topic', `${got} of 40 dealt from ${able.join()}`);
+    Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 }, det2: { seen: 4 } };
+  }
   // the odd one is taken from the next other rule when the first is drawn only with a figure
   let past = 0;
   for (let i = 0; i < 200; i++) { const c = OD.make('det2'); if (c && !buildQuestion(c.j, 2).fig) past++; }
