@@ -2235,7 +2235,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TANGENT LINE WORKSHOP ============ -->
   <div class="screen" id="s-tanline">
     <div class="panel"><h2>🪡 Tangent Line Workshop</h2><div class="sub">Near a, a curve and its tangent line are almost the same, so f(x) ≈ L(x) = f(a) + f′(a)(x − a). Pick a curve, step x away from a, and watch how far the tangent's estimate misses, and which way.</div></div>
-    <div id="tlwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x by hand, pick the estimate, or call it too high or too low"></div>
+    <div id="tlwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x by hand, pick the estimate, call it too high or too low, or find the slip"></div>
     <div class="panel">
       <div id="tlqBox"></div>
       <div id="tlwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -21516,7 +21516,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪡 Tangent Line Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Estimate √x, 1/x and sin x from a tangent line, L(x) = f(a) + f′(a)(x − a), and watch how far it misses. See why √x is always overshot and 1/x always undershot, and halve the step to cut the miss to a quarter, or on sin x to an eighth. Then turn it round: see a curve and an x near a, and pick which of four numbers is the tangent's estimate. Or call it high or low: see four curves, each estimated by its tangent at a, and say whether each L(x) is too high, too low or exact.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Estimate √x, 1/x and sin x by a tangent line, L(x) = f(a) + f′(a)(x − a), and watch it miss: over on √x, under on 1/x, and about a quarter as far when the step is halved. Then turn it round: see a curve and an x near a, and pick which of four numbers is the tangent's estimate. Or call it high or low: see four curves, each estimated by its tangent at a, and say whether each L(x) is too high, too low or exact. Or find the slip: see an estimate worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeTanLine" style="width:auto;margin-top:8px" onclick="TanLine.open()">Open the tangent line workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -48673,6 +48673,132 @@ const TanTurn = {
   }
 };
 
+/* -------------------- find the slip (tangent line workshop) -------------------- */
+/* Find the slip. √x or ∛x estimated at an x near a perfect square or cube a
+   by its tangent there, worked in four lines: the height f(a) with the step
+   x − a, the slope rule, the slope at a, and L(x). One line holds a slip
+   people make (the step taken backwards as a − x, the slope rule missing
+   its 2 or 3, a put into the slope where its root belongs, or x used where
+   the step belongs) and every line after it follows from that slip
+   correctly, so L(x) comes out wrong. Tap the line that goes wrong. A line
+   that holds is shut and says why; the slip, found, is named and put right,
+   and L(x) is set beside the true root, which the tangent always
+   overshoots. Nothing is saved. */
+const EstSlip = {
+  SLIPS:['step','rule','at','x'],
+  RULE:'L(x) = f(a) + f′(a)(x − a) is worked line by line: the height f(a) and the step x − a, then the slope rule f′(x), then the slope at a, then L(x). One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>EstPick,
+  at(s){ return {step:0, rule:1, at:2, x:3}[s]; },
+  A(S){ return S.kind==='root' ? S.n*S.n : S.n**3; },
+  X(S){ return this.A(S)+S.d; },
+  // the root's sign, the power under it and the number it brings down: √, nothing and 2, or ∛, ² and 3
+  rt(S){ return S.kind==='root' ? '√' : '∛'; },
+  sq(S){ return S.kind==='root' ? '' : '²'; },
+  k(S){ return S.kind==='root' ? 2 : 3; },
+  // the slope rule at x, with the 2 or 3 brought down, or dropped where that is the slip
+  rf(S,k,x){ const r=this.rt(S)+x+this.sq(S); return k===1 ? \`1/\${r}\` : \`1/(\${k}\${r})\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, A=this.A(S), X=this.X(S);
+    const h = s==='step' ? -S.d : S.d;                                   // x − a, or a − x
+    const k = s==='rule' ? 1 : this.k(S);                                // the 2 or 3 brought down, or dropped
+    const u = s==='at' ? A : S.kind==='root' ? S.n : S.n*S.n;            // √a or ∛a², or a itself
+    const m = F.frac(1, k*u), t = s==='x' ? X : h;                       // the step, or x itself
+    return {A, X, h, k, u, m, t, L:F.add([S.n,1], F.mul(m,[t,1]))};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // an x that is not itself a square or cube, and a slip that moves the estimate
+  ok(S){
+    const X=this.X(S), r=Math.round(S.kind==='root' ? Math.sqrt(X) : Math.cbrt(X));
+    if(!S.d || X<2 || (S.kind==='root' ? r*r : r*r*r)===X) return false;
+    const F=this.P(); return F.fs(this.carry(S).L)!==F.fs(this.carry(this.right(S)).L);
+  },
+  // √x comes up twice as often as ∛x, and x lies at most √a (or ∛a²) from a
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const kind=R.i(0,2) ? 'root' : 'cube', n=kind==='root' ? R.i(2,6) : R.i(2,3), w=kind==='root' ? n : n*n;
+      const S={kind, n, d:R.i(-w,w), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {kind:'root', n:5, d:2, slip:s};
+  },
+  same(A,B){ return A.kind===B.kind && A.n===B.n && A.d===B.d; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const F=this.P(), v=this.carry(S), rt=this.rt(S);
+    return [
+      \`f(a) = \${rt}\${v.A} = \${S.n}, and the step is x − a = \${S.slip==='step' ? \`\${v.A} − \${v.X}\` : \`\${v.X} − \${v.A}\`} = \${neg(v.h)}\`,
+      \`f(x) = \${rt}x, so f′(x) = \${this.rf(S,v.k,'x')}\`,
+      \`f′(\${v.A}) = \${this.rf(S,v.k,v.A)} = \${v.k===1 ? '' : \`1/(\${v.k} × \${v.u}) = \`}\${F.fs(v.m)}\`,
+      \`L(\${v.X}) = f(a) + f′(a)(x − a) = \${S.n} + \${F.pf(v.m)} × \${F.pf([v.t,1])} = \${F.fs(v.L)}\`
+    ];
+  },
+  rule(S){ return S.kind==='root' ? '√x = x^(1/2), and the power rule brings the 1/2 down and leaves x^(−1/2) = 1/√x'
+    : '∛x = x^(1/3), and the power rule brings the 1/3 down and leaves x^(−2/3) = 1/∛x²'; },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), rt=this.rt(S), sq=this.sq(S);
+    if(i===0) return \`Line 1 holds: \${rt}\${v.A} = \${S.n}, since \${S.n}\${S.kind==='root' ? '²' : '³'} = \${v.A}, and the step runs from a to x: \${v.X} − \${v.A} = \${neg(S.d)}.\`;
+    if(i===1) return \`Line 2 holds: \${this.rule(S)}, so f′(x) = \${this.rf(S,this.k(S),'x')}.\`;
+    if(i===2) return \`Line 3 holds: it puts a = \${v.A} into line 2's f′(x) and works the root first, \${rt}\${v.A}\${sq} = \${v.u}, so f′(\${v.A}) = \${F.fs(v.m)}.\`;
+    return \`Line 4 holds: the tangent starts at the height f(a) = \${S.n} and rises \${F.fs(v.m)} for each 1 across, so over the step \${neg(v.h)} it reaches \${F.fs(v.L)}.\`;
+  },
+  named(S){
+    const F=this.P(), r=this.carry(this.right(S)), rt=this.rt(S), sq=this.sq(S), k=this.k(S);
+    if(S.slip==='step') return \`Line 1 is the slip: it takes the step as a − x, \${r.A} − \${r.X} = \${neg(-S.d)}. The step runs from a to x: x − a = \${r.X} − \${r.A} = \${neg(S.d)}.\`;
+    if(S.slip==='rule') return \`Line 2 is the slip: it takes the slope of \${rt}x as \${this.rf(S,1,'x')} and drops the \${k}. \${this.rule(S).replace(/ and leaves .*/,'')}: f′(x) = \${this.rf(S,k,'x')}.\`;
+    if(S.slip==='at') return \`Line 3 is the slip: it puts \${r.A} where \${rt}\${r.A}\${sq} = \${r.u} belongs, so it loses the root. f′(\${r.A}) = 1/(\${k} × \${r.u}) = \${F.fs(r.m)}.\`;
+    return \`Line 4 is the slip: it multiplies the slope by x = \${r.X} where the step x − a = \${neg(S.d)} belongs. The tangent starts at a, so it rises f′(a)(x − a) on the way to x.\`;
+  },
+  worked(S){
+    const F=this.P(), r=this.carry(this.right(S)), rt=this.rt(S), x=r.X, truth=S.kind==='root' ? Math.sqrt(x) : Math.cbrt(x);
+    return \`\${this.named(S)} Done right, L(\${x}) = \${F.fs(r.L)} ≈ \${(r.L[0]/r.L[1]).toFixed(4)}, just over the true \${rt}\${x} ≈ \${truth.toFixed(4)}: \${rt}x bends down, under its tangent, so the tangent always overshoots. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('TANGENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    TanLine.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=this.A(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="tlsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">Estimate \${this.rt(S)}\${this.X(S)} with the tangent at a = \${A}</div>\`;
+    out+=\`<div id="tlsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="EstSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="tlsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The tangent line workshop: linear approximation by hand ----------
    Near a, f(x) ≈ L(x) = f(a) + f′(a)(x − a). Pick a curve (√x near 4, 1/x
    near 1, sin x near 0) and step x away from a a tenth or a whole one at a
@@ -48770,11 +48896,11 @@ const TanLine = {
   tab:'hand', // step x by hand, or which estimate
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tlwTab').innerHTML=[['hand','🪡 Step x by hand','Step x away from a by hand and watch the tangent miss'],['pick','🎯 Which estimate?','See a curve and an x near a, and pick which of four numbers is the tangent\\'s estimate'],['turn','⚖️ Too high or too low?','See four curves, each estimated at x by its tangent at a, and call each estimate too high, too low or exact']]
+    document.getElementById('tlwTab').innerHTML=[['hand','🪡 Step x by hand','Step x away from a by hand and watch the tangent miss'],['pick','🎯 Which estimate?','See a curve and an x near a, and pick which of four numbers is the tangent\\'s estimate'],['turn','⚖️ Too high or too low?','See four curves, each estimated at x by its tangent at a, and call each estimate too high, too low or exact'],['slip','🔎 Find the slip','See an estimate worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="TanLine.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tlwSets','tlwFig','tlwMoveRow','tlwRead','tlwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('tlqBox').innerHTML=!pick ? '' : this.tab==='pick' ? EstPick.html() : TanTurn.html();
+    document.getElementById('tlqBox').innerHTML=!pick ? '' : this.tab==='pick' ? EstPick.html() : this.tab==='turn' ? TanTurn.html() : EstSlip.html();
     if(pick) return;
     document.getElementById('tlwSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="TanLine.pick(\${i})" aria-label="f(x) = \${s.name}">\${s.btn}</button>\`).join('');
