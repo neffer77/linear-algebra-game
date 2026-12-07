@@ -17036,7 +17036,8 @@ const RoomKinds = {
       const s = set || SETTINGS.deep;
       // The Sea's weather is the caller's business, not the curve's — see
       // Dungeon.rough. Everywhere else this multiplier is 1.
-      return { kind:'monster', foe: WaveEngine.foe(depth, s.waves, Dungeon.rough(depth, s)),
+      // and, in the Deep, sometimes an elite: the same roll Dungeon.peek makes
+      return { kind:'monster', foe: Dungeon.elite(WaveEngine.foe(depth, s.waves, Dungeon.rough(depth, s)), depth, s),
                rough: Dungeon.isRough(depth, s) };
     },
     // Take the screen, play the fight out, then report an outcome exactly once.
@@ -18795,13 +18796,31 @@ const Dungeon = {
   },
 
 
+  /* Elite rooms. The twists a beaten foe can come back with were met in the
+     campaign and the Arena, never down the stairs. Now, from the third room of
+     the Deep, one fight in five is an elite with one twist, the same twists the
+     Arena sends. It is rolled from the room's own seed after its foe, so a run
+     replays the same and Farsight reads it before the door opens; a champion
+     is never one. An elite room pays half again its gold. Nothing new is saved. */
+  ELITE_FROM:3, ELITE_CHANCE:.2, ELITE_PAY:1.5,
+  elite(foe, depth, set){
+    const s=set || SETTINGS.deep;
+    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;
+    const f=Elite.make(foe, R.pick(Arena.eliteKinds()));
+    return Object.assign(f, {gold:Math.round(foe.gold*this.ELITE_PAY)});
+  },
+  eliteSay(f){
+    const K=f && f.elite && Elite.KINDS[f.elite];
+    return K ? \` ⭐ An elite: \${K.ic} <b>\${K.nm}</b>, \${K.say} It pays half again the gold.\` : '';
+  },
+
   peek(depth){
     const set=this.set();
     if(depth<1 || (set.rooms && depth>set.rooms)) return null;
     R.seed(((this.run.seed ^ (depth * 2654435761)) >>> 0) || 1);
     const name = this.roomKindAt(depth, set);
     let foe=null, topic=null;
-    if(name==='monster') foe=WaveEngine.foe(depth, set.waves, this.rough(depth, set));
+    if(name==='monster') foe=this.elite(WaveEngine.foe(depth, set.waves, this.rough(depth, set)), depth, set);
     if(name==='wager'){
       // The same draw RoomKinds.wager.build makes, and only the draw — \`pure\`
       // keeps it out of the no-repeat cursor, so peeking cannot change what the
@@ -18833,7 +18852,7 @@ const Dungeon = {
       const blows=Math.floor(hp/per);
       const read = blows<=3 ? 'it would take you apart' : blows<=6 ? 'it would hurt' : 'you can take it';
       line = \`<b>\${f.nm}</b>\${f.boss?' — a champion':''}. \${f.hp} health, striking for about \${f.atk}.
-              At your \${Math.round(hp)} health that is \${blows} blows before you fall — \${read}.\`;
+              At your \${Math.round(hp)} health that is \${blows} blows before you fall — \${read}.\${this.eliteSay(f)}\`;
     } else if(next.name==='lock'){
       line = \`A <b>locked chest</b>. No foe. You carry \${Game.s.items.pick} pick\${Game.s.items.pick===1?'':'s'}.\`;
     } else if(next.name==='wager'){
@@ -19409,8 +19428,10 @@ const Dungeon = {
              : w.staked>0 ? \`The table takes \${w.staked}. \`
              : 'You sat the hand out. ') + 'Another table waits.';
     } else if(sp.foe){
-      icon = sp.foe.boss?'👑':w.ic;
-      line = \`\${sp.foe.nm} falls. \${PASSAGE}\`;
+      icon = sp.foe.boss?'👑':sp.foe.elite?'⭐':w.ic;
+      line = sp.foe.elite && Elite.KINDS[sp.foe.elite]
+        ? \`<span id="deepEliteWon">The \${Elite.KINDS[sp.foe.elite].nm.toLowerCase()} \${sp.foe.nm} falls: an elite, so half again its gold.</span> \${PASSAGE}\`
+        : \`\${sp.foe.nm} falls. \${PASSAGE}\`;
     }
     UI.go('s-result');
     document.getElementById('resultBody').innerHTML=\`

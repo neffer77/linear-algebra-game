@@ -277,6 +277,7 @@ const SUITES = [
   require('./play/dailyever'),     // a Daily Skirmish past the best ever says by how much
   require('./play/arenafirstnext'), // a cleared wave says what the next pays the first time it falls
   require('./play/arenaelite'),  // the third wave of every five comes as an elite with a twist, for half again and a chest
+  require('./play/deepelite'),   // from the third room of the Deep, one fight in five is an elite with a twist, read by Farsight, for half again
   require('./play/dailypass'),     // a daily past today's best says the best ever is next, then that it fell
   require('./play/mixstrand'),     // an open strand offers its met topics mixed
   require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown

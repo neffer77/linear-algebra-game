@@ -6132,6 +6132,60 @@ const arenaEliteNotes = (() => {
   return checks;
 })();
 
+const deepEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deep elites', key, msg); };
+  const es = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', html.slice(es, html.indexOf('\n};\n', es) + 3) + ';return Elite;')({}, {}, {}, {}, {}, {});
+  const kinds = E.ORDER.filter(k => k !== 'cunning');
+  const Arena = { eliteKinds: () => kinds.slice() };
+  const SETTINGS = { deep: { key: 'deep' }, cellar: { key: 'cellar' }, sea: { key: 'sea' } };
+  const ds = html.indexOf('\n  ELITE_FROM:3,'), de = html.indexOf('\n  peek(depth){', ds);
+  want(ds > 0 && de > ds, 'found', 'no elite rooms in the Deep');
+  let roll = () => Math.random(), chances = 0;
+  const R = { chance: p => { chances++; return roll() < p; }, pick: a => a[Math.floor(roll() * a.length)] };
+  const D = new Function('R', 'Elite', 'Arena', 'SETTINGS', 'return {' + html.slice(ds, de) + '\n};')(R, E, Arena, SETTINGS);
+  want(D.ELITE_FROM === 3 && D.ELITE_CHANCE === 0.2 && D.ELITE_PAY === 1.5, 'numbers', JSON.stringify([D.ELITE_FROM, D.ELITE_CHANCE, D.ELITE_PAY]));
+  const foe = d => ({ nm: 'Foe ' + d, hp: 200 + 40 * d, atk: 20 + 3 * d, gold: 30 + 7 * d, xp: 20 + 5 * d });
+  // a sure roll: from the third room of the Deep, every fight but a champion's is an elite
+  roll = () => 0;
+  for (let d = 1; d <= 40; d++) {
+    const b = foe(d), f = D.elite(b, d, SETTINGS.deep);
+    if (d < 3) { want(f === b && !f.elite, `shallow ${d}`, JSON.stringify(f)); continue; }
+    want(E.KINDS[f.elite] && kinds.includes(f.elite) && f !== b && !b.elite, `elite ${d}`, JSON.stringify(f));
+    want(f.hp === Math.round(b.hp * 1.25 * (f.elite === 'frenzied' ? 0.75 : 1)) && f.atk === (f.elite === 'frenzied' ? Math.round(b.atk * 1.5) : b.atk) && f.nm === b.nm && f.xp === b.xp, `made ${d}`, JSON.stringify([b, f]));
+    want(f.gold === Math.round(b.gold * 1.5), `paid ${d}`, `${f.gold} for ${b.gold}`);
+  }
+  const champ = Object.assign(foe(10), { boss: true }), twice = Object.assign(foe(10), { elite: 'hooded' });
+  want(D.elite(champ, 10, SETTINGS.deep) === champ && D.elite(twice, 10, SETTINGS.deep) === twice && D.elite(null, 10, SETTINGS.deep) === null, 'champion', 'a champion, or a foe already an elite, is made an elite');
+  want(D.elite(foe(9), 9, SETTINGS.cellar) && !D.elite(foe(9), 9, SETTINGS.cellar).elite && !D.elite(foe(9), 9, SETTINGS.sea).elite && D.elite(foe(9), 9).elite, 'only the Deep', 'an elite room comes outside the Deep, or not in it by default');
+  // a missed roll leaves the foe as it was, and no twist is drawn
+  roll = () => 0.5;
+  const b9 = foe(9);
+  want(D.elite(b9, 9, SETTINGS.deep) === b9, 'missed', 'a missed roll still makes an elite');
+  // about one fight in five, every twist the Arena sends, and never cunning
+  roll = () => Math.random();
+  let n = 0; const seen = {};
+  for (let i = 0; i < 4000; i++) { const f = D.elite(foe(12), 12, SETTINGS.deep); if (f.elite) { n++; seen[f.elite] = 1; } }
+  want(n > 640 && n < 960, 'one in five', `${n} of 4000`);
+  want(kinds.every(k => seen[k]) && !seen.cunning, 'every twist', JSON.stringify(seen));
+  // seeded, so the same room comes the same twice: what Farsight reads is what the door opens on
+  const lcg = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let same = 0;
+  for (let sd = 1; sd <= 200; sd++) { roll = lcg(sd); const a = D.elite(foe(7), 7, SETTINGS.deep); roll = lcg(sd); const c = D.elite(foe(7), 7, SETTINGS.deep); if (JSON.stringify(a) === JSON.stringify(c)) same++; }
+  want(same === 200, 'replays', `${same} of 200`);
+  // what Farsight says of it
+  const K = E.KINDS.echoing;
+  want(D.eliteSay({ nm: 'X', elite: 'echoing' }) === ` ⭐ An elite: ${K.ic} <b>${K.nm}</b>, ${K.say} It pays half again the gold.`, 'said', D.eliteSay({ nm: 'X', elite: 'echoing' }));
+  want(D.eliteSay({ nm: 'X' }) === '' && D.eliteSay(null) === '' && D.eliteSay({ nm: 'X', elite: 'nope' }) === '', 'quiet', 'a plain foe is said as an elite');
+  // wired: the room and Farsight roll it alike, Farsight says it, and the fork says what it paid
+  want(html.includes("foe: Dungeon.elite(WaveEngine.foe(depth, s.waves, Dungeon.rough(depth, s)), depth, s),"), 'room', 'a room is built without its elite roll');
+  want(html.includes("if(name==='monster') foe=this.elite(WaveEngine.foe(depth, set.waves, this.rough(depth, set)), depth, set);"), 'peek', 'Farsight reads a room without its elite roll');
+  want(html.includes("blows before you fall — ${read}.${this.eliteSay(f)}`;"), 'farsight', 'Farsight does not say an elite');
+  want(html.includes("icon = sp.foe.boss?'👑':sp.foe.elite?'⭐':w.ic;") && html.includes('<span id="deepEliteWon">The ${Elite.KINDS[sp.foe.elite].nm.toLowerCase()} ${sp.foe.nm} falls: an elite, so half again its gold.</span> ${PASSAGE}'), 'fork', 'the fork does not say an elite fell');
+  return checks;
+})();
+
 const sPayNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -37470,6 +37524,7 @@ console.log(`  every answer built        ${pad(buildAllNotes.toLocaleString(), 1
 console.log(`  guesses marked            ${pad(guessNotes.toLocaleString(), 10)}  (in the yard a riddle marked a guess before it is answered counts half when right, and the drill counts the guesses)`);
 console.log(`  arena ahead               ${pad(arenaAheadNotes.toLocaleString(), 10)}  (over sixty waves the cleared card names the next foe, its health, what a hit costs and what follows it, and the foe said is the foe fought; the hit is red when two would fell you)`);
 console.log(`  arena elite waves         ${pad(arenaEliteNotes.toLocaleString(), 10)}  (the third wave of every five comes as an elite with a twist, said before it, for half again and a chest)`);
+console.log(`  deep elite rooms          ${pad(deepEliteNotes.toLocaleString(), 10)}  (from the third room of the Deep, one fight in five is an elite with a twist, read by Farsight, for half again)`);
 console.log(`  s pay                     ${pad(sPayNotes.toLocaleString(), 10)}  (a foe beaten below S says on the map what its first S pays, the same gold a win at S pays; at S the line goes)`);
 console.log(`  knight learnt             ${pad(knightLearntNotes.toLocaleString(), 10)}  (the title's knight card counts topics solid, or until one is the topics being learnt, or says none are met yet)`);
 console.log(`  best page                 ${pad(bestPageNotes.toLocaleString(), 10)}  (a beaten foe's Bestiary page says the best grade won on it and what the first S still pays, or that no grade is kept yet)`);
