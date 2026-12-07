@@ -1,76 +1,100 @@
 {
-  "change": "Find the slip: the L'Hôpital workshop's fourth mode",
+  "change": "Thieving elites: a seventeenth twist",
   "mutations": [
     {
-      "name": "hopslip: two slip brings the 2 down",
-      "find": "    const fm = s==='two' ? f[0] : 2*f[0];",
-      "replace": "    const fm = 2*f[0];",
+      "name": "thieving: a miss takes nothing",
+      "find": "      if((B.hands||0)<this.HANDS){ B.hands=(B.hands||0)+1; B.handsIn=(B.handsIn||0)+1; Anim.float(610, H-300, 'HANDFUL TAKEN', '#ffb347', true); }",
+      "replace": "      if((B.hands||0)<this.HANDS){ B.handsIn=(B.handsIn||0)+1; Anim.float(610, H-300, 'HANDFUL TAKEN', '#ffb347', true); }",
       "run": "verify"
     },
     {
-      "name": "hopslip: const slip drops the constant",
-      "find": "    const gc = s==='const' ? g[1]+g[2] : g[1];",
-      "replace": "    const gc = g[1];",
+      "name": "thieving: no cap on handfuls",
+      "find": "      if((B.hands||0)<this.HANDS){ B.hands=(B.hands||0)+1;",
+      "replace": "      if(true){ B.hands=(B.hands||0)+1;",
       "run": "verify"
     },
     {
-      "name": "hopslip: zero slip takes the point",
-      "find": "    const X = s==='zero' ? 0 : S.a;",
-      "replace": "    const X = S.a;",
+      "name": "thieving: one right wins one back",
+      "find": "(B.hands||0)>0 && ++B.handRun>=2){",
+      "replace": "(B.hands||0)>0 && ++B.handRun>=1){",
       "run": "verify"
     },
     {
-      "name": "hopslip: flip slip divides right",
-      "find": "    const W = s==='flip' ? this.P().frac(D,N) : this.P().frac(N,D);\n    return {fm, gc, X, N, D, W};",
-      "replace": "    const W = this.P().frac(N,D);\n    return {fm, gc, X, N, D, W};",
+      "name": "thieving: a miss keeps the run",
+      "find": "    } else {\n      B.handRun=0;\n      if((B.hands||0)<this.HANDS)",
+      "replace": "    } else {\n      if((B.hands||0)<this.HANDS)",
       "run": "verify"
     },
     {
-      "name": "hopslip: line numbers off by one",
-      "find": "  at(s){ return {two:0, const:1, zero:2, flip:3}[s]; },",
-      "replace": "  at(s){ return {two:1, const:0, zero:2, flip:3}[s]; },",
+      "name": "thieving: a handful back keeps the run",
+      "find": "B.hands--; B.handRun=0; B.handsBack=",
+      "replace": "B.hands--; B.handsBack=",
       "run": "verify"
     },
     {
-      "name": "hopslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)], F=this.P();",
-      "replace": "    const kinds=this.SLIPS;\n    const s=kinds[R.i(0,kinds.length-1)], F=this.P();",
+      "name": "thieving: a first meeting steals",
+      "find": "    if(!this.thieving(B) || meet) return;",
+      "replace": "    if(!this.thieving(B)) return;",
       "run": "verify"
     },
     {
-      "name": "hopslip: a slip that changes nothing",
-      "find": "    return this.P().fs(v.W)!==this.P().fs(r.W);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)], F=this.P();",
-      "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)], F=this.P();",
+      "name": "thieving: a handful a fifth",
+      "find": "  HAND:0.1, HANDS:5,",
+      "replace": "  HAND:0.2, HANDS:5,",
       "run": "verify"
     },
     {
-      "name": "hopslip: the point not a root",
-      "find": "      const S={a, f:F.expand(R.i(1,2),a,p), g:F.expand(R.i(1,2),a,q), slip:s};",
-      "replace": "      const S={a, f:F.expand(R.i(1,2),a+1,p), g:F.expand(R.i(1,2),a,q), slip:s};",
+      "name": "thieving: keeps more than the win",
+      "find": "  kept(B, gold){ return this.thieving(B) ? Math.min(Math.max(0, gold|0), (B.hands||0)*this.handOf(B)) : 0; },",
+      "replace": "  kept(B, gold){ return this.thieving(B) ? (B.hands||0)*this.handOf(B) : 0; },",
       "run": "verify"
     },
     {
-      "name": "hopslip: the check a hair off the wrong side",
-      "find": "  near(S){ return this.ratio(S, S.a+this.H); },",
-      "replace": "  near(S){ return this.ratio(S, S.a+100*this.H); },",
+      "name": "thieving: in the arena",
+      "find": "  thieving(B){ return !!B && !!B.foe && B.foe.elite==='thieving' && B.mode==='campaign'; },",
+      "replace": "  thieving(B){ return !!B && !!B.foe && B.foe.elite==='thieving'; },",
       "run": "verify"
     },
     {
-      "name": "hopslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('RATIO MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('RATIO MENDER'",
+      "name": "thieving: kept gold not taken",
+      "find": "    g.gold=Math.max(0, g.gold+tGold);\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "hopslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See a 0/0 limit worked out by the rule, and find the line where it goes wrong']]",
-      "replace": "]",
+      "name": "thieving: card not counting it",
+      "find": "      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, 900);",
+      "replace": "      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900);",
       "run": "verify"
     },
     {
-      "name": "hopslip: Tome silent",
-      "find": " Or find the slip: see a limit worked out by the rule, and find the line that goes wrong.",
+      "name": "thieving: not noted",
+      "find": "    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "thieving: not reset",
+      "find": "    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "thieving: not told",
+      "find": "    const th=Elite.thiefTele(this);\n    if(th){",
+      "replace": "    const th='';\n    if(th){",
+      "run": "verify"
+    },
+    {
+      "name": "thieving: not on the card",
+      "find": "          ${Elite.thiefLine(this, tKept)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "thieving: the Arena sends one",
+      "find": "k!=='regrowing' && k!=='barbed' && k!=='thieving'); },",
+      "replace": "k!=='regrowing' && k!=='barbed'); },",
       "run": "verify"
     }
   ]
