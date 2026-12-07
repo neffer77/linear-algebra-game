@@ -6802,6 +6802,62 @@ const hearthSubNotes = (() => {
   return checks;
 })();
 
+/* The day's twist. Two days in three the daily wears a twist read from the
+   date: veiled or hooded, the two that leave the twelve riddles as they are.
+   Every day of three years is read: the twist is the date's, each kind comes
+   about a third of the time, the map and the result say it, a right answer
+   scores a tenth more, the straw knight wears it without an elite's toast, and
+   nothing is saved. */
+const dailyTwistNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail("the day's twist", key, msg); };
+  const ds = html.indexOf('\nconst Daily = {'), de = html.indexOf('\n};\n', ds);
+  const one = nm => { const a = html.indexOf('\n  ' + nm, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n', a + 3) + 1) : ''; };
+  const pick = nm => { const a = html.indexOf('\n  ' + nm, ds); return a > ds && a < de ? html.slice(a, html.indexOf('\n  },\n', a) + 5) : ''; };
+  const es = html.indexOf('\nconst Elite = {'), ks = html.indexOf('\n  KINDS:{', es), ke = html.indexOf('\n  },\n', ks);
+  const KINDS = new Function('return ' + html.slice(ks + '\n  KINDS:'.length, ke + 4).replace(/,\n$/, ''))();
+  const src = one('seedFor(d){') + one('TWISTS:') + one('TWIST_PTS:') + one('TWIST_SAY:') + one('twist(d){') + pick('twistCard(){') + pick('twistLine(k){') + pick('award(ok, ms, combo){');
+  want(src.includes('twistCard(){') && src.includes('award(ok, ms, combo){'), 'source', 'the twist is missing from the daily');
+  const D = new Function('Elite', 'return {score:0,' + src + '};')({ KINDS });
+  const ok = ['veiled', 'hooded'];
+  want(D.TWISTS.length === 3 && D.TWISTS[0] === null && D.TWISTS.slice(1).every(k => ok.includes(k)), 'kinds', 'a twist that changes the riddles: ' + D.TWISTS);
+  const tally = { null: 0, veiled: 0, hooded: 0 };
+  for (let t = Date.UTC(2026, 0, 1, 12); t < Date.UTC(2029, 0, 1, 12); t += 86400000) {
+    const d = new Date(t), k = D.twist(d), seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
+    tally[k]++;
+    want(k === [null, 'veiled', 'hooded'][seed % 3] && D.twist(new Date(t)) === k, 'day ' + d.toDateString(), 'the twist is not the date\'s: ' + k);
+  }
+  const days = tally.null + tally.veiled + tally.hooded;
+  for (const k of Object.keys(tally)) want(tally[k] > days / 3 - 40 && tally[k] < days / 3 + 40, 'share ' + k, JSON.stringify(tally));
+  // the map card says the day's twist, and nothing on a plain day
+  for (const k of D.TWISTS) {
+    D.twist = () => k;
+    const c = D.twistCard(), K = KINDS[k];
+    want(k ? c === `<div class="dt" id="dailyTwist" style="color:var(--gold)">${K.ic} ${K.nm} today: ${D.TWIST_SAY[k]}. Each right answer scores a tenth more.</div>` : c === '', 'card ' + k, c);
+    const l = D.twistLine(k);
+    want(k ? l.includes(`${K.ic} A ${K.nm.toLowerCase()} day: each right answer scored a tenth more.`) && l.includes('id="dTwist"') : l === '', 'line ' + k, l);
+  }
+  want(D.TWIST_SAY.veiled.includes('without their names') && D.TWIST_SAY.hooded.includes('hooded until you ask'), 'say', 'the card does not say what the twist does');
+  // a right answer scores a tenth more on a twisted day, a miss nothing
+  for (const ms of [1000, 8000, 15000, 30000]) for (let c = 0; c <= 12; c++) {
+    D.tw = null; D.score = 0; const plain = D.award(true, ms, c);
+    D.tw = 'veiled'; D.score = 0; const twisted = D.award(true, ms, c);
+    const speed = ms < 6000 ? 1.5 : ms < 12000 ? 1.25 : ms < 22000 ? 1.05 : 1, base = 100 * speed * (1 + Math.min(c, 10) * 0.06);
+    want(plain === Math.round(base) && twisted === Math.round(base * 1.1) && twisted > plain && D.score === twisted, `pts ${ms} ${c}`, `${plain} ${twisted}`);
+    want(D.award(false, ms, c) === 0, `miss ${ms} ${c}`, 'a miss scores');
+  }
+  // read as the run starts; worn by the straw knight, which gives no elite's toast
+  const st = pick('start(){');
+  want(st.includes('this.tw=this.twist();') && st.indexOf('this.tw=this.twist();') < st.indexOf('Battle.beginDaily();'), 'start', 'the twist is not read as the run starts');
+  want(html.includes("hp:goal.pts, atk:0, gold:0, xp:0, dummy:true, elite:Daily.tw||null});"), 'worn', 'the straw knight does not wear the twist');
+  want(html.includes('    if(f.elite && !f.dummy) UI.toast(Elite.intro(f));'), 'toast', 'the straw knight is announced as an elite');
+  want(html.includes('veil(B, t){ return B && B.foe && B.foe.elite===\'veiled\' && !B.rite ? this.VEIL : t; }') && html.includes("hooded(B, st){ return this.HOOD && !!B && !!B.foe && B.foe.elite==='hooded'"), 'reach', 'the twist would not reach the daily');
+  want(html.includes("${Daily.since(st)}</div>\n          ${Daily.twistCard()}") && html.includes("the same for everyone today.</div>\n        ${this.twistLine(this.tw)}"), 'drawn', 'the map or the result does not say it');
+  // the one place the twist is set is the run's start, on Daily itself, never on the save
+  want(!/(st|g\.daily|daily|state\(\))\.tw\b/.test(html) && (html.match(/\.tw\s*=(?!=)/g) || []).length === 1, 'saved', 'the twist is kept in the save');
+  return checks;
+})();
 const dailyPromiseNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -39190,6 +39246,7 @@ console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
+console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
 console.log(`  the crown within reach    ${pad(crownLeftNotes.toLocaleString(), 10)}  (a first S on a foe says how many of the realm's foes still want one for its crown, naming one or two; crowned, nothing)`);
 console.log(`  mix this strand           ${pad(mixStrandNotes.toLocaleString(), 10)}  (an open strand offers its met topics mixed once two are met, and the drill asks exactly those, under the strand's name)`);

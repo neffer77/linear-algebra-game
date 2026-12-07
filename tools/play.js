@@ -283,6 +283,7 @@ const SUITES = [
   require('./play/crownleft'),     // a first S says which foes still stand between the realm and its crown
   require('./play/drillslip'),     // leaving a drill of several topics offers the one it missed most
   require('./play/dailysince'),    // after today's first run the map card says how far today's best is from the best ever
+  require('./play/dailytwist'),    // two days in three the daily is veiled or hooded, said on the map and the result
   require('./play/arenagate'),     // the Arena entry on the map says what the first unbeaten wave pays
   require('./play/crownway'),      // the crown titles say how near they are
   require('./play/roadway'),       // the road titles say how far along the realm they end in you are

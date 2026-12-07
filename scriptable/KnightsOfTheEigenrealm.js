@@ -12579,7 +12579,7 @@ const Battle = {
     // it drains as points come in and is empty once the run has passed it.
     const goal=Daily.chase||Daily.goal();
     this._start({nm:'Straw Knight', art:'knightfoe', col:'#c9b8a0',
-                 hp:goal.pts, atk:0, gold:0, xp:0, dummy:true});
+                 hp:goal.pts, atk:0, gold:0, xp:0, dummy:true, elite:Daily.tw||null});   // the day's twist, worn as an elite wears one
   },
   beginArena(foe, wave){
     this.mode='arena';
@@ -12656,7 +12656,7 @@ const Battle = {
     Talk.say('meet');
     Herald.announce(this);   // a realm's boss arrives announced
     Waymark.announce(this, Game.s);   // and a realm not yet won in is arrived in
-    if(f.elite) UI.toast(Elite.intro(f));
+    if(f.elite && !f.dummy) UI.toast(Elite.intro(f));   // the daily's twist is named on the map, not announced
     else if(Greedy.on(this)) UI.toast(Greedy.intro(f));
     else if(Heroic.on(this)) UI.toast(Heroic.intro(f));
     else if(Rival.on(this)) UI.toast(Rival.intro());
@@ -16119,6 +16119,26 @@ const Daily = {
      gold, and by the score, so the first run is worth playing well. The day
      already keeps how many runs it has seen, so nothing new is saved. */
   PER:20,
+  /* The day's twist. Every daily asked its twelve riddles the same way, so
+     one day's run was much like the next. Now two days in three wear one of
+     the twists an elite can, read from the date so the day is the same for
+     everyone: 🌫️ veiled, its riddles without their names, or 🙈 hooded, its
+     answers hooded until asked for. Only those two, since they leave the
+     twelve riddles, their order and their answers as they were. Every right
+     answer on a twisted day scores a tenth more. The map card names the
+     day's twist and the result says it. Nothing new is saved. */
+  TWISTS:[null,'veiled','hooded'],
+  TWIST_PTS:1.1,
+  TWIST_SAY:{veiled:'the riddles come without their names, so name each rule yourself', hooded:'the answers stay hooded until you ask, so work each one out first'},
+  twist(d){ return this.TWISTS[this.seedFor(d)%this.TWISTS.length]; },
+  twistCard(){
+    const k=this.twist(), K=Elite.KINDS[k];
+    return K ? \`<div class="dt" id="dailyTwist" style="color:var(--gold)">\${K.ic} \${K.nm} today: \${this.TWIST_SAY[k]}. Each right answer scores a tenth more.</div>\` : '';
+  },
+  twistLine(k){
+    const K=Elite.KINDS[k];
+    return K ? \`<div class="small" id="dTwist" style="color:var(--gold);margin-top:4px">\${K.ic} A \${K.nm.toLowerCase()} day: each right answer scored a tenth more.</div>\` : '';
+  },
   purse(score){ return Math.max(0, Math.round((score||0)/this.PER)); },
   /* What the map card promises until the day's first run is done: the rate,
      and what it would pay at the knight's best score, so the coin is a number. */
@@ -16146,6 +16166,7 @@ const Daily = {
     this.state();
     this.score=0; this.n=0;
     this.chase=this.goal();
+    this.tw=this.twist();            // the day's twist, read as the run starts so midnight cannot change it
     this.missed=[];                  // topics missed this run, for the drill after it
     R.seed(this.seedFor());
     Battle.beginDaily();
@@ -16154,7 +16175,7 @@ const Daily = {
   award(ok, ms, combo){
     if(!ok) return 0;
     const speed = ms<6000?1.5 : ms<12000?1.25 : ms<22000?1.05 : 1;
-    const pts=Math.round(100*speed*(1+Math.min(combo,10)*0.06));
+    const pts=Math.round(100*speed*(1+Math.min(combo,10)*0.06)*(this.tw ? this.TWIST_PTS : 1));
     this.score+=pts;
     return pts;
   },
@@ -16209,6 +16230,7 @@ const Daily = {
       <div class="panel center">
         <h1 style="font-size:22px">Daily Skirmish</h1>
         <div class="sub" style="margin-top:6px">\${this.LEN} riddles, the same for everyone today.</div>
+        \${this.twistLine(this.tw)}
         <hr>
         <div style="font-size:34px;font-weight:900;color:var(--gold)" id="dScore">0</div>
         <div class="small">points</div>
@@ -20253,6 +20275,7 @@ const UI = {
         <div style="flex:1">
           <div class="nm">Daily Skirmish \${st.best?\`<span class="tag g">best \${st.best}</span>\`:'<span class="tag">new today</span>'}</div>
           <div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}\${Daily.since(st)}</div>
+          \${Daily.twistCard()}
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>
