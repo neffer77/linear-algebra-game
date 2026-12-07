@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeDot');
     t.eq('the dot product workshop opens', await t.screen(), 's-dot');
     await t.tapText(/Rank the shadows/);
-    t.eq('rank the shadows is now the pressed mode', await pressed(t), 'false,false,false,true');
+    t.eq('rank the shadows is now the pressed mode', await pressed(t), 'false,false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('setting the arrows by hand steps aside', away);
 

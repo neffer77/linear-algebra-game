@@ -31237,8 +31237,8 @@ const dotShadowNotes = (() => {
     if (lg.length !== 2 || lg[0].join() !== '0,2') fail('dotshadow', 'longest', `the long pairs come as ${JSON.stringify(lg)}, not with A against C first`);
     S.ROUNDS = keep; S.ri = ri; }
   // the tab is offered beside the other three, and the Tome names it
-  if (!/\['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v'\]\]/.test(script)) fail('dotshadow', 'tab', 'the workshop does not offer Rank the shadows');
-  if (!/this\.tab==='angle' \? DotTurn\.html\(\) : DotShadow\.html\(\)/.test(script)) fail('dotshadow', 'tab', 'the rank tab does not open the shadows');
+  if (!/\['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v'\]/.test(script)) fail('dotshadow', 'tab', 'the workshop does not offer Rank the shadows');
+  if (!/this\.tab==='angle' \? DotTurn\.html\(\) : this\.tab==='rank' \? DotShadow\.html\(\)/.test(script)) fail('dotshadow', 'tab', 'the rank tab does not open the shadows');
   if (!html.includes("Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.")) fail('dotshadow', 'tome', 'the Tome does not say the shadows can be ranked');
   return { checks, wrongs, shadows };
 })();
@@ -42955,6 +42955,152 @@ const tanSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  tangent planes mended    ${pad(tanSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the tangent plane workshop, every line read back off its button and checked from the surface and point alone, exactly one going wrong at its slip's own line, the tangent plane worked again from scratch; ${tanSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the dot product workshop. Every round's four lines are
+   read back off their buttons as numbers and checked from u and v alone: u·v
+   against the products of matching parts, v·v against v's parts squared, the
+   scale against lines 1 and 2 as written, cut down only where it cuts down,
+   and the shadow against that scale times v. Exactly one line must go
+   wrong, at the slip's own line and as the slip it is named, each line after
+   it following from it correctly, so the shadow shown is not u's shadow on
+   v. The shadow is worked again here as fractions from scratch, and what is
+   left of u is checked square to v. */
+const dotSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Dot = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const DotSlip = {', '\nconst Dot = {') + 'return DotSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('dotslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  // a fraction read back: [top, bottom], and two fractions compared by cross-multiplying
+  const frac = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fs_ = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; n /= g; d /= g; return d === 1 ? ng(n) : `${ng(n)}/${d}`; };
+  const read = () => txt(S.html().split('id="dtsRead"')[1].replace(/^[^>]*>/, ''));
+  const P_ = '(\\(?−?\\d+\\)?)', F_ = '(−?\\d+(?:/\\d+)?)';
+  const l1 = new RegExp(`^u·v = ${P_}·${P_} \\+ ${P_}·${P_} = (−?\\d+) ([−+]) (\\d+) = (−?\\d+)$`);
+  const l2 = new RegExp(`^v·v = ${P_}² \\+ ${P_}² = (\\d+) \\+ (\\d+) = (\\d+)$`), l2r = new RegExp(`^v·v = √\\(${P_}² \\+ ${P_}²\\) = √(\\d+) = (\\d+)$`);
+  const l3 = new RegExp(`^Scale: (u·v ÷ v·v|v·v ÷ u·v) = (−?\\d+)/${P_}(?: = ${F_})?$`);
+  const l4 = new RegExp(`^Shadow: scale × ([uv]) = \\(?${F_}\\)?·⟨(−?\\d+), (−?\\d+)⟩ = ⟨${F_}, ${F_}⟩$`);
+  const KIND = ['negneg', 'len', 'flip', 'onto'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 4441; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, [a, b] = Q.u, [p, q] = Q.v, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const len = Math.sqrt(p * p + q * q);
+      want([a, b].every(c => Number.isInteger(c) && Math.abs(c) <= 4) && Number.isInteger(len) && len > 1 && [p, q].every(Number.isInteger), key, `u or v is not small, or v's length is not whole: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.u.join() + prev.v.join() !== Q.u.join() + Q.v.join(), key, 'the same pair comes twice in a row'); }
+      prev = Q;
+      // u's shadow on v from scratch, as fractions over v·v, and what is left of u square to v
+      const D = a * p + b * q, W = p * p + q * q, shadow = [[D * p, W], [D * q, W]], left = [[a * W - D * p, W], [b * W - D * q, W]];
+      want(D !== 0 && a * q !== b * p && (left[0][0] * p + left[1][0] * q) === 0, key, `no shadow, u along v, or what is left is not square to v: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` u = ⟨${ng(a)}, ${ng(b)}⟩ , v = ⟨${ng(p)}, ${ng(q)}⟩ 1 `), key, 'the rule, u and v are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="DotSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('dotslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m2r = L[1].match(l2r), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !(m2 || m2r) || !m3 || !m4) { fail('dotslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: u·v, matching parts multiplied and added
+      const f1 = m1.slice(1, 5).map(num), T = [num(m1[5]), (m1[6] === '−' ? -1 : 1) * +m1[7]], D1 = num(m1[8]);
+      want(f1.join() === [a, p, b, q].join() && D1 === T[0] + T[1], key, `line 1 does not take u's and v's parts, or gets its own sum wrong: ${L[0]}`);
+      ok[0] = T[0] === a * p && T[1] === b * q;
+      const pr = [a * p, b * q], flipd = [0, 1].filter(i => T[i] !== pr[i]);
+      kind[0] = flipd.length && flipd.every(i => [a, b][i] < 0 && [p, q][i] < 0 && T[i] === -pr[i]) && [0, 1].every(i => flipd.includes(i) || !([a, b][i] < 0 && [p, q][i] < 0)) ? 'negneg' : null;
+      // line 2: v·v, each part squared and added
+      let W2;
+      if (m2) { const f = [num(m2[1]), num(m2[2])], V = [+m2[3], +m2[4]]; W2 = +m2[5];
+        want(f.join() === [p, q].join() && V[0] === p * p && V[1] === q * q && W2 === V[0] + V[1], key, `line 2 gets its own squares or sum wrong: ${L[1]}`);
+        ok[1] = true; kind[1] = null; }
+      else { const f = [num(m2r[1]), num(m2r[2])], under = +m2r[3]; W2 = +m2r[4];
+        want(f.join() === [p, q].join() && under === p * p + q * q && W2 * W2 === under, key, `line 2 takes its own root wrong: ${L[1]}`);
+        ok[1] = false; kind[1] = 'len'; }
+      // line 3: the scale from lines 1 and 2 as written, cut down only where it cuts down
+      const n3 = num(m3[2]), d3 = num(m3[3]), k3 = m3[4] ? frac(m3[4]) : [n3, d3];
+      want(eq(k3, [n3, d3]) && (m3[4] ? low(k3) && !(n3 === k3[0] && d3 === k3[1]) : d3 > 0 && gcd(n3, d3) === 1), key, `line 3 does not cut its own division down right: ${L[2]}`);
+      want(m3[3].startsWith('(') === (d3 < 0), key, `line 3 does not bracket a negative bottom: ${L[2]}`);
+      ok[2] = m3[1] === 'u·v ÷ v·v' && n3 === D1 && d3 === W2;
+      kind[2] = m3[1] === 'v·v ÷ u·v' && n3 === W2 && d3 === D1 ? 'flip' : null;
+      // line 4: the shadow, line 3's scale times v
+      const k4 = frac(m4[2]), on = [num(m4[3]), num(m4[4])], sh = [frac(m4[5]), frac(m4[6])];
+      want(k4.join() === k3.join() || (k3[1] === 1 && k4[0] === k3[0] && k4[1] === 1), key, `line 4 does not carry the scale from line 3: ${L[3]}`);
+      want(sh.every(low) && sh.every((f, i) => eq(f, [k4[0] * on[i], k4[1]])), key, `line 4 gets its own products wrong: ${L[3]}`);
+      ok[3] = m4[1] === 'v' && on.join() === [p, q].join();
+      kind[3] = m4[1] === 'u' && on.join() === [a, b].join() ? 'onto' : null;
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('dotslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!(eq(sh[0], shadow[0]) && eq(sh[1], shadow[1])), key, 'the shadow shown is u\'s shadow on v after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+        const wantH = [`Line 1 holds: multiply first with first, second with second, and add, minding the signs: u·v = ${pn(a)}·${pn(p)} + ${pn(b)}·${pn(q)} = ${ng(a * p)} ${b * q < 0 ? '−' : '+'} ${Math.abs(b * q)} = ${ng(D)}.`,
+          `Line 2 holds: v·v is v’s length squared, each part squared and added, with no square root: v·v = ${pn(p)}² + ${pn(q)}² = ${p * p} + ${q * q} = ${W}.`,
+          `Line 3 holds: the scale is u·v over v·v, the shadow’s reach along v measured in v’s own lengths, so with lines 1 and 2 as they stand it is ${ng(D1)}/${pn(W2)}${fs_(D1, W2) === `${ng(D1)}/${W2}` ? '' : ' = ' + fs_(D1, W2)}.`,
+          `Line 4 holds: the shadow lies along v, so it is the scale times v: ${m4[2].startsWith('(') || k4[1] !== 1 || k4[0] < 0 ? `(${fs_(k4[0], k4[1])})` : fs_(k4[0], k4[1])}·⟨${ng(p)}, ${ng(q)}⟩ = ⟨${fs_(k4[0] * p, k4[1])}, ${fs_(k4[0] * q, k4[1])}⟩.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="DotSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh pair after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'SHADOW MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), vf = w => `⟨${w.map(f => fs_(f[0], f[1])).join(', ')}⟩`;
+      const lead = [`Line 1 is the slip: it takes `, `Line 2 is the slip: it takes v·v as v’s length, ${len}. v·v is the length squared, with no square root: v·v = `,
+        `Line 3 is the slip: it turns the scale upside down, v·v over u·v. The scale is u·v over v·v, how far u reaches along v in v’s own lengths: ${ng(D)}/${W}`,
+        `Line 4 is the slip: it puts the scale on u. The shadow lies along v, so it is the scale times v: `][at];
+      const after = ` Done right, the shadow is ${vf(shadow)}. What is left of u, u minus its shadow, is ${vf(left)}, and it stands square to v: its dot product with v is 0. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said.startsWith(lead) && said.endsWith(after) && (at !== 3 || said.includes(`= ${vf(shadow)}. Done right`)) && (at !== 0 || said.includes(`= ${ng(D)}. Done right`)), key, `after the find: ${said}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a pair dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { u: [1, 2], v: [3, 4], slip: 'len' }, B = { u: [2, 1], v: [3, 4], slip: 'flip' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { u: [1, 2], v: [3, 4], slip: 'flip' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same pair', 'the same pair can come twice in a row'); }
+  want(script.includes("['slip','🔎 Find the slip','See a shadow worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='angle' ? DotTurn.html() : this.tab==='rank' ? DotShadow.html() : DotSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Set the arrows, pick u·v, call the angle, rank the shadows or find the slip"'), 'group', 'the modes are not named as five');
+  want(html.includes('Or find the slip: see a shadow worked out, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  shadows mended           ${pad(dotSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the dot product workshop, every line read back off its button and checked from u and v alone, exactly one going wrong at its slip's own line, the shadow worked again as fractions and what is left seen square to v; ${dotSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);

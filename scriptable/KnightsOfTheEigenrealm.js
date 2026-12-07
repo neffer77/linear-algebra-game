@@ -1214,7 +1214,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOT PRODUCT WORKSHOP ============ -->
   <div class="screen" id="s-dot">
     <div class="panel"><h2>🎯 Dot Product Workshop</h2><div class="sub">The dot product of two arrows is one number that says how far they agree. Set u and v, and watch it, the angle between them, and the shadow u casts on v.</div></div>
-    <div id="dtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the arrows, pick u·v, call the angle or rank the shadows"></div>
+    <div id="dtTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the arrows, pick u·v, call the angle, rank the shadows or find the slip"></div>
     <div class="panel">
       <div id="dtPick"></div>
       <div id="dtVecs" class="wsMat dtVecs" role="group" aria-label="The two arrows"></div>
@@ -21128,7 +21128,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎯 Dot Product Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Set two arrows by hand and watch their dot product, the angle between them and the shadow one casts on the other. Then turn it round: see two arrows, and pick which of four numbers is u·v. Or call the angle: see four pairs, and say whether each meets at less than, exactly or more than 90°. Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Set two arrows by hand and watch their dot product, the angle between them and the shadow one casts on the other. Then turn it round: see two arrows, and pick which of four numbers is u·v. Or call the angle: see four pairs, and say whether each meets at less than, exactly or more than 90°. Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v. Or find the slip: see a shadow worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeDot" style="width:auto;margin-top:8px" onclick="Dot.open()">Open the dot product workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -24017,6 +24017,138 @@ const DotPick = {
    Two arrows set by hand, and what their dot product says about them: the
    sum of matching products, the angle it gives through cos θ, and the shadow
    one casts on the other, which is where its sign comes from. */
+/* ---------- Find the slip. The dot product workshop's fifth mode ----------
+   u's shadow on v, the projection (u·v / v·v)·v, is worked in four lines:
+   u·v, v·v, the scale u·v / v·v, and the shadow, the scale times v. One
+   line holds a slip people make (a negative times a negative taken as
+   negative, v·v taken as v's length rather than its square, the scale
+   turned upside down, or the scale put on u instead of v) and every line
+   after it follows from that slip correctly. Tap the line that goes wrong.
+   A line that holds is shut and says why; the slip, found, is named and put
+   right, and what is left of u once its shadow is taken away is seen square
+   to v. No two rounds in a row share a slip. Nothing is saved, and there is
+   no clock. */
+const DotSlip = {
+  SLIPS:['negneg','len','flip','onto'],
+  RULE:'u’s shadow on v is worked line by line: u·v, then v·v, which is v’s length squared, then the scale u·v ÷ v·v, then the shadow, that scale times v. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  // arrows v whose length is a whole number, so a slip that takes the length can be written out
+  VS:[[2,0],[3,0],[4,0],[0,2],[0,3],[0,4],[3,4],[4,3]],
+  at(s){ return {negneg:0, len:1, flip:2, onto:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; },
+  // a fraction n/d, cut down, its sign on top
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d); return [n/g, d/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`; },
+  fp(f){ return f[1]===1 ? (f[0]<0 ? \`(\${neg(f[0])})\` : String(f[0])) : \`(\${this.fs(f)})\`; },
+  pn:n=>n<0 ? \`(\${neg(n)})\` : String(n),
+  // a division as written, cut down after it where it cuts down
+  div(n,d){ const f=this.fr(n,d), t=\`\${neg(n)}/\${this.pn(d)}\`; return f[0]===n && f[1]===d ? t : \`\${t} = \${this.fs(f)}\`; },
+  vec(w){ return \`⟨\${w.map(c=>this.fs(c)).join(', ')}⟩\`; },
+  iv(w){ return \`⟨\${w.map(neg).join(', ')}⟩\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [a,b]=S.u, [p,q]=S.v;
+    const T=[[a,p],[b,q]].map(([x,y])=>s==='negneg' && x<0 && y<0 ? -x*y : x*y), D=T[0]+T[1];
+    const V=[p*p, q*q], W=s==='len' ? Math.round(Math.sqrt(V[0]+V[1])) : V[0]+V[1];
+    const k=s==='flip' ? this.fr(W,D) : this.fr(D,W);
+    const on=s==='onto' ? S.u : S.v;
+    return {T, D, V, W, k, on, sh:on.map(c=>this.fr(k[0]*c,k[1]))};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const [a,b]=S.u, [p,q]=S.v, v=this.carry(S), r=this.carry(this.right(S));
+    if(!r.D || !v.D) return false;                                   // no shadow, or a scale divided by 0
+    if(a*q===b*p) return false;                                      // u along v: nothing is left over to stand square
+    if(S.slip==='negneg' && !((a<0 && p<0) || (b<0 && q<0))) return false;
+    if(S.slip==='flip' && Math.abs(r.D)===r.W) return false;         // a scale of ±1 turns over to itself
+    if(![...v.sh, ...r.sh].every(f=>Math.abs(f[0])<=60)) return false;
+    return [0,1].some(i=>v.sh[i].join()!==r.sh[i].join());
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const v=this.VS[R.i(0,this.VS.length-1)].map(c=>c*(R.i(0,1)?1:-1));
+      const S={u:[R.i(-4,4),R.i(-4,4)], v, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {u:[-2,3], v:[-3,4], slip:'negneg'};
+  },
+  same(A,B){ return A.u.join()===B.u.join() && A.v.join()===B.v.join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  sum(T){ return \`\${neg(T[0])} \${T[1]<0?'−':'+'} \${Math.abs(T[1])}\`; },
+  uv(S,v){ const P=this.pn; return \`u·v = \${P(S.u[0])}·\${P(S.v[0])} + \${P(S.u[1])}·\${P(S.v[1])} = \${this.sum(v.T)} = \${neg(v.D)}\`; },
+  vv(S,v){ const P=this.pn; return \`v·v = \${P(S.v[0])}² + \${P(S.v[1])}² = \${v.V[0]} + \${v.V[1]} = \${v.W}\`; },
+  scale(v,s){ return s==='flip' ? \`Scale: v·v ÷ u·v = \${this.div(v.W,v.D)}\` : \`Scale: u·v ÷ v·v = \${this.div(v.D,v.W)}\`; },
+  shadow(S,v,s){ return \`Shadow: scale × \${s==='onto' ? 'u' : 'v'} = \${this.fp(v.k)}·\${this.iv(v.on)} = \${this.vec(v.sh)}\`; },
+  lines(S){
+    const v=this.carry(S), s=S.slip;
+    return [this.uv(S,v),
+      s==='len' ? \`v·v = √(\${this.pn(S.v[0])}² + \${this.pn(S.v[1])}²) = √\${v.V[0]+v.V[1]} = \${v.W}\` : this.vv(S,v),
+      this.scale(v,s), this.shadow(S,v,s)];
+  },
+  holds(S,i){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(i===0) return \`Line 1 holds: multiply first with first, second with second, and add, minding the signs: \${this.uv(S,r)}.\`;
+    if(i===1) return \`Line 2 holds: v·v is v’s length squared, each part squared and added, with no square root: \${this.vv(S,r)}.\`;
+    if(i===2) return \`Line 3 holds: the scale is u·v over v·v, the shadow’s reach along v measured in v’s own lengths, so with lines 1 and 2 as they stand it is \${this.div(v.D,v.W)}.\`;
+    return \`Line 4 holds: the shadow lies along v, so it is the scale times v: \${this.fp(v.k)}·\${this.iv(S.v)} = \${this.vec(S.v.map(c=>this.fr(v.k[0]*c,v.k[1])))}.\`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), s=S.slip, P=this.pn;
+    if(s==='negneg'){ const i=[0,1].filter(j=>S.u[j]<0 && S.v[j]<0);
+      return \`Line 1 is the slip: it takes \${i.map(j=>\`\${P(S.u[j])}·\${P(S.v[j])} as \${neg(-S.u[j]*S.v[j])}\`).join(' and ')}. A negative times a negative is positive, so \${this.uv(S,r)}.\`; }
+    if(s==='len') return \`Line 2 is the slip: it takes v·v as v’s length, \${Math.round(Math.sqrt(r.W))}. v·v is the length squared, with no square root: \${this.vv(S,r)}.\`;
+    if(s==='flip') return \`Line 3 is the slip: it turns the scale upside down, v·v over u·v. The scale is u·v over v·v, how far u reaches along v in v’s own lengths: \${this.div(r.D,r.W)}.\`;
+    return \`Line 4 is the slip: it puts the scale on u. The shadow lies along v, so it is the scale times v: \${this.fp(r.k)}·\${this.iv(S.v)} = \${this.vec(r.sh)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), left=S.u.map((c,i)=>this.fr(c*r.sh[i][1]-r.sh[i][0],r.sh[i][1]));
+    return \`\${this.named(S)} Done right, the shadow is \${this.vec(r.sh)}. What is left of u, u minus its shadow, is \${this.vec(left)}, and it stands square to v: its dot product with v is 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SHADOW MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Dot.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="dtsUV" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:\${FIG_COL.a}">u = \${this.iv(S.u)}</span>, <span style="color:\${FIG_COL.b}">v = \${this.iv(S.v)}</span></div>\`;
+    out+=\`<div id="dtsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="DotSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="dtsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const Dot = {
   LO:-4, HI:4,
   START:{u:[3,1], v:[1,2]},
@@ -24088,11 +24220,11 @@ const Dot = {
   },
   reset(){ this.u=[...this.START.u]; this.v=[...this.START.v]; this.render(); },
   render(){
-    document.getElementById('dtTab').innerHTML=[['set','🎚️ Set the arrows','Set two arrows by hand and watch their dot product and the angle between them'],['pick','🎯 Which u·v?','See two arrows, and pick which of four numbers is their dot product'],['angle','📐 Call the angle','See four pairs of arrows, and call each angle less than, exactly or more than 90°'],['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v']]
+    document.getElementById('dtTab').innerHTML=[['set','🎚️ Set the arrows','Set two arrows by hand and watch their dot product and the angle between them'],['pick','🎯 Which u·v?','See two arrows, and pick which of four numbers is their dot product'],['angle','📐 Call the angle','See four pairs of arrows, and call each angle less than, exactly or more than 90°'],['rank','📏 Rank the shadows','See four pairs of arrows, and rank them by how far u\\'s shadow reaches along v'],['slip','🔎 Find the slip','See a shadow worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Dot.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='set';
     for(const id of ['dtVecs','dtFig','dtRead','dtReset','dtGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dtPick').innerHTML=!pick ? '' : this.tab==='pick' ? DotPick.html() : this.tab==='angle' ? DotTurn.html() : DotShadow.html();
+    document.getElementById('dtPick').innerHTML=!pick ? '' : this.tab==='pick' ? DotPick.html() : this.tab==='angle' ? DotTurn.html() : this.tab==='rank' ? DotShadow.html() : DotSlip.html();
     if(pick) return;
     const names=['first','second'];
     document.getElementById('dtVecs').innerHTML=['u','v'].map((w,r)=>

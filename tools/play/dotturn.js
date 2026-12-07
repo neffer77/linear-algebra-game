@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeDot');
     t.eq('the dot product workshop opens', await t.screen(), 's-dot');
     await t.tapText(/Call the angle/);
-    t.eq('call the angle is now the pressed mode', await pressed(t), 'false,false,true,false');
+    t.eq('call the angle is now the pressed mode', await pressed(t), 'false,false,true,false,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('setting the arrows by hand steps aside', away);
 
