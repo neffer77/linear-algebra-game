@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9609,7 +9609,8 @@ const Elite = {
     twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
     regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
     barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'},
-    thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'}
+    thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'},
+    sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9767,6 +9768,44 @@ const Elite = {
       : kept ? \`It ran off with \${kept} gold. You won back \${B.handsBack||0} of \${t} handful\${t===1?'':'s'}.\`
       : \`You won back every handful it took, all \${t}.\`;
     return \`<div id="eliteThiefLine" style="color:#ffb347;font-weight:800;margin-top:6px">🦝 \${say}</div>\`;
+  },
+  /* A sealing elite. A draught, an insight or a rune is help bought ahead,
+     and a knight who leans on it can carry a fight that their answers would
+     not. A sealing elite seals the satchel as the fight starts: no draught,
+     insight or rune until two right answers in a row break the seal, and
+     every miss seals it again, so help comes to a knight who is steady and
+     not to one who is slipping. A first meeting, which is taught, neither
+     breaks nor sets the seal. The feather and the wards are not in the
+     satchel and are never sealed. Above each riddle it says whether the seal
+     holds and how far the run to break it has got, the items show a lock
+     while it holds, and the victory card says how often it was broken. It
+     takes nothing from a fight's gold or blows, so the Arena and the Deep
+     send it too. Nothing is saved. */
+  sealing(B){ return !!B && !!B.foe && B.foe.elite==='sealing'; },
+  // whether the satchel is sealed now: a sealing elite's fight, until the seal is broken
+  sealedOut(B){ return this.sealing(B) && !B.sealOpen; },
+  sealNote(B, ok, meet){
+    if(!this.sealing(B) || meet) return;
+    if(ok){
+      if(!B.sealOpen && ++B.sealRun>=2){ B.sealOpen=true; B.sealRun=0; B.sealBroke=(B.sealBroke||0)+1; Anim.float(220, H-300, 'SEAL BROKEN', '#9ecbff', true); }
+    } else {
+      B.sealRun=0;
+      if(B.sealOpen){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1; Anim.float(610, H-300, 'SATCHEL SEALED', '#9ecbff', true); }
+    }
+  },
+  sealTele(B){
+    if(!this.sealing(B)) return '';
+    const say=B.sealOpen ? 'the seal is broken and your satchel is open. A miss seals it again.'
+      : (B.sealRun||0)>0 ? 'your satchel is sealed. One more right answer breaks the seal.'
+      : 'your satchel is sealed, so no draught, insight or rune, until two right answers in a row break the seal.';
+    return \`<span id="eliteSealTele" style="color:#9ecbff">🔒 <b>Sealing</b>: \${say}</span>\`;
+  },
+  sealLine(B){
+    if(!this.sealing(B)) return '';
+    const n=B.sealBroke||0, t=B.sealShut||0, times=k=>k===1 ? 'once' : k===2 ? 'twice' : k+' times';
+    const say=!n ? 'Its seal held the whole fight.'
+      : \`You broke its seal \${times(n)}\${t ? \`, and it sealed your satchel again \${times(t)}\` : ''}.\`;
+    return \`<div id="eliteSealLine" style="color:#9ecbff;font-weight:800;margin-top:6px">🔒 \${say}</div>\`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12860,6 +12899,7 @@ const Battle = {
     this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
     this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
     this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip
+    this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;   // and a sealing elite's seal is whole
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -12983,8 +13023,9 @@ const Battle = {
        sees what a Smithy run would put there, but shrinks to its icon and its
        nought: three empty items used to fill a whole row of a phone's fight.
        Its full name is still read out and shown on a long press. */
+    const seal=Elite.sealedOut(this);   // a sealing elite's seal holds the satchel shut
     const item=(k,nm,n,on,fn)=>n>0
-      ? add(k, \`\${ITEMS[k].ic} \${nm} ×\${n}\`, on, fn)
+      ? add(k, \`\${seal ? '🔒' : ''}\${ITEMS[k].ic} \${nm} ×\${n}\`, on && !seal, fn)
       : add(k, \`\${ITEMS[k].ic} ×0\`, false, fn, \`\${nm} ×0, none left\`);
     item('potion', 'Draught', it.potion, Game.s.hp<Game.s.maxHp, ()=>Battle.usePotion());
     item('insight','Insight', it.insight, !this.answered && this.insightUseful(), ()=>Battle.useInsight());
@@ -13053,7 +13094,7 @@ const Battle = {
 
   swear(){ if(Oath.swear(this)) this.renderPowers(); },
   usePotion(){
-    const g=Game.s; if(g.items.potion<1) return;
+    const g=Game.s; if(g.items.potion<1 || Elite.sealedOut(this)) return;
     // The satchel is the one thing herbs buy that gold cannot, and this is the
     // whole of it: a draught goes half again as far, everywhere, for good.
     g.items.potion--; this.itemUsed=true; const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());
@@ -13062,7 +13103,7 @@ const Battle = {
     Game.save(); this.updateBars(); this.renderPowers();
   },
   useInsight(){
-    const g=Game.s; if(g.items.insight<1||this.answered) return;
+    const g=Game.s; if(g.items.insight<1||this.answered||Elite.sealedOut(this)) return;
     // Nothing to burn on a true-or-false or a build: spending one there would
     // either answer the question outright or do nothing at all.
     if(!this.insightUseful()) return;
@@ -13097,7 +13138,7 @@ const Battle = {
     Anim.float(560, H-290, 'READ', '#8ad4ff');
   },
   useRage(){
-    const g=Game.s; if(g.items.rage<1||this.rage) return;
+    const g=Game.s; if(g.items.rage<1||this.rage||Elite.sealedOut(this)) return;
     g.items.rage--; this.rage=true; this.itemUsed=true;
     Anim.float(220,H-260,'RAGE!','#ff9c3d',true); Sfx.good();
     Game.save(); this.renderPowers();
@@ -13205,6 +13246,8 @@ const Battle = {
     if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }
     const th=Elite.thiefTele(this);
     if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }
+    const se=Elite.sealTele(this);
+    if(se){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+se; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13534,6 +13577,7 @@ const Battle = {
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
     Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
     Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row
+    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -14104,6 +14148,7 @@ const Battle = {
           \${Elite.regrowLine(this)}
           \${Elite.barbLine(this)}
           \${Elite.thiefLine(this, tKept)}
+          \${Elite.sealLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
