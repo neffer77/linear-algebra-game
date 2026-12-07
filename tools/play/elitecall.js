@@ -53,8 +53,9 @@ module.exports = {
     await win(t, 'swift');
     t.eq('the fight is a swift elite', await t.ev(() => Battle.foe.elite), 'swift');
     await finish(t);
+    const n = await t.ev(() => Elite.ORDER.length);   // every twist there is, so a new one moves no count here
     let r = await call(t);
-    t.ok('the victory card offers a call', r.here && r.text.includes('12 twists still to fell this sitting') && /plain blows? fells? it/.test(r.text), JSON.stringify(r));
+    t.ok('the victory card offers a call', r.here && r.text.includes(`${n - 1} twists still to fell this sitting`) && /plain blows? fells? it/.test(r.text), JSON.stringify(r));
     t.ok('the call says what its twist does', !!r.say && r.text.includes(r.say), JSON.stringify(r));
     t.ok('the call names a fresh twist and the foe', /Call out a .+ \S+/.test(r.go) && !r.go.includes('Swift'), JSON.stringify(r));
     t.ok('the call fits the phone', r.fits && r.wide, JSON.stringify(r));
@@ -65,7 +66,7 @@ module.exports = {
     t.ok('with a twist not yet felled', f.elite !== 'swift' && !f.twists.includes(f.elite), JSON.stringify(f));
     await finish(t);
     r = await call(t);
-    t.ok('a second elite win calls again with one fewer', r.here && r.text.includes('11 twists still to fell this sitting'), JSON.stringify(r));
+    t.ok('a second elite win calls again with one fewer', r.here && r.text.includes(`${n - 2} twists still to fell this sitting`), JSON.stringify(r));
     await win(t, null); await finish(t);
     r = await call(t);
     t.ok('a plain win offers no call', !r.here, JSON.stringify(r));

@@ -22,15 +22,20 @@ const begin = t => t.ev(() => {
   Battle.beastLeft = 0; Battle.wardUp = false;
   Game.s.maxHp = 400; Game.s.hp = 400; Battle.updateBars(); Battle.renderPowers();
 });
-// one right answer that ends the fight, then back to the map
+// one right answer that ends the fight, its explanation passed, then back to the map
 const win = async t => {
   await t.ev(() => {
     const fh = Combat.foeHit; Combat.foeHit = () => 1;
     window.__quarry = Quarry.of; Quarry.of = () => null;
-    Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.ehp = 1;
-    [...document.querySelectorAll('#choices .choice')].find(b => b.dataset.correct === '1').click();
+    // a plain riddle, not a ladder's first rung, so one right answer is the last blow
+    Battle.lesson = null; Battle.rite = null; Battle.renderStep();
+    Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.ehp = 1; Battle.answered = false;
+    Battle.answer(null, Battle.step().a);
     Combat.foeHit = fh;
   });
+  // the blow lands, then the riddle's explanation waits for its continue button
+  await sleep(500);
+  await t.ev(() => { const b = document.getElementById('contBtn') || document.querySelector('#explain button'); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);
   await t.ev(() => {
