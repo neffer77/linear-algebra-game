@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeUndo');
     t.eq('the undo workshop opens', await t.screen(), 's-undo');
     await t.tapText(/Name the undo/);
-    t.eq('name the undo is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('name the undo is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('building by hand steps aside', away);
 

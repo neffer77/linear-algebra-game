@@ -1282,7 +1282,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ UNDO WORKSHOP ============ -->
   <div class="screen" id="s-undo">
     <div class="panel"><h2>↩️ Undo Workshop</h2><div class="sub">A matrix A moves the plane. Turn the four numbers of B until B puts everything back: follow î and ĵ through A, then through B, and bring both home. The B that does it is A⁻¹, the inverse of A.</div></div>
-    <div id="uvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build B by hand, pick A⁻¹, or name each undo"></div>
+    <div id="uvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build B by hand, pick A⁻¹, name each undo, or find the slip"></div>
     <div class="panel">
       <div id="uiBox"></div>
       <div id="uvMats" class="wsModes wrap" role="group" aria-label="The matrix A"></div>
@@ -21228,7 +21228,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">↩️ Undo Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Build the matrix that puts a shear, a turn or a flip back the way it was, and meet the one move nothing can undo. Then turn it round: see A, and pick which of four matrices is A⁻¹. Or name the undo: for four matrices, say whether A undoes itself, Aᵀ undoes it, another matrix does, or nothing can.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Build the matrix that puts a shear, a turn or a flip back the way it was, and meet the one move nothing can undo. Then turn it round: see A, and pick which of four matrices is A⁻¹. Or name the undo: for four matrices, say whether A undoes itself, Aᵀ undoes it, another matrix does, or nothing can. Or find the slip: see an inverse worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeUndo" style="width:auto;margin-top:8px" onclick="Undo.open()">Open the undo workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -26016,6 +26016,128 @@ const UndoSort = {
   }
 };
 
+/* -------------------- find the slip (undo workshop) -------------------- */
+/* Find the slip. A 2×2 matrix A, and its undo A⁻¹ worked in four lines:
+   det A = ad − bc, then a and d swapped, then the signs of b and c changed,
+   then every entry divided by det A. One line holds a slip people make (a
+   negative bc taken away as if it were positive, a and d left where they
+   were, the signs changed on the diagonal instead of off it, or the entries
+   multiplied by det A), and every line after it follows from that slip
+   correctly, so the matrix at the end is not A⁻¹. Tap the line that goes
+   wrong. A line that holds is shut and says why; the slip, found, is named
+   and put right, and A⁻¹ is seen to bring î and ĵ home. Nothing is saved. */
+const UndoSlip = {
+  SLIPS:['det','swap','sign','times'],
+  RULE:'A⁻¹ is worked line by line: det A = ad − bc, then a and d swapped, then the signs of b and c changed, then every entry divided by det A. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {det:0, swap:1, sign:2, times:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  // a fraction cut down, its bottom positive, and never −0
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d)||1; return [n/g||0, d/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  ms(M){ return `[${this.fs(M[0][0])} ${this.fs(M[0][1])}; ${this.fs(M[1][0])} ${this.fs(M[1][1])}]`; },
+  whole:M=>M.map(r=>r.map(x=>[x||0,1])),
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const [[a,b],[c,d]]=S.A, s=S.slip, ad=a*d, bc=b*c;
+    const t = s==='det' ? ad+bc : ad-bc;                                     // a negative bc taken away as if positive, or minded
+    const W = s==='swap' ? [[a,b],[c,d]] : [[d,b],[c,a]];                    // a and d left, or swapped
+    const N = s==='sign' ? [[-W[0][0],W[0][1]],[W[1][0],-W[1][1]]] : [[W[0][0],-W[0][1]],[-W[1][0],W[1][1]]];   // the diagonal, or off it
+    const V = N.map(r=>r.map(x=>s==='times' ? this.fr(x*t,1) : this.fr(x,t)));   // times det A, or over it
+    return {ad, bc, t, W, N, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const [[a,b],[c,d]]=S.A, v=this.carry(S), r=this.carry(this.right(S));
+    if(!r.t || !v.t || !b || !c || (!a && !d)) return false;                 // no undo, or one with nothing off the diagonal
+    if(S.slip==='det' && v.bc>=0) return false;                              // only a negative bc can lose its sign
+    if(S.slip==='swap' && a===d) return false;                               // swapping equals changes nothing
+    if(S.slip==='times' && Math.abs(r.t)<2) return false;                    // times ±1 is over ±1
+    if(Math.abs(r.t)>9 || Math.abs(v.t)>12 || v.V.flat().some(f=>Math.abs(f[0])>40)) return false;
+    return this.ms(v.V)!==this.ms(r.V);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const r=()=>R.i(-4,4), S={A:[[r(),r()],[r(),r()]], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[3,1],[-2,1]], slip:'det'};
+  },
+  same(A,B){ return A.A.flat().join()===B.A.flat().join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  detLine(S,v){ const [[a,b],[c,d]]=S.A, P=this.pn;
+    return `det A = ${neg(a)}·${P(d)} − ${P(b)}·${P(c)} = ${neg(v.ad)} − ${S.slip==='det' ? neg(-v.bc) : P(v.bc)} = ${neg(v.t)}`; },
+  lines(S){
+    const v=this.carry(S), P=this.pn, w=this.whole.bind(this);
+    return [this.detLine(S,v),
+      `Swap a and d: ${this.ms(w(v.W))}`,
+      `Change the signs of b and c: ${this.ms(w(v.N))}`,
+      `Divide by det A: A⁻¹ = ${S.slip==='times' ? P(v.t) : `(1/${P(v.t)})`}·${this.ms(w(v.N))} = ${this.ms(v.V)}`];
+  },
+  holds(S,i){
+    const v=this.carry(S);
+    if(i===0) return `Line 1 holds: det A = ad − bc, minding the signs: ${this.detLine(S,v).slice(8)}.`;
+    if(i===1) return `Line 2 holds: the undo puts d top-left and a bottom-right, and leaves b and c where they are.`;
+    if(i===2) return `Line 3 holds: the undo changes the signs of b and c, the two off the diagonal, and leaves the diagonal alone.`;
+    return `Line 4 holds: the undo divides every entry by det A as line 1 has it, so each is multiplied by 1/${this.pn(v.t)}.`;
+  },
+  named(S){
+    const [[a,b],[c,d]]=S.A, v=this.carry(S), r=this.carry(this.right(S));
+    if(S.slip==='det') return `Line 1 is the slip: it takes ${neg(v.ad)} − (${neg(v.bc)}) as ${neg(v.ad)} − ${neg(-v.bc)}. Taking away a negative adds it, so det A = ${neg(v.ad)} + ${neg(-v.bc)} = ${neg(r.t)}.`;
+    if(S.slip==='swap') return `Line 2 is the slip: it leaves a and d where they were, ${neg(a)} top-left and ${neg(d)} bottom-right. The undo swaps them: d goes top-left, so the line reads ${this.ms(this.whole(r.W))}.`;
+    if(S.slip==='sign') return `Line 3 is the slip: it changes the signs of a and d, on the diagonal, where the undo changes the signs of b and c, off it: ${this.ms(this.whole(r.N))}.`;
+    return `Line 4 is the slip: it multiplies by det A, ${neg(v.t)}, where the undo divides by it: (1/${this.pn(r.t)})·${this.ms(this.whole(r.N))}.`;
+  },
+  worked(S){
+    const [[a,b],[c,d]]=S.A, r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, A⁻¹ = ${this.ms(r.V)}: it sends Aî = ⟨${neg(a)}, ${neg(c)}⟩ back to ⟨1, 0⟩ and Aĵ = ⟨${neg(b)}, ${neg(d)}⟩ back to ⟨0, 1⟩. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('UNDO MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Undo.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A;
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="uvsA" style="text-align:center;margin-bottom:4px" aria-label="A has rows ${neg(A[0][0])}, ${neg(A[0][1])} and ${neg(A[1][0])}, ${neg(A[1][1])}">A = ${mat(A)}</div>`;
+    out+=`<div id="uvsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="UndoSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="uvsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 const Undo = {
   MATS:[
     {m:[[1,1],[0,1]],  btn:'Shear',  is:'a shear'},
@@ -26079,11 +26201,11 @@ const Undo = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('uvTab').innerHTML=[['hand','↩️ Build B by hand','Build B by hand and bring î and ĵ home'],['pick','🎯 Which A⁻¹?','See A, and pick which of four matrices is A⁻¹'],['sort','🗝️ Name the undo','See four matrices, and say whether each is undone by itself, by its transpose, by another matrix, or by nothing']]
+    document.getElementById('uvTab').innerHTML=[['hand','↩️ Build B by hand','Build B by hand and bring î and ĵ home'],['pick','🎯 Which A⁻¹?','See A, and pick which of four matrices is A⁻¹'],['sort','🗝️ Name the undo','See four matrices, and say whether each is undone by itself, by its transpose, by another matrix, or by nothing'],['slip','🔎 Find the slip','See an inverse worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Undo.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['uvMats','uvBLabel','uvB','uvFig','uvRead','uvGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('uiBox').innerHTML=!pick ? '' : this.tab==='pick' ? UndoPick.html() : UndoSort.html();
+    document.getElementById('uiBox').innerHTML=!pick ? '' : this.tab==='pick' ? UndoPick.html() : this.tab==='sort' ? UndoSort.html() : UndoSlip.html();
     if(pick) return;
     const A=this.A(), B=this.B;
     document.getElementById('uvMats').innerHTML=this.MATS.map((o,i)=>
