@@ -43,9 +43,9 @@ module.exports = {
       /Or call it: see four curves in strips and say whether S comes out over the area, exact, or under\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeSimp');
     t.eq('the Simpson workshop opens', await t.screen(), 's-simpson');
-    t.eq('cutting by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('cutting by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Over or under\?/);
-    t.eq('over or under is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('over or under is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('cutting by hand steps aside', away);
 

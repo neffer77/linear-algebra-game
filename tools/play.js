@@ -412,6 +412,7 @@ const SUITES = [
   require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
   require('./play/simppick'),  // see a quartic and its heights, pick which number is Simpson's estimate
   require('./play/simpturn'),  // see four curves cut into strips, call whether Simpson's estimate is over the area, exact or under
+  require('./play/simpslip'),  // see Simpson's estimate worked in four lines, and find the line where it goes wrong
   require('./play/trappick'),  // see a curve and its heights, pick which number is the trapezoid estimate
   require('./play/trapturn'),  // see four curves cut into strips, call each estimate over, exact or under
   require('./play/trapslip'),  // see a trapezoid estimate worked in four lines, and find the line where it goes wrong

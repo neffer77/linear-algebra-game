@@ -2153,7 +2153,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SIMPSON WORKSHOP ============ -->
   <div class="screen" id="s-simpson">
     <div class="panel"><h2>🌈 Simpson Workshop</h2><div class="sub">Take the strips two at a time and fit a parabola through each pair's three heights: S = h/3 × (ends + 4 × odd + 2 × even). See it land a cubic exactly, beat the trapezoids on the same strips, and watch its gap fall to a sixteenth each time the strips double.</div></div>
-    <div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, or call whether it comes out over the area, exact or under"></div>
+    <div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, call whether it comes out over the area, exact or under, or find the slip"></div>
     <div class="panel">
       <div id="spqBox"></div>
       <div id="spwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -21253,7 +21253,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌈 Simpson Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x⁴, 4x³ − x⁴ or x³ into 2 to 16 strips and fit a parabola through each pair: S = h/3 × (ends + 4 × odd + 2 × even). See a cubic landed exactly, the trapezoids on the same strips missed by far more, and the gap fall to a sixteenth each time the strips double. Then turn it round: see a quartic, its strips and their heights, and pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x⁴, 4x³ − x⁴ or x³ into 2 to 16 strips, a parabola on each pair: S = h/3 × (ends + 4 × odd + 2 × even). Land a cubic exactly, beat the trapezoids, and see the gap fall to a sixteenth as the strips double. Then turn it round: see a quartic, its strips and their heights, and pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under. Or find the slip: see S worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeSimp" style="width:auto;margin-top:8px" onclick="Simp.open()">Open the Simpson workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -46229,6 +46229,127 @@ const SimpPick = {
   }
 };
 
+/* -------------------- find the slip (Simpson workshop) -------------------- */
+/* Find the slip. A quartic c·x⁴ + k on [a, b], cut into two or four strips,
+   and Simpson's estimate S worked in four lines: the strip width h, the
+   heights at the strip edges, the sum with the ends once, the odd heights
+   four times and the even ones inside twice, and S = h/3 times that sum.
+   One line holds a slip people make (h taken as the width of a pair of
+   strips, c·x² squared whole, the 4s and 2s swapped, or the trapezoid's h/2
+   where the rule has h/3) and every line after it follows from that slip
+   correctly, so S comes out wrong. Tap the line that goes wrong. A line that
+   holds is shut and says why; the slip, found, is named and put right, and
+   S is set beside the exact area it just overshoots. Nothing is saved. */
+const SimpSlip = {
+  SLIPS:['pair','pow','swap','third'],
+  RULE:'S is worked line by line: the strip width h = (b − a)/n, then the heights f(x) at the strip edges, then their sum with the ends once, the odd heights 4 times and the even ones inside twice, then S = h/3 × that sum. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>SimpPick,
+  at(s){ return {pair:0, pow:1, swap:2, third:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, n=S.n, a=[S.a,1], W=F.add(F.b(S),[-S.a,1]);
+    const h = s==='pair' ? F.mul(S.h,[2,1]) : S.h;                          // one strip wide, or a pair
+    const xs=[...Array(n+1)].map((_,i)=>F.add(a,F.mul([i,1],h)));
+    const ys=xs.map(x=>{ const cx2=F.mul([S.c,1],F.mul(x,x));               // c·x⁴, or (c·x²)²
+      return s==='pow' ? F.add(F.mul(cx2,cx2),[S.k,1]) : F.f(S,x); });
+    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : (i%2===1)!==(s==='swap') ? 4 : 2);
+    const sum=F.sum(ys.map((y,i)=>F.mul([wt[i],1],y)));
+    const by=F.mul(h, s==='third' ? [1,2] : [1,3]);                          // h/3, or the trapezoid's h/2
+    return {h, W, xs, ys, wt, sum, by, S:F.mul(by,sum)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a fraction a hand can carry
+  small(f){ return Math.abs(f[0])<=999 && f[1]<=48; },
+  ok(S){
+    const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
+    if(![v,r].every(c=>[c.h, ...c.xs, ...c.ys, c.sum, c.S].every(f=>this.small(f)))) return false;
+    return F.fs(v.S)!==F.fs(r.S);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const [a,n,h]=this.P().CUTS[R.i(0,3)], S={c:[1,1,2,3][R.i(0,3)], k:R.i(0,3), a, n, h, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:1, k:1, a:0, n:2, h:[1,1], slip:'third'};
+  },
+  same(A,B){ return A.c===B.c && A.k===B.k && A.a===B.a && A.n===B.n && A.h[0]===B.h[0] && A.h[1]===B.h[1]; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  terms(v){ const F=this.P(); return v.ys.map((y,i)=>v.wt[i]===1 ? F.fs(y) : `${v.wt[i]} × ${F.pb(y)}`).join(' + '); },
+  lines(S){
+    const F=this.P(), v=this.carry(S);
+    return [
+      `Width: h = (${F.fs(F.b(S))} − ${neg(S.a)})/${S.slip==='pair' ? S.n/2 : S.n} = ${F.fs(v.h)}`,
+      `Heights: at x = ${v.xs.map(x=>F.fs(x)).join(', ')}, f = ${v.ys.map(y=>F.fs(y)).join(', ')}`,
+      `Sum: ${this.terms(v)} = ${F.fs(v.sum)}`,
+      `So S = ${S.slip==='third' ? 'h/2' : 'h/3'} × ${F.pb(v.sum)} = ${F.pb(v.by)} × ${F.pb(v.sum)} = ${F.fs(v.S)}`
+    ];
+  },
+  // the height at x as c·x⁴ + k is worked: x⁴ first, then times c
+  at4(S,x){ const F=this.P(); return `${S.c===1 ? '' : `${S.c} × `}${F.pb(x)}⁴${S.k ? ` + ${S.k}` : ''}`; },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), n=S.n, x1=v.xs[1];
+    if(i===0) return `Line 1 holds: ${n} strips share the ${F.fs(v.W)} from ${neg(S.a)} to ${F.fs(F.b(S))} equally, so each is ${F.pb(v.W)}/${n} = ${F.fs(v.h)} wide. Each parabola spans two strips, but h is the width of one.`;
+    if(i===1) return `Line 2 holds: the strip edges sit ${F.fs(v.h)} apart from x = ${neg(S.a)}, and each height is ${F.fw(S)} there${S.c===1 ? '' : `, x⁴ first and then times ${S.c}`}: at x = ${F.fs(x1)}, ${this.at4(S,x1)} = ${F.fs(v.ys[1])}.`;
+    if(i===2) return `Line 3 holds: the ends count once, the odd heights 4 times and the even ones inside twice. Each parabola weighs its two ends 1 and its middle 4, and an even height inside is the end of two parabolas.`;
+    return `Line 4 holds: a parabola across two strips has area h/3 × (left + 4 × middle + right), so S is h/3 times line 3: ${F.pb(v.by)} × ${F.pb(v.sum)} = ${F.fs(v.S)}.`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), n=S.n, x1=T.xs[1], c=S.c;
+    if(S.slip==='pair') return `Line 1 is the slip: it divides by ${n/2}, the number of parabolas, so h comes out the width of a pair of strips. h is one strip wide: ${F.pb(T.W)}/${n} = ${F.fs(T.h)}.`;
+    if(S.slip==='pow') { const w=F.mul([c,1],F.mul(x1,x1)); return `Line 2 is the slip: it squares ${c}x² as a whole, (${c}x²)², where ${c}x⁴ takes x⁴ and then multiplies by ${c}. At x = ${F.fs(x1)} that is ${this.at4(S,x1)} = ${F.fs(T.ys[1])}, not (${c} × ${F.pb(x1)}²)²${S.k ? ` + ${S.k}` : ''} = ${F.fs(F.add(F.mul(w,w),[S.k,1]))}.`; }
+    if(S.slip==='swap') return `Line 3 is the slip: it swaps the 4s and the 2s. The odd heights are the middles of the parabolas and weigh 4, the even ones inside weigh 2: ${this.terms(T)} = ${F.fs(T.sum)}.`;
+    return `Line 4 is the slip: it multiplies by h/2, the trapezoid's, where Simpson's rule has h/3. A parabola across two strips has area h/3 × (left + 4 × middle + right), so S = ${F.pb(T.by)} × ${F.pb(T.sum)}.`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S)), A=F.v(S,'exact'), gap=F.add(T.S,[-A[0],A[1]]);
+    return `${this.named(S)} Done right, S = ${F.fs(T.S)}. The exact area is ${F.fs(A)}, so S is over by just ${F.fs(gap)}: a parabola fits x⁴ closely but not exactly. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('PARABOLA MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Simp.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="spsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">f(x) = ${F.fw(S)} on [${neg(S.a)}, ${F.fs(F.b(S))}], cut into ${S.n} strips</div>`;
+    out+=`<div id="spsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="SimpSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="spsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Over or under? The Simpson workshop's third mode ----------
    Four curves, each a polynomial of degree four at most cut into strips, and
    the player calls whether Simpson's S comes out over the area, exact, or
@@ -46524,11 +46645,11 @@ const Simp = {
   tab:'hand', // cut by hand, which estimate, or over or under
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('spwTab').innerHTML=[['hand','🌈 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?',"See a curve, its strips and their heights, and pick which number is Simpson's estimate"],['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"]]
+    document.getElementById('spwTab').innerHTML=[['hand','🌈 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?',"See a curve, its strips and their heights, and pick which number is Simpson's estimate"],['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"],['slip','🔎 Find the slip',"See Simpson's estimate worked out, and find the line where it goes wrong"]]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Simp.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['spwSets','spwFig','spwMoveRow','spwRead','spwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : SimpTurn.html();
+    document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : this.tab==='turn' ? SimpTurn.html() : SimpSlip.html();
     if(pick) return;
     document.getElementById('spwSets').innerHTML=this.CURVES.map((c,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.ci}" onclick="Simp.pick(${i})" aria-label="Cut the area under ${c.name}">${c.btn}</button>`).join('');

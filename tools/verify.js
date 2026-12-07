@@ -11210,11 +11210,11 @@ const simpTurnNotes = (() => {
     return { c, a, b, n, f, tr, bend, kind, why, tell, Sv, I, given: `y = ${write(c)}`, on: `on [${a}, ${b}], n = ${n}`, deg: c.findIndex(k => k !== 0) };
   });
   if (T.ROUNDS.length !== 6) fail('simpturn', 'setup', `there are ${T.ROUNDS.length} rounds, not six`);
-  if (!html.includes(`<div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, or call whether it comes out over the area, exact or under"></div>`)) fail('simpturn', 'host', 'the tabs do not name the third');
+  if (!html.includes(`<div id="spwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick Simpson's estimate, call whether it comes out over the area, exact or under, or find the slip"></div>`)) fail('simpturn', 'host', 'the tabs do not name the third');
   const host = cut('const Simp = {', '\n};\n');
-  if (!host.includes(`,['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"]]`)) fail('simpturn', 'host', 'the third tab is not drawn');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : SimpTurn.html();\n    if(pick) return;")) fail('simpturn', 'host', 'the calls are not drawn in the pick box');
-  if (!html.includes('pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under.</div>')) fail('simpturn', 'tome', 'the Tome does not tell of the calls');
+  if (!host.includes(`,['turn','⚖️ Over or under?',"See four curves, each cut into strips, and call whether Simpson's estimate comes out over the area, exact, or under"],`)) fail('simpturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('spqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SimpPick.html() : this.tab==='turn' ? SimpTurn.html() : SimpSlip.html();\n    if(pick) return;")) fail('simpturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is S. Or call it: see four curves in strips and say whether S comes out over the area, exact, or under. Or find the slip: see S worked out, and find the wrong line.</div>')) fail('simpturn', 'tome', 'the Tome does not tell of the calls');
   if (T.RULE !== 'Simpson’s rule fits a parabola over each pair of strips. On a curve of degree four at most, S − area = (b − a)h⁴ × f⁗/180, with h the width of a strip: S comes out over the area where the fourth derivative f⁗ is above 0, under it where f⁗ is below 0, and exactly the area where f⁗ is 0, as on any cubic. The bend, f″, decides the trapezoids, not this. Is each S over the area, exact, or under?') fail('simpturn', 'rule', 'the rule is not stated before the calls');
   const seen = new Set(), kindsSeen = new Set();
   let checks = 0, wrongs = 0, panes = 0;
@@ -42361,6 +42361,167 @@ const trapSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  strips mended            ${pad(trapSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trapezoid workshop, every line read back off its button and worked again from the curve, its interval and its strips alone, exactly one going wrong at its slip's own line, the right T over the exact area by c·(b − a)·h²/6; ${trapSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the Simpson workshop. Every round's four lines are read
+   back off their buttons and checked from the quartic, its interval and its
+   strip count alone, as the page shows them above: line 1 against the width
+   of the interval shared among the strips, line 2 against stepping the edges
+   from a by line 1's h and putting each into c·x⁴ + k, line 3 against line
+   2's heights with the ends once, the odd ones 4 times and the even ones
+   inside twice, and line 4 against h/3 times line 3, with every fraction
+   worked again here. Exactly one line must go wrong, at the slip's own line
+   and as the slip it is named, each line after it following from it
+   correctly, and S must come out wrong; the right S must lie over the exact
+   area by just 2c·(b − a)·h⁴/15, as Simpson's rule gives for a quartic. */
+const simpSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.shuffle = a => a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Simp = {render(){ env.renders++; }};" +
+    cut('const SimpPick = {', '/* -------------------- find the slip (Simpson workshop)') +
+    cut('const SimpSlip = {', "/* ---------- Over or under? The Simpson workshop's third mode") + 'return SimpSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const add = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const sub = (a, b) => add(a, [-b[0], b[1]]);
+  const mul = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
+  const dv = (a, b) => Q(a[0] * b[1], a[1] * b[0]);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pb = f => (f[1] === 1 ? fs2(f) : `(${fs2(f)})`);
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  // a number as the page writes it, read back: whole or p/q, a minus as −
+  const num = t => { const m = String(t).match(/^(−?)(\d+)(?:\/(\d+))?$/); if (!m) return null; const v = Q((m[1] ? -1 : 1) * +m[2], m[3] ? +m[3] : 1); return fs2(v) === t ? v : null; };
+  const unb = t => (/^\(.*\)$/.test(t) ? t.slice(1, -1) : t);
+  const read = () => txt(S.html().split('id="spsRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['pair', 'pow', 'swap', 'third'];
+  if (S.round !== null || S.found !== 0) fail('simpslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, cuts = {}, wholes = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, D = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[D.slip] = (kinds[D.slip] || 0) + 1;
+      if (!LINE.includes(D.slip)) fail('simpslip', key, `the slip ${D.slip} is not one of the four`);
+      if (prev && prev.slip === D.slip) fail('simpslip', key, 'the same slip comes twice in a row');
+      if (prev && prev.c === D.c && prev.k === D.k && prev.a === D.a && prev.n === D.n && eq(prev.h, D.h)) fail('simpslip', key, 'the same curve comes twice in a row');
+      prev = D;
+      const h0 = S.html();
+      // the curve, its interval and its strips as shown, read back
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^f\(x\) = (\d?)x⁴(?: \+ (\d))? on \[(−?\d+), (\d+(?:\/\d+)?)\], cut into (\d) strips 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ') || !im) { fail('simpslip', key, 'the rule and the curve are not shown first'); continue; }
+      const c = im[1] === '' ? 1 : +im[1], kk = im[2] ? +im[2] : 0, A = num(im[3]), B = num(im[4]), n = +im[5];
+      if (!A || !B || c < 1 || c > 3 || kk > 3 || (n !== 2 && n !== 4) || A[0] < 0 || A[0] > 1 || A[1] !== 1) { fail('simpslip', key, `the curve is not as dealt: ${im[0]}`); continue; }
+      const W = sub(B, A), cutKey = `${fs2(A)} ${n} ${fs2(W)}`;
+      if (!['0 2 2', '0 4 2', '1 2 1', '0 2 1'].includes(cutKey)) fail('simpslip', key, `the interval and strips are not one of the four cuts: ${cutKey}`);
+      cuts[cutKey] = (cuts[cutKey] || 0) + 1;
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SimpSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('simpslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      const bad = [], kind = [];
+      const f = x => add(mul([c, 1], mul(mul(x, x), mul(x, x))), [kk, 1]);
+      // line 1: the width over the strips, or over the pairs of strips
+      const m1 = L[0].match(/^Width: h = \((\d+(?:\/\d+)?) − (\d)\)\/(\d) = (\d+(?:\/\d+)?)$/);
+      if (!m1 || fs2(B) !== m1[1] || fs2(A) !== m1[2]) { fail('simpslip', key, `line 1 does not share the interval: ${L[0]}`); continue; }
+      const H = num(m1[4]);
+      if (!H || !eq(H, dv(W, [+m1[3], 1]))) { fail('simpslip', key, `line 1 divides wrongly: ${L[0]}`); continue; }
+      if (+m1[3] === n / 2) { bad.push(0); kind[0] = 'pair'; } else if (+m1[3] !== n) { fail('simpslip', key, `line 1 divides by ${m1[3]}: ${L[0]}`); continue; }
+      // line 2: the edges stepped by line 1's h, and the heights there, or c·x² squared whole
+      const m2 = L[1].match(/^Heights: at x = (.+), f = (.+)$/);
+      const X = m2 && m2[1].split(', ').map(num), Y = m2 && m2[2].split(', ').map(num);
+      if (!m2 || X.length !== n + 1 || Y.length !== n + 1 || X.some(v => !v) || Y.some(v => !v)) { fail('simpslip', key, `line 2 does not read back: ${L[1]}`); continue; }
+      if (X.some((x, i) => !eq(x, add(A, mul([i, 1], H))))) { fail('simpslip', key, `line 2's edges do not step by line 1's h: ${L[1]}`); continue; }
+      const Yr = X.map(f), Ys = X.map(x => { const w = mul([c, 1], mul(x, x)); return add(mul(w, w), [kk, 1]); });
+      if (Y.every((y, i) => eq(y, Yr[i]))) { /* holds */ } else if (c > 1 && Y.every((y, i) => eq(y, Ys[i]))) { bad.push(1); kind[1] = 'pow'; } else { fail('simpslip', key, `line 2 is neither right nor a known slip: ${L[1]}`); continue; }
+      // line 3: the heights of line 2 summed, the ends once, the odd ones 4 times and the even ones inside twice, or the 4s and 2s swapped
+      const m3 = L[2].match(/^Sum: (.+) = (\d+(?:\/\d+)?)$/), terms = m3 ? m3[1].split(' + ') : [];
+      if (!m3 || terms.length !== n + 1) { fail('simpslip', key, `line 3 does not read back: ${L[2]}`); continue; }
+      const wt = terms.map((t, i) => { const tw = t.match(/^([24]) × (.+)$/); const v = num(unb(tw ? tw[2] : t)); return v && eq(v, Y[i]) && (!tw || t === `${tw[1]} × ${pb(Y[i])}`) && (tw || t === fs2(Y[i])) ? (tw ? +tw[1] : 1) : 0; });
+      if (wt.includes(0)) { fail('simpslip', key, `line 3 does not take line 2's heights: ${L[2]}`); continue; }
+      const Sm = num(m3[2]);
+      if (!Sm || !eq(Sm, Y.reduce((s, y, i) => add(s, mul([wt[i], 1], y)), [0, 1]))) { fail('simpslip', key, `line 3 adds up wrongly: ${L[2]}`); continue; }
+      if (wt.every((w, i) => w === (i === 0 || i === n ? 1 : i % 2 ? 4 : 2))) { /* holds */ } else if (wt.every((w, i) => w === (i === 0 || i === n ? 1 : i % 2 ? 2 : 4))) { bad.push(2); kind[2] = 'swap'; } else { fail('simpslip', key, `line 3 weighs the heights as ${wt.join()}: ${L[2]}`); continue; }
+      // line 4: h/3 times line 3, or the trapezoid's h/2
+      const half = mul(H, [1, 3]);
+      let T;
+      const m4 = L[3].match(/^So S = (h\/3|h\/2) × (.+) = (.+) × (.+) = (\d+(?:\/\d+)?)$/);
+      if (!m4 || m4[2] !== pb(Sm) || m4[4] !== pb(Sm)) { fail('simpslip', key, `line 4 does not take line 3's sum: ${L[3]}`); continue; }
+      const by = m4[1] === 'h/2' ? mul(H, [1, 2]) : half;
+      if (m4[3] !== pb(by) || !(T = num(m4[5])) || !eq(T, mul(by, Sm))) { fail('simpslip', key, `line 4 multiplies wrongly: ${L[3]}`); continue; }
+      if (m4[1] === 'h/2') { bad.push(3); kind[3] = 'third'; }
+      if (bad.length !== 1) { fail('simpslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(D.slip) || kind[at] !== D.slip) fail('simpslip', key, `line ${at + 1} goes wrong as ${kind[at]}, but the round is ${D.slip}`);
+      // done right, from the curve alone: S, the exact area, and S just over it
+      const Hr = dv(W, [n, 1]), Xr = [...Array(n + 1)].map((_, i) => add(A, mul([i, 1], Hr))), Fr = Xr.map(f);
+      const Sr = Fr.reduce((s, y, i) => add(s, mul([i === 0 || i === n ? 1 : i % 2 ? 4 : 2, 1], y)), [0, 1]), Tr = mul(mul(Hr, [1, 3]), Sr);
+      const fifth = x => mul(x, mul(mul(x, x), mul(x, x))), anti = x => add(mul(Q(c, 5), fifth(x)), mul([kk, 1], x)), Ex = sub(anti(B), anti(A)), gap = sub(Tr, Ex);
+      wholes[Tr[1] === 1] = (wholes[Tr[1] === 1] || 0) + 1;
+      if (eq(T, Tr)) fail('simpslip', key, 'the slip leaves S right');
+      if (gap[0] <= 0) fail('simpslip', key, `S = ${fs2(Tr)} is not over the exact area ${fs2(Ex)}`);
+      if (!eq(gap, mul(Q(2 * c, 15), mul(W, mul(mul(Hr, Hr), mul(Hr, Hr)))))) fail('simpslip', key, 'the gap is not 2c·(b − a)·h⁴/15');
+      if ([H, ...X, ...Y, Sm, T, Hr, ...Fr, Sr, Tr].some(v => Math.abs(v[0]) > 999 || v[1] > 48)) fail('simpslip', key, 'a number is too big to work by hand');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('simpslip', key, `before a pick the readout says ${read()}`);
+      const fw = `${c === 1 ? '' : c}x⁴${kk ? ` + ${kk}` : ''}`;
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('simpslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: ${n} strips share the ${fs2(W)} from ${fs2(A)} to ${fs2(B)} equally, so each is ${pb(W)}/${n} = ${fs2(Hr)} wide. Each parabola spans two strips, but h is the width of one.`,
+          `Line 2 holds: the strip edges sit ${fs2(H)} apart from x = ${fs2(A)}, and each height is ${fw} there${c === 1 ? '' : `, x⁴ first and then times ${c}`}: at x = ${fs2(X[1])}, ${c === 1 ? '' : `${c} × `}${pb(X[1])}⁴${kk ? ` + ${kk}` : ''} = ${fs2(f(X[1]))}.`,
+          'Line 3 holds: the ends count once, the odd heights 4 times and the even ones inside twice. Each parabola weighs its two ends 1 and its middle 4, and an even height inside is the end of two parabolas.',
+          `Line 4 holds: a parabola across two strips has area h/3 × (left + 4 × middle + right), so S is h/3 times line 3: ${pb(half)} × ${pb(Sm)} = ${fs2(T)}.`][i];
+        if (i === 1 && !eq(Y[1], f(X[1]))) fail('simpslip', key, 'a line 2 that holds is not the right height');
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('simpslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const hh = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="SimpSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) || (hh.match(/ disabled /g) || []).length !== qq + 1) fail('simpslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('simpslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('simpslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('simpslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('simpslip', key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'PARABOLA MENDER / 5 slips found') fail('simpslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('simpslip', key, `the toast is ${env.toasts[nt]}`); }
+      const cx = mul([c, 1], mul(Xr[1], Xr[1]));
+      const named = {
+        pair: `Line 1 is the slip: it divides by ${n / 2}, the number of parabolas, so h comes out the width of a pair of strips. h is one strip wide: ${pb(W)}/${n} = ${fs2(Hr)}.`,
+        pow: `Line 2 is the slip: it squares ${c}x² as a whole, (${c}x²)², where ${c}x⁴ takes x⁴ and then multiplies by ${c}. At x = ${fs2(Xr[1])} that is ${c === 1 ? '' : `${c} × `}${pb(Xr[1])}⁴${kk ? ` + ${kk}` : ''} = ${fs2(Fr[1])}, not (${c} × ${pb(Xr[1])}²)²${kk ? ` + ${kk}` : ''} = ${fs2(add(mul(cx, cx), [kk, 1]))}.`,
+        swap: `Line 3 is the slip: it swaps the 4s and the 2s. The odd heights are the middles of the parabolas and weigh 4, the even ones inside weigh 2: ${Fr.map((y, i) => (i === 0 || i === n ? fs2(y) : `${i % 2 ? 4 : 2} × ${pb(y)}`)).join(' + ')} = ${fs2(Sr)}.`,
+        third: `Line 4 is the slip: it multiplies by h/2, the trapezoid's, where Simpson's rule has h/3. A parabola across two strips has area h/3 × (left + 4 × middle + right), so S = ${pb(mul(Hr, [1, 3]))} × ${pb(Sr)}.`
+      }[D.slip];
+      const after = `${named} Done right, S = ${fs2(Tr)}. The exact area is ${fs2(Ex)}, so S is over by just ${fs2(gap)}: a parabola fits x⁴ closely but not exactly. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('simpslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('simpslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  for (const k of ['0 2 2', '0 4 2', '1 2 1', '0 2 1']) if ((cuts[k] || 0) < rounds * 0.1) fail('simpslip', 'deal', `the cut ${k} comes ${cuts[k] || 0} times in ${rounds} rounds`);
+  if ((wholes.true || 0) < rounds * 0.05 || (wholes.false || 0) < rounds * 0.2) fail('simpslip', 'deal', `S is whole in ${wholes.true || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('simpslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(`,['slip','🔎 Find the slip',"See Simpson's estimate worked out, and find the line where it goes wrong"]]`)) fail('simpslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='turn' ? SimpTurn.html() : SimpSlip.html();")) fail('simpslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see S worked out, and find the wrong line.</div>')) fail('simpslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  parabolas mended         ${pad(simpSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Simpson workshop, every line read back off its button and worked again from the quartic, its interval and its strips alone, exactly one going wrong at its slip's own line, the right S over the exact area by just 2c·(b − a)·h⁴/15; ${simpSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
