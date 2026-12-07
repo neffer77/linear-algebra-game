@@ -37575,6 +37575,27 @@ const sameRuleNotes = (() => {
   want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
   want(Math.abs(same / made - 0.5) < 0.1, 'half', `${same} of ${made} the same`);
   want(SR.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no pair: met alone, it is not offered; met beside one that deals, the pair always comes
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(SR.btn() === '' && !SR.able('dot') && !SR.able('mag'), 'figures only', SR.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { SR.cur = null; SR.ask(); if (SR.cur && SR.cur.k === 'det2') dealt++; }
+  want(SR.btn().includes('id="trainSame"') && SR.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // the second riddle is taken from the next other rule when the first is drawn only with a figure
+  let past = 0, apart = 0;
+  for (let i = 0; i < 200; i++) { const c = SR.make('det2'); if (c) { past++; if (!c.same) apart++; } }
+  want(past === 200 && apart > 60, 'other figure', `${past} of 200 dealt, ${apart} apart`);
+  // every able topic is tried, six times each, before a press gives up: with three met and the first thirteen tries dry, the pair still comes
+  const three = keys.filter(k => SR.able(k)).slice(0, 3);
+  Game.s.topicStats = Object.fromEntries(three.map(k => [k, { seen: 4 }]));
+  const real = SR.make;
+  let tries = 0;
+  SR.make = k => ++tries > 13 ? real.call(SR, k) : null;
+  SR.cur = null; SR.ask();
+  SR.make = real;
+  want(SR.topics().length === 3 && !!SR.cur && tries === 14, 'every topic', `${tries} tries, ${SR.topics().join()}`);
+  SR.cur = null; els.trainPick = null; els.trainRun = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (SR.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
   want(SR.btn().includes('id="trainSame" onclick="SameRule.ask()">🪞 Same rule?'), 'met', SR.btn());

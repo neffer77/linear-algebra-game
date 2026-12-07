@@ -47393,7 +47393,7 @@ const MatchUp = {
    with a figure are left out. Nothing is recorded and nothing saved: the
    tally is the sitting's. */
 const SameRule = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
   one(k){
     let st=null;
@@ -47405,24 +47405,34 @@ const SameRule = {
     const opts=NameRule.options(k); if(!opts) return null;
     const own=opts.find(o=>o.k===k), others=opts.filter(o=>o.k!==k);
     if(!own || !others.length) return null;
-    const same=R.chance(0.5), two=same ? own : R.pick(others);
+    const same=R.chance(0.5);
     const a=this.one(k); if(!a) return null;
-    let b=null;
-    for(let i=0; i<6 && !b; i++){ const y=this.one(two.k); if(y && y.q!==a.q) b=y; }
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    let b=null, two=null;
+    for(const o of same ? [own] : R.shuffle(others)){
+      for(let i=0; i<6 && !b; i++){ const y=this.one(o.k); if(y && y.q!==a.q) b=y; }
+      if(b){ two=o; break; }
+    }
     if(!b) return null;
     a.rule=own.rule; b.rule=two.rule;
     return {k, same, xs:R.shuffle([a, b]), done:false};
   },
+  // a topic whose riddles all come with a figure deals no pair, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
+    if(!Game.s || !this.topics().length) return '';
     return `<button class="btn sm" id="trainSame" onclick="SameRule.ask()">🪞 Same rule?
         <span class="small" style="font-weight:400"><br>Two riddles: say if one rule answers both</span></button>`;
   },
   tally(){ return this.n ? `Called ${this.right} of ${this.n} this sitting${RuleRun.say(this.run)}` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
