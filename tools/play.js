@@ -468,6 +468,7 @@ const SUITES = [
   require('./play/ladderturn'), // see four ladders, call each top faster, just as fast or slower than its foot
   require('./play/imppick'), // see a curve and a point, pick which of four numbers is the slope there
   require('./play/impturn'), // see four curves with a point each, call each tangent rising, falling, flat or upright
+  require('./play/impslip'), // see y′ worked in four lines at a point on a curve, and find the line where it goes wrong
   require('./play/covpick'), // see a fraction split in two, pick which of four numbers is A
   require('./play/coverturn'), // see four fractions split in two, call whether A is bigger than B, the same or smaller
   require('./play/trigpick'), // see a wave to undo, pick which of four numbers is c
