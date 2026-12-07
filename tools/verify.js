@@ -92,6 +92,7 @@ function loadGame() {
     ';const PathChain={' + script.slice(script.indexOf("  SETS:[\n    {id:'xy', btn:'z = xy'"), script.indexOf("  render(){\n    document.getElementById('pcTab')")) + 'render(){}};exports.PathChain=PathChain;' +
     ';const Doubling={' + script.slice(script.indexOf("  SETS:[\n    {id:'dbl', btn:'×2 every 2 days'"), script.indexOf("  render(){\n    document.getElementById('dbTab')")) + 'render(){}};exports.Doubling=Doubling;' +
     ';const Trap={' + script.slice(script.indexOf("  A:0, B:4, NS:[1,2,4,8,16],\n  CURVES:["), script.indexOf("  tab:'hand', // cut by hand, or which estimate")) + 'render(){}};exports.Trap=Trap;' +
+    ';const Simp={' + script.slice(script.indexOf("  A:0, B:4, NS:[2,4,8,16],\n  CURVES:["), script.indexOf("  render(){\n    document.getElementById('spwSets')")) + 'render(){}};exports.Simp=Simp;' +
     ';const LogiGrow={' + script.slice(script.indexOf("  r:0.5, K:1000, TMAX:20,\n  SETS:["), script.indexOf("  tab:'hand', // step by hand, or which rate")) + 'render(){}};exports.LogiGrow=LogiGrow;' +
     ';const ArcLen={' + script.slice(script.indexOf("  SETS:[\n    {id:'line', btn:'Line'"), script.indexOf("  tab:'hand', // chords by hand")) + 'render(){}};exports.ArcLen=ArcLen;' +
     ';const TanLine={' + script.slice(script.indexOf("  SETS:[\n    {id:'root', btn:'√x near 4'"), script.indexOf("  tab:'hand', // step x by hand, or which estimate")) + 'render(){}};exports.TanLine=TanLine;' +
@@ -116,7 +117,7 @@ function loadGame() {
   try { new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]); }
   catch (e) { console.log(`FAIL [page] script: the page script does not parse: ${e.message}`); process.exit(1); }
 }
-const { GEN, trailQ, buildQuestion, buildMote, mat, Figure, figEval, Build, Slip, Workshop, Slope, Area, Dot, Eigen, Taylor, Compose, Limit, Descent, Span, Elim, Undo, Fit, Newton, Chain, Castles, Optim, Cistern, Hopital, Product, Ladder, Kernel, Gram, Geo, Bend, Avg, Tail, Lathe, Swap, Implicit, Parts, Detect, Hill, Cofactor, Cover, Slice, Tracer, Arrow, Horizon, Cross, Quot, Anti, Transpose, Diag, TrigInt, TanPlane, InvSlope, LogDiff, PathChain, ExpInt, EulerWalk, Doubling, MeanValue, TanLine, ArcLen, LogiGrow, Trap } = loadGame();
+const { GEN, trailQ, buildQuestion, buildMote, mat, Figure, figEval, Build, Slip, Workshop, Slope, Area, Dot, Eigen, Taylor, Compose, Limit, Descent, Span, Elim, Undo, Fit, Newton, Chain, Castles, Optim, Cistern, Hopital, Product, Ladder, Kernel, Gram, Geo, Bend, Avg, Tail, Lathe, Swap, Implicit, Parts, Detect, Hill, Cofactor, Cover, Slice, Tracer, Arrow, Horizon, Cross, Quot, Anti, Transpose, Diag, TrigInt, TanPlane, InvSlope, LogDiff, PathChain, ExpInt, EulerWalk, Doubling, MeanValue, TanLine, ArcLen, LogiGrow, Trap, Simp } = loadGame();
 
 /* Figures are data, so their contract can be checked without a browser. Each
    kind names the fields it cannot draw without; the reveal flags are the ones
@@ -32900,6 +32901,149 @@ const trapNotes = (() => {
   reset();
   return { n, stops, goals: Object.keys(found).length };
 })();
+
+/* The Simpson workshop: every curve, every count of strips, and every move to
+   more or fewer. The heights, S, the area, the gap, the trapezoids beside it
+   and the check 4/180 × h⁴ × f⁗ are worked again here in plain floats from
+   f itself: each pair of strips' parabola is found through its three heights
+   and its area added up on a fine grid, never from h/3 × (1, 4, 1), and the
+   area comes from the antiderivative. Each number in the readout is read
+   back and held to them; the gap's sixteenth on doubling, its side against
+   f⁗, the cubic met exactly, and each goal. The arches, the slivers, the
+   heights and the curve are read back off the drawing. */
+const simpNotes = (() => {
+  const M = Simp;
+  const val = t => { const m = String(t).replace(/[()]/g, '').replace(/−/g, '-').match(/^(-?\d+)(?:\/(\d+))?$/); return m ? +m[1] / (m[2] ? +m[2] : 1) : NaN; };
+  const is = (t, v) => Math.abs(val(t) - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const tv = (s, v) => { const m = s.match(/^(\S+?)(?: ≈ (\S+))?$/); return !!m && is(m[1], v) && (m[2] !== undefined) === !Number.isInteger(+v.toFixed(9)) && (!m[2] || Math.abs(+m[2] - v) <= 5e-4); };
+  const CURVE = {
+    up: [x => x ** 4, x => x ** 5 / 5, 'x⁴', 24],
+    down: [x => 4 * x ** 3 - x ** 4, x => x ** 4 - x ** 5 / 5, '4x³ − x⁴', -24],
+    cubic: [x => x ** 3, x => x ** 4 / 4, 'x³', 0],
+  };
+  if (M.CURVES.map(C => C.id).join() !== 'up,down,cubic') fail('simpson workshop', 'curves', M.CURVES.map(C => C.id).join());
+  if (M.NS.join() !== '2,4,8,16' || M.A !== 0 || M.B !== 4) fail('simpson workshop', 'strips', 'the counts are not 2, 4, 8 and 16 on [0, 4]');
+  if (M.ci !== 0 || M.ni !== 0 || M.moved) fail('simpson workshop', 'open', 'the workshop does not open on x⁴ with two strips');
+  const reset = () => { M.touched = false; M.ci = 0; M.ni = 0; M.moved = 0; M.done.clear(); };
+  reset();
+  for (const g of M.GOALS) if (g.ok(M)) fail('simpson workshop', g.id, 'met where the workshop opens');
+  const found = {}; let n = 0, stops = 0, arches = 0;
+  M.CURVES.forEach((C, ci) => {
+    const [f, F, fs, d4] = CURVE[C.id], I = F(4) - F(0);
+    // the parabola through a pair of strips' three heights, and the area under it on a fine grid
+    const par = (a, b) => { const m = (a + b) / 2; return x => f(a) * (x - m) * (x - b) / ((a - m) * (a - b)) + f(m) * (x - a) * (x - b) / ((m - a) * (m - b)) + f(b) * (x - a) * (x - m) / ((b - a) * (b - m)); };
+    const under = (g, a, b) => { const N = 8, w = (b - a) / N, r = Math.sqrt(3 / 5); let s = 0; for (let i = 0; i < N; i++) { const c = a + (i + 0.5) * w; s += w / 18 * (5 * g(c - r * w / 2) + 8 * g(c) + 5 * g(c + r * w / 2)); } return s; }; // Gauss-Legendre, exact up to degree five
+    const S = k => { const h = 4 / k; let s = 0; for (let i = 0; i < k; i += 2) s += under(par(i * h, (i + 2) * h), i * h, (i + 2) * h); return s; };
+    const T = k => { const h = 4 / k; let s = 0; for (let i = 0; i < k; i++) s += h * (f(i * h) + f((i + 1) * h)) / 2; return s; };
+    const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+    reset(); M.more(); M.pick(ci);
+    if (M.ni !== 1 || M.moved) fail('simpson workshop', C.id, 'picking a curve does not keep the strips and drop the move');
+    for (const k of M.NS) {
+      // the gap is 4/180 × h⁴ × f⁗ for these curves, found here by the parabolas themselves
+      if (!near(S(k) - I, 4 / 180 * (4 / k) ** 4 * d4)) fail('simpson workshop', C.id, `the gap at ${k} strips is not 4/180 × h⁴ × f⁗`);
+      if (!near(M.S(k)[0] / M.S(k)[1], S(k))) fail('simpson workshop', C.id, `S at ${k} strips is not the area under the parabolas`);
+      if (!near(M.T(k)[0] / M.T(k)[1], T(k))) fail('simpson workshop', C.id, `T at ${k} strips is not the trapezoids added up`);
+    }
+    for (let k0 = 0; k0 < M.NS.length; k0++) {
+      stops++;
+      for (const dk of [0, -1, 1]) {
+        reset(); M.ci = ci; M.ni = k0; M.touched = false;
+        const ok = dk === 0 || (k0 + dk >= 0 && k0 + dk < M.NS.length);
+        if (dk && M.can(dk) !== ok) fail('simpson workshop', `${C.id} ${M.NS[k0]}`, `${dk > 0 ? 'more' : 'fewer'} strips is ${ok ? 'not ' : ''}offered`);
+        if (dk > 0) M.more(); else if (dk < 0) M.fewer(); else M.pick(ci);
+        if (!ok) { if (M.ni !== k0) fail('simpson workshop', `${C.id} ${M.NS[k0]}`, 'a move is made that is not offered'); continue; }
+        n++;
+        const k = M.NS[k0 + dk], h = 4 / k, key = `${C.id} ${M.NS[k0]}→${k}`, got = M.working(), s = S(k), gap = s - I, t = T(k), tg = t - I;
+        if (M.n() !== k) fail('simpson workshop', key, `the strips end at ${M.n()}`);
+        const ys = [...Array(k + 1)].map((_, i) => f(i * h));
+        const odd = ys.filter((_, i) => i % 2 === 1).reduce((a, b) => a + b, 0), even = ys.filter((_, i) => i % 2 === 0 && i > 0 && i < k).reduce((a, b) => a + b, 0);
+        let L = 0;
+        { const m = got[L].match(/^f\(x\) = (.+) on \[0, 4\]\. The exact area is the integral, (.+)\.$/);
+          if (!m || m[1] !== fs || !tv(m[2], I)) fail('simpson workshop', key, `the area is told wrong: ${got[L]}`); }
+        L++;
+        if (k <= 4) {
+          const m = got[L].match(/^With n = (\d+) strips, h = 4\/(\d+) = (\S+), and the heights at x = (.+) are (.+)\.$/);
+          if (!m || +m[1] !== k || +m[2] !== k || !is(m[3], h) || m[4].split(', ').length !== k + 1 || m[4].split(', ').some((x, i) => !is(x, i * h))
+            || m[5].split(', ').length !== k + 1 || m[5].split(', ').some((y, i) => !is(y, ys[i]))) fail('simpson workshop', key, `the heights are told wrong: ${got[L]}`);
+        } else {
+          const m = got[L].match(/^With n = (\d+) strips, h = 4\/(\d+) = (\S+)\. The ends are (\S+) and (\S+), the (\d+) odd heights add up to (\S+), and the (\d+) even ones inside to (\S+)\.$/);
+          if (!m || +m[1] !== k || +m[2] !== k || !is(m[3], h) || !is(m[4], ys[0]) || !is(m[5], ys[k]) || +m[6] !== k / 2 || !is(m[7], odd) || +m[8] !== k / 2 - 1 || !is(m[9], even)) fail('simpson workshop', key, `the heights are told wrong: ${got[L]}`);
+        }
+        L++;
+        { const m = got[L].match(/^S = h\/3 × \(ends \+ 4 × odd \+ 2 × even\) = (\S+) × \((\S+) \+ (\S+) \+ 4 × (\S+) \+ 2 × (\S+)\) = (.+)\.$/);
+          if (!m || !is(m[1], h / 3) || !is(m[2], ys[0]) || !is(m[3], ys[k]) || !is(m[4], odd) || !is(m[5], even) || !tv(m[6], s)) fail('simpson workshop', key, `S is worked wrong: ${got[L]}`); }
+        L++;
+        if (d4 === 0) {
+          if (got[L] !== 'S is the area exactly: f⁗ = 0 on a cubic, so each parabola takes in on one strip just what it misses on the other.') fail('simpson workshop', key, `the exact fit is not told: ${got[L]}`);
+          // and it does: on each pair, the parabola's sliver over one strip is the other's, turned over
+          for (let i = 0; i < k; i += 2) { const P = par(i * h, (i + 2) * h), g = x => P(x) - f(x);
+            if (!near(under(g, i * h, (i + 1) * h), -under(g, (i + 1) * h, (i + 2) * h)) || Math.abs(under(g, i * h, (i + 1) * h)) < 1e-9) fail('simpson workshop', key, 'the slivers on a cubic do not make up for each other'); }
+        } else {
+          const pc = Math.abs(gap) / I * 100;
+          const m = got[L].match(/^S is (over|under) the area by (\S+) − (\S+) = (\S+), ([\d.]+)% of it: f⁗ is (above|below) 0, so each parabola runs (above|below) the curve on the whole\.$/);
+          if (!m || (m[1] === 'over') !== (gap > 0) || (m[6] === 'above') !== (d4 > 0) || (m[7] === 'above') !== (d4 > 0)
+            || !is(m[2], gap > 0 ? s : I) || !is(m[3], gap > 0 ? I : s) || !is(m[4], Math.abs(gap)) || Math.abs(+m[5] / pc - 1) > 0.005) fail('simpson workshop', key, `the gap is told wrong: ${got[L]}`);
+        }
+        L++;
+        { const m = got[L].match(/^The trapezoids on the same (\d+) strips give T = (.+?), (over|under) by (\S+)(?:: (.+) times Simpson's gap|, where Simpson's rule has no gap at all)\.$/);
+          if (!m || +m[1] !== k || !tv(m[2], t) || (m[3] === 'over') !== (tg > 0) || !is(m[4], Math.abs(tg)) || (m[5] === undefined) !== (d4 === 0) || (m[5] && !tv(m[5], Math.abs(tg / gap)))) fail('simpson workshop', key, `the trapezoids are told wrong: ${got[L]}`);
+          if (d4 && !(Math.abs(tg) > 2 * Math.abs(gap))) fail('simpson workshop', key, 'the trapezoids come as close as the parabolas'); }
+        L++;
+        { const m = got[L].match(/^As a check, 4\/180 × h⁴ × f⁗ with f⁗ = (\S+) is 4\/180 × \(?(\S+?)\)?⁴ × \(?(\S+?)\)? = (\S+), the gap with its sign\.$/);
+          if (!m || !is(m[1], d4) || !is(m[2], h) || !is(m[3], d4) || !is(m[4], gap)) fail('simpson workshop', key, `the check is told wrong: ${got[L]}`); }
+        L++;
+        if (dk) {
+          const k1 = M.NS[k0], g0 = S(k1) - I;
+          const m = got[L].match(d4 === 0 ? /^From (\d+) strips to (\d+), the gap stayed 0\.$/
+            : dk > 0 ? /^Doubling the strips from (\d+) to (\d+) took the gap from (\S+) to (\S+), a sixteenth: halving h divides h⁴ by 16\.$/
+            : /^Halving the strips from (\d+) to (\d+) took the gap from (\S+) to (\S+), sixteen times as much: doubling h makes h⁴ sixteen times as big\.$/);
+          if (!m || +m[1] !== k1 || +m[2] !== k || (d4 && (!is(m[3], Math.abs(g0)) || !is(m[4], Math.abs(gap))))) fail('simpson workshop', key, `the move is told wrong: ${got[L]}`);
+          if (d4 && !near(gap / g0, dk > 0 ? 1 / 16 : 16)) fail('simpson workshop', key, 'the gap does not go to a sixteenth as the strips double');
+          L++;
+        }
+        if (got.length !== L) fail('simpson workshop', key, `a line is told that should not be: ${got.slice(L).join(' ')}`);
+        // the drawing
+        const Y = C.Y, PX = x => M.L + x * M.W / 4, PY = v => M.TOP + M.Hh - (v - Y[0]) * M.Hh / (Y[1] - Y[0]), y0 = PY(0);
+        // an arch may dip below the axis where the parabola does, but stays in the picture
+        const inView = (X, Yp) => X >= 0 && X <= 340 && Yp >= 0 && Yp <= 255;
+        const inside2 = (X, Yp) => X >= M.L - 0.01 && X <= M.L + M.W + 0.01 && Yp >= M.TOP - 0.01 && Yp <= M.TOP + M.Hh + 0.01;
+        const pts = q => q.trim().split(' ').map(c => c.split(',').map(Number));
+        const svg = M.svg(), xOf = X => (X - M.L) * 4 / M.W;
+        const cv = svg.match(/data-k="curve" points="([^"]+)"/);
+        if (!cv || pts(cv[1]).some(([cx, cy]) => Math.abs(cy - PY(f(xOf(cx)))) > 0.05 || !inside2(cx, cy))) fail('simpson workshop', key, 'the curve leaves f or the figure');
+        const ar = [...svg.matchAll(/data-k="arch" points="([^"]+)"/g)].map(m => pts(m[1]));
+        if (ar.length !== k / 2 || ar.some((q, j) => { const a = 2 * j * h, b = (2 * j + 2) * h, P = par(a, b), top = q.slice(1, -1);
+          return Math.abs(q[0][0] - PX(a)) > 0.01 || Math.abs(q[0][1] - y0) > 0.01 || Math.abs(q[q.length - 1][0] - PX(b)) > 0.01 || Math.abs(q[q.length - 1][1] - y0) > 0.01
+            || top.some(([X, Yp]) => Math.abs(Yp - PY(P(xOf(X)))) > 0.05 || !inView(X, Yp)); }))
+          fail('simpson workshop', key, `the ${k / 2} arches are not the parabolas through each pair of strips`);
+        arches += ar.length;
+        const gp = [...svg.matchAll(/data-k="gap" points="([^"]+)"/g)].map(m => pts(m[1]));
+        if (gp.length !== k / 2 || gp.some((q, j) => { const a = 2 * j * h, b = (2 * j + 2) * h, P = par(a, b), half = q.length / 2;
+          return q.length % 2 || q.slice(0, half).some(([X, Yp]) => Math.abs(Yp - PY(P(xOf(X)))) > 0.05) || q.slice(half).some(([X, Yp]) => Math.abs(Yp - PY(f(xOf(X)))) > 0.05)
+            || Math.abs(q[0][0] - PX(a)) > 0.01 || Math.abs(q[half - 1][0] - PX(b)) > 0.01; }))
+          fail('simpson workshop', key, 'the slivers are not between the parabolas and the curve');
+        const dots = [...svg.matchAll(/data-k="(dot|odd)" cx="([\d.]+)" cy="([\d.]+)"/g)];
+        if (dots.length !== k + 1 || dots.some((d, i) => d[1] !== (i % 2 ? 'odd' : 'dot') || Math.abs(+d[2] - PX(i * h)) > 0.01 || Math.abs(+d[3] - PY(f(i * h))) > 0.01)) fail('simpson workshop', key, 'the heights are not drawn at the strip edges, the odd ones apart');
+        if (!svg.includes(`cut into ${k} strips, a blue parabola through each pair of them`)) fail('simpson workshop', key, 'the figure is named wrong');
+        // every goal, decided here
+        const pc = Math.abs(gap) / I * 100;
+        const truth = {
+          over: C.id === 'up' && M.touched, under: C.id === 'down', cubic: d4 === 0 && k === 2, sixteenth: dk > 0 && d4 !== 0,
+          beat: d4 !== 0 && Math.abs(tg) > 30 * Math.abs(gap), close: d4 !== 0 && pc < 0.01,
+        };
+        for (const g of M.GOALS) {
+          if (!(g.id in truth)) { fail('simpson workshop', g.id, 'a goal with no check'); continue; }
+          if (!!g.ok(M) !== truth[g.id]) fail('simpson workshop', g.id, `${key}: goal ${g.id} is ${truth[g.id] ? 'not ' : ''}met`);
+          if (truth[g.id]) found[g.id] = 1;
+        }
+        M.again(); if (M.ni !== 0 || M.moved) fail('simpson workshop', key, 'two strips does not go back to two strips');
+      }
+    }
+  });
+  for (const g of M.GOALS) if (!found[g.id]) fail('simpson workshop', g.id, 'can never be found');
+  reset();
+  return { n, stops, arches, goals: Object.keys(found).length };
+})();
 /* The logistic workshop: every start, every whole t from 0 to 20, and every
    step forward and back. P is worked again here from K·P(0)/(P(0) + (K − P(0))
    e^(−rt)), in plain floats, never from the workshop's numbers, and checked to
@@ -38999,6 +39143,7 @@ console.log(`  tangent stops    ${pad(tanLineNotes.n.toLocaleString(), 15)}  (ev
 console.log(`  chord counts     ${pad(arcLenNotes.n.toLocaleString(), 15)}  (every doubling and halving from every count of chords on the line, the cubic and the quarter circle, ${arcLenNotes.counts.toLocaleString()} counts: each of ${arcLenNotes.chords.toLocaleString()} chords measured again by Pythagoras, the total and its gap against the true length worked by Simpson's rule, the quarter and the third checked true, every chord and its ends read back off the drawing, ${arcLenNotes.goals} goals findable)`);
 console.log(`  logistic steps   ${pad(logiNotes.n.toLocaleString(), 15)}  (every step forward and back from every whole t on the three starts, ${logiNotes.stops.toLocaleString()} stops: P worked again from its formula and checked to solve the equation, the rate, the growth of each step, the rise and fall either side of 500, K/2 and the 1% mark, the curve, the dots and the tangent read back off the drawing, ${logiNotes.goals} goals findable)`);
 console.log(`  trapezoid strips ${pad(trapNotes.n.toLocaleString(), 15)}  (every count of strips on the three curves, more, fewer and none, ${trapNotes.stops.toLocaleString()} stops: the heights, T, the area, the gap and its check worked again from f, the quarter on doubling, over, under or exact against the bend, the trapezoids, slivers and dots read back off the drawing, ${trapNotes.goals} goals findable)`);
+console.log(`  simpson strips ${pad(simpNotes.n.toLocaleString(), 17)}  (every count of strips on the three curves, more, fewer and none, ${simpNotes.stops.toLocaleString()} stops: the heights, S, the area, the gap, the trapezoids beside it and its check worked again from f, each pair's parabola found through its three heights and its area added on a fine grid, the sixteenth on doubling, over, under or exact against f⁗, ${simpNotes.arches} arches, the slivers and the heights read back off the drawing, ${simpNotes.goals} goals findable)`);
 console.log(`  series terms       ${pad(seriesPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-coefficient in the Taylor workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching the series summed out to forty terms; ${seriesPickNotes.misses.toLocaleString()} wrong picks checked by Taylor's rule, ${seriesPickNotes.worked.toLocaleString()} readouts with every c × n! worked again)`);
 console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 12)}  (rounds of which-volume in the lathe workshop, every volume read back off its button as an exact fraction of π and checked against the slip it is named as, the right one alone matching the disks added up over thousands of slices; ${lathePickNotes.misses.toLocaleString()} wrong picks checked by their slope in b, ${lathePickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);

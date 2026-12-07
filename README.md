@@ -431,7 +431,7 @@ answers are the slips people make: the trapezoid rule, the 4s and 2s swapped, th
 h/2 taken for h/3, every height counted once, one parabola across the whole interval, and the
 left-hand sum. Its check fits each parabola by solving for its three coefficients and takes its
 area from the antiderivative, never from the rule. It joins the Integrals strand and the
-Infinite Expanse, and a fight that shows it up points to the 🪟 Trapezoid Workshop.
+Infinite Expanse, and a fight that shows it up points to the 🌈 Simpson Workshop.
 
 **Quadratic forms** read Q(x) = ½ xᵀAx for a symmetric A and a vector x. Written
 out, xᵀAx adds aᵢᵢ xᵢ² for each diagonal entry and aᵢⱼ xᵢxⱼ for every other entry, so each
@@ -2272,7 +2272,7 @@ The game is built so that losing teaches you as much as winning.
   miss on L'Hôpital's rule leads straight to the L'Hôpital Workshop and a miss on the
   chain rule to the Chain Rule Workshop. The biggest fall comes first, one button per
   workshop, two at most; a topic no workshop fits is offered nothing. The workshop's
-  back button returns to the summary. Eighty-nine topics link to fifty-seven workshops,
+  back button returns to the summary. Eighty-nine topics link to fifty-eight workshops,
   and `npm test` checks each link is a real topic, opens its workshop, and uses the
   Tome's own name for it.
 - **🌾 Product Rule Workshop** — a field f(x) wide and g(x) deep has area f × g.
@@ -3748,6 +3748,18 @@ The game is built so that losing teaches you as much as winning.
   whose areas are plain, or on h itself, or shown to be the exact area. The right
   pick works T through. Nothing is saved, and there is no clock. `npm test` deals
   three hundred rounds and works every number, slip and check again.
+- **🌈 Simpson Workshop** — a parabola through each pair of strips. Take x⁴, whose
+  fourth derivative is 24, 4x³ − x⁴, whose fourth derivative is −24, or the cubic x³ on
+  [0, 4], and cut it into 2, 4, 8 or 16 strips. Each count lists h and the heights, adds
+  S = h/3 × (ends + 4 × odd + 2 × even), and sets it against the exact area in fractions,
+  beside the trapezoids on the same strips, with the gap checked against 4/180 × h⁴ × f⁗.
+  The drawing shows each blue arch, the red slivers where it leaves the curve, and the
+  middle heights that count four times. x⁴ is overshot, 4x³ − x⁴ undershot, and the cubic
+  met exactly with two strips; each doubling takes the gap to a sixteenth, and on x⁴ the
+  trapezoids miss by nearly forty times as much at four strips. Six things to find, and a
+  fight on Simpson's rule now offers it. `npm test` works every count on every curve
+  again, finding each parabola through its three heights and its area without the rule,
+  and reads the arches back off the drawing.
 
   **🔺 Over or under?** asks the question the gap answers: four curves, each
   cut into strips, and the player calls each trapezoid estimate T over the

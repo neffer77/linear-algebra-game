@@ -397,6 +397,7 @@ const SUITES = [
   require('./play/logipick'),  // see r, K and P, pick which of four numbers is dP/dt
   require('./play/logiturn'),  // see four populations, call each growing, holding or shrinking
   require('./play/trapezoid'), // cut an area into strips and watch the trapezoids' gap quarter
+  require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
   require('./play/trappick'),  // see a curve and its heights, pick which number is the trapezoid estimate
   require('./play/trapturn'),  // see four curves cut into strips, call each estimate over, exact or under
   require('./play/stretchpick'), // see y(0) and y one stretch on, pick which of four numbers is y later

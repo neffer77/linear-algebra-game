@@ -2168,6 +2168,25 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div style="height:20px"></div>
   </div>
 
+  <!-- ============ SIMPSON WORKSHOP ============ -->
+  <div class="screen" id="s-simpson">
+    <div class="panel"><h2>🌈 Simpson Workshop</h2><div class="sub">Take the strips two at a time and fit a parabola through each pair's three heights: S = h/3 × (ends + 4 × odd + 2 × even). See it land a cubic exactly, beat the trapezoids on the same strips, and watch its gap fall to a sixteenth each time the strips double.</div></div>
+    <div class="panel">
+      <div id="spwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
+      <div id="spwFig"></div>
+      <div id="spwMoveRow" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="How many strips">
+        <button class="btn sm ghost" id="spwFewer" onclick="Simp.fewer()" aria-label="Halve the number of strips">◀ Fewer strips</button>
+        <button class="btn sm" id="spwMore" onclick="Simp.more()" aria-label="Double the number of strips">More strips ▶</button>
+        <button class="btn sm ghost" id="spwAgain" onclick="Simp.again()" aria-label="Go back to two strips">Two strips</button>
+      </div>
+      <div id="spwRead" aria-live="polite" style="font-size:14px;line-height:1.6"></div>
+    </div>
+    <div class="panel" id="spwGoalPanel"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2>
+      <div id="spwGoals"></div></div>
+    <button class="btn ghost" onclick="UI.back()">← Back</button>
+    <div style="height:20px"></div>
+  </div>
+
   <!-- ============ LOGISTIC WORKSHOP ============ -->
   <div class="screen" id="s-logistic">
     <div class="panel"><h2>🐇 Logistic Workshop</h2><div class="sub">Growth with a ceiling: dP/dt = rP(1 − P/K). Step a population forward one unit of time at a time and watch it grow, slow down past half the ceiling, and settle on K from either side.</div></div>
@@ -5542,7 +5561,8 @@ const WORKSHOP_FOR = (() => {
     TanLine: ["🪡 Tangent Line Workshop", ['linApprox']],
     ArcLen: ["🧵 Arc Length Workshop", ['arcLength']],
     LogiGrow: ["🐇 Logistic Workshop", ['logistic']],
-    Trap: ["🪟 Trapezoid Workshop", ['trapezoid','simpson']],
+    Trap: ["🪟 Trapezoid Workshop", ['trapezoid']],
+    Simp: ["🌈 Simpson Workshop", ['simpson']],
     Newton: ["🔎 Newton's Method Workshop", ['newton']],
     Fit: ["📏 Best Fit Workshop", ['leastSq']],
     Implicit:["⭕ Implicit Slope Workshop", ['implicitDiff']],
@@ -19836,6 +19856,7 @@ const UI = {
     if(id==='s-arclen') ArcLen.render();
     if(id==='s-logistic') LogiGrow.render();
     if(id==='s-trapezoid') Trap.render();
+    if(id==='s-simpson') Simp.render();
     if(id==='s-dot') Dot.render();
     if(id==='s-eig') Eigen.render();
     if(id==='s-compose') Compose.render();
@@ -20841,6 +20862,11 @@ const UI = {
          <h2 style="font-size:16px;color:var(--gold)">🪟 Trapezoid Workshop</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x², 4x − x² or a line into 1 to 16 strips and add the trapezoids: over a curve that bends up, under one that bends down, exact on a line, and a quarter the gap each time the strips double. Then turn it round: see a curve, its strips and their heights, and pick which of four numbers is T. Or call it over or under: see four curves cut into strips, and say whether each T is over the area, under it, or exact.</div>
          <button class="btn sm" id="tomeTrap" style="width:auto;margin-top:8px" onclick="Trap.open()">Open the trapezoid workshop</button>
+       </div>\` +
+      \`<div class="panel" style="border-color:var(--gold-dk)">
+         <h2 style="font-size:16px;color:var(--gold)">🌈 Simpson Workshop</h2>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x⁴, 4x³ − x⁴ or x³ into 2 to 16 strips and fit a parabola through each pair: S = h/3 × (ends + 4 × odd + 2 × even). See a cubic landed exactly, the trapezoids on the same strips missed by ten to forty times as much, and the gap fall to a sixteenth each time the strips double.</div>
+         <button class="btn sm" id="tomeSimp" style="width:auto;margin-top:8px" onclick="Simp.open()">Open the Simpson workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⏳ Doubling Workshop</h2>
@@ -43631,6 +43657,144 @@ const Trap = {
     if(fresh.length){
       if(this.done.size===this.GOALS.length)
         Celebrate.banner('STRIP MASON','every curve cut into trapezoids','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+  }
+};
+
+/* ---------- The Simpson workshop: strips two at a time ----------
+   Three curves on [0, 4]: x⁴, whose fourth derivative is 24; 4x³ − x⁴,
+   whose fourth derivative is −24; and the cubic x³. Cut the interval into
+   2, 4, 8 or 16 strips and fit a parabola through each pair's three
+   heights. Each count works h, the heights, S = h/3 × (ends + 4 × odd +
+   2 × even), the exact area and the gap, in exact fractions; sets it beside
+   the trapezoids on the same strips; and checks the gap against
+   4/180 × h⁴ × f⁗. Doubling the strips takes the gap to a sixteenth, and a
+   cubic is met exactly, though a parabola is not a cubic. Nothing is saved,
+   and there is no clock. */
+const Simp = {
+  A:0, B:4, NS:[2,4,8,16],
+  CURVES:[
+    {id:'up', btn:'x⁴', name:'f(x) = x⁴, whose fourth derivative is 24', fs:'x⁴', Y:[0,272], tk:[128,256],
+     f:x=>x*x*x*x, fq:([t,b])=>[t*t*t*t,b*b*b*b], I:[1024,5], d4:[24,1]},
+    {id:'down', btn:'4x³ − x⁴', name:'f(x) = 4x³ − x⁴, whose fourth derivative is −24', fs:'4x³ − x⁴', Y:[0,29], tk:[10,20],
+     f:x=>4*x*x*x-x*x*x*x, fq:([t,b])=>[t*t*t*(4*b-t),b*b*b*b], I:[256,5], d4:[-24,1]},
+    {id:'cubic', btn:'x³', name:'f(x) = x³, a cubic', fs:'x³', Y:[0,68], tk:[32,64],
+     f:x=>x*x*x, fq:([t,b])=>[t*t*t,b*b*b], I:[64,1], d4:[0,1]}
+  ],
+  ci:0, ni:0, moved:0, touched:false,
+  done:new Set(),
+  GOALS:[
+    {id:'over', t:'On x⁴, see Simpson\\'s rule come out over the area.', toast:'f⁗ above 0, over',
+     ok:K=>K.cur().id==='up' && K.touched},
+    {id:'under', t:'On 4x³ − x⁴, see Simpson\\'s rule come out under the area.', toast:'f⁗ below 0, under',
+     ok:K=>K.cur().id==='down'},
+    {id:'cubic', t:'On x³, see Simpson\\'s rule land the area exactly with just two strips.', toast:'Exact on a cubic',
+     ok:K=>K.cur().id==='cubic' && K.n()===2},
+    {id:'sixteenth', t:'On a curve that is not a cubic, double the strips and see the gap fall to a sixteenth.', toast:'Half the width, a sixteenth of the gap',
+     ok:K=>K.moved>0 && K.cur().id!=='cubic'},
+    {id:'beat', t:'See Simpson\\'s rule come out more than thirty times closer than the trapezoids on the same strips.', toast:'Parabolas beat straight tops',
+     ok:K=>{ const s=K.gap(), t=K.tgap(); return K.touched && s[0]!==0 && Math.abs(t[0]/t[1])>30*Math.abs(s[0]/s[1]); }},
+    {id:'close', t:'Bring Simpson\\'s gap under 0.01% of the area.', toast:'Within 0.01%',
+     ok:K=>{ const g=K.gap(), I=K.cur().I; return g[0]!==0 && Math.abs(g[0]/g[1])<I[0]/I[1]/10000; }}
+  ],
+  cur(){ return this.CURVES[this.ci]; },
+  n(){ return this.NS[this.ni]; },
+  /* exact fractions as [top, bottom], bottom above 0 */
+  q(t,b=1){ const g=(x,y)=>y?g(y,x%y):Math.abs(x)||1, k=g(t,b)*(b<0?-1:1); return [t/k,b/k]; },
+  add(u,v){ return this.q(u[0]*v[1]+v[0]*u[1],u[1]*v[1]); },
+  mul(u,v){ return this.q(u[0]*v[0],u[1]*v[1]); },
+  ab(u){ return [Math.abs(u[0]),u[1]]; },
+  fr(u){ return u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`; },
+  dec(u){ const v=u[0]/u[1]; return Number.isInteger(v) ? '' : \` ≈ \${neg(+v.toFixed(3))}\`; },
+  h(n){ return this.q(this.B-this.A,n===undefined?this.n():n); },
+  xs(n){ const k=n===undefined?this.n():n; return [...Array(k+1)].map((_,i)=>this.q(4*i,k)); },
+  ys(n){ const C=this.cur(); return this.xs(n).map(x=>this.q(...C.fq(x))); },
+  /* the odd heights, weighed 4, and the even ones inside, weighed 2 */
+  odd(n){ const ys=this.ys(n); let s=[0,1]; for(let i=1;i<ys.length-1;i+=2) s=this.add(s,ys[i]); return s; },
+  even(n){ const ys=this.ys(n); let s=[0,1]; for(let i=2;i<ys.length-1;i+=2) s=this.add(s,ys[i]); return s; },
+  S(n){ const ys=this.ys(n), m=ys.length-1; return this.mul(this.mul(this.h(n),[1,3]), this.add(this.add(ys[0],ys[m]), this.add(this.mul([4,1],this.odd(n)),this.mul([2,1],this.even(n))))); },
+  T(n){ const ys=this.ys(n), m=ys.length-1; let s=this.add(ys[0],ys[m]); for(let i=1;i<m;i++) s=this.add(s,this.mul([2,1],ys[i])); return this.mul(this.mul(this.h(n),[1,2]),s); },
+  gap(n){ const I=this.cur().I; return this.add(this.S(n),[-I[0],I[1]]); },
+  tgap(n){ const I=this.cur().I; return this.add(this.T(n),[-I[0],I[1]]); },
+  working(){
+    const C=this.cur(), n=this.n(), h=this.h(), ys=this.ys(), xs=this.xs(), S=this.S(), I=C.I, g=this.gap(), T=this.T(), tg=this.tgap();
+    const out=[\`f(x) = \${C.fs} on [0, 4]. The exact area is the integral, \${this.fr(I)}\${this.dec(I)}.\`];
+    out.push(n<=4
+      ? \`With n = \${n} strips, h = 4/\${n} = \${this.fr(h)}, and the heights at x = \${xs.map(x=>this.fr(x)).join(', ')} are \${ys.map(y=>this.fr(y)).join(', ')}.\`
+      : \`With n = \${n} strips, h = 4/\${n} = \${this.fr(h)}. The ends are \${this.fr(ys[0])} and \${this.fr(ys[n])}, the \${n/2} odd heights add up to \${this.fr(this.odd())}, and the \${n/2-1} even ones inside to \${this.fr(this.even())}.\`);
+    out.push(\`S = h/3 × (ends + 4 × odd + 2 × even) = \${this.fr(this.mul(h,[1,3]))} × (\${this.fr(ys[0])} + \${this.fr(ys[n])} + 4 × \${this.fr(this.odd())} + 2 × \${this.fr(this.even())}) = \${this.fr(S)}\${this.dec(S)}.\`);
+    if(g[0]===0) out.push(\`S is the area exactly: f⁗ = 0 on a cubic, so each parabola takes in on one strip just what it misses on the other.\`);
+    else {
+      const pc=Math.abs(g[0]/g[1])/(I[0]/I[1])*100;
+      out.push(g[0]>0
+        ? \`S is over the area by \${this.fr(S)} − \${this.fr(I)} = \${this.fr(this.ab(g))}, \${neg(+pc.toPrecision(3))}% of it: f⁗ is above 0, so each parabola runs above the curve on the whole.\`
+        : \`S is under the area by \${this.fr(I)} − \${this.fr(S)} = \${this.fr(this.ab(g))}, \${neg(+pc.toPrecision(3))}% of it: f⁗ is below 0, so each parabola runs below the curve on the whole.\`);
+    }
+    const r=g[0]===0 ? null : this.mul(this.ab(tg),[this.ab(g)[1],this.ab(g)[0]]);
+    out.push(\`The trapezoids on the same \${n} strips give T = \${this.fr(T)}\${this.dec(T)}, \${tg[0]>0?'over':'under'} by \${this.fr(this.ab(tg))}\${r ? \`: \${this.fr(r)}\${this.dec(r)} times Simpson's gap\` : ', where Simpson\\'s rule has no gap at all'}.\`);
+    const hw=h[1]===1?this.fr(h):\`(\${this.fr(h)})\`, dw=C.d4[0]<0?\`(\${this.fr(C.d4)})\`:this.fr(C.d4);
+    out.push(\`As a check, 4/180 × h⁴ × f⁗ with f⁗ = \${this.fr(C.d4)} is 4/180 × \${hw}⁴ × \${dw} = \${this.fr(this.mul(this.mul([4,180],this.mul(this.mul(h,h),this.mul(h,h))),C.d4))}, the gap with its sign.\`);
+    if(this.moved){
+      const m=this.moved>0 ? this.NS[this.ni-1] : this.NS[this.ni+1], g0=this.gap(m);
+      out.push(g[0]===0 ? \`From \${m} strips to \${n}, the gap stayed 0.\`
+        : this.moved>0 ? \`Doubling the strips from \${m} to \${n} took the gap from \${this.fr(this.ab(g0))} to \${this.fr(this.ab(g))}, a sixteenth: halving h divides h⁴ by 16.\`
+        : \`Halving the strips from \${m} to \${n} took the gap from \${this.fr(this.ab(g0))} to \${this.fr(this.ab(g))}, sixteen times as much: doubling h makes h⁴ sixteen times as big.\`);
+    }
+    return out;
+  },
+  /* the curve in gold, each pair of strips' parabola in blue, the slivers
+     between them in red, and the heights weighed 4 in green */
+  L:30, TOP:10, W:300, Hh:220,
+  PX(x){ return this.L+x*this.W/4; },
+  PY(v){ const Y=this.cur().Y; return this.TOP+this.Hh-(v-Y[0])*this.Hh/(Y[1]-Y[0]); },
+  /* the parabola through (a, f(a)), (m, f(m)), (b, f(b)) */
+  par(a,b){ const f=this.cur().f, m=(a+b)/2, fa=f(a), fm=f(m), fb=f(b);
+    return x=>fa*(x-m)*(x-b)/((a-m)*(a-b))+fm*(x-a)*(x-b)/((m-a)*(m-b))+fb*(x-a)*(x-m)/((b-a)*(b-m)); },
+  svg(){
+    const C=this.cur(), n=this.n(), f=v=>v.toFixed(2), y0=this.PY(0), xs=this.xs().map(x=>x[0]/x[1]);
+    let out=\`<svg viewBox="0 0 340 255" style="width:100%;height:auto;display:block" role="img" aria-label="\${C.name}, in gold from x = 0 to 4, with the area under it cut into \${n} strips, a blue parabola through each pair of them, and the slivers between them in red">\`;
+    out+=\`<line data-k="xaxis" x1="\${this.L}" y1="\${f(y0)}" x2="\${f(this.PX(4))}" y2="\${f(y0)}" stroke="\${FIG_COL.axis}" stroke-width="1"/>\`;
+    out+=\`<line data-k="yaxis" x1="\${this.L}" y1="\${f(y0)}" x2="\${this.L}" y2="\${this.TOP}" stroke="\${FIG_COL.axis}" stroke-width="1"/>\`;
+    for(const x of [0,1,2,3,4]) out+=\`<text data-k="tick" x="\${f(this.PX(x))}" y="\${f(y0+13)}" fill="\${FIG_COL.dim}" font-size="10" text-anchor="middle">\${x}</text>\`;
+    for(const v of C.tk) out+=\`<text data-k="tick" x="\${this.L-4}" y="\${f(this.PY(v)+3)}" fill="\${FIG_COL.dim}" font-size="10" text-anchor="end">\${v}</text>\`;
+    for(let i=0;i<n;i+=2){
+      const a=xs[i], b=xs[i+2], P=this.par(a,b), top=[], gap=[];
+      for(let k=0;k<=24;k++){ const x=a+(b-a)*k/24; top.push(\`\${f(this.PX(x))},\${f(this.PY(P(x)))}\`); }
+      out+=\`<polygon data-k="arch" points="\${f(this.PX(a))},\${f(y0)} \${top.join(' ')} \${f(this.PX(b))},\${f(y0)}" fill="\${FIG_COL.a}" fill-opacity="0.22" stroke="\${FIG_COL.a}" stroke-width="1.2"/>\`;
+      for(let k=24;k>=0;k--){ const x=a+(b-a)*k/24; gap.push(\`\${f(this.PX(x))},\${f(this.PY(C.f(x)))}\`); }
+      out+=\`<polygon data-k="gap" points="\${top.join(' ')} \${gap.join(' ')}" fill="\${FIG_COL.d}" fill-opacity="0.45" stroke="none"/>\`;
+      out+=\`<line data-k="mid" x1="\${f(this.PX(xs[i+1]))}" y1="\${f(y0)}" x2="\${f(this.PX(xs[i+1]))}" y2="\${f(this.PY(C.f(xs[i+1])))}" stroke="\${FIG_COL.a}" stroke-width="1" stroke-dasharray="3 3"/>\`;
+    }
+    const pts=[]; for(let i=0;i<=160;i++){ const x=4*i/160; pts.push(\`\${f(this.PX(x))},\${f(this.PY(C.f(x)))}\`); }
+    out+=\`<polyline data-k="curve" points="\${pts.join(' ')}" fill="none" stroke="\${FIG_COL.b}" stroke-width="2.5"/>\`;
+    xs.forEach((x,i)=>{ out+=\`<circle data-k="\${i%2?'odd':'dot'}" cx="\${f(this.PX(x))}" cy="\${f(this.PY(C.f(x)))}" r="\${i%2?(n>8?2.8:3.6):(n>8?2.2:3)}" fill="\${i%2?FIG_COL.c:FIG_COL.a}"/>\`; });
+    return out+\`</svg>\`;
+  },
+  open(){ UI.go('s-simpson'); },
+  can(dn){ const k=this.ni+dn; return k>=0 && k<this.NS.length; },
+  pick(i){ this.ci=i; this.moved=0; this.touched=true; this.render(); },
+  more(){ if(!this.can(1)) return; this.ni++; this.moved=1; this.touched=true; this.render(); },
+  fewer(){ if(!this.can(-1)) return; this.ni--; this.moved=-1; this.touched=true; this.render(); },
+  again(){ this.ni=0; this.moved=0; this.touched=true; this.render(); },
+  render(){
+    document.getElementById('spwSets').innerHTML=this.CURVES.map((c,i)=>
+      \`<button class="btn sm ghost" aria-pressed="\${i===this.ci}" onclick="Simp.pick(\${i})" aria-label="Cut the area under \${c.name}">\${c.btn}</button>\`).join('');
+    document.getElementById('spwFewer').disabled=!this.can(-1);
+    document.getElementById('spwMore').disabled=!this.can(1);
+    document.getElementById('spwAgain').disabled=this.ni===0;
+    document.getElementById('spwFig').innerHTML=this.svg()+
+      \`<div class="figcap">The gold curve is f; each blue arch is the parabola through a pair of strips' three heights, and the red slivers are where it runs above or below the curve. The green heights in the middle of each pair count four times, the gold ones inside twice. \${this.n()} strips now.</div>\`;
+    document.getElementById('spwRead').innerHTML=this.working().map(l=>\`<div>\${l}</div>\`).join('');
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    document.getElementById('spwGoals').innerHTML=
+      \`<div class="small" style="margin-bottom:4px">\${this.done.size} of \${this.GOALS.length} found</div>\`+
+      this.GOALS.map(g=>\`<div class="wsGoal\${this.done.has(g.id)?' done':''}" data-goal="\${g.id}">
+        <i aria-hidden="true">\${this.done.has(g.id)?'✓':'○'}</i><span>\${g.t}\${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>\`).join('');
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('ARCH MASON','every curve cut two strips at a time','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
   }

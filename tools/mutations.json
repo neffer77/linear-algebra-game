@@ -1,88 +1,100 @@
 {
-  "change": "Elite rooms in the Deep",
+  "change": "Simpson Workshop",
   "mutations": [
     {
-      "name": "deep elite: champion",
-      "find": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
-      "replace": "    if(!foe || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
+      "name": "simpson: weights swapped",
+      "find": "this.add(this.mul([4,1],this.odd(n)),this.mul([2,1],this.even(n))))); },",
+      "replace": "this.add(this.mul([2,1],this.odd(n)),this.mul([4,1],this.even(n))))); },",
       "run": "verify"
     },
     {
-      "name": "deep elite: twice",
-      "find": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
-      "replace": "    if(!foe || foe.boss || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
+      "name": "simpson: h/2",
+      "find": "  S(n){ const ys=this.ys(n), m=ys.length-1; return this.mul(this.mul(this.h(n),[1,3]),",
+      "replace": "  S(n){ const ys=this.ys(n), m=ys.length-1; return this.mul(this.mul(this.h(n),[1,2]),",
       "run": "verify"
     },
     {
-      "name": "deep elite: anywhere",
-      "find": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
-      "replace": "    if(!foe || foe.boss || foe.elite || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
+      "name": "simpson: odd skips last",
+      "find": "  odd(n){ const ys=this.ys(n); let s=[0,1]; for(let i=1;i<ys.length-1;i+=2)",
+      "replace": "  odd(n){ const ys=this.ys(n); let s=[0,1]; for(let i=1;i<ys.length-2;i+=2)",
       "run": "verify"
     },
     {
-      "name": "deep elite: shallow",
-      "find": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
-      "replace": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !R.chance(this.ELITE_CHANCE)) return foe;",
+      "name": "simpson: ends counted in even",
+      "find": "  even(n){ const ys=this.ys(n); let s=[0,1]; for(let i=2;i<ys.length-1;i+=2)",
+      "replace": "  even(n){ const ys=this.ys(n); let s=[0,1]; for(let i=2;i<ys.length;i+=2)",
       "run": "verify"
     },
     {
-      "name": "deep elite: every fight",
-      "find": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM) || !R.chance(this.ELITE_CHANCE)) return foe;",
-      "replace": "    if(!foe || foe.boss || foe.elite || s.key!=='deep' || !(depth>=this.ELITE_FROM)) return foe;",
+      "name": "simpson: trapezoids doubled ends",
+      "find": "  T(n){ const ys=this.ys(n), m=ys.length-1; let s=this.add(ys[0],ys[m]);",
+      "replace": "  T(n){ const ys=this.ys(n), m=ys.length-1; let s=this.mul([2,1],this.add(ys[0],ys[m]));",
       "run": "verify"
     },
     {
-      "name": "deep elite: from the first",
-      "find": "  ELITE_FROM:3, ELITE_CHANCE:.2, ELITE_PAY:1.5,",
-      "replace": "  ELITE_FROM:1, ELITE_CHANCE:.2, ELITE_PAY:1.5,",
+      "name": "simpson: f4 sign",
+      "find": "     f:x=>4*x*x*x-x*x*x*x, fq:([t,b])=>[t*t*t*(4*b-t),b*b*b*b], I:[256,5], d4:[-24,1]},",
+      "replace": "     f:x=>4*x*x*x-x*x*x*x, fq:([t,b])=>[t*t*t*(4*b-t),b*b*b*b], I:[256,5], d4:[24,1]},",
       "run": "verify"
     },
     {
-      "name": "deep elite: cunning too",
-      "find": "    const f=Elite.make(foe, R.pick(Arena.eliteKinds()));",
-      "replace": "    const f=Elite.make(foe, R.pick(Elite.ORDER));",
+      "name": "simpson: area wrong",
+      "find": "     f:x=>x*x*x*x, fq:([t,b])=>[t*t*t*t,b*b*b*b], I:[1024,5], d4:[24,1]},",
+      "replace": "     f:x=>x*x*x*x, fq:([t,b])=>[t*t*t*t,b*b*b*b], I:[1024,4], d4:[24,1]},",
       "run": "verify"
     },
     {
-      "name": "deep elite: unpaid",
-      "find": "    return Object.assign(f, {gold:Math.round(foe.gold*this.ELITE_PAY)});",
-      "replace": "    return f;",
+      "name": "simpson: over said under",
+      "find": "      out.push(g[0]>0\n        ? `S is over",
+      "replace": "      out.push(g[0]<0\n        ? `S is over",
       "run": "verify"
     },
     {
-      "name": "deep elite: room plain",
-      "find": "foe: Dungeon.elite(WaveEngine.foe(depth, s.waves, Dungeon.rough(depth, s)), depth, s),",
-      "replace": "foe: WaveEngine.foe(depth, s.waves, Dungeon.rough(depth, s)),",
+      "name": "simpson: sixteenth on a cubic",
+      "find": "     ok:K=>K.moved>0 && K.cur().id!=='cubic'},",
+      "replace": "     ok:K=>K.moved>0},",
       "run": "verify"
     },
     {
-      "name": "deep elite: farsight blind",
-      "find": "    if(name==='monster') foe=this.elite(WaveEngine.foe(depth, set.waves, this.rough(depth, set)), depth, set);",
-      "replace": "    if(name==='monster') foe=WaveEngine.foe(depth, set.waves, this.rough(depth, set));",
+      "name": "simpson: cubic at any count",
+      "find": "     ok:K=>K.cur().id==='cubic' && K.n()===2},",
+      "replace": "     ok:K=>K.cur().id==='cubic'},",
       "run": "verify"
     },
     {
-      "name": "deep elite: farsight silent",
-      "find": "blows before you fall — ${read}.${this.eliteSay(f)}`;",
-      "replace": "blows before you fall — ${read}.`;",
+      "name": "simpson: beat at forty",
+      "find": "return K.touched && s[0]!==0 && Math.abs(t[0]/t[1])>30*Math.abs(s[0]/s[1]); }},",
+      "replace": "return K.touched && s[0]!==0 && Math.abs(t[0]/t[1])>40*Math.abs(s[0]/s[1]); }},",
       "run": "verify"
     },
     {
-      "name": "deep elite: say no pay",
-      "find": " It pays half again the gold.` : '';",
-      "replace": "` : '';",
+      "name": "simpson: arch one strip",
+      "find": "      const a=xs[i], b=xs[i+2], P=this.par(a,b), top=[], gap=[];",
+      "replace": "      const a=xs[i], b=xs[i+1], P=this.par(a,b), top=[], gap=[];",
       "run": "verify"
     },
     {
-      "name": "deep elite: fork silent",
-      "find": "      line = sp.foe.elite && Elite.KINDS[sp.foe.elite]\n",
-      "replace": "      line = false && Elite.KINDS[sp.foe.elite]\n",
+      "name": "simpson: arch a line",
+      "find": "    return x=>fa*(x-m)*(x-b)/((a-m)*(a-b))+fm*(x-a)*(x-b)/((m-a)*(m-b))+fb*(x-a)*(x-m)/((b-a)*(b-m)); },",
+      "replace": "    return x=>fa+(fb-fa)*(x-a)/(b-a); },",
       "run": "verify"
     },
     {
-      "name": "deep elite: fork crest",
-      "find": "    icon = sp.foe.boss?'👑':sp.foe.elite?'⭐':w.ic;",
-      "replace": "    icon = sp.foe.boss?'👑':w.ic;",
+      "name": "simpson: no odd marks",
+      "find": "    xs.forEach((x,i)=>{ out+=`<circle data-k=\"${i%2?'odd':'dot'}\"",
+      "replace": "    xs.forEach((x,i)=>{ out+=`<circle data-k=\"dot\"",
+      "run": "verify"
+    },
+    {
+      "name": "simpson: halving said doubling",
+      "find": "      const m=this.moved>0 ? this.NS[this.ni-1] : this.NS[this.ni+1], g0=this.gap(m);",
+      "replace": "      const m=this.NS[this.ni-1], g0=this.gap(m);",
+      "run": "verify"
+    },
+    {
+      "name": "simpson: more past sixteen",
+      "find": "  open(){ UI.go('s-simpson'); },\n  can(dn){ const k=this.ni+dn; return k>=0 && k<this.NS.length; },",
+      "replace": "  open(){ UI.go('s-simpson'); },\n  can(dn){ const k=this.ni+dn; return k>=0 && k<=this.NS.length; },",
       "run": "verify"
     }
   ]
