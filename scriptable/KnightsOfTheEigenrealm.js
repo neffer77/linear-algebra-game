@@ -12927,7 +12927,7 @@ const Battle = {
       tg.style.display='block';
       tg.innerHTML=Riposte.tele(this.foe.nm);
       tg.innerHTML+='<br>'+Riposte.stakes(this);   // and what the slam costs braced, and on a miss
-    } else tg.style.display='none';
+    } else { tg.style.display='none'; tg.innerHTML=''; }   // last riddle's notes are not this one's
     this.coup=Coup.ready(this);
     if(this.coup){
       tg.innerHTML=(this.slamNext ? tg.innerHTML+'<br>' : '')+Coup.tele(this.foe.nm, this.ehp);

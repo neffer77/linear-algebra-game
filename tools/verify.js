@@ -2949,6 +2949,7 @@ const coupNotes = (() => {
   const ready = next.indexOf('this.coup=Coup.ready(this);');
   want(ready > next.indexOf('this.rite = {motes:') && ready > next.indexOf("tg.style.display='none';"), 'warning', 'the last legs are judged before the rite is or the warning is cleared');
   want(next.includes("tg.innerHTML=(this.slamNext ? tg.innerHTML+'<br>' : '')+Coup.tele(this.foe.nm, this.ehp);"), 'warning', 'the question does not warn of the last legs, beside a wind-up');
+  want(next.includes("} else { tg.style.display='none'; tg.innerHTML=''; }"), 'warning', 'a riddle with nothing to say keeps the last one\'s notes, hidden but still there to be read');
   const ans = Bt.slice(Bt.indexOf('\n  answer(btn, choice){'), Bt.indexOf('\n  showExplain('));
   const okAt = ans.indexOf('    if(ok){\n      this.combo++;'), shown = ans.indexOf('} else if(this.shownWork){');
   const thr = ans.indexOf('const hit=Coup.through(this, Elite.through(this, dmg)), was=this.ehp;');
