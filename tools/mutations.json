@@ -1,75 +1,75 @@
 {
-  "change": "Find the slip: the trapezoid workshop's fourth mode",
+  "change": "Find the slip: the Simpson workshop's fourth mode",
   "mutations": [
     {
-      "name": "trapslip: width slip divides by n",
-      "find": "    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;",
+      "name": "simpslip: pair slip takes one strip",
+      "find": "    const h = s==='pair' ? F.mul(S.h,[2,1]) : S.h;",
       "replace": "    const h = S.h;",
       "run": "verify"
     },
     {
-      "name": "trapslip: sq slip squares c·x",
-      "find": "      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });",
+      "name": "simpslip: pow slip takes x⁴",
+      "find": "      return s==='pow' ? F.add(F.mul(cx2,cx2),[S.k,1]) : F.f(S,x); });",
       "replace": "      return F.f(S,x); });",
       "run": "verify"
     },
     {
-      "name": "trapslip: double slip doubles the inside",
-      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
-      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : 2);",
+      "name": "simpslip: swap slip keeps the weights",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : (i%2===1)!==(s==='swap') ? 4 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : (i%2===1) ? 4 : 2);",
       "run": "verify"
     },
     {
-      "name": "trapslip: half slip halves",
-      "find": "    const by = s==='half' ? h : F.mul(h,[1,2]);",
-      "replace": "    const by = F.mul(h,[1,2]);",
+      "name": "simpslip: inside all weighed 4",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : (i%2===1)!==(s==='swap') ? 4 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : s==='swap' ? 2 : 4);",
       "run": "verify"
     },
     {
-      "name": "trapslip: ends doubled too",
-      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
-      "replace": "    const wt=ys.map((_,i)=>i===n || s==='double' ? 1 : 2);",
+      "name": "simpslip: third slip keeps h/3",
+      "find": "    const by=F.mul(h, s==='third' ? [1,2] : [1,3]);",
+      "replace": "    const by=F.mul(h, [1,3]);",
       "run": "verify"
     },
     {
-      "name": "trapslip: line numbers off by one",
-      "find": "  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },",
-      "replace": "  at(s){ return {width:0, sq:2, double:1, half:3}[s]; },",
+      "name": "simpslip: line numbers off by one",
+      "find": "  at(s){ return {pair:0, pow:1, swap:2, third:3}[s]; },",
+      "replace": "  at(s){ return {pair:0, pow:1, swap:3, third:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "trapslip: big fractions",
-      "find": "  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },",
-      "replace": "  small(f){ return Math.abs(f[0])<=999; },",
+      "name": "simpslip: big fractions",
+      "find": "  small(f){ return Math.abs(f[0])<=999 && f[1]<=48; },",
+      "replace": "  small(f){ return f[1]<=48; },",
       "run": "verify"
     },
     {
-      "name": "trapslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];",
+      "name": "simpslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const [a,n,h]",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const [a,n,h]",
       "run": "verify"
     },
     {
-      "name": "trapslip: the same curve twice",
-      "find": "    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }",
-      "replace": "    S=this.build(prev && prev.slip);",
+      "name": "simpslip: the same curve twice",
+      "find": "    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  terms",
+      "replace": "    S=this.build(prev && prev.slip);\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  terms",
       "run": "verify"
     },
     {
-      "name": "trapslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
+      "name": "simpslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PARABOLA MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PARABOLA MENDER'",
       "run": "verify"
     },
     {
-      "name": "trapslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]",
+      "name": "simpslip: not offered",
+      "find": ",['slip','🔎 Find the slip',\"See Simpson's estimate worked out, and find the line where it goes wrong\"]]",
       "replace": "]",
       "run": "verify"
     },
     {
-      "name": "trapslip: Tome silent",
-      "find": " Or find the slip: see T worked out, and find the line that goes wrong.",
+      "name": "simpslip: Tome silent",
+      "find": " Or find the slip: see S worked out, and find the wrong line.",
       "replace": "",
       "run": "verify"
     }
