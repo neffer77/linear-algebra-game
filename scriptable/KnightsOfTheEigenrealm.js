@@ -2151,7 +2151,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TRAPEZOID WORKSHOP ============ -->
   <div class="screen" id="s-trapezoid">
     <div class="panel"><h2>🪟 Trapezoid Workshop</h2><div class="sub">Cut the area under a curve into strips and join the heights at their edges with straight lines: T = h/2 × (ends + 2 × inside). Double the strips and watch the gap to the true area fall to a quarter, over a curve that bends up and under one that bends down.</div></div>
-    <div id="tzwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick the estimate, or call it over or under"></div>
+    <div id="tzwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick the estimate, call it over or under, or find the slip"></div>
     <div class="panel">
       <div id="tzqBox"></div>
       <div id="tzwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -21267,7 +21267,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪟 Trapezoid Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x², 4x − x² or a line into 1 to 16 strips and add the trapezoids: over a curve that bends up, under one that bends down, exact on a line, and a quarter the gap each time the strips double. Then turn it round: see a curve, its strips and their heights, and pick which of four numbers is T. Or call it over or under: see four curves cut into strips, and say whether each T is over the area, under it, or exact.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x², 4x − x² or a line into 1 to 16 strips of trapezoids: over a curve that bends up, under one that bends down, exact on a line, and a quarter the gap as the strips double. Then turn it round: see a curve, its strips and their heights, and pick which of four numbers is T. Or call it over or under: see four curves cut into strips, and say whether each T is over the area, under it, or exact. Or find the slip: see T worked out, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeTrap" style="width:auto;margin-top:8px" onclick="Trap.open()">Open the trapezoid workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -45633,6 +45633,128 @@ const TrapPick = {
   }
 };
 
+/* -------------------- find the slip (trapezoid workshop) -------------------- */
+/* Find the slip. A curve c·x² + k on [a, b], cut into n strips, and the
+   trapezoid estimate T worked in four lines: the strip width h, the heights
+   at the strip edges, the sum with the end heights once and the inside ones
+   twice, and T = h/2 times that sum. One line holds a slip people make (the
+   width divided by the number of heights instead of strips, c·x² taken as
+   (c·x)², the inside heights left single, or h where the rule has h/2) and
+   every line after it follows from that slip correctly, so T comes out
+   wrong. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip, found, is named and put right, and T is set beside the
+   exact area it overshoots. Nothing is saved. */
+const TrapSlip = {
+  SLIPS:['width','sq','double','half'],
+  RULE:'T is worked line by line: the strip width h = (b − a)/n, then the heights f(x) at the strip edges, then their sum with the end heights once and the inside ones twice, then T = h/2 × that sum. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>TrapPick,
+  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, n=S.n, a=[S.a,1], W=F.add(F.b(S),[-S.a,1]);
+    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;              // the width, over the strips or over the heights
+    const xs=[...Array(n+1)].map((_,i)=>F.add(a,F.mul([i,1],h)));
+    const ys=xs.map(x=>{ const cx=F.mul([S.c,1],x);                          // c·x², or (c·x)²
+      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });
+    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);        // the inside heights twice, or once
+    const sum=F.sum(ys.map((y,i)=>F.mul([wt[i],1],y)));
+    const by = s==='half' ? h : F.mul(h,[1,2]);                             // h/2, or h
+    return {h, xs, ys, wt, sum, by, T:F.mul(by,sum)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a fraction a hand can carry: nothing over 999 on top or 32 underneath
+  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },
+  ok(S){
+    const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
+    if(S.slip==='sq' && S.c<2) return false;                               // (1·x)² is x²: no slip to see
+    if(![v,r].every(c=>[c.h, ...c.xs, ...c.ys, c.sum, c.T].every(f=>this.small(f)))) return false;
+    return F.fs(v.T)!==F.fs(r.T);
+  },
+  HS:[[1,2],[1,1],[1,1],[2,1]],
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const n=R.i(2,4), h=this.HS[R.i(0,3)];
+      if(n*h[0]/h[1]>4) continue;
+      const S={c:(s==='sq' ? [2,3] : [1,1,2,3])[R.i(0,s==='sq' ? 1 : 3)], k:R.i(0,3), a:R.i(0,1), n, h, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:2, k:1, a:0, n:2, h:[1,1], slip:'half'};
+  },
+  same(A,B){ return A.c===B.c && A.k===B.k && A.a===B.a && A.n===B.n && A.h[0]===B.h[0] && A.h[1]===B.h[1]; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const F=this.P(), v=this.carry(S), n=S.n;
+    return [
+      \`Width: h = (\${F.fs(F.b(S))} − \${neg(S.a)})/\${S.slip==='width' ? n+1 : n} = \${F.fs(v.h)}\`,
+      \`Heights: at x = \${v.xs.map(x=>F.fs(x)).join(', ')}, f = \${v.ys.map(y=>F.fs(y)).join(', ')}\`,
+      \`Sum: \${v.ys.map((y,i)=>v.wt[i]===2 ? \`2 × \${F.pb(y)}\` : F.fs(y)).join(' + ')} = \${F.fs(v.sum)}\`,
+      \`So T = \${S.slip==='half' ? 'h' : 'h/2'} × \${F.pb(v.sum)} = \${F.pb(v.by)} × \${F.pb(v.sum)} = \${F.fs(v.T)}\`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), n=S.n, W=F.add(F.b(S),[-S.a,1]), x1=v.xs[1];
+    if(i===0) return \`Line 1 holds: \${n} strips share the \${F.fs(W)} from \${neg(S.a)} to \${F.fs(F.b(S))} equally, so each is \${F.pb(W)}/\${n} = \${F.fs(v.h)} wide. The strips are counted, not the \${n+1} heights at their edges.\`;
+    if(i===1) return \`Line 2 holds: the strip edges sit \${F.fs(v.h)} apart from x = \${neg(S.a)}, and each height is \${F.fw(S)} there, x squared first: at x = \${F.fs(x1)}, \${S.c===1 ? '' : \`\${S.c} × \`}\${F.pb(x1)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(v.ys[1])}.\`;
+    if(i===2) return \`Line 3 holds: the end heights count once and the inside ones twice, since each inside height is the edge of two strips and so a side of two trapezoids.\`;
+    return \`Line 4 holds: each trapezoid is h wide times half the sum of its two sides, so T is h/2 times line 3: \${F.pb(v.by)} × \${F.pb(v.sum)} = \${F.fs(v.T)}.\`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), n=S.n, W=F.add(F.b(S),[-S.a,1]), x1=T.xs[1], c=S.c;
+    if(S.slip==='width') return \`Line 1 is the slip: it divides by \${n+1}, the number of heights, where the rule divides by \${n}, the number of strips. \${n} strips over a width of \${F.fs(W)} are \${F.pb(W)}/\${n} = \${F.fs(T.h)} wide each.\`;
+    if(S.slip==='sq') { const w=F.mul([c,1],x1); return \`Line 2 is the slip: it squares \${c}x as a whole, (\${c}x)², where \${c}x² squares x alone and then multiplies by \${c}. At x = \${F.fs(x1)} that is \${c} × \${F.pb(x1)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(T.ys[1])}, not \${F.pb(w)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(F.add(F.mul(w,w),[S.k,1]))}.\`; }
+    if(S.slip==='double') return \`Line 3 is the slip: it adds the inside heights once. Each is the edge of two strips, so it counts twice: \${T.ys.map((y,i)=>T.wt[i]===2 ? \`2 × \${F.pb(y)}\` : F.fs(y)).join(' + ')} = \${F.fs(T.sum)}.\`;
+    return \`Line 4 is the slip: it multiplies by h where the rule has h/2. A trapezoid's area is its width times half the sum of its two sides, so T = \${F.pb(T.by)} × \${F.pb(T.sum)}.\`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S)), A=F.v(S,'exact'), gap=F.add(T.T,[-A[0],A[1]]);
+    return \`\${this.named(S)} Done right, T = \${F.fs(T.T)}. The exact area is \${F.fs(A)}, so T is over by \${F.fs(gap)}: \${F.fw(S)} bends up, and every straight top runs above it. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('STRIP MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Trap.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="tzsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">f(x) = \${F.fw(S)} on [\${neg(S.a)}, \${F.fs(F.b(S))}], cut into \${S.n} strips</div>\`;
+    out+=\`<div id="tzsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="TrapSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="tzsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Over or under? The trapezoid workshop's third mode ----------
    Four curves, each cut into strips, and the player calls the trapezoid
    estimate T over the area, under it, or exact. Each trapezoid's top is a
@@ -45931,11 +46053,11 @@ const Trap = {
   tab:'hand', // cut by hand, or which estimate
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tzwTab').innerHTML=[['hand','🪟 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?','See a curve, its strips and their heights, and pick which number is the trapezoid estimate'],['turn','🔺 Over or under?','See four curves cut into strips, and call each trapezoid estimate over the area, under it, or exact']]
+    document.getElementById('tzwTab').innerHTML=[['hand','🪟 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?','See a curve, its strips and their heights, and pick which number is the trapezoid estimate'],['turn','🔺 Over or under?','See four curves cut into strips, and call each trapezoid estimate over the area, under it, or exact'],['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Trap.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tzwSets','tzwFig','tzwMoveRow','tzwRead','tzwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('tzqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrapPick.html() : TrapTurn.html();
+    document.getElementById('tzqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrapPick.html() : this.tab==='turn' ? TrapTurn.html() : TrapSlip.html();
     if(pick) return;
     document.getElementById('tzwSets').innerHTML=this.CURVES.map((c,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.ci}" onclick="Trap.pick(\${i})" aria-label="Cut the area under \${c.name}">\${c.btn}</button>\`).join('');

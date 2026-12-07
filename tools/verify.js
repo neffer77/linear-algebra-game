@@ -42200,6 +42200,167 @@ const newtonSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  steps mended             ${pad(newtonSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Newton's method workshop, every line read back off its button and worked again from the curve alone, exactly one going wrong at its slip's own line, the tangent meeting the axis at the right x₁ and not the slip's; ${newtonSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the trapezoid workshop. Every round's four lines are read
+   back off their buttons and checked from the curve, its interval and its
+   strip count alone, as the page shows them above: line 1 against the width
+   of the interval shared among the strips, line 2 against stepping the edges
+   from a by line 1's h and putting each into c·x² + k, line 3 against line
+   2's heights with the ends once and the inside ones twice, and line 4
+   against h/2 times line 3, with every fraction worked again here. Exactly
+   one line must go wrong, at the slip's own line and as the slip it is
+   named, each line after it following from it correctly, and T must come
+   out wrong; the right T must lie over the exact area, as it must over a
+   curve that bends up. */
+const trapSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.shuffle = a => a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Trap = {render(){ env.renders++; }};" +
+    cut('const TrapPick = {', '/* -------------------- find the slip (trapezoid workshop)') +
+    cut('const TrapSlip = {', "/* ---------- Over or under? The trapezoid workshop's third mode") + 'return TrapSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const add = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const sub = (a, b) => add(a, [-b[0], b[1]]);
+  const mul = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
+  const dv = (a, b) => Q(a[0] * b[1], a[1] * b[0]);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pb = f => (f[1] === 1 ? fs2(f) : `(${fs2(f)})`);
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  // a number as the page writes it, read back: whole or p/q, a minus as −
+  const num = t => { const m = String(t).match(/^(−?)(\d+)(?:\/(\d+))?$/); if (!m) return null; const v = Q((m[1] ? -1 : 1) * +m[2], m[3] ? +m[3] : 1); return fs2(v) === t ? v : null; };
+  const unb = t => (/^\(.*\)$/.test(t) ? t.slice(1, -1) : t);
+  const read = () => txt(S.html().split('id="tzsRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['width', 'sq', 'double', 'half'];
+  if (S.round !== null || S.found !== 0) fail('trapslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, starts = {}, wholes = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, D = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[D.slip] = (kinds[D.slip] || 0) + 1;
+      if (!LINE.includes(D.slip)) fail('trapslip', key, `the slip ${D.slip} is not one of the four`);
+      if (prev && prev.slip === D.slip) fail('trapslip', key, 'the same slip comes twice in a row');
+      if (prev && prev.c === D.c && prev.k === D.k && prev.a === D.a && prev.n === D.n && eq(prev.h, D.h)) fail('trapslip', key, 'the same curve comes twice in a row');
+      prev = D;
+      const h0 = S.html();
+      // the curve, its interval and its strips as shown, read back
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^f\(x\) = (\d?)x²(?: \+ (\d))? on \[(−?\d+), (\d+(?:\/\d+)?)\], cut into (\d) strips 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ') || !im) { fail('trapslip', key, 'the rule and the curve are not shown first'); continue; }
+      const c = im[1] === '' ? 1 : +im[1], kk = im[2] ? +im[2] : 0, A = num(im[3]), B = num(im[4]), n = +im[5];
+      if (!A || !B || c < 1 || c > 3 || kk > 3 || n < 2 || n > 4 || A[0] < 0 || A[0] > 1 || A[1] !== 1) { fail('trapslip', key, `the curve is not as dealt: ${im[0]}`); continue; }
+      const W = sub(B, A);
+      if (W[0] <= 0 || W[0] > 4 * W[1]) fail('trapslip', key, `the interval is ${fs2(W)} wide`);
+      starts[A[0]] = (starts[A[0]] || 0) + 1;
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="TrapSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('trapslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]);
+      const bad = [], kind = [];
+      const f = x => add(mul([c, 1], mul(x, x)), [kk, 1]);
+      // line 1: the width over the strips, or over the heights
+      const m1 = L[0].match(/^Width: h = \((\d+(?:\/\d+)?) − (\d)\)\/(\d) = (\d+(?:\/\d+)?)$/);
+      if (!m1 || fs2(B) !== m1[1] || fs2(A) !== m1[2]) { fail('trapslip', key, `line 1 does not share the interval: ${L[0]}`); continue; }
+      const H = num(m1[4]);
+      if (!H || !eq(H, dv(W, [+m1[3], 1]))) { fail('trapslip', key, `line 1 divides wrongly: ${L[0]}`); continue; }
+      if (+m1[3] === n + 1) { bad.push(0); kind[0] = 'width'; } else if (+m1[3] !== n) { fail('trapslip', key, `line 1 divides by ${m1[3]}: ${L[0]}`); continue; }
+      // line 2: the edges stepped by line 1's h, and the heights there, or c·x squared whole
+      const m2 = L[1].match(/^Heights: at x = (.+), f = (.+)$/);
+      const X = m2 && m2[1].split(', ').map(num), Y = m2 && m2[2].split(', ').map(num);
+      if (!m2 || X.length !== n + 1 || Y.length !== n + 1 || X.some(v => !v) || Y.some(v => !v)) { fail('trapslip', key, `line 2 does not read back: ${L[1]}`); continue; }
+      if (X.some((x, i) => !eq(x, add(A, mul([i, 1], H))))) { fail('trapslip', key, `line 2's edges do not step by line 1's h: ${L[1]}`); continue; }
+      const Yr = X.map(f), Ys = X.map(x => add(mul(mul([c, 1], x), mul([c, 1], x)), [kk, 1]));
+      if (Y.every((y, i) => eq(y, Yr[i]))) { /* holds */ } else if (c > 1 && Y.every((y, i) => eq(y, Ys[i]))) { bad.push(1); kind[1] = 'sq'; } else { fail('trapslip', key, `line 2 is neither right nor a known slip: ${L[1]}`); continue; }
+      // line 3: the heights of line 2 summed, the ends once and the inside twice, or every one once
+      const m3 = L[2].match(/^Sum: (.+) = (\d+(?:\/\d+)?)$/), terms = m3 ? m3[1].split(' + ') : [];
+      if (!m3 || terms.length !== n + 1) { fail('trapslip', key, `line 3 does not read back: ${L[2]}`); continue; }
+      const wt = terms.map((t, i) => { const tw = t.match(/^2 × (.+)$/); const v = num(unb(tw ? tw[1] : t)); return v && eq(v, Y[i]) && (!tw || t === `2 × ${pb(Y[i])}`) && (tw || t === fs2(Y[i])) ? (tw ? 2 : 1) : 0; });
+      if (wt.includes(0)) { fail('trapslip', key, `line 3 does not take line 2's heights: ${L[2]}`); continue; }
+      const Sm = num(m3[2]);
+      if (!Sm || !eq(Sm, Y.reduce((s, y, i) => add(s, mul([wt[i], 1], y)), [0, 1]))) { fail('trapslip', key, `line 3 adds up wrongly: ${L[2]}`); continue; }
+      if (wt.every((w, i) => w === (i === 0 || i === n ? 1 : 2))) { /* holds */ } else if (wt.every(w => w === 1)) { bad.push(2); kind[2] = 'double'; } else { fail('trapslip', key, `line 3 weighs the heights as ${wt.join()}: ${L[2]}`); continue; }
+      // line 4: h/2 times line 3, or h
+      const half = mul(H, [1, 2]);
+      let T;
+      const m4 = L[3].match(/^So T = (h\/2|h) × (.+) = (.+) × (.+) = (\d+(?:\/\d+)?)$/);
+      if (!m4 || m4[2] !== pb(Sm) || m4[4] !== pb(Sm)) { fail('trapslip', key, `line 4 does not take line 3's sum: ${L[3]}`); continue; }
+      const by = m4[1] === 'h' ? H : half;
+      if (m4[3] !== pb(by) || !(T = num(m4[5])) || !eq(T, mul(by, Sm))) { fail('trapslip', key, `line 4 multiplies wrongly: ${L[3]}`); continue; }
+      if (m4[1] === 'h') { bad.push(3); kind[3] = 'half'; }
+      if (bad.length !== 1) { fail('trapslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(D.slip) || kind[at] !== D.slip) fail('trapslip', key, `line ${at + 1} goes wrong as ${kind[at]}, but the round is ${D.slip}`);
+      // done right, from the curve alone: T, the exact area, and T over it
+      const Hr = dv(W, [n, 1]), Xr = [...Array(n + 1)].map((_, i) => add(A, mul([i, 1], Hr))), Fr = Xr.map(f);
+      const Sr = Fr.reduce((s, y, i) => add(s, mul([i === 0 || i === n ? 1 : 2, 1], y)), [0, 1]), Tr = mul(mul(Hr, [1, 2]), Sr);
+      const cube = x => mul(x, mul(x, x)), anti = x => add(mul(Q(c, 3), cube(x)), mul([kk, 1], x)), Ex = sub(anti(B), anti(A)), gap = sub(Tr, Ex);
+      wholes[Tr[1] === 1] = (wholes[Tr[1] === 1] || 0) + 1;
+      if (eq(T, Tr)) fail('trapslip', key, 'the slip leaves T right');
+      if (gap[0] <= 0) fail('trapslip', key, `T = ${fs2(Tr)} is not over the exact area ${fs2(Ex)}`);
+      if (!eq(gap, mul(Q(c, 6), mul(W, mul(Hr, Hr))))) fail('trapslip', key, 'the gap is not c·(b − a)·h²/6');
+      if ([H, ...X, ...Y, Sm, T, Hr, ...Fr, Sr, Tr].some(v => Math.abs(v[0]) > 999 || v[1] > 32)) fail('trapslip', key, 'a number is too big to work by hand');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('trapslip', key, `before a pick the readout says ${read()}`);
+      const fw = `${c === 1 ? '' : c}x²${kk ? ` + ${kk}` : ''}`;
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('trapslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: ${n} strips share the ${fs2(W)} from ${fs2(A)} to ${fs2(B)} equally, so each is ${pb(W)}/${n} = ${fs2(Hr)} wide. The strips are counted, not the ${n + 1} heights at their edges.`,
+          `Line 2 holds: the strip edges sit ${fs2(H)} apart from x = ${fs2(A)}, and each height is ${fw} there, x squared first: at x = ${fs2(X[1])}, ${c === 1 ? '' : `${c} × `}${pb(X[1])}²${kk ? ` + ${kk}` : ''} = ${fs2(f(X[1]))}.`,
+          'Line 3 holds: the end heights count once and the inside ones twice, since each inside height is the edge of two strips and so a side of two trapezoids.',
+          `Line 4 holds: each trapezoid is h wide times half the sum of its two sides, so T is h/2 times line 3: ${pb(half)} × ${pb(Sm)} = ${fs2(T)}.`][i];
+        if (i === 1 && !eq(Y[1], f(X[1]))) fail('trapslip', key, 'a line 2 that holds is not the right height');
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('trapslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const hh = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TrapSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) || (hh.match(/ disabled /g) || []).length !== qq + 1) fail('trapslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('trapslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('trapslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('trapslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('trapslip', key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'STRIP MENDER / 5 slips found') fail('trapslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('trapslip', key, `the toast is ${env.toasts[nt]}`); }
+      const cx = mul([c, 1], Xr[1]);
+      const named = {
+        width: `Line 1 is the slip: it divides by ${n + 1}, the number of heights, where the rule divides by ${n}, the number of strips. ${n} strips over a width of ${fs2(W)} are ${pb(W)}/${n} = ${fs2(Hr)} wide each.`,
+        sq: `Line 2 is the slip: it squares ${c}x as a whole, (${c}x)², where ${c}x² squares x alone and then multiplies by ${c}. At x = ${fs2(Xr[1])} that is ${c} × ${pb(Xr[1])}²${kk ? ` + ${kk}` : ''} = ${fs2(Fr[1])}, not ${pb(cx)}²${kk ? ` + ${kk}` : ''} = ${fs2(add(mul(cx, cx), [kk, 1]))}.`,
+        double: `Line 3 is the slip: it adds the inside heights once. Each is the edge of two strips, so it counts twice: ${Fr.map((y, i) => (i === 0 || i === n ? fs2(y) : `2 × ${pb(y)}`)).join(' + ')} = ${fs2(Sr)}.`,
+        half: `Line 4 is the slip: it multiplies by h where the rule has h/2. A trapezoid's area is its width times half the sum of its two sides, so T = ${pb(mul(Hr, [1, 2]))} × ${pb(Sr)}.`
+      }[D.slip];
+      const after = `${named} Done right, T = ${fs2(Tr)}. The exact area is ${fs2(Ex)}, so T is over by ${fs2(gap)}: ${fw} bends up, and every straight top runs above it. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('trapslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('trapslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  if ((starts[0] || 0) < rounds * 0.25 || (starts[1] || 0) < rounds * 0.25) fail('trapslip', 'deal', `the interval starts at 1 in ${starts[1] || 0} of ${rounds} rounds`);
+  if ((wholes.true || 0) < rounds * 0.2 || (wholes.false || 0) < rounds * 0.2) fail('trapslip', 'deal', `T is whole in ${wholes.true || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('trapslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]")) fail('trapslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.tab==='turn' ? TrapTurn.html() : TrapSlip.html();")) fail('trapslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see T worked out, and find the line that goes wrong.</div>')) fail('trapslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  strips mended            ${pad(trapSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trapezoid workshop, every line read back off its button and worked again from the curve, its interval and its strips alone, exactly one going wrong at its slip's own line, the right T over the exact area by c·(b − a)·h²/6; ${trapSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
