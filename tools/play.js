@@ -425,6 +425,7 @@ const SUITES = [
   require('./play/chainslip'), // see dy/dx worked by the chain rule, find the line that goes wrong
   require('./play/productpick'), // see y = f(x) · g(x), pick which of four formulas is its slope
   require('./play/productturn'), // see four products at a point each, call each rising, flat or falling
+  require('./play/productslip'), // see a product rule slope worked through, find the line where it goes wrong
   require('./play/quotpick'), // see y = f(x) / g(x), pick which of four formulas is its slope
   require('./play/quotturn'), // see four fractions y = f/g, call whether each is rising, flat or falling at its point
   require('./play/quotslip'), // see a quotient rule slope worked through, find the line where it goes wrong

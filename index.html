@@ -1475,7 +1475,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ PRODUCT RULE WORKSHOP ============ -->
   <div class="screen" id="s-product">
     <div class="panel"><h2>🌾 Product Rule Workshop</h2><div class="sub">A field f(x) wide and g(x) deep has area f × g. Move x on by h and watch where the new area comes from: a strip down the side, a strip along the top and a corner. Close h in and the corner vanishes, leaving f′g + fg′.</div></div>
-    <div id="pdMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Grow the field, pick dy/dx, or call each slope"></div>
+    <div id="pdMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Grow the field, pick dy/dx, call each slope, or find the slip"></div>
     <div class="panel">
       <div id="pdPick"></div>
       <div id="pdSets" class="wsModes" role="group" aria-label="Which field"></div>
@@ -20900,7 +20900,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌾 Product Rule Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Grow a field f wide and g deep, and see its new area arrive as two strips and a corner. The corner vanishes, and the strips are f′g + fg′. Then turn it round: see y = f(x) · g(x), and pick which of four formulas is its slope. Or call it: see four products, each at a point, and say whether each is rising, flat or falling there.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Grow a field f wide and g deep, and see its new area arrive as two strips and a corner. The corner vanishes, and the strips are f′g + fg′. Then turn it round: see y = f(x) · g(x), and pick which of four formulas is its slope. Or call it: see four products, each at a point, and say whether each is rising, flat or falling there. Or find the slip: see a product rule slope worked out, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeProduct" style="width:auto;margin-top:8px" onclick="Product.open()">Open the product rule workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -30180,11 +30180,11 @@ const Product = {
   pick(i){ this.si=i; this.k=this.START; this.touched=true; this.render(); },
   moveH(by){ const v=this.k+by; if(v<0 || v>=this.H.length) return; this.k=v; this.touched=true; this.render(); },
   render(){
-    document.getElementById('pdMode').innerHTML=[['field','🌾 Grow the field','Grow the field and watch its new area arrive as two strips and a corner'],['pick','🎯 Which dy/dx?','See y = f(x) · g(x) and pick which of four formulas is its slope'],['turn','📉 Rising or falling?','See four products y = f(x) · g(x), each at a point, and call each rising, flat or falling']]
+    document.getElementById('pdMode').innerHTML=[['field','🌾 Grow the field','Grow the field and watch its new area arrive as two strips and a corner'],['pick','🎯 Which dy/dx?','See y = f(x) · g(x) and pick which of four formulas is its slope'],['turn','📉 Rising or falling?','See four products y = f(x) · g(x), each at a point, and call each rising, flat or falling'],['slip','🔎 Find the slip','See a product rule slope worked through, and find the line where it goes wrong']]
       .map(([m,t,l])=>`<button class="btn sm ghost" aria-pressed="${this.mode===m}" onclick="Product.setMode('${m}')" aria-label="${l}">${t}</button>`).join('');
     const pick=this.mode!=='field';
     for(const id of ['pdSets','pdFig','pdHs','pdRead','pdGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('pdPick').innerHTML=!pick ? '' : this.mode==='pick' ? ProductPick.html() : ProductTurn.html();
+    document.getElementById('pdPick').innerHTML=!pick ? '' : this.mode==='pick' ? ProductPick.html() : this.mode==='turn' ? ProductTurn.html() : ProductSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('pdSets').innerHTML=this.SETS.map((s,i)=>
@@ -30206,6 +30206,169 @@ const Product = {
         Celebrate.banner('MASTER OF THE FIELD','every strip and corner read','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip. The product rule workshop's fourth mode ----------
+   y = f(x) · g(x) is worked through in four lines: f and its slope f′, then
+   g and its slope g′, then the product rule dy/dx = f′g + fg′, then its value
+   at one x. One line holds a slip people make, and every line after it
+   follows from that slip correctly, so the value comes out wrong and the
+   knight checks each line to find where. The slips: a constant let into f′,
+   a constant let into g′, the two slopes multiplied (the corner the field
+   shows vanishing), fg′ taken away as the quotient rule does, fg′ left out,
+   and 2x at a number worked as 2 plus it. A line that holds is shut and
+   checked; the slip, found, is named and put right, and the value is checked
+   with a nudge of the curve. No two rounds in a row share a slip. Nothing is
+   saved, and there is no clock. */
+const ProductSlip = {
+  SLIPS:['fconst','gconst','slopes','minus','one','twox'],
+  RULE:'dy/dx is worked through line by line: f and its slope f′, g and its slope g′, then the product rule dy/dx = f′g + fg′, then its value at one x. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  H:0.001,
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  pm:b=>b>0 ? ' + '+b : b<0 ? ' − '+(-b) : '',
+  // f is a x + b or x² + b, and g is p x + q or x² + q
+  ex(sq,a,b){ return sq ? 'x²'+this.pm(b) : (a===1?'':a)+'x'+this.pm(b); },
+  d(sq,a){ return sq ? '2x' : String(a); },
+  val(sq,a,b,x){ return sq ? x*x+b : a*x+b; },
+  // the slope at x: 2x for x², worked as 2 + x when that is the slip
+  dVal(sq,a,x,twox){ return sq ? (twox ? 2+x : 2*x) : a; },
+  // a slope that lets the constant in: 2x + b, or a + b
+  dSlip(sq,a,b){ return sq ? '2x'+this.pm(b) : String(a+b); },
+  dSlipVal(sq,a,b,x){ return sq ? 2*x+b : a+b; },
+  F(S){ return this.ex(S.fq,S.a,S.b); },
+  G(S){ return this.ex(S.gq,S.p,S.q); },
+  at(s){ return {fconst:0,gconst:1,slopes:2,minus:2,one:2,twox:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, x=S.x0, tw=s==='twox';
+    const fd = s==='fconst' ? this.dSlip(S.fq,S.a,S.b) : this.d(S.fq,S.a);
+    const gd = s==='gconst' ? this.dSlip(S.gq,S.p,S.q) : this.d(S.gq,S.p);
+    const fv=this.val(S.fq,S.a,S.b,x), gv=this.val(S.gq,S.p,S.q,x);
+    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x,tw);
+    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x,tw);
+    const A=fdv*gv, B=fv*gdv;
+    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;
+    return {fd, gd, fv, gv, fdv, gdv, N};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const T=this.carry(this.right(S)), v=this.carry(S), s=S.slip;
+    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;
+    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;
+    if(s==='gconst' && (S.q===0 || (!S.gq && S.p+S.q<1))) return false;
+    if(s==='twox' && !S.fq && !S.gq) return false;
+    if(Math.abs(v.N)>99) return false;
+    return v.N!==T.N;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const S={fq:R.i(0,2)===0, a:R.i(1,3), b:R.i(-3,3), gq:R.i(0,1)===0, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || this.F(S)+this.G(S)+S.x0!==this.F(prev)+this.G(prev)+prev.x0) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a part in brackets once it has more than one piece
+  br(t){ return t.includes(' ') ? '('+t+')' : t; },
+  // two parts multiplied: a bare number goes first, right against x or a bracket; a 1 is left out
+  term(A,B){
+    const [P,Q]=/^\d+$/.test(B) && !/^\d+$/.test(A) ? [B,A] : [A,B];
+    if(P==='1') return Q;
+    if(Q==='1') return P;
+    if(/^\d+$/.test(P)) return /^\d+$/.test(Q) ? P+' × '+Q : /^[x(]/.test(Q) ? P+Q : P+' '+Q;
+    return P+' · '+Q;
+  },
+  // dy/dx in x, as line 3 writes it
+  three(S,v){
+    const s=S.slip;
+    const T1=this.term(this.br(v.fd), this.br(this.G(S))), T2=this.term(this.br(this.F(S)), this.br(v.gd));
+    if(s==='slopes') return this.term(this.br(v.fd), this.br(v.gd));
+    if(s==='minus') return `${T1} − ${T2}`;
+    if(s==='one') return T1;
+    return `${T1} + ${T2}`;
+  },
+  // line 4's sum: the parts at x, then what they come to
+  four(S,v){
+    const s=S.slip, A=`${this.pn(v.fdv)} × ${this.pn(v.gv)}`, B=`${this.pn(v.fv)} × ${this.pn(v.gdv)}`;
+    const sum = s==='slopes' ? `${this.pn(v.fdv)} × ${this.pn(v.gdv)}` : s==='minus' ? `${A} − ${B}` : s==='one' ? A : `${A} + ${B}`;
+    return `${sum} = ${neg(v.N)}`;
+  },
+  lines(S){
+    const v=this.carry(S);
+    return [
+      `f = ${this.F(S)}, so f′ = ${v.fd}`,
+      `g = ${this.G(S)}, so g′ = ${v.gd}`,
+      `dy/dx = f′g + fg′ = ${this.three(S,v)}`,
+      `At x = ${neg(S.x0)}, f = ${neg(v.fv)}, f′ = ${neg(v.fdv)}, g = ${neg(v.gv)} and g′ = ${neg(v.gdv)}, so dy/dx = ${this.four(S,v)}`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S);
+    if(i===0) return `Line 1 holds: the slope of ${this.F(S)} is ${this.d(S.fq,S.a)}${S.b ? `, and the ${neg(S.b)} only shifts f, so it adds nothing to the slope` : ''}.`;
+    if(i===1) return `Line 2 holds: the slope of ${this.G(S)} is ${this.d(S.gq,S.p)}${S.q ? `, and the ${neg(S.q)} only shifts g, so it adds nothing to the slope` : ''}.`;
+    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g and adds fg′.`;
+    return `Line 4 holds: put x = ${neg(S.x0)} into line 3 as it stands, and it gives ${this.four(S,v)}.`;
+  },
+  named(S){
+    const T=this.carry(this.right(S)), right=this.three(this.right(S),T), x=S.x0;
+    if(S.slip==='fconst') return `Line 1 is the slip: it lets the ${neg(S.b)} into the slope. A constant only shifts f up or down, so f′ = ${this.d(S.fq,S.a)}.`;
+    if(S.slip==='gconst') return `Line 2 is the slip: it lets the ${neg(S.q)} into the slope. A constant only shifts g up or down, so g′ = ${this.d(S.gq,S.p)}.`;
+    if(S.slip==='slopes') return `Line 3 is the slip: it multiplies the two slopes, f′g′. That is only the corner, which vanishes as the step shrinks; the slope is the two strips added: dy/dx = ${right}.`;
+    if(S.slip==='minus') return `Line 3 is the slip: it takes fg′ away, as the quotient rule does. Each factor's growth adds a strip of its own, so the two parts add: dy/dx = ${right}.`;
+    if(S.slip==='one') return `Line 3 is the slip: it keeps f′g and leaves out fg′. Both factors change, and each change adds a strip: dy/dx = ${right}.`;
+    return `Line 4 is the slip: it works 2x at x = ${neg(x)} as 2 + ${this.pn(x)}. 2x is 2 times x, so it is 2 × ${this.pn(x)} = ${neg(2*x)}.`;
+  },
+  y(S,x){ return this.val(S.fq,S.a,S.b,x)*this.val(S.gq,S.p,S.q,x); },
+  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },
+  worked(S){
+    const T=this.carry(this.right(S)), r=Math.round(this.nudge(S)*100)/100;
+    return `${this.named(S)} Done right, dy/dx = ${neg(T.N)} at x = ${neg(S.x0)}, and a nudge agrees: from x = ${neg(S.x0)} − 0.001 to ${neg(S.x0)} + 0.001, Δy/Δx ≈ ${neg(Object.is(r,-0)?0:r)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('FIELD MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Product.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="pdsY" style="text-align:center;margin-bottom:4px;font-size:18px;font-weight:700">y = ${this.br(this.F(S))} · ${this.br(this.G(S))}</div>`;
+    out+=`<div id="pdsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="ProductSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="pdsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
   }
 };
 

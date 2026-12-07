@@ -1,118 +1,136 @@
 {
-  "change": "A hunt for bare wins on the bounty board",
+  "change": "Find the slip in the product rule workshop",
   "mutations": [
     {
-      "name": "bare: a new fight keeps the last one's item",
-      "find": "    this.itemUsed=false;   // nor has any item been spent in it\n",
+      "name": "productslip: the f constant slip not followed",
+      "find": "    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x,tw);",
+      "replace": "    const fdv = this.dVal(S.fq,S.a,x,tw);",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: the g constant slip not followed",
+      "find": "    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x,tw);",
+      "replace": "    const gdv = this.dVal(S.gq,S.p,x,tw);",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: the doubling slip not followed",
+      "find": "  dVal(sq,a,x,twox){ return sq ? (twox ? 2+x : 2*x) : a; },",
+      "replace": "  dVal(sq,a,x,twox){ return sq ? 2*x : a; },",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: multiplied slopes not followed",
+      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
+      "replace": "    const N = s==='minus' ? A-B : s==='one' ? A : A+B;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: the minus slip not followed",
+      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
+      "replace": "    const N = s==='slopes' ? fdv*gdv : s==='one' ? A : A+B;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: the dropped part not followed",
+      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
+      "replace": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : A+B;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: line 3 never multiplies the slopes",
+      "find": "    if(s==='slopes') return this.term(this.br(v.fd), this.br(v.gd));\n",
+      "replace": "    if(s==='slopes') return `${T1} + ${T2}`;\n",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: line 3 takes away when it should add",
+      "find": "    if(s==='minus') return `${T1} − ${T2}`;\n    if(s==='one') return T1;\n    return `${T1} + ${T2}`;",
+      "replace": "    if(s==='minus') return `${T1} − ${T2}`;\n    if(s==='one') return T1;\n    return `${T1} − ${T2}`;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: line 4 sums the right rule whatever line 3 says",
+      "find": "    const sum = s==='slopes' ? `${this.pn(v.fdv)} × ${this.pn(v.gdv)}` : s==='minus' ? `${A} − ${B}` : s==='one' ? A : `${A} + ${B}`;",
+      "replace": "    const sum = `${A} + ${B}`;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: a slip that changes nothing kept",
+      "find": "    if(Math.abs(v.N)>99) return false;\n    return v.N!==T.N;",
+      "replace": "    if(Math.abs(v.N)>99) return false;\n    return true;",
+      "run": "verify"
+    },
+    {
+      "name": "productslip: a doubling slip with no x²",
+      "find": "    if(s==='twox' && !S.fq && !S.gq) return false;\n",
       "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "bare: a draught leaves the fight bare",
-      "find": "    g.items.potion--; this.itemUsed=true; const heal",
-      "replace": "    g.items.potion--; const heal",
+      "name": "productslip: a part that meets 0 kept",
+      "find": "    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
+      "replace": "    if(T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
       "run": "verify"
     },
     {
-      "name": "bare: an insight leaves the fight bare",
-      "find": "    g.items.insight--; this.itemUsed=true;",
-      "replace": "    g.items.insight--;",
+      "name": "productslip: the slips at the wrong lines",
+      "find": "  at(s){ return {fconst:0,gconst:1,slopes:2,minus:2,one:2,twox:3}[s]; },",
+      "replace": "  at(s){ return {fconst:0,gconst:1,slopes:2,minus:3,one:2,twox:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "bare: a rune leaves the fight bare",
-      "find": "    g.items.rage--; this.rage=true; this.itemUsed=true;",
-      "replace": "    g.items.rage--; this.rage=true;",
+      "name": "productslip: the same slip twice running",
+      "find": "slip:s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
+      "replace": "slip:skip||s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
       "run": "verify"
     },
     {
-      "name": "bare: a feather leaves the fight bare",
-      "find": "  bare(B){ return !!B && !B.itemUsed && !B.usedFeather; },",
-      "replace": "  bare(B){ return !!B && !B.itemUsed; },",
+      "name": "productslip: no x² anywhere",
+      "find": "gq:R.i(0,1)===0, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
+      "replace": "gq:false, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s}; S.fq=false;\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
       "run": "verify"
     },
     {
-      "name": "bare: every win counts",
-      "find": "  bare(B){ return !!B && !B.itemUsed && !B.usedFeather; },",
-      "replace": "  bare(B){ return !!B; },",
+      "name": "productslip: a first try not counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIELD MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIELD MENDER'",
       "run": "verify"
     },
     {
-      "name": "bare: a win never moves the hunt",
-      "find": "    if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent\n",
-      "replace": "\n",
+      "name": "productslip: no banner at five",
+      "find": "Celebrate.banner('FIELD MENDER'",
+      "replace": "Celebrate.banner('FIELD MENDERS'",
       "run": "verify"
     },
     {
-      "name": "bare: a bare win counts twice",
-      "find": "    if(Bounty.bare(this)) Bounty.bump('bare',1);",
-      "replace": "    if(Bounty.bare(this)) Bounty.bump('bare',2);",
+      "name": "productslip: a holding line not shut",
+      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ProductSlip",
+      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ProductSlip",
       "run": "verify"
     },
     {
-      "name": "bare: rolled with nothing carried",
-      "find": "['potion','insight','rage','feather'].some(k=>(Game.s.items||{})[k]>0)",
-      "replace": "true",
+      "name": "productslip: the nudge reads the slip",
+      "find": "  y(S,x){ return this.val(S.fq,S.a,S.b,x)*this.val(S.gq,S.p,S.q,x); },\n  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },",
+      "replace": "  y(S,x){ return this.val(S.fq,S.a,S.b,x)*this.val(S.gq,S.p,S.q,x); },\n  nudge(S){ return this.carry(S).N; },",
       "run": "verify"
     },
     {
-      "name": "bare: rolled before a foe is beaten",
-      "find": "Object.keys(Game.s.cleared||{}).length && ['potion'",
-      "replace": "['potion'",
+      "name": "productslip: the doubling slip names the wrong value",
+      "find": "so it is 2 × ${this.pn(x)} = ${neg(2*x)}.",
+      "replace": "so it is 2 × ${this.pn(x)} = ${neg(2+x)}.",
       "run": "verify"
     },
     {
-      "name": "bare: pays less",
-      "find": "txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>70*b.n}",
-      "replace": "txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>60*b.n}",
+      "name": "productslip: a constant in g' told as holding",
+      "find": "${S.q ? `, and the ${neg(S.q)} only shifts g, so it adds nothing to the slope` : ''}.`;\n    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g and adds fg′.`;",
+      "replace": "${S.q ? `, and the ${neg(S.q)} adds nothing to the slope` : ''}.`;\n    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g and adds fg′.`;",
       "run": "verify"
     },
     {
-      "name": "bare: asks for one fight",
-      "find": "  {id:'bare',   mk:()=>({n:R.i(2,3)}),",
-      "replace": "  {id:'bare',   mk:()=>({n:R.i(1,3)}),",
-      "run": "verify"
-    },
-    {
-      "name": "bare: its row points nowhere",
-      "find": "    if(b.id==='bare') return Object.assign(w, {ic:'✋', txt:w.foe, tip:`A win counts when no draught, insight, rune or feather was spent in it: next is ${w.foe}`});\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "bare: the readout never shown",
-      "find": "    if(bare) add('bare', bare, false, ()=>{});",
-      "replace": "    if(bare && 0) add('bare', bare, false, ()=>{});",
-      "run": "verify"
-    },
-    {
-      "name": "bare: the readout stays bright",
-      "find": "    return this.bare(B) ? `✋ No item spent · a win makes ${b.p+1} of ${b.n}` : '✋ An item spent · this win will not count';",
-      "replace": "    return `✋ No item spent · a win makes ${b.p+1} of ${b.n}`;",
-      "run": "verify"
-    },
-    {
-      "name": "bare: the readout counts from nought",
-      "find": "a win makes ${b.p+1} of ${b.n}` : '✋ An item spent",
-      "replace": "a win makes ${b.p} of ${b.n}` : '✋ An item spent",
-      "run": "verify"
-    },
-    {
-      "name": "bare: the readout in the arena",
-      "find": "    if(!b || !B || B.mode==='arena' || B.mode==='dungeon') return '';",
-      "replace": "    if(!b || !B) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "bare: the readout once the hunt is met",
-      "find": "b=g && g.bounties ? g.bounties.find(x=>x.id==='bare' && x.p<x.n) : null;",
-      "replace": "b=g && g.bounties ? g.bounties.find(x=>x.id==='bare') : null;",
-      "run": "verify"
-    },
-    {
-      "name": "bare: a draught leaves the bar stale",
-      "find": "    Game.save(); this.updateBars(); this.renderPowers();\n  },\n  useInsight(){",
-      "replace": "    Game.save(); this.updateBars();\n  },\n  useInsight(){",
+      "name": "productslip: the mode offered nowhere",
+      "find": "['slip','🔎 Find the slip','See a product rule slope worked through",
+      "replace": "['slip!','🔎 Find the slip','See a product rule slope worked through",
       "run": "verify"
     }
   ]
