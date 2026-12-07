@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9594,7 +9594,8 @@ const Elite = {
     sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'},
     brittle:  {ic:'🧊', nm:'Brittle',  say:'it hits a quarter harder, but every three right answers in a row crack a fifth of its health clean off.'},
     gloating: {ic:'😏', nm:'Gloating', say:'every miss sets it gloating, off its guard, so your next right answer lands double.'},
-    seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'}
+    seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'},
+    stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9903,7 +9904,36 @@ const Elite = {
       : !c ? `It ran ${this.fifths(top)} harder at its hottest, and you never cooled it.`
       : `You cooled it ${t(c)}, and at its hottest it ran ${this.fifths(top)} harder.`;
     return `<div id="eliteSeetheLine" style="color:#ffb38a;font-weight:800;margin-top:6px">😤 ${say}</div>`;
+  },  /* A stubborn elite. After a miss the fight asks a fresh riddle on the
+     same topic, and a right answer there lands its blow like any other. A
+     stubborn elite shrugs that second go off: it lands no blow, so only a
+     first answer hurts it, and checking the working before tapping is what
+     wins. The second go is still answered, and a right one still moves the
+     fight on. Above a second go it says so, and the victory card says how
+     many blows it shrugged off. Only in the campaign: the Arena and the Deep
+     count a wave's blows on its card, so they never send one. Nothing is
+     saved. */
+  stubborn(B){ return !!B && !!B.foe && B.foe.elite==='stubborn' && B.mode==='campaign'; },
+  shrug(B, ok){
+    if(!this.stubborn(B) || !ok || !B.cur || !B.cur.redo) return false;
+    B.stShrugs=(B.stShrugs||0)+1;
+    Anim.float(610, H-300, 'SHRUGGED OFF', '#c9b79c', true);
+    return true;
   },
+  stubbornTele(B){
+    if(!this.stubborn(B)) return '';
+    const say=B.cur && B.cur.redo ? 'this is a second go, so it shrugs off your answer and takes no blow, but a right one still moves the fight on.'
+      : 'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.';
+    return `<span id="eliteStubbornTele" style="color:#c9b79c">🪨 <b>Stubborn</b>: ${say}</span>`;
+  },
+  stubbornLine(B){
+    if(!this.stubborn(B)) return '';
+    const n=B.stShrugs||0;
+    const say=!n ? 'It shrugged off nothing: every blow you landed was a first answer.'
+      : `It shrugged off ${n===1 ? 'one blow' : n===2 ? 'two blows' : n+' blows'} from second goes, and your first answers did the rest.`;
+    return `<div id="eliteStubbornLine" style="color:#c9b79c;font-weight:800;margin-top:6px">🪨 ${say}</div>`;
+  },
+
 
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -11199,7 +11229,9 @@ const Riposte = {
 const Coup = {
   FRAC: 0.15,
   // on its last legs as this question is asked?
-  ready(B){ return !!(B && B.mode!=='daily' && !B.rite && B.ehp>0 && B.ehp<=B.emax*this.FRAC); },
+  // a stubborn elite's second go lands no blow, so no coup waits on it
+  ready(B){ return !!(B && B.mode!=='daily' && !B.rite && B.ehp>0 && B.ehp<=B.emax*this.FRAC)
+    && !(B.foe && B.foe.elite==='stubborn' && B.mode==='campaign' && B.cur && B.cur.redo); },
   tele(nm, hp){ return `💀 <b>${nm}</b> is down to its last <b>${hp}</b> health. Answer correctly to finish it!`; },
   // what a right answer's blow takes: all it has left, on its last legs
   through(B, hit){
@@ -13002,6 +13034,7 @@ const Battle = {
     this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked
     this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard
     this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool
+    this.stShrugs=0;   // and a stubborn elite has shrugged nothing off
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13356,6 +13389,8 @@ const Battle = {
     if(gl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gl; tg.style.display='block'; }
     const sh=Elite.seetheTele(this);
     if(sh){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sh; tg.style.display='block'; }
+    const sb=Elite.stubbornTele(this);
+    if(sb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sb; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13718,7 +13753,8 @@ const Battle = {
       Flourish.spend(this);   // a flourish lands once
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
-      const hit=Coup.through(this, Elite.through(this, dmg)), was=this.ehp;
+      const shrug=Elite.shrug(this, ok), was=this.ehp;   // a stubborn elite shrugs off a second go's blow
+      const hit=shrug ? 0 : Coup.through(this, Elite.through(this, dmg));
       Heaviest.note(this, hit, crit, this.cur.key);
       this.ehp=Math.max(0,this.ehp-hit);
       const rallied=Phase.check(this, was);
@@ -14263,6 +14299,7 @@ const Battle = {
           ${Elite.brittleLine(this)}
           ${Elite.gloatLine(this)}
           ${Elite.seetheLine(this)}
+          ${Elite.stubbornLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17337,11 +17374,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating and seething, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething and stubborn, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
