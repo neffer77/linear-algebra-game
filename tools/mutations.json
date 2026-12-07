@@ -1,118 +1,76 @@
 {
-  "change": "Find the slip in the parts workshop",
+  "change": "A hunt for parries: the sixteenth bounty kind",
   "mutations": [
     {
-      "name": "partsslip: du keeps its constant always",
-      "find": "    const c = s==='du' ? S.a+S.b : S.a;",
-      "replace": "    const c = S.a+S.b;",
+      "name": "parry hunt: one to three blows",
+      "find": "  {id:'parry',  mk:()=>({n:R.i(1,2)}),",
+      "replace": "  {id:'parry',  mk:()=>({n:R.i(1,3)}),",
       "run": "verify"
     },
     {
-      "name": "partsslip: the du slip leaves du right",
-      "find": "    const c = s==='du' ? S.a+S.b : S.a;",
-      "replace": "    const c = S.a;",
+      "name": "parry hunt: rolled before any foe is beaten",
+      "find": "  {id:'parry',  mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
+      "replace": "  {id:'parry',  mk:()=>({n:R.i(1,2)}), when:()=>!!Game.s,",
       "run": "verify"
     },
     {
-      "name": "partsslip: v's sign never slips",
-      "find": "    const sv = s==='v' ? -sv0 : sv0;",
-      "replace": "    const sv = sv0;",
+      "name": "parry hunt: a hundred a blow",
+      "find": "txt:b=>`Parry ${b.n} blow${b.n>1?'s':''} a miss would land`,   gold:b=>110*b.n}",
+      "replace": "txt:b=>`Parry ${b.n} blow${b.n>1?'s':''} a miss would land`,   gold:b=>100*b.n}",
       "run": "verify"
     },
     {
-      "name": "partsslip: the rule always adds",
-      "find": "    const op = s==='plus' ? 1 : -1;",
-      "replace": "    const op = 1;",
+      "name": "parry hunt: always plural",
+      "find": "txt:b=>`Parry ${b.n} blow${b.n>1?'s':''} a miss would land`",
+      "replace": "txt:b=>`Parry ${b.n} blows a miss would land`",
       "run": "verify"
     },
     {
-      "name": "partsslip: the last integral never slips",
-      "find": "    const sI = s==='last' ? -sI0 : sI0;",
-      "replace": "    const sI = sI0;",
+      "name": "parry hunt: never moved",
+      "find": "    Bounty.bump('parry',1);   // a hunt for parries counts each blow turned away\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "partsslip: sin x integrates to cos x",
-      "find": "  I:{E:[1,'E'], S:[-1,'C'], C:[1,'S']},",
-      "replace": "  I:{E:[1,'E'], S:[1,'C'], C:[1,'S']},",
+      "name": "parry hunt: counts two a blow",
+      "find": "    Bounty.bump('parry',1);   // a hunt for parries",
+      "replace": "    Bounty.bump('parry',2);   // a hunt for parries",
       "run": "verify"
     },
     {
-      "name": "partsslip: v for sin x is cos x",
-      "find": "    sin:{g:'sin x', v:[-1,'C']}",
-      "replace": "    sin:{g:'sin x', v:[1,'C']}",
+      "name": "parry hunt: not said beside a ready parry",
+      "find": "  tag(B){ return B.parry ? '  ·  🛡️ parry ready'+Bounty.parryTag() : ''; },",
+      "replace": "  tag(B){ return B.parry ? '  ·  🛡️ parry ready' : ''; },",
       "run": "verify"
     },
     {
-      "name": "partsslip: a du slip with no constant",
-      "find": "    if(s==='du' && (S.b===0 || S.a+S.b===0)) return false;",
-      "replace": "    if(s==='du' && S.a+S.b===0) return false;",
+      "name": "parry hunt: one short still counts",
+      "find": "return !b ? '' : b.n-b.p===1 ? `  ·  📜 a parried blow pays",
+      "replace": "return !b ? '' : b.n-b.p===0 ? `  ·  📜 a parried blow pays",
       "run": "verify"
     },
     {
-      "name": "partsslip: a sign slip on eˣ",
-      "find": "    if((s==='v' || s==='last') && S.g==='exp') return false;",
-      "replace": "    if(s==='v' && S.g==='exp') return false;",
+      "name": "parry hunt: a met hunt still said",
+      "find": "b=g && g.bounties ? g.bounties.find(x=>x.id==='parry' && x.p<x.n) : null;",
+      "replace": "b=g && g.bounties ? g.bounties.find(x=>x.id==='parry') : null;",
       "run": "verify"
     },
     {
-      "name": "partsslip: line 1 told as line 2",
-      "find": "  at(s){ return {du:0, v:1, plus:2, last:3}[s]; },",
-      "replace": "  at(s){ return {du:1, v:1, plus:2, last:3}[s]; },",
+      "name": "parry hunt: counted from nothing",
+      "find": "`  ·  📜 a parried blow makes ${b.p+1} of ${b.n}`",
+      "replace": "`  ·  📜 a parried blow makes ${b.p} of ${b.n}`",
       "run": "verify"
     },
     {
-      "name": "partsslip: the same slip twice running",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    const gs=Object.keys(this.G);",
-      "replace": "    const kinds=this.SLIPS;\n    const s=kinds[R.i(0,kinds.length-1)];\n    const gs=Object.keys(this.G);",
+      "name": "parry hunt: row tip lost",
+      "find": "    if(b.id==='parry') return Object.assign(w, {ic:'🛡️', txt:w.foe,",
+      "replace": "    if(b.id==='parryX') return Object.assign(w, {ic:'🛡️', txt:w.foe,",
       "run": "verify"
     },
     {
-      "name": "partsslip: the check made at 0",
-      "find": "g:gs[R.i(0,gs.length-1)], x0:R.i(1,2), slip:s};",
-      "replace": "g:gs[R.i(0,gs.length-1)], x0:R.i(0,2), slip:s};",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: a holding line counts as found",
-      "find": "      r.out.add(i); this.misses++; this.last=null;\n    }\n    Parts.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"bxsI\"",
-      "replace": "      r.out.add(i); this.misses++; this.last=null; this.found++;\n    }\n    Parts.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"bxsI\"",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: every find is a first try",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPLIT MENDER'",
-      "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPLIT MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: no banner at five",
-      "find": "        Celebrate.banner('SPLIT MENDER', this.found+' slips found'",
-      "replace": "        UI.toast('SPLIT MENDER', this.found+' slips found'",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: line 4 holds misread",
-      "find": "${v.op<0?'taken away':'added'} as line 3 has it.`;",
-      "replace": "${'taken away'} as line 3 has it.`;",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: line 3 says it adds",
-      "find": "    if(S.slip==='plus') return `Line 3 is the slip: it adds ∫ v du.",
-      "replace": "    if(S.slip==='plus') return `Line 3 is the slip: it takes ∫ v du away.",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: the slope checked on the slipped answer",
-      "find": "climbs at ≈ ${this.r2(this.nudge(R0))}",
-      "replace": "climbs at ≈ ${this.r2(this.nudge(S))}",
-      "run": "verify"
-    },
-    {
-      "name": "partsslip: the mode never opens",
-      "find": "this.tab==='turn' ? PartsTurn.html() : PartsSlip.html();",
-      "replace": "PartsTurn.html();",
+      "name": "parry hunt: row tip says four",
+      "find": "tip:`Five right in a row earn a parry, and it turns away",
+      "replace": "tip:`Four right in a row earn a parry, and it turns away",
       "run": "verify"
     }
   ]

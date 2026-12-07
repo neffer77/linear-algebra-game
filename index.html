@@ -12296,9 +12296,10 @@ const Parry = {
     if(!B.parry) return false;
     B.parry=false; B.parried=true;
     Anim.float(560, H-230, 'PARRIED', '#9fe3c4', true);
+    Bounty.bump('parry',1);   // a hunt for parries counts each blow turned away
     return true;
   },
-  tag(B){ return B.parry ? '  ·  🛡️ parry ready' : ''; },
+  tag(B){ return B.parry ? '  ·  🛡️ parry ready'+Bounty.parryTag() : ''; },
   line(on){ return on ? `<div class="miss again" id="parryLine">🛡️ <b>Parried!</b> Your streak had earned a parry, so the miss cost no health. The streak starts again from nothing.</div>` : ''; }
 };
 
@@ -15950,10 +15951,18 @@ const BOUNTY_KINDS = [
      back up on. An insight burns wrong answers away and a draught buys back
      the health a slip cost, so a bare win is one the knight's own answers
      carried. It is rolled once a foe is beaten and the knight carries an
-     item, so there is something to leave unspent. Kept last, for the save
-     code: the fifteenth of sixteen kinds. */
+     item, so there is something to leave unspent. Kept in its place, for
+     the save code: the fifteenth of sixteen kinds. */
   {id:'bare',   mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length && ['potion','insight','rage','feather'].some(k=>(Game.s.items||{})[k]>0)),
-   txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>70*b.n}
+   txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>70*b.n},
+  /* A hunt for parries: each blow a parry turns away counts one. A parry is
+     earned by five right answers in a row and spent on the next blow a miss
+     would land, so the hunt asks for a streak held long enough to earn one
+     and then a fight carried on past the slip. It is rolled once a foe is
+     beaten. Kept last, for the save code: the sixteenth kind, which fills
+     its four bits. */
+  {id:'parry',  mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
+   txt:b=>`Parry ${b.n} blow${b.n>1?'s':''} a miss would land`,   gold:b=>110*b.n}
 ];
 
 const Bounty = {
@@ -16060,6 +16069,7 @@ const Bounty = {
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`An S is a win with no answer missed, a streak of five and over half your health left: next is ${w.foe}`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`Win at S fight after fight, with no fall and no lower grade between: next is ${w.foe}`});
     if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is ${w.foe}`});
+    if(b.id==='parry') return Object.assign(w, {ic:'🛡️', txt:w.foe, tip:`Five right in a row earn a parry, and it turns away the next blow a miss would land: next is ${w.foe}`});
     if(b.id==='bare') return Object.assign(w, {ic:'✋', txt:w.foe, tip:`A win counts when no draught, insight, rune or feather was spent in it: next is ${w.foe}`});
     if(b.id==='back') return Object.assign(w, {ic:'💪', txt:w.foe, tip:`A win counts once the fight has brought your health to a quarter or less, however you end it: next is ${w.foe}`});
     if(b.id==='reach') return Object.assign(w, {ic:'⬆️', txt:w.foe, tip:`A campaign riddle below the hardest can be swapped for one a step harder before you answer: next is ${w.foe}`});
@@ -16115,6 +16125,12 @@ const Bounty = {
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='bare' && x.p<x.n) : null;
     if(!b || !B || B.mode==='arena' || B.mode==='dungeon') return '';
     return this.bare(B) ? `✋ No item spent · a win makes ${b.p+1} of ${b.n}` : '✋ An item spent · this win will not count';
+  },
+  /* A hunt for parries, in the fight: once a parry is ready, the streak's
+     line says what the blow it turns away is worth to the hunt. */
+  parryTag(){
+    const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='parry' && x.p<x.n) : null;
+    return !b ? '' : b.n-b.p===1 ? `  ·  📜 a parried blow pays 🪙 ${b.gold}` : `  ·  📜 a parried blow makes ${b.p+1} of ${b.n}`;
   },
   backTag(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='back' && x.p<x.n) : null;

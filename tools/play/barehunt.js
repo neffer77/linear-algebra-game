@@ -61,10 +61,10 @@ module.exports = {
       UI.go('s-map'); UI.renderMap();
       const el = document.querySelector('.bounty[data-bounty="bare"]');
       return { row: el ? el.textContent.replace(/\s+/g, ' ').trim() : null, wide: document.documentElement.scrollWidth <= innerWidth + 1,
-        rolls: BOUNTY_KINDS.find(k => k.id === 'bare').when(), last: BOUNTY_KINDS[BOUNTY_KINDS.length - 1].id, at: BOUNTY_KINDS.findIndex(k => k.id === 'bare') };
+        rolls: BOUNTY_KINDS.find(k => k.id === 'bare').when(), at: BOUNTY_KINDS.findIndex(k => k.id === 'bare') };
     });
     t.ok('the board names the hunt, on a phone', !!map.row && map.row.includes('Win 2 fights without spending an item') && map.wide, JSON.stringify(map));
-    t.ok('and it can be rolled once a foe is beaten and an item is carried, kept last for the save code', map.rolls === true && map.last === 'bare' && map.at === 14, JSON.stringify(map));
+    t.ok('and it can be rolled once a foe is beaten and an item is carried, kept fifteenth for the save code', map.rolls === true && map.at === 14, JSON.stringify(map));
     const w = await t.ev(() => Bounty.where(Game.s.bounties[0]));
     t.ok('its row points at the next fight and says what counts', !!w && w.ic === '✋' && /^Battle\.begin\(\d+,\d+\)$/.test(w.go) && w.tip.startsWith('A win counts when no draught, insight, rune or feather was spent in it'), JSON.stringify(w));
 
