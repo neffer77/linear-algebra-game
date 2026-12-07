@@ -1,76 +1,88 @@
 {
-  "change": "Find the slip: the Newton's method workshop's fourth mode",
+  "change": "Sealing elites: an eighteenth twist",
   "mutations": [
     {
-      "name": "newtonslip: sq slip squares to a negative",
-      "find": "    const F = (s==='sq' ? -p*X*X : p*X*X)+q*X+r;",
-      "replace": "    const F = p*X*X+q*X+r;",
+      "name": "sealing: one right breaks it",
+      "find": "      if(!B.sealOpen && ++B.sealRun>=2){",
+      "replace": "      if(!B.sealOpen && ++B.sealRun>=1){",
       "run": "verify"
     },
     {
-      "name": "newtonslip: two slip brings the 2 down",
-      "find": "    const m = s==='two' ? p : 2*p;",
-      "replace": "    const m = 2*p;",
+      "name": "sealing: a miss never reseals",
+      "find": "      if(B.sealOpen){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1;",
+      "replace": "      if(false){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: plus slip takes the step away",
-      "find": "    const sg = s==='plus' ? 1 : -1;",
-      "replace": "    const sg = -1;",
+      "name": "sealing: a miss keeps the run",
+      "find": "    } else {\n      B.sealRun=0;\n      if(B.sealOpen)",
+      "replace": "    } else {\n      if(B.sealOpen)",
       "run": "verify"
     },
     {
-      "name": "newtonslip: order slip divides only f",
-      "find": "    const W = s==='order' ? this.P().frac(X-F,D) : this.P().frac(X*D+sg*F,D);",
-      "replace": "    const W = this.P().frac(X*D+sg*F,D);",
+      "name": "sealing: a first meeting counts",
+      "find": "    if(!this.sealing(B) || meet) return;",
+      "replace": "    if(!this.sealing(B)) return;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: line numbers off by one",
-      "find": "  at(s){ return {sq:0, two:1, plus:2, order:3}[s]; },",
-      "replace": "  at(s){ return {sq:1, two:0, plus:2, order:3}[s]; },",
+      "name": "sealing: any elite seals",
+      "find": "  sealing(B){ return !!B && !!B.foe && B.foe.elite==='sealing'; },",
+      "replace": "  sealing(B){ return !!B && !!B.foe && !!B.foe.elite; },",
       "run": "verify"
     },
     {
-      "name": "newtonslip: a guess already a root",
-      "find": "    if(!v.D || !r.D || !r.F) return false;",
-      "replace": "    if(!v.D || !r.D) return false;",
+      "name": "sealing: the bar ignores the seal",
+      "find": "      ? add(k, `${seal ? '🔒' : ''}${ITEMS[k].ic} ${nm} ×${n}`, on && !seal, fn)",
+      "replace": "      ? add(k, `${seal ? '🔒' : ''}${ITEMS[k].ic} ${nm} ×${n}`, on, fn)",
       "run": "verify"
     },
     {
-      "name": "newtonslip: a sq slip with nothing negative",
-      "find": "    if(S.slip==='sq' && !(S.x0<0 && p)) return false;",
-      "replace": "    if(S.slip==='sq' && !p) return false;",
+      "name": "sealing: a draught drunk through the seal",
+      "find": "    const g=Game.s; if(g.items.potion<1 || Elite.sealedOut(this)) return;",
+      "replace": "    const g=Game.s; if(g.items.potion<1) return;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={f:",
-      "replace": "    const kinds=this.SLIPS;\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={f:",
+      "name": "sealing: an insight burned through the seal",
+      "find": "    const g=Game.s; if(g.items.insight<1||this.answered||Elite.sealedOut(this)) return;",
+      "replace": "    const g=Game.s; if(g.items.insight<1||this.answered) return;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: a slip that changes nothing",
-      "find": "    return this.P().fs(v.W)!==this.P().fs(r.W);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={f:",
-      "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={f:",
+      "name": "sealing: a rune broken through the seal",
+      "find": "    const g=Game.s; if(g.items.rage<1||this.rage||Elite.sealedOut(this)) return;",
+      "replace": "    const g=Game.s; if(g.items.rage<1||this.rage) return;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STEP MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STEP MENDER'",
+      "name": "sealing: a fight starts open",
+      "find": "    this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;",
+      "replace": "    this.sealOpen=true; this.sealRun=0; this.sealBroke=0; this.sealShut=0;",
       "run": "verify"
     },
     {
-      "name": "newtonslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See Newton’s next guess worked out, and find the line where it goes wrong']]",
-      "replace": "]",
+      "name": "sealing: not noted",
+      "find": "    Elite.sealNote(this, ok, this.lessonIs('meet'));",
+      "replace": "    ",
       "run": "verify"
     },
     {
-      "name": "newtonslip: Tome silent",
-      "find": " Or find the slip: see Newton’s next guess worked, and find the line that goes wrong.",
+      "name": "sealing: not said",
+      "find": "    const se=Elite.sealTele(this);\n",
+      "replace": "    const se='';\n",
+      "run": "verify"
+    },
+    {
+      "name": "sealing: the card silent",
+      "find": "          ${Elite.sealLine(this)}\n",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "sealing: never rolled",
+      "find": "'barbed','thieving','sealing'],",
+      "replace": "'barbed','thieving'],",
       "run": "verify"
     }
   ]
