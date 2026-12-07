@@ -41237,6 +41237,8 @@ const barbEliteNotes = (() => {
     E.barbNote(B, true); E.barbNote(B, true); want(B.barbs === 0 && B.pulled === 3, 'all out', JSON.stringify(B));
     const f1 = floats.length; E.barbNote(B, true); want(B.barbs === 0 && B.pulled === 3 && floats.length === f1, 'none to pull', JSON.stringify(B));
     E.barbNote(B, true, true); want(B.barbs === 0 && B.pulled === 3, 'meet right', JSON.stringify(B)); }
+  { const B = fight(); E.barbNote(B, false, true); want(B.barbs === 0 && !B.barbsIn, 'meet fresh', 'a miss on a first meeting left a barb');
+    B.barbs = 1; E.barbNote(B, true, true); want(B.barbs === 1 && !B.pulled, 'meet held', 'a first meeting pulled a barb'); }
   // every barb pricks after each riddle, and a prick never fells the knight
   for (const [k, hp, n] of [[1, 100, 3], [2, 100, 6], [3, 100, 9], [3, 5, 4], [2, 2, 1], [1, 1, 0], [0, 100, 0]]) {
     G.s.hp = hp; const B = fight({ barbs: k, pricked: 5 }), f0 = floats.length;
