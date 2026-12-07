@@ -154,6 +154,7 @@ const SUITES = [
   require('./play/climbelite'),  // a thirteenth elite twist: each right answer lifts the next riddle a step, up to two
   require('./play/twinelite'),  // a fourteenth elite twist: fell it and its twin steps in at half health
   require('./play/regrowelite'),  // a fifteenth elite twist: it regrows after every riddle until three right in a row cut its roots
+  require('./play/barbelite'),  // a sixteenth elite twist: every miss leaves a barb that pricks until a right answer pulls it out
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -468,6 +469,7 @@ const SUITES = [
   require('./play/ladderturn'), // see four ladders, call each top faster, just as fast or slower than its foot
   require('./play/imppick'), // see a curve and a point, pick which of four numbers is the slope there
   require('./play/impturn'), // see four curves with a point each, call each tangent rising, falling, flat or upright
+  require('./play/impslip'), // see y′ worked in four lines at a point on a curve, and find the line where it goes wrong
   require('./play/covpick'), // see a fraction split in two, pick which of four numbers is A
   require('./play/coverturn'), // see four fractions split in two, call whether A is bigger than B, the same or smaller
   require('./play/trigpick'), // see a wave to undo, pick which of four numbers is c

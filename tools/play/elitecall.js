@@ -25,6 +25,7 @@ const finish = async (t) => {
     Battle.lesson = null; Battle.rite = null;
     const cs = Combat.strike; Combat.strike = () => 1;
     Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false;
+    if (Battle.foe && Battle.foe.elite === 'twinned') Battle.twinUp = true;   // a called twinned elite: its twin is already in, so this blow wins
     Battle.ehp = 1;
     Battle.answer(null, Battle.cur.a);
     Combat.strike = cs;

@@ -1696,7 +1696,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ IMPLICIT SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-implicit">
     <div class="panel"><h2>⭕ Implicit Slope Workshop</h2><div class="sub">A circle is not the graph of y = f(x), yet every point on it has a tangent. Differentiate both sides of its equation, letting every y term pick up a y′ by the chain rule, and solve for y′. Step a point around a curve and check each slope with a nudge.</div></div>
-    <div id="imTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step the point by hand, pick the slope, or call each tangent"></div>
+    <div id="imTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step the point by hand, pick the slope, call each tangent, or find the slip"></div>
     <div class="panel">
       <div id="iyBox"></div>
       <div id="imSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9607,7 +9607,8 @@ const Elite = {
     exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'},
     climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
     twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
-    regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'}
+    regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
+    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9688,6 +9689,45 @@ const Elite = {
     const say=B.rootsCut ? (g ? \`It regrew \${g} health before three right in a row cut its roots.\` : 'You cut its roots before it regrew any health.')
       : \`It regrew \${g} health in all, and its roots were never cut.\`;
     return \`<div id="eliteRegrowLine" style="color:#7ee08a;font-weight:800;margin-top:6px">🌿 \${say}</div>\`;
+  },
+  /* A barbed elite. Against most foes a miss costs one blow and is done
+     with; against a barbed one it leaves a barb in the knight, up to three
+     at once, and every barb pricks for a little after each riddle until a
+     right answer pulls one out. So a slip keeps costing until it is put
+     right, and the right answers after it are worth more. A prick never
+     fells the knight: it stops at 1 health. Above each riddle it says how
+     many barbs are in and what they prick for, and the victory card says
+     what they cost. Only in the campaign, and never on a first meeting,
+     which is taught, not tested. Nothing is saved. */
+  BARB:0.03, BARBS:3,
+  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.maxHp)||0)*this.BARB)); },
+  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed' && B.mode==='campaign'; },
+  barbNote(B, ok, meet){
+    if(!this.barbed(B) || meet) return;
+    if(ok){
+      if((B.barbs||0)>0){ B.barbs--; B.pulled=(B.pulled||0)+1; Anim.float(220, H-300, 'BARB OUT', '#9be7a8', true); }
+    } else if((B.barbs||0)<this.BARBS){ B.barbs=(B.barbs||0)+1; B.barbsIn=(B.barbsIn||0)+1; }
+  },
+  prick(B){
+    if(!this.barbed(B) || !((B.barbs||0)>0) || !(B.ehp>0) || !(Game.s.hp>1)) return 0;
+    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);
+    Game.s.hp-=n; B.pricked=(B.pricked||0)+n;
+    Anim.float(220, H-330, '−'+n+' BARBS', '#ff9e6b', true);
+    return n;
+  },
+  barbTele(B){
+    if(!this.barbed(B)) return '';
+    const k=B.barbs||0, p=this.pricksBy();
+    const say=k ? \`\${k===1 ? 'a barb is' : k+' barbs are'} in you, pricking for \${k*p} health after each riddle. A right answer pulls one out.\`
+      : \`every miss leaves a barb that pricks for \${p} health after each riddle, up to three at once. None are in you.\`;
+    return \`<span id="eliteBarbTele" style="color:#ff9e6b">🪝 <b>Barbed</b>: \${say}</span>\`;
+  },
+  barbLine(B){
+    if(!this.barbed(B)) return '';
+    const t=B.barbsIn||0, k=B.barbs||0;
+    const say=!t ? 'It never got a barb in you.'
+      : \`Its barbs pricked you for \${B.pricked||0} health. You pulled out \${B.pulled||0} of \${t}\${k ? \`, and the win pulled out the \${k===1 ? 'last' : k}\` : ''}.\`;
+    return \`<div id="eliteBarbLine" style="color:#ff9e6b;font-weight:800;margin-top:6px">🪝 \${say}</div>\`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12779,6 +12819,7 @@ const Battle = {
     this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
     this.twinUp=false;   // nor has any twin stepped in
     this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
+    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13120,6 +13161,8 @@ const Battle = {
     if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }
     const rg=Elite.regrowTele(this);
     if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }
+    const bb=Elite.barbTele(this);
+    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13447,6 +13490,7 @@ const Battle = {
     Elite.hear(this, ok);   // and a topic an echoing elite asks again, or one to echo two riddles on
     Elite.built(this, ok);   // and an answer an exacting elite had built
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
+    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -13573,6 +13617,7 @@ const Battle = {
       this.missed++;
     }
     Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots
+    Elite.prick(this);   // and every barb a barbed elite left pricks the knight
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14011,6 +14056,7 @@ const Battle = {
           \${Elite.climbLine(this)}
           \${Elite.twinLine(this)}
           \${Elite.regrowLine(this)}
+          \${Elite.barbLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17084,12 +17130,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so are twinned, since a wave falls once, and regrowing, since the
-     blows a wave takes are counted on its card. An elite wave
+     and so are twinned, since a wave falls once, and regrowing and barbed,
+     since the blows a wave takes and gives are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
@@ -21144,7 +21190,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⭕ Implicit Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Step a point around a circle and find its slope without ever solving for y. Meet the flat tops, the tangents that stand straight up, and a curve that needs the product rule. Then turn it round: see a curve and a point, and pick which of four numbers is the slope there. Or call it: see four curves, each with a point, and say whether each tangent rises, falls, lies flat or stands straight up.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Step a point around a circle and find its slope without ever solving for y. Meet the flat tops, the tangents that stand straight up, and a curve that needs the product rule. Then turn it round: see a curve and a point, and pick which of four numbers is the slope there. Or call it: see four curves, each with a point, and say whether each tangent rises, falls, lies flat or stands straight up. Or find the slip: see y′ worked out at a point, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeImplicit" style="width:auto;margin-top:8px" onclick="Implicit.open()">Open the implicit slope workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -34461,6 +34507,128 @@ const ImpPick = {
     return out;
   }
 };
+/* -------------------- find the slip (implicit slope workshop) -------------------- */
+/* Find the slip. A curve a·x² + b·xy + c·y² = k and a point on it, and y′
+   there worked in four lines: both sides differentiated in x, the y′ terms
+   gathered, the point put in, and y′ divided out. One line holds a slip
+   people make (the product rule's y lost from xy, the rest taken across
+   without its minus, the point read the wrong way round, or the division
+   turned upside down) and every line after it follows from that slip
+   correctly, so the answer comes out wrong. Tap the line that goes wrong. A
+   line that holds is shut and says why; the slip, found, is named and put
+   right, and the slope is checked in line 1. Nothing is saved. */
+const ImpSlip = {
+  SLIPS:['prod','sign','swap','flip'],
+  RULE:'y′ is worked line by line: both sides differentiated in x, with y depending on x, then the y′ terms gathered, then the point put in, then y′ divided out. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>ImpPick,
+  at(s){ return {prod:0, sign:1, swap:2, flip:3}[s]; },
+  // a sum of terms, each a number and what it multiplies: a 1 is left out and a 0 term dropped
+  sum(T){
+    const t=T.filter(([k])=>k!==0);
+    if(!t.length) return '0';
+    return t.map(([k,v],i)=>{ const body=(Math.abs(k)===1 ? '' : Math.abs(k))+v;
+      return i===0 ? (k<0?'−':'')+body : (k<0?' − ':' + ')+body; }).join('');
+  },
+  br(t){ return t.includes(' ') ? '('+t+')' : t; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, {a,b,c,x,y}=S;
+    const by = s==='prod' ? 0 : b;                 // the y the product rule brings from b·xy
+    const sg = s==='sign' ? 1 : -1;                // the rest taken across, with its minus or without
+    const [px,py] = s==='swap' ? [y,x] : [x,y];    // the point as it is put in
+    const D=b*px+2*c*py, N=sg*(2*a*px+by*py);      // y′ × D = N
+    const W = s==='flip' ? this.P().frac(D,N) : this.P().frac(N,D);
+    return {by, sg, px, py, D, N, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!v.D || !v.N || !r.D || !r.N) return false;   // nothing divided by 0
+    if(S.x===S.y) return false;                     // a point read the wrong way round has to move
+    if([v.W,r.W].some(f=>Math.abs(f[0])>40 || f[1]>40)) return false;
+    return this.P().fs(v.W)!==this.P().fs(r.W);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)], side=()=>R.i(1,3)*(R.i(0,1)?1:-1);
+    for(let t=0;t<500;t++){
+      const S={a:R.i(1,3), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,3), x:side(), y:side(), slip:s};
+      if(this.P().k(S)>=1 && this.ok(S)) return S;
+    }
+    return {a:1, b:1, c:1, x:1, y:2, slip:'flip'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || this.P().eq(S)+S.x+','+S.y!==this.P().eq(prev)+prev.x+','+prev.y) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const F=this.P(), v=this.carry(S), {a,b,c}=S;
+    return [
+      \`Differentiate: \${this.sum([[2*a,'x'],[v.by,'y'],[b,'x·y′'],[2*c,'y·y′']])} = 0\`,
+      \`Gather y′: y′·\${this.br(this.sum([[b,'x'],[2*c,'y']]))} = \${v.sg<0 ? '−'+this.br(this.sum([[2*a,'x'],[v.by,'y']])) : this.sum([[2*a,'x'],[v.by,'y']])}\`,
+      \`At x = \${neg(v.px)}, y = \${neg(v.py)}: y′ × \${F.pn(v.D)} = \${neg(v.N)}\`,
+      \`So y′ = \${F.fs(v.W)}\`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S);
+    if(i===0) return \`Line 1 holds: x² gives 2x, xy gives y + x·y′ by the product rule, and y² gives 2y·y′ by the chain rule, since y moves with x. The \${F.k(S)} on the right is a number, so it gives 0.\`;
+    if(i===1) return \`Line 2 holds: the y′ terms of line 1 are gathered on the left, and the rest is taken across the = sign, so it changes sign.\`;
+    if(i===2) return \`Line 3 holds: with x = \${neg(v.px)} and y = \${neg(v.py)}, the bracket beside y′ is \${neg(v.D)} and the right side is \${neg(v.N)}.\`;
+    return \`Line 4 holds: y′ × \${F.pn(v.D)} = \${neg(v.N)}, so y′ = \${neg(v.N)} ÷ \${F.pn(v.D)} = \${F.fs(v.W)}.\`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), {a,b,c,x,y}=S;
+    if(S.slip==='prod') return \`Line 1 is the slip: it takes \${this.sum([[b,'xy']])} to \${this.sum([[b,'x·y′']])} alone and loses the \${this.sum([[b,'y']])}. By the product rule, \${this.sum([[b,'xy']])} gives \${this.sum([[b,'y'],[b,'x·y′']])}.\`;
+    if(S.slip==='sign') return \`Line 2 is the slip: it takes \${this.br(this.sum([[2*a,'x'],[b,'y']]))} across the = sign and keeps its sign. Taken to the other side of the 0 it brings a minus: y′·\${this.br(this.sum([[b,'x'],[2*c,'y']]))} = −\${this.br(this.sum([[2*a,'x'],[b,'y']]))}.\`;
+    if(S.slip==='swap') return \`Line 3 is the slip: it reads the point the wrong way round, as x = \${neg(y)} and y = \${neg(x)}. The point is (\${neg(x)}, \${neg(y)}), so x = \${neg(x)} and y = \${neg(y)}.\`;
+    return \`Line 4 is the slip: it divides the wrong way round. y′ × \${F.pn(T.D)} = \${neg(T.N)} gives y′ = \${neg(T.N)} ÷ \${F.pn(T.D)}, so \${neg(T.D)} goes underneath.\`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S)), {a,b,c,x,y}=S, top=2*a*x+b*y;
+    return \`\${this.named(S)} Done right, y′ = \${F.fs(T.W)} at (\${neg(x)}, \${neg(y)}), and line 1 checks it: there \${this.sum([[2*a,'x'],[b,'y']])} = \${neg(top)} and \${this.sum([[b,'x'],[2*c,'y']])} = \${neg(T.D)}, and \${neg(top)} + \${F.pn(T.D)} × \${F.pf(T.W)} = 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CURVE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Implicit.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="issQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">\${F.eq(S)}, at the point (\${neg(S.x)}, \${neg(S.y)})</div>\`;
+    out+=\`<div id="issLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ImpSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="issRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 /* ---------- Which way? The implicit slope workshop's third mode ----------
    Four curves given only by their equations, each with a point on it, and
    the player calls the tangent there: rising, falling, flat or standing
@@ -34720,11 +34888,11 @@ const Implicit = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('imTab').innerHTML=[['hand','⭕ Step it by hand','Step a point around a curve and read its slope'],['pick','🎯 Which slope?','See a curve and a point, and pick which of four numbers is the slope there'],['turn','🧭 Which way?','See four curves, each with a point, and call each tangent rising, falling, flat or upright']]
+    document.getElementById('imTab').innerHTML=[['hand','⭕ Step it by hand','Step a point around a curve and read its slope'],['pick','🎯 Which slope?','See a curve and a point, and pick which of four numbers is the slope there'],['turn','🧭 Which way?','See four curves, each with a point, and call each tangent rising, falling, flat or upright'],['slip','🔎 Find the slip','See y′ worked out at a point on a curve, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Implicit.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['imSets','imFig','imStep','imRead','imGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('iyBox').innerHTML=!pick ? '' : this.tab==='pick' ? ImpPick.html() : ImpTurn.html();
+    document.getElementById('iyBox').innerHTML=!pick ? '' : this.tab==='pick' ? ImpPick.html() : this.tab==='turn' ? ImpTurn.html() : ImpSlip.html();
     if(pick) return;
     document.getElementById('imSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Implicit.pick(\${i})" aria-label="\${s.btn}: \${s.eq}">\${s.btn}</button>\`).join('');

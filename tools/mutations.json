@@ -1,118 +1,100 @@
 {
-  "change": "Find the slip: the swap workshop's fourth mode",
+  "change": "Barbed elites: a sixteenth twist",
   "mutations": [
     {
-      "name": "swapslip: du slip keeps the m",
-      "find": "    const d = s==='du' ? S.a : ma;",
-      "replace": "    const d = ma;",
+      "name": "barbed: never in ORDER",
+      "find": "'climbing','twinned','regrowing','barbed'],",
+      "replace": "'climbing','twinned','regrowing'],",
       "run": "verify"
     },
     {
-      "name": "swapslip: mult slip divides",
-      "find": "    const P = s==='mult' ? F.frac(S.c*d,1) : F.frac(S.c,d);",
-      "replace": "    const P = F.frac(S.c,d);",
+      "name": "barbed: no cap",
+      "find": "    } else if((B.barbs||0)<this.BARBS){ B.barbs=(B.barbs||0)+1;",
+      "replace": "    } else { B.barbs=(B.barbs||0)+1;",
       "run": "verify"
     },
     {
-      "name": "swapslip: old slip raises",
-      "find": "    const q = s==='old' ? S.n : S.n+1;",
-      "replace": "    const q = S.n+1;",
+      "name": "barbed: a right answer pulls none",
+      "find": "      if((B.barbs||0)>0){ B.barbs--; B.pulled=(B.pulled||0)+1;",
+      "replace": "      if((B.barbs||0)>0){ B.pulled=(B.pulled||0)+1;",
       "run": "verify"
     },
     {
-      "name": "swapslip: top slip divides",
-      "find": "    const K = s==='top' ? F.frac(P[0]*q,P[1]) : F.frac(P[0],P[1]*q);",
-      "replace": "    const K = F.frac(P[0],P[1]*q);",
+      "name": "barbed: a meeting leaves a barb",
+      "find": "    if(!this.barbed(B) || meet) return;",
+      "replace": "    if(!this.barbed(B)) return;",
       "run": "verify"
     },
     {
-      "name": "swapslip: line numbers off by one",
-      "find": "  at(s){ return {du:0, mult:1, old:2, top:3}[s]; },",
-      "replace": "  at(s){ return {du:1, mult:0, old:2, top:3}[s]; },",
+      "name": "barbed: a prick can fell",
+      "find": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);",
+      "replace": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp);",
       "run": "verify"
     },
     {
-      "name": "swapslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9), c:R.i(1,24)",
-      "replace": "    const kinds=this.SLIPS;\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9), c:R.i(1,24)",
+      "name": "barbed: one barb pricks for all",
+      "find": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);",
+      "replace": "    const n=Math.min(this.pricksBy(), Game.s.hp-1);",
       "run": "verify"
     },
     {
-      "name": "swapslip: a always positive",
-      "find": "      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9), c:R.i(1,24), m:R.i(2,3), n:R.i(2,5), slip:s};",
-      "replace": "      const S={a:R.i(1,3), b:R.i(1,9), c:R.i(1,24), m:R.i(2,3), n:R.i(2,5), slip:s};",
+      "name": "barbed: a felled foe pricks",
+      "find": "    if(!this.barbed(B) || !((B.barbs||0)>0) || !(B.ehp>0) || !(Game.s.hp>1)) return 0;",
+      "replace": "    if(!this.barbed(B) || !((B.barbs||0)>0) || !(Game.s.hp>1)) return 0;",
       "run": "verify"
     },
     {
-      "name": "swapslip: du slip with a of one",
-      "find": "    if(S.slip==='du' && Math.abs(S.a)===1) return false;",
-      "replace": "    if(false) return false;",
+      "name": "barbed: pricks by the foe's health",
+      "find": "  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.maxHp)||0)*this.BARB)); },",
+      "replace": "  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.hp)||0)*this.BARB)); },",
       "run": "verify"
     },
     {
-      "name": "swapslip: a 1 in front written",
-      "find": "  tm(f){ const s=this.P().fs(f); return s==='1' ? '' :",
-      "replace": "  tm(f){ const s=this.P().fs(f); return s==='1' ? '1 ' :",
+      "name": "barbed: in the arena",
+      "find": "  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed' && B.mode==='campaign'; },",
+      "replace": "  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed'; },",
       "run": "verify"
     },
     {
-      "name": "swapslip: line 2 divides by a bare negative",
-      "find": "`du/${F.pn(v.d)}`}, and the integral is",
-      "replace": "`du/${neg(v.d)}`}, and the integral is",
+      "name": "barbed: never pricks",
+      "find": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "swapslip: holds line 1 without the b",
-      "find": "= ${this.dut(S,ma).slice(0,-3)}, and the ${S.b} adds nothing to du.`;",
-      "replace": "= ${this.dut(S,ma).slice(0,-3)}.`;",
+      "name": "barbed: never noted",
+      "find": "    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "swapslip: holds line 4 says the wrong number",
-      "find": "    return `Line 4 holds: ${F.fs(v.P)} ÷ ${v.q} = ${F.fs(v.K)}, as",
-      "replace": "    return `Line 4 holds: ${F.fs(v.P)} ÷ ${S.n+1} = ${F.fs(v.K)}, as",
+      "name": "barbed: barbs carried between fights",
+      "find": "    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "swapslip: named mult leaves the integral",
-      "find": "and the integral is ${this.tm(T.P)}∫ u${F.SUP[S.n]} du.`;",
-      "replace": "and the integral is ${this.tm(T.K)}∫ u${F.SUP[S.n]} du.`;",
+      "name": "barbed: card silent",
+      "find": "          ${Elite.barbLine(this)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "swapslip: named top says the slipped number",
-      "find": "    return `Line 4 is the slip: it multiplies by ${S.n+1} where line 3 divides. ${F.fs(T.P)} ÷ ${S.n+1} = ${F.fs(T.K)}.`;",
-      "replace": "    return `Line 4 is the slip: it multiplies by ${S.n+1} where line 3 divides. ${F.fs(T.P)} ÷ ${S.n+1} = ${F.fs(T.P)}.`;",
+      "name": "barbed: tele silent",
+      "find": "    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "swapslip: worked negative slope unbracketed",
-      "find": "${ma<0 ? '('+this.dut(S,ma).slice(0,-3)+')' : this.dut(S,ma).slice(0,-3)}, and",
-      "replace": "${this.dut(S,ma).slice(0,-3)}, and",
+      "name": "barbed: in the arena's waves",
+      "find": "k!=='twinned' && k!=='regrowing' && k!=='barbed'); },",
+      "replace": "k!=='twinned' && k!=='regrowing'); },",
       "run": "verify"
     },
     {
-      "name": "swapslip: a hold is counted",
-      "find": "is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n    Swap.render();",
-      "replace": "is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null; this.found++;\n    }\n    Swap.render();",
-      "run": "verify"
-    },
-    {
-      "name": "swapslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BRACKET MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BRACKET MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "swapslip: not offered",
-      "find": "['slip','🔎 Find the slip','See an integral swapped by u and worked through, and find the line where it goes wrong']]",
-      "replace": "]",
-      "run": "verify"
-    },
-    {
-      "name": "swapslip: Tome silent",
-      "find": " Or find the slip: see an integral swapped by u and worked out, and find the line that goes wrong.</div>",
-      "replace": "</div>",
+      "name": "barbed: card counts wrong",
+      "find": "You pulled out ${B.pulled||0} of ${t}",
+      "replace": "You pulled out ${B.pulled||0} of ${t+k}",
       "run": "verify"
     }
   ]
