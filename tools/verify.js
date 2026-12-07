@@ -6026,7 +6026,7 @@ const arenaEliteNotes = (() => {
   want(A.includes("  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },") && A.includes("this.waveFoe(this.wave), this.wave);"), 'rolled', 'a wave is rolled or fought without its twist');
   want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));"), 'paid', 'an elite wave does not pay half again');
   want(A.includes("const drop = R.chance(foe.boss || foe.elite ? 1 : .34)"), 'chest', 'an elite wave does not always drop a chest');
-  want(A.includes('        ${this.firstNextHtml(ahead)}\n        ${this.eliteNextHtml(ahead)}\n') && A.includes('<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>') && A.includes("${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}"), 'card', 'the card does not say the elite wave, or its pay');
+  want(A.includes('        ${this.firstNextHtml(ahead)}\n        ${this.eliteNextHtml(ahead)}\n') && A.includes('${foe.elite?`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>`:\'\'}') && A.includes("${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}"), 'card', 'the card does not say the elite wave, or its pay');
   return checks;
 })();
 
