@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9616,7 +9616,8 @@ const Elite = {
     seething: {ic:'😤', nm:'Seething', say:'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.'},
     stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'},
     waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'},
-    bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'}
+    bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'},
+    reeling:  {ic:'😵', nm:'Reeling',  say:'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10034,6 +10035,45 @@ const Elite = {
     const say=!t ? 'You never opened a cut in it.'
       : \`Your cuts bled it for \${B.bled||0} health. You opened \${t===1 ? 'one' : t}, and it bound \${!b ? 'none' : b===t ? (t===1 ? 'it' : 'all '+t) : b}.\`;
     return \`<div id="eliteBleedLine" style="color:#ff8a8a;font-weight:800;margin-top:6px">🔪 \${say}</div>\`;
+  },
+  /* A reeling elite: a run of right answers knocks it off its feet. Every
+     three right answers in a row leave it reeling, and the blow it swings
+     at the next miss goes wide and lands nothing; the miss still breaks the
+     run and the streak. While it reels the run waits, since it can only go
+     wide once. The wind-up is its own clock and is untouched. A first
+     meeting, which is taught and swings no blow at a miss, builds no run.
+     Above each riddle it says how near it is to reeling, or that it reels,
+     and the victory card says how often it reeled and how many of its
+     blows went wide. Only in the campaign: the Arena and the Deep count a
+     wave's blows on its card, so they never send one. Nothing is saved. */
+  REEL:3,
+  reeling(B){ return !!B && !!B.foe && B.foe.elite==='reeling' && B.mode==='campaign'; },
+  reelNote(B, ok, meet){
+    if(!this.reeling(B) || meet) return;
+    if(!ok){ B.reelRun=0; return; }
+    if(B.reels) return;
+    B.reelRun=(B.reelRun||0)+1;
+    if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=true; B.reeled=(B.reeled||0)+1; Anim.float(610, H-300, 'REELING', '#ffe08a', true); }
+  },
+  wide(B, dmg){
+    if(!this.reeling(B) || !B.reels || !(dmg>0)) return dmg;
+    B.reels=false; B.wentWide=(B.wentWide||0)+1;
+    Anim.float(560, H-290, 'GOES WIDE', '#ffe08a', true);
+    return 0;
+  },
+  reelTele(B){
+    if(!this.reeling(B)) return '';
+    const n=this.REEL-(B.reelRun||0);
+    const say=B.reels ? 'it is reeling, so the blow it swings at your next miss goes wide.'
+      : \`\${n===this.REEL ? 'three right answers' : n===1 ? 'one more right answer' : n+' more right answers'} in a row \${n===1 ? 'leaves' : 'leave'} it reeling, so its next blow goes wide.\`;
+    return \`<span id="eliteReelTele" style="color:#ffe08a">😵 <b>Reeling</b>: \${say}</span>\`;
+  },
+  reelLine(B){
+    if(!this.reeling(B)) return '';
+    const r=B.reeled||0, w=B.wentWide||0;
+    const say=!r ? 'You never left it reeling.'
+      : \`You left it reeling \${r===1 ? 'once' : r===2 ? 'twice' : r+' times'}, and \${!w ? 'none of its blows went wide' : w===1 ? 'one of its blows went wide' : w+' of its blows went wide'}.\`;
+    return \`<div id="eliteReelLine" style="color:#ffe08a;font-weight:800;margin-top:6px">😵 \${say}</div>\`;
   },
 
 
@@ -13139,6 +13179,7 @@ const Battle = {
     this.stShrugs=0;   // and a stubborn elite has shrugged nothing off
     this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped
     this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite
+    this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13499,6 +13540,8 @@ const Battle = {
     if(wn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wn; tg.style.display='block'; }
     const bl=Elite.bleedTele(this);
     if(bl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bl; tg.style.display='block'; }
+    const rl=Elite.reelTele(this);
+    if(rl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rl; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13943,6 +13986,7 @@ const Battle = {
       for(let i=0;i<blows;i++)
         dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));
       dmg=SecondWind.hold(this, Game.s.hp, dmg);
+      dmg=Elite.wide(this, dmg);   // a reeling elite's blow goes wide
       Game.s.hp=Math.max(0,Game.s.hp-dmg);
       Comeback.note(this);
       if(this.redo && Game.s.hp>0) this.recover=Recover.owed(dmg);
@@ -13963,6 +14007,7 @@ const Battle = {
     Elite.waneNote(this, ok, this.lessonIs('meet'));   // and a waning elite is sapped by a right answer, and wins two tenths back on a miss once its blow has landed
     Elite.cutNote(this, ok, this.lessonIs('meet'));   // and a right answer opens a cut in a bleeding elite, bound again by a miss
     Elite.bleed(this);   // and every cut open in a bleeding elite bleeds it
+    Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three right in a row leave a reeling elite reeling, steadied by a miss
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14413,6 +14458,7 @@ const Battle = {
           \${Elite.stubbornLine(this)}
           \${Elite.waneLine(this)}
           \${Elite.bleedLine(this)}
+          \${Elite.reelLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17487,11 +17533,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning and bleeding, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding and reeling, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
