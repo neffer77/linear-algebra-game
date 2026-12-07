@@ -5015,8 +5015,8 @@ const fightBarNotes = (() => {
   const ITEMS = { potion: { ic: '🧪' }, insight: { ic: '🔮' }, rage: { ic: '🔥' } };
   const Game = { s: { items: {}, hp: 50, maxHp: 100 } };
   const stub = { can: () => false, label: () => '' };
-  const P = new Function('document', 'ITEMS', 'Game', 'Loadout', 'Oath', 'Stance', 'Flourish', 'Dungeon', 'Prefs', 'Calc', 'Battle',
-    'return {' + method('renderPowers') + '};')(doc, ITEMS, Game, { chosen: () => [] }, stub, stub, stub, { wards: () => 0 }, { d: { calc: false } }, {}, {});
+  const P = new Function('document', 'ITEMS', 'Game', 'Loadout', 'Oath', 'Stance', 'Flourish', 'Dungeon', 'Prefs', 'Calc', 'Battle', 'Bounty',
+    'return {' + method('renderPowers') + '};')(doc, ITEMS, Game, { chosen: () => [] }, stub, stub, stub, { wards: () => 0 }, { d: { calc: false } }, {}, {}, { bareTag: () => '' });
   P.mode = 'arena'; P.answered = false; P.insightUseful = () => true;
   const run = items => { Game.s.items = items; P.renderPowers(); return Object.fromEntries(chips.map(c => [c.dataset.pw, c])); };
   let c = run({ potion: 0, insight: 0, rage: 0, feather: 0 });
@@ -13263,7 +13263,7 @@ const backHuntNotes = (() => {
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), o = K.find(x => x.id === 'back');
-  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 13, 'place', 'the comeback hunt is not the fourteenth kind, kept last: the save code indexes by place');
+  want(!!o && K.indexOf(o) === 13, 'place', 'the comeback hunt is not the fourteenth kind: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(new Set(K.map(k => k.id)).size === K.length, 'ids', 'two kinds share an id');
   want(!o.when() && mk(null).find(x => x.id === 'back').when() === false && !mk({}).find(x => x.id === 'back').when(), 'unbeaten', 'a comeback hunt is rolled before any foe is beaten');
@@ -13298,6 +13298,72 @@ const backHuntNotes = (() => {
   BP.bump('back', 1); want(G.s.bounties[0].p === 2 && paid === 1, 'paid', 'a hunt met is not paid');
   BP.bump('back', 1); want(G.s.bounties[0].p === 2, 'capped', 'a met hunt keeps counting');
   want(!/Game\.s\.back\b/.test(html), 'saved', 'the hunt saves something of its own');
+  return { checks };
+})();
+/* A hunt for bare wins: the fifteenth bounty kind, kept last for the save
+   code, rolled once a foe is beaten and an item is carried, moved by a win
+   with no item spent, shown in the fight's bar while it stands, and pointed
+   at the next fight. */
+const bareHuntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('bare hunt', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), o = K.find(x => x.id === 'bare');
+  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 14, 'place', 'the bare hunt is not the fifteenth kind, kept last: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  const when = g => mk(g).find(x => x.id === 'bare').when();
+  const beat = { '0:0': true }, none = { potion: 0, insight: 0, rage: 0, feather: 0, pick: 3 };
+  want(!when(null) && !when({}) && !when({ cleared: {}, items: { potion: 2 } }), 'unbeaten', 'a bare hunt is rolled before any foe is beaten');
+  want(!when({ cleared: beat, items: none }) && !when({ cleared: beat }), 'empty', 'a bare hunt is rolled with no item to leave unspent (a lockpick is no fight item)');
+  for (const k of ['potion', 'insight', 'rage', 'feather']) want(when({ cleared: beat, items: Object.assign({}, none, { [k]: 1 }) }), 'held ' + k, `a bare hunt is never rolled while a ${k} is carried`);
+  want(o.txt({ n: 2 }) === 'Win 2 fights without spending an item' && o.txt({ n: 3 }) === 'Win 3 fights without spending an item', 'words', o.txt({ n: 2 }));
+  want(o.gold({ n: 2 }) === 140 && o.gold({ n: 3 }) === 210, 'gold', o.gold({ n: 3 }));
+  for (let i = 0; i < 30; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'bare',   mk:(\(\)=>\(\{n:R\.i\(2,3\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n >= 2 && n <= 3, 'n', n); }
+  // what counts as bare: no item spent and no feather used
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }];
+  const G = { s: { cleared: {}, bounties: [] } };
+  const mkB = nx => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')(G, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const B0 = mkB(null);
+  for (const [itemUsed, usedFeather] of [[false, false], [true, false], [false, true], [true, true]])
+    want(B0.bare({ itemUsed, usedFeather }) === (!itemUsed && !usedFeather), `bare ${itemUsed} ${usedFeather}`, 'a win with an item spent counts as bare, or a bare one does not');
+  want(B0.bare(null) === false && B0.bare(undefined) === false, 'no fight', 'no fight counts as bare');
+  // every item spent in a fight marks it, and a new fight starts clean
+  want(html.includes("this.usedFeather=false;\n    this.itemUsed=false;"), 'reset', 'a new fight does not start with no item spent');
+  want(html.includes("g.items.potion--; this.itemUsed=true;"), 'potion', 'a draught drunk does not mark the fight');
+  want(html.includes("g.items.insight--; this.itemUsed=true;"), 'insight', 'an insight burned does not mark the fight');
+  want(html.includes("g.items.rage--; this.rage=true; this.itemUsed=true;"), 'rage', 'a rune broken does not mark the fight');
+  want(html.includes("Game.s.items.feather--; this.usedFeather=true;"), 'feather', 'a feather spent does not mark the fight');
+  want((html.match(/this\.itemUsed=true/g) || []).length === 3 && (html.match(/this\.itemUsed=/g) || []).length === 4, 'marks', 'the fight is marked somewhere else too');
+  // counted at a win that was bare, and nowhere else
+  want(html.includes("    if(Bounty.bare(this)) Bounty.bump('bare',1);"), 'wired', 'a bare win does not move the hunt');
+  want((html.match(/Bounty\.bump\('bare'/g) || []).length === 1, 'once', 'the hunt is moved from more than one place');
+  want(html.includes("Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less\n    if(Bounty.bare(this)) Bounty.bump('bare',1);"), 'at win', 'the hunt is not moved where a win is counted');
+  // where its row points
+  const hunt = { id: 'bare', n: 2, p: 0, gold: 140 };
+  const w = mkB({ ri: 0, fi: 1 }).where(hunt);
+  want(w && w.go === 'Battle.begin(0,1)' && w.ic === '✋' && w.txt === 'a1' && w.tip === 'A win counts when no draught, insight, rune or feather was spent in it: next is a1', 'where', JSON.stringify(w));
+  want(mkB(null).where(hunt) === null, 'nowhere', 'the row points at a fight when there is none');
+  // the readout in the fight's bar
+  const tag = (bs, F) => { G.s = bs === undefined ? null : { cleared: {}, bounties: bs }; return B0.bareTag(F); };
+  const fresh = { mode: 'campaign', itemUsed: false, usedFeather: false }, spent = { mode: 'campaign', itemUsed: true, usedFeather: false };
+  want(tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], fresh) === '✋ No item spent · a win makes 1 of 2', 'tag', tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], fresh));
+  want(tag([{ id: 'bare', n: 3, p: 2, gold: 210 }], fresh) === '✋ No item spent · a win makes 3 of 3', 'tag last', tag([{ id: 'bare', n: 3, p: 2, gold: 210 }], fresh));
+  want(tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], spent) === '✋ An item spent · this win will not count', 'spent', tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], spent));
+  want(tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], { mode: 'campaign', itemUsed: false, usedFeather: true }) === '✋ An item spent · this win will not count', 'feather spent', 'a feather spent leaves the fight bare');
+  for (const mode of ['arena', 'dungeon']) want(tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], { mode, itemUsed: false, usedFeather: false }) === '', 'mode ' + mode, `the readout shows in the ${mode}, where a win counts no bounty`);
+  want(tag([{ id: 'bare', n: 2, p: 0, gold: 140 }], { mode: 'daily', itemUsed: false, usedFeather: false }) === '✋ No item spent · a win makes 1 of 2', 'daily', 'the readout is missing from a daily fight, whose win counts');
+  want(tag([], fresh) === '' && tag([{ id: 'bare', n: 2, p: 2, gold: 140 }], fresh) === '' && tag([{ id: 'back', n: 2, p: 0, gold: 300 }], fresh) === '' && tag(undefined, fresh) === '' && tag([hunt], null) === '', 'no hunt', 'the readout shows with no bare hunt standing');
+  want(html.includes("    const bare=Bounty.bareTag(this);\n    if(bare) add('bare', bare, false, ()=>{});\n"), 'bar', 'the readout is not in the fight\'s bar');
+  want(html.includes("Game.save(); this.updateBars(); this.renderPowers();\n  },\n  useInsight(){"), 'redrawn', 'a draught drunk does not redraw the bar, so the readout goes stale');
+  // the bounty is moved, and paid, through the board's own count
+  G.s = { cleared: {}, bounties: [{ id: 'bare', n: 2, p: 0, gold: 140 }, { id: 'solve', n: 9, p: 0, gold: 63 }] };
+  const BP = mkB(null); let paid = 0; BP.claim = function () { paid++; };
+  BP.bump('bare', 1); want(G.s.bounties[0].p === 1 && G.s.bounties[1].p === 0 && !paid, 'one', JSON.stringify(G.s.bounties));
+  BP.bump('bare', 1); want(G.s.bounties[0].p === 2 && paid === 1, 'paid', 'a hunt met is not paid');
+  want(!/Game\.s\.(bare|itemUsed)\b/.test(html), 'saved', 'the hunt saves something of its own');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -13419,7 +13485,7 @@ const gradeBountyNotes = (() => {
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), e = K[8];
   want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old,lift,reach,back', 'order', K.map(k => k.id).join());
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old,lift,reach,back,bare', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -39917,6 +39983,7 @@ console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(),
 console.log(`  lift hunt          ${pad(liftHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for topics carried up a band in fights won)`);
 console.log(`  reach hunt         ${pad(reachHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for riddles reached a step higher and answered right)`);
 console.log(`  comeback hunt      ${pad(backHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for fights won from a quarter of health or less)`);
+console.log(`  bare hunt          ${pad(bareHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for fights won with no item spent)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
 /* The twists felled this sitting. A campaign win over an elite keeps its

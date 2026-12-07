@@ -12719,6 +12719,7 @@ const Battle = {
     // companion, not a consumable.
     this.beastLeft=Passage.guard();
     this.combo=0; this.over=null; this.rage=false; this.usedFeather=false;
+    this.itemUsed=false;   // nor has any item been spent in it
     this.charge=0; this.slamNext=false; this.lastSlam=0; this.missed=0; this.runBest=0;
     this.recover=0; this.recovered=0;   // half a missed blow, owed to the question like it
     this.chargeMax=Math.max(1, (f.boss?2:3) + (this.mode==='arena'?Arena.mods.charge:0) - (f.elite==='swift'?1:0));
@@ -12873,6 +12874,10 @@ const Battle = {
     item('insight','Insight', it.insight, !this.answered && this.insightUseful(), ()=>Battle.useInsight());
     item('rage',   'Rune', it.rage, !this.rage, ()=>Battle.useRage());
     if(it.feather>0) add('feather', \`\${ITEMS.feather.ic} Feather ×\${it.feather}\`, false, ()=>{});
+    /* While a hunt for bare wins stands, a readout says whether this fight
+       can still count: it goes dim the moment an item is spent. */
+    const bare=Bounty.bareTag(this);
+    if(bare) add('bare', bare, false, ()=>{});
     /* Carried wards are a readout rather than a button, the way the Feather
        already is: they are not pressed, they spend themselves on the next blow
        that lands. But they have to be visible, or the strongest thing a knight
@@ -12935,17 +12940,17 @@ const Battle = {
     const g=Game.s; if(g.items.potion<1) return;
     // The satchel is the one thing herbs buy that gold cannot, and this is the
     // whole of it: a draught goes half again as far, everywhere, for good.
-    g.items.potion--; const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());
+    g.items.potion--; this.itemUsed=true; const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());
     g.hp=Math.min(g.maxHp,g.hp+heal);
     Anim.float(220,H-240,'+'+heal,'#7bffa8'); Sfx.good();
-    Game.save(); this.updateBars();
+    Game.save(); this.updateBars(); this.renderPowers();
   },
   useInsight(){
     const g=Game.s; if(g.items.insight<1||this.answered) return;
     // Nothing to burn on a true-or-false or a build: spending one there would
     // either answer the question outright or do nothing at all.
     if(!this.insightUseful()) return;
-    g.items.insight--;
+    g.items.insight--; this.itemUsed=true;
     R.shuffle(this.wrongStillUp()).slice(0,2).forEach(b=>b.classList.add('faded'));
     Sfx.coin(); Game.save(); this.renderPowers();
   },
@@ -12977,7 +12982,7 @@ const Battle = {
   },
   useRage(){
     const g=Game.s; if(g.items.rage<1||this.rage) return;
-    g.items.rage--; this.rage=true;
+    g.items.rage--; this.rage=true; this.itemUsed=true;
     Anim.float(220,H-260,'RAGE!','#ff9c3d',true); Sfx.good();
     Game.save(); this.renderPowers();
   },
@@ -13847,6 +13852,7 @@ const Battle = {
     if(this.foe.elite) Bounty.bump('elite',1);
     const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
     if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
+    if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -15919,7 +15925,16 @@ const BOUNTY_KINDS = [
      stay; this asks for it outright. It is rolled once a foe is beaten. Kept
      last, for the save code, whose four bits hold sixteen kinds. */
   {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
-   txt:b=>\`Win \${b.n} fight\${b.n>1?'s':''} from a quarter of your health or less\`, gold:b=>150*b.n}
+   txt:b=>\`Win \${b.n} fight\${b.n>1?'s':''} from a quarter of your health or less\`, gold:b=>150*b.n},
+  /* A hunt for bare wins: a fight won with no item spent counts once, no
+     draught drunk, no insight burned, no rune broken and no feather to stand
+     back up on. An insight burns wrong answers away and a draught buys back
+     the health a slip cost, so a bare win is one the knight's own answers
+     carried. It is rolled once a foe is beaten and the knight carries an
+     item, so there is something to leave unspent. Kept last, for the save
+     code: the fifteenth of sixteen kinds. */
+  {id:'bare',   mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length && ['potion','insight','rage','feather'].some(k=>(Game.s.items||{})[k]>0)),
+   txt:b=>\`Win \${b.n} fights without spending an item\`,         gold:b=>70*b.n}
 ];
 
 const Bounty = {
@@ -16026,6 +16041,7 @@ const Bounty = {
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`An S is a win with no answer missed, a streak of five and over half your health left: next is \${w.foe}\`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`Win at S fight after fight, with no fall and no lower grade between: next is \${w.foe}\`});
     if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:\`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is \${w.foe}\`});
+    if(b.id==='bare') return Object.assign(w, {ic:'✋', txt:w.foe, tip:\`A win counts when no draught, insight, rune or feather was spent in it: next is \${w.foe}\`});
     if(b.id==='back') return Object.assign(w, {ic:'💪', txt:w.foe, tip:\`A win counts once the fight has brought your health to a quarter or less, however you end it: next is \${w.foe}\`});
     if(b.id==='reach') return Object.assign(w, {ic:'⬆️', txt:w.foe, tip:\`A campaign riddle below the hardest can be swapped for one a step harder before you answer: next is \${w.foe}\`});
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
@@ -16072,6 +16088,15 @@ const Bounty = {
      win is worth to it the moment the comeback is earned, beside the
      comeback's own tag, so the knight at a quarter of their health knows
      what staying is for. */
+  /* A win with no item spent: no draught, insight or rune used, and no
+     feather spent on a fall. */
+  bare(B){ return !!B && !B.itemUsed && !B.usedFeather; },
+  /* The readout in the fight's bar while a hunt for bare wins stands. */
+  bareTag(B){
+    const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='bare' && x.p<x.n) : null;
+    if(!b || !B || B.mode==='arena' || B.mode==='dungeon') return '';
+    return this.bare(B) ? \`✋ No item spent · a win makes \${b.p+1} of \${b.n}\` : '✋ An item spent · this win will not count';
+  },
   backTag(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='back' && x.p<x.n) : null;
     return !b ? '' : b.n-b.p===1 ? \`  ·  📜 a win here pays 🪙 \${b.gold}\` : \`  ·  📜 a win here makes \${b.p+1} of \${b.n}\`;

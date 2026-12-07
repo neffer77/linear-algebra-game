@@ -1,136 +1,118 @@
 {
-  "change": "Find the slip in the quotient rule workshop",
+  "change": "A hunt for bare wins on the bounty board",
   "mutations": [
     {
-      "name": "quotslip: the f constant slip not made",
-      "find": "    const fd = s==='fconst' ? this.dSlip(S.fq,S.a,S.b) : this.d(S.fq,S.a);",
-      "replace": "    const fd = this.d(S.fq,S.a);",
+      "name": "bare: a new fight keeps the last one's item",
+      "find": "    this.itemUsed=false;   // nor has any item been spent in it\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "quotslip: the g constant slip not made",
-      "find": "    const gd = s==='gconst' ? this.dSlip(S.gq,S.p,S.q) : this.d(S.gq,S.p);",
-      "replace": "    const gd = this.d(S.gq,S.p);",
+      "name": "bare: a draught leaves the fight bare",
+      "find": "    g.items.potion--; this.itemUsed=true; const heal",
+      "replace": "    g.items.potion--; const heal",
       "run": "verify"
     },
     {
-      "name": "quotslip: the f constant slip not followed",
-      "find": "    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x);",
-      "replace": "    const fdv = this.dVal(S.fq,S.a,x);",
+      "name": "bare: an insight leaves the fight bare",
+      "find": "    g.items.insight--; this.itemUsed=true;",
+      "replace": "    g.items.insight--;",
       "run": "verify"
     },
     {
-      "name": "quotslip: the g constant slip not followed",
-      "find": "    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x);",
-      "replace": "    const gdv = this.dVal(S.gq,S.p,x);",
+      "name": "bare: a rune leaves the fight bare",
+      "find": "    g.items.rage--; this.rage=true; this.itemUsed=true;",
+      "replace": "    g.items.rage--; this.rage=true;",
       "run": "verify"
     },
     {
-      "name": "quotslip: the swapped top not followed",
-      "find": "    const N = s==='swap' ? B-A : s==='plus' ? A+B : A-B;",
-      "replace": "    const N = s==='plus' ? A+B : A-B;",
+      "name": "bare: a feather leaves the fight bare",
+      "find": "  bare(B){ return !!B && !B.itemUsed && !B.usedFeather; },",
+      "replace": "  bare(B){ return !!B && !B.itemUsed; },",
       "run": "verify"
     },
     {
-      "name": "quotslip: the plus slip not followed",
-      "find": "    const N = s==='swap' ? B-A : s==='plus' ? A+B : A-B;",
-      "replace": "    const N = s==='swap' ? B-A : A-B;",
+      "name": "bare: every win counts",
+      "find": "  bare(B){ return !!B && !B.itemUsed && !B.usedFeather; },",
+      "replace": "  bare(B){ return !!B; },",
       "run": "verify"
     },
     {
-      "name": "quotslip: the unsquared bottom not followed",
-      "find": "    const D = s==='nosq' ? gv : s==='times' ? gv*2 : gv*gv;",
-      "replace": "    const D = s==='times' ? gv*2 : gv*gv;",
+      "name": "bare: a win never moves the hunt",
+      "find": "    if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "quotslip: the doubled square not followed",
-      "find": "    const D = s==='nosq' ? gv : s==='times' ? gv*2 : gv*gv;",
-      "replace": "    const D = s==='nosq' ? gv : gv*gv;",
+      "name": "bare: a bare win counts twice",
+      "find": "    if(Bounty.bare(this)) Bounty.bump('bare',1);",
+      "replace": "    if(Bounty.bare(this)) Bounty.bump('bare',2);",
       "run": "verify"
     },
     {
-      "name": "quotslip: line 3 squares g when the slip does not",
-      "find": "    return `(${top}) / ${s==='nosq' ? G : G+'²'}`;",
-      "replace": "    return `(${top}) / ${G+'²'}`;",
+      "name": "bare: rolled with nothing carried",
+      "find": "['potion','insight','rage','feather'].some(k=>(Game.s.items||{})[k]>0)",
+      "replace": "true",
       "run": "verify"
     },
     {
-      "name": "quotslip: line 3 never swaps the top",
-      "find": "    const top = s==='swap' ? `${T2} − ${T1}` : s==='plus' ? `${T1} + ${T2}` : `${T1} − ${T2}`;",
-      "replace": "    const top = s==='plus' ? `${T1} + ${T2}` : `${T1} − ${T2}`;",
+      "name": "bare: rolled before a foe is beaten",
+      "find": "Object.keys(Game.s.cleared||{}).length && ['potion'",
+      "replace": "['potion'",
       "run": "verify"
     },
     {
-      "name": "quotslip: a slip that changes nothing kept",
-      "find": "    return this.fr(v.N,v.D)!==this.fr(T.N,T.D);",
-      "replace": "    return true;",
+      "name": "bare: pays less",
+      "find": "txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>70*b.n}",
+      "replace": "txt:b=>`Win ${b.n} fights without spending an item`,         gold:b=>60*b.n}",
       "run": "verify"
     },
     {
-      "name": "quotslip: an f constant slip with no constant",
-      "find": "    if(s==='fconst' && (S.b===0 || (!S.fq && S.a+S.b<1))) return false;",
-      "replace": "    if(s==='fconst' && (!S.fq && S.a+S.b<1)) return false;",
+      "name": "bare: asks for one fight",
+      "find": "  {id:'bare',   mk:()=>({n:R.i(2,3)}),",
+      "replace": "  {id:'bare',   mk:()=>({n:R.i(1,3)}),",
       "run": "verify"
     },
     {
-      "name": "quotslip: a g that meets 0 kept",
-      "find": "    if(T.gv===0 || T.fv===0",
-      "replace": "    if(T.fv===0",
+      "name": "bare: its row points nowhere",
+      "find": "    if(b.id==='bare') return Object.assign(w, {ic:'✋', txt:w.foe, tip:`A win counts when no draught, insight, rune or feather was spent in it: next is ${w.foe}`});\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "quotslip: the slips at the wrong lines",
-      "find": "  at(s){ return {fconst:0,gconst:1,swap:2,nosq:2,plus:2,times:3}[s]; },",
-      "replace": "  at(s){ return {fconst:0,gconst:1,swap:2,nosq:3,plus:2,times:3}[s]; },",
+      "name": "bare: the readout never shown",
+      "find": "    if(bare) add('bare', bare, false, ()=>{});",
+      "replace": "    if(bare && 0) add('bare', bare, false, ()=>{});",
       "run": "verify"
     },
     {
-      "name": "quotslip: the same slip twice running",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={fq:",
-      "replace": "    const kinds=this.SLIPS.slice();\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let t=0;t<500;t++){\n      const S={fq:",
+      "name": "bare: the readout stays bright",
+      "find": "    return this.bare(B) ? `✋ No item spent · a win makes ${b.p+1} of ${b.n}` : '✋ An item spent · this win will not count';",
+      "replace": "    return `✋ No item spent · a win makes ${b.p+1} of ${b.n}`;",
       "run": "verify"
     },
     {
-      "name": "quotslip: no x² in g",
-      "find": "gq:R.i(0,1)===0, p:R.i(1,3)",
-      "replace": "gq:false, p:R.i(1,3)",
+      "name": "bare: the readout counts from nought",
+      "find": "a win makes ${b.p+1} of ${b.n}` : '✋ An item spent",
+      "replace": "a win makes ${b.p} of ${b.n}` : '✋ An item spent",
       "run": "verify"
     },
     {
-      "name": "quotslip: a first try not counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('QUOTIENT MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('QUOTIENT MENDER'",
+      "name": "bare: the readout in the arena",
+      "find": "    if(!b || !B || B.mode==='arena' || B.mode==='dungeon') return '';",
+      "replace": "    if(!b || !B) return '';",
       "run": "verify"
     },
     {
-      "name": "quotslip: no banner at five",
-      "find": "Celebrate.banner('QUOTIENT MENDER'",
-      "replace": "Celebrate.banner('QUOTIENT MENDERS'",
+      "name": "bare: the readout once the hunt is met",
+      "find": "b=g && g.bounties ? g.bounties.find(x=>x.id==='bare' && x.p<x.n) : null;",
+      "replace": "b=g && g.bounties ? g.bounties.find(x=>x.id==='bare') : null;",
       "run": "verify"
     },
     {
-      "name": "quotslip: a holding line not shut",
-      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"QuotSlip",
-      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"QuotSlip",
-      "run": "verify"
-    },
-    {
-      "name": "quotslip: the nudge reads the slip",
-      "find": "  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },",
-      "replace": "  nudge(S){ const v=this.carry(S); return v.N/v.D; },",
-      "run": "verify"
-    },
-    {
-      "name": "quotslip: the doubling slip names the wrong sum",
-      "find": "it works ${Gv}² as ${Gv} × 2.",
-      "replace": "it works ${Gv}² as ${Gv} × ${Gv}.",
-      "run": "verify"
-    },
-    {
-      "name": "quotslip: the mode offered nowhere",
-      "find": "['slip','🔎 Find the slip','See a quotient rule slope worked through",
-      "replace": "['slip!','🔎 Find the slip','See a quotient rule slope worked through",
+      "name": "bare: a draught leaves the bar stale",
+      "find": "    Game.save(); this.updateBars(); this.renderPowers();\n  },\n  useInsight(){",
+      "replace": "    Game.save(); this.updateBars();\n  },\n  useInsight(){",
       "run": "verify"
     }
   ]
