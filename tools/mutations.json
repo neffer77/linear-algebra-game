@@ -1,112 +1,76 @@
 {
-  "change": "Rank the slopes",
+  "change": "A hunt for reaches",
   "mutations": [
     {
-      "name": "slopes: the Tome says nothing",
-      "find": " Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.",
-      "replace": "",
+      "name": "reach hunt: not moved",
+      "find": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); }",
+      "replace": "B.reachRight=(B.reachRight||0)+1; }",
       "run": "verify"
     },
     {
-      "name": "slopes: the tab opens more or less",
-      "find": "this.tab==='turn' ? SecTurn.html() : SlopeRank.html();",
-      "replace": "SecTurn.html();",
+      "name": "reach hunt: moved twice",
+      "find": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); }",
+      "replace": "B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 2); }",
       "run": "verify"
     },
     {
-      "name": "slopes: ranked the wrong way up",
-      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
-      "replace": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)<s)",
+      "name": "reach hunt: a miss moves it",
+      "find": "note(B, ok){ if(this.on(B) && ok){",
+      "replace": "note(B, ok){ if(this.on(B)){",
       "run": "verify"
     },
     {
-      "name": "slopes: ranked by height",
-      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
-      "replace": "truth(i){ const s=this.y(i); return [0,1,2,3].filter(j=>this.y(j)>s)",
+      "name": "reach hunt: rolled for a new knight",
+      "find": "when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),\n   txt:b=>`Reach",
+      "replace": "when:()=>!!Game.s,\n   txt:b=>`Reach",
       "run": "verify"
     },
     {
-      "name": "slopes: ranked by steepness alone",
-      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
-      "replace": "truth(i){ const s=Math.abs(this.m(i)); return [0,1,2,3].filter(j=>Math.abs(this.m(j))>s)",
+      "name": "reach hunt: paid less",
+      "find": "answer ${b.n} right`,       gold:b=>80*b.n}",
+      "replace": "answer ${b.n} right`,       gold:b=>60*b.n}",
       "run": "verify"
     },
     {
-      "name": "slopes: the cube's slope 2x",
-      "find": "d(S,x){ const c=S.c; return c[1]+2*c[2]*x+3*c[3]*x*x; },\n  y",
-      "replace": "d(S,x){ const c=S.c; return c[1]+2*c[2]*x+2*c[3]*x*x; },\n  y",
+      "name": "reach hunt: asks for one",
+      "find": "{id:'reach',  mk:()=>({n:R.i(2,3)})",
+      "replace": "{id:'reach',  mk:()=>({n:R.i(1,3)})",
       "run": "verify"
     },
     {
-      "name": "slopes: x³ − 12x written wrong",
-      "find": "cub12:{f:'x³ − 12x', fp:'3x² − 12'",
-      "replace": "cub12:{f:'x³ − 12x', fp:'3x² − 4'",
+      "name": "reach hunt: points nowhere",
+      "find": "    if(b.id==='reach') return Object.assign(w, {ic:'⬆️',",
+      "replace": "    if(b.id==='reach!') return Object.assign(w, {ic:'⬆️',",
       "run": "verify"
     },
     {
-      "name": "slopes: the highest pair not picked",
-      "find": "    return out.sort((p,q)=>",
-      "replace": "    return out; out.sort((p,q)=>",
+      "name": "reach hunt: chip for a hunt met",
+      "find": "const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';",
+      "replace": "const b=g.bounties.find(x=>x.id==='reach'); if(!b) return '';",
       "run": "verify"
     },
     {
-      "name": "slopes: a ring stays",
-      "find": "    if(this.marks) this.marks[i]=null;\n    Slope.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
-      "replace": "    Slope.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "name": "reach hunt: chip for any hunt",
+      "find": "const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';",
+      "replace": "const b=g.bounties.find(x=>x.p<x.n); if(!b) return '';",
       "run": "verify"
     },
     {
-      "name": "slopes: a fix counted as first",
-      "find": "if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
-      "replace": "if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "name": "reach hunt: chip counts the goal",
+      "find": "🎯 ${b.p} of ${b.n} for a bounty",
+      "replace": "🎯 ${b.n} of ${b.n} for a bounty",
       "run": "verify"
     },
     {
-      "name": "slopes: the tangent drawn level",
-      "find": "y1=\"${f(py(fa-2*k))}\" x2=\"${f(px(a+2))}\" y2=\"${f(py(fa+2*k))}\"",
-      "replace": "y1=\"${f(py(fa))}\" x2=\"${f(px(a+2))}\" y2=\"${f(py(fa))}\"",
+      "name": "reach hunt: button says nothing",
+      "find": "⬆️ Reach a step higher: struck for double</button>${Bounty.reachChip()}`;",
+      "replace": "⬆️ Reach a step higher: struck for double</button>`;",
       "run": "verify"
     },
     {
-      "name": "slopes: one scale up and across",
-      "find": "PW:156, PH:72, UX:39, UY:9.75,",
-      "replace": "PW:156, PH:72, UX:39, UY:39,",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: the level line at the top",
-      "find": "<line data-k=\"level\" x1=\"${X0}\" y1=\"${f(cy)}\" x2=\"${X0+PW}\" y2=\"${f(cy)}\"",
-      "replace": "<line data-k=\"level\" x1=\"${X0}\" y1=\"${f(Y0)}\" x2=\"${X0+PW}\" y2=\"${f(Y0)}\"",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: ranks shown early",
-      "find": "      if(this.solved) out+=`<text data-k=\"rank\" x=\"${X+17",
-      "replace": "      if(true) out+=`<text data-k=\"rank\" x=\"${X+17",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: the slip told as the call",
-      "find": "it comes ${this.ORD[this.truth(i)]}.",
-      "replace": "it comes ${this.ORD[this.calls[i]]}.",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: next keeps the ranks",
-      "find": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Sl",
-      "replace": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.marks=null; this.tries=0; this.solved=false; Sl",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: checked unranked",
-      "find": "check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
-      "replace": "check(){\n    if(this.solved) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
-      "run": "verify"
-    },
-    {
-      "name": "slopes: a level tangent not found",
-      "find": "flats(){ return [0,1,2,3].filter(i=>this.m(i)===0 &&",
-      "replace": "flats(){ return [0,1,2,3].filter(i=>this.m(i)===1 &&",
+      "name": "reach hunt: note says nothing",
+      "find": "strikes for double.${Bounty.reachChip()}</div>`;",
+      "replace": "strikes for double.</div>`;",
       "run": "verify"
     }
   ]

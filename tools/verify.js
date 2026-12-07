@@ -13139,8 +13139,8 @@ const oldHuntNotes = (() => {
   want(mkB({ ri: 0, fi: 1 }).where(hunt) === null && mkB(null).where(hunt) === null, 'nowhere', 'the row points at the first realm, or at nothing');
   return { checks };
 })();
-/* A hunt for topics lifted: the twelfth bounty kind, kept last for the save
-   code, rolled once a topic is met, counting the topics a won fight carried
+/* A hunt for topics lifted: the twelfth bounty kind, kept in its place for
+   the save code, rolled once a topic is met, counting the topics a won fight carried
    up a band (each once, and none that dipped and came back), and pointed at
    the next fight. */
 const liftHuntNotes = (() => {
@@ -13150,7 +13150,7 @@ const liftHuntNotes = (() => {
   const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
   const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), o = K.find(x => x.id === 'lift');
-  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 11, 'place', 'the lift hunt is not the twelfth kind, kept last: the save code indexes by place');
+  want(!!o && K.indexOf(o) === 11, 'place', 'the lift hunt is not the twelfth kind: the save code indexes by place');
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!o.when() && mk(null).find(x => x.id === 'lift').when() === false && !mk({ topicStats: {} }).find(x => x.id === 'lift').when(), 'unmet', 'a lift hunt is rolled before any topic is met');
   want(mk({ topicStats: { dot: { m: 0.2 } } }).find(x => x.id === 'lift').when(), 'met', 'a lift hunt is never rolled once a topic is met');
@@ -13200,6 +13200,49 @@ const liftHuntNotes = (() => {
   want(chip(0.82, 2) === say('solid') && chip(0.82, 4) === '', 'solid', 'the chip says solid beside the one right from solid chip, or not without it');
   want(chip(0.58, 4, { key: 'zz' }) === '' && BC.liftChip(null, true) === '' && BC.liftChip({ cur: null }, true) === '', 'none', 'the chip shows with no riddle');
   want(html.includes("Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one\n"), 'chip wired', 'the riddle never shows the chip');
+  return { checks };
+})();
+/* A hunt for reaches: the thirteenth bounty kind, kept last for the save
+   code, rolled once a foe is beaten, moved by a reached riddle answered right,
+   said beside the reach button while it stands, and pointed at the next fight. */
+const reachHuntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('reach hunt', key, msg); };
+  const listSrc = html.slice(html.indexOf('const BOUNTY_KINDS = ['), html.indexOf('\n];', html.indexOf('const BOUNTY_KINDS = [')) + 3);
+  const mk = g => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
+  const K = mk({ cleared: {} }), o = K.find(x => x.id === 'reach');
+  want(!!o && K.indexOf(o) === K.length - 1 && K.indexOf(o) === 12, 'place', 'the reach hunt is not the thirteenth kind, kept last: the save code indexes by place');
+  want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
+  want(!o.when() && mk(null).find(x => x.id === 'reach').when() === false && !mk({}).find(x => x.id === 'reach').when(), 'unbeaten', 'a reach hunt is rolled before any foe is beaten');
+  want(mk({ cleared: { '0:0': true } }).find(x => x.id === 'reach').when(), 'beaten', 'a reach hunt is never rolled once a foe is beaten');
+  want(o.txt({ n: 2 }) === 'Reach a step higher and answer 2 right' && o.gold({ n: 2 }) === 160 && o.gold({ n: 3 }) === 240, 'words', o.txt({ n: 2 }) + ' ' + o.gold({ n: 2 }));
+  for (let i = 0; i < 30; i++) { const n = new Function('R', 'return (' + listSrc.match(/\{id:'reach',  mk:(\(\)=>\(\{n:R\.i\(2,3\)\}\))/)[1] + ')();')({ i: (a, b) => a + (i % (b - a + 1)) }).n; want(n >= 2 && n <= 3, 'n', n); }
+  // counted where a reached riddle is answered right, and nowhere else
+  want(html.includes("  note(B, ok){ if(this.on(B) && ok){ B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); } },"), 'wired', 'a right reach does not move the hunt');
+  want((html.match(/Bounty\.bump\('reach'/g) || []).length === 1, 'once', 'the hunt is moved from more than one place');
+  // where its row points
+  const bsrc = html.slice(html.indexOf('const Bounty = {'), html.indexOf('\n};\n', html.indexOf('const Bounty = {')) + 3);
+  const REALMS = [{ nm: 'A', foes: [{ nm: 'a0' }, { nm: 'a1', boss: true }] }];
+  const G = { s: { cleared: {}, bounties: [] } };
+  const mkB = nx => new Function('Game', 'UI', 'REALMS', 'Elite', 'BOUNTY_KINDS', 'TOPIC_LABEL', 'Dungeon', bsrc + ';return Bounty;')(G, { nextFoe: () => nx }, REALMS, { CHANCE: 0.25 }, K, {}, { unlocked: () => false });
+  const hunt = { id: 'reach', n: 2, p: 0, gold: 160 };
+  const w = mkB({ ri: 0, fi: 1 }).where(hunt);
+  want(w && w.go === 'Battle.begin(0,1)' && w.ic === '⬆️' && w.txt === 'a1' && w.tip === 'A campaign riddle below the hardest can be swapped for one a step harder before you answer: next is a1', 'where', JSON.stringify(w));
+  want(mkB(null).where(hunt) === null, 'nowhere', 'the row points at a fight when there is none');
+  // the chip beside the reach, while the hunt stands
+  const BC = mkB(null);
+  const chip = bs => { G.s = bs === undefined ? null : { cleared: {}, bounties: bs }; return BC.reachChip(); };
+  want(chip([{ id: 'reach', n: 3, p: 1, gold: 240 }]) === ' <span class="rev bchip" id="reachChip" title="Bounty: Reach a step higher and answer 3 right · 🪙 240">🎯 1 of 3 for a bounty</span>', 'chip', chip([{ id: 'reach', n: 3, p: 1, gold: 240 }]));
+  want(chip([{ id: 'reach', n: 2, p: 0, gold: 160 }]).includes('>🎯 0 of 2 for a bounty<'), 'chip fresh', 'a fresh hunt is not said as none of its count');
+  want(chip([]) === '' && chip([{ id: 'reach', n: 2, p: 2, gold: 160 }]) === '' && chip([{ id: 'lift', n: 2, p: 0, gold: 180 }]) === '' && chip(undefined) === '', 'no hunt', 'the chip shows with no reach hunt standing');
+  // the bounty is moved, and paid, through the board's own count
+  G.s = { cleared: {}, bounties: [{ id: 'reach', n: 2, p: 0, gold: 160 }, { id: 'solve', n: 9, p: 0, gold: 63 }] };
+  const BP = mkB(null); let paid = 0; BP.claim = function () { paid++; };
+  BP.bump('reach', 1); want(G.s.bounties[0].p === 1 && G.s.bounties[1].p === 0 && !paid, 'one', JSON.stringify(G.s.bounties));
+  BP.bump('reach', 1); want(G.s.bounties[0].p === 2 && paid === 1, 'paid', 'a hunt met is not paid');
+  BP.bump('reach', 1); want(G.s.bounties[0].p === 2, 'capped', 'a met hunt keeps counting');
+  want(!/Game\.s\.reach/.test(html), 'saved', 'the hunt saves something of its own');
   return { checks };
 })();
 /* The wrong kind of answer, named: a fight's miss says so only when the pick
@@ -13321,7 +13364,7 @@ const gradeBountyNotes = (() => {
   const mk = (g, r) => new Function('Game', 'R', 'Bounty', 'NameRule', 'TOPIC_LABEL', listSrc + ';return BOUNTY_KINDS;')({ s: g }, r || { i: (a, b) => a, pick: a => a[0] }, { topics: () => ['dot'] }, { met: () => [] }, {});
   const K = mk({ cleared: {} }), e = K[8];
   want(e.id === 'grade', 'place', 'the grade hunt is not the ninth kind: the save code indexes by place');
-  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old,lift', 'order', K.map(k => k.id).join());
+  want(K.map(k => k.id).join() === 'wins,streak,crit,flaw,solve,topic,rules,elite,grade,row,old,lift,reach', 'order', K.map(k => k.id).join());
   want(K.length <= 16, 'bits', 'more kinds than the save code\'s four bits hold');
   want(!e.when, 'always', 'the grade hunt is held back');
   want(e.txt({ n: 1 }) === 'Win 1 fight at grade S' && e.txt({ n: 2 }) === 'Win 2 fights at grade S', 'words', e.txt({ n: 2 }));
@@ -39248,6 +39291,7 @@ console.log(`  how big            ${pad(magUpNotes.checks.toLocaleString(), 12)}
 console.log(`  what sign          ${pad(signUpNotes.checks.toLocaleString(), 12)}  (one riddle: call its answer positive, negative or zero, every topic with plain-number answers)`);
 console.log(`  scholar's challenge ${pad(scholarGoNotes.checks.toLocaleString(), 11)}  (a win over a beaten foe offers a scholarly rematch on the realm's weakest topic while it is short of solid)`);
 console.log(`  lift hunt          ${pad(liftHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for topics carried up a band in fights won)`);
+console.log(`  reach hunt         ${pad(reachHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for riddles reached a step higher and answered right)`);
 console.log(`  old riddle hunt    ${pad(oldHuntNotes.checks.toLocaleString(), 12)}  (the bounty board can ask for old riddles remembered, pointed where they come)`);
 console.log(`  old riddles        ${pad(oldRiddleNotes.checks.toLocaleString(), 12)}  (now and then a fight past the first realm asks on an earlier realm's topic, and it lands harder)`);
 /* The twists felled this sitting. A campaign win over an elite keeps its
@@ -39727,9 +39771,10 @@ const reachNotes = (() => {
   const a = html.indexOf('\nconst Reach = {');
   const built = [], floats = []; let kept = 0;
   const Ls = { buildable: q => !/frac/.test(q.key) };
-  const Rc = new Function('buildQuestion', 'Lesson', 'Calc', 'Anim', 'H', 'performance', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Reach;')(
+  const bumps = [], BS = { chip: '', bump: (id, n) => bumps.push(id + ':' + n), reachChip: () => BS.chip };
+  const Rc = new Function('buildQuestion', 'Lesson', 'Calc', 'Anim', 'H', 'performance', 'Bounty', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Reach;')(
     (key, diff) => { const q = { key, diff, q: key + ' at ' + diff }; built.push(q); return q; }, Ls, { clearKept: () => { kept++; } },
-    { float: (x, y, t) => floats.push(t) }, 600, { now: () => 42 });
+    { float: (x, y, t) => floats.push(t) }, 600, { now: () => 42 }, BS);
   const fight = o => {
     const B = Object.assign({ mode: 'campaign', over: false, answered: false, rite: null, old: null, nudged: null, shownWork: false,
       asked: 3, reachAt: 0, reachN: 0, reachRight: 0, curDiff: 1, exactAt: 0, gilded: false, renders: 0,
@@ -39771,6 +39816,12 @@ const reachNotes = (() => {
   B = fight(); Rc.note(B, true); want(!B.reachRight, 'plain right', 'a riddle not reached is counted');
   Rc.go(B); Rc.note(B, false); want(!B.reachRight && B.reachN === 1, 'reached miss', 'a missed reach is counted right');
   B.asked = 4; Rc.go(B); Rc.note(B, true); want(B.reachRight === 1 && B.reachN === 2, 'reached right', JSON.stringify(B));
+  want(bumps.join() === 'reach:1', 'hunt', 'a hunt for reaches is not moved by a right reach alone, once: ' + bumps.join());
+  // a hunt for reaches standing says how far it has come, on the button and on the note
+  BS.chip = ' <i>hunt</i>';
+  want(Rc.html(fight()).endsWith('⬆️ Reach a step higher: struck for double</button> <i>hunt</i>') && Rc.html(Object.assign(fight(), { reachAt: 3 })).endsWith('it strikes for double. <i>hunt</i></div>'), 'chip', 'the reach does not say a hunt stands: ' + Rc.html(fight()));
+  want(Rc.html(fight({ curDiff: 3 })) === '' && Rc.html(Object.assign(fight(), { reachAt: 3, answered: true })) === '', 'chip alone', 'the hunt is said with no reach to make');
+  BS.chip = '';
   // the card
   const L = (n, r) => Rc.line(fight({ reachN: n, reachRight: r })), head = '<div id="reachLine" style="color:#9be7a8;font-weight:800;margin-top:6px">⬆️ ';
   want(L(0, 0) === '', 'card none', 'a fight with no reach says so');

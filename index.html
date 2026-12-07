@@ -12138,12 +12138,13 @@ const Reach = {
     Anim.float(220, H-260, 'REACHED', '#9be7a8', true);
     return true;
   },
-  note(B, ok){ if(this.on(B) && ok) B.reachRight=(B.reachRight||0)+1; },
+  // a right answer to a reached riddle counts, and moves a hunt for reaches
+  note(B, ok){ if(this.on(B) && ok){ B.reachRight=(B.reachRight||0)+1; Bounty.bump('reach', 1); } },
   bonus(B){ return this.on(B) ? this.MUL : 1; },
   html(B){
-    if(this.on(B) && !B.answered) return `<div id="reachNote" class="small" style="color:#9be7a8;margin-top:6px">⬆️ <b>Reached a step higher</b>: answer this one right and it strikes for double.</div>`;
+    if(this.on(B) && !B.answered) return `<div id="reachNote" class="small" style="color:#9be7a8;margin-top:6px">⬆️ <b>Reached a step higher</b>: answer this one right and it strikes for double.${Bounty.reachChip()}</div>`;
     if(!this.can(B)) return '';
-    return `<button class="btn ghost" id="reachGo" style="margin-top:8px" onclick="Reach.go(Battle)" aria-label="Reach a step higher: a harder riddle on this topic, struck for double if right">⬆️ Reach a step higher: struck for double</button>`;
+    return `<button class="btn ghost" id="reachGo" style="margin-top:8px" onclick="Reach.go(Battle)" aria-label="Reach a step higher: a harder riddle on this topic, struck for double if right">⬆️ Reach a step higher: struck for double</button>${Bounty.reachChip()}`;
   },
   line(B){
     const n=(B && B.reachN)||0;
@@ -15858,7 +15859,14 @@ const BOUNTY_KINDS = [
      better at something. It is rolled once the knight has met a topic. Kept
      last, for the save code. */
   {id:'lift',   mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.topicStats||{}).length),
-   txt:b=>`Lift ${b.n} topics up a band in fights you win`,    gold:b=>90*b.n}
+   txt:b=>`Lift ${b.n} topics up a band in fights you win`,    gold:b=>90*b.n},
+  /* A hunt for reaches: a campaign riddle swapped for one a step harder and
+     answered right counts once. It asks the knight to try what they are not
+     sure they are ready for, and pays for it. It is rolled once a foe is
+     beaten, so the knight has met the fights where reaches are offered. Kept
+     last, for the save code. */
+  {id:'reach',  mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
+   txt:b=>`Reach a step higher and answer ${b.n} right`,       gold:b=>80*b.n}
 ];
 
 const Bounty = {
@@ -15965,6 +15973,7 @@ const Bounty = {
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`An S is a win with no answer missed, a streak of five and over half your health left: next is ${w.foe}`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:`Win at S fight after fight, with no fall and no lower grade between: next is ${w.foe}`});
     if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is ${w.foe}`});
+    if(b.id==='reach') return Object.assign(w, {ic:'⬆️', txt:w.foe, tip:`A campaign riddle below the hardest can be swapped for one a step harder before you answer: next is ${w.foe}`});
     return Object.assign(w, {txt:w.foe, tip:`Any fight counts: next is ${w.foe}`});
   },
   /* A small mark on a riddle whose topic a bounty is counting, so the board
@@ -15996,6 +16005,14 @@ const Bounty = {
     const to=Mastery.afterRight(r), nb=Mastery.label(to);
     if(at(to)<=at(from) || at(to)<=at(r.m||0) || (nb==='solid' && Mastery.shy(k))) return '';
     return ` <span class="rev bchip" id="liftChip" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">📈 a right answer lifts it to ${nb}</span>`;
+  },
+  /* While a hunt for reaches stands, the reach button and the note on a
+     reached riddle say how far the hunt has come, so the choice to reach is
+     made knowing it counts. */
+  reachChip(){
+    const g=Game.s; if(!g || !g.bounties) return '';
+    const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';
+    return ` <span class="rev bchip" id="reachChip" title="Bounty: ${this.txt(b)} · 🪙 ${b.gold}">🎯 ${b.p} of ${b.n} for a bounty</span>`;
   },
   solveChip(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;
