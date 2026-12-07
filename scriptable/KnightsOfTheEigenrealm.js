@@ -29039,8 +29039,8 @@ const ChainSlip = {
   },
   ok(S){
     const u=this.gAt(S,S.x0), gv=this.gdAt(S,S.x0), D=this.dy(S), s=S.slip;
-    if(u===0 || gv===0 || D===0 || Math.abs(D)>400 || Math.abs(u)>5) return false;
-    if(s==='const' && S.b===0) return false;
+    // a zero inside makes D = 0, and a constant slip with no constant leaves D as it was: the D checks turn both away
+    if(gv===0 || D===0 || Math.abs(D)>400 || Math.abs(u)>5) return false;
     if(s==='times' && S.n<3) return false;
     const v=this.carry(S);
     return v.D!==D && Math.abs(v.D)<=2000;
