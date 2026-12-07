@@ -1,100 +1,112 @@
 {
-  "change": "Rank the shadows",
+  "change": "Rank the slopes",
   "mutations": [
     {
-      "name": "shadows: the Tome says nothing",
-      "find": " Or rank the shadows: see four pairs, and rank them by how far each u's shadow reaches along its v.",
+      "name": "slopes: the Tome says nothing",
+      "find": " Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "shadows: the tab opens the angles",
-      "find": "this.tab==='angle' ? DotTurn.html() : DotShadow.html();",
-      "replace": "DotTurn.html();",
+      "name": "slopes: the tab opens more or less",
+      "find": "this.tab==='turn' ? SecTurn.html() : SlopeRank.html();",
+      "replace": "SecTurn.html();",
       "run": "verify"
     },
     {
-      "name": "shadows: ranked the wrong way up",
-      "find": "truth(i){ const s=this.sh(i); return [0,1,2,3].filter(j=>this.sh(j)>s)",
-      "replace": "truth(i){ const s=this.sh(i); return [0,1,2,3].filter(j=>this.sh(j)<s)",
+      "name": "slopes: ranked the wrong way up",
+      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
+      "replace": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)<s)",
       "run": "verify"
     },
     {
-      "name": "shadows: ranked by the dot alone",
-      "find": "sh(i){ return this.dot(i)/this.len(i); }",
-      "replace": "sh(i){ return this.dot(i); }",
+      "name": "slopes: ranked by height",
+      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
+      "replace": "truth(i){ const s=this.y(i); return [0,1,2,3].filter(j=>this.y(j)>s)",
       "run": "verify"
     },
     {
-      "name": "shadows: v's length squared",
-      "find": "len(i){ return Math.round(Math.sqrt(this.len2(this.R()[i][1]))); }",
-      "replace": "len(i){ return this.len2(this.R()[i][1]); }",
+      "name": "slopes: ranked by steepness alone",
+      "find": "truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s)",
+      "replace": "truth(i){ const s=Math.abs(this.m(i)); return [0,1,2,3].filter(j=>Math.abs(this.m(j))>s)",
       "run": "verify"
     },
     {
-      "name": "shadows: the longest pair not picked",
-      "find": "    return out.sort((a,b)=>",
-      "replace": "    return out; out.sort((a,b)=>",
+      "name": "slopes: the cube's slope 2x",
+      "find": "d(S,x){ const c=S.c; return c[1]+2*c[2]*x+3*c[3]*x*x; },\n  y",
+      "replace": "d(S,x){ const c=S.c; return c[1]+2*c[2]*x+2*c[3]*x*x; },\n  y",
       "run": "verify"
     },
     {
-      "name": "shadows: a ring stays",
-      "find": "    if(this.marks) this.marks[i]=null;\n    Dot.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
-      "replace": "    Dot.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "name": "slopes: x³ − 12x written wrong",
+      "find": "cub12:{f:'x³ − 12x', fp:'3x² − 12'",
+      "replace": "cub12:{f:'x³ − 12x', fp:'3x² − 4'",
       "run": "verify"
     },
     {
-      "name": "shadows: a fix counted as first",
-      "find": "if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
-      "replace": "if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "name": "slopes: the highest pair not picked",
+      "find": "    return out.sort((p,q)=>",
+      "replace": "    return out; out.sort((p,q)=>",
       "run": "verify"
     },
     {
-      "name": "shadows: a shadow never cast back",
-      "find": "const s=this.sh(i), fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
-      "replace": "const s=Math.abs(this.sh(i)), fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
+      "name": "slopes: a ring stays",
+      "find": "    if(this.marks) this.marks[i]=null;\n    Slope.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "replace": "    Slope.render();\n  },\n  check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
       "run": "verify"
     },
     {
-      "name": "shadows: drop from v's tip",
-      "find": "<line data-k=\"drop\" x1=\"${f(ux)}\" y1=\"${f(uy)}\"",
-      "replace": "<line data-k=\"drop\" x1=\"${f(vx)}\" y1=\"${f(vy)}\"",
+      "name": "slopes: a fix counted as first",
+      "find": "if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "replace": "if(this.tries>=1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
       "run": "verify"
     },
     {
-      "name": "shadows: v's line from the middle",
-      "find": "<line data-k=\"line\" x1=\"${f(cx-e[0]*K)}\" y1=\"${f(cy+e[1]*K)}\"",
-      "replace": "<line data-k=\"line\" x1=\"${f(cx)}\" y1=\"${f(cy)}\"",
+      "name": "slopes: the tangent drawn level",
+      "find": "y1=\"${f(py(fa-2*k))}\" x2=\"${f(px(a+2))}\" y2=\"${f(py(fa+2*k))}\"",
+      "replace": "y1=\"${f(py(fa))}\" x2=\"${f(px(a+2))}\" y2=\"${f(py(fa))}\"",
       "run": "verify"
     },
     {
-      "name": "shadows: ranks shown early",
-      "find": "      if(this.solved) out+=`<text data-k=\"rank\" x=\"${X+168}\" y=\"${Y+22}\" fill=\"${FIG_COL.c}\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\">${this.ORD[this.truth(i)]} · ${this.n",
-      "replace": "      if(true) out+=`<text data-k=\"rank\" x=\"${X+168}\" y=\"${Y+22}\" fill=\"${FIG_COL.c}\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\">${this.ORD[this.truth(i)]} · ${this.n",
+      "name": "slopes: one scale up and across",
+      "find": "PW:156, PH:72, UX:39, UY:9.75,",
+      "replace": "PW:156, PH:72, UX:39, UY:39,",
       "run": "verify"
     },
     {
-      "name": "shadows: the slip told as the call",
-      "find": "that is the ${this.ORD[this.truth(i)]} furthest along",
-      "replace": "that is the ${this.ORD[this.calls[i]]} furthest along",
+      "name": "slopes: the level line at the top",
+      "find": "<line data-k=\"level\" x1=\"${X0}\" y1=\"${f(cy)}\" x2=\"${X0+PW}\" y2=\"${f(cy)}\"",
+      "replace": "<line data-k=\"level\" x1=\"${X0}\" y1=\"${f(Y0)}\" x2=\"${X0+PW}\" y2=\"${f(Y0)}\"",
       "run": "verify"
     },
     {
-      "name": "shadows: next keeps the ranks",
-      "find": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
-      "replace": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "name": "slopes: ranks shown early",
+      "find": "      if(this.solved) out+=`<text data-k=\"rank\" x=\"${X+17",
+      "replace": "      if(true) out+=`<text data-k=\"rank\" x=\"${X+17",
       "run": "verify"
     },
     {
-      "name": "shadows: checked unranked",
-      "find": "check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
-      "replace": "check(){\n    if(this.solved) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Dot.render();\n  },\n  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Dot.render(); },\n  btn(i,k",
+      "name": "slopes: the slip told as the call",
+      "find": "it comes ${this.ORD[this.truth(i)]}.",
+      "replace": "it comes ${this.ORD[this.calls[i]]}.",
       "run": "verify"
     },
     {
-      "name": "shadows: a long shadow drawn too long",
-      "find": "fx=cx+e[0]*s*U, fy=cy-e[1]*s*U;",
-      "replace": "fx=cx+e[0]*s*U*1.1, fy=cy-e[1]*s*U*1.1;",
+      "name": "slopes: next keeps the ranks",
+      "find": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Sl",
+      "replace": "next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.marks=null; this.tries=0; this.solved=false; Sl",
+      "run": "verify"
+    },
+    {
+      "name": "slopes: checked unranked",
+      "find": "check(){\n    if(this.solved || !this.ready()) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "replace": "check(){\n    if(this.solved) return;\n    this.tries++; this.touched=true;\n    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));\n    this.got=this.marks.filter(Boolean).length;\n    if(this.marks.every(Boolean)){\n      this.solved=true;\n      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }\n      for(const t of this.tags()) this.kinds.add(t);\n    } else this.streak=0;\n    Slope.render();\n  },\n  n",
+      "run": "verify"
+    },
+    {
+      "name": "slopes: a level tangent not found",
+      "find": "flats(){ return [0,1,2,3].filter(i=>this.m(i)===0 &&",
+      "replace": "flats(){ return [0,1,2,3].filter(i=>this.m(i)===1 &&",
       "run": "verify"
     }
   ]

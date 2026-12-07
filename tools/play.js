@@ -498,6 +498,7 @@ const SUITES = [
   require('./play/partsturn'), // see four integrals split into u and dv, call whether what parts leaves is easier, the same kind or harder
   require('./play/secantpick'), // see a curve and a step, pick which of four numbers is the secant's slope
   require('./play/secturn'), // see four curves with a secant each, call its slope more than f′(a), equal to it or less
+  require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
   require('./play/descentpick'), // see a valley, a start and a step size, pick which of four numbers one step lands on
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
   require('./play/arrowpick'), // see u, v and k, pick which of four lengths is the length of k·u + v

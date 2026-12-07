@@ -2352,7 +2352,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-slope">
     <div class="panel"><h2>📈 Slope Workshop</h2><div class="sub">A derivative is the slope a secant heads for as its two points close in. Pick a curve and a point, then bring h closer and watch.</div></div>
-    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, or call it more or less than f′(a)"></div>
+    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, call it more or less than f′(a), or rank four slopes"></div>
     <div class="panel">
       <div id="sqBox"></div>
       <div id="slCurves" class="wsModes" role="group" aria-label="Curve"></div>
@@ -20824,7 +20824,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📈 Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less. Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.</div>
          <button class="btn sm" id="tomeSlope" style="width:auto;margin-top:8px" onclick="Slope.open()">Open the slope workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -22798,11 +22798,11 @@ const Slope = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less']]
+    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less'],['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Slope.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['slCurves','slFig','slStep','slSide','slRead','slGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : SecTurn.html();
+    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : this.tab==='turn' ? SecTurn.html() : SlopeRank.html();
     if(pick) return;
     const C=this.curve(), a=this.a, h=this.h(), b=a+h, fa=this.f(a), fb=this.f(b), m=this.secant(), d=this.dfa();
     const near=this.hi===this.HS.length-1;
@@ -22836,6 +22836,183 @@ const Slope = {
         Celebrate.banner('SLOPE READER','every slope found','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.t.replace(/(\.(?!\d)|:).*$/,'')).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Rank the slopes: the slope workshop's fourth mode ----------
+   Four curves, each with a point x = a on it, and the player ranks them
+   from 1st, the steepest climb, to 4th, the steepest fall, by f′(a). Each
+   pane is centred on its point and drawn to one scale, with a dashed level
+   line through the point to lean against. The rounds are chosen so the easy
+   reads mislead: a point higher up whose curve climbs less, or falls; one
+   curve met at two points with two different slopes; and a point where the
+   tangent lies level, ranked between the climbs and the falls. Every slope
+   is a whole number, worked by the power rule. A slip rings that pane and
+   works its f′(a); once all four are right, each pane gets its tangent and
+   its rank. Nothing is saved, and there is no clock. */
+const SlopeRank = {
+  // each curve as c0 + c1·x + c2·x² + c3·x³, with f′ as written
+  F:{
+    sq:   {f:'x²', fp:'2x', c:[0,0,1,0]},
+    cap:  {f:'4 − x²', fp:'−2x', c:[4,0,-1,0]},
+    cub3: {f:'x³ − 3x', fp:'3x² − 3', c:[0,-3,0,1]},
+    cube: {f:'x³', fp:'3x²', c:[0,0,0,1]},
+    dip:  {f:'x² − 2x', fp:'2x − 2', c:[0,-2,1,0]},
+    hill: {f:'3x − x²', fp:'3 − 2x', c:[0,3,-1,0]},
+    cub12:{f:'x³ − 12x', fp:'3x² − 12', c:[0,-12,0,1]}
+  },
+  // [curve, a]
+  ROUNDS:[
+    [['sq',1], ['sq',0], ['cub3',0], ['cube',-2]],
+    [['cap',1], ['dip',2], ['cub3',-1], ['cap',2]],
+    [['hill',2], ['cub12',2], ['cap',-2], ['cub12',1]],
+    [['sq',-1], ['cub3',1], ['sq',2], ['hill',0]],
+    [['cap',-1], ['cube',-1], ['cube',0], ['dip',-1]],
+    [['cub12',-2], ['cub12',0], ['cub3',2], ['hill',1]]
+  ],
+  ri:0, calls:[null,null,null,null], marks:null, got:0, tries:0, solved:false,
+  wins:0, streak:0, fixed:false, touched:false, done:new Set(), kinds:new Set(),
+  GOALS:[
+    {id:'one',  t:'Rank all four slopes right on the first check.', toast:'Right on the first check',
+     ok:K=>K.wins>=1},
+    {id:'high', t:'Rank a point higher up below a lower one.', toast:'Height is not slope',
+     ok:K=>K.kinds.has('high')},
+    {id:'same', t:'Rank one curve at two points, with two different slopes.', toast:'One curve, two slopes',
+     ok:K=>K.kinds.has('same')},
+    {id:'flat', t:'Rank a level tangent between a climb and a fall.', toast:'Level sits in the middle',
+     ok:K=>K.kinds.has('flat')},
+    {id:'fix',  t:'Check a ranking with a slip in it, then fix it and check again.', toast:'A slip caught and fixed',
+     ok:K=>K.fixed},
+    {id:'three',t:'Rank three rounds in a row, each right on the first check.', toast:'Three in a row',
+     ok:K=>K.streak>=3}
+  ],
+  RULE:'The slope at x = a is f′(a), and the power rule gives f′: each c·xⁿ becomes n·c·xⁿ⁻¹, and a number on its own becomes 0. Work f′(a) for each, then rank the four from 1st, the steepest climb, to 4th, the steepest fall. A fall is a slope below 0, so it ranks below a level tangent, however high its point.',
+  L:'ABCD',
+  ORD:['1st','2nd','3rd','4th'],
+  R(){ return this.ROUNDS[this.ri]; },
+  S(i){ return this.F[this.R()[i][0]]; },
+  a(i){ return this.R()[i][1]; },
+  fn(S,x){ const c=S.c; return c[0]+c[1]*x+c[2]*x*x+c[3]*x*x*x; },
+  d(S,x){ const c=S.c; return c[1]+2*c[2]*x+3*c[3]*x*x; },
+  y(i){ return this.fn(this.S(i),this.a(i)); },
+  m(i){ return this.d(this.S(i),this.a(i)); },
+  /* rank 0 for the steepest climb, 3 for the steepest fall */
+  truth(i){ const s=this.m(i); return [0,1,2,3].filter(j=>this.m(j)>s).length; },
+  /* what a round holds: a higher point ranked lower, one curve twice, a level tangent between a climb and a fall */
+  highs(){ const out=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(this.y(i)>this.y(j) && this.m(i)<this.m(j)) out.push([i,j]);
+    return out.sort((p,q)=>(this.y(q[0])-this.y(q[1]))-(this.y(p[0])-this.y(p[1]))); },
+  sames(){ const R=this.R(), out=[]; for(let i=0;i<4;i++) for(let j=i+1;j<4;j++) if(R[i][0]===R[j][0]) out.push([i,j]); return out; },
+  flats(){ return [0,1,2,3].filter(i=>this.m(i)===0 && [0,1,2,3].some(j=>this.m(j)>0) && [0,1,2,3].some(j=>this.m(j)<0)); },
+  tags(){ const t=[]; if(this.highs().length) t.push('high'); if(this.sames().length) t.push('same'); if(this.flats().length) t.push('flat'); return t; },
+  ready(){ return this.calls.every(c=>c!==null); },
+  count(){ return this.calls.filter(c=>c!==null).length; },
+  /* f′(a) worked: f′ written out, then a put in for x */
+  work(i){ const S=this.S(i), a=this.a(i);
+    return `f(x) = ${S.f}, so f′(x) = ${S.fp}, and f′(${neg(a)}) = ${S.fp.replace(/x/g,`(${neg(a)})`)} = ${neg(this.m(i))}`; },
+  working(){
+    const out=[];
+    if(this.solved){
+      out.push('Yes: all four are ranked right.');
+      const hi=this.highs(), sm=this.sames(), fl=this.flats();
+      if(hi.length){ const [i,j]=hi[0];
+        out.push(`${this.L[i]}'s point sits higher, at f = ${neg(this.y(i))}, than ${this.L[j]}'s at f = ${neg(this.y(j))}, yet ${this.L[i]} ranks below: height is not slope, and ${this.L[i]}'s slope is ${neg(this.m(i))} against ${this.L[j]}'s ${neg(this.m(j))}.`); }
+      if(sm.length){ const [i,j]=sm[0];
+        out.push(`${this.L[i]} and ${this.L[j]} are one curve, f(x) = ${this.S(i).f}, at x = ${neg(this.a(i))} and x = ${neg(this.a(j))}: a curve has a slope of its own at every point, ${neg(this.m(i))} at one and ${neg(this.m(j))} at the other.`); }
+      if(fl.length){ const i=fl[0];
+        out.push(`${this.L[i]}'s slope is 0: its tangent lies level, so it ranks below every point that climbs and above every point that falls.`); }
+      out.push(`The slopes: ${[0,1,2,3].map(i=>`${this.L[i]} ${neg(this.m(i))}`).join(', ')}.`);
+    } else if(this.marks){
+      const bad=[0,1,2,3].filter(i=>this.marks[i]===false);
+      out.push(`${this.got} of 4 right. ${bad.length ? 'Fix the ones in red and check again.' : 'Check again.'}`);
+      for(const i of bad){ const all=[0,1,2,3].map(j=>this.m(j)).sort((a,b)=>b-a).map(neg);
+        out.push(`In ${this.L[i]}, ${this.work(i)}. Ranked from the steepest climb down, ${all.join(', ')}, it comes ${this.ORD[this.truth(i)]}. You had it ${this.ORD[this.calls[i]]}.`); }
+    } else {
+      out.push(this.RULE);
+      out.push(`${this.count()} of 4 ranked.`);
+    }
+    out.push(`${this.wins} ranked right on the first check this visit${this.streak>1 ? `, ${this.streak} in a row` : ''}.`);
+    return out;
+  },
+  /* each pane centred on its point, running 2 either side of a, and drawn to
+     one scale in every pane, 39 pixels to a unit across and a quarter of that
+     up, so slopes can be set side by side: the curve in gold, a dashed level
+     line and a red dot at the point; once ranked right, the tangent dashed
+     red, and the rank and slope under it */
+  PW:156, PH:72, UX:39, UY:9.75,
+  svg(){
+    const Q=this.R(), f=n=>n.toFixed(2), PW=this.PW, PH=this.PH, UX=this.UX, UY=this.UY;
+    let out=`<svg viewBox="0 0 360 260" style="width:100%;height:auto;display:block" role="img" aria-label="Four curves, each with a point: ${Q.map((q,i)=>`${this.L[i]}, f(x) = ${this.S(i).f} at a = ${neg(this.a(i))}`).join('; ')}${this.solved?', each with its tangent and its rank':''}">`;
+    Q.forEach((q,i)=>{
+      const X=(i%2)*180, Y=Math.floor(i/2)*130, S=this.S(i), a=this.a(i), fa=this.y(i);
+      const X0=X+12, Y0=Y+38, cx=X0+PW/2, cy=Y0+PH/2, px=v=>cx+(v-a)*UX, py=v=>cy-(v-fa)*UY;
+      out+=`<clipPath id="srkClip${i}"><rect x="${X0}" y="${Y0}" width="${PW}" height="${PH}"/></clipPath>`;
+      out+=`<rect data-k="pane" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<rect data-k="frame" x="${X0}" y="${Y0}" width="${PW}" height="${PH}" fill="none" stroke="${FIG_COL.grid}" stroke-width="1"/>`;
+      out+=`<g clip-path="url(#srkClip${i})">`;
+      out+=`<line data-k="level" x1="${X0}" y1="${f(cy)}" x2="${X0+PW}" y2="${f(cy)}" stroke="${FIG_COL.axis}" stroke-width="1" stroke-dasharray="3 3"/>`;
+      const pts=[];
+      for(let j=0;j<=120;j++){ const t=a-2+4*j/120; pts.push((j?'L':'M')+f(px(t))+' '+f(py(this.fn(S,t)))); }
+      out+=`<path data-k="f" d="${pts.join('')}" fill="none" stroke="${FIG_COL.b}" stroke-width="2"/>`;
+      if(this.solved){ const k=this.m(i);
+        out+=`<line data-k="tan" x1="${f(px(a-2))}" y1="${f(py(fa-2*k))}" x2="${f(px(a+2))}" y2="${f(py(fa+2*k))}" stroke="${FIG_COL.d}" stroke-width="1.6" stroke-dasharray="5 3"/>`; }
+      out+=`<circle data-k="dot" cx="${f(cx)}" cy="${f(cy)}" r="3.5" fill="${FIG_COL.d}"/>`;
+      out+=`</g>`;
+      out+=`<text x="${X+14}" y="${Y+21}" fill="${FIG_COL.ink}" font-size="14" font-weight="700" text-anchor="middle">${this.L[i]}</text>`;
+      out+=`<text data-k="eq" x="${X+172}" y="${Y+17}" fill="${FIG_COL.ink}" font-size="11" text-anchor="end">f(x) = ${S.f}</text>`;
+      out+=`<text data-k="at" x="${X+172}" y="${Y+30}" fill="${FIG_COL.dim}" font-size="11" text-anchor="end">a = ${neg(a)}</text>`;
+      if(this.marks && this.marks[i]===false) out+=`<rect data-k="miss" x="${X+3}" y="${Y+3}" width="174" height="124" rx="8" fill="none" stroke="${FIG_COL.d}" stroke-width="2.5"/>`;
+      if(this.solved) out+=`<text data-k="rank" x="${X+172}" y="${Y+123}" fill="${FIG_COL.c}" font-size="12" font-weight="700" text-anchor="end">${this.ORD[this.truth(i)]} · f′ = ${neg(this.m(i))}</text>`;
+    });
+    return out+`</svg>`;
+  },
+  call(i,k){
+    if(this.solved || this.calls[i]===k) return;
+    this.calls=this.calls.slice(); this.calls[i]=k; this.touched=true;
+    if(this.marks) this.marks[i]=null;
+    Slope.render();
+  },
+  check(){
+    if(this.solved || !this.ready()) return;
+    this.tries++; this.touched=true;
+    this.marks=[0,1,2,3].map(i=>this.calls[i]===this.truth(i));
+    this.got=this.marks.filter(Boolean).length;
+    if(this.marks.every(Boolean)){
+      this.solved=true;
+      if(this.tries===1){ this.wins++; this.streak++; } else { this.streak=0; this.fixed=true; }
+      for(const t of this.tags()) this.kinds.add(t);
+    } else this.streak=0;
+    Slope.render();
+  },
+  next(){ if(!this.solved) return; this.ri=(this.ri+1)%this.ROUNDS.length; this.calls=[null,null,null,null]; this.marks=null; this.tries=0; this.solved=false; Slope.render(); },
+  btn(i,k){
+    return `<button class="btn sm ghost" style="margin:0;padding:4px 2px" data-k="${k}" aria-pressed="${this.calls[i]===k}" ${this.solved?'disabled ':''}onclick="SlopeRank.call(${i},${k})" aria-label="Curve ${this.L[i]}, f(x) = ${this.S(i).f} at a = ${neg(this.a(i))}, ranks ${this.ORD[k]}${k===0?', the steepest climb':k===3?', the steepest fall':''}">${this.ORD[k]}</button>`;
+  },
+  html(){
+    const Q=this.R();
+    let out=`<div class="small" style="margin:2px 0 6px">Round ${this.ri+1} of ${this.ROUNDS.length}: four curves, each with a point. Rank them by the slope there, from the steepest climb to the steepest fall.</div>`;
+    out+=`<div id="srkFig">${this.svg()}<div class="figcap">Each pane is centred on its point, with a dashed level line through it, and every pane is drawn to one scale. Once all four are ranked right, each gets its tangent, dashed red, with its rank and slope.</div></div>`;
+    out+=`<div id="srkStops" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">`+Q.map((q,i)=>{
+      const mk=this.marks?this.marks[i]:null;
+      return `<div class="srkStop" data-i="${i}" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;border-radius:8px;padding:4px;border:1px solid ${mk===false?FIG_COL.d:mk===true?FIG_COL.c:FIG_COL.grid}">`+
+        `<b style="grid-column:1 / 5;text-align:center;color:${mk===false?FIG_COL.d:'var(--gold)'}">${this.L[i]} <span class="small">${this.S(i).f} at ${neg(this.a(i))}</span></b>`+
+        [0,1,2,3].map(k=>this.btn(i,k)).join('')+`</div>`;
+    }).join('')+`</div>`;
+    out+=`<div id="srkRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${this.working().map(l=>`<div>${l}</div>`).join('')}</div>`;
+    out+=this.solved
+      ? `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="srkNext" onclick="SlopeRank.next()" aria-label="Show the next round">Next round →</button></div>`
+      : `<div class="wsModes" style="margin-top:6px"><button class="btn sm" id="srkCheck" ${this.ready()?'':'disabled '}onclick="SlopeRank.check()" aria-label="${this.ready()?'Check the four ranks':'Rank all four slopes to check them'}">${this.ready()?'Check my ranking':'Rank all four'}</button></div>`;
+    const fresh=[];
+    if(this.touched) for(const g of this.GOALS) if(!this.done.has(g.id) && g.ok(this)){ this.done.add(g.id); fresh.push(g); }
+    out+=`<div class="panel" id="srkGoalPanel" style="margin:8px 0 0"><h2 style="font-size:15px;color:var(--gold)">Things to find</h2><div id="srkGoals">`+
+      `<div class="small" style="margin-bottom:4px">${this.done.size} of ${this.GOALS.length} found</div>`+
+      this.GOALS.map(g=>`<div class="wsGoal${this.done.has(g.id)?' done':''}" data-goal="${g.id}">
+        <i aria-hidden="true">${this.done.has(g.id)?'✓':'○'}</i><span>${g.t}${this.done.has(g.id)?' <span class="sr-only">(found)</span>':''}</span></div>`).join('')+`</div></div>`;
+    if(fresh.length){
+      if(this.done.size===this.GOALS.length)
+        Celebrate.banner('STEEPEST CLIMB','every slope ranked','var(--gold)',()=>Sfx.mastered());
+      else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
+    }
+    return out;
   }
 };
 

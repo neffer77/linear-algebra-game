@@ -28240,6 +28240,170 @@ const invTurnNotes = (() => {
    curve by a nudge, every call and every readout, a slip on every pane
    both other ways, what each round holds, the drawing read back off each
    pane, and the hunt for every goal played through. */
+const slopeRankNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0 };
+  const COL = { axis: 'axis', grid: 'grid', a: 'blue', b: 'gold', c: 'green', d: 'red', ink: 'ink', dim: 'dim' };
+  const S = new Function('env', 'COL',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = COL;" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, mastered(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Slope = {render(){ env.renders++; }};" +
+    cut('const SlopeRank = {', "/* ---------- High or low? The area workshop's third mode") + 'return SlopeRank;')(env, COL);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const ORD = ['1st', '2nd', '3rd', '4th'];
+  // each curve read from its own written form, not from its numbers: x² and x³ as powers, 3x as 3 times x
+  const evalText = (t, x) => Function('x', 'return ' + t.replace(/−/g, '-').replace(/x²/g, 'x**2').replace(/x³/g, 'x**3').replace(/(\d)x/g, '$1*x'))(x);
+  const f = (id, x) => evalText(S.F[id].f, x);
+  // the slope found afresh, from the curve alone: rise over run across a tiny step either side
+  const slope = (id, a) => { const h = 1e-4; return (f(id, a + h) - f(id, a - h)) / (2 * h); };
+  const reset = () => { S.ri = 0; S.calls = [null, null, null, null]; S.marks = null; S.tries = 0; S.solved = false;
+    S.wins = 0; S.streak = 0; S.fixed = false; S.touched = false; S.done = new Set(); S.kinds = new Set(); env.toasts = []; env.banners = []; };
+  for (const [id, F] of Object.entries(S.F)) {
+    for (const x of [-2.5, -1, 0, 0.5, 2, 3]) {
+      if (Math.abs(evalText(F.f, x) - S.fn(F, x)) > 1e-9) fail('sloperank', id, `f(x) = ${F.f} is not the curve drawn, at x = ${x}`);
+      if (Math.abs(evalText(F.fp, x) - slope(id, x)) > 1e-5) fail('sloperank', id, `f′(x) = ${F.fp} is not the slope of f(x) = ${F.f}, at x = ${x}`);
+    }
+  }
+  if (S.ROUNDS.length !== 6) fail('sloperank', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
+  const seen = new Set(), patterns = new Set();
+  let checks = 0, wrongs = 0, panes = 0;
+  S.ROUNDS.forEach((P, ri) => {
+    const key = `round ${ri + 1}`;
+    reset(); S.ri = ri;
+    if (P.length !== 4) { fail('sloperank', key, `it holds ${P.length} curves, not four`); return; }
+    P.forEach(([id, a], i) => { const k = id + '@' + a; if (seen.has(k)) fail('sloperank', key, `${'ABCD'[i]} comes round twice`); seen.add(k);
+      if (!S.F[id]) fail('sloperank', key, `${'ABCD'[i]} names no curve`);
+      if (!Number.isInteger(a) || Math.abs(a) > 2) fail('sloperank', key, `${'ABCD'[i]}'s point is not a whole number from −2 to 2`); });
+    const m = P.map(([id, a]) => slope(id, a)), y = P.map(([id, a]) => f(id, a));
+    if (m.some(s => Math.abs(s - Math.round(s)) > 1e-5)) fail('sloperank', key, 'a slope is not a whole number');
+    const sorted = m.slice().sort((p, q) => q - p);
+    if (sorted.some((x, k) => k && sorted[k - 1] - x < 0.5)) fail('sloperank', key, 'two slopes are the same');
+    const truth = m.map(s => sorted.indexOf(s));
+    const pat = truth.join(); if (patterns.has(pat)) fail('sloperank', key, `its ranks fall as ${pat}, as an earlier round's do`); patterns.add(pat);
+    if (P.some((p, i) => Math.abs(S.m(i) - m[i]) > 1e-5 || Math.abs(S.y(i) - y[i]) > 1e-9 || S.truth(i) !== truth[i])) fail('sloperank', key, `its slopes are ranked ${[0, 1, 2, 3].map(i => S.truth(i)).join()}, not ${truth.join()}`);
+    const M = m.map(Math.round);
+    // what the round holds, found afresh
+    const hi = [], sm = [], fl = [];
+    for (let i = 0; i < 4; i++) {
+      if (M[i] === 0 && M.some(s => s > 0) && M.some(s => s < 0)) fl.push(i);
+      for (let j = 0; j < 4; j++) { if (y[i] > y[j] && M[i] < M[j]) hi.push([i, j]); if (j > i && P[i][0] === P[j][0]) sm.push([i, j]); }
+    }
+    if (!hi.length || !sm.length || !fl.length) fail('sloperank', key, 'it holds no higher point ranked lower, no curve met twice or no level tangent between a climb and a fall');
+    if (S.tags().join() !== 'high,same,flat') fail('sloperank', key, `it is told as holding ${S.tags().join() || 'nothing'}`);
+    const shown = sorted.map(s => ng(Math.round(s)));
+    const work = i => { const F = S.F[P[i][0]], a = P[i][1];
+      return `f(x) = ${F.f}, so f′(x) = ${F.fp}, and f′(${ng(a)}) = ${F.fp.replace(/x/g, `(${ng(a)})`)} = ${ng(M[i])}`; };
+    // every curve ranked wrong, one at a time, in every wrong place
+    P.forEach((p, i) => {
+      for (let k = 0; k < 4; k++) {
+        if (k === truth[i]) continue;
+        reset(); S.ri = ri; S.calls = truth.slice(); S.calls[i] = k; S.check(); checks++; wrongs++;
+        const want = ['3 of 4 right. Fix the ones in red and check again.',
+          `In ${'ABCD'[i]}, ${work(i)}. Ranked from the steepest climb down, ${shown.join(', ')}, it comes ${ORD[truth[i]]}. You had it ${ORD[k]}.`,
+          '0 ranked right on the first check this visit.'];
+        const w = S.working();
+        if (w.join(' | ') !== want.join(' | ')) fail('sloperank', key, `with ${'ABCD'[i]} ranked ${ORD[k]} the readout is ${w.join(' | ')}`);
+        const svg = S.svg();
+        if ((svg.match(/data-k="miss"/g) || []).length !== 1 || /data-k="(tan|rank)"/.test(svg)) fail('sloperank', key, `with ${'ABCD'[i]} wrong, the wrong pane is not ringed alone or the tangents are given away`);
+        if (S.solved || S.streak) fail('sloperank', key, 'a wrong ranking is counted');
+        S.call(i, truth[i]);
+        if (S.marks[i] !== null || /data-k="miss"/.test(S.svg())) fail('sloperank', key, `changing ${'ABCD'[i]} leaves its ring`);
+        if (S.working().join(' | ') !== ['3 of 4 right. Check again.', '0 ranked right on the first check this visit.'].join(' | ')) fail('sloperank', key, `after changing ${'ABCD'[i]} the readout is ${S.working().join(' | ')}`);
+        S.check();
+        if (!S.solved || !S.fixed || S.wins) fail('sloperank', key, `fixing ${'ABCD'[i]} is not counted as a fix`);
+      }
+    });
+    // all four right on the first check, ranked with the buttons
+    reset(); S.ri = ri;
+    if (!/id="srkCheck" disabled /.test(S.html())) fail('sloperank', key, 'the check is open before the slopes are ranked');
+    for (let skip = 0; skip < 4; skip++) {
+      S.calls = truth.map((t, i) => skip === i ? null : t);
+      if (!/id="srkCheck" disabled /.test(S.html())) fail('sloperank', key, `the check opens with ${'ABCD'[skip]} unranked`);
+      S.check();
+      if (S.tries || S.marks) fail('sloperank', key, `a check runs with ${'ABCD'[skip]} unranked`);
+    }
+    S.calls = [null, null, null, null];
+    const h0 = S.html();
+    truth.forEach((t, i) => {
+      const mm = h0.match(new RegExp(`onclick="SlopeRank\\.call\\(${i},(\\d)\\)" aria-label="Curve ${'ABCD'[i]}, f\\(x\\) = ${S.F[P[i][0]].f} at a = ${ng(P[i][1])}, ranks ${ORD[t]}${t === 0 ? ', the steepest climb' : t === 3 ? ', the steepest fall' : ''}"`));
+      if (!mm || +mm[1] !== t) fail('sloperank', key, `the button for ${'ABCD'[i]} ${ORD[t]} does not rank it so`);
+      else S.call(i, +mm[1]);
+      if ((h0.match(new RegExp(`SlopeRank\\.call\\(${i},`, 'g')) || []).length !== 4) fail('sloperank', key, `${'ABCD'[i]} does not offer all four ranks`);
+    });
+    if (S.calls.join() !== truth.join()) fail('sloperank', key, 'the buttons cannot make the right ranking');
+    if (/id="srkCheck" disabled /.test(S.html())) fail('sloperank', key, 'the check stays shut with every slope ranked');
+    S.check(); checks++;
+    const want = ['Yes: all four are ranked right.'];
+    { const [i, j] = hi.slice().sort((p, q) => (y[q[0]] - y[q[1]]) - (y[p[0]] - y[p[1]]))[0];
+      want.push(`${'ABCD'[i]}'s point sits higher, at f = ${ng(y[i])}, than ${'ABCD'[j]}'s at f = ${ng(y[j])}, yet ${'ABCD'[i]} ranks below: height is not slope, and ${'ABCD'[i]}'s slope is ${ng(M[i])} against ${'ABCD'[j]}'s ${ng(M[j])}.`); }
+    { const [i, j] = sm[0];
+      want.push(`${'ABCD'[i]} and ${'ABCD'[j]} are one curve, f(x) = ${S.F[P[i][0]].f}, at x = ${ng(P[i][1])} and x = ${ng(P[j][1])}: a curve has a slope of its own at every point, ${ng(M[i])} at one and ${ng(M[j])} at the other.`); }
+    want.push(`${'ABCD'[fl[0]]}'s slope is 0: its tangent lies level, so it ranks below every point that climbs and above every point that falls.`);
+    want.push(`The slopes: ${P.map((p, i) => `${'ABCD'[i]} ${ng(M[i])}`).join(', ')}.`);
+    want.push('1 ranked right on the first check this visit.');
+    if (S.working().join(' | ') !== want.join(' | ')) fail('sloperank', key, `once ranked the readout is ${S.working().join(' | ')}`);
+    // the drawing: one scale in every pane, the curve through its point, a level line, and the tangent touching there
+    const svg = S.svg();
+    const curves = [...svg.matchAll(/data-k="f" d="([^"]+)"/g)].map(x => x[1]);
+    const dots = [...svg.matchAll(/data-k="dot" cx="([^"]+)" cy="([^"]+)"/g)].map(x => [+x[1], +x[2]]);
+    const levels = [...svg.matchAll(/data-k="level" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].map(x => x.slice(1).map(Number));
+    const tans = [...svg.matchAll(/data-k="tan" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].map(x => x.slice(1).map(Number));
+    const frames = [...svg.matchAll(/data-k="frame" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(x => x.slice(1).map(Number));
+    if (curves.length !== 4 || dots.length !== 4 || levels.length !== 4 || tans.length !== 4 || frames.length !== 4) fail('sloperank', key, 'four curves, points, level lines, tangents and frames are not drawn');
+    let UX = null, UY = null;
+    P.forEach(([id, a], i) => {
+      if (!curves[i] || !dots[i] || !levels[i] || !tans[i] || !frames[i]) return;
+      const [cx, cy] = dots[i], [fx, fy, fw, fh] = frames[i];
+      const Xp = (i % 2) * 180, Yp = Math.floor(i / 2) * 130;
+      if (fx < Xp + 3 || fx + fw > Xp + 177 || fy < Yp + 3 || fy + fh > Yp + 127) fail('sloperank', key, `${'ABCD'[i]}'s frame is not in its own pane`);
+      if (Math.abs(cx - (fx + fw / 2)) > 0.02 || Math.abs(cy - (fy + fh / 2)) > 0.02) fail('sloperank', key, `${'ABCD'[i]}'s point is not at the middle of its frame`);
+      const pts = curves[i].split(/[ML]/).filter(Boolean).map(s => s.trim().split(' ').map(Number));
+      const ux = (pts[pts.length - 1][0] - pts[0][0]) / 4, ex = (pts[0][0] - cx) / ux + a;
+      if (UX === null) UX = ux; else if (Math.abs(ux - UX) > 0.02) fail('sloperank', key, `${'ABCD'[i]} is not drawn to the one scale across`);
+      if (Math.abs(ex - (a - 2)) > 1e-3) fail('sloperank', key, `${'ABCD'[i]}'s curve does not run from a − 2 to a + 2`);
+      // the scale up, read off the curve at its ends, must be one quarter of the scale across, in every pane
+      const uy = (cy - pts[0][1]) / (f(id, a - 2) - y[i]);
+      if (UY === null) UY = uy; else if (Math.abs(uy - UY) > 0.02) fail('sloperank', key, `${'ABCD'[i]} is not drawn to the one scale up`);
+      if (Math.abs(uy - ux / 4) > 0.02) fail('sloperank', key, `${'ABCD'[i]}'s scale up is not a quarter of its scale across`);
+      if (pts.some(([px, py]) => { const x = a + (px - cx) / ux; return Math.abs((cy - py) / uy + y[i] - f(id, x)) > 0.01; })) fail('sloperank', key, `${'ABCD'[i]}'s curve is not f(x) = ${S.F[id].f}`);
+      const [lx1, ly1, lx2, ly2] = levels[i];
+      if (Math.abs(ly1 - cy) > 0.02 || Math.abs(ly2 - cy) > 0.02 || Math.abs(lx1 - fx) > 0.02 || Math.abs(lx2 - fx - fw) > 0.02) fail('sloperank', key, `${'ABCD'[i]}'s level line does not run across its frame through the point`);
+      const [tx1, ty1, tx2, ty2] = tans[i];
+      if (Math.abs((tx1 + tx2) / 2 - cx) > 0.02 || Math.abs((ty1 + ty2) / 2 - cy) > 0.02) fail('sloperank', key, `${'ABCD'[i]}'s tangent does not pass through its point`);
+      const k = ((ty1 - ty2) / uy) / ((tx2 - tx1) / ux);
+      if (Math.abs(k - M[i]) > 0.01) fail('sloperank', key, `${'ABCD'[i]}'s tangent is drawn with slope ${k.toFixed(2)}, not ${M[i]}`);
+      panes++;
+    });
+    if (!/<clipPath id="srkClip0">/.test(svg) || (svg.match(/clip-path="url\(#srkClip\d\)"/g) || []).length !== 4) fail('sloperank', key, 'the curves and tangents are not kept inside their frames');
+    const ranks = [...svg.matchAll(/data-k="rank"[^>]*>([^<]+)</g)].map(x => x[1]);
+    if (ranks.join('|') !== P.map((p, i) => `${ORD[truth[i]]} · f′ = ${ng(M[i])}`).join('|')) fail('sloperank', key, `the panes are labelled ${ranks.join('|')}`);
+    const h = S.html();
+    if (!h.includes('id="srkNext"') || /onclick="SlopeRank\.call/.test(h.replace(/disabled onclick="SlopeRank\.call/g, ''))) fail('sloperank', key, 'once ranked, Next is not offered or a rank still opens');
+    const before = S.calls.join(); S.call(0, (truth[0] + 1) % 4);
+    if (S.calls.join() !== before) fail('sloperank', key, 'a rank moves after the round is right');
+    S.next();
+    if (S.ri !== (ri + 1) % 6 || S.solved || S.marks || S.tries || S.calls.some(c => c !== null)) fail('sloperank', key, 'Next does not deal the next round fresh');
+  });
+  // the hunt, played as a player would: a slip fixed, then first checks round the rounds
+  reset(); S.html();
+  if (S.done.size) fail('sloperank', 'hunt', 'a goal is found before anything is pressed');
+  const play = slip => { const m = S.R().map(([id, a]) => slope(id, a)), so = m.slice().sort((p, q) => q - p), t = m.map(s => so.indexOf(s));
+    S.calls = t.slice(); if (slip) S.calls[1] = (t[1] + 1) % 4;
+    S.touched = true; S.check(); S.html();
+    if (slip) { S.call(1, t[1]); S.html(); S.check(); S.html(); } S.next(); return [...S.done].sort().join(); };
+  const plan = [[true, 'fix,flat,high,same'], [false, 'fix,flat,high,same,one'], [false, 'fix,flat,high,same,one'], [false, 'fix,flat,high,one,same,three']];
+  plan.forEach(([slip, want], i) => { const got = play(slip); if (got !== want.split(',').sort().join()) fail('sloperank', 'hunt', `round ${i + 1} of the hunt finds ${got || 'nothing'}, not ${want}`); });
+  if (env.toasts.join(' | ') !== '✓ Height is not slope · One curve, two slopes · Level sits in the middle · A slip caught and fixed | ✓ Right on the first check') fail('sloperank', 'hunt', `the toasts are ${env.toasts.join(' | ')}`);
+  if (env.banners.join() !== 'STEEPEST CLIMB / every slope ranked') fail('sloperank', 'hunt', `the banners are ${env.banners.join() || 'none'}`);
+  // the tab is offered beside the other three, and the Tome names it
+  if (!/\['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'\]\]/.test(script)) fail('sloperank', 'tab', 'the workshop does not offer Rank the slopes');
+  if (!/this\.tab==='turn' \? SecTurn\.html\(\) : SlopeRank\.html\(\)/.test(script)) fail('sloperank', 'tab', 'the rank tab does not open the slopes');
+  if (!html.includes('Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.')) fail('sloperank', 'tome', 'the Tome does not say the slopes can be ranked');
+  return { checks, wrongs, panes };
+})();
 const secTurnNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
@@ -40093,6 +40257,7 @@ console.log(`  hugs matched      ${pad(taylorMatchNotes.checks.toLocaleString(),
 console.log(`  guesses called    ${pad(taylorTurnNotes.checks.toLocaleString(), 12)}  (checks of four cut-off series called over, exact or under the function in the Taylor workshop, ${taylorTurnNotes.wrongs} of them with one guess called wrong and caught, and ${taylorTurnNotes.panes} functions and polynomials read back off the drawing)`);
 console.log(`  flat spots called ${pad(optTurnNotes.checks.toLocaleString(), 12)}  (checks of four flat spots called a peak, a valley or neither in the biggest build workshop, ${optTurnNotes.wrongs} of them with one called wrong and caught, and ${optTurnNotes.panes} slopes and their f read back off the drawing)`);
 console.log(`  inverses called   ${pad(invTurnNotes.checks.toLocaleString(), 12)}  (checks of four inverse slopes called steeper than 1, exactly 1 or gentler in the inverse slope workshop, ${invTurnNotes.wrongs} of them with one called wrong and caught, and ${invTurnNotes.panes} curves and their mirrors read back off the drawing)`);
+console.log(`  slopes ranked     ${pad(slopeRankNotes.checks.toLocaleString(), 12)}  (checks of four slopes ranked from the steepest climb to the steepest fall in the slope workshop, ${slopeRankNotes.wrongs} of them with one curve ranked wrong and caught, and ${slopeRankNotes.panes} curves and tangents read back off the drawing)`);
 console.log(`  secants called    ${pad(secTurnNotes.checks.toLocaleString(), 12)}  (checks of four secants called more than f′(a), equal to it or less in the slope workshop, ${secTurnNotes.wrongs} of them with one called wrong and caught, and ${secTurnNotes.panes} curves, secants and tangents read back off the drawing)`);
 console.log(`  surfaces called   ${pad(planeTurnNotes.checks.toLocaleString(), 12)}  (checks of four surfaces called above their tangent plane, below it or crossing it in the tangent plane workshop, ${planeTurnNotes.wrongs} of them with one called wrong and caught, and ${planeTurnNotes.panes} surfaces' slices read back off the drawing)`);
 console.log(`  orders called     ${pad(composeTurnNotes.checks.toLocaleString(), 12)}  (checks of four pairs called same or different in Order Matters, ${composeTurnNotes.wrongs} of them with one called wrong and caught, ${composeTurnNotes.panes} panes read back off the drawing, and the rule the player is told tried on ${composeTurnNotes.tried.toLocaleString()} pairs)`);
