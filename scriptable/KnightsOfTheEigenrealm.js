@@ -1170,6 +1170,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
       <button class="btn sm ghost" id="tHood" aria-pressed="false" onclick="Train.toggleHood()">🙈 Hood the answers: off</button>
+      <button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>
       <button class="btn ghost" onclick="Train.quit()">← Leave the yard</button>
     </div>
     <button class="btn ghost" id="trainBack" onclick="UI.back()">← Back</button>
@@ -9660,6 +9661,37 @@ const Elite = {
     const k=B && B.foe && B.foe.elite==='relentless' && B.hound;
     return k && TOPIC_LABEL[k] ? \`<span id="houndTele" style="color:#e0b07e">🔂 <b>Relentless</b>: it keeps on \${TOPIC_LABEL[k]} until you answer a fresh one right.</span>\` : '';
   },
+  /* Call out an elite. A win over an elite, while the sitting still has
+     twists to fell, puts a call on the victory card's road: the same foe
+     again, at once, as an elite with a twist not yet felled, named on the
+     button with the odds of the fight. It is asked for, never forced, so a
+     knight chasing the full set can chain elites by choice rather than wait
+     on the dice. The twist is chosen as the call is offered and spent by it.
+     Nothing is saved. */
+  called:null,
+  callable(B, counted){
+    if(!counted || !B || B.mode!=='campaign' || !B.foe || !B.foe.elite || !(B.fi>=0) || !(B.ri>=0)) return null;
+    const had=typeof Sitting!=='undefined' && Sitting.twists || [], left=this.ORDER.filter(k=>!had.includes(k));
+    if(!left.length) return null;
+    return {ri:B.ri, fi:B.fi, k:R.pick(left), left:left.length};
+  },
+  callHtml(B, counted){
+    const c=this.called=this.callable(B, counted); if(!c) return '';
+    const base=REALMS[c.ri] && REALMS[c.ri].foes[c.fi]; if(!base){ this.called=null; return ''; }
+    const K=this.KINDS[c.k], foe=this.make(base, c.k);
+    return \`<div class="panel" id="eliteCall" style="text-align:left;margin:6px 0">
+        <div class="small">⭐ Word of your win spreads, and an elite will answer a call: \${c.left} \${c.left===1 ? 'twist' : 'twists'} still to fell this sitting.</div>
+        <div class="small" id="eliteCallSay">\${K.ic} \${K.nm}: \${K.say}</div>
+        <div class="small" id="eliteCallReckon">\${Reckon.line(foe, Game.s)}</div>
+        <button class="btn" id="eliteCallGo" style="margin-top:6px" onclick="Elite.callOut()">⭐ Call out a \${K.ic} \${K.nm} \${base.nm}</button>
+      </div>\`;
+  },
+  callOut(){
+    const c=this.called; if(!c) return false;
+    this.called=null; this.force=c.k;
+    Battle.begin(c.ri, c.fi);
+    return true;
+  },
   // the foe to fight: itself on a first meeting, sometimes an elite once beaten
   roll(foe, beaten){
     if(this.force){ const k=this.force; this.force=null; return this.make(foe, k); }
@@ -13729,7 +13761,7 @@ const Battle = {
         \${Letters.card(letter)}
         \${Gauntlet.button(gnt)}
         \${NextFight.html(nx)}
-        \${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
         \${Heroic.button(this)}
         \${Scholar.button(this)}
@@ -47191,7 +47223,7 @@ const KindUp = {
    rules. Riddles drawn with a figure are left out, so the four read as words.
    Nothing is recorded and nothing saved: the tally is the sitting's. */
 const OddOne = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
   one(k){
     let st=null;
@@ -47201,31 +47233,40 @@ const OddOne = {
   },
   make(k){
     const opts=NameRule.options(k); if(!opts) return null;
-    const j=opts.find(o=>o.k!==k).k, qs=[], seen=new Set();
+    const qs=[], seen=new Set();
     for(let i=0; i<12 && qs.length<3; i++){
       const x=this.one(k);
       if(x && !seen.has(x.q)){ seen.add(x.q); qs.push(x); }
     }
     if(qs.length<3) return null;
-    const odd=this.one(j);
-    if(!odd || seen.has(odd.q)) return null;
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    let odd=null;
+    for(const o of opts){ if(o.k===k || odd) continue; const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }
+    if(!odd) return null;
+    const j=odd.k;
     return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false};
   },
+  // a topic whose riddles all come with a figure deals no four, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
-    return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out
+    if(!Game.s || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out
         <span class="small" style="font-weight:400"><br>Four riddles, three of one kind: spot the one that needs another rule</span></button>\`;
   },
   tally(){ return this.n ? \`Spotted \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=\`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 Odd one out</h2>
+    el.innerHTML=\`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🦓 Odd one out</h2>
         <div class="sub" style="margin-top:4px">One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
         <div id="oddOpts" style="margin-top:8px">\${c.qs.map((o,i)=>\`<button class="btn choice oddOpt" data-i="\${i}"\${o.k===c.j?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="OddOne.pick(\${i})">\${o.q}</button>\`).join('')}</div>
         <div id="oddOut"></div>
@@ -47248,7 +47289,7 @@ const OddOne = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k, od=TOPIC_LABEL[c.j]||c.j;
-    document.getElementById('oddOut').innerHTML=\`<div id="oddSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🧩 Spotted: that one is \${od}, and the other three are \${nm}.\` : \`Not that one: it is \${nm}, like two others. The odd one is \${od}, in green.\`}</div>\${purse}\${Bounty.drill(ok)}
+    document.getElementById('oddOut').innerHTML=\`<div id="oddSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`🦓 Spotted: that one is \${od}, and the other three are \${nm}.\` : \`Not that one: it is \${nm}, like two others. The odd one is \${od}, in green.\`}</div>\${purse}\${Bounty.drill(ok)}
       <div class="cxeg" id="oddRules" style="text-align:left"><b>The three · \${nm}</b><br>\${c.rule}<br><br><b>The odd one · \${od}</b><br>\${c.odd}</div>
       <button class="btn gold" id="oddNext" style="margin-top:8px" onclick="RuleMix.next(OddOne)">Next four</button>
       \${ok ? '' : \`<button class="btn sm" id="oddDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
@@ -47266,7 +47307,7 @@ const OddOne = {
    answer after. Riddles drawn with a figure are left out. Nothing is recorded
    and nothing saved: the tally is the sitting's. */
 const MatchUp = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic and its answer, read without a figure, or none
   one(k){
     let st=null;
@@ -47287,16 +47328,22 @@ const MatchUp = {
     if(xs.length<3) return null;
     return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
   },
+  // a topic whose riddles all come with a figure deals no three, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
+    if(!Game.s || !this.topics().length) return '';
     return \`<button class="btn sm" id="trainMatch" onclick="MatchUp.ask()">🔗 Match up
         <span class="small" style="font-weight:400"><br>Three riddles, three answers: say which answer is whose</span></button>\`;
   },
   tally(){ return this.n ? \`Matched \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
@@ -47365,7 +47412,7 @@ const MatchUp = {
    with a figure are left out. Nothing is recorded and nothing saved: the
    tally is the sitting's. */
 const SameRule = {
-  n:0, right:0, run:0, cur:null,
+  n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
   one(k){
     let st=null;
@@ -47377,24 +47424,34 @@ const SameRule = {
     const opts=NameRule.options(k); if(!opts) return null;
     const own=opts.find(o=>o.k===k), others=opts.filter(o=>o.k!==k);
     if(!own || !others.length) return null;
-    const same=R.chance(0.5), two=same ? own : R.pick(others);
+    const same=R.chance(0.5);
     const a=this.one(k); if(!a) return null;
-    let b=null;
-    for(let i=0; i<6 && !b; i++){ const y=this.one(two.k); if(y && y.q!==a.q) b=y; }
+    // a topic drawn only with a figure gives no riddle here, so the next other one is tried
+    let b=null, two=null;
+    for(const o of same ? [own] : R.shuffle(others)){
+      for(let i=0; i<6 && !b; i++){ const y=this.one(o.k); if(y && y.q!==a.q) b=y; }
+      if(b){ two=o; break; }
+    }
     if(!b) return null;
     a.rule=own.rule; b.rule=two.rule;
     return {k, same, xs:R.shuffle([a, b]), done:false};
   },
+  // a topic whose riddles all come with a figure deals no pair, so it is left out
+  able(k){
+    if(!(k in this.ok)){ let c=null; for(let i=0; i<6 && !c; i++) c=this.make(k); this.ok[k]=!!c; }
+    return this.ok[k];
+  },
+  topics(){ return NameRule.met().filter(k=>this.able(k)); },
   btn(){
-    if(!Game.s || !NameRule.met().length) return '';
+    if(!Game.s || !this.topics().length) return '';
     return \`<button class="btn sm" id="trainSame" onclick="SameRule.ask()">🪞 Same rule?
         <span class="small" style="font-weight:400"><br>Two riddles: say if one rule answers both</span></button>\`;
   },
   tally(){ return this.n ? \`Called \${this.right} of \${this.n} this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.topics(); if(!met.length) return;
     let c=null;
-    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
+    for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
@@ -47637,6 +47694,38 @@ const Train = {
     if(!this.hood) Elite.unhood(box);
     else if(this.canHood()) Elite.cover(box);
   },
+  /* Name it as you go. One more button under a drill: with it on, a right
+     answer is followed by four rules, the topic's own and three others, and
+     the knight says which one did the work. Getting a riddle right by feel is
+     not the same as knowing the rule behind it, and naming it straight after
+     is when it is easiest to fix. A first meeting and a ladder's steps are
+     left as they are, and a miss already shows the rule. The tally is the
+     sitting's; nothing is recorded and nothing saved. */
+  nameIt:false, named:null, nameOn:null,
+  nameLabel(){ return \`📜 Name the rule after: \${this.nameIt ? 'on' : 'off'}\`; },
+  showName(){ const b=document.getElementById('tName'); if(b){ b.textContent=this.nameLabel(); b.setAttribute('aria-pressed', this.nameIt ? 'true' : 'false'); } },
+  toggleName(){ this.nameIt=!this.nameIt; this.showName(); },
+  nameTally(){ const t=this.named; return t && t.n ? \`Named \${t.r} of \${t.n} as you went this sitting\` : ''; },
+  nameHtml(ok, st){
+    this.nameOn=null;
+    if(!this.nameIt || !ok || !this.cur || st!==this.cur || (this.lesson && this.lesson.format==='meet') || typeof NameRule==='undefined') return '';
+    const k=this.cur.key, opts=NameRule.options(k); if(!opts) return '';
+    this.nameOn={k, opts, done:false};
+    return \`<div class="cxinline" id="tNameIt"><b>📜 Which rule did that?</b>
+        <div id="tNameOpts" style="margin-top:6px">\${opts.map((o,i)=>\`<button class="btn choice tNameOpt" data-correct="\${o.k===k?1:0}" onclick="Train.pickName(\${i})">\${o.rule}</button>\`).join('')}</div>
+        <div id="tNameSay"></div></div>\`;
+  },
+  pickName(i){
+    const c=this.nameOn; if(!c || c.done || !c.opts[i]) return false;
+    c.done=true;
+    const o=c.opts[i], ok=o.k===c.k, t=this.named=this.named||{n:0, r:0};
+    t.n++; if(ok) t.r++;
+    document.querySelectorAll('#tNameOpts .tNameOpt').forEach((b,j)=>{ b.onclick=null; b.classList.add(c.opts[j].k===c.k ? 'right' : j===i ? 'wrong' : 'faded'); });
+    if(ok) Sfx.good(); else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k, say=document.getElementById('tNameSay');
+    if(say) say.innerHTML=\`<div style="margin-top:6px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`📜 Right: that is the rule for \${nm}.\` : \`That one is the rule for \${TOPIC_LABEL[o.k]||o.k}. The rule for \${nm} is marked.\`}</div><div class="small" id="tNameTally" style="color:var(--dim)">\${this.nameTally()}</div>\`;
+    return ok;
+  },
   startPool(what){
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
@@ -47748,7 +47837,7 @@ const Train = {
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
-      \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}
+      \${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
              : \`<button class="btn gold" style="margin-top:10px" onclick="Train.next()">\${this.redo?'One like it ▶':'Next riddle ▶'}</button>\`}\`;

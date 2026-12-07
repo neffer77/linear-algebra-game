@@ -3976,7 +3976,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4308,7 +4308,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4390,7 +4390,7 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
@@ -4829,7 +4829,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -6943,7 +6943,7 @@ const rivalRoadNotes = (() => {
     want(at === 0 && (det < 0 || det > at), `mask ${mask} ${open}`, out);
   }
   const tpl = html.slice(html.indexOf("document.getElementById('resultBody').innerHTML=`"), html.indexOf('${WinRow.html(this, nx)}'));
-  want(tpl.split('Rival.offer(').length === 2 && tpl.includes('${Road.group([Rival.offer(this), Scout.html(nx),') && tpl.indexOf('${NextFight.html(nx)}') < tpl.indexOf('Rival.offer('), 'card', 'the duel is not offered first on the road, once, below the way on');
+  want(tpl.split('Rival.offer(').length === 2 && tpl.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),') && tpl.indexOf('${NextFight.html(nx)}') < tpl.indexOf('Rival.offer('), 'card', 'the duel is not offered first on the road, once, below the way on');
   return checks;
 })();
 
@@ -13576,7 +13576,7 @@ const rivalNotes = (() => {
   want(html.includes("  begin(ri, fi, heroic, rival){") && html.includes("    if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival\n    this._start(heroic && beaten"), 'begin', 'a duel is not fought only when asked for');
   want(html.split(',false,true)').length === 2 && html.includes('onclick="Battle.begin(${B.ri},${this.fi(B.ri)},false,true)"') && html.split('Rival.again(duel)').length === 3, 'asked', 'a duel is started from somewhere other than the offer, or a lost duel\'s retries');
   want(html.includes("else if(Rival.on(this)) UI.toast(Rival.intro());") && html.includes("+(this.foe.rival?'🛡️ ':'')"), 'said', 'a duel is not said as it starts');
-  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
+  want(html.includes("    const rival=Rival.won(this);") && html.includes('${Rival.line(rival)}') && html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),'), 'card', 'the card does not offer the duel first on the road, or tell it');
   return checks;
 })();
 
@@ -13696,7 +13696,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -13759,7 +13759,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -37451,6 +37451,25 @@ const matchUpNotes = (() => {
   // the answers are shuffled, not shown in the riddles' order
   want(same < made / 3, 'shuffled', `${same} of ${made} in the riddles' order`);
   want(MU.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no three: met alone, it is not offered; met beside one that deals, the three always come
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(MU.btn() === '' && !MU.able('dot') && !MU.able('mag'), 'figures only', MU.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { MU.cur = null; MU.ask(); if (MU.cur && MU.cur.k === 'det2') dealt++; }
+  want(MU.btn().includes('id="trainMatch"') && MU.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // every met topic is tried before the drill gives up, not only the first one drawn
+  {
+    const mk = MU.make, able = keys.filter(k => MU.able(k)).slice(0, 4), only = able[able.length - 1];
+    Game.s.topicStats = Object.fromEntries(able.map(k => [k, { seen: 4 }]));
+    MU.make = function (k) { return k === only ? mk.call(this, k) : null; };
+    let got = 0;
+    for (let i = 0; i < 40; i++) { MU.cur = null; MU.ask(); if (MU.cur && MU.cur.k === only) got++; }
+    MU.make = mk; MU.cur = null;
+    want(able.length === 4 && MU.topics().length === 4 && got === 40, 'tries every topic', `${got} of 40 dealt from ${able.join()}`);
+    Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 }, det2: { seen: 4 } };
+  }
+  MU.cur = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (MU.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
   want(MU.btn().includes('id="trainMatch" onclick="MatchUp.ask()">🔗 Match up'), 'met', MU.btn());
@@ -37556,6 +37575,27 @@ const sameRuleNotes = (() => {
   want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
   want(Math.abs(same / made - 0.5) < 0.1, 'half', `${same} of ${made} the same`);
   want(SR.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no pair: met alone, it is not offered; met beside one that deals, the pair always comes
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(SR.btn() === '' && !SR.able('dot') && !SR.able('mag'), 'figures only', SR.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { SR.cur = null; SR.ask(); if (SR.cur && SR.cur.k === 'det2') dealt++; }
+  want(SR.btn().includes('id="trainSame"') && SR.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // the second riddle is taken from the next other rule when the first is drawn only with a figure
+  let past = 0, apart = 0;
+  for (let i = 0; i < 200; i++) { const c = SR.make('det2'); if (c) { past++; if (!c.same) apart++; } }
+  want(past === 200 && apart > 60, 'other figure', `${past} of 200 dealt, ${apart} apart`);
+  // every able topic is tried, six times each, before a press gives up: with three met and the first thirteen tries dry, the pair still comes
+  const three = keys.filter(k => SR.able(k)).slice(0, 3);
+  Game.s.topicStats = Object.fromEntries(three.map(k => [k, { seen: 4 }]));
+  const real = SR.make;
+  let tries = 0;
+  SR.make = k => ++tries > 13 ? real.call(SR, k) : null;
+  SR.cur = null; SR.ask();
+  SR.make = real;
+  want(SR.topics().length === 3 && !!SR.cur && tries === 14, 'every topic', `${tries} tries, ${SR.topics().join()}`);
+  SR.cur = null; els.trainPick = null; els.trainRun = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (SR.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
   want(SR.btn().includes('id="trainSame" onclick="SameRule.ask()">🪞 Same rule?'), 'met', SR.btn());
@@ -37647,9 +37687,34 @@ const oddOneNotes = (() => {
   want(keys.length >= 40 && made >= tried * 0.6, 'made', `${made} of ${tried}`);
   // only for a knight who has met a topic
   want(OD.btn() === '', 'unmet', 'a knight who has met nothing is offered the drill');
+  // a topic drawn only with a figure deals no four: met alone, it is not offered; met beside one that deals, the four always comes
+  Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 } };
+  want(OD.btn() === '' && !OD.able('dot') && !OD.able('mag'), 'figures only', OD.btn());
+  Game.s.topicStats.det2 = { seen: 4 };
+  let dealt = 0;
+  for (let i = 0; i < 60; i++) { OD.cur = null; OD.ask(); if (OD.cur && OD.cur.k === 'det2') dealt++; }
+  want(OD.btn().includes('id="trainOdd"') && OD.topics().join() === 'det2' && dealt === 60, 'always deals', `${dealt} of 60`);
+  // every met topic is tried before the drill gives up, not only the first one drawn
+  {
+    const mk = OD.make, able = keys.filter(k => OD.able(k)).slice(0, 4), only = able[able.length - 1];
+    Game.s.topicStats = Object.fromEntries(able.map(k => [k, { seen: 4 }]));
+    OD.make = function (k) { return k === only ? mk.call(this, k) : null; };
+    let got = 0;
+    for (let i = 0; i < 40; i++) { OD.cur = null; OD.ask(); if (OD.cur && OD.cur.k === only) got++; }
+    OD.make = mk; OD.cur = null;
+    want(able.length === 4 && OD.topics().length === 4 && got === 40, 'tries every topic', `${got} of 40 dealt from ${able.join()}`);
+    Game.s.topicStats = { dot: { seen: 4 }, mag: { seen: 4 }, det2: { seen: 4 } };
+  }
+  // the odd one is taken from the next other rule when the first is drawn only with a figure
+  let past = 0;
+  for (let i = 0; i < 200; i++) { const c = OD.make('det2'); if (c && !buildQuestion(c.j, 2).fig) past++; }
+  want(past === 200, 'odd figure', `${past} of 200`);
+  OD.cur = null; els.trainPick = null; els.trainRun = null;
   const k0 = keys.find(k => { for (let i = 0; i < 20; i++) if (OD.make(k)) return true; return false; });
   Game.s.topicStats = { [k0]: { seen: 1, c: 1, w: 0 } };
-  want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🧩 Odd one out'), 'met', OD.btn());
+  want(OD.btn().includes('id="trainOdd" onclick="OddOne.ask()">🦓 Odd one out'), 'met', OD.btn());
+  // its own mark: no other rule drill wears it, and What kind of answer? keeps the puzzle piece
+  want(!/onclick="(?!OddOne)\w+\.ask\(\)">🦓/.test(html) && html.includes('<h2 style="font-size:15px;color:var(--gold)">🦓 Odd one out</h2>') && html.includes('id="trainKind" onclick="KindUp.ask()">🧩 What kind of answer?'), 'own mark', 'Odd one out shares its mark');
   const stats = JSON.stringify(Game.s.topicStats);
   const draw = () => { for (let i = 0; i < 30; i++) { OD.ask(); if (OD.cur && OD.cur !== draw.last) break; } draw.last = OD.cur; return OD.cur; };
   const c = draw(), odd = c.qs.findIndex(o => o.k === c.j), wrong = (odd + 1) % 4;
@@ -37669,7 +37734,7 @@ const oddOneNotes = (() => {
     opts.length = 0; d.qs.forEach((o, i) => { const b = opt(i); if (o.k === d.j) b.dataset.correct = '1'; opts.push(b); });
     OD.pick(r);
     const o = el('oddOut').innerHTML;
-    want(o.includes(`🧩 Spotted: that one is ${TOPIC_LABEL[d.j]}, and the other three are ${TOPIC_LABEL[d.k]}.</div>`) && !o.includes('oddDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5), 'right ' + n, o.slice(0, 300));
+    want(o.includes(`🦓 Spotted: that one is ${TOPIC_LABEL[d.j]}, and the other three are ${TOPIC_LABEL[d.k]}.</div>`) && !o.includes('oddDrillIt') && o.includes('<i>drill</i>') && o.includes('<i>purse</i>') === (n === 5), 'right ' + n, o.slice(0, 300));
     want(el('oddTally').textContent === `Spotted ${n} of ${n + 1} this sitting${RuleRun.say(n)}`, 'tally ' + n, el('oddTally').textContent);
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
@@ -37755,6 +37820,54 @@ const twistTallyNotes = (() => {
   return { checks };
 })();
 console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the ten twists are felled)`);
+/* Call out an elite. A counted campaign win over an elite, while the
+   sitting still has twists to fell, offers a call on the victory card: the
+   same foe again at once, as an elite with a twist not yet felled. A plain
+   win, a practice or a duel, a sitting with every twist felled and an
+   unknown foe offer nothing; the call never names a felled twist; pressing
+   it sets that twist to roll and begins the fight once; nothing is saved. */
+const callOutNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('call out', key, msg); };
+  const a = html.indexOf('\nconst Elite = {'), body = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const REALMS = [{ foes: [{ nm: 'Gnoll', hp: 40, atk: 5 }, { nm: 'Wraith', hp: 50, atk: 6 }] }];
+  const began = [], Battle = { begin: (ri, fi) => began.push([ri, fi]) };
+  const Reckon = { line: (foe, s) => `odds for ${foe.nm}` };
+  const Sitting = { twists: [] };
+  let pickArg = null;
+  const R = { pick: arr => { pickArg = arr.slice(); return arr[arr.length - 1]; } };
+  const Elite = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'REALMS', 'Reckon', 'Battle', 'Sitting', body + ';return Elite;')(R, {}, {}, { s: {} }, {}, {}, REALMS, Reckon, Battle, Sitting);
+  const B = (o = {}) => Object.assign({ mode: 'campaign', ri: 0, fi: 1, foe: { nm: 'Swift Wraith', elite: 'swift' } }, o);
+  want(Elite.callable(B(), true) !== null, 'offered', 'no call after an elite win');
+  want(Elite.callable(B(), false) === null, 'uncounted', 'a call after an uncounted win');
+  want(Elite.callable(B({ foe: { nm: 'Wraith' } }), true) === null, 'plain', 'a call after a plain win');
+  want(Elite.callable(B({ mode: 'practice' }), true) === null, 'practice', 'a call outside the campaign');
+  want(Elite.callable(B({ fi: -1 }), true) === null, 'no foe', 'a call with no foe to name');
+  want(Elite.callable(null, true) === null, 'no battle', 'a call with no battle');
+  Sitting.twists = Elite.ORDER.slice();
+  want(Elite.callable(B(), true) === null && Elite.callHtml(B(), true) === '' && Elite.called === null, 'all felled', 'a call with every twist felled');
+  Sitting.twists = Elite.ORDER.slice(0, 3);
+  const c = Elite.callable(B(), true);
+  want(c && c.left === Elite.ORDER.length - 3 && pickArg.length === Elite.ORDER.length - 3 && !pickArg.some(k => Sitting.twists.includes(k)) && !Sitting.twists.includes(c.k), 'fresh', JSON.stringify([c, pickArg]));
+  want(c && c.ri === 0 && c.fi === 1, 'same foe', JSON.stringify(c));
+  const h = Elite.callHtml(B(), true), k = Elite.called && Elite.called.k, K = Elite.KINDS[k] || {};
+  want(h.includes('id="eliteCall"') && h.includes('id="eliteCallGo"') && h.includes(`${Elite.ORDER.length - 3} twists still to fell this sitting`), 'panel', h);
+  want(h.includes(`Call out a ${K.ic} ${K.nm} Wraith`) && h.includes('odds for ') && h.includes('onclick="Elite.callOut()"'), 'button', h);
+  want(!!K.say && h.includes(`id="eliteCallSay">${K.ic} ${K.nm}: ${K.say}<`), 'says', h);
+  Sitting.twists = Elite.ORDER.slice(1);
+  const h1 = Elite.callHtml(B(), true);
+  want(h1.includes('1 twist still to fell this sitting') && Elite.called.k === Elite.ORDER[0], 'one left', h1);
+  Elite.force = null; began.length = 0;
+  want(Elite.callOut() === true && Elite.force === Elite.ORDER[0] && began.length === 1 && began[0][0] === 0 && began[0][1] === 1 && Elite.called === null, 'call', JSON.stringify([Elite.force, began]));
+  want(Elite.callOut() === false && began.length === 1, 'once', 'a second press begins again');
+  want(Elite.callHtml(B(), true) !== '' && Elite.called !== null, 'set again', 'no call to clear');
+  want(Elite.callHtml(B({ foe: { nm: 'Wraith' } }), true) === '' && Elite.called === null, 'cleared', 'a stale call stays after a plain win');
+  want(html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx),'), 'wired', 'not on the victory card');
+  want(!/Game\.s\.(called|eliteCall)/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  call out           ${pad(callOutNotes.checks.toLocaleString(), 12)}  (an elite win offers the same foe again as an elite with a twist not yet felled)`);
 /* Fresh twists first. While the sitting has twists still to fell, an elite
    rolls one of those; with every twist felled, or no sitting, any of the
    ten. A first meeting is never an elite, the odds are as they were, and
@@ -37992,6 +38105,59 @@ const trainHoodNotes = (() => {
   return { checks };
 })();
 console.log(`  hooded practice    ${pad(trainHoodNotes.checks.toLocaleString(), 12)}  (one button hoods a drill's answers for the sitting, so the working comes first)`);
+/* Name it as you go: one button under a drill turns it on or off for the
+   sitting; while on, a right answer to a whole riddle is followed by four
+   rules, the topic's own among them, and a pick says which was the topic's,
+   marks all four and counts the sitting's tally once. A miss, a ladder's
+   step, a first meeting, a topic with no four rules and the button off add
+   nothing. Nothing is saved. */
+const nameItNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('name it as you go', key, msg); };
+  const t0 = html.indexOf('  nameIt:false, named:null, nameOn:null,'), body = html.slice(t0, html.indexOf('  startPool(what){', t0));
+  const btns = [0, 1, 2, 3].map(() => ({ cls: [], onclick: 1, classList: { add(c) { this.o.cls.push(c); } } }));
+  btns.forEach(b => { b.classList.o = b; });
+  const els = { tName: { textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, tNameSay: { innerHTML: '' } };
+  const doc = { getElementById: id => els[id] || null, querySelectorAll: s => s === '#tNameOpts .tNameOpt' ? btns : [] };
+  const sounds = [];
+  const Sfx = { good: () => sounds.push('good'), bad: () => sounds.push('bad') };
+  const TOPIC_LABEL = { dot: 'Dot Product', cross: 'Cross Product', mag: 'Vector Length', orth: 'Orthogonality' };
+  let none = false;
+  const NameRule = { options: k => none ? null : [{ k: 'cross', rule: 'R-cross' }, { k, rule: 'R-' + k }, { k: 'mag', rule: 'R-mag' }, { k: 'orth', rule: 'R-orth' }] };
+  const T = new Function('NameRule', 'TOPIC_LABEL', 'document', 'Sfx', 'return {' + body + '};')(NameRule, TOPIC_LABEL, doc, Sfx);
+  const cur = { key: 'dot', a: '3' };
+  want(T.nameIt === false && T.nameLabel() === '📜 Name the rule after: off', 'off', T.nameLabel());
+  T.cur = cur; T.lesson = null;
+  want(T.nameHtml(true, cur) === '' && T.nameOn === null, 'off adds nothing', 'asked with the button off');
+  T.toggleName();
+  want(T.nameIt && els.tName.textContent === '📜 Name the rule after: on' && els.tName.attrs['aria-pressed'] === 'true', 'on', JSON.stringify(els.tName));
+  for (const [nm, args, set] of [['a miss', [false, cur]], ['a ladder step', [true, { a: 'True' }]], ['a first meeting', [true, cur], () => { T.lesson = { format: 'meet' }; }],
+    ['no question', [true, cur], () => { T.cur = null; }], ['no four rules', [true, cur], () => { none = true; }]]) {
+    T.cur = cur; T.lesson = null; none = false; if (set) set();
+    want(T.nameHtml(...args) === '' && T.nameOn === null, 'not ' + nm, 'asked after ' + nm);
+  }
+  T.cur = cur; T.lesson = null; none = false;
+  const h = T.nameHtml(true, cur);
+  want(h.includes('id="tNameIt"') && h.includes('📜 Which rule did that?') && (h.match(/class="btn choice tNameOpt"/g) || []).length === 4, 'drawn', h);
+  want(h.includes('data-correct="1" onclick="Train.pickName(1)">R-dot</button>') && (h.match(/data-correct="1"/g) || []).length === 1, 'own rule', h);
+  want(T.pickName(1) === true && T.named.n === 1 && T.named.r === 1 && sounds.join() === 'good', 'right', JSON.stringify([T.named, sounds]));
+  want(btns[1].cls.join() === 'right' && btns[0].cls.join() === 'faded' && btns.every(b => b.onclick === null), 'marked', JSON.stringify(btns.map(b => b.cls)));
+  want(els.tNameSay.innerHTML.includes('📜 Right: that is the rule for Dot Product.') && els.tNameSay.innerHTML.includes('Named 1 of 1 as you went this sitting'), 'said', els.tNameSay.innerHTML);
+  want(T.pickName(2) === false && T.named.n === 1, 'once', JSON.stringify(T.named));
+  btns.forEach(b => { b.cls = []; b.onclick = 1; }); sounds.length = 0;
+  T.nameHtml(true, cur);
+  want(T.pickName(2) === false && T.named.n === 2 && T.named.r === 1 && sounds.join() === 'bad', 'wrong', JSON.stringify([T.named, sounds]));
+  want(btns[2].cls.join() === 'wrong' && btns[1].cls.join() === 'right' && btns[3].cls.join() === 'faded', 'wrong marked', JSON.stringify(btns.map(b => b.cls)));
+  want(els.tNameSay.innerHTML.includes('That one is the rule for Vector Length. The rule for Dot Product is marked.') && els.tNameSay.innerHTML.includes('Named 1 of 2 as you went'), 'wrong said', els.tNameSay.innerHTML);
+  T.toggleName();
+  want(!T.nameIt && els.tName.textContent === '📜 Name the rule after: off' && els.tName.attrs['aria-pressed'] === 'false', 'off again', JSON.stringify(els.tName));
+  want(html.includes('${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}\n      <div>${st.ex}</div>'), 'wired', 'a right answer is not followed by the rules');
+  want(html.includes('<button class="btn sm ghost" id="tName" aria-pressed="false" onclick="Train.toggleName()">📜 Name the rule after: off</button>'), 'button', 'the drill has no button');
+  want(!/Game\.s\.(named|nameIt)|Prefs\.d\.nameIt/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  name it as you go  ${pad(nameItNotes.checks.toLocaleString(), 12)}  (one button asks for the rule after each right answer in a drill)`);
 /* A relentless elite: an eighth twist. A miss on its riddle takes up that
    topic; every fresh riddle after is on it, said above, until a fresh one is
    answered right; the riddle asked again after a miss does not end it, and a

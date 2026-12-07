@@ -58,7 +58,7 @@ module.exports = {
     await sleep(250);
     const r = await after();
     t.ok('the odd one, tapped, is spotted, with no practice offered',
-      r.say === `🧩 Spotted: that one is ${r.od}, and the other three are ${r.nm}.` && !r.drill && r.tally === 'Spotted 1 of 2 this sitting', JSON.stringify(r));
+      r.say === `🦓 Spotted: that one is ${r.od}, and the other three are ${r.nm}.` && !r.drill && r.tally === 'Spotted 1 of 2 this sitting', JSON.stringify(r));
     await t.ev(() => document.getElementById('oddBack').click());
     await sleep(250);
     const home = await t.ev(() => ({ panel: !!document.getElementById('ruleDrills'), sitting: (document.getElementById('ruleSitting') || {}).textContent || '' }));
