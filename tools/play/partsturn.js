@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeParts');
     t.eq('the parts workshop opens', await t.screen(), 's-parts');
     await t.tapText(/Easier or harder\?/);
-    t.eq('easier or harder is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('easier or harder is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('picking a split by hand steps aside', away);
 

@@ -1,94 +1,118 @@
 {
-  "change": "Regrowing elites: a fifteenth twist",
+  "change": "Find the slip in the parts workshop",
   "mutations": [
     {
-      "name": "regrow: a tenth becomes a fifth",
-      "find": "  REGROW:0.1,",
-      "replace": "  REGROW:0.2,",
+      "name": "partsslip: du keeps its constant always",
+      "find": "    const c = s==='du' ? S.a+S.b : S.a;",
+      "replace": "    const c = S.a+S.b;",
       "run": "verify"
     },
     {
-      "name": "regrow: in the arena too",
-      "find": "B.foe.elite==='regrowing' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='regrowing'; },",
+      "name": "partsslip: the du slip leaves du right",
+      "find": "    const c = s==='du' ? S.a+S.b : S.a;",
+      "replace": "    const c = S.a;",
       "run": "verify"
     },
     {
-      "name": "regrow: cut roots still regrow",
-      "find": "    if(!this.regrowing(B) || B.rootsCut || !(B.ehp>0)",
-      "replace": "    if(!this.regrowing(B) || !(B.ehp>0)",
+      "name": "partsslip: v's sign never slips",
+      "find": "    const sv = s==='v' ? -sv0 : sv0;",
+      "replace": "    const sv = sv0;",
       "run": "verify"
     },
     {
-      "name": "regrow: a felled foe regrows",
-      "find": "B.rootsCut || !(B.ehp>0) || !(Game.s.hp>0)) return 0;",
-      "replace": "B.rootsCut || !(Game.s.hp>0)) return 0;",
+      "name": "partsslip: the rule always adds",
+      "find": "    const op = s==='plus' ? 1 : -1;",
+      "replace": "    const op = 1;",
       "run": "verify"
     },
     {
-      "name": "regrow: two in a row cut its roots",
-      "find": "    if((B.combo||0)>=3){ B.rootsCut=true;",
-      "replace": "    if((B.combo||0)>=2){ B.rootsCut=true;",
+      "name": "partsslip: the last integral never slips",
+      "find": "    const sI = s==='last' ? -sI0 : sI0;",
+      "replace": "    const sI = sI0;",
       "run": "verify"
     },
     {
-      "name": "regrow: roots never cut",
-      "find": "    if((B.combo||0)>=3){ B.rootsCut=true;",
-      "replace": "    if(false){ B.rootsCut=true;",
+      "name": "partsslip: sin x integrates to cos x",
+      "find": "  I:{E:[1,'E'], S:[-1,'C'], C:[1,'S']},",
+      "replace": "  I:{E:[1,'E'], S:[1,'C'], C:[1,'S']},",
       "run": "verify"
     },
     {
-      "name": "regrow: past full health",
-      "find": "    const n=Math.min(this.regrowsBy(B), B.emax-B.ehp);",
-      "replace": "    const n=this.regrowsBy(B);",
+      "name": "partsslip: v for sin x is cos x",
+      "find": "    sin:{g:'sin x', v:[-1,'C']}",
+      "replace": "    sin:{g:'sin x', v:[1,'C']}",
       "run": "verify"
     },
     {
-      "name": "regrow: nothing tallied",
-      "find": "B.ehp+=n; B.regrown=(B.regrown||0)+n;",
-      "replace": "B.ehp+=n;",
+      "name": "partsslip: a du slip with no constant",
+      "find": "    if(s==='du' && (S.b===0 || S.a+S.b===0)) return false;",
+      "replace": "    if(s==='du' && S.a+S.b===0) return false;",
       "run": "verify"
     },
     {
-      "name": "regrow: never regrows",
-      "find": "    Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots\n",
-      "replace": "\n",
+      "name": "partsslip: a sign slip on eˣ",
+      "find": "    if((s==='v' || s==='last') && S.g==='exp') return false;",
+      "replace": "    if(s==='v' && S.g==='exp') return false;",
       "run": "verify"
     },
     {
-      "name": "regrow: a new fight keeps cut roots",
-      "find": "    this.regrown=0; this.rootsCut=false;   // and a regrowing elite",
-      "replace": "    this.regrown=0;   // and a regrowing elite",
+      "name": "partsslip: line 1 told as line 2",
+      "find": "  at(s){ return {du:0, v:1, plus:2, last:3}[s]; },",
+      "replace": "  at(s){ return {du:1, v:1, plus:2, last:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "regrow: the run said from one",
-      "find": "you are on ${Math.min(B.combo||0, 2)}.`;",
-      "replace": "you are on ${Math.min((B.combo||0)+1, 2)}.`;",
+      "name": "partsslip: the same slip twice running",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    const gs=Object.keys(this.G);",
+      "replace": "    const kinds=this.SLIPS;\n    const s=kinds[R.i(0,kinds.length-1)];\n    const gs=Object.keys(this.G);",
       "run": "verify"
     },
     {
-      "name": "regrow: the tele never shown",
-      "find": "    const rg=Elite.regrowTele(this);",
-      "replace": "    const rg='';",
+      "name": "partsslip: the check made at 0",
+      "find": "g:gs[R.i(0,gs.length-1)], x0:R.i(1,2), slip:s};",
+      "replace": "g:gs[R.i(0,gs.length-1)], x0:R.i(0,2), slip:s};",
       "run": "verify"
     },
     {
-      "name": "regrow: the card line never shown",
-      "find": "          ${Elite.regrowLine(this)}\n",
-      "replace": "\n",
+      "name": "partsslip: a holding line counts as found",
+      "find": "      r.out.add(i); this.misses++; this.last=null;\n    }\n    Parts.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"bxsI\"",
+      "replace": "      r.out.add(i); this.misses++; this.last=null; this.found++;\n    }\n    Parts.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"bxsI\"",
       "run": "verify"
     },
     {
-      "name": "regrow: the card always says roots were cut",
-      "find": "    const say=B.rootsCut ? (g ?",
-      "replace": "    const say=true ? (g ?",
+      "name": "partsslip: every find is a first try",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPLIT MENDER'",
+      "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPLIT MENDER'",
       "run": "verify"
     },
     {
-      "name": "regrow: sent into the arena",
-      "find": "k!=='twinned' && k!=='regrowing'); },",
-      "replace": "k!=='twinned'); },",
+      "name": "partsslip: no banner at five",
+      "find": "        Celebrate.banner('SPLIT MENDER', this.found+' slips found'",
+      "replace": "        UI.toast('SPLIT MENDER', this.found+' slips found'",
+      "run": "verify"
+    },
+    {
+      "name": "partsslip: line 4 holds misread",
+      "find": "${v.op<0?'taken away':'added'} as line 3 has it.`;",
+      "replace": "${'taken away'} as line 3 has it.`;",
+      "run": "verify"
+    },
+    {
+      "name": "partsslip: line 3 says it adds",
+      "find": "    if(S.slip==='plus') return `Line 3 is the slip: it adds ∫ v du.",
+      "replace": "    if(S.slip==='plus') return `Line 3 is the slip: it takes ∫ v du away.",
+      "run": "verify"
+    },
+    {
+      "name": "partsslip: the slope checked on the slipped answer",
+      "find": "climbs at ≈ ${this.r2(this.nudge(R0))}",
+      "replace": "climbs at ≈ ${this.r2(this.nudge(S))}",
+      "run": "verify"
+    },
+    {
+      "name": "partsslip: the mode never opens",
+      "find": "this.tab==='turn' ? PartsTurn.html() : PartsSlip.html();",
+      "replace": "PartsTurn.html();",
       "run": "verify"
     }
   ]

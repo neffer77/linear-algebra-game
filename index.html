@@ -1698,7 +1698,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ PARTS WORKSHOP ============ -->
   <div class="screen" id="s-parts">
     <div class="panel"><h2>✂️ Parts Workshop</h2><div class="sub">Integration by parts undoes the product rule: split the integrand into u, to differentiate, and dv, to integrate, and ∫ u dv = uv − ∫ v du. Pick a split and see what it leaves. A good one leaves an integral simpler than the one you started with.</div></div>
-    <div id="bpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Pick a split by hand, pick the number alone, or call whether a split gets easier"></div>
+    <div id="bpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Pick a split by hand, pick the number alone, call whether a split gets easier, or find the slip"></div>
     <div class="panel">
       <div id="bqBox"></div>
       <div id="bpSets" class="wsModes" role="group" aria-label="Which integral"></div>
@@ -20984,7 +20984,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">✂️ Parts Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Split an integral into u and dv and see what integration by parts leaves. The right split makes it simpler; the wrong one makes it worse, or never gets started. Then turn it round: see an integral to split, and pick which of four numbers stands alone in the answer. Or call four splits: does what parts leaves get easier, come back the same, or get harder?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Split an integral into u and dv and see what integration by parts leaves. The right split makes it simpler; the wrong one makes it worse, or never gets started. Then turn it round: see an integral to split, and pick which of four numbers stands alone in the answer. Or call four splits: does what parts leaves get easier, come back the same, or get harder? Or find the slip: see an integral split by parts and worked out, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeParts" style="width:auto;margin-top:8px" onclick="Parts.open()">Open the parts workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -34594,6 +34594,152 @@ const Implicit = {
   }
 };
 
+/* -------------------- find the slip (parts workshop) -------------------- */
+/* Find the slip. An integral split by parts is worked through in four lines:
+   u and du, dv and v, the parts rule ∫ u dv = uv − ∫ v du, then the integral
+   it leaves worked out. One line holds a slip people make (a constant let
+   into du, v with the wrong sign, the rule's part added, or the integral left
+   given the wrong sign) and every line after it follows from that slip
+   correctly, so the answer comes out wrong. Tap the line that goes wrong. A
+   line that holds is shut and says why; the slip, found, is named and put
+   right, and the answer is checked by its slope. Nothing is saved. */
+const PartsSlip = {
+  SLIPS:['du','v','plus','last'],
+  RULE:'The integral is split by parts and worked through line by line: u and du, then dv and v, then ∫ u dv = uv − ∫ v du, then the integral that leaves, worked out. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  H:0.001,
+  // dv's function, what v is (sign and function) and what ∫ of that function is
+  G:{
+    exp:{g:'eˣ', v:[1,'E']},
+    cos:{g:'cos x', v:[1,'S']},
+    sin:{g:'sin x', v:[-1,'C']}
+  },
+  B:{E:'eˣ', S:'sin x', C:'cos x'},
+  bf:{E:x=>Math.exp(x), S:x=>Math.sin(x), C:x=>Math.cos(x)},
+  // ∫ of each function: a sign and the function it gives
+  I:{E:[1,'E'], S:[-1,'C'], C:[1,'S']},
+  pm:b=>b>0 ? ' + '+b : b<0 ? ' − '+(-b) : '',
+  U(S){ return (S.a===1?'':S.a)+'x'+this.pm(S.b); },
+  br(t){ return t.includes(' ') ? '('+t+')' : t; },
+  // k times a function: a 1 is left out, and a minus goes in front
+  mono(k,F){ const m=Math.abs(k); return (k<0?'−':'')+(m===1?'':m+' ')+this.B[F]; },
+  f(S){ return this.br(this.U(S))+' '+this.G[S.g].g; },
+  at(s){ return {du:0, v:1, plus:2, last:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [sv0,Bv]=this.G[S.g].v;
+    const c = s==='du' ? S.a+S.b : S.a;          // du's number
+    const sv = s==='v' ? -sv0 : sv0;             // v's sign
+    const op = s==='plus' ? 1 : -1;              // the rule's part taken away, or added
+    const [sI0,BI]=this.I[Bv];
+    const sI = s==='last' ? -sI0 : sI0;          // ∫ v's function, its sign
+    const k=c*sv;                                // the integral left is ∫ k·(v's function) dx
+    const K=op*k*sI;                             // and the answer's second part is K·(that integral's function)
+    return {c, sv, Bv, op, k, sI, BI, K};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const s=S.slip;
+    if(s==='du' && (S.b===0 || S.a+S.b===0)) return false;   // a constant to let in, and a du that is not nothing
+    if((s==='v' || s==='last') && S.g==='exp') return false; // eˣ has no sign to lose
+    return true;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    const gs=Object.keys(this.G);
+    for(let t=0;t<500;t++){
+      const S={a:R.i(1,3), b:R.i(-3,3), g:gs[R.i(0,gs.length-1)], x0:R.i(1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:2, b:1, g:'cos', x0:1, slip:'plus'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || this.f(S)!==this.f(prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  du(c){ return c===1 ? 'dx' : c===-1 ? '−dx' : neg(c)+' dx'; },
+  // uv, written out
+  uv(S,v){ return (v.sv<0?'−':'')+this.br(this.U(S))+' '+this.B[v.Bv]; },
+  // the integral left, ∫ k·v dx
+  left(v){ return `∫ ${v.k<0 ? '('+this.mono(v.k,v.Bv)+')' : this.mono(v.k,v.Bv)} dx`; },
+  // the answer, as line 4 writes it
+  answer(S,v){ return `${this.uv(S,v)} ${v.K<0?'−':'+'} ${this.mono(Math.abs(v.K),v.BI)} + C`; },
+  lines(S){
+    const v=this.carry(S);
+    return [
+      `u = ${this.U(S)}, so du = ${this.du(v.c)}`,
+      `dv = ${this.G[S.g].g} dx, so v = ${this.mono(v.sv,v.Bv)}`,
+      `∫ u dv = uv ${v.op<0?'−':'+'} ∫ v du = ${this.uv(S,v)} ${v.op<0?'−':'+'} ${this.left(v)}`,
+      `So ∫ ${this.f(S)} dx = ${this.answer(S,v)}`
+    ];
+  },
+  // ∫ of a function, said as a fact
+  intSaid(F){ const [s,G]=this.I[F]; return `∫ ${this.B[F]} dx = ${this.mono(s,G)}`; },
+  holds(S,i){
+    const v=this.carry(S), [sv0,Bv]=this.G[S.g].v;
+    if(i===0) return `Line 1 holds: the slope of ${this.U(S)} is ${S.a}${S.b ? `, and the ${neg(S.b)} only shifts u, so it adds nothing to du` : ''}.`;
+    if(i===1) return `Line 2 holds: v is what has slope ${this.G[S.g].g}, and the slope of ${this.mono(sv0,Bv)} is ${this.G[S.g].g}.`;
+    if(i===2) return `Line 3 holds: with u, du and v as lines 1 and 2 have them, it takes ∫ v du away from uv.`;
+    return `Line 4 holds: ${this.intSaid(v.Bv)}, so ${this.left(v)} = ${this.mono(v.k*v.sI,v.BI)}, ${v.op<0?'taken away':'added'} as line 3 has it.`;
+  },
+  named(S){
+    const T=this.carry(this.right(S)), [sv0,Bv]=this.G[S.g].v, g=this.G[S.g].g;
+    if(S.slip==='du') return `Line 1 is the slip: it lets the ${neg(S.b)} into du. A constant only shifts u up or down, so du = ${this.du(S.a)}.`;
+    if(S.slip==='v') return `Line 2 is the slip: v has the wrong sign. The slope of ${this.mono(-sv0,Bv)} is ${this.mono(-1,S.g==='cos'?'C':'S')}, so v = ${this.mono(sv0,Bv)}, whose slope is ${g}.`;
+    if(S.slip==='plus') return `Line 3 is the slip: it adds ∫ v du. The product rule says (uv)′ = u′v + uv′, so ∫ u dv = uv − ∫ v du: that part is taken away.`;
+    return `Line 4 is the slip: it gives ${this.left(T)} the wrong sign. ${this.intSaid(Bv)}, since the slope of ${this.mono(this.I[Bv][0],this.I[Bv][1])} is ${this.B[Bv]}.`;
+  },
+  // the integrand, and line 4's answer with C = 0
+  fv(S,x){ return (S.a*x+S.b)*{exp:Math.exp(x), cos:Math.cos(x), sin:Math.sin(x)}[S.g]; },
+  Fv(S,x){ const v=this.carry(S); return (S.a*x+S.b)*v.sv*this.bf[v.Bv](x) + v.K*this.bf[v.BI](x); },
+  nudge(S){ const x=S.x0, h=this.H; return (this.Fv(S,x+h)-this.Fv(S,x-h))/(2*h); },
+  r2(n){ const r=Math.round(n*100)/100; return neg(Object.is(r,-0)?0:r); },
+  worked(S){
+    const R0=this.right(S), T=this.carry(R0), x=S.x0;
+    return `${this.named(S)} Done right, ∫ ${this.f(S)} dx = ${this.answer(R0,T)}, and its slope checks it: from x = ${x} − 0.001 to ${x} + 0.001 it climbs at ≈ ${this.r2(this.nudge(R0))}, and ${this.f(S)} at x = ${x} is ${this.r2(this.fv(S,x))}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SPLIT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Parts.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="bxsI" style="text-align:center;margin-bottom:4px;font-size:18px;font-weight:700">∫ ${this.f(S)} dx</div>`;
+    out+=`<div id="bxsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="PartsSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="bxsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Easier or harder? The parts workshop's third mode ----------
    Four integrals, each already split into u and dv, and the player calls
    whether what parts leaves, ∫ v du, is easier than the integral it came
@@ -35022,11 +35168,11 @@ const Parts = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('bpTab').innerHTML=[['hand','✂️ Pick a split by hand','Pick a split by hand and see what parts leaves'],['pick','🎯 Which number alone?','See an integral to split, and pick which of four numbers stands alone in the answer'],['turn','📉 Easier or harder?','See four integrals split into u and dv, and call whether what parts leaves is easier, the same kind, or harder']]
+    document.getElementById('bpTab').innerHTML=[['hand','✂️ Pick a split by hand','Pick a split by hand and see what parts leaves'],['pick','🎯 Which number alone?','See an integral to split, and pick which of four numbers stands alone in the answer'],['turn','📉 Easier or harder?','See four integrals split into u and dv, and call whether what parts leaves is easier, the same kind, or harder'],['slip','🔎 Find the slip','See an integral split by parts and worked through, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Parts.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['bpSets','bpFig','bpOpts','bpRead','bpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('bqBox').innerHTML=!pick ? '' : this.tab==='pick' ? PartsPick.html() : PartsTurn.html();
+    document.getElementById('bqBox').innerHTML=!pick ? '' : this.tab==='pick' ? PartsPick.html() : this.tab==='turn' ? PartsTurn.html() : PartsSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('bpSets').innerHTML=this.SETS.map((s,i)=>

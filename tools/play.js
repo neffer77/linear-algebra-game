@@ -506,6 +506,7 @@ const SUITES = [
   require('./play/castleturn'), // see four pairs of castles, call whether A gains, holds or loses in a night
   require('./play/partspick'), // see an integral to split, pick which of four numbers stands alone in the answer
   require('./play/partsturn'), // see four integrals split into u and dv, call whether what parts leaves is easier, the same kind or harder
+  require('./play/partsslip'), // see an integral worked by parts in four lines, find the line where it goes wrong
   require('./play/secantpick'), // see a curve and a step, pick which of four numbers is the secant's slope
   require('./play/secturn'), // see four curves with a secant each, call its slope more than f′(a), equal to it or less
   require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
