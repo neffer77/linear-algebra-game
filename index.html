@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9587,7 +9587,8 @@ const Elite = {
     echoing: {ic:'🔁', nm:'Echoing',  say:'it asks a topic you just got right again two riddles on, with fresh numbers, to see that it stuck.'},
     exacting:{ic:'🧩', nm:'Exacting', say:'it gives no answers to pick from: each one that can be built must be built, and a right one lands a Perfect Strike.'},
     climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
-    twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'}
+    twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
+    regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9636,6 +9637,38 @@ const Elite = {
   twinTele(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp && B.mode==='campaign'
       ? `<span id="eliteTwinTele" style="color:#c9a0ff">👯 <b>Twinned</b>: its twin has stepped in at half health. Fell this one and the fight is won.</span>` : '';
+  },
+  /* A regrowing elite. Most foes can be worn down by any answers at all; a
+     regrowing one makes a run of right answers the way through. After every
+     riddle it regrows a tenth of its health, until the knight lands three
+     right in a row, which cuts its roots for good. Above each riddle it says
+     how much it regrows and how far the run has got, and the victory card
+     says how much it regrew in all. Only in the campaign: the Arena and the
+     Deep never send one. Nothing is saved. */
+  REGROW:0.1,
+  regrowsBy(B){ return Math.max(1, Math.round((B.emax||0)*this.REGROW)); },
+  regrowing(B){ return !!B && !!B.foe && B.foe.elite==='regrowing' && B.mode==='campaign'; },
+  regrow(B){
+    if(!this.regrowing(B) || B.rootsCut || !(B.ehp>0) || !(Game.s.hp>0)) return 0;
+    if((B.combo||0)>=3){ B.rootsCut=true; Anim.float(610, H-300, 'ROOTS CUT', '#9be7a8', true); Sfx.milestone(); return 0; }
+    const n=Math.min(this.regrowsBy(B), B.emax-B.ehp);
+    if(n<=0) return 0;
+    B.ehp+=n; B.regrown=(B.regrown||0)+n;
+    Anim.float(610, H-300, '+'+n+' REGROWN', '#7ee08a', true);
+    return n;
+  },
+  regrowTele(B){
+    if(!this.regrowing(B)) return '';
+    const say=B.rootsCut ? 'its roots are cut, so it regrows no more.'
+      : `it regrows ${this.regrowsBy(B)} health after each riddle. Three right in a row cut its roots for good; you are on ${Math.min(B.combo||0, 2)}.`;
+    return `<span id="eliteRegrowTele" style="color:#7ee08a">🌿 <b>Regrowing</b>: ${say}</span>`;
+  },
+  regrowLine(B){
+    if(!this.regrowing(B)) return '';
+    const g=B.regrown||0;
+    const say=B.rootsCut ? (g ? `It regrew ${g} health before three right in a row cut its roots.` : 'You cut its roots before it regrew any health.')
+      : `It regrew ${g} health in all, and its roots were never cut.`;
+    return `<div id="eliteRegrowLine" style="color:#7ee08a;font-weight:800;margin-top:6px">🌿 ${say}</div>`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12725,6 +12758,7 @@ const Battle = {
     this.exactAt=0; this.exactN=0; this.exactRight=0;   // nor an answer an exacting elite had built
     this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom
     this.twinUp=false;   // nor has any twin stepped in
+    this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13064,6 +13098,8 @@ const Battle = {
     if(cl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cl; tg.style.display='block'; }
     const tw=Elite.twinTele(this);
     if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }
+    const rg=Elite.regrowTele(this);
+    if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13516,6 +13552,7 @@ const Battle = {
       Sfx.bad();
       this.missed++;
     }
+    Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -13953,6 +13990,7 @@ const Battle = {
           ${Elite.exactLine(this)}
           ${Elite.climbLine(this)}
           ${Elite.twinLine(this)}
+          ${Elite.regrowLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17011,11 +17049,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so is twinned, since a wave falls once. An elite wave
+     and so are twinned, since a wave falls once, and regrowing, since the
+     blows a wave takes are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];

@@ -1,130 +1,100 @@
 {
-  "change": "Find the slip in the product rule workshop",
+  "change": "Regrowing elites: a fifteenth twist",
   "mutations": [
     {
-      "name": "productslip: the f constant slip not followed",
-      "find": "    const fdv = s==='fconst' ? this.dSlipVal(S.fq,S.a,S.b,x) : this.dVal(S.fq,S.a,x,tw);",
-      "replace": "    const fdv = this.dVal(S.fq,S.a,x,tw);",
+      "name": "regrow: a tenth becomes a fifth",
+      "find": "  REGROW:0.1,",
+      "replace": "  REGROW:0.2,",
       "run": "verify"
     },
     {
-      "name": "productslip: the g constant slip not followed",
-      "find": "    const gdv = s==='gconst' ? this.dSlipVal(S.gq,S.p,S.q,x) : this.dVal(S.gq,S.p,x,tw);",
-      "replace": "    const gdv = this.dVal(S.gq,S.p,x,tw);",
+      "name": "regrow: never less than one point dropped",
+      "find": "  regrowsBy(B){ return Math.max(1, Math.round((B.emax||0)*this.REGROW)); },",
+      "replace": "  regrowsBy(B){ return Math.round((B.emax||0)*this.REGROW); },",
       "run": "verify"
     },
     {
-      "name": "productslip: the doubling slip not followed",
-      "find": "  dVal(sq,a,x,twox){ return sq ? (twox ? 2+x : 2*x) : a; },",
-      "replace": "  dVal(sq,a,x,twox){ return sq ? 2*x : a; },",
+      "name": "regrow: in the arena too",
+      "find": "B.foe.elite==='regrowing' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='regrowing'; },",
       "run": "verify"
     },
     {
-      "name": "productslip: multiplied slopes not followed",
-      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
-      "replace": "    const N = s==='minus' ? A-B : s==='one' ? A : A+B;",
+      "name": "regrow: cut roots still regrow",
+      "find": "    if(!this.regrowing(B) || B.rootsCut || !(B.ehp>0)",
+      "replace": "    if(!this.regrowing(B) || !(B.ehp>0)",
       "run": "verify"
     },
     {
-      "name": "productslip: the minus slip not followed",
-      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
-      "replace": "    const N = s==='slopes' ? fdv*gdv : s==='one' ? A : A+B;",
+      "name": "regrow: a felled foe regrows",
+      "find": "B.rootsCut || !(B.ehp>0) || !(Game.s.hp>0)) return 0;",
+      "replace": "B.rootsCut || !(Game.s.hp>0)) return 0;",
       "run": "verify"
     },
     {
-      "name": "productslip: the dropped part not followed",
-      "find": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : s==='one' ? A : A+B;",
-      "replace": "    const N = s==='slopes' ? fdv*gdv : s==='minus' ? A-B : A+B;",
+      "name": "regrow: two in a row cut its roots",
+      "find": "    if((B.combo||0)>=3){ B.rootsCut=true;",
+      "replace": "    if((B.combo||0)>=2){ B.rootsCut=true;",
       "run": "verify"
     },
     {
-      "name": "productslip: line 3 never multiplies the slopes",
-      "find": "    if(s==='slopes') return this.term(this.br(v.fd), this.br(v.gd));\n",
-      "replace": "    if(s==='slopes') return `${T1} + ${T2}`;\n",
+      "name": "regrow: roots never cut",
+      "find": "    if((B.combo||0)>=3){ B.rootsCut=true;",
+      "replace": "    if(false){ B.rootsCut=true;",
       "run": "verify"
     },
     {
-      "name": "productslip: line 3 takes away when it should add",
-      "find": "    if(s==='minus') return `${T1} − ${T2}`;\n    if(s==='one') return T1;\n    return `${T1} + ${T2}`;",
-      "replace": "    if(s==='minus') return `${T1} − ${T2}`;\n    if(s==='one') return T1;\n    return `${T1} − ${T2}`;",
+      "name": "regrow: past full health",
+      "find": "    const n=Math.min(this.regrowsBy(B), B.emax-B.ehp);",
+      "replace": "    const n=this.regrowsBy(B);",
       "run": "verify"
     },
     {
-      "name": "productslip: line 4 sums the right rule whatever line 3 says",
-      "find": "    const sum = s==='slopes' ? `${this.pn(v.fdv)} × ${this.pn(v.gdv)}` : s==='minus' ? `${A} − ${B}` : s==='one' ? A : `${A} + ${B}`;",
-      "replace": "    const sum = `${A} + ${B}`;",
+      "name": "regrow: nothing tallied",
+      "find": "B.ehp+=n; B.regrown=(B.regrown||0)+n;",
+      "replace": "B.ehp+=n;",
       "run": "verify"
     },
     {
-      "name": "productslip: a slip that changes nothing kept",
-      "find": "    if(Math.abs(v.N)>99) return false;\n    return v.N!==T.N;",
-      "replace": "    if(Math.abs(v.N)>99) return false;\n    return true;",
+      "name": "regrow: never regrows",
+      "find": "    Elite.regrow(this);   // a regrowing elite regrows after every riddle, until three right in a row cut its roots\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "productslip: a part that meets 0 kept",
-      "find": "    if(T.gv===0 || T.fv===0 || T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
-      "replace": "    if(T.fdv===0 || T.gdv===0 || T.N===0 || Math.abs(T.N)>60) return false;",
+      "name": "regrow: a new fight keeps cut roots",
+      "find": "    this.regrown=0; this.rootsCut=false;   // and a regrowing elite",
+      "replace": "    this.regrown=0;   // and a regrowing elite",
       "run": "verify"
     },
     {
-      "name": "productslip: the slips at the wrong lines",
-      "find": "  at(s){ return {fconst:0,gconst:1,slopes:2,minus:2,one:2,twox:3}[s]; },",
-      "replace": "  at(s){ return {fconst:0,gconst:1,slopes:2,minus:3,one:2,twox:3}[s]; },",
+      "name": "regrow: the run said from one",
+      "find": "you are on ${Math.min(B.combo||0, 2)}.`;",
+      "replace": "you are on ${Math.min((B.combo||0)+1, 2)}.`;",
       "run": "verify"
     },
     {
-      "name": "productslip: the same slip twice running",
-      "find": "slip:s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
-      "replace": "slip:skip||s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
+      "name": "regrow: the tele never shown",
+      "find": "    const rg=Elite.regrowTele(this);",
+      "replace": "    const rg='';",
       "run": "verify"
     },
     {
-      "name": "productslip: no x² anywhere",
-      "find": "gq:R.i(0,1)===0, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s};\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
-      "replace": "gq:false, p:R.i(1,3), q:R.i(-3,3), x0:R.i(-2,2), slip:s}; S.fq=false;\n      if(this.ok(S)) return S;\n    }\n    return {fq:false, a:2, b:1, gq:true, p:1, q:1, x0:1, slip:'one'};",
+      "name": "regrow: the card line never shown",
+      "find": "          ${Elite.regrowLine(this)}\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "productslip: a first try not counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIELD MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIELD MENDER'",
+      "name": "regrow: the card always says roots were cut",
+      "find": "    const say=B.rootsCut ? (g ?",
+      "replace": "    const say=true ? (g ?",
       "run": "verify"
     },
     {
-      "name": "productslip: no banner at five",
-      "find": "Celebrate.banner('FIELD MENDER'",
-      "replace": "Celebrate.banner('FIELD MENDERS'",
-      "run": "verify"
-    },
-    {
-      "name": "productslip: a holding line not shut",
-      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ProductSlip",
-      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"ProductSlip",
-      "run": "verify"
-    },
-    {
-      "name": "productslip: the nudge reads the slip",
-      "find": "  y(S,x){ return this.val(S.fq,S.a,S.b,x)*this.val(S.gq,S.p,S.q,x); },\n  nudge(S){ const x=S.x0, h=this.H; return (this.y(S,x+h)-this.y(S,x-h))/(2*h); },",
-      "replace": "  y(S,x){ return this.val(S.fq,S.a,S.b,x)*this.val(S.gq,S.p,S.q,x); },\n  nudge(S){ return this.carry(S).N; },",
-      "run": "verify"
-    },
-    {
-      "name": "productslip: the doubling slip names the wrong value",
-      "find": "so it is 2 × ${this.pn(x)} = ${neg(2*x)}.",
-      "replace": "so it is 2 × ${this.pn(x)} = ${neg(2+x)}.",
-      "run": "verify"
-    },
-    {
-      "name": "productslip: a constant in g' told as holding",
-      "find": "${S.q ? `, and the ${neg(S.q)} only shifts g, so it adds nothing to the slope` : ''}.`;\n    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g and adds fg′.`;",
-      "replace": "${S.q ? `, and the ${neg(S.q)} adds nothing to the slope` : ''}.`;\n    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, it takes f′g and adds fg′.`;",
-      "run": "verify"
-    },
-    {
-      "name": "productslip: the mode offered nowhere",
-      "find": "['slip','🔎 Find the slip','See a product rule slope worked through",
-      "replace": "['slip!','🔎 Find the slip','See a product rule slope worked through",
+      "name": "regrow: sent into the arena",
+      "find": "k!=='twinned' && k!=='regrowing'); },",
+      "replace": "k!=='twinned'); },",
       "run": "verify"
     }
   ]
