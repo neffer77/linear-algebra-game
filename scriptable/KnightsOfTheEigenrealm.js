@@ -12471,7 +12471,7 @@ const Comeback = {
      to a quarter of their health, a win is worth a quarter more gold, but the
      knight heard of it only on the victory card. The line under the scene
      says it the moment it is earned, when it is a reason not to retreat. */
-  tag(B){ return this.on(B) ? '  ·  💪 comeback +'+Math.round(this.MUL*100)+'%' : ''; },
+  tag(B){ return this.on(B) ? '  ·  💪 comeback +'+Math.round(this.MUL*100)+'%'+Bounty.backTag() : ''; },
   line(n){ return n>0 ? \`<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +\${n} gold.</div>\` : ''; }
 };
 
@@ -13821,6 +13821,7 @@ const Battle = {
     if(this.missed===0) Bounty.bump('flaw',1);
     if(this.foe.elite) Bounty.bump('elite',1);
     const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
+    if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -15885,7 +15886,14 @@ const BOUNTY_KINDS = [
      beaten, so the knight has met the fights where reaches are offered. Kept
      last, for the save code. */
   {id:'reach',  mk:()=>({n:R.i(2,3)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
-   txt:b=>\`Reach a step higher and answer \${b.n} right\`,       gold:b=>80*b.n}
+   txt:b=>\`Reach a step higher and answer \${b.n} right\`,       gold:b=>80*b.n},
+  /* A hunt for comebacks: a campaign fight won after the knight's health fell
+     to a quarter or less counts once. Health that low is when retreat is most
+     tempting, and the comeback's own quarter more gold was the only reason to
+     stay; this asks for it outright. It is rolled once a foe is beaten. Kept
+     last, for the save code, whose four bits hold sixteen kinds. */
+  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),
+   txt:b=>\`Win \${b.n} fight\${b.n>1?'s':''} from a quarter of your health or less\`, gold:b=>150*b.n}
 ];
 
 const Bounty = {
@@ -15992,6 +16000,7 @@ const Bounty = {
     if(b.id==='grade') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`An S is a win with no answer missed, a streak of five and over half your health left: next is \${w.foe}\`});
     if(b.id==='row') return Object.assign(w, {ic:'🏅', txt:w.foe, tip:\`Win at S fight after fight, with no fall and no lower grade between: next is \${w.foe}\`});
     if(b.id==='lift') return Object.assign(w, {ic:'📈', txt:w.foe, tip:\`A topic goes up a band (weak, shaky, steady, solid) when a fight you win carries it over the line: next is \${w.foe}\`});
+    if(b.id==='back') return Object.assign(w, {ic:'💪', txt:w.foe, tip:\`A win counts once the fight has brought your health to a quarter or less, however you end it: next is \${w.foe}\`});
     if(b.id==='reach') return Object.assign(w, {ic:'⬆️', txt:w.foe, tip:\`A campaign riddle below the hardest can be swapped for one a step harder before you answer: next is \${w.foe}\`});
     return Object.assign(w, {txt:w.foe, tip:\`Any fight counts: next is \${w.foe}\`});
   },
@@ -16032,6 +16041,14 @@ const Bounty = {
     const g=Game.s; if(!g || !g.bounties) return '';
     const b=g.bounties.find(x=>x.id==='reach' && x.p<x.n); if(!b) return '';
     return \` <span class="rev bchip" id="reachChip" title="Bounty: \${this.txt(b)} · 🪙 \${b.gold}">🎯 \${b.p} of \${b.n} for a bounty</span>\`;
+  },
+  /* While a hunt for comebacks stands, the line under the scene says what a
+     win is worth to it the moment the comeback is earned, beside the
+     comeback's own tag, so the knight at a quarter of their health knows
+     what staying is for. */
+  backTag(){
+    const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='back' && x.p<x.n) : null;
+    return !b ? '' : b.n-b.p===1 ? \`  ·  📜 a win here pays 🪙 \${b.gold}\` : \`  ·  📜 a win here makes \${b.p+1} of \${b.n}\`;
   },
   solveChip(){
     const g=Game.s, b=g && g.bounties ? g.bounties.find(x=>x.id==='solve' && x.p<x.n) : null;

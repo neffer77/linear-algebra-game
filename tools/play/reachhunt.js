@@ -42,10 +42,10 @@ module.exports = {
       UI.go('s-map'); UI.renderMap();
       const el = document.querySelector('.bounty[data-bounty="reach"]');
       return { row: el ? el.textContent.replace(/\s+/g, ' ').trim() : null, wide: document.documentElement.scrollWidth <= innerWidth + 1,
-        rolls: BOUNTY_KINDS.find(k => k.id === 'reach').when(), last: BOUNTY_KINDS[BOUNTY_KINDS.length - 1].id };
+        rolls: BOUNTY_KINDS.find(k => k.id === 'reach').when(), at: BOUNTY_KINDS.findIndex(k => k.id === 'reach') };
     });
     t.ok('the board names the hunt, on a phone', !!map.row && map.row.includes('Reach a step higher and answer 2 right') && map.wide, JSON.stringify(map));
-    t.ok('and it can be rolled once a foe is beaten, kept last for the save code', map.rolls === true && map.last === 'reach', JSON.stringify(map));
+    t.ok('and it can be rolled once a foe is beaten, kept thirteenth for the save code', map.rolls === true && map.at === 12, JSON.stringify(map));
     const w = await t.ev(() => Bounty.where(Game.s.bounties[0]));
     t.ok('its row points at the next fight and says what a reach is', !!w && w.ic === '⬆️' && /^Battle\.begin\(\d+,\d+\)$/.test(w.go) && w.tip.startsWith('A campaign riddle below the hardest can be swapped for one a step harder'), JSON.stringify(w));
 

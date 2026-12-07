@@ -1,112 +1,82 @@
 {
-  "change": "Find the slip in the cofactor workshop",
+  "change": "A hunt for comebacks",
   "mutations": [
     {
-      "name": "cofslip: the ad + bc slip not made",
-      "find": "const m=P.map((p,j)=>s==='cross' && j===0 ? p[0]*p[1]+p[2]*p[3] : this.m2(p));",
-      "replace": "const m=P.map((p,j)=>this.m2(p));",
+      "name": "back: never rolled",
+      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
+      "replace": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>false,",
       "run": "verify"
     },
     {
-      "name": "cofslip: the swap not made",
-      "find": "if(s==='swap') P[1]=[P[1][2],P[1][3],P[1][0],P[1][1]];",
-      "replace": "if(s==='swap') P[1]=P[1];",
+      "name": "back: rolled before any foe is beaten",
+      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!(Game.s && Object.keys(Game.s.cleared||{}).length),",
+      "replace": "  {id:'back',   mk:()=>({n:R.i(1,2)}), when:()=>!!Game.s,",
       "run": "verify"
     },
     {
-      "name": "cofslip: the wrong column not struck",
-      "find": "if(s==='strike') P[2]=this.parts(A,1);",
-      "replace": "if(s==='strike') P[2]=this.parts(A,2);",
+      "name": "back: asks for too many",
+      "find": "  {id:'back',   mk:()=>({n:R.i(1,2)}),",
+      "replace": "  {id:'back',   mk:()=>({n:R.i(1,4)}),",
       "run": "verify"
     },
     {
-      "name": "cofslip: all + not followed",
-      "find": "const D=s==='nosign' ? a*m[0]+b*m[1]+c*m[2] :",
-      "replace": "const D=s==='nosign' ? a*m[0]-b*m[1]+c*m[2] :",
+      "name": "back: pays too little",
+      "find": "from a quarter of your health or less`, gold:b=>150*b.n}",
+      "replace": "from a quarter of your health or less`, gold:b=>50*b.n}",
       "run": "verify"
     },
     {
-      "name": "cofslip: the minus start not followed",
-      "find": " s==='neg' ? -(a*m[0]-b*m[1]+c*m[2]) : a*m[0]-b*m[1]+c*m[2];",
-      "replace": " s==='neg' ? a*m[0]-b*m[1]+c*m[2] : a*m[0]-b*m[1]+c*m[2];",
+      "name": "back: plural lost",
+      "find": "`Win ${b.n} fight${b.n>1?'s':''} from a quarter",
+      "replace": "`Win ${b.n} fight from a quarter",
       "run": "verify"
     },
     {
-      "name": "cofslip: M12 kept wrong",
-      "find": "return [[e,i,f,h],[d,i,f,g],[d,h,e,g]][j]; },",
-      "replace": "return [[e,i,f,h],[d,g,f,i],[d,h,e,g]][j]; },",
+      "name": "back: a comeback win not counted",
+      "find": "    if(Comeback.on(this)) Bounty.bump('back',1);",
+      "replace": "    if(false) Bounty.bump('back',1);",
       "run": "verify"
     },
     {
-      "name": "cofslip: line 4 signs all +",
-      "find": "    if(sg==='nosign') return `${t[0]} + ${t[1]} + ${t[2]}`;",
-      "replace": "    if(sg==='nosign') return `${t[0]} − ${t[1]} + ${t[2]}`;",
+      "name": "back: any win counted",
+      "find": "    if(Comeback.on(this)) Bounty.bump('back',1);",
+      "replace": "    if(true) Bounty.bump('back',1);",
       "run": "verify"
     },
     {
-      "name": "cofslip: a cross that changes nothing",
-      "find": "if(s==='cross') return a*f*h!==0;",
-      "replace": "if(s==='cross') return true;",
+      "name": "back: row points nowhere",
+      "find": "    if(b.id==='back') return Object.assign(w, {ic:'💪'",
+      "replace": "    if(b.id==='backx') return Object.assign(w, {ic:'💪'",
       "run": "verify"
     },
     {
-      "name": "cofslip: a strike that changes nothing",
-      "find": "if(s==='strike') return c*(m(1)-m(2))!==0;",
-      "replace": "if(s==='strike') return true;",
+      "name": "back: tag says nothing",
+      "find": "    return !b ? '' : b.n-b.p===1 ? `  ·  📜 a win here pays 🪙 ${b.gold}` : `  ·  📜 a win here makes ${b.p+1} of ${b.n}`;",
+      "replace": "    return '';",
       "run": "verify"
     },
     {
-      "name": "cofslip: the strike at the wrong line",
-      "find": "at(s){ return {cross:0,swap:1,strike:2,nosign:3,neg:3}[s]; },",
-      "replace": "at(s){ return {cross:0,swap:1,strike:1,nosign:3,neg:3}[s]; },",
+      "name": "back: tag never says the last",
+      "find": "    return !b ? '' : b.n-b.p===1 ? `  ·  📜 a win here pays",
+      "replace": "    return !b ? '' : b.n-b.p===0 ? `  ·  📜 a win here pays",
       "run": "verify"
     },
     {
-      "name": "cofslip: the same slip twice running",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip);\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const A=[0,1,2]",
-      "replace": "const kinds=this.SLIPS.slice();\n    const s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const A=[0,1,2]",
+      "name": "back: tag counts wrong",
+      "find": "a win here makes ${b.p+1} of ${b.n}`;",
+      "replace": "a win here makes ${b.p} of ${b.n}`;",
       "run": "verify"
     },
     {
-      "name": "cofslip: column 1 checked as row 1",
-      "find": "M=[[e,i,f,h],[b,i,c,h],[b,f,c,e]].map(p=>this.m2(p));",
-      "replace": "M=[[e,i,f,h],[d,i,f,g],[d,h,e,g]].map(p=>this.m2(p));",
+      "name": "back: a met hunt still said",
+      "find": "g.bounties.find(x=>x.id==='back' && x.p<x.n) : null;\n    return !b",
+      "replace": "g.bounties.find(x=>x.id==='back') : null;\n    return !b",
       "run": "verify"
     },
     {
-      "name": "cofslip: the holding minor read wrong",
-      "find": "kept(A,j){ const p=this.parts(A,j); return `${neg(p[0])}, ${neg(p[2])} and ${neg(p[3])}, ${neg(p[1])}`; },",
-      "replace": "kept(A,j){ const p=this.parts(A,j); return `${neg(p[0])}, ${neg(p[1])} and ${neg(p[2])}, ${neg(p[3])}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "cofslip: line 4 holding checked by the right minors",
-      "find": "so with the minors as lines 1 to 3 have them, det A = ${this.dw(A,v.m,'')} = ${neg(v.D)}.`;",
-      "replace": "so with the minors as lines 1 to 3 have them, det A = ${this.dw(A,v.m,'')} = ${neg(this.det(A))}.`;",
-      "run": "verify"
-    },
-    {
-      "name": "cofslip: no banner at five",
-      "find": "Celebrate.banner('MINOR MENDER'",
-      "replace": "Celebrate.banner('MINOR MENDERS'",
-      "run": "verify"
-    },
-    {
-      "name": "cofslip: a first try not counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MINOR MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MINOR MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "cofslip: a holding line not shut",
-      "find": "const gone=r.out.has(i);\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"CofSlip",
-      "replace": "const gone=false;\n      return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"CofSlip",
-      "run": "verify"
-    },
-    {
-      "name": "cofslip: the tab offered nowhere",
-      "find": "['slip','🔎 Find the slip','See a determinant worked along row 1",
-      "replace": "['slip!','🔎 Find the slip','See a determinant worked along row 1",
+      "name": "back: not said beside the comeback",
+      "find": "'+Math.round(this.MUL*100)+'%'+Bounty.backTag() : ''; },",
+      "replace": "'+Math.round(this.MUL*100)+'%' : ''; },",
       "run": "verify"
     }
   ]
