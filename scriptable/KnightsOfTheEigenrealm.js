@@ -1248,7 +1248,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SPAN WORKSHOP ============ -->
   <div class="screen" id="s-span">
     <div class="panel"><h2>🧭 Span Workshop</h2><div class="sub">A mix of two arrows is a·u + b·v: walk a of u, then b of v from where you stopped. Pick a pair, choose the amounts, and see which points the pair can reach together.</div></div>
-    <div id="spTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mix the arrows, pick the mix, or call the span"></div>
+    <div id="spTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mix the arrows, pick the mix, call the span, or find the slip"></div>
     <div class="panel">
       <div id="spPick"></div>
       <div id="spPairs" class="wsModes" role="group" aria-label="The two arrows"></div>
@@ -21747,7 +21747,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧭 Span Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Mix two arrows, a of one and b of the other, to land on a target, and find the pair that can only ever reach a line. Then turn it round: see two arrows and a ring, and pick which of four mixes lands on it. Or call it: see four pairs of arrows, and say whether each spans the plane, a line, or just a point.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Mix two arrows, a of one and b of the other, to land on a target, and find the pair that can only ever reach a line. Then turn it round: see two arrows and a ring, and pick which of four mixes lands on it. Or call it: see four pairs of arrows, and say whether each spans the plane, a line, or just a point. Or find the slip in a mix worked out by Cramer’s rule.</div>
          <button class="btn sm" id="tomeSpan" style="width:auto;margin-top:8px" onclick="Span.open()">Open the span workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25520,6 +25520,123 @@ const EigSlip = {
   }
 };
 
+/* ---------- Find the slip. The span workshop's fourth mode ----------
+   w is reached as a·u + b·v, with a and b found by Cramer's rule in four
+   lines: D = det[u v], a with w put in u's column, b with w put in v's
+   column, then the check that a·u + b·v lands on w. One line has a slip
+   people make, and every line after it follows from it: D's two products
+   taken the wrong way round, w put in v's column for a, b never divided by
+   D, or a and b put with the wrong arrows. Tap the wrong line. A line that
+   holds is shut and says why; the slip found is named and put right.
+   Nothing is saved. */
+const SpanSlip = {
+  SLIPS:['sign','col','nodiv','swap'],
+  RULE:'w is reached as a·u + b·v, and Cramer’s rule finds a and b line by line: D = det[u v], the determinant with u and v as its columns; a = det[w v] ÷ D, with w put in u’s column; b = det[u w] ÷ D, with w put in v’s column; then the check that a·u + b·v lands on w. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {sign:0, col:1, nodiv:2, swap:3}[s]; },
+  pn(n){ return n<0 ? \`(\${neg(n)})\` : neg(n); },
+  vs([x,y]){ return \`⟨\${neg(x)}, \${neg(y)}⟩\`; },
+  // p·q − r·s written out, with the brackets a number below 0 needs after a ·
+  dw(p,q,r,s){ return \`\${neg(p)}·\${this.pn(q)} − \${this.pn(r)}·\${this.pn(s)}\`; },
+  w(S){ return [S.a*S.u[0]+S.b*S.v[0], S.a*S.u[1]+S.b*S.v[1]]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, u=S.u, v=S.v, w=this.w(S);
+    const D=s==='sign' ? v[0]*u[1]-u[0]*v[1] : u[0]*v[1]-v[0]*u[1];
+    const ta=s==='col' ? u[0]*w[1]-w[0]*u[1] : w[0]*v[1]-v[0]*w[1], a=ta/D;
+    const tb=u[0]*w[1]-w[0]*u[1], b=s==='nodiv' ? tb : tb/D;
+    const [p,q]=s==='swap' ? [b,a] : [a,b];
+    return {w, D, ta, a, tb, b, p, q, got:[p*u[0]+q*v[0], p*u[1]+q*v[1]]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const det=S.u[0]*S.v[1]-S.v[0]*S.u[1];
+    if(!det || !S.a || !S.b || S.a===S.b) return false;                    // u and v span the plane, and a and b are two amounts
+    if([S.u,S.v].some(x=>!x[0] && !x[1])) return false;
+    const v=this.carry(S), w=v.w;
+    if(w.some(x=>Math.abs(x)>12) || !Number.isInteger(v.a) || !Number.isInteger(v.b)) return false;
+    if([...v.got, v.b, v.tb, v.ta].some(x=>Math.abs(x)>60)) return false;
+    return v.got[0]!==w[0] || v.got[1]!==w[1];                              // the check misses w
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const r=()=>R.i(-3,3), S={u:[r(),r()], v:[r(),r()], a:r(), b:r(), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {u:[2,1], v:[1,3], a:2, b:-1, slip:'nodiv'};
+  },
+  same(A,B){ return [A.u,A.v,[A.a,A.b]].join()===[B.u,B.v,[B.a,B.b]].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const u=S.u, x=S.v; return S.slip==='sign' ? \`D = det[u v] = \${this.dw(x[0],u[1],u[0],x[1])} = \${neg(v.D)}\` : \`D = det[u v] = \${this.dw(u[0],x[1],x[0],u[1])} = \${neg(v.D)}\`; },
+  l2(S,v){ const u=S.u, x=S.v, w=v.w;
+    return S.slip==='col' ? \`a = det[u w] ÷ D = (\${this.dw(u[0],w[1],w[0],u[1])}) ÷ \${this.pn(v.D)} = \${neg(v.a)}\` : \`a = det[w v] ÷ D = (\${this.dw(w[0],x[1],x[0],w[1])}) ÷ \${this.pn(v.D)} = \${neg(v.a)}\`; },
+  l3(S,v){ const u=S.u, w=v.w;
+    return S.slip==='nodiv' ? \`b = det[u w] = \${this.dw(u[0],w[1],w[0],u[1])} = \${neg(v.b)}\` : \`b = det[u w] ÷ D = (\${this.dw(u[0],w[1],w[0],u[1])}) ÷ \${this.pn(v.D)} = \${neg(v.b)}\`; },
+  l4(S,v){ return \`Check: a·u + b·v = \${neg(v.p)}·\${this.vs(S.u)} + \${this.pn(v.q)}·\${this.vs(S.v)} = \${this.vs(v.got)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: det[u v] is u’s first times v’s second, take away v’s first times u’s second: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: the amount of u has w put in u’s column, over D as line 1 has it: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the amount of v has w put in v’s column, over D as line 1 has it: \${L[2]}.\`;
+    return \`Line 4 holds: a goes with u and b goes with v, as lines 2 and 3 have them: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='sign') return \`Line 1 is the slip: it takes the two products the wrong way round, which is det[v u], \${neg(v.D)}, not D. u’s first times v’s second comes first: \${this.l1(R_,r)}.\`;
+    if(s==='col') return \`Line 2 is the slip: it puts w in v’s column, which gives the amount of v, not of u. The amount of u has w in u’s column: \${this.l2(R_,r)}.\`;
+    if(s==='nodiv') return \`Line 3 is the slip: it never divides by D, so b comes out \${neg(v.b)}, the true b times D. Divide by D, \${neg(r.D)}: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it puts a with v and b with u. a is the amount of u: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, a = \${neg(r.a)} and b = \${neg(r.b)}, and \${neg(r.a)}·\${this.vs(S.u)} + \${this.pn(r.b)}·\${this.vs(S.v)} lands on w = \${this.vs(r.w)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SPAN MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Span.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), w=this.w(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="spnQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">Reach <span style="color:\${FIG_COL.b}">w = \${this.vs(w)}</span> as a·u + b·v, with <span style="color:\${FIG_COL.a}">u = \${this.vs(S.u)}</span> and <span style="color:\${FIG_COL.c}">v = \${this.vs(S.v)}</span></div>\`;
+    out+=\`<div id="spnLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SpanSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="spnRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ============ SPAN WORKSHOP ============
    Two arrows, mixed: a of one and b of the other. The readout works a·u + b·v
    for the numbers on screen and says how far the gold target still is, then
@@ -25600,11 +25717,11 @@ const Span = {
     this[which]=x; this.touched=true; this.moved=this.moved || this.pi===3; this.look(); this.render();
   },
   render(){
-    document.getElementById('spTab').innerHTML=[['mix','🧭 Mix the arrows','Choose the amounts of two arrows and see which points they reach'],['pick','🎯 Which mix?','See two arrows and a ring, and pick which of four mixes lands on it'],['turn','📏 Line or plane?','See four pairs of arrows, and call each pair spanning the plane, a line, or just a point']]
+    document.getElementById('spTab').innerHTML=[['mix','🧭 Mix the arrows','Choose the amounts of two arrows and see which points they reach'],['pick','🎯 Which mix?','See two arrows and a ring, and pick which of four mixes lands on it'],['turn','📏 Line or plane?','See four pairs of arrows, and call each pair spanning the plane, a line, or just a point'],['slip','🔎 Find the slip','See a mix worked out by Cramer’s rule, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Span.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='mix';
     for(const id of ['spPairs','spAmts','spFig','spRead','spGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('spPick').innerHTML=!pick ? '' : this.tab==='pick' ? SpanPick.html() : SpanTurn.html();
+    document.getElementById('spPick').innerHTML=!pick ? '' : this.tab==='pick' ? SpanPick.html() : this.tab==='turn' ? SpanTurn.html() : SpanSlip.html();
     if(pick) return;
     const P=this.P(), names={a:'u', b:'v'};
     document.getElementById('spPairs').innerHTML=this.PAIRS.map((o,i)=>

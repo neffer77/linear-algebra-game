@@ -44796,6 +44796,137 @@ const antiSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  areas mended             ${pad(antiSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the antiderivative workshop, every line read back off its button and worked again from f and its ends alone, every term undone and every F at an end checked, exactly one going wrong at its slip's own line, the area put right matched by working it from scratch; ${antiSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the span workshop. Every round's four lines are read back
+   off their buttons and worked again from u, v and w alone: D as det[u v],
+   a and b by Cramer's rule with w put in each column, and the check that
+   a·u + b·v lands on w. Each line's own sums are checked, each later line is
+   checked to take the earlier lines as they stand, and exactly one line goes
+   wrong, at its slip's own line. The mix put right is a·u + b·v = w. */
+const spanSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const Span = {render(){ env.renders++; }};" +
+    cut('const SpanSlip = {', '/* ============ SPAN WORKSHOP ============') + 'return SpanSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('spanslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pw = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const vs = ([x, y]) => `⟨${ng(x)}, ${ng(y)}⟩`;
+  const read = () => txt(S.html().split('id="spnRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', P_ = '(\\(−\\d+\\)|\\d+)';
+  const PR = `${N_}·${P_} − ${P_}·${P_}`;
+  const l1 = new RegExp(`^D = det\\[u v\\] = ${PR} = ${N_}$`);
+  const l2 = new RegExp(`^a = det\\[(w v|u w)\\] ÷ D = \\(${PR}\\) ÷ ${P_} = ${N_}$`);
+  const l3a = new RegExp(`^b = det\\[u w\\] ÷ D = \\(${PR}\\) ÷ ${P_} = ${N_}$`);
+  const l3b = new RegExp(`^b = det\\[u w\\] = ${PR} = ${N_}$`);
+  const l4 = new RegExp(`^Check: a·u \\+ b·v = ${N_}·⟨${N_}, ${N_}⟩ \\+ ${P_}·⟨${N_}, ${N_}⟩ = ⟨${N_}, ${N_}⟩$`);
+  // four factors read back, each written as a knight writes it: the first bare, the rest bracketed below 0
+  const four = (m, i) => { const f = [m[i], m[i + 1], m[i + 2], m[i + 3]].map(num);
+    return m[i] === ng(f[0]) && [1, 2, 3].every(j => m[i + j] === pw(f[j])) ? f : null; };
+  const same = (f, g) => f && f.every((x, i) => x === g[i]);
+  const KIND = ['sign', 'col', 'nodiv', 'swap'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, u = Q.u, v = Q.v, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const D = u[0] * v[1] - v[0] * u[1], w = [Q.a * u[0] + Q.b * v[0], Q.a * u[1] + Q.b * v[1]];
+      want([...u, ...v, Q.a, Q.b].every(x => Number.isInteger(x) && Math.abs(x) <= 3) && Q.a && Q.b && Q.a !== Q.b && D && w.every(x => Math.abs(x) <= 12), key, `u, v or the mix is out of range, or u and v lie on one line: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([...prev.u, ...prev.v, prev.a, prev.b].join() !== [...u, ...v, Q.a, Q.b].join(), key, 'the same mix comes twice in a row'); }
+      prev = Q;
+      // the right answer from scratch, by Cramer's rule
+      const Dw1 = w[0] * v[1] - v[0] * w[1], Dw2 = u[0] * w[1] - w[0] * u[1];
+      want(Dw1 === Q.a * D && Dw2 === Q.b * D, key, `Cramer's rule does not give back a = ${Q.a} and b = ${Q.b}: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(h0.includes(`Reach <span style="color:#b">w = ${vs(w)}</span> as a·u + b·v, with <span style="color:#a">u = ${vs(u)}</span> and <span style="color:#c">v = ${vs(v)}</span></div>`) && txt(h0).startsWith(S.RULE + ' Reach w = '), key, `the rule, w, u and v are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SpanSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('spanslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3a) || L[2].match(l3b), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('spanslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: D from u and v, either way round, and its own sum
+      const f1 = four(m1, 1), D1 = num(m1[5]);
+      want(f1 && D1 === f1[0] * f1[1] - f1[2] * f1[3] && m1[5] === ng(D1), key, `line 1 gets its own sum wrong: ${L[0]}`);
+      ok[0] = same(f1, [u[0], v[1], v[0], u[1]]); kind[0] = same(f1, [v[0], u[1], u[0], v[1]]) ? 'sign' : null;
+      want(ok[0] || kind[0], key, `line 1 does not take u and v: ${L[0]}`);
+      // line 2: a with w in a column, over line 1's D
+      const col = m2[1], f2 = four(m2, 2), a2 = num(m2[7]);
+      want(f2 && same(f2, col === 'w v' ? [w[0], v[1], v[0], w[1]] : [u[0], w[1], w[0], u[1]]), key, `line 2's determinant is not the one it names: ${L[1]}`);
+      want(m2[6] === pw(D1), key, `line 2 does not divide by line 1's D as it stands: ${L[1]}`);
+      want(f2 && (f2[0] * f2[1] - f2[2] * f2[3]) === a2 * D1 && m2[7] === ng(a2), key, `line 2 gets its own sum wrong: ${L[1]}`);
+      ok[1] = col === 'w v'; kind[1] = col === 'u w' ? 'col' : null;
+      // line 3: b with w in v's column, over line 1's D or not divided at all
+      const div = !!L[2].match(l3a), f3 = four(m3, 1), b3 = num(m3[div ? 6 : 5]);
+      want(f3 && same(f3, [u[0], w[1], w[0], u[1]]), key, `line 3 does not put w in v's column: ${L[2]}`);
+      want(f3 && (div ? m3[5] === pw(D1) && f3[0] * f3[1] - f3[2] * f3[3] === b3 * D1 : f3[0] * f3[1] - f3[2] * f3[3] === b3) && m3[div ? 6 : 5] === ng(b3), key, `line 3 gets its own sum wrong: ${L[2]}`);
+      ok[2] = div; kind[2] = div ? null : 'nodiv';
+      // line 4: the amounts from lines 2 and 3 on u and v, and the sum
+      const p = num(m4[1]), q = num(m4[4]), got = [num(m4[7]), num(m4[8])];
+      want(m4[1] === ng(p) && m4[4] === pw(q) && same([num(m4[2]), num(m4[3])], u) && same([num(m4[5]), num(m4[6])], v) && got[0] === p * u[0] + q * v[0] && got[1] === p * u[1] + q * v[1] && m4[7] === ng(got[0]) && m4[8] === ng(got[1]), key, `line 4 does not take u and v, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = p === a2 && q === b3; kind[3] = p === b3 && q === a2 && a2 !== b3 ? 'swap' : null;
+      want(ok[3] || kind[3], key, `line 4 does not take lines 2 and 3 as they stand: ${L[3]}`);
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(got[0] !== w[0] || got[1] !== w[1], key, `the slip still lands on w: ${L.join(' | ')}`);
+      want([a2, b3, ...got].every(x => Number.isInteger(x) && Math.abs(x) <= 60), key, `a number is too big to work: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="SpanSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['u’s first times v’s second, take away v’s first times u’s second', 'the amount of u has w put in u’s column', 'the amount of v has w put in v’s column', 'a goes with u and b goes with v'][i];
+        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `SPAN MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read();
+      const pr = (a, b, c, d) => `${ng(a)}·${pw(b)} − ${pw(c)}·${pw(d)}`;
+      const right = [`D = det[u v] = ${pr(u[0], v[1], v[0], u[1])} = ${ng(D)}`, `a = det[w v] ÷ D = (${pr(w[0], v[1], v[0], w[1])}) ÷ ${pw(D)} = ${ng(Q.a)}`,
+        `b = det[u w] ÷ D = (${pr(u[0], w[1], w[0], u[1])}) ÷ ${pw(D)} = ${ng(Q.b)}`, `Check: a·u + b·v = ${ng(Q.a)}·${vs(u)} + ${pw(Q.b)}·${vs(v)} = ${vs(w)}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, a = ${ng(Q.a)} and b = ${ng(Q.b)}, and ${ng(Q.a)}·${vs(u)} + ${pw(Q.b)}·${vs(v)} lands on w = ${vs(w)}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 260)}`);
+      const say = { sign: `which is det[v u], ${ng(-D)}, not D`, col: 'it puts w in v’s column, which gives the amount of v, not of u', nodiv: `so b comes out ${ng(Q.b * D)}, the true b times D. Divide by D, ${ng(D)}`, swap: 'it puts a with v and b with u' }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See a mix worked out by Cramer’s rule, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? SpanPick.html() : this.tab==='turn' ? SpanTurn.html() : SpanSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Mix the arrows, pick the mix, call the span, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in a mix worked out by Cramer’s rule.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  mixes mended             ${pad(spanSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the span workshop, every line read back off its button and worked again from u, v and w alone by Cramer's rule, every determinant and sum checked, exactly one going wrong at its slip's own line, the mix put right landing on w; ${spanSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
 /* Find the slip in the eigenvector hunt. Every round's four lines are read
    back off their buttons and checked from A and λ alone: A − λI against
