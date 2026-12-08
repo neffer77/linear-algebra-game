@@ -1,124 +1,130 @@
 {
-  "change": "Dusty elites",
+  "change": "Find the slip in the Antiderivative Workshop",
   "mutations": [
     {
-      "name": "dusty: the dice never bring one",
-      "find": "'haunted','doubting','dusty'],",
-      "replace": "'haunted','doubting'],",
+      "name": "antislip: stay and drop at each other's line",
+      "find": "at(s){ return {keep:0, stay:1, drop:2, swap:3}[s]; },",
+      "replace": "at(s){ return {keep:0, stay:2, drop:1, swap:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "dusty: a dusty answer lands half again",
-      "find": "  DUST:2,\n",
-      "replace": "  DUST:1.5,\n",
+      "name": "antislip: keep slip divides anyway",
+      "find": "s==='keep' ? [S.a,3] : [S.a/3,3]",
+      "replace": "s==='keep' ? [S.a/3,3] : [S.a/3,3]",
       "run": "verify"
     },
     {
-      "name": "dusty: dusty outside the campaign",
-      "find": "B.foe.elite==='dusty' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='dusty'; },",
+      "name": "antislip: stay slip raises anyway",
+      "find": "s==='stay' ? [S.b/2,1] : [S.b/2,2]",
+      "replace": "s==='stay' ? [S.b/2,2] : [S.b/2,2]",
       "run": "verify"
     },
     {
-      "name": "dusty: a topic never met is due",
-      "find": "return !!(r && r.seen) && Mastery.overdue(B.cur.key);",
-      "replace": "return Mastery.overdue(B.cur.key);",
+      "name": "antislip: drop slip keeps c",
+      "find": "s==='drop' ? [0,1] : [S.c,1]",
+      "replace": "s==='drop' ? [S.c,1] : [S.c,1]",
       "run": "verify"
     },
     {
-      "name": "dusty: a first meeting is due",
-      "find": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.dueOf(B);",
-      "replace": "B.dsDue=!B.shownWork && this.dueOf(B);",
+      "name": "antislip: swap slip runs the right way",
+      "find": "val:s==='swap' ? Fs-Ft : Ft-Fs};",
+      "replace": "val:Ft-Fs};",
       "run": "verify"
     },
     {
-      "name": "dusty: a riddle worked out for you is due",
-      "find": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.dueOf(B);",
-      "replace": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && this.dueOf(B);",
+      "name": "antislip: right b divided by 3",
+      "find": "s==='stay' ? [S.b/2,1] : [S.b/2,2]",
+      "replace": "s==='stay' ? [S.b/2,1] : [S.b/3,2]",
       "run": "verify"
     },
     {
-      "name": "dusty: the strike reads due after the answer",
-      "find": "dust(B){ return this.dusty(B) && B.dsDue ? this.DUST : 1; },",
-      "replace": "dust(B){ return this.dueOf(B) ? this.DUST : 1; },",
+      "name": "antislip: big numbers allowed",
+      "find": "some(x=>Math.abs(x)>150)) return false;",
+      "replace": "some(x=>Math.abs(x)>1500)) return false;",
       "run": "verify"
     },
     {
-      "name": "dusty: a miss is not counted",
-      "find": "    B.dsSeen=(B.dsSeen||0)+1;\n    if(ok){ B.dsHits=(B.dsHits||0)+1;",
-      "replace": "    if(ok){ B.dsSeen=(B.dsSeen||0)+1; B.dsHits=(B.dsHits||0)+1;",
+      "name": "antislip: a slip that leaves the area right",
+      "find": "    return v.val!==r.val;                                                   // the slip changes the area",
+      "replace": "    return true;                                                   // the slip changes the area",
       "run": "verify"
     },
     {
-      "name": "dusty: the call-out leaves out double",
-      "find": "'DUG UP ×2', '#d8c39a', true);",
-      "replace": "'DUG UP', '#d8c39a', true);",
+      "name": "antislip: c may be 0",
+      "find": "if(c && this.ok(S)) return S;",
+      "replace": "if(this.ok(S)) return S;",
       "run": "verify"
     },
     {
-      "name": "dusty: never said dusty above a riddle",
-      "find": "      : this.dueOf(B) ? 'this riddle is on a topic due for review",
-      "replace": "      : false ? 'this riddle is on a topic due for review",
+      "name": "antislip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [lo,hi]",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [lo,hi]",
       "run": "verify"
     },
     {
-      "name": "dusty: a first meeting said fresh",
-      "find": "const say=!r || !r.seen || (B.lessonIs && B.lessonIs('meet')) ? 'this riddle is on a topic new to you",
-      "replace": "const say=!r || !r.seen ? 'this riddle is on a topic new to you",
+      "name": "antislip: a sum may come twice",
+      "find": "same(A,B){ return ['a','b','c','s','t'].every(k=>A[k]===B[k]); },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "dusty: one riddle said as 1 riddles",
-      "find": "It dug up ${n===1 ? 'one riddle' : n+' riddles'}",
-      "replace": "It dug up ${n+' riddles'}",
+      "name": "antislip: a term of 1 shown as 1x",
+      "find": "return k===1 ? x : k===-1 ? '−'+x : neg(k)+x;",
+      "replace": "return k===-1 ? '−'+x : neg(k)+x;",
       "run": "verify"
     },
     {
-      "name": "dusty: the card counts no hits as 0",
-      "find": "${!h ? 'no right answer on them' : h===1",
-      "replace": "${h===1",
+      "name": "antislip: zero terms kept",
+      "find": "const on=T.filter(([k])=>k);",
+      "replace": "const on=T;",
       "run": "verify"
     },
     {
-      "name": "dusty: a fight starts with riddles dug up",
-      "find": "    this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet\n",
+      "name": "antislip: line 4 keeps the ends with swap",
+      "find": "const [hi,lo,Fh,Fl]=S.slip==='swap' ? [S.s,S.t,v.Fs,v.Ft] : [S.t,S.s,v.Ft,v.Fs];",
+      "replace": "const [hi,lo,Fh,Fl]=[S.t,S.s,v.Ft,v.Fs];",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: line 4 brackets dropped",
+      "find": "= ${neg(Fh)} − ${this.pn(Fl)} = ${neg(v.val)}`;",
+      "replace": "= ${neg(Fh)} − ${neg(Fl)} = ${neg(v.val)}`;",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: done right shows the slipped area",
+      "find": "Done right, the signed area is ${neg(r.val)},",
+      "replace": "Done right, the signed area is ${neg(this.carry(S).val)},",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('AREA MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('AREA MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: another banner",
+      "find": "Celebrate.banner('AREA MENDER',",
+      "replace": "Celebrate.banner('AREA MAKER',",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: a shut line not told as holding",
+      "find": "onclick=\"AntiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"AntiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? AntiTurn.html() : AntiSlip.html();",
+      "replace": ": AntiTurn.html();",
+      "run": "verify"
+    },
+    {
+      "name": "antislip: not in the Tome",
+      "find": " Or find the slip in an area worked out by undoing f.",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: armed after the answer is recorded",
-      "find": "    Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it\n    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n",
-      "replace": "    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it\n",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: not in the strike",
-      "find": "* Elite.doubt(this) * Elite.dust(this);",
-      "replace": "* Elite.doubt(this);",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: never noted",
-      "find": "    Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: never said above a riddle",
-      "find": "    const ds=Elite.dustTele(this);\n    if(ds){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ds; tg.style.display='block'; }\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: not on the card",
-      "find": "          ${Elite.dustLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "dusty: the Arena can send one",
-      "find": " && k!=='dusty'); },",
-      "replace": "); },",
       "run": "verify"
     }
   ]
