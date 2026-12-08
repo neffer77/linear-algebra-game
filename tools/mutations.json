@@ -1,148 +1,136 @@
 {
-  "change": "Find the slip in the downhill workshop",
+  "change": "Superstitious elites: a thirty-fifth twist",
   "mutations": [
     {
-      "name": "descentslip: half and uphill at each other's line",
-      "find": "at(s){ return {power:0, half:1, uphill:2, two:3}[s]; },",
-      "replace": "at(s){ return {power:0, half:2, uphill:1, two:3}[s]; },",
+      "name": "superstitious: lands three times",
+      "find": "OMEN:3, OMENX:2,",
+      "replace": "OMEN:3, OMENX:3,",
       "run": "verify"
     },
     {
-      "name": "descentslip: power slip brings the 2 down",
-      "find": "const k=s==='power' ? [1,2] : [2,4];",
-      "replace": "const k=[2,4];",
+      "name": "superstitious: fears the number four",
+      "find": "OMEN:3, OMENX:2,",
+      "replace": "OMEN:4, OMENX:2,",
       "run": "verify"
     },
     {
-      "name": "descentslip: right gradient forgets a 2",
-      "find": "const k=s==='power' ? [1,2] : [2,4];",
-      "replace": "const k=s==='power' ? [1,2] : [2,2];",
+      "name": "superstitious: trembles outside the campaign",
+      "find": "B.foe.elite==='superstitious' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='superstitious'; },",
       "run": "verify"
     },
     {
-      "name": "descentslip: half slip scales both",
-      "find": "s==='half' ? g[1] : r4(e*g[1])",
-      "replace": "r4(e*g[1])",
+      "name": "superstitious: trembles at the riddle after the third",
+      "find": "const third=this.omenIn(B)===1;",
+      "replace": "const third=this.omenIn(B)===3;",
       "run": "verify"
     },
     {
-      "name": "descentslip: uphill slip steps down",
-      "find": "const w=s==='uphill' ? 1 : -1;",
-      "replace": "const w=-1;",
+      "name": "superstitious: counts only every other riddle",
+      "find": "B.sxCount=(B.sxCount||0)+1;",
+      "replace": "B.sxCount=(B.sxCount||0)+(B.sxOn?0:1);",
       "run": "verify"
     },
     {
-      "name": "descentslip: two slip keeps the 2",
-      "find": "(s==='two' ? 1 : 2)*d[1]**2",
-      "replace": "2*d[1]**2",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: y measured from 1",
-      "find": "const d=[r4(q[0]-1), r4(q[1]+1)];",
-      "replace": "const d=[r4(q[0]-1), r4(q[1]-1)];",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: f adds the y part twice",
-      "find": "F:r4(pt[0]+pt[1])",
-      "replace": "F:r4(pt[0]+2*pt[1])",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: a slip may land on the right f",
-      "find": "return c.F!==r.F;                                                       // the slip lands on another f",
-      "replace": "return true;                                                       // the slip lands on another f",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={a:",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={a:",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: a step may come twice",
-      "find": "same(A,B){ return A.a===B.a && A.b===B.b && A.e===B.e; },",
-      "replace": "same(A,B){ return false; },",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: line 3 always takes away",
-      "find": "const o=S.slip==='uphill' ? '+' : '−';",
-      "replace": "const o='−';",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: line 1 hides the power slip",
-      "find": "${p?'2(x − 1)':'x − 1'}",
-      "replace": "2(x − 1)",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: line 4 hides the dropped 2",
-      "find": "${t?'':'2'}(y + 1)²",
-      "replace": "2(y + 1)²",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: done right shows the slipped f",
-      "find": "where f is ${this.n(r.F)}, down from",
-      "replace": "where f is ${this.n(this.carry(S).F)}, down from",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: f at the start drops its 2",
-      "find": "f0(S){ return (S.a-1)**2+2*(S.b+1)**2; },",
-      "replace": "f0(S){ return (S.a-1)**2+(S.b+1)**2; },",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('VALLEY MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('VALLEY MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: another banner",
-      "find": "Celebrate.banner('VALLEY MENDER',",
-      "replace": "Celebrate.banner('VALLEY MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: a shut line not told as holding",
-      "find": "onclick=\"DescentSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"DescentSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: the tab opens nothing",
-      "find": ": this.tab==='slip' ? DescentSlip.html() : '';",
-      "replace": ": '';",
-      "run": "verify"
-    },
-    {
-      "name": "descentslip: not in the Tome",
-      "find": " Or find the slip in a step downhill worked out.",
+      "name": "superstitious: never counts a trembling",
+      "find": "if(third) B.sxSeen=(B.sxSeen||0)+1;",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "descentslip: a step size of 0.4",
-      "find": "ETAS:[0.1, 0.2, 0.25, 0.5],",
-      "replace": "ETAS:[0.1, 0.2, 0.4, 0.5],",
+      "name": "superstitious: a first meeting lands double",
+      "find": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.sxOn=third && !B.shownWork;",
       "run": "verify"
     },
     {
-      "name": "descentslip: starts further up",
-      "find": "b:R.i(-4,2)",
-      "replace": "b:R.i(-4,3)",
+      "name": "superstitious: a riddle worked out for you lands double",
+      "find": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet'));",
       "run": "verify"
     },
     {
-      "name": "descentslip: line 3 holds for the wrong reason",
-      "find": "so the step is taken away from p: ${L[2]}",
-      "replace": "so the step is added to p: ${L[2]}",
+      "name": "superstitious: a miss counted as a double",
+      "find": "if(!ok || !this.omens(B) || !B.sxOn) return;",
+      "replace": "if(!this.omens(B) || !B.sxOn) return;",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: another call-out",
+      "find": "'TREMBLING ×2', '#9fd8e8', true);",
+      "replace": "'OMEN ×2', '#9fd8e8', true);",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: next and two swapped",
+      "find": "const say=n===2 ? 'it trembles at the next riddle:",
+      "replace": "const say=n===3 ? 'it trembles at the next riddle:",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: a first meeting said as double",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'this is a third riddle and it trembles, but",
+      "replace": "      : false ? 'this is a third riddle and it trembles, but",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: card says no double when one landed",
+      "find": "${h ? 'your right answer on it' : 'no right answer on it'}",
+      "replace": "${'no right answer on it'}",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: card says one for any number of riddles",
+      "find": "`It trembled at ${n} riddles, and",
+      "replace": "`It trembled at one riddle, and",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: card says one double for any number",
+      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'}",
+      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'}",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: strike unweighed",
+      "find": " * Elite.hoard(this) * Elite.omen(this);\n",
+      "replace": " * Elite.hoard(this);\n",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: never armed",
+      "find": "    Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: never noted",
+      "find": "    Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: count carried between fights",
+      "find": "this.sxCount=0; this.sxOn=false;",
+      "replace": "this.sxOn=false;",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: sent by the Arena",
+      "find": "k!=='hoarding' && k!=='superstitious'); },",
+      "replace": "k!=='hoarding'); },",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: not on the card",
+      "find": "          ${Elite.omenLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "superstitious: not said above riddles",
+      "find": "    const om=Elite.omenTele(this);\n",
+      "replace": "    const om='';\n",
       "run": "verify"
     }
   ]
