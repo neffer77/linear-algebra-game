@@ -1,190 +1,136 @@
 {
-  "change": "Find the slip in the Taylor workshop",
+  "change": "Patient elites",
   "mutations": [
     {
-      "name": "srslip: noPow raises k",
-      "find": "const p=s==='noPow' ? k : s==='sign'",
-      "replace": "const p=s==='noPow' ? k**n : s==='sign'",
+      "name": "patient: never double",
+      "find": "  LAPSE:2,\n  patient(B)",
+      "replace": "  LAPSE:1,\n  patient(B)",
       "run": "verify"
     },
     {
-      "name": "srslip: sign keeps the sign",
-      "find": "s==='sign' ? -(k**n) : k**n;",
-      "replace": "s==='sign' ? k**n : k**n;",
+      "name": "patient: in the Arena too",
+      "find": "  patient(B){ return !!B && !!B.foe && B.foe.elite==='patient' && B.mode==='campaign'; },",
+      "replace": "  patient(B){ return !!B && !!B.foe && B.foe.elite==='patient'; },",
       "run": "verify"
     },
     {
-      "name": "srslip: byN takes n!",
-      "find": "const f=s==='byN' ? n : s==='short'",
-      "replace": "const f=s==='byN' ? P.fact(n) : s==='short'",
+      "name": "patient: any topic counts as let go",
+      "find": "B.ptLet.includes(key); },",
+      "replace": "B.ptLet.length>0; },",
       "run": "verify"
     },
     {
-      "name": "srslip: short goes all the way",
-      "find": "s==='short' ? P.fact(n-1) : P.fact(n);",
-      "replace": "s==='short' ? P.fact(n) : P.fact(n);",
+      "name": "patient: never remembers",
+      "find": "B.ptOnce=this.letGo(B, B.ptKey); },",
+      "replace": "B.ptOnce=false; },",
       "run": "verify"
     },
     {
-      "name": "srslip: noFact divides",
-      "find": "const c=s==='noFact' ? P.frac(a*p,1) :",
-      "replace": "const c=s==='noFact' ? P.frac(a*p,f) :",
+      "name": "patient: a lapse lands as usual",
+      "find": "B.ptOnce ? dmg*this.LAPSE : 0; },",
+      "replace": "B.ptOnce ? dmg : 0; },",
       "run": "verify"
     },
     {
-      "name": "srslip: noA keeps a",
-      "find": "s==='noA' ? P.frac(p,f) : P.frac(a*p,f);",
-      "replace": "s==='noA' ? P.frac(a*p,f) : P.frac(a*p,f);",
+      "name": "patient: a first miss lands as usual",
+      "find": "B.ptOnce ? dmg*this.LAPSE : 0; },",
+      "replace": "B.ptOnce ? dmg*this.LAPSE : dmg; },",
       "run": "verify"
     },
     {
-      "name": "srslip: a slip that changes nothing passes",
-      "find": "ok(S){ const P=SeriesPick; return P.key(this.carry(S).c)!==P.key(this.carry(this.right(S)).c); },",
-      "replace": "ok(S){ return true; },",
+      "name": "patient: right answers noted too",
+      "find": "    if(!this.patient(B) || !B.ptKey || ok) return;",
+      "replace": "    if(!this.patient(B) || !B.ptKey) return;",
       "run": "verify"
     },
     {
-      "name": "srslip: a plus k turned round",
-      "find": "      if(s==='sign' && S.k>0) continue;",
-      "replace": "      if(false) continue;",
+      "name": "patient: lapses never counted",
+      "find": "    if(B.ptOnce){ B.ptBites=(B.ptBites||0)+1; Anim",
+      "replace": "    if(B.ptOnce){ Anim",
       "run": "verify"
     },
     {
-      "name": "srslip: the same slip twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,6)",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,6)",
+      "name": "patient: never lets a topic go",
+      "find": "(B.ptLet=B.ptLet||[]).push(B.ptKey); Anim",
+      "replace": "B.ptLet=B.ptLet||[]; Anim",
       "run": "verify"
     },
     {
-      "name": "srslip: k can be 1",
-      "find": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
-      "replace": "const S={a:R.i(1,6), k:R.i(1,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
+      "name": "patient: lapse not called out",
+      "find": "'AGAIN? ×2', '#9fe0c0', true);",
+      "replace": "'', '#9fe0c0', true);",
       "run": "verify"
     },
     {
-      "name": "srslip: n can be 5",
-      "find": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
-      "replace": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,5), slip:s};",
+      "name": "patient: let go not called out",
+      "find": "'LET GO', '#9fe0c0', true);",
+      "replace": "'', '#9fe0c0', true);",
       "run": "verify"
     },
     {
-      "name": "srslip: the byN slip at line 3",
-      "find": "at(s){ return {noPow:0, sign:0, byN:1, short:1, noFact:2, noA:2}[s]; },",
-      "replace": "at(s){ return {noPow:0, sign:0, byN:2, short:1, noFact:2, noA:2}[s]; },",
+      "name": "patient: never wired to the blow",
+      "find": "      dmg=Elite.spare(this, dmg);   // and a patient",
+      "replace": "      ;   // and a patient",
       "run": "verify"
     },
     {
-      "name": "srslip: line 1 hides the unraised k",
-      "find": "${s==='noPow' ? P.pn(k) : P.pn(k)+sup(n)} · ${xn}",
-      "replace": "${P.pn(k)+sup(n)} · ${xn}",
+      "name": "patient: never armed in the fight",
+      "find": "    Elite.patienceArm(this);   // and the topic",
+      "replace": "    ;   // and the topic",
       "run": "verify"
     },
     {
-      "name": "srslip: line 2 hides n",
-      "find": "s==='byN' ? `${n}! = ${n}` : m>1",
-      "replace": "s==='byN' ? `${n}! = ${P.prod(n)} = ${n}` : m>1",
+      "name": "patient: never noted in the fight",
+      "find": "    Elite.patienceNote(this, ok);   // and a patient",
+      "replace": "    ;   // and a patient",
       "run": "verify"
     },
     {
-      "name": "srslip: line 2 short hides the stop",
-      "find": "const m=s==='short' ? n-1 : n;",
-      "replace": "const m=n;",
+      "name": "patient: never reset",
+      "find": "    this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient",
+      "replace": "    // and a patient",
       "run": "verify"
     },
     {
-      "name": "srslip: line 3 hides the missing a",
-      "find": "`So c = ${s==='noA' ? '' : a+' × '}",
-      "replace": "`So c = ${a+' × '}",
+      "name": "patient: not said above riddles",
+      "find": "    const pt=Elite.patienceTele(this);",
+      "replace": "    const pt='';",
       "run": "verify"
     },
     {
-      "name": "srslip: line 3 hides the missing divide",
-      "find": "${s==='noFact' ? '' : ' ÷ '+v.f} = ${P.fs(v.c)}`",
-      "replace": "${' ÷ '+v.f} = ${P.fs(v.c)}`",
+      "name": "patient: not on the card",
+      "find": "          ${Elite.patienceLine(this)}\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "srslip: line 1 holds with the wrong power",
-      "find": "raises the ${neg(k)} to the power ${n} along with x, and ${P.pn(k)}${sup(n)} = ${neg(k**n)}.`",
-      "replace": "raises the ${neg(k)} to the power ${n} along with x, and ${P.pn(k)}${sup(n)} = ${neg(k)}.`",
+      "name": "patient: the Arena sends one",
+      "find": " && k!=='patient'); },",
+      "replace": "); },",
       "run": "verify"
     },
     {
-      "name": "srslip: line 2 holds one short",
-      "find": "multiplies every whole number from 1 up to ${n}: ${P.prod(n)} = ${P.fact(n)}.`",
-      "replace": "multiplies every whole number from 1 up to ${n}: ${P.prod(n-1)} = ${P.fact(n-1)}.`",
+      "name": "patient: tele reads any topic",
+      "find": "const say=this.letGo(B, B.cur && B.cur.key) ?",
+      "replace": "const say=(B.ptLet||[]).length ?",
       "run": "verify"
     },
     {
-      "name": "srslip: line 3 holds with the right values",
-      "find": "carries line 1's ${neg(v.p)} and line 2's ${v.f} into that",
-      "replace": "carries line 1's ${neg(k**n)} and line 2's ${v.f} into that",
+      "name": "patient: card says never missed after a lapse",
+      "find": "    const say=!l ? 'You never missed",
+      "replace": "    const say=!b ? 'You never missed",
       "run": "verify"
     },
     {
-      "name": "srslip: the sign told the wrong way",
-      "find": "a minus raised to ${n%2 ? 'an odd power stays minus' : 'an even power comes out plus'}",
-      "replace": "a minus raised to ${n%2 ? 'an even power comes out plus' : 'an odd power stays minus'}",
+      "name": "patient: card says one topic for many",
+      "find": "${l===1 ? 'your first miss on one topic'",
+      "replace": "${l>0 ? 'your first miss on one topic'",
       "run": "verify"
     },
     {
-      "name": "srslip: done right with the slip's c",
-      "find": "return `${this.named(S)} Done right, c = ${a} × ${P.pn(r.p)} ÷ ${r.f} = ${P.fs(r.c)}",
-      "replace": "return `${this.named(S)} Done right, c = ${a} × ${P.pn(r.p)} ÷ ${r.f} = ${P.fs(this.carry(S).c)}",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: done right forgets a",
-      "find": "and ${P.pf(r.c)} × ${r.f} = ${neg(a*r.p)}, the slope",
-      "replace": "and ${P.pf(r.c)} × ${r.f} = ${neg(r.p)}, the slope",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: a shut line counts again",
-      "find": "if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
-      "replace": "if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: every find a first try",
-      "find": "this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
-      "replace": "this.found++;\n      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: no banner at five",
-      "find": "Celebrate.banner('SERIES MENDER', this.found+' slips found'",
-      "replace": "Celebrate.banner('SERIES MENDER', this.found+' slip found'",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: the same term twice",
-      "find": "  same(A,B){ return ['a','k','n'].every(f=>A[f]===B[f]); },",
-      "replace": "  same(A,B){ return false; },",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: the tab never opens it",
-      "find": "this.tab==='match' ? TaylorMatch.html() : SeriesSlip.html();",
-      "replace": "TaylorMatch.html();",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: the tab says sums",
-      "find": "See a coefficient worked out in three lines, and find the line where it goes wrong",
-      "replace": "See a coefficient summed up in three lines, and find the line where it goes wrong",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: the Tome forgets the slip",
-      "find": "Or find the slip: see a coefficient worked out in three lines, and find the wrong line.",
-      "replace": "Or find the slip.",
-      "run": "verify"
-    },
-    {
-      "name": "srslip: the modes group forgets the slip",
-      "find": "call each cut-off series over or under, match them up, or find the slip",
-      "replace": "call each cut-off series over or under, or match them up",
+      "name": "patient: card says one lapse for many",
+      "find": "b===1 ? 'one more miss on a topic",
+      "replace": "b>0 ? 'one more miss on a topic",
       "run": "verify"
     }
   ]
