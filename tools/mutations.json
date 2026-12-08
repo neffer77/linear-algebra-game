@@ -1,129 +1,129 @@
 {
-  "change": "Find the slip in the Antiderivative Workshop",
+  "change": "Find the slip in the Span Workshop",
   "mutations": [
     {
-      "name": "antislip: stay and drop at each other's line",
-      "find": "at(s){ return {keep:0, stay:1, drop:2, swap:3}[s]; },",
-      "replace": "at(s){ return {keep:0, stay:2, drop:1, swap:3}[s]; },",
+      "name": "spanslip: col and nodiv at each other's line",
+      "find": "at(s){ return {sign:0, col:1, nodiv:2, swap:3}[s]; },",
+      "replace": "at(s){ return {sign:0, col:2, nodiv:1, swap:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "antislip: keep slip divides anyway",
-      "find": "s==='keep' ? [S.a,3] : [S.a/3,3]",
-      "replace": "s==='keep' ? [S.a/3,3] : [S.a/3,3]",
+      "name": "spanslip: sign slip keeps the order",
+      "find": "const D=s==='sign' ? v[0]*u[1]-u[0]*v[1] : u[0]*v[1]-v[0]*u[1];",
+      "replace": "const D=u[0]*v[1]-v[0]*u[1];",
       "run": "verify"
     },
     {
-      "name": "antislip: stay slip raises anyway",
-      "find": "s==='stay' ? [S.b/2,1] : [S.b/2,2]",
-      "replace": "s==='stay' ? [S.b/2,2] : [S.b/2,2]",
+      "name": "spanslip: col slip uses w v",
+      "find": "const ta=s==='col' ? u[0]*w[1]-w[0]*u[1] : w[0]*v[1]-v[0]*w[1], a=ta/D;",
+      "replace": "const ta=w[0]*v[1]-v[0]*w[1], a=ta/D;",
       "run": "verify"
     },
     {
-      "name": "antislip: drop slip keeps c",
-      "find": "s==='drop' ? [0,1] : [S.c,1]",
-      "replace": "s==='drop' ? [S.c,1] : [S.c,1]",
+      "name": "spanslip: nodiv slip divides",
+      "find": "b=s==='nodiv' ? tb : tb/D;",
+      "replace": "b=tb/D;",
       "run": "verify"
     },
     {
-      "name": "antislip: swap slip runs the right way",
-      "find": "val:s==='swap' ? Fs-Ft : Ft-Fs};",
-      "replace": "val:Ft-Fs};",
+      "name": "spanslip: swap slip keeps a with u",
+      "find": "const [p,q]=s==='swap' ? [b,a] : [a,b];",
+      "replace": "const [p,q]=[a,b];",
       "run": "verify"
     },
     {
-      "name": "antislip: right b divided by 3",
-      "find": "s==='stay' ? [S.b/2,1] : [S.b/2,2]",
-      "replace": "s==='stay' ? [S.b/2,1] : [S.b/3,2]",
+      "name": "spanslip: right a taken from u w",
+      "find": "const ta=s==='col' ? u[0]*w[1]-w[0]*u[1] : w[0]*v[1]-v[0]*w[1], a=ta/D;",
+      "replace": "const ta=s==='col' ? u[0]*w[1]-w[0]*u[1] : u[0]*w[1]-w[0]*u[1], a=ta/D;",
       "run": "verify"
     },
     {
-      "name": "antislip: big numbers allowed",
-      "find": "some(x=>Math.abs(x)>150)) return false;",
-      "replace": "some(x=>Math.abs(x)>1500)) return false;",
+      "name": "spanslip: a may be 0",
+      "find": "if(!det || !S.a || !S.b || S.a===S.b) return false;",
+      "replace": "if(!det || !S.b || S.a===S.b) return false;",
       "run": "verify"
     },
     {
-      "name": "antislip: a slip that leaves the area right",
-      "find": "    return v.val!==r.val;                                                   // the slip changes the area",
-      "replace": "    return true;                                                   // the slip changes the area",
+      "name": "spanslip: a may equal b",
+      "find": "if(!det || !S.a || !S.b || S.a===S.b) return false;",
+      "replace": "if(!det || !S.a || !S.b) return false;",
       "run": "verify"
     },
     {
-      "name": "antislip: c may be 0",
-      "find": "if(c && this.ok(S)) return S;",
-      "replace": "if(this.ok(S)) return S;",
+      "name": "spanslip: a check that lands on w",
+      "find": "    return v.got[0]!==w[0] || v.got[1]!==w[1];                              // the check misses w",
+      "replace": "    return true;                              // the check misses w",
       "run": "verify"
     },
     {
-      "name": "antislip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [lo,hi]",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [lo,hi]",
+      "name": "spanslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={u:",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={u:",
       "run": "verify"
     },
     {
-      "name": "antislip: a sum may come twice",
-      "find": "same(A,B){ return ['a','b','c','s','t'].every(k=>A[k]===B[k]); },",
-      "replace": "same(A,B){ return false; },",
+      "name": "spanslip: negatives unbracketed",
+      "find": "  pn(n){ return n<0 ? `(${neg(n)})` : neg(n); },\n  vs(",
+      "replace": "  pn(n){ return neg(n); },\n  vs(",
       "run": "verify"
     },
     {
-      "name": "antislip: a term of 1 shown as 1x",
-      "find": "return k===1 ? x : k===-1 ? '−'+x : neg(k)+x;",
-      "replace": "return k===-1 ? '−'+x : neg(k)+x;",
+      "name": "spanslip: line 1 sign slip shown the right way",
+      "find": "return S.slip==='sign' ? `D = det[u v] = ${this.dw(x[0],u[1],u[0],x[1])}",
+      "replace": "return S.slip==='sign' ? `D = det[u v] = ${this.dw(u[0],x[1],x[0],u[1])}",
       "run": "verify"
     },
     {
-      "name": "antislip: zero terms kept",
-      "find": "const on=T.filter(([k])=>k);",
-      "replace": "const on=T;",
+      "name": "spanslip: line 3 nodiv shown divided",
+      "find": "return S.slip==='nodiv' ? `b = det[u w] = ${",
+      "replace": "return S.slip==='nodiv' ? `b = det[u w] ÷ D = ${",
       "run": "verify"
     },
     {
-      "name": "antislip: line 4 keeps the ends with swap",
-      "find": "const [hi,lo,Fh,Fl]=S.slip==='swap' ? [S.s,S.t,v.Fs,v.Ft] : [S.t,S.s,v.Ft,v.Fs];",
-      "replace": "const [hi,lo,Fh,Fl]=[S.t,S.s,v.Ft,v.Fs];",
+      "name": "spanslip: check shows the right sum",
+      "find": "= ${this.vs(v.got)}`; },",
+      "replace": "= ${this.vs(this.w(S))}`; },",
       "run": "verify"
     },
     {
-      "name": "antislip: line 4 brackets dropped",
-      "find": "= ${neg(Fh)} − ${this.pn(Fl)} = ${neg(v.val)}`;",
-      "replace": "= ${neg(Fh)} − ${neg(Fl)} = ${neg(v.val)}`;",
+      "name": "spanslip: done right shows the slipped a",
+      "find": "Done right, a = ${neg(r.a)} and b",
+      "replace": "Done right, a = ${neg(this.carry(S).a)} and b",
       "run": "verify"
     },
     {
-      "name": "antislip: done right shows the slipped area",
-      "find": "Done right, the signed area is ${neg(r.val)},",
-      "replace": "Done right, the signed area is ${neg(this.carry(S).val)},",
+      "name": "spanslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPAN MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SPAN MENDER'",
       "run": "verify"
     },
     {
-      "name": "antislip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('AREA MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('AREA MENDER'",
+      "name": "spanslip: another banner",
+      "find": "Celebrate.banner('SPAN MENDER',",
+      "replace": "Celebrate.banner('SPAN MAKER',",
       "run": "verify"
     },
     {
-      "name": "antislip: another banner",
-      "find": "Celebrate.banner('AREA MENDER',",
-      "replace": "Celebrate.banner('AREA MAKER',",
+      "name": "spanslip: a shut line not told as holding",
+      "find": "onclick=\"SpanSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"SpanSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "antislip: a shut line not told as holding",
-      "find": "onclick=\"AntiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"AntiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "spanslip: no redraw after a pick",
+      "find": "      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n    Span.render();",
+      "replace": "      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }",
       "run": "verify"
     },
     {
-      "name": "antislip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? AntiTurn.html() : AntiSlip.html();",
-      "replace": ": AntiTurn.html();",
+      "name": "spanslip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? SpanTurn.html() : SpanSlip.html();",
+      "replace": ": SpanTurn.html();",
       "run": "verify"
     },
     {
-      "name": "antislip: not in the Tome",
-      "find": " Or find the slip in an area worked out by undoing f.",
+      "name": "spanslip: not in the Tome",
+      "find": " Or find the slip in a mix worked out by Cramer’s rule.",
       "replace": "",
       "run": "verify"
     }
