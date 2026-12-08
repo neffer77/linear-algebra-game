@@ -1734,7 +1734,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ EIGENVALUE DETECTIVE ============ -->
   <div class="screen" id="s-detect">
     <div class="panel"><h2>🔍 Eigenvalue Detective</h2><div class="sub">An eigenvalue is a λ where A − λI crushes some arrow flat, which is exactly where det(A − λI) = 0. Step λ along and watch that determinant trace out a curve, the characteristic polynomial, and run down where it meets the axis.</div></div>
-    <div id="dcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Hunt the eigenvalues, pick them, or match them up"></div>
+    <div id="dcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Hunt the eigenvalues, pick them, match them up, or find the slip"></div>
     <div class="panel">
       <div id="dcPick"></div>
       <div id="cpSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -21828,7 +21828,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔍 Eigenvalue Detective</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Step λ along and watch det(A − λI) trace out a curve. Run down the eigenvalues where it meets the axis, and see why they add up to the trace and multiply to the determinant. Then turn it round: see a matrix, and pick which of four pairs are its eigenvalues. Or match them up: four matrices, four polynomials, and each matrix to its det(A − λI).</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Step λ along and watch det(A − λI) trace out a curve. Run down the eigenvalues where it meets the axis, and see why they add up to the trace and multiply to the determinant. Then turn it round: see a matrix, and pick which of four pairs are its eigenvalues. Or match them up: four matrices, four polynomials, and each matrix to its det(A − λI). Or find the slip in the eigenvalues of a matrix worked out.</div>
          <button class="btn sm" id="tomeDetect" style="width:auto;margin-top:8px" onclick="Detect.open()">Open the eigenvalue detective</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -37845,11 +37845,11 @@ const Detect = {
   pick(i){ this.si=i; this.k=this.START; this.touched=true; this.render(); },
   move(by){ const v=this.k+by; if(v<0 || v>=this.L.length) return; this.k=v; this.touched=true; this.render(); },
   render(){
-    document.getElementById('dcTab').innerHTML=[['hunt','🔍 Hunt them down','Step λ along a curve and find where det(A − λI) is 0'],['pick','🎯 Which λ?','See a matrix, and pick which of four pairs are its eigenvalues'],['match','🧩 Match them up','See four matrices and four polynomials, and match each matrix to its det(A − λI)']]
+    document.getElementById('dcTab').innerHTML=[['hunt','🔍 Hunt them down','Step λ along a curve and find where det(A − λI) is 0'],['pick','🎯 Which λ?','See a matrix, and pick which of four pairs are its eigenvalues'],['match','🧩 Match them up','See four matrices and four polynomials, and match each matrix to its det(A − λI)'],['slip','🔎 Find the slip','See the eigenvalues of a matrix worked out, and find the line where they go wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Detect.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hunt';
     for(const id of ['cpSets','cpMat','cpFig','cpStep','cpRead','cpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dcPick').innerHTML=!pick ? '' : this.tab==='pick' ? LamPick.html() : CharMatch.html();
+    document.getElementById('dcPick').innerHTML=!pick ? '' : this.tab==='pick' ? LamPick.html() : this.tab==='match' ? CharMatch.html() : LamSlip.html();
     if(pick) return;
     document.getElementById('cpSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Detect.pick(\${i})" aria-label="\${s.btn}: A has \${this.rows(s.A)}">\${s.btn}</button>\`).join('');
@@ -37871,6 +37871,131 @@ const Detect = {
         Celebrate.banner('EIGENVALUE DETECTIVE','every eigenvalue cornered','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip: the eigenvalue detective's fourth mode ----------
+   The eigenvalues of a 2×2 matrix A worked out in four lines: the trace
+   a + d, det A = ad − bc, the polynomial det(A − λI) = λ² − (trace)λ +
+   det A, and its two roots by the quadratic formula. One line has a slip
+   people make, and every line after it follows from it: the trace taken off
+   the wrong diagonal, bc added in det A, the trace term's sign flipped, or
+   the ÷ 2 left off the end of the formula. Tap the line that goes wrong. A
+   line that holds is shut and says why; the slip found is named and put
+   right, with the true eigenvalues, which add up to the trace and multiply
+   to det A. Every round's discriminant is a perfect square, slip or not, so
+   every number is whole. Nothing is saved. */
+const LamSlip = {
+  SLIPS:['cross','plus','sign','half'],
+  RULE:'The eigenvalues of a 2×2 matrix A are worked out line by line: the trace a + d, det A = ad − bc, the polynomial det(A − λI) = λ² − (trace)λ + det A, and its two roots. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {cross:0, plus:1, sign:2, half:3}[s]; },
+  pn(v){ return v<0 ? \`(\${neg(v)})\` : neg(v); },
+  root(n){ const r=Math.round(Math.sqrt(n)); return n>0 && r*r===n ? r : null; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const [[a,b],[c,d]]=S.A, s=S.slip;
+    const T=s==='cross' ? b+c : a+d;                                      // the trace
+    const D=s==='plus' ? a*d+b*c : a*d-b*c;                               // det A
+    const B=s==='sign' ? -T : T;                                          // what the formula starts from
+    const disc=B*B-4*D, r=this.root(disc);
+    const k=s==='half' ? 1 : 2;
+    return {T, D, B, disc, r, lam:r===null ? null : [(B-r)/k, (B+r)/k]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const A=S.A.flat();
+    if(!S.A[0][1] || !S.A[1][0] || A.some(x=>Math.abs(x)>9)) return false;
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(!c.lam || !r.lam) return false;                                    // two different whole roots, slip or not
+    if(!c.D || !r.D) return false;                                        // no zero eigenvalue, slip or not
+    if([c.T, c.D, c.disc, ...c.lam].some(v=>Math.abs(v)>99)) return false;
+    return c.lam.join()!==r.lam.join();                                   // the slip lands on other eigenvalues
+  },
+  // every matrix with a and d from −6 to 9 and b and c from −9 to 9 that the slip works on, found once
+  POOLS:{},
+  pool(s){
+    if(!this.POOLS[s]){
+      const P=[];
+      for(let a=-6;a<=9;a++) for(let b=-9;b<=9;b++) for(let c=-9;c<=9;c++) for(let d=-6;d<=9;d++)
+        if(this.ok({A:[[a,b],[c,d]], slip:s})) P.push([[a,b],[c,d]]);
+      this.POOLS[s]=P;
+    }
+    return this.POOLS[s];
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], P=this.pool(s);
+    return {A:P[R.i(0,P.length-1)].map(r=>[...r]), slip:s};
+  },
+  same(A,B){ return A.A.flat().join()===B.A.flat().join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const [[a,b],[c,d]]=S.A, x=S.slip==='cross'; return \`trace = \${x?'b + c':'a + d'} = \${neg(x?b:a)} + \${this.pn(x?c:d)} = \${neg(v.T)}\`; },
+  l2(S,v){ const [[a,b],[c,d]]=S.A, o=S.slip==='plus' ? '+' : '−'; return \`det A = ad \${o} bc = \${this.pn(a)}·\${this.pn(d)} \${o} \${this.pn(b)}·\${this.pn(c)} = \${neg(a*d)} \${o} \${this.pn(b*c)} = \${neg(v.D)}\`; },
+  l3(S,v){ return \`det(A − λI) = λ² \${S.slip==='sign' ? '+' : '−'} \${this.pn(v.T)}λ + \${this.pn(v.D)}\`; },
+  l4(S,v){
+    const h=S.slip!=='half', o=h?'(':'', c=h?') ÷ 2':'';
+    return \`λ = \${o}\${neg(v.B)} ± √(\${this.pn(v.B)}² − 4·\${this.pn(v.D)})\${c} = \${o}\${neg(v.B)} ± √\${neg(v.disc)}\${c} = \${o}\${neg(v.B)} ± \${v.r}\${c} = \${neg(v.lam[0])} and \${neg(v.lam[1])}\`;
+  },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: the trace adds the entries on the diagonal, a and d: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: det A takes the product off the diagonal, bc, away from the product on it, ad: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: det(A − λI) is λ² − (trace)λ + det A: \${L[2]}.\`;
+    return \`Line 4 holds: it solves line 3 with the quadratic formula, halving at the end: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='cross') return \`Line 1 is the slip: it adds b and c, the entries off the diagonal, but the trace adds a and d, the entries on it: \${this.l1(R_,r)}.\`;
+    if(s==='plus') return \`Line 2 is the slip: it adds bc, but det A takes it away: \${this.l2(R_,r)}.\`;
+    if(s==='sign') return \`Line 3 is the slip: it gives the trace term a plus, but det(A − λI) = (a − λ)(d − λ) − bc has −(trace)λ: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it leaves the ÷ 2 off the end of the quadratic formula: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the eigenvalues are \${neg(r.lam[0])} and \${neg(r.lam[1])}: they add up to the trace, \${neg(r.T)}, and multiply to det A, \${neg(r.D)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('TRACE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Detect.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, A=S.A, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="dlsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="display:inline-block;margin:2px 8px" aria-label="A has rows \${neg(A[0][0])}, \${neg(A[0][1])} and \${neg(A[1][0])}, \${neg(A[1][1])}">A = \${mat(A)}</span> What are its eigenvalues?</div>\`;
+    out+=\`<div id="dlsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="LamSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="dlsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 

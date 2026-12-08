@@ -39872,16 +39872,16 @@ for (let d = 1; d <= 3; d++) {
 }
 
 console.log(`  generators                 ${pad(total, 10)}`);
-/* Find the slip in the downhill workshop. Every round's four lines are read
-   back off their buttons and worked again from p and η alone, in whole
-   ten-thousandths so no rounding hides a slip: the gradient at p, the step
-   η∇f, where the step lands, and f there. Each line's own sums are checked,
-   each later line is checked to take the earlier lines as they stand, and
-   exactly one line goes wrong, at its slip's own line. Lines that hold are
-   tapped and must be shut with the reason they hold; the slip, found, must be
-   named and put right with where the step truly lands and f there, below f at
-   the start. */
-const descentSlipNotes = (() => {
+/* Find the slip in the eigenvalue detective. Every round's four lines are
+   read back off their buttons and worked again from A's own entries: the
+   trace, det A, the polynomial det(A − λI), and its two roots. Each line's
+   own sums are checked, each later line is checked to take the earlier lines
+   as they stand, and exactly one line goes wrong, at its slip's own line,
+   landing on other eigenvalues than the true ones, which are found afresh by
+   trying every whole λ. Lines that hold are tapped and must be shut with the
+   reason they hold; the slip, found, must be named and put right with the
+   true eigenvalues, their sum the trace and their product det A. */
+const lamSlipNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
@@ -39890,90 +39890,82 @@ const descentSlipNotes = (() => {
   R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
   R.pick = a => a[R.i(0, a.length - 1)];
   const S = new Function('R', 'env',
-    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const mat = r => '[' + r.map(x => x.join(' ')).join('; ') + ']';" +
     "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
     "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
-    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
-    "const Descent = {render(){ env.renders++; }};" +
-    cut('const DescentSlip = {', '/* ============ LIMIT WORKSHOP') + 'return DescentSlip;')(R, env);
+    "const Detect = {render(){ env.renders++; }};" +
+    cut('const LamSlip = {', "/* ---------- Match them up: the eigenvalue detective") + 'return LamSlip;')(R, env);
   let rounds = 0, holds = 0;
   const kinds = {};
-  const want = (ok, key, msg) => { if (!ok) fail('descentslip', key, msg); };
+  const want = (ok, key, msg) => { if (!ok) fail('lamslip', key, msg); };
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
-  // every number in whole ten-thousandths
-  const U = t => Math.round(+t.replace(/[()]/g, '').replace('−', '-') * 10000);
-  const fmt = u => ng(u / 10000);
-  const pf = u => (u < 0 ? `(${fmt(u)})` : fmt(u));
-  const sq = u => (u * u) / 10000;
-  const read = () => txt(S.html().split('id="gdsRead"')[1].replace(/^[^>]*>/, ''));
-  const D = '−?\\d+(?:\\.\\d+)?', PD = '\\(−\\d+(?:\\.\\d+)?\\)|\\d+(?:\\.\\d+)?';
-  const l1 = new RegExp(`^∇f = \\((?:(2)\\(x − 1\\)|x − 1), ([24])\\(y \\+ 1\\)\\) = \\((2·)?(${PD}|${D}), ([24])·(${PD})\\) = \\((${D}), (${D})\\)$`);
-  const l2 = new RegExp(`^η∇f = (${D}) × \\((${D}), (${D})\\) = \\((${D}), (${D})\\)$`);
-  const l3 = new RegExp(`^p (\\+|−) η∇f = \\((${D}), (${D})\\) (\\+|−) \\((${D}), (${D})\\) = \\((${D}), (${D})\\)$`);
-  const l4 = new RegExp(`^f = \\(x − 1\\)² \\+ (2?)\\(y \\+ 1\\)² = (${PD})² \\+ (2·)?(${PD})² = (${D}) \\+ (${D}) = (${D})$`);
-  const KIND = ['power', 'half', 'uphill', 'two'];
-  const ETAS = [0.1, 0.2, 0.25, 0.5];
+  const pf = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const N = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const read = () => txt(S.html().split('id="dlsRead"')[1].replace(/^[^>]*>/, ''));
+  const I = '−?\\d+', P = '\\(−\\d+\\)|\\d+';
+  const l1 = new RegExp(`^trace = (a \\+ d|b \\+ c) = (${I}) \\+ (${P}) = (${I})$`);
+  const l2 = new RegExp(`^det A = ad ([+−]) bc = (${P})·(${P}) ([+−]) (${P})·(${P}) = (${I}) ([+−]) (${P}) = (${I})$`);
+  const l3 = new RegExp(`^det\\(A − λI\\) = λ² ([+−]) (${P})λ \\+ (${P})$`);
+  const l4 = new RegExp(`^λ = (\\()?(${I}) ± √\\((${P})² − 4·(${P})\\)(\\) ÷ 2)? = (\\()?(${I}) ± √(\\d+)(\\) ÷ 2)? = (\\()?(${I}) ± (\\d+)(\\) ÷ 2)? = (${I}) and (${I})$`);
+  const KIND = ['cross', 'plus', 'sign', 'half'];
+  // the eigenvalues, found by trying every whole λ in det(A − λI) itself
+  const eig = A => { const out = []; for (let l = -99; l <= 99; l++) if ((A[0][0] - l) * (A[1][1] - l) - A[0][1] * A[1][0] === 0) out.push(l); return out; };
   want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (const k of KIND) want(S.pool(k).length >= 250, 'pool ' + k, `only ${S.pool(k).length} matrices for the ${k} slip`);
   for (let seed = 1; seed <= 200; seed++) {
     env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
     S.start();
     let prev = null, first = 0;
     for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
-      const r = S.round, Q = r.S, { a, b, e } = Q, key = `seed ${seed} round ${k}`;
+      const r = S.round, Q = r.S, A = Q.A, [[a, b], [c, d]] = A, key = `seed ${seed} round ${k}`;
       rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
-      const E = Math.round(e * 100), f0 = (a - 1) ** 2 + 2 * (b + 1) ** 2;
-      want(Number.isInteger(a) && Number.isInteger(b) && a >= -3 && a <= 4 && b >= -4 && b <= 2 && a !== 1 && b !== -1 && ETAS.includes(e), key, `the start or the step size is out of range: ${JSON.stringify(Q)}`);
+      want(A.flat().every(Number.isInteger) && a >= -6 && a <= 9 && d >= -6 && d <= 9 && b && c && Math.abs(b) <= 9 && Math.abs(c) <= 9, key, `A is out of range: ${JSON.stringify(A)}`);
       want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
-      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.a !== a || prev.b !== b || prev.e !== e, key, 'the same step comes twice in a row'); }
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.A.flat().join() !== A.flat().join(), key, 'the same matrix comes twice in a row'); }
       prev = Q;
-      // the step done right, in ten-thousandths
-      const rq = [a * 10000 - E * 2 * (a - 1) * 100, b * 10000 - E * 4 * (b + 1) * 100];
-      const rd = [rq[0] - 10000, rq[1] + 10000], rF = sq(rd[0]) + 2 * sq(rd[1]);
-      want(Number.isInteger(rF) && rF < f0 * 10000, key, `the right step does not go downhill: ${JSON.stringify(Q)}`);
+      const lam = eig(A), T = a + d, D = a * d - b * c;
+      want(lam.length === 2 && lam[0] + lam[1] === T && lam[0] * lam[1] === D && D !== 0, key, `A does not have two different whole eigenvalues, none of them 0: ${JSON.stringify(A)} ${lam}`);
       const h0 = S.html();
-      want(h0.includes(`From <span style="color:#a">p = (${ng(a)}, ${ng(b)})</span>, one step of <span style="color:#b">η = ${e}</span> downhill. Where does it land, and what is f there?</div>`) && txt(h0).startsWith(S.RULE + ` From p = (${ng(a)}, ${ng(b)}) , one step of η = ${e} downhill.`), key, `the rule, p and η are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
-      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="DescentSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
-      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('descentslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      want(h0.includes(`aria-label="A has rows ${ng(a)}, ${ng(b)} and ${ng(c)}, ${ng(d)}">A = ${'[' + A.map(x => x.join(' ')).join('; ') + ']'}</span> What are its eigenvalues?</div>`) && txt(h0).startsWith(S.RULE + ' A = ['), key, `the rule and A are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LamSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('lamslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
       const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
-      if (!m1 || !m2 || !m3 || !m4) { fail('descentslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      if (!m1 || !m2 || !m3 || !m4) { fail('lamslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
       const ok = [], kind = [];
-      // line 1: the gradient at p, each part with what its square brings down
-      const k0 = m1[1] === '2' ? 2 : 1, k1 = +m1[2], g = [U(m1[7]), U(m1[8])];
-      want(m1[3] === (k0 === 2 ? '2·' : undefined) && m1[4] === (k0 === 2 ? pf((a - 1) * 10000) : ng(a - 1)) && +m1[5] === k1 && m1[6] === pf((b + 1) * 10000)
-        && g[0] === k0 * (a - 1) * 10000 && g[1] === k1 * (b + 1) * 10000, key, `line 1 does not take p, or gets its own sums wrong: ${L[0]}`);
-      ok[0] = k0 === 2 && k1 === 4; kind[0] = k0 === 1 && k1 === 2 ? 'power' : null;
-      want(ok[0] || kind[0], key, `line 1 gets the gradient wrong in a way no slip does: ${L[0]}`);
-      // line 2: η times line 1's gradient as it stands
-      const st = [U(m2[4]), U(m2[5])];
-      want(+m2[1] === e && U(m2[2]) === g[0] && U(m2[3]) === g[1] && st[0] === E * g[0] / 100, key, `line 2 does not take η and line 1 as they stand, or gets its own sum wrong: ${L[1]}`);
-      ok[1] = st[1] === E * g[1] / 100; kind[1] = !ok[1] && st[1] === g[1] ? 'half' : null;
-      want(ok[1] || kind[1], key, `line 2 gets the step wrong in a way no slip does: ${L[1]}`);
-      // line 3: p and line 2's step as they stand, and its own sums
-      const w = m3[1] === '−' ? -1 : 1, q = [U(m3[7]), U(m3[8])];
-      want(m3[1] === m3[4] && U(m3[2]) === a * 10000 && U(m3[3]) === b * 10000 && U(m3[5]) === st[0] && U(m3[6]) === st[1]
-        && q[0] === a * 10000 + w * st[0] && q[1] === b * 10000 + w * st[1], key, `line 3 does not take p and line 2 as they stand, or gets its own sums wrong: ${L[2]}`);
-      ok[2] = w === -1; kind[2] = w === 1 ? 'uphill' : null;
-      // line 4: f where line 3 lands, and its own sums
-      const c = m4[1] === '2' ? 2 : 1, d = [q[0] - 10000, q[1] + 10000], pt = [U(m4[5]), U(m4[6])], F = U(m4[7]);
-      want(m4[3] === (c === 2 ? '2·' : undefined) && m4[2] === pf(d[0]) && m4[4] === pf(d[1]) && pt[0] === sq(d[0]) && pt[1] === c * sq(d[1]) && F === pt[0] + pt[1]
-        && Number.isInteger(pt[0]) && Number.isInteger(pt[1]), key, `line 4 does not take line 3 as it stands, or gets its own sums wrong: ${L[3]}`);
-      ok[3] = c === 2; kind[3] = c === 1 ? 'two' : null;
-      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      // line 1: the trace, off one diagonal or the other, and its own sum
+      const x = m1[1] === 'b + c', t = N(m1[4]);
+      want(m1[2] === ng(x ? b : a) && m1[3] === pf(x ? c : d) && t === (x ? b + c : a + d), key, `line 1 does not take A, or gets its own sum wrong: ${L[0]}`);
+      ok[0] = !x; kind[0] = x ? 'cross' : null;
+      // line 2: det A, bc taken away or added, and its own sums
+      const o = m2[1], dd = N(m2[10]);
+      want(m2[4] === o && m2[8] === o && m2[2] === pf(a) && m2[3] === pf(d) && m2[5] === pf(b) && m2[6] === pf(c) && N(m2[7]) === a * d && m2[9] === pf(b * c)
+        && dd === (o === '−' ? a * d - b * c : a * d + b * c), key, `line 2 does not take A, or gets its own sums wrong: ${L[1]}`);
+      ok[1] = o === '−'; kind[1] = o === '+' ? 'plus' : null;
+      // line 3: the polynomial from lines 1 and 2 as they stand
+      want(m3[2] === pf(t) && m3[3] === pf(dd), key, `line 3 does not take lines 1 and 2 as they stand: ${L[2]}`);
+      ok[2] = m3[1] === '−'; kind[2] = m3[1] === '+' ? 'sign' : null;
+      // line 4: the quadratic formula on line 3 as it stands, and its own sums
+      const B = m3[1] === '−' ? t : -t, half = !!m4[1], disc = B * B - 4 * dd, root = N(m4[12]), lo = N(m4[14]), hi = N(m4[15]);
+      const same = [m4[1], m4[6], m4[10]].every(p => !!p === half) && [m4[5], m4[9], m4[13]].every(p => !!p === half);
+      want(same && N(m4[2]) === B && m4[3] === pf(B) && m4[4] === pf(dd) && N(m4[7]) === B && +m4[8] === disc && N(m4[11]) === B && root * root === disc && root > 0
+        && lo === (B - root) / (half ? 2 : 1) && hi === (B + root) / (half ? 2 : 1) && Number.isInteger(lo) && Number.isInteger(hi), key, `line 4 does not take line 3 as it stands, or gets its own sums wrong: ${L[3]}`);
+      ok[3] = half; kind[3] = half ? null : 'half';
+      const bad = ok.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
       want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
-      want(F !== rF, key, `the slip still lands on the right f: ${L.join(' | ')}`);
-      want([...q, F].every(u => Math.abs(u) <= 990000), key, `a number is too big to work: ${L.join(' | ')}`);
+      want(`${lo},${hi}` !== lam.join(), key, `the slip still lands on the true eigenvalues: ${L.join(' | ')}`);
+      want([t, dd, disc, lo, hi].every(v => Math.abs(v) <= 99) && dd !== 0, key, `a number is too big to work, or det is 0: ${L.join(' | ')}`);
       // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
       for (let i = 0; i < 4; i++) {
         if (i === S.at(Q.slip) || (seed + k) % 2) continue;
         const t0 = env.toasts.length, r0 = env.renders;
         S.choose(i);
-        const t = read(), h1 = S.html();
-        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        const tx = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && tx.startsWith(`Line ${i + 1} holds: `) && tx.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${tx.slice(0, 160)}`);
         want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
-        want(h1.includes(`disabled onclick="DescentSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
-        const why = ['each square brings down a 2', 'the step is η times both parts of the gradient', 'the gradient points uphill, so the step is taken away from p', 'keeping the 2 in front of (y + 1)²'][i];
-        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        want(h1.includes(`disabled onclick="LamSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['the trace adds the entries on the diagonal, a and d', 'det A takes the product off the diagonal, bc, away from the product on it, ad', 'det(A − λI) is λ² − (trace)λ + det A', 'it solves line 3 with the quadratic formula, halving at the end'][i];
+        want(tx.includes(why), key, `line ${i + 1} holds without saying why: ${tx.slice(0, 200)}`);
         const r1 = env.renders; S.choose(i);
         want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
         holds++;
@@ -39983,29 +39975,28 @@ const descentSlipNotes = (() => {
       S.choose(at); if (misses === 0) first++;
       want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
       want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
-      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `VALLEY MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `TRACE MENDER / ${found} slips found`, key, 'no banner at ' + found);
       else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
-      const m = read();
-      const rg = [2 * (a - 1), 4 * (b + 1)], rs = [E * rg[0] * 100, E * rg[1] * 100];
-      const right = [`∇f = (2(x − 1), 4(y + 1)) = (2·${pf((a - 1) * 10000)}, 4·${pf((b + 1) * 10000)}) = (${ng(rg[0])}, ${ng(rg[1])})`,
-        `η∇f = ${e} × (${ng(rg[0])}, ${ng(rg[1])}) = (${fmt(rs[0])}, ${fmt(rs[1])})`,
-        `p − η∇f = (${ng(a)}, ${ng(b)}) − (${fmt(rs[0])}, ${fmt(rs[1])}) = (${fmt(rq[0])}, ${fmt(rq[1])})`,
-        `f = (x − 1)² + 2(y + 1)² = ${pf(rd[0])}² + 2·${pf(rd[1])}² = ${fmt(sq(rd[0]))} + ${fmt(2 * sq(rd[1]))} = ${fmt(rF)}`][at];
-      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the step lands on (${fmt(rq[0])}, ${fmt(rq[1])}), where f is ${fmt(rF)}, down from ${f0} at the start. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
-      const say = { power: 'dropping the 2 each square brings down', half: 'it multiplies only the first part of ∇f by η', uphill: 'it adds η∇f to p, stepping uphill', two: 'it drops the 2 in front of (y + 1)²' }[Q.slip];
+      const m = read(), rr2 = Math.round(Math.sqrt(T * T - 4 * D));
+      const right = [`trace = a + d = ${ng(a)} + ${pf(d)} = ${ng(T)}`,
+        `det A = ad − bc = ${pf(a)}·${pf(d)} − ${pf(b)}·${pf(c)} = ${ng(a * d)} − ${pf(b * c)} = ${ng(D)}`,
+        `det(A − λI) = λ² − ${pf(T)}λ + ${pf(D)}`,
+        `λ = (${ng(T)} ± √(${pf(T)}² − 4·${pf(D)})) ÷ 2 = (${ng(T)} ± √${T * T - 4 * D}) ÷ 2 = (${ng(T)} ± ${rr2}) ÷ 2 = ${ng(lam[0])} and ${ng(lam[1])}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the eigenvalues are ${ng(lam[0])} and ${ng(lam[1])}: they add up to the trace, ${ng(T)}, and multiply to det A, ${ng(D)}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
+      const say = { cross: 'it adds b and c, the entries off the diagonal', plus: 'it adds bc, but det A takes it away', sign: 'it gives the trace term a plus', half: 'it leaves the ÷ 2 off the end of the quadratic formula' }[Q.slip];
       want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
     }
   }
   want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
   want(rounds === 840, 'rounds', `${rounds} rounds`);
   // the host: a fourth tab, its dispatch, the group's name and the Tome
-  want(html.includes("['slip','🔎 Find the slip','See one step downhill worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
-  want(html.includes("this.tab==='pick' ? DescentPick.html() : this.tab==='map' ? ContourMatch.html() : this.tab==='slip' ? DescentSlip.html() : '';"), 'dispatch', 'the tab does not open the slip mode');
-  want(html.includes('aria-label="Walk by hand, pick where a step lands, match a contour map, or find the slip"'), 'group', 'the modes are not named as four');
-  want(html.includes('Or find the slip in a step downhill worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  want(html.includes("['slip','🔎 Find the slip','See the eigenvalues of a matrix worked out, and find the line where they go wrong']]"), 'tab', 'the detective has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? LamPick.html() : this.tab==='match' ? CharMatch.html() : LamSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Hunt the eigenvalues, pick them, match them up, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in the eigenvalues of a matrix worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
   return { rounds, holds };
 })();
-console.log(`  steps downhill mended    ${pad(descentSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the downhill workshop, every line read back off its button and worked again from p and η alone in whole ten-thousandths, exactly one going wrong at its slip's own line, the step put right landing lower than it started; ${descentSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+console.log(`  eigenvalues mended       ${pad(lamSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the eigenvalue detective, every line read back off its button and worked again from A's own entries, exactly one going wrong at its slip's own line and landing off the eigenvalues found by trying every whole λ; ${lamSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  problems generated         ${pad(generated.toLocaleString(), 10)}`);
 console.log(`  algebraic identities       ${pad(algebraChecks.toLocaleString(), 10)}`);
 console.log(`  determinants explained     ${pad(detMeaning.toLocaleString(), 10)}  (area or volume, flipped, or pressed flat)`);

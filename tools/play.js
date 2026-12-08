@@ -462,6 +462,7 @@ const SUITES = [
   require('./play/quotslip'), // see a quotient rule slope worked through, find the line where it goes wrong
   require('./play/lampick'),  // see a matrix, pick which of four pairs are its eigenvalues
   require('./play/charmatch'),  // match four matrices to their det(A − λI)
+  require('./play/lamslip'),  // see a matrix's eigenvalues worked out, and find the line where they go wrong
   require('./play/spanpick'), // see two arrows and a ring, pick which of four mixes lands on it
   require('./play/spanturn'), // see four pairs of arrows, call each the plane, a line or a point
   require('./play/spanslip'), // see a mix worked out by Cramer's rule, and find the line where it goes wrong
