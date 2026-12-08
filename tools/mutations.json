@@ -1,118 +1,154 @@
 {
-  "change": "Drowsy elites",
+  "change": "Haunted elites",
   "mutations": [
     {
-      "name": "drowsy: never half again",
-      "find": "  ASLEEP:1.5,",
-      "replace": "  ASLEEP:1,",
+      "name": "haunted: never double",
+      "find": "  LAY:2,\n  haunted(B)",
+      "replace": "  LAY:1,\n  haunted(B)",
       "run": "verify"
     },
     {
-      "name": "drowsy: in the Arena too",
-      "find": "  drowsy(B){ return !!B && !!B.foe && B.foe.elite==='drowsy' && B.mode==='campaign'; },",
-      "replace": "  drowsy(B){ return !!B && !!B.foe && B.foe.elite==='drowsy'; },",
+      "name": "haunted: in the Arena too",
+      "find": "  haunted(B){ return !!B && !!B.foe && B.foe.elite==='haunted' && B.mode==='campaign'; },",
+      "replace": "  haunted(B){ return !!B && !!B.foe && B.foe.elite==='haunted'; },",
       "run": "verify"
     },
     {
-      "name": "drowsy: never wakes",
-      "find": "  asleep(B){ return this.drowsy(B) && !B.dzWoke; },",
-      "replace": "  asleep(B){ return this.drowsy(B); },",
+      "name": "haunted: any topic haunted",
+      "find": "B.hnGhosts.includes(key); },",
+      "replace": "B.hnGhosts.length>0; },",
       "run": "verify"
     },
     {
-      "name": "drowsy: never armed",
-      "find": "  dozeArm(B){ if(B) B.dzNow=this.asleep(B); },",
-      "replace": "  dozeArm(B){ },",
+      "name": "haunted: never remembers",
+      "find": "B.hnOnce=this.ghostOf(B, B.hnKey); },",
+      "replace": "B.hnOnce=false; },",
       "run": "verify"
     },
     {
-      "name": "drowsy: strike read live",
-      "find": "  doze(B){ return this.drowsy(B) && B.dzNow ? this.ASLEEP : 1; },",
-      "replace": "  doze(B){ return this.asleep(B) ? this.ASLEEP : 1; },",
+      "name": "haunted: doubles with no ghost",
+      "find": "  lay(B){ return this.haunted(B) && B.hnKey && B.hnOnce ? this.LAY : 1; },",
+      "replace": "  lay(B){ return this.haunted(B) && B.hnKey ? this.LAY : 1; },",
       "run": "verify"
     },
     {
-      "name": "drowsy: strike always half again",
-      "find": "  doze(B){ return this.drowsy(B) && B.dzNow ? this.ASLEEP : 1; },",
-      "replace": "  doze(B){ return this.drowsy(B) ? this.ASLEEP : 1; },",
+      "name": "haunted: a ghost is never laid",
+      "find": "B.hnGhosts=B.hnGhosts.filter(k=>k!==B.hnKey); B.hnLaid",
+      "replace": "B.hnLaid",
       "run": "verify"
     },
     {
-      "name": "drowsy: noted awake too",
-      "find": "    if(!this.drowsy(B) || !B.dzNow) return;\n    if(ok){ B.dzHits",
-      "replace": "    if(!this.drowsy(B)) return;\n    if(ok){ B.dzHits",
+      "name": "haunted: laying never counted",
+      "find": "B.hnLaid=(B.hnLaid||0)+1; Anim",
+      "replace": "Anim",
       "run": "verify"
     },
     {
-      "name": "drowsy: hits never counted",
-      "find": "    if(ok){ B.dzHits=(B.dzHits||0)+1; Anim",
-      "replace": "    if(ok){ Anim",
+      "name": "haunted: a right answer with no ghost counts",
+      "find": "    if(ok){ if(!B.hnOnce) return; B.hnGhosts",
+      "replace": "    if(ok){ B.hnGhosts",
       "run": "verify"
     },
     {
-      "name": "drowsy: a miss never wakes it",
-      "find": "    else { B.dzWoke=true; Anim.float(560, H-320, 'IT WAKES!'",
-      "replace": "    else { Anim.float(560, H-320, 'IT WAKES!'",
+      "name": "haunted: a miss never raises a ghost",
+      "find": "(B.hnGhosts=B.hnGhosts||[]).push(B.hnKey); B.hnRaised",
+      "replace": "B.hnGhosts=B.hnGhosts||[]; B.hnRaised",
       "run": "verify"
     },
     {
-      "name": "drowsy: never wired to the strike",
-      "find": "* Elite.corner(this) * Elite.doze(this);",
-      "replace": "* Elite.corner(this) * 1;",
+      "name": "haunted: ghosts raised never counted",
+      "find": "B.hnRaised=(B.hnRaised||0)+1; Anim",
+      "replace": "Anim",
       "run": "verify"
     },
     {
-      "name": "drowsy: never armed in the fight",
-      "find": "    Elite.dozeArm(this);   // and whether",
+      "name": "haunted: a second miss raises a second ghost",
+      "find": "    else if(!B.hnOnce){ (B.hnGhosts",
+      "replace": "    else { (B.hnGhosts",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: laying not called out",
+      "find": "'LAID TO REST ×2', '#c8b8ff', true);",
+      "replace": "'', '#c8b8ff', true);",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: a ghost not called out",
+      "find": "'A GHOST RISES', '#c8b8ff', true);",
+      "replace": "'', '#c8b8ff', true);",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: never wired to the strike",
+      "find": " * Elite.doze(this) * Elite.lay(this);",
+      "replace": " * Elite.doze(this);",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: never armed in the fight",
+      "find": "    Elite.hauntArm(this);   // and whether",
       "replace": "    ;   // and whether",
       "run": "verify"
     },
     {
-      "name": "drowsy: never noted in the fight",
-      "find": "    Elite.dozeNote(this, ok);   // and a drowsy",
-      "replace": "    ;   // and a drowsy",
+      "name": "haunted: never noted in the fight",
+      "find": "    Elite.hauntNote(this, ok);   // and a haunted",
+      "replace": "    ;   // and a haunted",
       "run": "verify"
     },
     {
-      "name": "drowsy: never reset",
-      "find": "    this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy",
-      "replace": "    // and a drowsy",
+      "name": "haunted: never reset",
+      "find": "    this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost",
+      "replace": "    // and no ghost",
       "run": "verify"
     },
     {
-      "name": "drowsy: not said above riddles",
-      "find": "    const dz=Elite.dozeTele(this);\n    if(dz){",
-      "replace": "    const dz='';\n    if(dz){",
+      "name": "haunted: not said above riddles",
+      "find": "    const hn=Elite.hauntTele(this);",
+      "replace": "    const hn='';",
       "run": "verify"
     },
     {
-      "name": "drowsy: not on the card",
-      "find": "          ${Elite.dozeLine(this)}\n",
+      "name": "haunted: not on the card",
+      "find": "          ${Elite.hauntLine(this)}\n",
       "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "drowsy: the Arena sends one",
-      "find": " && k!=='drowsy'); },",
+      "name": "haunted: the Arena sends one",
+      "find": " && k!=='haunted'); },",
       "replace": "); },",
       "run": "verify"
     },
     {
-      "name": "drowsy: tele always asleep",
-      "find": "    const say=this.asleep(B) ? 'it is asleep:",
-      "replace": "    const say=this.drowsy(B) ? 'it is asleep:",
+      "name": "haunted: tele reads any topic",
+      "find": "const say=this.ghostOf(B, B.cur && B.cur.key) ?",
+      "replace": "const say=(B.hnGhosts||[]).length ?",
       "run": "verify"
     },
     {
-      "name": "drowsy: card says it never woke",
-      "find": "    const say=!B.dzWoke ? (!h ? 'It never woke.'",
-      "replace": "    const say=true ? (!h ? 'It never woke.'",
+      "name": "haunted: card says never missed after laying",
+      "find": "    const say=!r ? 'You never missed",
+      "replace": "    const say=!l ? 'You never missed",
       "run": "verify"
     },
     {
-      "name": "drowsy: card says one each",
-      "find": "${h===1 ? 'landing' : 'each landing'} half again as hard, before a miss woke it.`",
-      "replace": "${h===1 ? 'each landing' : 'each landing'} half again as hard, before a miss woke it.`",
+      "name": "haunted: card says never laid after laying",
+      "find": "      : !l ? `Your misses left",
+      "replace": "      : !r ? `Your misses left",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: card says one ghost for many",
+      "find": "g=r===1 ? 'a ghost' : r+' ghosts';",
+      "replace": "g=r>0 ? 'a ghost' : r+' ghosts';",
+      "run": "verify"
+    },
+    {
+      "name": "haunted: card says one laid for many",
+      "find": "${l===1 ? 'one right answer on a haunted topic'",
+      "replace": "${l>0 ? 'one right answer on a haunted topic'",
       "run": "verify"
     }
   ]
