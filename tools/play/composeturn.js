@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeCompose');
     t.eq('Order Matters opens', await t.screen(), 's-compose');
     await t.tapText(/Same or not\?/);
-    t.eq('same or not is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('same or not is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the moves, the figure, the readout and the goals step aside', away);
 

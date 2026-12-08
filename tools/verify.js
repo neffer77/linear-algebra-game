@@ -24726,13 +24726,13 @@ const composePickNotes = (() => {
     cut('const ComposePick = {', 'const Compose = {') + 'return ComposePick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const Compose = {', '\n};\n');
-  if (!html.includes('<div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, or call whether the order makes a difference"></div>\n    <div class="panel">\n      <div id="oqBox"></div>')) fail('composepick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, call whether the order makes a difference, or find the slip"></div>\n    <div class="panel">\n      <div id="oqBox"></div>')) fail('composepick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['cmFirstL', 'cmThenL', 'cmGoalPanel']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('composepick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'moves',\n  setTab(t){ this.tab=t; this.render(); },")) fail('composepick', 'host', 'the workshop does not open on the moves, or a tab does not switch');
-  if (!host.includes("[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Compose.setTab(\'${t}\')"')) fail('composepick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each'],['slip','🔎 Find the slip','See two moves worked out together, and find the line where it goes wrong']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="Compose.setTab(\'${t}\')"')) fail('composepick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['cmFirstL','cmFirst','cmThenL','cmThen','cmFig','cmRead','cmGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('composepick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("const pick=this.tab!=='moves';") || !host.includes("document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : ComposeTurn.html();\n    if(pick) return;")) fail('composepick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each?</div>')) fail('composepick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("const pick=this.tab!=='moves';") || !host.includes("document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();\n    if(pick) return;")) fail('composepick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each? Or find the slip in two moves worked out together.</div>')) fail('composepick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const num = t => +t.replace('−', '-');
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
@@ -44391,6 +44391,138 @@ const invSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  mirrors mended           ${pad(invSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the inverse slope workshop, every line read back off its button and checked from f and u alone, exactly one going wrong at its slip's own line, g′(u) put right and matched by a nudge of u on g itself; ${invSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in Order Matters. Every round's four lines are read back off
+   their buttons and worked again from A and B alone: the order against B·A,
+   each column against the vector the move on the right sends î or ĵ to, put
+   across the rows of the move on the left, every product and sum on the line
+   checked, and det P against the columns as the lines have them. Exactly one
+   line goes wrong, at its slip's own line, and the P put right is B·A, with
+   det P equal to det B × det A. */
+const compSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const mat = M => '{' + M.map(r => r.map(neg).join(' ')).join(' | ') + '}';" +
+    "const Compose = {render(){ env.renders++; }};" +
+    cut('const CompSlip = {', 'const Compose = {\n') + 'return CompSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('compslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pw = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const mul = ([[a, b], [c, d]], [[e, f], [g, h]]) => [[a * e + b * g, a * f + b * h], [c * e + d * g, c * f + d * h]];
+  const det = ([[a, b], [c, d]]) => a * d - b * c;
+  const vs = ([x, y]) => `⟨${ng(x)}, ${ng(y)}⟩`;
+  const ms = M => `[${ng(M[0][0])} ${ng(M[0][1])}; ${ng(M[1][0])} ${ng(M[1][1])}]`;
+  const stub = M => '{' + M.map(r => r.map(ng).join(' ')).join(' | ') + '}';
+  const read = () => txt(S.html().split('id="cpsRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', P_ = '(\\(−\\d+\\)|\\d+)', DOT = `${N_}·${P_} \\+ ${P_}·${P_}`;
+  const l1 = /^Both together: P = ([AB])·([AB])$/;
+  const lc = n => new RegExp(`^Column ${n} of P: ([AB])·⟨${N_}, ${N_}⟩ = ⟨${DOT}, ${DOT}⟩ = ⟨${N_}, ${N_}⟩$`);
+  const l4 = new RegExp(`^det P = ${N_}·${P_} ([+−]) ${P_}·${P_} = ${N_}$`);
+  const KIND = ['order', 'down', 'row', 'plus'];
+  // a dot written on a line: the two numbers of the move's row (or column) and the vector, each as written
+  const dotOf = (m, o) => ({ x: num(m[o]), v0: num(m[o + 1]), y: num(m[o + 2]), v1: num(m[o + 3]), w: [m[o], m[o + 1], m[o + 2], m[o + 3]] });
+  const written = d => d.w[0] === ng(d.x) && d.w[1] === pw(d.v0) && d.w[2] === pw(d.y) && d.w[3] === pw(d.v1);
+  const colRight = (n, B, A) => { const v = [A[0][n - 1], A[1][n - 1]], c = [B[0][0] * v[0] + B[0][1] * v[1], B[1][0] * v[0] + B[1][1] * v[1]];
+    return `Column ${n} of P: B·${vs(v)} = ⟨${ng(B[0][0])}·${pw(v[0])} + ${pw(B[0][1])}·${pw(v[1])}, ${ng(B[1][0])}·${pw(v[0])} + ${pw(B[1][1])}·${pw(v[1])}⟩ = ${vs(c)}`; };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, A = Q.A, B = Q.B, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([...A.flat(), ...B.flat()].every(x => Number.isInteger(x) && Math.abs(x) <= 3), key, `an entry is out of range: ${JSON.stringify(Q)}`);
+      want(det(A) !== 0 && det(B) !== 0 && [A, B].every(M => M.flat().filter(x => !x).length <= 1) && ms(A) !== ms(B), key, `a move flattens the plane, is mostly 0, or A and B are one move: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(ms(prev.A) + ms(prev.B) !== ms(A) + ms(B), key, 'the same pair comes twice in a row'); }
+      prev = Q;
+      // the right answer from scratch, and the two determinants multiplying
+      const Pr = mul(B, A), Dr = det(Pr);
+      want(Dr === det(A) * det(B), key, `det(BA) ${Dr} is not det B × det A`);
+      const h0 = S.html();
+      want(h0.includes(`First A = ${stub(A)}, then B = ${stub(B)}</div>`) && h0.includes(`aria-label="First A, with rows ${ng(A[0][0])}, ${ng(A[0][1])} and ${ng(A[1][0])}, ${ng(A[1][1])}, then B, with rows ${ng(B[0][0])}, ${ng(B[0][1])} and ${ng(B[1][0])}, ${ng(B[1][1])}"`) && txt(h0).startsWith(S.RULE + ' First A = '), key, `the rule, A and B are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CompSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('compslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(lc(1)), m3 = L[2].match(lc(2)), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('compslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [], M_ = { A, B };
+      // line 1: the order
+      want(m1[1] !== m1[2], key, `line 1 multiplies a move by itself: ${L[0]}`);
+      ok[0] = m1[1] === 'B'; kind[0] = m1[1] === 'A' ? 'order' : null;
+      const Lm = M_[m1[1]], Rm = M_[m1[2]];
+      // lines 2 and 3: the right move's column, put through the left move, every product and sum checked
+      const col = (m, n, li) => {
+        const v = [num(m[2]), num(m[3])], d1 = dotOf(m, 4), d2 = dotOf(m, 8), c = [num(m[12]), num(m[13])];
+        want(m[1] === m1[1], key, `line ${li + 1} does not put its vector through line 1's left move: ${L[li]}`);
+        want(written(d1) && written(d2) && m[2] === ng(v[0]) && m[3] === ng(v[1]) && m[12] === ng(c[0]) && m[13] === ng(c[1]), key, `line ${li + 1} writes a number oddly: ${L[li]}`);
+        want(d1.v0 === v[0] && d1.v1 === v[1] && d2.v0 === v[0] && d2.v1 === v[1], key, `line ${li + 1} multiplies by another vector than its own: ${L[li]}`);
+        want(c[0] === d1.x * d1.v0 + d1.y * d1.v1 && c[1] === d2.x * d2.v0 + d2.y * d2.v1, key, `line ${li + 1} gets its own sums wrong: ${L[li]}`);
+        const across = d1.x === Lm[0][0] && d1.y === Lm[0][1] && d2.x === Lm[1][0] && d2.y === Lm[1][1];
+        const down = d1.x === Lm[0][0] && d1.y === Lm[1][0] && d2.x === Lm[0][1] && d2.y === Lm[1][1];
+        want(across || down, key, `line ${li + 1} takes numbers that are not the left move's: ${L[li]}`);
+        const isCol = v[0] === Rm[0][n - 1] && v[1] === Rm[1][n - 1], isRow = v[0] === Rm[n - 1][0] && v[1] === Rm[n - 1][1];
+        want(isCol || isRow, key, `line ${li + 1} puts through a vector that is not the right move's: ${L[li]}`);
+        return { across, down, isCol, isRow, c };
+      };
+      const k2 = col(m2, 1, 1), k3 = col(m3, 2, 2);
+      ok[1] = k2.across && k2.isCol; kind[1] = !k2.across && k2.down && k2.isCol ? 'down' : null;
+      ok[2] = k3.across && k3.isCol; kind[2] = k3.across && !k3.isCol && k3.isRow ? 'row' : null;
+      // line 4: det P from the columns as lines 2 and 3 have them
+      const P = [[k2.c[0], k3.c[0]], [k2.c[1], k3.c[1]]], plus = m4[3] === '+';
+      want(m4[1] === ng(P[0][0]) && m4[2] === pw(P[1][1]) && m4[4] === pw(P[0][1]) && m4[5] === pw(P[1][0]), key, `line 4 does not take P as lines 2 and 3 have it: ${L[3]}`);
+      want(num(m4[6]) === P[0][0] * P[1][1] + (plus ? 1 : -1) * P[0][1] * P[1][0], key, `line 4 gets its own sum wrong: ${L[3]}`);
+      ok[3] = !plus; kind[3] = plus ? 'plus' : null;
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      if (Q.slip === 'plus') want(ms(P) === ms(Pr) && num(m4[6]) !== Dr, key, `the det slip leaves det P right: ${L.join(' | ')}`);
+      else want(ms(P) !== ms(Pr), key, `the slip leaves P right: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(h1.includes(`disabled onclick="CompSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        if (i === 1 || i === 2) want(t.includes(`${m1[2]} sends ${i === 1 ? 'î' : 'ĵ'} to its ${i === 1 ? 'first' : 'second'} column, ${vs(i === 1 ? [Rm[0][0], Rm[1][0]] : [Rm[0][1], Rm[1][1]])}, and ${m1[1]} sends that across its rows`), key, `line ${i + 1} holds without saying which column goes through which move: ${t.slice(0, 200)}`);
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `ORDER MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const w = read();
+      const right = ['Both together: P = B·A', colRight(1, B, A), colRight(2, B, A), `det P = ${ng(Pr[0][0])}·${pw(Pr[1][1])} − ${pw(Pr[0][1])}·${pw(Pr[1][0])} = ${ng(Dr)}`][at];
+      want(w.startsWith(`Line ${at + 1} is the slip: `) && w.includes(right + '. Done right') && w.includes(`Done right, P = ${ms(Pr)}, and det P = ${ng(Dr)} = det B × det A = ${ng(det(B))} × ${pw(det(A))}: the two determinants multiply. Here is a new one. `) && w.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${w.slice(0, 260)}`);
+      if (Q.slip === 'row') want(w.includes(`it takes A's second row, ${vs([A[1][0], A[1][1]])}, for where A sends ĵ`), key, `the row slip does not name the row it took: ${w.slice(0, 200)}`);
+      if (Q.slip === 'down') want(w.includes(`it runs ${vs([A[0][0], A[1][0]])} down B's columns`), key, `the column slip does not name the vector it ran: ${w.slice(0, 200)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See two moves worked out together, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? ComposePick.html() : this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Try the moves, pick the matrix that does both, call whether the order makes a difference, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in two moves worked out together.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  orders mended            ${pad(compSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in Order Matters, every line read back off its button and worked again from A and B alone, every product and sum checked, exactly one going wrong at its slip's own line, the P put right seen to be B·A with det P = det B × det A; ${compSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
 /* Find the slip in the eigenvector hunt. Every round's four lines are read
    back off their buttons and checked from A and λ alone: A − λI against

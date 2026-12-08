@@ -1319,7 +1319,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ORDER MATTERS ============ -->
   <div class="screen" id="s-compose">
     <div class="panel"><h2>🔁 Order Matters</h2><div class="sub">Do one move to the plane, then another. Follow î and ĵ through both to build the matrix for the pair, then see whether the other order lands in the same place.</div></div>
-    <div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, or call whether the order makes a difference"></div>
+    <div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, call whether the order makes a difference, or find the slip"></div>
     <div class="panel">
       <div id="oqBox"></div>
       <div class="small" id="cmFirstL" style="margin-bottom:4px">First</div>
@@ -21644,7 +21644,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔁 Order Matters</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Do one move to the plane, then another, and see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Do one move to the plane, then another, and see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each? Or find the slip in two moves worked out together.</div>
          <button class="btn sm" id="tomeCompose" style="width:auto;margin-top:8px" onclick="Compose.open()">Open Order Matters</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -27540,6 +27540,125 @@ const ComposePick = {
   }
 };
 
+/* ---------- Find the slip. Order Matters' fourth mode ----------
+   A is done first, then B, and the matrix P that does both is worked in four
+   lines: the order, where î lands, where ĵ lands, and det P. One line has a
+   slip people make, and every line after it follows from it: A written on
+   the left though it acts first, î's vector run down B's columns rather than
+   across its rows, A's second row taken for where ĵ goes, or the two products
+   of det P added. Tap the wrong line. A line that holds is shut and says why;
+   the slip found is named and put right, and det P is seen to be det B times
+   det A. Nothing is saved. */
+const CompSlip = {
+  SLIPS:['order','down','row','plus'],
+  RULE:'A is done first, then B, and the matrix P that does both is worked line by line: the order, then where î lands, then where ĵ lands, then det P. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {order:0, down:1, row:2, plus:3}[s]; },
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  vs:([x,y])=>\`⟨\${neg(x)}, \${neg(y)}⟩\`,
+  ms(M){ return \`[\${neg(M[0][0])} \${neg(M[0][1])}; \${neg(M[1][0])} \${neg(M[1][1])}]\`; },
+  det:([[a,b],[c,d]])=>a*d-b*c,
+  // L sends v across its rows, or, with the slip, down its columns
+  send(L,v,down){ return down ? [L[0][0]*v[0]+L[1][0]*v[1], L[0][1]*v[0]+L[1][1]*v[1]] : [L[0][0]*v[0]+L[0][1]*v[1], L[1][0]*v[0]+L[1][1]*v[1]]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, swap=s==='order', Ln=swap?'A':'B', Rn=swap?'B':'A', L=swap?S.A:S.B, M=swap?S.B:S.A;
+    const v1=[M[0][0],M[1][0]], v2=s==='row' ? [M[1][0],M[1][1]] : [M[0][1],M[1][1]];
+    const c1=this.send(L,v1,s==='down'), c2=this.send(L,v2,false);
+    const P=[[c1[0],c2[0]],[c1[1],c2[1]]], ad=P[0][0]*P[1][1], bc=P[0][1]*P[1][0];
+    return {Ln, Rn, L, v1, v2, c1, c2, P, D:s==='plus' ? ad+bc : ad-bc};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!this.det(S.A) || !this.det(S.B)) return false;                       // neither move flattens the plane
+    if([S.A,S.B].some(M=>M.flat().filter(x=>!x).length>1)) return false;     // at most one 0 in each
+    if(S.A.flat().join()===S.B.flat().join()) return false;                  // two different moves
+    if([...v.P.flat(), ...r.P.flat()].some(x=>Math.abs(x)>20)) return false;
+    if(S.slip==='plus') return v.D!==r.D;                                     // adding changes det P
+    return this.ms(v.P)!==this.ms(r.P);                                       // the slip changes P
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:[[r(),r()],[r(),r()]], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[1,2],[0,1]], B:[[2,-1],[1,1]], slip:'order'};
+  },
+  same(A,B){ return A.A.flat().join()===B.A.flat().join() && A.B.flat().join()===B.B.flat().join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a row of L, or with the slip a column, times v, written out
+  dot(L,v,i,down){ const P=this.pn, x=down ? L[0][i] : L[i][0], y=down ? L[1][i] : L[i][1];
+    return \`\${neg(x)}·\${P(v[0])} + \${P(y)}·\${P(v[1])}\`; },
+  col(n,v,w,c,down){ return \`Column \${n} of P: \${v.Ln}·\${this.vs(w)} = ⟨\${this.dot(v.L,w,0,down)}, \${this.dot(v.L,w,1,down)}⟩ = \${this.vs(c)}\`; },
+  l1(S,v){ return \`Both together: P = \${v.Ln}·\${v.Rn}\`; },
+  l2(S,v){ return this.col(1, v, v.v1, v.c1, S.slip==='down'); },
+  l3(S,v){ return this.col(2, v, v.v2, v.c2, false); },
+  l4(S,v){ const P=v.P; return \`det P = \${neg(P[0][0])}·\${this.pn(P[1][1])} \${S.slip==='plus' ? '+' : '−'} \${this.pn(P[0][1])}·\${this.pn(P[1][0])} = \${neg(v.D)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const v=this.carry(S), L=this.lines(S);
+    if(i===0) return \`Line 1 holds: B acts on whatever A leaves, so B, done last, is written on the left: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: column 1 of P is where î lands. \${v.Rn} sends î to its first column, \${this.vs(v.v1)}, and \${v.Ln} sends that across its rows: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: column 2 of P is where ĵ lands. \${v.Rn} sends ĵ to its second column, \${this.vs(v.v2)}, and \${v.Ln} sends that across its rows: \${L[2]}.\`;
+    return \`Line 4 holds: det P is top-left times bottom-right, take away top-right times bottom-left: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='order') return \`Line 1 is the slip: it writes A on the left, but A acts first. The move done last goes on the left: \${this.l1(R_,r)}.\`;
+    if(s==='down') return \`Line 2 is the slip: it runs \${this.vs(r.v1)} down B's columns. B sends a vector across its rows: \${this.l2(R_,r)}.\`;
+    if(s==='row') return \`Line 3 is the slip: it takes A's second row, \${this.vs(v.v2)}, for where A sends ĵ. A sends ĵ to its second column: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it adds the two products. det P takes the second away: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, P = \${this.ms(r.P)}, and det P = \${neg(r.D)} = det B × det A = \${neg(this.det(S.B))} × \${this.pn(this.det(S.A))}: the two determinants multiply. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('ORDER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Compose.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A, B=S.B;
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cpsQ" style="text-align:center;margin-bottom:4px" aria-label="First A, with rows \${neg(A[0][0])}, \${neg(A[0][1])} and \${neg(A[1][0])}, \${neg(A[1][1])}, then B, with rows \${neg(B[0][0])}, \${neg(B[0][1])} and \${neg(B[1][0])}, \${neg(B[1][1])}">First A = \${mat(A)}, then B = \${mat(B)}</div>\`;
+    out+=\`<div id="cpsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CompSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cpsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const Compose = {
   MOVES:[
     {id:'turn',    btn:'↺ Turn',    m:[[0,-1],[1,0]], does:'turn a quarter-turn anticlockwise', is:'quarter-turn anticlockwise'},
@@ -27602,11 +27721,11 @@ const Compose = {
   setTab(t){ this.tab=t; this.render(); },
   pick(which, i){ if(which==='first') this.fi=i; else this.si=i; this.touched=true; this.render(); },
   render(){
-    document.getElementById('cmTab').innerHTML=[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each']]
+    document.getElementById('cmTab').innerHTML=[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each'],['slip','🔎 Find the slip','See two moves worked out together, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Compose.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='moves';
     for(const id of ['cmFirstL','cmFirst','cmThenL','cmThen','cmFig','cmRead','cmGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : ComposeTurn.html();
+    document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();
     if(pick) return;
     const row=(which, sel)=>this.MOVES.map((m,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===sel}" aria-label="\${which==='first'?'First':'Then'}: \${m.is}" onclick="Compose.pick('\${which}',\${i})">\${m.btn}</button>\`).join('');
