@@ -1380,7 +1380,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TAYLOR WORKSHOP ============ -->
   <div class="screen" id="s-taylor">
     <div class="panel"><h2>🌀 Taylor Workshop</h2><div class="sub">eˣ, sin x and cos x can each be built from powers of x, one term at a time. Add terms, move x, and watch the polynomial close in on the curve, fast near 0 and slower far from it.</div></div>
-    <div id="tyTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build the series by hand, pick a coefficient, or call each cut-off series over or under"></div>
+    <div id="tyTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build the series by hand, pick a coefficient, call each cut-off series over or under, match them up, or find the slip"></div>
     <div class="panel">
       <div id="srBox"></div>
       <div id="tyCurves" class="wsModes" role="group" aria-label="Function"></div>
@@ -21588,7 +21588,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌀 Taylor Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Build eˣ, sin x and cos x out of powers of x, one term at a time, and watch the polynomial close in on the curve. Then turn it round: see an exponential, and pick which of four numbers sits in front of a power of x. Or call it: see four functions cut off after a few terms, and say whether each P is over the function, exact or under. Or match them up: four functions and four polynomials, and which hugs which near 0.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Build eˣ, sin x and cos x out of powers of x, one term at a time. Then turn it round: see an exponential, and pick which of four numbers sits in front of a power of x. Or call it: see four functions cut off after a few terms, and say whether each P is over the function, exact or under. Or match them up: four functions and four polynomials, and which hugs which near 0. Or find the slip: see a coefficient worked out in three lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTaylor" style="width:auto;margin-top:8px" onclick="Taylor.open()">Open the Taylor workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -29311,11 +29311,11 @@ const Taylor = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tyTab').innerHTML=[['hand','🌀 Build it by hand','Build the series by hand, one term at a time'],['pick','🎯 Which coefficient?','See an exponential, and pick which of four numbers sits in front of a power of x'],['turn','📉 Over or under?','See four functions cut off after a few terms, and call whether each P is over the function, exact or under'],['match','🔗 Match them up','See four functions and four polynomials, and match each function to the polynomial that hugs it near 0']]
+    document.getElementById('tyTab').innerHTML=[['hand','🌀 Build it by hand','Build the series by hand, one term at a time'],['pick','🎯 Which coefficient?','See an exponential, and pick which of four numbers sits in front of a power of x'],['turn','📉 Over or under?','See four functions cut off after a few terms, and call whether each P is over the function, exact or under'],['match','🔗 Match them up','See four functions and four polynomials, and match each function to the polynomial that hugs it near 0'],['slip','🔎 Find the slip','See a coefficient worked out in three lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Taylor.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tyCurves','tyFig','tyStep','tyRead','tyGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('srBox').innerHTML=!pick ? '' : this.tab==='pick' ? SeriesPick.html() : this.tab==='turn' ? TaylorTurn.html() : TaylorMatch.html();
+    document.getElementById('srBox').innerHTML=!pick ? '' : this.tab==='pick' ? SeriesPick.html() : this.tab==='turn' ? TaylorTurn.html() : this.tab==='match' ? TaylorMatch.html() : SeriesSlip.html();
     if(pick) return;
     const C=this.curve(), n=this.n, x=this.x();
     document.getElementById('tyCurves').innerHTML=this.CURVES.map((c,i)=>
@@ -43140,6 +43140,114 @@ const TrigSlip = {
     else if(this.last) lines.push(this.worked(this.last.S));
     lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
     out+=\`<div id="tqsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+/* -------------------- find the slip (Taylor workshop) -------------------- */
+/* Find the slip. The number c in front of xⁿ in a·e^(kx), worked in three
+   lines: (kx)ⁿ with the k raised, n! multiplied out, and c = a × kⁿ ÷ n!.
+   One line holds a slip people make (the k left unraised, or its sign
+   turned round; n! taken as n, or stopped one short; the factorial never
+   divided by, or the a in front left out) and every line after it follows
+   from that slip correctly, so c comes out wrong. Tap the line that goes
+   wrong. A line that holds is shut and says why; the slip, found, is named
+   and put right, and c × n! is checked to be the slope of a·e^(kx) taken
+   n times at 0. Nothing is saved. */
+const SeriesSlip = {
+  SLIPS:['noPow','sign','byN','short','noFact','noA'],
+  RULE:'To find c, the number in front of xⁿ in a·e^(kx), put kx in place of x and raise it to the power n, multiply out n!, and take c = a × kⁿ ÷ n!: three lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noPow:0, sign:0, byN:1, short:1, noFact:2, noA:2}[s]; },
+  // what the three lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=SeriesPick, {a,k,n}=S;
+    const p=s==='noPow' ? k : s==='sign' ? -(k**n) : k**n;                      // kⁿ, or k left unraised, or its sign turned round
+    const f=s==='byN' ? n : s==='short' ? P.fact(n-1) : P.fact(n);               // n!, or n, or (n − 1)!
+    const c=s==='noFact' ? P.frac(a*p,1) : s==='noA' ? P.frac(p,f) : P.frac(a*p,f);
+    return {p, f, c};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves c
+  ok(S){ const P=SeriesPick; return P.key(this.carry(S).c)!==P.key(this.carry(this.right(S)).c); },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};   // k of 2 or 3, so raising it shows
+      if(s==='sign' && S.k>0) continue;            // a plus raised to any power stays plus: only a minus k is turned round
+      if(this.ok(S)) return S;
+    }
+    return {a:3, k:-2, n:3, slip:s};
+  },
+  same(A,B){ return ['a','k','n'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const v=this.carry(S), s=S.slip, P=SeriesPick, {a,k,n}=S, xn=\`x\${sup(n)}\`;
+    const m=s==='short' ? n-1 : n;
+    return [
+      \`(\${P.kx(k)})\${sup(n)} = \${s==='noPow' ? P.pn(k) : P.pn(k)+sup(n)} · \${xn} = \${neg(v.p)}\${xn}\`,
+      s==='byN' ? \`\${n}! = \${n}\` : m>1 ? \`\${n}! = \${P.prod(m)} = \${v.f}\` : \`\${n}! = \${v.f}\`,
+      \`So c = \${s==='noA' ? '' : a+' × '}\${P.pn(v.p)}\${s==='noFact' ? '' : ' ÷ '+v.f} = \${P.fs(v.c)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=SeriesPick, {a,k,n}=S;
+    if(i===0) return \`Line 1 holds: putting \${P.kx(k)} in place of x raises the \${neg(k)} to the power \${n} along with x, and \${P.pn(k)}\${sup(n)} = \${neg(k**n)}.\`;
+    if(i===1) return \`Line 2 holds: \${n}! multiplies every whole number from 1 up to \${n}: \${P.prod(n)} = \${P.fact(n)}.\`;
+    return \`Line 3 holds: c = a × kⁿ ÷ n!, and it carries line 1's \${neg(v.p)} and line 2's \${v.f} into that: \${a} × \${P.pn(v.p)} ÷ \${v.f} = \${P.fs(v.c)}.\`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=SeriesPick, {a,k,n}=S;
+    if(S.slip==='noPow') return \`Line 1 is the slip: it leaves the \${neg(k)} unraised. Putting \${P.kx(k)} in place of x raises the \${neg(k)} to the power \${n} along with x, so (\${P.kx(k)})\${sup(n)} = \${neg(r.p)}x\${sup(n)}.\`;
+    if(S.slip==='sign') return \`Line 1 is the slip: it turns the sign round. \${P.pn(k)}\${sup(n)} = \${neg(r.p)}: a minus raised to \${n%2 ? 'an odd power stays minus' : 'an even power comes out plus'}.\`;
+    if(S.slip==='byN') return \`Line 2 is the slip: it takes \${n}! as \${n}. The factorial multiplies every whole number up to \${n}: \${n}! = \${P.prod(n)} = \${r.f}.\`;
+    if(S.slip==='short') return \`Line 2 is the slip: it stops one short, at \${n-1}. \${n}! multiplies every whole number up to \${n} itself: \${P.prod(n)} = \${r.f}.\`;
+    if(S.slip==='noFact') return \`Line 3 is the slip: it never divides by \${n}!. The x\${sup(n)} term of eˣ is x\${sup(n)}/\${n}!, so c = \${a} × \${P.pn(r.p)} ÷ \${r.f}.\`;
+    return \`Line 3 is the slip: it leaves out the \${a} in front. Every term of \${P.wave(S)} carries the \${a}, so c = \${a} × \${P.pn(r.p)} ÷ \${r.f}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), P=SeriesPick, {a,n}=S;
+    return \`\${this.named(S)} Done right, c = \${a} × \${P.pn(r.p)} ÷ \${r.f} = \${P.fs(r.c)}, and \${P.pf(r.c)} × \${r.f} = \${neg(a*r.p)}, the slope of \${P.wave(S)} taken \${P.times(n)} at 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SERIES MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Taylor.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="srsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">\${SeriesPick.wave(S)} = … + c·x\${sup(S.n)} + …</div>\`;
+    out+=\`<div id="srsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SeriesSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="srsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
