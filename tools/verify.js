@@ -44412,7 +44412,7 @@ const pathSlipNotes = (() => {
     "const PathChain = {render(){ env.renders++; }};" +
     cut('const PathPick = {', '/* ---------- The path chain workshop: z changes for two reasons') + 'return PathSlip;')(R, env);
   let rounds = 0, holds = 0, fives = 0;
-  const kinds = {};
+  const kinds = {}, pows = {};
   const want = (ok, key, msg) => { if (!ok) fail('pathslip', key, msg); };
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const read = () => txt(S.html().split('id="pcsRead"')[1].replace(/^[^>]*>/, ''));
@@ -44436,7 +44436,7 @@ const pathSlipNotes = (() => {
     let prev = null;
     for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
       const rd = S.round, Q = rd.S, { k: K, m, n, al, be, ga, de, t } = Q, key = `seed ${seed} round ${k}`;
-      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1; if (Q.slip === 'pow') pows[m + ',' + n] = (pows[m + ',' + n] || 0) + 1;
       want([1, 2, 3].includes(K) && ['1,1', '2,1', '1,2'].includes(m + ',' + n) && [1, 2, 3].includes(Math.abs(al)) && [1, 2].includes(Math.abs(ga)) && Math.abs(be) <= 2 && Math.abs(de) <= 2 && [-2, -1, 1, 2].includes(t), key, `the story is not as dealt: ${JSON.stringify(Q)}`);
       want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
       if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['k', 'm', 'n', 'al', 'be', 'ga', 'de', 't'].some(f => prev[f] !== Q[f]), key, 'the same story comes twice in a row'); }
@@ -44518,6 +44518,7 @@ const pathSlipNotes = (() => {
     }
   }
   for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(pows['2,1'] > 0 && pows['1,2'] > 0, 'slips', `the power is never left behind in x, or never in y: ${JSON.stringify(pows)}`);
   want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
   // a story dealt again straight after itself is dealt afresh
   { const real = S.build, A = { k: 2, m: 2, n: 1, al: 3, be: -1, ga: 1, de: 2, t: 1, slip: 'point' }, B = { k: 1, m: 1, n: 2, al: -2, be: 2, ga: 1, de: 0, t: -1, slip: 'pow' };

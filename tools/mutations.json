@@ -1,124 +1,148 @@
 {
-  "change": "Knowing elites",
+  "change": "Find the slip in the path chain workshop",
   "mutations": [
     {
-      "name": "knowing: never half again",
-      "find": "  KNOW:1.5,\n  knowing(B)",
-      "replace": "  KNOW:1,\n  knowing(B)",
+      "name": "pcslip: the point slip squares",
+      "find": "Q=s==='point' ? 2*t : t*t, Y=ga*Q+de;",
+      "replace": "Q=s==='point' ? t*t : t*t, Y=ga*Q+de;",
       "run": "verify"
     },
     {
-      "name": "knowing: in the Arena too",
-      "find": "  knowing(B){ return !!B && !!B.foe && B.foe.elite==='knowing' && B.mode==='campaign'; },",
-      "replace": "  knowing(B){ return !!B && !!B.foe && B.foe.elite==='knowing'; },",
+      "name": "pcslip: t² is 2t always",
+      "find": "Q=s==='point' ? 2*t : t*t, Y=ga*Q+de;",
+      "replace": "Q=2*t, Y=ga*Q+de;",
       "run": "verify"
     },
     {
-      "name": "knowing: a meeting counts",
-      "find": "return this.knowing(B) && !(B.lessonIs && B.lessonIs('meet')) && !!B.lastMastery",
-      "replace": "return this.knowing(B) && !!B.lastMastery",
+      "name": "pcslip: the speed slip keeps the 2",
+      "find": "dY=s==='speed' ? ga*t : 2*ga*t;",
+      "replace": "dY=s==='speed' ? 2*ga*t : 2*ga*t;",
       "run": "verify"
     },
     {
-      "name": "knowing: worked out counts",
-      "find": "!(B.lessonIs && B.lessonIs('meet')) && !!B.lastMastery && Mastery",
-      "replace": "!(B.lessonIs && B.lessonIs('meet')) && Mastery",
+      "name": "pcslip: dx/dt off by one",
+      "find": "const dX=al, dY=s==='speed'",
+      "replace": "const dX=al+1, dY=s==='speed'",
       "run": "verify"
     },
     {
-      "name": "knowing: steady counts as solid",
-      "find": "Mastery.label(B.lastMastery.was||0)==='solid'; },",
-      "replace": "Mastery.label(B.lastMastery.was||0)!=='weak'; },",
+      "name": "pcslip: the pow slip brings it down",
+      "find": "Zx=(s==='pow' ? k : k*m)*X**(m-1)*Y**n",
+      "replace": "Zx=(s==='pow' ? k*m : k*m)*X**(m-1)*Y**n",
       "run": "verify"
     },
     {
-      "name": "knowing: sharp on every riddle",
-      "find": "  sharp(B){ return this.known(B) ? this.KNOW : 1; },",
-      "replace": "  sharp(B){ return this.knowing(B) ? this.KNOW : 1; },",
+      "name": "pcslip: ∂z/∂y never brings n down",
+      "find": "Zy=(s==='pow' ? k : k*n)*X**m*Y**(n-1);",
+      "replace": "Zy=(s==='pow' ? k : k)*X**m*Y**(n-1);",
       "run": "verify"
     },
     {
-      "name": "knowing: the blow never bites",
-      "find": "  bite(B, dmg){ return this.known(B) && dmg>0 ? Math.round(dmg*this.KNOW) : dmg; },",
-      "replace": "  bite(B, dmg){ return dmg; },",
+      "name": "pcslip: the swap slip pairs right",
+      "find": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX+Zy*dY};",
+      "replace": "W: s==='swap' ? Zx*dX+Zy*dY : Zx*dX+Zy*dY};",
       "run": "verify"
     },
     {
-      "name": "knowing: bite unrounded",
-      "find": "? Math.round(dmg*this.KNOW) : dmg; },",
-      "replace": "? dmg*this.KNOW : dmg; },",
+      "name": "pcslip: the y part dropped",
+      "find": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX+Zy*dY};",
+      "replace": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX};",
       "run": "verify"
     },
     {
-      "name": "knowing: hits never counted",
-      "find": "    if(ok){ B.kHits=(B.kHits||0)+1; Anim",
-      "replace": "    if(ok){ Anim",
+      "name": "pcslip: a point on an axis passes",
+      "find": "return v.X!==0 && v.Y!==0 && r.Y!==0 && r.W!==0",
+      "replace": "return r.Y!==0 && r.W!==0",
       "run": "verify"
     },
     {
-      "name": "knowing: misses never counted",
-      "find": "    else { B.kBites=(B.kBites||0)+1; Anim",
-      "replace": "    else { Anim",
+      "name": "pcslip: a slip that changes nothing passes",
+      "find": " && v.W!==r.W && [v.W,",
+      "replace": " && [v.W,",
       "run": "verify"
     },
     {
-      "name": "knowing: notes unknown riddles",
-      "find": "  knowNote(B, ok){\n    if(!this.known(B)) return;",
-      "replace": "  knowNote(B, ok){\n    if(!this.knowing(B)) return;",
+      "name": "pcslip: no cap at 300",
+      "find": "[v.W,v.Zx,v.Zy,r.W,r.Zx,r.Zy].every(x=>Math.abs(x)<=300);",
+      "replace": "true;",
       "run": "verify"
     },
     {
-      "name": "knowing: never wired to the strike",
-      "find": "* Reach.bonus(this) * Elite.sharp(this);",
-      "replace": "* Reach.bonus(this) * 1;",
+      "name": "pcslip: the same slip twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [m,n]=this.MN",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [m,n]=this.MN",
       "run": "verify"
     },
     {
-      "name": "knowing: never wired to the blow",
-      "find": "      dmg=Elite.bite(this, dmg);   // a knowing",
-      "replace": "      ;   // a knowing",
+      "name": "pcslip: t can be 0",
+      "find": "t:[-2,-1,1,2][R.i(0,3)], slip:s};",
+      "replace": "t:[-2,-1,0,1,2][R.i(0,4)], slip:s};",
       "run": "verify"
     },
     {
-      "name": "knowing: never noted in the fight",
-      "find": "    Elite.knowNote(this, ok);   // and a knowing",
-      "replace": "    ;   // and a knowing",
+      "name": "pcslip: the point slip at line 2",
+      "find": "  at(s){ return {point:0, speed:1, pow:2, swap:3}[s]; },",
+      "replace": "  at(s){ return {point:1, speed:1, pow:2, swap:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "knowing: never reset",
-      "find": "    this.kHits=0; this.kBites=0;   // and a knowing",
-      "replace": "    // and a knowing",
+      "name": "pcslip: line 1 hides 2 × t",
+      "find": "t² = ${s==='point' ? `2 × ${t}` : `${t}²`}",
+      "replace": "t² = ${`${t}²`}",
       "run": "verify"
     },
     {
-      "name": "knowing: not said above riddles",
-      "find": "    const kn=Elite.knowTele(this);\n    if(kn){",
-      "replace": "    const kn='';\n    if(kn){",
+      "name": "pcslip: line 2 hides the lost 2",
+      "find": "dy/dt = ${s==='speed' ? `${P.co(S.ga)}t` : P.dys(S)}",
+      "replace": "dy/dt = ${P.dys(S)}",
       "run": "verify"
     },
     {
-      "name": "knowing: not on the card",
-      "find": "          ${Elite.knowLine(this)}\n",
-      "replace": "\n",
+      "name": "pcslip: line 3 hides the lost power",
+      "find": "∂z/∂x = ${this.zx(S,s==='pow')} = ${neg(v.Zx)}",
+      "replace": "∂z/∂x = ${this.zx(S,false)} = ${neg(v.Zx)}",
       "run": "verify"
     },
     {
-      "name": "knowing: the Arena sends one",
-      "find": " && k!=='knowing'); },",
-      "replace": "); },",
+      "name": "pcslip: line 4 hides the swap",
+      "find": "s==='swap' ? `dz/dt = (∂z/∂x)(dy/dt) + (∂z/∂y)(dx/dt)",
+      "replace": "s==='swap' ? `dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt)",
       "run": "verify"
     },
     {
-      "name": "knowing: tele always says solid",
-      "find": "r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on",
-      "replace": "r ? 'this riddle is on",
+      "name": "pcslip: the nudge is a hair too wide",
+      "find": "const r=this.carry(this.right(S)), P=PathPick, h=0.001,",
+      "replace": "const r=this.carry(this.right(S)), P=PathPick, h=0.01,",
       "run": "verify"
     },
     {
-      "name": "knowing: card says one miss always",
-      "find": "!b ? 'you never missed one' : b===1 ?",
-      "replace": "!b ? 'you never missed one' : b>=1 ?",
+      "name": "pcslip: the same story twice",
+      "find": "  same(A,B){ return ['k','m','n','al','be','ga','de','t'].every(f=>A[f]===B[f]); },",
+      "replace": "  same(A,B){ return false; },",
+      "run": "verify"
+    },
+    {
+      "name": "pcslip: a shut line counts again",
+      "find": "    const r=this.round;\n    if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PATH",
+      "replace": "    const r=this.round;\n    if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PATH",
+      "run": "verify"
+    },
+    {
+      "name": "pcslip: no banner at five",
+      "find": "        Celebrate.banner('PATH MENDER', this.found+' slips found'",
+      "replace": "        Celebrate.banner('PATH MENDER', this.found+' slip found'",
+      "run": "verify"
+    },
+    {
+      "name": "pcslip: never redrawn",
+      "find": "    PathChain.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), P=PathPick;",
+      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), P=PathPick;",
+      "run": "verify"
+    },
+    {
+      "name": "pcslip: the tab never opens it",
+      "find": "this.tab==='turn' ? PathTurn.html() : PathSlip.html();",
+      "replace": "PathTurn.html();",
       "run": "verify"
     }
   ]
