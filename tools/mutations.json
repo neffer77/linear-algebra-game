@@ -1,76 +1,94 @@
 {
-  "change": "Find the slip: the trapezoid workshop's fourth mode",
+  "change": "Find the slip in the tangent plane workshop",
   "mutations": [
     {
-      "name": "trapslip: width slip divides by n",
-      "find": "    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;",
-      "replace": "    const h = S.h;",
+      "name": "tanslip: sq slip squares right",
+      "find": "const q=v=>slip==='sq' && v<0 ? -v*v : v*v;",
+      "replace": "const q=v=>v*v;",
       "run": "verify"
     },
     {
-      "name": "trapslip: sq slip squares c·x",
-      "find": "      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });",
-      "replace": "      return F.f(S,x); });",
+      "name": "tanslip: two slip keeps the 2",
+      "find": "const px=[s==='two' ? S.a : 2*S.a, S.c]",
+      "replace": "const px=[2*S.a, S.c]",
       "run": "verify"
     },
     {
-      "name": "trapslip: double slip doubles the inside",
-      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
-      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : 2);",
+      "name": "tanslip: xy slip takes cx",
+      "find": "Y=[S.c*(s==='xy' ? S.y : S.x), 2*S.b*S.y]",
+      "replace": "Y=[S.c*S.x, 2*S.b*S.y]",
       "run": "verify"
     },
     {
-      "name": "trapslip: half slip halves",
-      "find": "    const by = s==='half' ? h : F.mul(h,[1,2]);",
-      "replace": "    const by = F.mul(h,[1,2]);",
+      "name": "tanslip: swap slip keeps the slopes in place",
+      "find": "v:s==='swap' ? [h,q,p] : [h,p,q]",
+      "replace": "v:[h,p,q]",
       "run": "verify"
     },
     {
-      "name": "trapslip: ends doubled too",
-      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
-      "replace": "    const wt=ys.map((_,i)=>i===n || s==='double' ? 1 : 2);",
+      "name": "tanslip: line numbers off by one",
+      "find": "  at(s){ return {sq:0, two:1, xy:2, swap:3}[s]; },",
+      "replace": "  at(s){ return {sq:1, two:2, xy:3, swap:0}[s]; },",
       "run": "verify"
     },
     {
-      "name": "trapslip: line numbers off by one",
-      "find": "  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },",
-      "replace": "  at(s){ return {width:0, sq:2, double:1, half:3}[s]; },",
+      "name": "tanslip: a swap with equal slopes",
+      "find": "    if(S.slip==='swap') return r.p!==r.q;\n",
+      "replace": "    if(S.slip==='swap') return true;\n",
       "run": "verify"
     },
     {
-      "name": "trapslip: big fractions",
-      "find": "  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },",
-      "replace": "  small(f){ return Math.abs(f[0])<=999; },",
+      "name": "tanslip: a height of 0",
+      "find": "|| !r.h || !r.p || !r.q || !v.h || !v.p || !v.q) return false;",
+      "replace": "|| !r.p || !r.q || !v.p || !v.q) return false;",
       "run": "verify"
     },
     {
-      "name": "trapslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];",
+      "name": "tanslip: the xy slip with x equal to y",
+      "find": "    if(S.slip==='xy') return v.q!==r.q;\n",
+      "replace": "    if(S.slip==='xy') return true;\n",
       "run": "verify"
     },
     {
-      "name": "trapslip: the same curve twice",
-      "find": "    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }",
-      "replace": "    S=this.build(prev && prev.slip);",
+      "name": "tanslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], F=this.P();",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], F=this.P();",
       "run": "verify"
     },
     {
-      "name": "trapslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
+      "name": "tanslip: the same surface twice",
+      "find": "  same(A,B){ return ['a','b','c','x','y'].every(k=>A[k]===B[k]); },",
+      "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "trapslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]",
+      "name": "tanslip: the slope along y held wrong",
+      "find": "return `Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: ${this.slopeY(S,r,'x')}.`;",
+      "replace": "return `Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: ${this.slopeY(S,r,'y')}.`;",
+      "run": "verify"
+    },
+    {
+      "name": "tanslip: the plane put right is the slipped one",
+      "find": "return `${this.named(S)} Done right, the plane is ${F.plane(S,[r.h,r.p,r.q])}.",
+      "replace": "return `${this.named(S)} Done right, the plane is ${F.plane(S,this.carry(S).v)}.",
+      "run": "verify"
+    },
+    {
+      "name": "tanslip: no first try counted",
+      "find": "      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PLANE MENDER'",
+      "replace": "      Sfx.good(); this.firstTry=0;\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PLANE MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "tanslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See a tangent plane worked out, and find the line where it goes wrong']]",
       "replace": "]",
       "run": "verify"
     },
     {
-      "name": "trapslip: Tome silent",
-      "find": " Or find the slip: see T worked out, and find the line that goes wrong.",
-      "replace": "",
+      "name": "tanslip: Tome silent",
+      "find": " Or find the slip: see a tangent plane worked out, and find the wrong line.</div>",
+      "replace": "</div>",
       "run": "verify"
     }
   ]

@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeCross');
     t.eq('the cross product workshop opens', await t.screen(), 's-cross');
     await t.tapText(/In or out\?/);
-    t.eq('in or out is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('in or out is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('turning v by hand steps aside', away);
 

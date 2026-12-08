@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeTrigInt');
     t.eq('the trig integral workshop opens', await t.screen(), 's-trigint');
     await t.tapText(/Sign or size\?/);
-    t.eq('sign or size is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('sign or size is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('undoing a wave by hand steps aside', away);
 

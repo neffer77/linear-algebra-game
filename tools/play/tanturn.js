@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeTanLine');
     t.eq('the tangent line workshop opens', await t.screen(), 's-tanline');
     await t.tapText(/Too high or too low\?/);
-    t.eq('too high or too low is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('too high or too low is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 

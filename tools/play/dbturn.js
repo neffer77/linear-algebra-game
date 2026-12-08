@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeDoubling');
     t.eq('the doubling workshop opens', await t.screen(), 's-double');
     await t.tapText(/More or less\?/);
-    t.eq('more or less is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('more or less is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('walking by hand steps aside', away);
 

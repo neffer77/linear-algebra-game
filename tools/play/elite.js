@@ -58,7 +58,7 @@ module.exports = {
     const dice = await t.ev(() => {
       const r = R._r, out = [];
       Game.s.cleared['0:1'] = true;
-      R._r = () => 0.05; out.push(Elite.roll(REALMS[0].foes[1], true).elite);    // under one in four: an elite, the first twist
+      R._r = () => 0.01; out.push(Elite.roll(REALMS[0].foes[1], true).elite);    // well under one in four: an elite, and the first twist of any list under a hundred
       R._r = () => 0.9; out.push(Elite.roll(REALMS[0].foes[1], true).elite || 'plain');
       R._r = () => 0.1; out.push(Elite.roll(REALMS[0].foes[1], false).elite || 'plain');
       R._r = r;

@@ -157,6 +157,16 @@ const SUITES = [
   require('./play/barbelite'),  // a sixteenth elite twist: every miss leaves a barb that pricks until a right answer pulls it out
   require('./play/thiefelite'),  // a seventeenth elite twist: every miss takes a handful of the win's gold, and two right in a row win one back
   require('./play/sealelite'),  // an eighteenth elite twist: the satchel is sealed until two right in a row break it, and every miss seals it again
+  require('./play/brittelite'),  // a nineteenth elite twist: it hits a quarter harder, but every three right in a row crack a fifth of its health off
+  require('./play/gloatelite'),  // a twentieth elite twist: every miss sets it gloating, and the next right answer lands double
+  require('./play/seethelite'),  // a twenty-first elite twist: every miss in a row stokes it a fifth harder, until a right answer cools it
+  require('./play/stubbornelite'),  // a twenty-second elite twist: a second go after a miss lands no blow, so only a first answer hurts it
+  require('./play/waningelite'), // a twenty-third twist: right answers sap its blows a tenth, a miss wins two tenths back
+  require('./play/bleedingelite'), // a twenty-fourth twist: right answers open cuts that bleed it, a miss binds one
+  require('./play/reelingelite'), // a twenty-fifth twist: three right in a row leave it reeling, so its next blow at a miss goes wide
+  require('./play/knowingelite'), // a twenty-sixth twist: on a topic you have made solid, a right answer lands half again as hard and so does its blow at a miss
+  require('./play/cornerelite'), // a twenty-seventh twist: down to a third of its health, a right answer lands double and so does its blow at a miss
+  require('./play/drowsyelite'), // a twenty-eighth twist: until your first miss wakes it, every right answer lands half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -327,11 +337,13 @@ const SUITES = [
   require('./play/scoutodds'),     // the scouting offer says what the weak point is worth in blows
   require('./play/bossweak'),      // a victory names the boss's weak point, your mastery, and a drill
   require('./play/dbturn'),        // the doubling workshop's More or less? mode, played through its buttons
+  require('./play/dbslip'),        // find the line where y worked out under y′ = ky goes wrong
   require('./play/rivalfell'),     // felled by Sir Corvin: he gloats, and the retries duel him again
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
+  require('./play/pathslip'), // find the slip: the line where dz/dt worked out goes wrong
   require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
@@ -400,9 +412,11 @@ const SUITES = [
   require('./play/meanvalue'), // match a tangent to the chord by hand
   require('./play/chordpick'), // see a curve and its chord, pick which of four numbers is c
   require('./play/chordturn'), // see four curves with their chords, call whether each c lies left of the middle, at it, or right
+  require('./play/cdslip'), // find the line where c, the chord's parallel tangent point, goes wrong
   require('./play/tanline'),   // estimate f(x) from the tangent at a and measure the miss
   require('./play/estpick'),   // see a curve and an x near a, pick which of four numbers is the tangent's estimate
   require('./play/tanturn'),   // see four curves, call each tangent estimate too high, too low or exact
+  require('./play/estslip'),   // find the line where a tangent line estimate goes wrong
   require('./play/arclen'),    // lay chords along a curve and watch them close in on its length
   require('./play/arcpick'),  // see a curve, pick which of four integrals is its length
   require('./play/logistic'),  // step a population toward its ceiling and watch the rate rise and fall
@@ -412,6 +426,7 @@ const SUITES = [
   require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
   require('./play/simppick'),  // see a quartic and its heights, pick which number is Simpson's estimate
   require('./play/simpturn'),  // see four curves cut into strips, call whether Simpson's estimate is over the area, exact or under
+  require('./play/simpslip'),  // see Simpson's estimate worked in four lines, and find the line where it goes wrong
   require('./play/trappick'),  // see a curve and its heights, pick which number is the trapezoid estimate
   require('./play/trapturn'),  // see four curves cut into strips, call each estimate over, exact or under
   require('./play/trapslip'),  // see a trapezoid estimate worked in four lines, and find the line where it goes wrong
@@ -442,14 +457,17 @@ const SUITES = [
   require('./play/dotpick'),  // see two arrows, pick which of four numbers is u·v
   require('./play/dotturn'),  // see four pairs of arrows, call each angle less than, exactly or more than 90°
   require('./play/dotshadow'), // see four pairs of arrows, and rank them by how far u's shadow reaches along v
+  require('./play/dotslip'),   // find the line where u's shadow on v goes wrong
   require('./play/antipick'), // see f, pick which of four F has f as its slope
   require('./play/antiturn'), // see four guesses F, call whether each is too steep, just right or too shallow for its f
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v
   require('./play/crossturn'), // call four pairs flat on the page: u × v out, in or zero
+  require('./play/crossslip'), // find the line where u × v goes wrong
   require('./play/undopick'), // see A, pick which of four matrices is A⁻¹
   require('./play/undosort'), // see four matrices, name what undoes each
+  require('./play/uvslip'),  // find the line where an inverse goes wrong
   require('./play/nullpick'), // see a flat A, pick which of four arrows it crushes
   require('./play/kermatch'), // see four flat matrices and four arrows, and match each matrix to the arrow it crushes
   require('./play/grampick'), // see u₁ and u₂, pick which of four numbers is c
@@ -464,6 +482,7 @@ const SUITES = [
   require('./play/newtonslip'), // see Newton's next guess worked in four lines, and find the line where it goes wrong
   require('./play/avgpick'), // see a curve and its area, pick which of four numbers is its average value
   require('./play/avgturn'), // see four curves, call each average above f at the middle, equal to it or below it
+  require('./play/agslip'),  // find the line where an average value goes wrong
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
   require('./play/georeach'), // step x along a power series and find how far it still adds up
   require('./play/rowmoves'), // work a 3×3 matrix down with row moves and keep track of its determinant
@@ -479,6 +498,7 @@ const SUITES = [
   require('./play/coverturn'), // see four fractions split in two, call whether A is bigger than B, the same or smaller
   require('./play/trigpick'), // see a wave to undo, pick which of four numbers is c
   require('./play/trigturn'), // see four waves with a guess F each, call whether F is right, flipped, or the wrong size
+  require('./play/trigslip'), // find the slip: the line where undoing a wave goes wrong
   require('./play/flippick'), // see a cubic, pick which of four numbers is where its bend flips
   require('./play/shaperead'), // read a curve's four points: rises or falls, cup or cap
   require('./play/tailpick'), // see an endless area, pick which of four numbers it closes in on
@@ -496,6 +516,7 @@ const SUITES = [
   require('./play/flowmatch'), // see the arrows of x′ = Ax, pick which of four matrices drew them
   require('./play/tanpick'), // see a surface and a point, pick which of four planes touches it there
   require('./play/planeturn'), // see four surfaces, call each above its tangent plane, below it or crossing it
+  require('./play/tanslip'), // find the line where a tangent plane goes wrong
   require('./play/cisternpick'), // see a spring's flow, pick which of four numbers is the total after so many hours
   require('./play/cisternsketch'), // see a spring's flow, set the total at the end of each hour and draw F
   require('./play/invpick'), // see a rising curve and a point, pick which of four numbers is the slope of its inverse there
