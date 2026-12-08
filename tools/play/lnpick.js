@@ -31,11 +31,11 @@ module.exports = {
       /Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeLogDiff');
     t.eq('the log slope workshop opens', await t.screen(), 's-logdiff');
-    t.eq('working by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('working by hand is the pressed mode', await pressed(t), 'true,false,false,false');
 
     await t.ev(() => R.seed(7474));
     await t.tapText(/Which slope of ln y\?/);
-    t.eq('which slope of ln y is now the pressed mode', await pressed(t), 'false,true,false');
+    t.eq('which slope of ln y is now the pressed mode', await pressed(t), 'false,true,false,false');
     t.ok('the curves, the figure, the x steps, the rules, the readout and the goals step aside', await hidden(t, 'lgSets') && await hidden(t, 'lgFig') && await hidden(t, 'lgXRow') && await hidden(t, 'lgModes') && await hidden(t, 'lgRead') && await hidden(t, 'lgGoalPanel'));
     t.ok('the rule is stated before anything is asked', (await t.ev(() => document.getElementById('lqBox').innerText)).startsWith(
       'Taking ln turns a product into a sum and a power into a number in front'));

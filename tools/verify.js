@@ -6129,7 +6129,7 @@ const arenaEliteNotes = (() => {
   const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
   const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
-  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating' && k !== 'seething' && k !== 'stubborn' && k !== 'waning' && k !== 'bleeding' && k !== 'reeling' && k !== 'knowing' && k !== 'cornered' && k !== 'drowsy').join(), 'kinds', Ar.eliteKinds().join());
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating' && k !== 'seething' && k !== 'stubborn' && k !== 'waning' && k !== 'bleeding' && k !== 'reeling' && k !== 'knowing' && k !== 'cornered' && k !== 'drowsy' && k !== 'patient' && k !== 'haunted' && k !== 'doubting').join(), 'kinds', Ar.eliteKinds().join());
   const seen = {};
   for (let w = 1; w <= 60; w++) {
     const elite = w % 5 === 3;
@@ -10638,11 +10638,11 @@ const lnTurnNotes = (() => {
     return { a, c, e, m, b, d, x, s, u, v, w, T, tr, noChain, plus, noDiv, why, as, sum, mid, yy, curve: `x${sp(a)}·(${lin(m, b)})${sp(c)} ÷ (${lin(1, d)})${sp(e)}` };
   });
   if (S.ROUNDS.length !== 6) fail('lnturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
-  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>')) fail('lnturn', 'host', 'the tabs do not name the third');
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, call whether y is rising, level or falling, or find the slip"></div>')) fail('lnturn', 'host', 'the tabs do not name the third');
   const host = cut('const LogDiff = {', '\n};\n');
-  if (!host.includes(",['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]")) fail('lnturn', 'host', 'the third tab is not drawn');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();")) fail('lnturn', 'host', 'the calls are not drawn in the pick box');
-  if (!html.includes('pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>')) fail('lnturn', 'tome', 'the Tome does not tell of the calls');
+  if (!host.includes(",['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling'],")) fail('lnturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : this.tab==='turn' ? LnTurn.html() : LnSlip.html();")) fail('lnturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling. Or find the slip in y′ worked out.</div>')) fail('lnturn', 'tome', 'the Tome does not tell of the calls');
   const seen = new Set(), trapsSeen = new Set();
   let checks = 0, wrongs = 0, panes = 0;
   const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
@@ -13067,7 +13067,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 28 && E.ORDER.every(k => E.KINDS[k]), 'twenty-eight', 'the twists the fight rolls moved; this check copies twenty-eight');
+  want(E.ORDER.length === 31 && E.ORDER.every(k => E.KINDS[k]), 'thirty-one', 'the twists the fight rolls moved; this check copies thirty-one');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -24885,12 +24885,12 @@ const lnPickNotes = (() => {
     cut('const LnPick = {', '/* ---------- The log slope workshop: when x is in the base') + 'return LnPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const LogDiff = {', '\n};\n');
-  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, call whether y is rising, level or falling, or find the slip"></div>\n    <div class="panel">\n      <div id="lqBox"></div>')) fail('lnpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['lgXRow', 'lgGoalPanel']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('lnpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('lnpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
   if (!host.includes("[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],") || !host.includes('aria-pressed="${this.tab===t}" onclick="LogDiff.setTab(\'${t}\')"')) fail('lnpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('lnpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!host.includes("document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : this.tab==='turn' ? LnTurn.html() : LnSlip.html();\n    if(pick) return;")) fail('lnpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
   if (!html.includes('see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it:')) fail('lnpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
@@ -40657,14 +40657,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 28 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 31 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle', 'gloating', 'seething', 'stubborn', 'waning', 'bleeding', 'reeling', 'knowing', 'cornered', 'drowsy'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 28 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle', 'gloating', 'seething', 'stubborn', 'waning', 'bleeding', 'reeling', 'knowing', 'cornered', 'drowsy', 'patient', 'haunted', 'doubting'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 31 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 28 && S.twistLine(true) === head + 'Every twist felled this sitting, all 28: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 31 && S.twistLine(true) === head + 'Every twist felled this sitting, all 31: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -40680,7 +40680,7 @@ const twistsFelledNotes = (() => {
 })();
 console.log(`  twists felled      ${pad(twistsFelledNotes.checks.toLocaleString(), 12)}  (the elite twists felled this sitting, said on the card and marked in the Bestiary)`);
 /* Twists, in the tally: once a twist has fallen the sitting's tally says how
-   many of the twenty-eight it has felled beside the elites, all twenty-eight once they are,
+   many of the thirty-one it has felled beside the elites, all thirty-one once they are,
    and a repeat or a plain win leaves the count as it was. */
 const twistTallyNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -40709,7 +40709,7 @@ const twistTallyNotes = (() => {
   want(!/Game\.s\.twists/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the twenty-eight twists are felled)`);
+console.log(`  twist tally        ${pad(twistTallyNotes.checks.toLocaleString(), 12)}  (the sitting's tally says how many of the thirty-one twists are felled)`);
 /* Call out an elite. A counted campaign win over an elite, while the
    sitting still has twists to fell, offers a call on the victory card: the
    same foe again at once, as an elite with a twist not yet felled. A plain
@@ -40807,7 +40807,7 @@ const freshTwistsNotes = (() => {
   return { checks };
 })();
 console.log(`  fresh twists       ${pad(freshTwistsNotes.checks.toLocaleString(), 12)}  (an elite comes with a twist not yet felled this sitting, while any are left)`);
-/* The full set. The win that fells the last of the twenty-eight twists this sitting
+/* The full set. The win that fells the last of the thirty-one twists this sitting
    drops an epic find at the least: a sure chest, as every elite's is, raised
    as a realm march's is. Only that win, only counted, and the card says so. */
 const fullSetNotes = (() => {
@@ -40845,7 +40845,7 @@ const fullSetNotes = (() => {
   want(!/Game\.s\.(fullset|fullSet)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
-console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the twenty-eight twists felled this sitting drops an epic find at the least)`);
+console.log(`  full set           ${pad(fullSetNotes.checks.toLocaleString(), 12)}  (the last of the thirty-one twists felled this sitting drops an epic find at the least)`);
 /* A shifting elite: a ninth twist. After its first riddle, a fresh riddle on
    the topic just asked is moved to another topic of the fight's lot, picked
    as the fight picks, wherever the lot holds another; a lot of one keeps it;
@@ -41149,7 +41149,7 @@ const twinEliteNotes = (() => {
   want(html.includes("    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom\n    this.twinUp=false;   // nor has any twin stepped in\n"), 'reset', 'a fight starts with a twin already up');
   want(html.includes('          ${Elite.climbLine(this)}\n          ${Elite.twinLine(this)}\n'), 'card wired', 'the victory card does not say the twin fell');
   want(html.includes("    const tw=Elite.twinTele(this);\n    if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }\n"), 'tele wired', 'the twin is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
   want(!/Game\.s\.twin/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41215,7 +41215,7 @@ const regrowEliteNotes = (() => {
   want(html.includes("    this.twinUp=false;   // nor has any twin stepped in\n    this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole\n"), 'reset', 'a fight starts with roots already cut');
   want(html.includes('          ${Elite.twinLine(this)}\n          ${Elite.regrowLine(this)}\n'), 'card wired', 'the victory card does not say what it regrew');
   want(html.includes("    const rg=Elite.regrowTele(this);\n    if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }\n"), 'tele wired', 'its regrowth is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
   want(!/Game\.s\.(regrown|rootsCut)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41290,7 +41290,7 @@ const barbEliteNotes = (() => {
   want(html.includes("    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n"), 'reset', 'a fight starts with barbs in');
   want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n'), 'card wired', 'the victory card does not say what the barbs cost');
   want(html.includes("    const bb=Elite.barbTele(this);\n    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n"), 'tele wired', 'its barbs are not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
   want(!/Game\.s\.(barbs|barbsIn|pulled|pricked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41364,7 +41364,7 @@ const thiefEliteNotes = (() => {
   want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 4 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
   want(html.includes("    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n"), 'reset', 'a fight starts with handfuls held');
   want(html.includes("    const th=Elite.thiefTele(this);\n    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }\n"), 'tele wired', 'its grip is not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
   want(!/Game\.s\.(hands|handsIn|handsBack|handRun)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41496,7 +41496,7 @@ const brittleEliteNotes = (() => {
   want(html.includes("    this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked\n"), 'reset', 'a fight starts with a crack counted');
   want(html.includes("    const bt=Elite.brittleTele(this);\n    if(bt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bt; tg.style.display='block'; }\n"), 'tele wired', 'its run is not said above its riddles');
   want(html.includes('          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n'), 'card wired', 'the victory card does not say how it cracked');
-  want(html.includes("k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
+  want(html.includes("k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
   want(!/Game\.s\.(brRun|brCracks|brCracked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41515,7 +41515,7 @@ const gloatingEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.gloating;
-  want(E.ORDER[19] === 'gloating' && E.ORDER.length === 28 && K && K.nm === 'Gloating' && K.ic === '😏' && K.say === 'every miss sets it gloating, off its guard, so your next right answer lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '😏').length === 1, 'kind', 'the dice never bring a gloating elite, or its sign is another\'s');
+  want(E.ORDER[19] === 'gloating' && E.ORDER.length === 31 && K && K.nm === 'Gloating' && K.ic === '😏' && K.say === 'every miss sets it gloating, off its guard, so your next right answer lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '😏').length === 1, 'kind', 'the dice never bring a gloating elite, or its sign is another\'s');
   // an elite's usual health, and its kind's blow
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'gloating');
@@ -41571,7 +41571,7 @@ const gloatingEliteNotes = (() => {
   want(html.includes("    this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard\n"), 'reset', 'a fight starts with a gloat counted');
   want(html.includes("    const gl=Elite.gloatTele(this);\n    if(gl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gl; tg.style.display='block'; }\n"), 'tele wired', 'its gloat is not said above its riddles');
   want(html.includes('          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n'), 'card wired', 'the victory card does not say how often it was caught');
-  want(html.includes("k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a gloating elite');
+  want(html.includes("k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a gloating elite');
   want(!/Game\.s\.(gloat|glHit|glGloats|glCaught)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41590,7 +41590,7 @@ const seethingEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.seething;
-  want(E.ORDER[20] === 'seething' && E.ORDER.length === 28 && K && K.nm === 'Seething' && K.ic === '😤' && K.say === 'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.' && E.ORDER.filter(k => E.KINDS[k].ic === '😤').length === 1, 'kind', 'the dice never bring a seething elite, or its sign is another\'s');
+  want(E.ORDER[20] === 'seething' && E.ORDER.length === 31 && K && K.nm === 'Seething' && K.ic === '😤' && K.say === 'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.' && E.ORDER.filter(k => E.KINDS[k].ic === '😤').length === 1, 'kind', 'the dice never bring a seething elite, or its sign is another\'s');
   // an elite's usual health, and its kind's usual blow to start
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'seething');
@@ -41645,7 +41645,7 @@ const seethingEliteNotes = (() => {
   want(html.includes("    this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool\n"), 'reset', 'a fight starts with it stoked');
   want(html.includes("    const sh=Elite.seetheTele(this);\n    if(sh){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sh; tg.style.display='block'; }\n"), 'tele wired', 'how hot it runs is not said above its riddles');
   want(html.includes('          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n'), 'card wired', 'the victory card does not say how often it was cooled');
-  want(html.includes("k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a seething elite');
+  want(html.includes("k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a seething elite');
   want(!/Game\.s\.(seHeat|seTop|seCooled|seBase)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41663,7 +41663,7 @@ const stubbornEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.stubborn;
-  want(E.ORDER[21] === 'stubborn' && E.ORDER.length === 28 && K && K.nm === 'Stubborn' && K.ic === '🪨' && K.say === 'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.' && E.ORDER.filter(k => E.KINDS[k].ic === '🪨').length === 1, 'kind', 'the dice never bring a stubborn elite, or its sign is another\'s');
+  want(E.ORDER[21] === 'stubborn' && E.ORDER.length === 31 && K && K.nm === 'Stubborn' && K.ic === '🪨' && K.say === 'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.' && E.ORDER.filter(k => E.KINDS[k].ic === '🪨').length === 1, 'kind', 'the dice never bring a stubborn elite, or its sign is another\'s');
   // an elite's usual health and blow
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'stubborn');
@@ -41706,7 +41706,7 @@ const stubbornEliteNotes = (() => {
   const tw = next.indexOf("    const sb=Elite.stubbornTele(this);\n    if(sb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sb; tg.style.display='block'; }\n");
   want(tw > 0 && tw > next.indexOf('this.cur = buildQuestion(key, diff);') && tw > next.indexOf('this.coup=Coup.ready(this);'), 'tele wired', 'it is not said above its riddles, or said before the second go is known');
   want(html.includes('          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n'), 'card wired', 'the victory card does not say how many blows it shrugged off');
-  want(html.includes("k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a stubborn elite');
+  want(html.includes("k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a stubborn elite');
   want(!/Game\.s\.stShrugs\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41725,7 +41725,7 @@ const waningEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.waning;
-  want(E.ORDER[22] === 'waning' && E.ORDER.length === 28 && K && K.nm === 'Waning' && K.ic === '🌒' && K.say === 'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌒').length === 1, 'kind', 'the dice never bring a waning elite, or its sign is another\'s');
+  want(E.ORDER[22] === 'waning' && E.ORDER.length === 31 && K && K.nm === 'Waning' && K.ic === '🌒' && K.say === 'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌒').length === 1, 'kind', 'the dice never bring a waning elite, or its sign is another\'s');
   // an elite's usual health, and its kind's usual blow to start
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'waning');
@@ -41792,7 +41792,7 @@ const waningEliteNotes = (() => {
   want(html.includes("    this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped\n"), 'reset', 'a fight starts with it sapped');
   want(html.includes("    const wn=Elite.waneTele(this);\n    if(wn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wn; tg.style.display='block'; }\n"), 'tele wired', 'how sapped it is is not said above its riddles');
   want(html.includes('          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n'), 'card wired', 'the victory card does not say how far it waned');
-  want(html.includes("k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a waning elite');
+  want(html.includes("k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a waning elite');
   want(!/Game\.s\.(wnSap|wnTop|wnBack|wnBase)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41813,7 +41813,7 @@ const bleedEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.bleeding;
-  want(E.ORDER[23] === 'bleeding' && E.ORDER.length === 28 && K && K.nm === 'Bleeding' && K.ic === '🔪' && K.say === 'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.' && E.ORDER.filter(k => E.KINDS[k].ic === '🔪').length === 1, 'kind', 'the dice never bring a bleeding elite, or its sign is another\'s');
+  want(E.ORDER[23] === 'bleeding' && E.ORDER.length === 31 && K && K.nm === 'Bleeding' && K.ic === '🔪' && K.say === 'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.' && E.ORDER.filter(k => E.KINDS[k].ic === '🔪').length === 1, 'kind', 'the dice never bring a bleeding elite, or its sign is another\'s');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'bleeding' }, mode: 'campaign', emax: 100, ehp: 60, cuts: 0, cutsIn: 0, bound: 0, bled: 0 }, o || {});
   // what a cut bleeds, by the foe's full health
   for (const [mx, b] of [[100, 3], [50, 2], [10, 1], [1, 1], [0, 1], [217, 7], [250, 8], [400, 12]]) want(E.bleedsBy(fight({ emax: mx })) === b, 'bleeds ' + mx, String(E.bleedsBy(fight({ emax: mx }))));
@@ -41867,7 +41867,7 @@ const bleedEliteNotes = (() => {
   want(html.includes("    this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite\n"), 'reset', 'a fight starts with cuts open');
   want(html.includes("    const bl=Elite.bleedTele(this);\n    if(bl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bl; tg.style.display='block'; }\n"), 'tele wired', 'its cuts are not said above its riddles');
   want(html.includes('          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n'), 'card wired', 'the victory card does not say what its cuts cost it');
-  want(html.includes("k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a bleeding elite');
+  want(html.includes("k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a bleeding elite');
   want(!/Game\.s\.(cuts|cutsIn|bound|bled)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41888,7 +41888,7 @@ const reelEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.reeling;
-  want(E.ORDER[24] === 'reeling' && E.ORDER.length === 28 && K && K.nm === 'Reeling' && K.ic === '😵' && K.say === 'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.' && E.ORDER.filter(k => E.KINDS[k].ic === '😵').length === 1, 'kind', 'the dice never bring a reeling elite, or its sign is another\'s');
+  want(E.ORDER[24] === 'reeling' && E.ORDER.length === 31 && K && K.nm === 'Reeling' && K.ic === '😵' && K.say === 'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.' && E.ORDER.filter(k => E.KINDS[k].ic === '😵').length === 1, 'kind', 'the dice never bring a reeling elite, or its sign is another\'s');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'reeling' }, mode: 'campaign', emax: 100, ehp: 60, reelRun: 0, reels: false, reeled: 0, wentWide: 0 }, o || {});
   // three right in a row leave it reeling; a miss breaks the run; a first meeting builds nothing
   { const B = fight(), f0 = floats.length;
@@ -41939,7 +41939,7 @@ const reelEliteNotes = (() => {
   want(html.includes("    this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady\n"), 'reset', 'a fight starts with it reeling');
   want(html.includes("    const rl=Elite.reelTele(this);\n    if(rl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rl; tg.style.display='block'; }\n"), 'tele wired', 'how near it is to reeling is not said above its riddles');
   want(html.includes('          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n'), 'card wired', 'the victory card does not say how often it reeled');
-  want(html.includes("k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a reeling elite');
+  want(html.includes("k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a reeling elite');
   want(!/Game\.s\.(reelRun|reels|reeled|wentWide)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -41962,7 +41962,7 @@ const knowEliteNotes = (() => {
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, M, {}, 600);
   want(M.label(0.85) === 'solid' && M.label(0.84) === 'steady', 'bands', 'the band of a topic moved; this check reads solid from 0.85');
   const K = E.KINDS.knowing;
-  want(E.ORDER[25] === 'knowing' && E.ORDER.length === 28 && K && K.nm === 'Knowing' && K.ic === '🦉' && K.say === 'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦉').length === 1, 'kind', 'the dice never bring a knowing elite, or its sign is another\'s');
+  want(E.ORDER[25] === 'knowing' && E.ORDER.length === 31 && K && K.nm === 'Knowing' && K.ic === '🦉' && K.say === 'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦉').length === 1, 'kind', 'the dice never bring a knowing elite, or its sign is another\'s');
   const fight = (was, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'knowing' }, mode: 'campaign', lastMastery: was === null ? null : { mastered: false, was }, lessonIs: () => false, kHits: 0, kBites: 0 }, o || {});
   want(E.KNOW === 1.5, 'half again', 'a known riddle no longer lands half again as hard');
   // solid before the answer: half again both ways
@@ -42001,16 +42001,16 @@ const knowEliteNotes = (() => {
     want(E.knowLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.knowLine(fight(0, o)));
   // wired into the fight: the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);');
   want(rec > 0 && hit > rec, 'sharp wired', 'a right answer on a solid topic does not land half again as hard, or is weighed before the answer is recorded');
-  const bit = html.indexOf("      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard\n      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
+  const bit = html.indexOf("      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard\n      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'bite wired', 'its blow at a miss on a solid topic does not land half again as hard, or before a second wind can hold it');
   const noted = html.indexOf("    Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three right in a row leave a reeling elite reeling, steadied by a miss\n    Elite.knowNote(this, ok);   // and a knowing elite counts a right answer or a miss on a solid topic\n");
   want(noted > bit, 'noted', 'the fight does not count a riddle on a solid topic after it');
   want(html.includes("    this.kHits=0; this.kBites=0;   // and a knowing elite has fought nothing on a solid topic\n"), 'reset', 'a fight starts with riddles on solid topics already counted');
   want(html.includes("    const kn=Elite.knowTele(this);\n    if(kn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+kn; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle is on a solid topic is not said above it');
   want(html.includes('          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n'), 'card wired', 'the victory card does not count riddles on solid topics');
-  want(html.includes("k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a knowing elite');
+  want(html.includes("k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a knowing elite');
   want(!/Game\.s\.(kHits|kBites)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -42031,7 +42031,7 @@ const cornerEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.cornered;
-  want(E.ORDER[26] === 'cornered' && E.ORDER.length === 28 && K && K.nm === 'Cornered' && K.ic === '🐗' && K.say === 'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.' && E.ORDER.filter(k => E.KINDS[k].ic === '🐗').length === 1, 'kind', 'the dice never bring a cornered elite, or its sign is another\'s');
+  want(E.ORDER[26] === 'cornered' && E.ORDER.length === 31 && K && K.nm === 'Cornered' && K.ic === '🐗' && K.say === 'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.' && E.ORDER.filter(k => E.KINDS[k].ic === '🐗').length === 1, 'kind', 'the dice never bring a cornered elite, or its sign is another\'s');
   want(E.CORNER === 3 && E.AT_BAY === 2, 'a third, double', 'it is no longer cornered at a third, or no longer lands double');
   const fight = (ehp, emax, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'cornered' }, mode: 'campaign', ehp, emax, cnNow: false, cnSaid: false, cnHits: 0, cnBites: 0 }, o || {});
   // down to a third or less, and standing: at bay
@@ -42081,16 +42081,16 @@ const cornerEliteNotes = (() => {
     want(E.cornerLine(fight(0, 300, o)) === line(t), 'card ' + JSON.stringify(o), E.cornerLine(fight(0, 300, o)));
   // wired into the fight: armed as the answer is recorded, the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);');
   want(rec > 0 && hit > rec, 'corner wired', 'a right answer while it is cornered does not land double, or is weighed before it is armed');
-  const bit = html.indexOf("      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
+  const bit = html.indexOf("      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'gore wired', 'its blow at a miss while cornered does not land double, or before a second wind can hold it');
   const noted = html.indexOf("    Elite.knowNote(this, ok);   // and a knowing elite counts a right answer or a miss on a solid topic\n    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is\n");
   want(noted > bit, 'noted', 'the fight does not count a riddle fought cornered after it');
   want(html.includes("    this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered elite is not cornered yet\n"), 'reset', 'a fight starts with its foe already cornered');
   want(html.includes("    const cn=Elite.cornerTele(this);\n    if(cn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cn; tg.style.display='block'; }\n"), 'tele wired', 'whether it is cornered is not said above a riddle');
   want(html.includes('          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n'), 'card wired', 'the victory card does not count the riddles it lasted cornered');
-  want(html.includes("k!=='knowing' && k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a cornered elite');
+  want(html.includes("k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a cornered elite');
   want(!/Game\.s\.(cnNow|cnSaid|cnHits|cnBites)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -42111,7 +42111,7 @@ const drowsyEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.drowsy;
-  want(E.ORDER[27] === 'drowsy' && E.ORDER.length === 28 && K && K.nm === 'Drowsy' && K.ic === '😴' && K.say === 'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '😴').length === 1, 'kind', 'the dice never bring a drowsy elite, or its sign is another\'s');
+  want(E.ORDER[27] === 'drowsy' && E.ORDER.length === 31 && K && K.nm === 'Drowsy' && K.ic === '😴' && K.say === 'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '😴').length === 1, 'kind', 'the dice never bring a drowsy elite, or its sign is another\'s');
   want(E.ASLEEP === 1.5, 'half again', 'a right answer while it sleeps no longer lands half again as hard');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'drowsy' }, mode: 'campaign', ehp: 200, emax: 300, dzNow: false, dzWoke: false, dzHits: 0 }, o || {});
   // asleep until the first miss, and armed as each answer is given
@@ -42156,18 +42156,275 @@ const drowsyEliteNotes = (() => {
     want(E.dozeLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.dozeLine(fight(o)));
   // wired into the fight: armed as the answer is recorded, the strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n    Elite.dozeArm(this);   // and whether a drowsy elite still slept\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);');
   want(rec > 0 && hit > rec, 'doze wired', 'a right answer while it sleeps does not land half again as hard, or is weighed before it is armed');
   const noted = html.indexOf("    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is\n    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss\n");
   want(noted > hit, 'noted', 'the fight does not count a right answer it slept through after it');
   want(html.includes("    this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy elite starts asleep\n"), 'reset', 'a fight starts with its foe already awake');
   want(html.includes("    const dz=Elite.dozeTele(this);\n    if(dz){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+dz; tg.style.display='block'; }\n"), 'tele wired', 'whether it sleeps is not said above a riddle');
   want(html.includes('          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n'), 'card wired', 'the victory card does not count the right answers it slept through');
-  want(html.includes("k!=='cornered' && k!=='drowsy'); },"), 'arena', 'the Arena or the Deep can send a drowsy elite');
+  want(html.includes("k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a drowsy elite');
   want(!/Game\.s\.(dzNow|dzWoke|dzHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  drowsy elite       ${pad(drowsyEliteNotes.checks.toLocaleString(), 12)}  (a twenty-eighth twist: until your first miss wakes it, every right answer lands half again as hard)`);
+/* A patient elite: a twenty-ninth twist where a first miss is a lesson and a
+   second is a lapse. In the campaign, the first time the knight misses a
+   riddle on a topic it lets the miss go and lands no blow; from then on
+   every miss on that topic lets its blow land double. Right answers are
+   fought as usual. The topic, and whether a miss on it was let go already,
+   are read as the answer is given, so the miss it lets go is not yet
+   doubled. Each miss it lets go and each it doubles is called out, above
+   each riddle it says which this topic would be, and the victory card says
+   how many it let go and doubled. Any other foe or a fight outside the
+   campaign is fought as usual, and the Arena and the Deep never send one.
+   Nothing is saved. */
+const patientEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('patient', key, msg); };
+  const floats = [];
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
+  const K = E.KINDS.patient;
+  want(E.ORDER[28] === 'patient' && E.ORDER.length === 31 && K && K.nm === 'Patient' && K.ic === '🧘' && K.say === 'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧘').length === 1, 'kind', 'the dice never bring a patient elite, or its sign is another\'s');
+  want(E.LAPSE === 2, 'double', 'a miss on a topic it let go no longer lands double');
+  const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'patient' }, mode: 'campaign', cur: { key: 'dot' }, ptKey: null, ptOnce: false, ptLet: [], ptBites: 0 }, o || {});
+  // answer the riddle on the topic in hand: armed, the blow at a miss weighed, then noted
+  const go = (B, key, ok, dmg) => { B.cur = { key }; E.patienceArm(B); const d = ok ? null : E.spare(B, dmg); E.patienceNote(B, ok); return d; };
+  {
+    const B = fight();
+    want(E.spare(B, 30) === 30, 'unarmed', 'a blow is weighed before an answer is armed');
+    // right answers are fought as usual, and let nothing go
+    let f0 = floats.length;
+    want(go(B, 'dot', true) === null && !B.ptLet.length && !B.ptBites && floats.length === f0, 'right', JSON.stringify(B));
+    // the first miss on a topic lands no blow, and is called out once
+    f0 = floats.length;
+    want(go(B, 'dot', false, 30) === 0, 'let go', 'the first miss on a topic still lands a blow');
+    want(B.ptLet.join() === 'dot' && !B.ptBites && floats.length === f0 + 1 && floats[f0][2] === 'LET GO' && floats[f0][0] === 560 && floats[f0][4] === true, 'let go said', JSON.stringify([B, floats.slice(f0)]));
+    // a right answer on it after leaves it let go
+    go(B, 'dot', true);
+    want(B.ptLet.join() === 'dot' && !B.ptBites && floats.length === f0 + 1, 'right after', JSON.stringify(B));
+    // every miss on it after lands double, each counted and called out
+    for (let i = 1; i <= 2; i++) {
+      f0 = floats.length;
+      want(go(B, 'dot', false, 30) === 60, 'lapse ' + i, 'a later miss on a topic it let go does not land double');
+      want(B.ptBites === i && B.ptLet.join() === 'dot' && floats.length === f0 + 1 && floats[f0][2] === 'AGAIN? ×2' && floats[f0][0] === 560 && floats[f0][4] === true, 'lapse said ' + i, JSON.stringify([B, floats.slice(f0)]));
+    }
+    // another topic is a first miss of its own
+    want(go(B, 'cross', false, 24) === 0 && B.ptLet.join() === 'dot,cross' && B.ptBites === 2, 'second topic', JSON.stringify(B));
+    want(go(B, 'cross', false, 24) === 48 && B.ptBites === 3, 'second topic lapse', JSON.stringify(B));
+    // a blow already turned aside stays turned aside, and still counts
+    want(go(B, 'det', false, 0) === 0 && B.ptLet.join() === 'dot,cross,det', 'no blow', JSON.stringify(B));
+    want(go(B, 'det', false, 0) === 0 && B.ptBites === 4, 'no blow lapse', JSON.stringify(B));
+    // a riddle with no topic is fought as usual
+    f0 = floats.length;
+    want(go(B, undefined, false, 30) === 30 && B.ptKey === null && floats.length === f0 && B.ptBites === 4 && B.ptLet.length === 3, 'no topic', JSON.stringify(B));
+  }
+  // another foe, another mode, or nothing at all
+  for (const el of [...E.ORDER.filter(x => x !== 'patient'), undefined]) {
+    const B = fight({ foe: { nm: 'X', elite: el } });
+    want(go(B, 'dot', false, 30) === 30 && go(B, 'dot', false, 30) === 30 && !B.ptLet.length && !B.ptBites && E.patienceTele(B) === '' && E.patienceLine(B) === '', 'other ' + el, 'another foe is patient');
+  }
+  for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
+    const B = fight({ mode });
+    want(go(B, 'dot', false, 30) === 30 && go(B, 'dot', false, 30) === 30 && !B.ptLet.length && !B.ptBites && E.patienceTele(B) === '' && E.patienceLine(B) === '', 'mode ' + mode, 'it was patient outside the campaign');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.patienceArm(n); E.patienceNote(n, false); want(E.spare(n, 30) === 30 && E.patienceTele(n) === '' && E.patienceLine(n) === '', 'none', 'no foe is patient'); }
+  // said above each riddle, read off the riddle's own topic
+  const tele = s => `<span id="elitePatientTele" style="color:#9fe0c0">🧘 <b>Patient</b>: ${s}</span>`;
+  const fresh = tele('it has not let a miss on this topic go yet, so a miss on it now lands no blow.'), once = tele('it has let a miss on this topic go already, so a miss on it now lets its blow land double.');
+  want(E.patienceTele(fight()) === fresh, 'tele fresh', E.patienceTele(fight()));
+  want(E.patienceTele(fight({ ptLet: ['dot'] })) === once, 'tele once', E.patienceTele(fight({ ptLet: ['dot'] })));
+  want(E.patienceTele(fight({ ptLet: ['cross'] })) === fresh, 'tele other topic', E.patienceTele(fight({ ptLet: ['cross'] })));
+  const line = s => `<div id="elitePatientLine" style="color:#9fe0c0;font-weight:800;margin-top:6px">🧘 ${s}</div>`;
+  for (const [o, t] of [[{}, 'You never missed, so it never had a miss to let go.'],
+    [{ ptLet: ['dot'] }, 'It let your first miss on one topic go without a blow, and you never missed a topic twice.'],
+    [{ ptLet: ['dot'], ptBites: 1 }, 'It let your first miss on one topic go without a blow, and one more miss on a topic it had let go landed double.'],
+    [{ ptLet: ['dot', 'cross', 'det'], ptBites: 4 }, 'It let your first miss on 3 topics go without a blow, and 4 more misses on topics it had let go landed double.']])
+    want(E.patienceLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.patienceLine(fight(o)));
+  // wired into the fight: armed as the answer is recorded, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
+  const rec = html.indexOf('    Elite.dozeArm(this);   // and whether a drowsy elite still slept\n    Elite.patienceArm(this);   // and the topic, and whether a patient elite let a miss on it go already\n');
+  const blow = html.indexOf('      dmg=Elite.gore(this, dmg);   // and a cornered elite\'s lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n');
+  want(rec > 0 && blow > rec, 'spare wired', 'its blow at a miss is not weighed, or is weighed before the answer is armed');
+  const noted = html.indexOf("    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss\n    Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled\n");
+  want(noted > blow, 'noted', 'the fight does not note a miss it let go after its blow');
+  want(html.includes("    this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient elite has let no miss go yet\n"), 'reset', 'a fight starts with misses already let go');
+  want(html.includes("    const pt=Elite.patienceTele(this);\n    if(pt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pt; tg.style.display='block'; }\n"), 'tele wired', 'what a miss on this topic would do is not said above a riddle');
+  want(html.includes('          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n'), 'card wired', 'the victory card does not count the misses it let go');
+  want(html.includes("k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a patient elite');
+  want(!/Game\.s\.(ptKey|ptOnce|ptLet|ptBites)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  patient elite      ${pad(patientEliteNotes.checks.toLocaleString(), 12)}  (a twenty-ninth twist: it lets your first miss on each topic go without a blow, but a second miss on one lands double)`);
+/* A haunted elite: a thirtieth twist where a miss leaves unfinished
+   business. In the campaign, every miss on a topic leaves a ghost of that
+   topic behind, and the next right answer on that topic lands double and
+   lays the ghost to rest; a later miss on it raises a ghost again. Misses
+   are fought as usual. The topic, and whether a ghost of it haunts the
+   foe, are read as the answer is given. Each ghost raised and laid is
+   called out, above each riddle it says whether a ghost of this topic
+   haunts it, and the victory card says how many were raised and laid. Any
+   other foe or a fight outside the campaign is fought as usual, and the
+   Arena and the Deep never send one. Nothing is saved. */
+const hauntedEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('haunted', key, msg); };
+  const floats = [];
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
+  const K = E.KINDS.haunted;
+  want(E.ORDER[29] === 'haunted' && E.ORDER.length === 31 && K && K.nm === 'Haunted' && K.ic === '👻' && K.say === 'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.' && E.ORDER.filter(k => E.KINDS[k].ic === '👻').length === 1, 'kind', 'the dice never bring a haunted elite, or its sign is another\'s');
+  want(E.LAY === 2, 'double', 'a right answer on a haunted topic no longer lands double');
+  const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'haunted' }, mode: 'campaign', cur: { key: 'dot' }, hnKey: null, hnOnce: false, hnGhosts: [], hnRaised: 0, hnLaid: 0 }, o || {});
+  // answer the riddle on the topic in hand: armed, the strike's weight read, then noted
+  const go = (B, key, ok) => { B.cur = { key }; E.hauntArm(B); const w = E.lay(B); E.hauntNote(B, ok); return w; };
+  {
+    const B = fight();
+    want(E.lay(B) === 1, 'unarmed', 'a strike is weighed before an answer is armed');
+    // a right answer with no ghost lands as usual, and raises or lays nothing
+    let f0 = floats.length;
+    want(go(B, 'dot', true) === 1 && !B.hnGhosts.length && !B.hnRaised && !B.hnLaid && floats.length === f0, 'right', JSON.stringify(B));
+    // a miss raises a ghost of its topic, called out once
+    f0 = floats.length;
+    want(go(B, 'dot', false) === 1, 'miss weight', 'a miss is weighed as a strike');
+    want(B.hnGhosts.join() === 'dot' && B.hnRaised === 1 && !B.hnLaid && floats.length === f0 + 1 && floats[f0][2] === 'A GHOST RISES' && floats[f0][0] === 560 && floats[f0][4] === true, 'raised', JSON.stringify([B, floats.slice(f0)]));
+    // a second miss on a haunted topic raises no second ghost
+    f0 = floats.length;
+    go(B, 'dot', false);
+    want(B.hnGhosts.join() === 'dot' && B.hnRaised === 1 && floats.length === f0, 'one ghost', JSON.stringify(B));
+    // a right answer on another topic is fought as usual
+    want(go(B, 'cross', true) === 1 && B.hnGhosts.join() === 'dot' && !B.hnLaid, 'other topic', JSON.stringify(B));
+    // the next right answer on it lands double and lays the ghost, called out
+    f0 = floats.length;
+    want(go(B, 'dot', true) === 2, 'laid double', 'a right answer on a haunted topic does not land double');
+    want(!B.hnGhosts.length && B.hnLaid === 1 && B.hnRaised === 1 && floats.length === f0 + 1 && floats[f0][2] === 'LAID TO REST ×2' && floats[f0][0] === 610 && floats[f0][4] === true, 'laid', JSON.stringify([B, floats.slice(f0)]));
+    // once laid, the next right answer on it lands as usual
+    want(go(B, 'dot', true) === 1 && B.hnLaid === 1, 'laid once', JSON.stringify(B));
+    // a later miss raises it again, and it can be laid again
+    go(B, 'dot', false); go(B, 'det', false);
+    want(B.hnGhosts.join() === 'dot,det' && B.hnRaised === 3, 'raised again', JSON.stringify(B));
+    want(go(B, 'det', true) === 2 && go(B, 'dot', true) === 2 && !B.hnGhosts.length && B.hnLaid === 3, 'laid again', JSON.stringify(B));
+    // a riddle with no topic is fought as usual
+    f0 = floats.length;
+    want(go(B, undefined, false) === 1 && go(B, undefined, true) === 1 && B.hnKey === null && floats.length === f0 && B.hnRaised === 3 && B.hnLaid === 3, 'no topic', JSON.stringify(B));
+  }
+  // another foe, another mode, or nothing at all
+  for (const el of [...E.ORDER.filter(x => x !== 'haunted'), undefined]) {
+    const B = fight({ foe: { nm: 'X', elite: el } });
+    want(go(B, 'dot', false) === 1 && go(B, 'dot', true) === 1 && !B.hnGhosts.length && !B.hnRaised && !B.hnLaid && E.hauntTele(B) === '' && E.hauntLine(B) === '', 'other ' + el, 'another foe is haunted');
+  }
+  for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
+    const B = fight({ mode });
+    want(go(B, 'dot', false) === 1 && go(B, 'dot', true) === 1 && !B.hnGhosts.length && !B.hnRaised && !B.hnLaid && E.hauntTele(B) === '' && E.hauntLine(B) === '', 'mode ' + mode, 'it was haunted outside the campaign');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.hauntArm(n); E.hauntNote(n, false); E.hauntNote(n, true); want(E.lay(n) === 1 && E.hauntTele(n) === '' && E.hauntLine(n) === '', 'none', 'no foe is haunted'); }
+  // said above each riddle, read off the riddle's own topic
+  const tele = s => `<span id="eliteHauntTele" style="color:#c8b8ff">👻 <b>Haunted</b>: ${s}</span>`;
+  const clear = tele('no ghost of this topic haunts it, so a right answer on it lands as usual, and a miss on it leaves a ghost behind.'), ghost = tele('a ghost of this topic haunts it, so a right answer on it now lands double and lays the ghost to rest.');
+  want(E.hauntTele(fight()) === clear, 'tele clear', E.hauntTele(fight()));
+  want(E.hauntTele(fight({ hnGhosts: ['dot'] })) === ghost, 'tele ghost', E.hauntTele(fight({ hnGhosts: ['dot'] })));
+  want(E.hauntTele(fight({ hnGhosts: ['cross'] })) === clear, 'tele other topic', E.hauntTele(fight({ hnGhosts: ['cross'] })));
+  const line = s => `<div id="eliteHauntLine" style="color:#c8b8ff;font-weight:800;margin-top:6px">👻 ${s}</div>`;
+  for (const [o, t] of [[{}, 'You never missed, so no ghost ever haunted it.'],
+    [{ hnRaised: 1 }, 'Your misses left a ghost behind, and you never laid it to rest.'],
+    [{ hnRaised: 3 }, 'Your misses left 3 ghosts behind, and you never laid one to rest.'],
+    [{ hnRaised: 1, hnLaid: 1 }, 'Your misses left a ghost behind, and one right answer on a haunted topic landed double and laid its ghost to rest.'],
+    [{ hnRaised: 4, hnLaid: 2 }, 'Your misses left 4 ghosts behind, and 2 right answers on haunted topics landed double and laid their ghosts to rest.']])
+    want(E.hauntLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.hauntLine(fight(o)));
+  // wired into the fight: armed as the answer is recorded, weighed in a right answer's strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
+  const rec = html.indexOf('    Elite.patienceArm(this);   // and the topic, and whether a patient elite let a miss on it go already\n    Elite.hauntArm(this);   // and whether a ghost of the topic haunts a haunted elite\n');
+  const strike = html.indexOf(' * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);\n');
+  want(rec > 0 && strike > rec, 'lay wired', 'a right answer on a haunted topic is not weighed, or is weighed before the answer is armed');
+  const noted = html.indexOf("    Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled\n    Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest\n");
+  want(noted > strike, 'noted', 'the fight does not note a ghost after the strike');
+  want(html.includes("    this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet\n"), 'reset', 'a fight starts haunted');
+  want(html.includes("    const hn=Elite.hauntTele(this);\n    if(hn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hn; tg.style.display='block'; }\n"), 'tele wired', 'whether a ghost of this topic haunts it is not said above a riddle');
+  want(html.includes('          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n'), 'card wired', 'the victory card does not count the ghosts');
+  want(html.includes("k!=='patient' && k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a haunted elite');
+  want(!/Game\.s\.(hnKey|hnOnce|hnGhosts|hnRaised|hnLaid)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  haunted elite      ${pad(hauntedEliteNotes.checks.toLocaleString(), 12)}  (a thirtieth twist: every miss leaves a ghost of its topic, and the next right answer on that topic lands double and lays it to rest)`);
+/* A doubting elite: a thirty-first twist, the other side of a knowing one.
+   In the campaign, a right answer on a topic not yet solid before it was
+   answered lands half again as hard, and a right answer on a topic already
+   solid lands only half as hard. Misses are fought as usual. Solid is read
+   as the band stood before this answer; a first meeting and a riddle worked
+   out for you are neither. Above each riddle it says which this one is, and
+   the victory card counts the right answers it doubted and scoffed at. Any
+   other foe or a fight outside the campaign is fought as usual, and the
+   Arena and the Deep never send one. Nothing is saved. */
+const doubtEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('doubting', key, msg); };
+  const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
+  const ms = html.indexOf('\n  label(m){'), M = { label: new Function('return {' + html.slice(ms, html.indexOf('\n', ms + 2)) + '};')().label };
+  const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, M, {}, 600);
+  want(M.label(0.85) === 'solid' && M.label(0.84) === 'steady', 'bands', 'the band of a topic moved; this check reads solid from 0.85');
+  const K = E.KINDS.doubting;
+  want(E.ORDER[30] === 'doubting' && E.ORDER.length === 31 && K && K.nm === 'Doubting' && K.ic === '🤨' && K.say === 'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🤨').length === 1, 'kind', 'the dice never bring a doubting elite, or its sign is another\'s');
+  want(E.DOUBT === 1.5 && E.SCOFF === 0.5, 'weights', 'a doubted or scoffed-at right answer no longer lands half again or half as hard');
+  const fight = (was, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'doubting' }, mode: 'campaign', lastMastery: was === null ? null : { mastered: false, was }, lessonIs: () => false, dbHits: 0, dbScoffs: 0 }, o || {});
+  // not solid before the answer, even if the answer makes it solid: a right answer lands half again as hard, and only a right answer is counted
+  for (const [was, k] of [[0.84, 'steady'], [0.5, 'shaky'], [0, 'new'], [undefined, 'no was']]) {
+    const B = fight(was), f0 = floats.length;
+    want(E.doubtOf(B) === 'unsure' && E.doubt(B) === 1.5, 'unsure ' + k, JSON.stringify([E.doubtOf(B), E.doubt(B)]));
+    E.doubtNote(B, false); want(!B.dbHits && !B.dbScoffs && floats.length === f0, 'miss ' + k, 'a miss on a topic still being learned is counted');
+    E.doubtNote(B, true); want(B.dbHits === 1 && !B.dbScoffs && floats.length === f0 + 1 && floats[f0][2] === 'STILL LEARNING ×1.5' && floats[f0][0] === 610 && floats[f0][4] === true, 'hit ' + k, JSON.stringify([B, floats[f0]]));
+  }
+  // solid before the answer: a right answer lands only half as hard
+  for (const was of [0.85, 0.9, 1]) {
+    const B = fight(was), f0 = floats.length;
+    want(E.doubtOf(B) === 'solid' && E.doubt(B) === 0.5, 'solid ' + was, JSON.stringify([E.doubtOf(B), E.doubt(B)]));
+    E.doubtNote(B, false); want(!B.dbHits && !B.dbScoffs && floats.length === f0, 'solid miss ' + was, 'a miss on a solid topic is counted');
+    E.doubtNote(B, true); want(B.dbScoffs === 1 && !B.dbHits && floats.length === f0 + 1 && floats[f0][2] === 'IT SCOFFS ×½' && floats[f0][0] === 610 && floats[f0][4] === true, 'scoff ' + was, JSON.stringify([B, floats[f0]]));
+  }
+  // a meeting, or worked out for you: fought as usual
+  for (const [B, k] of [[fight(null), 'shown'], [fight(0.95, { lessonIs: f => f === 'meet' }), 'meet solid'], [fight(0.2, { lessonIs: f => f === 'meet' }), 'meet new']]) {
+    const f0 = floats.length; E.doubtNote(B, true); E.doubtNote(B, false);
+    want(E.doubtOf(B) === null && E.doubt(B) === 1 && !B.dbHits && !B.dbScoffs && floats.length === f0, 'usual ' + k, JSON.stringify(B));
+  }
+  // another foe, another mode, or nothing at all
+  for (const el of [...E.ORDER.filter(x => x !== 'doubting'), undefined]) {
+    for (const was of [0.2, 0.95]) {
+      const B = fight(was, { foe: { nm: 'X', elite: el } }); E.doubtNote(B, true);
+      want(E.doubtOf(B) === null && E.doubt(B) === 1 && !B.dbHits && !B.dbScoffs && E.doubtTele(B) === '' && E.doubtLine(B) === '', 'other ' + el + ' ' + was, 'another foe doubts');
+    }
+  }
+  for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
+    const B = fight(0.2, { mode }); E.doubtNote(B, true);
+    want(E.doubt(B) === 1 && !B.dbHits && E.doubtTele(B) === '' && E.doubtLine(B) === '', 'mode ' + mode, 'it doubted outside the campaign');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) want(E.doubtOf(n) === null && E.doubt(n) === 1 && E.doubtTele(n) === '' && E.doubtLine(n) === '', 'none', 'no foe doubts');
+  // said above each riddle, read off the riddle's own topic as it stands
+  const tele = s => `<span id="eliteDoubtTele" style="color:#ffc48a">🤨 <b>Doubting</b>: ${s}</span>`;
+  const on = 'this riddle is on a topic you have made solid, so it scoffs: a right answer lands only half as hard.', off = 'this riddle is on a topic you are still learning, so it doubts you: a right answer lands half again as hard.';
+  G.s.topicStats = { dot: { m: 0.9 }, det: { m: 0.85 }, eig: { m: 0.84 }, cross: {} };
+  for (const [key, t] of [['dot', on], ['det', on], ['eig', off], ['cross', off], ['span', off]])
+    want(E.doubtTele(fight(0, { cur: { key } })) === tele(t), 'tele ' + key, E.doubtTele(fight(0, { cur: { key } })));
+  want(E.doubtTele(fight(0)) === tele(off), 'tele none', 'a fight with no riddle yet says it is on a solid topic');
+  const line = s => `<div id="eliteDoubtLine" style="color:#ffc48a;font-weight:800;margin-top:6px">🤨 ${s}</div>`;
+  for (const [o, t] of [[{}, 'No right answer of yours came on a topic it could doubt or scoff at.'],
+    [{ dbHits: 1 }, 'One right answer on topics you are still learning landed half again as hard, and it never scoffed at one on a solid topic.'],
+    [{ dbHits: 3 }, '3 right answers on topics you are still learning landed half again as hard, and it never scoffed at one on a solid topic.'],
+    [{ dbHits: 2, dbScoffs: 1 }, '2 right answers on topics you are still learning landed half again as hard, and one on a solid topic landed only half as hard.'],
+    [{ dbScoffs: 4 }, 'No right answers on topics you are still learning landed half again as hard, and 4 on solid topics landed only half as hard.']])
+    want(E.doubtLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.doubtLine(fight(0, o)));
+  // wired into the fight: weighed in a right answer's strike after the answer is recorded, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
+  const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
+  const strike = html.indexOf(' * Elite.lay(this) * Elite.doubt(this);\n');
+  want(rec > 0 && strike > rec, 'doubt wired', 'a right answer is not weighed by its band, or is weighed before the answer is recorded');
+  const noted = html.indexOf("    Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest\n    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at\n");
+  want(noted > strike, 'noted', 'the fight does not count a doubted right answer after the strike');
+  want(html.includes("    this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet\n"), 'reset', 'a fight starts with right answers already doubted');
+  want(html.includes("    const db=Elite.doubtTele(this);\n    if(db){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+db; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle is doubted or scoffed at is not said above it');
+  want(html.includes('          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n'), 'card wired', 'the victory card does not count the doubted right answers');
+  want(html.includes("k!=='haunted' && k!=='doubting'); },"), 'arena', 'the Arena or the Deep can send a doubting elite');
+  want(!/Game\.s\.(dbHits|dbScoffs)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  doubting elite     ${pad(doubtEliteNotes.checks.toLocaleString(), 12)}  (a thirty-first twist: a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half)`);
 /* Reach higher. A campaign riddle below the top step can be swapped, before it
    is answered, for one a step harder on the same topic, which strikes for
    double if right. These checks run the module over stubs: when the swap is
@@ -42240,9 +42497,9 @@ const reachNotes = (() => {
   // wired into the fight
   want(html.includes("    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n"), 'reset', 'a fight starts with reaches carried over');
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
-  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
+  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
-  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -43697,6 +43954,584 @@ const dotSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  shadows mended           ${pad(dotSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the dot product workshop, every line read back off its button and checked from u and v alone, exactly one going wrong at its slip's own line, the shadow worked again as fractions and what is left seen square to v; ${dotSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the Gram–Schmidt workshop. Every round's four lines are
+   read back off their buttons as numbers and checked from u₁ and u₂ alone:
+   u₂·u₁ against the products of matching parts, u₁·u₁ against u₁'s parts
+   squared, c against lines 1 and 2 as written, cut down only where it cuts
+   down, and w against u₂ less c copies of u₁. Exactly one line must go
+   wrong, at the slip's own line and as the slip it is named, each line after
+   it following from it correctly, so the w shown does not stand square to
+   u₁. The right w is worked again here as fractions from scratch and checked
+   square to u₁. */
+const gramSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Gram = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const GramSlip = {', '\nconst Gram = {') + 'return GramSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('gramslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const frac = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fs_ = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; n /= g; d /= g; return d === 1 ? ng(n) : `${ng(n)}/${d}`; };
+  const read = () => txt(S.html().split('id="gssRead"')[1].replace(/^[^>]*>/, ''));
+  const P_ = '(\\(?−?\\d+\\)?)', F_ = '(−?\\d+(?:/\\d+)?)';
+  const l1 = new RegExp(`^u₂·u₁ = ${P_}·${P_} \\+ ${P_}·${P_} = (−?\\d+) ([−+]) (\\d+) = (−?\\d+)$`);
+  const l2 = new RegExp(`^u₁·u₁ = ${P_}² \\+ ${P_}² = (\\d+) \\+ (\\d+) = (\\d+)$`);
+  const l3 = new RegExp(`^c = (u₂·u₁ ÷ u₁·u₁|u₁·u₁ ÷ u₂·u₁) = (−?\\d+)/${P_}(?: = ${F_})?$`);
+  const l4 = new RegExp(`^w = u₂ ([−+]) c·u₁ = ⟨(−?\\d+), (−?\\d+)⟩ ([−+]) \\(?${F_}\\)?·⟨(−?\\d+), (−?\\d+)⟩ = ⟨${F_}, ${F_}⟩$`);
+  const KIND = ['negneg', 'other', 'flip', 'plus'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 4441; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, [a, b] = Q.u1, [p, q] = Q.u2, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([a, b].every(c => Number.isInteger(c) && Math.abs(c) <= 3) && [p, q].every(c => Number.isInteger(c) && Math.abs(c) <= 4), key, `u₁ or u₂ is not small: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.u1.join() + prev.u2.join() !== Q.u1.join() + Q.u2.join(), key, 'the same pair comes twice in a row'); }
+      prev = Q;
+      // the right step from scratch, as fractions over u₁·u₁, and w square to u₁
+      const N = p * a + q * b, D = a * a + b * b, w = [[p * D - N * a, D], [q * D - N * b, D]];
+      want(N !== 0 && a * q !== b * p && w[0][0] * a + w[1][0] * b === 0, key, `nothing to take away, u₂ along u₁, or w is not square to u₁: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` u₁ = ⟨${ng(a)}, ${ng(b)}⟩ , u₂ = ⟨${ng(p)}, ${ng(q)}⟩ 1 `), key, 'the rule, u₁ and u₂ are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="GramSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('gramslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('gramslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: u₂·u₁, matching parts multiplied and added
+      const f1 = m1.slice(1, 5).map(num), T = [num(m1[5]), (m1[6] === '−' ? -1 : 1) * +m1[7]], N1 = num(m1[8]);
+      want(f1.join() === [p, a, q, b].join() && N1 === T[0] + T[1], key, `line 1 does not take u₂'s and u₁'s parts, or gets its own sum wrong: ${L[0]}`);
+      ok[0] = T[0] === p * a && T[1] === q * b;
+      const pr = [p * a, q * b], flipd = [0, 1].filter(i => T[i] !== pr[i]);
+      kind[0] = flipd.length && flipd.every(i => [a, b][i] < 0 && [p, q][i] < 0 && T[i] === -pr[i]) && [0, 1].every(i => flipd.includes(i) || !([a, b][i] < 0 && [p, q][i] < 0)) ? 'negneg' : null;
+      // line 2: u₁·u₁, each part squared and added
+      const f2 = [num(m2[1]), num(m2[2])], V = [+m2[3], +m2[4]], D2 = +m2[5];
+      want(V[0] === f2[0] * f2[0] && V[1] === f2[1] * f2[1] && D2 === V[0] + V[1], key, `line 2 gets its own squares or sum wrong: ${L[1]}`);
+      ok[1] = f2.join() === [a, b].join();
+      kind[1] = f2.join() === [p, q].join() ? 'other' : null;
+      // line 3: c from lines 1 and 2 as written, cut down only where it cuts down
+      const n3 = num(m3[2]), d3 = num(m3[3]), c3 = m3[4] ? frac(m3[4]) : [n3, d3];
+      want(eq(c3, [n3, d3]) && (m3[4] ? low(c3) && !(n3 === c3[0] && d3 === c3[1] && d3 !== 1) : d3 > 1 && gcd(n3, d3) === 1), key, `line 3 does not cut its own division down right: ${L[2]}`);
+      want(m3[3].startsWith('(') === (d3 < 0), key, `line 3 does not bracket a negative bottom: ${L[2]}`);
+      ok[2] = m3[1] === 'u₂·u₁ ÷ u₁·u₁' && n3 === N1 && d3 === D2;
+      kind[2] = m3[1] === 'u₁·u₁ ÷ u₂·u₁' && n3 === D2 && d3 === N1 ? 'flip' : null;
+      // line 4: w, u₂ with line 3's c copies of u₁ taken away
+      const sg = m4[1], c4 = frac(m4[5]), uu2 = [num(m4[2]), num(m4[3])], uu1 = [num(m4[6]), num(m4[7])], ws = [frac(m4[8]), frac(m4[9])];
+      want(m4[1] === m4[4] && uu2.join() === [p, q].join() && uu1.join() === [a, b].join(), key, `line 4 does not write u₂ and u₁ with one sign: ${L[3]}`);
+      want(c4.join() === c3.join(), key, `line 4 does not carry c from line 3: ${L[3]}`);
+      const sgn = sg === '−' ? -1 : 1;
+      want(ws.every(low) && ws.every((f, i) => eq(f, [uu2[i] * c4[1] + sgn * c4[0] * uu1[i], c4[1]])), key, `line 4 gets its own sums wrong: ${L[3]}`);
+      ok[3] = sg === '−'; kind[3] = sg === '+' ? 'plus' : null;
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('gramslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!(eq(ws[0], w[0]) && eq(ws[1], w[1])), key, 'the w shown is right after all');
+      want([...w, ...ws].every(f => { const g = gcd(f[0], f[1]) || 1; return Math.abs(f[0] / g) <= 60 && f[1] / g <= 30; }), key, `w is written with big numbers: ${L[3]}`);
+      want(ws[0][0] * ws[1][1] * a + ws[1][0] * ws[0][1] * b !== 0, key, 'the w shown stands square to u₁ after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: multiply first with first, second with second, and add, minding the signs: u₂·u₁ = ${pn(p)}·${pn(a)} + ${pn(q)}·${pn(b)} = ${ng(p * a)} ${q * b < 0 ? '−' : '+'} ${Math.abs(q * b)} = ${ng(N)}.`,
+          `Line 2 holds: u₁·u₁ is u₁’s own parts squared and added: u₁·u₁ = ${pn(a)}² + ${pn(b)}² = ${a * a} + ${b * b} = ${D}.`,
+          `Line 3 holds: c is u₂·u₁ over u₁·u₁, so with lines 1 and 2 as they stand it is ${ng(N1)}/${pn(D2)}${fs_(N1, D2) === `${ng(N1)}/${D2}` ? '' : ' = ' + fs_(N1, D2)}.`,
+          `Line 4 holds: w is u₂ with c copies of u₁ taken away, so with line 3 as it stands it is ${L[3]}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="GramSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh pair after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'ANGLE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), vf = v => `⟨${v.map(f => fs_(f[0], f[1])).join(', ')}⟩`, cr = fs_(N, D), cp = cr.includes('/') || N * D < 0 ? `(${cr})` : cr;
+      const lead = [`Line 1 is the slip: it takes `, `Line 2 is the slip: it squares u₂’s parts, not u₁’s. c counts copies of u₁, so it divides by u₁·u₁: u₁·u₁ = ${pn(a)}² + ${pn(b)}² = ${a * a} + ${b * b} = ${D}.`,
+        `Line 3 is the slip: it turns c upside down, u₁·u₁ over u₂·u₁. c is u₂·u₁ over u₁·u₁: ${ng(N)}/${D}`,
+        `Line 4 is the slip: it adds the copies of u₁ rather than taking them away. w is what is left: w = u₂ − c·u₁ = ⟨${ng(p)}, ${ng(q)}⟩ − ${cp}·⟨${ng(a)}, ${ng(b)}⟩ = ${vf(w)}.`][at];
+      const after = ` Done right, w = ${vf(w)}, and w·u₁ = 0: it stands at a right angle to u₁. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said.startsWith(lead) && said.endsWith(after) && (at !== 0 || said.includes(`= ${ng(N)}. Done right`)), key, `after the find: ${said}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a pair dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { u1: [1, 2], u2: [3, 4], slip: 'other' }, B = { u1: [2, 1], u2: [3, 4], slip: 'flip' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : { u1: [1, 2], u2: [3, 4], slip: 'flip' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same pair', 'the same pair can come twice in a row'); }
+  want(script.includes("['slip','🔎 Find the slip','See one Gram–Schmidt step worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? GramPick.html() : this.tab==='turn' ? GramTurn.html() : GramSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Take copies away by hand, pick c, call each c, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see one step worked out, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  right angles mended      ${pad(gramSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Gram–Schmidt workshop, every line read back off its button and checked from u₁ and u₂ alone, exactly one going wrong at its slip's own line, w worked again as fractions and seen square to u₁; ${gramSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the log slope workshop. Every round's four lines are
+   read back off their buttons and checked from the curve and the point
+   alone: ln y against the log rules, the slope of ln y against line 1 as it
+   stands, y at the point against the curve, and y′ against lines 2 and 3.
+   Exactly one line goes wrong, at its slip's own line, and the y′ that is
+   put right is checked against a nudge of x either way. */
+const lnSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const LogDiff = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const LnSlip = {', '/* ---------- The log slope workshop: when x is in the base') + 'return LnSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0, nudged = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('lnslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const red = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return [n / g, d / g]; };
+  const add = (f, g) => red(f[0] * g[1] + g[0] * f[1], f[1] * g[1]);
+  const mul = (f, g) => red(f[0] * g[0], f[1] * g[1]);
+  const frac = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fsv = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const fpv = f => (f[1] === 1 && f[0] >= 0 ? String(f[0]) : `(${fsv(f)})`);
+  const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = t => (t === '' ? 1 : +[...t].map(c => SUPS.indexOf(c)).join(''));
+  const spw = n => (n === 1 ? '' : [...String(n)].map(d => SUPS[+d]).join(''));
+  const cof = n => (n === 1 ? '' : n + '·');
+  const linw = (m, b) => `${m === 1 ? '' : m}x ${b < 0 ? '− ' + -b : '+ ' + b}`;
+  const read = () => txt(S.html().split('id="lnsRead"')[1].replace(/^[^>]*>/, ''));
+  const F_ = '(−?\\d+(?:/\\d+)?)', P_ = '(\\(−?\\d+(?:/\\d+)?\\)|\\d+)', SP = `([${SUPS}]*)`;
+  const l1 = /^ln y = (?:(\d)·)?ln x \+ (?:(\d)·)?ln\((\d?)x ([−+]) (\d)\) ([−+]) (?:(\d)·)?ln\(x ([−+]) (\d)\)$/;
+  const l2 = /^y′\/y = (\d)\/x \+ (\d)(?:·(\d))?\/\((\d?)x ([−+]) (\d)\) ([−+]) (\d)\/\(x ([−+]) (\d)\)$/;
+  const l3 = new RegExp(`^At x = (\\d): y = (\\d)${SP}·(\\d+)${SP}(·| ÷ )(\\d+)${SP} = ${F_}$`);
+  const TM = '(\\d)/(\\d) \\+ (\\d+)/(\\d+) ([−+]) (\\d)/(\\d+)';
+  const l4a = new RegExp(`^y′ = y·\\(y′/y\\) = ${P_}·\\(${TM}\\) = ${P_}·${P_} = ${F_}$`);
+  const l4b = new RegExp(`^y′ = ${TM} = ${F_}$`);
+  const KIND = ['plus', 'chain', 'times', 'noY'];
+  const sgn = c => (c === '−' ? -1 : 1);
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 3571; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, { a, c, e, m, b, d, x } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const V = m * x + b, U = x + d;
+      want([a, c, m].every(n => Number.isInteger(n) && n >= 1 && n <= 3) && [1, 2].includes(e) && [1, 2, 3].includes(x) && [-3, -2, -1, 1, 2, 3, 4].includes(b) && [-2, -1, 1, 2, 3].includes(d), key, `a power, a piece or the point is out of range: ${JSON.stringify(Q)}`);
+      want(V >= 1 && U >= 1, key, `an inside is at or below 0 at the point: ${JSON.stringify(Q)}`);
+      want(b !== m * d, key, `the two pieces are one: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['a', 'c', 'e', 'm', 'b', 'd', 'x'].some(n => prev[n] !== Q[n]), key, 'the same curve comes twice in a row'); }
+      prev = Q;
+      // the right answer from scratch: y, the slope of ln y, and y′, as fractions
+      const Y = red(x ** a * V ** c, U ** e), F = add(add(red(a, x), red(c * m, V)), red(-e, U)), Z = mul(Y, F);
+      const yy = t => t ** a * (m * t + b) ** c / (t + d) ** e, h = 1e-5, dn = (yy(x + h) - yy(x - h)) / (2 * h);
+      want(Math.abs(dn - Z[0] / Z[1]) <= 1e-5 * Math.max(1, Math.abs(dn)), key, `y′ worked as ${fsv(Z)} does not agree with a nudge of x, ${dn}`); nudged++;
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` y = x${spw(a)}·(${linw(m, b)})${spw(c)} ÷ (${linw(1, d)})${spw(e)} , at x = ${x} 1 `), key, `the rule, y and its point are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LnSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((g, i) => +g[1] !== i + 1 || +g[2] !== i || +g[3] !== i + 1 || +g[5] !== i + 1 || g[4] !== g[6])) { fail('lnslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(g => g[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4a) || L[3].match(l4b);
+      if (!m1 || !m2 || !m3 || !m4) { fail('lnslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: ln y, the powers brought down, the top's logs added and the bottom's taken away
+      const c1 = [m1[1], m1[2], m1[7]].map(t => (t === undefined ? 1 : +t)), in1 = [m1[3] === '' ? 1 : +m1[3], sgn(m1[4]) * +m1[5], sgn(m1[8]) * +m1[9]];
+      want(c1.join() === [a, c, e].join() && in1.join() === [m, b, d].join() && (m1[1] === undefined) === (a === 1) && (m1[2] === undefined) === (c === 1) && (m1[7] === undefined) === (e === 1), key, `line 1 does not take y's own pieces and powers: ${L[0]}`);
+      ok[0] = m1[6] === '−'; kind[0] = m1[6] === '+' ? 'plus' : null;
+      // line 2: the slope of each ln in line 1, the sign of the bottom's term kept
+      const in2 = [m2[4] === '' ? 1 : +m2[4], sgn(m2[5]) * +m2[6], sgn(m2[9]) * +m2[10]];
+      want(+m2[1] === a && +m2[2] === c && +m2[8] === e && in2.join() === [m, b, d].join() && m2[7] === m1[6], key, `line 2 does not take line 1's powers, insides and signs: ${L[1]}`);
+      const mid2 = m2[3] === undefined ? +m2[2] : +m2[2] * +m2[3];
+      want(m2[3] === undefined || (+m2[3] === m && m > 1), key, `line 2 multiplies by something other than the m inside: ${L[1]}`);
+      ok[1] = mid2 === c * m; kind[1] = m > 1 && m2[3] === undefined ? 'chain' : null;
+      // line 3: y itself at the point, its own powers worked right
+      const xs = +m3[1], V3 = +m3[4], U3 = +m3[7], Y3 = frac(m3[9]);
+      want(xs === x && +m3[2] === x && sup(m3[3]) === a && V3 === V && sup(m3[5]) === c && U3 === U && sup(m3[8]) === e, key, `line 3 does not put x = ${x} into y's own pieces: ${L[2]}`);
+      const top = x ** a * V ** c, bot = U ** e, Y3w = m3[6] === '·' ? [top * bot, 1] : red(top, bot);
+      want(low(Y3) && eq(Y3, Y3w), key, `line 3 gets its own powers wrong: ${L[2]}`);
+      ok[2] = m3[6] === ' ÷ '; kind[2] = m3[6] === '·' ? 'times' : null;
+      // line 4: line 2 at the point, times line 3's y
+      const full = !!L[3].match(l4a), o = full ? 2 : 1, tm = m4.slice(o, o + 7);
+      want(+tm[0] === a && +tm[1] === x && +tm[2] === mid2 && +tm[3] === V && tm[4] === m2[7] && +tm[5] === e && +tm[6] === U, key, `line 4 does not put x = ${x} into line 2 as it stands: ${L[3]}`);
+      const F4 = add(add(red(+tm[0], +tm[1]), red(+tm[2], +tm[3])), red(sgn(tm[4]) * +tm[5], +tm[6])), Z4 = frac(m4[full ? 11 : 8]);
+      if (full) {
+        const Yp = frac(m4[1]), Yq = frac(m4[9]), Fq = frac(m4[10]);
+        want(Yp.join() === Y3.join() && Yq.join() === Y3.join() && fpv(Y3) === m4[1] && fpv(Y3) === m4[9] && eq(Fq, F4) && low(Fq) && fpv(Fq) === m4[10], key, `line 4 does not carry line 3's y, or sums its own terms wrong: ${L[3]}`);
+        want(low(Z4) && eq(Z4, mul(Y3, F4)), key, `line 4 multiplies wrong: ${L[3]}`);
+      } else want(low(Z4) && eq(Z4, F4), key, `line 4 sums its own terms wrong: ${L[3]}`);
+      ok[3] = full; kind[3] = full ? null : 'noY';
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${L[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('lnslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!eq(Z4, Z), key, `the y′ shown, ${fsv(Z4)}, is right after all`);
+      want([Y, Z, Y3, Z4].every(f => Math.abs(f[0]) <= 999 && f[1] <= 300), key, `y or y′ is too big to work by hand: ${L[2]} | ${L[3]}`);
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ln turns a product into a sum and a quotient into a difference, and brings each power down in front: ${L[0]}.`,
+          `Line 2 holds: the slope of each ln is the slope of its inside over the inside, times the power in front, so with line 1 as it stands: ${L[1]}.`,
+          `Line 3 holds: put x = ${x} into y itself: ${L[2]}.`,
+          `Line 4 holds: y′ is y times the slope of ln y, so with lines 2 and 3 as they stand: ${L[3]}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="LnSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'LOG UNTANGLER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      // the slip named and put right, every right line built here from the curve alone
+      const D = linw(1, d), M = linw(m, b), terms = `${a}/${x} + ${c * m}/${V} − ${e}/${U}`;
+      const R1 = `ln y = ${cof(a)}ln x + ${cof(c)}ln(${M}) − ${cof(e)}ln(${D})`;
+      const R2 = `y′/y = ${a}/x + ${m === 1 ? c : `${c}·${m}`}/(${M}) − ${e}/(${D})`;
+      const R3 = `At x = ${x}: y = ${x}${spw(a)}·${V}${spw(c)} ÷ ${U}${spw(e)} = ${fsv(Y)}`;
+      const R4 = `y′ = y·(y′/y) = ${fpv(Y)}·(${terms}) = ${fpv(Y)}·${fpv(F)} = ${fsv(Z)}`;
+      const lead = [`Line 1 is the slip: it adds ${cof(e)}ln(${D}), but (${D})${spw(e)} divides, and ln of a quotient takes the bottom’s ln away: ${R1}.`,
+        `Line 2 is the slip: it leaves out the ${m} inside ${M}. The slope of ln(${M}) is ${m}/(${M}), so ${R2}.`,
+        `Line 3 is the slip: it multiplies by ${U}${spw(e)}, but y divides by (${D})${spw(e)}: ${R3}.`,
+        `Line 4 is the slip: it stops at y′/y, the slope of ln y. y′ is y times that: ${R4}.`][at];
+      const said = read(), after = ` Done right, y′ = ${fsv(Z)} at x = ${x}, and a nudge of x either way agrees. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a curve dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { a: 1, c: 2, e: 1, m: 2, b: 1, d: 1, x: 2, slip: 'chain' }, B = { a: 2, c: 2, e: 1, m: 2, b: 1, d: 1, x: 2, slip: 'times' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'times' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve can come twice in a row'); }
+  // a curve that only reads wrong by a slip that changes nothing is never dealt
+  want(!S.ok({ a: 1, c: 1, e: 1, m: 1, b: 2, d: 1, x: 1, slip: 'chain' }), 'no slip', 'a chain slip with m = 1 is dealt, though it changes nothing');
+  want(!S.ok({ a: 1, c: 1, e: 1, m: 2, b: 2, d: 1, x: 1, slip: 'plus' }), 'one piece', 'a curve whose two pieces are one is dealt');
+  want(script.includes(",['slip','🔎 Find the slip','See y′ worked out by taking ln first, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? LnPick.html() : this.tab==='turn' ? LnTurn.html() : LnSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Work xˣ by hand, pick the slope of ln y, call whether y is rising, level or falling, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('say whether y is rising there, level, or falling. Or find the slip in y′ worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, nudged };
+})();
+console.log(`  logs untangled           ${pad(lnSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the log slope workshop, every line read back off its button and checked from the curve and the point alone, exactly one going wrong at its slip's own line, y′ worked again as fractions and matched by a nudge of x; ${lnSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the inverse slope workshop. Every round's four lines are
+   read back off their buttons and checked from the curve and u alone: the
+   slope of f against x³ + bx + c over d, the x that f sends to u, f′ at that
+   x against line 1 as it stands, and the flip against line 3. Exactly one
+   line goes wrong, at its slip's own line, and the g′(u) that is put right
+   is checked against a nudge of u on g itself, found by halving. */
+const invSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const InvSlope = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const InvSlip = {', '/* ---------- The inverse slope workshop: mirror the curve') + 'return InvSlip;')(R, env);
+  let rounds = 0, holds = 0, nudged = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('invslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace('−', '-');
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const red = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return [n / g, d / g]; };
+  const frac = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fsv = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const read = () => txt(S.html().split('id="ivsRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', F_ = '(−?\\d+(?:/\\d+)?)';
+  const l1 = /^f′\(x\) = (\()?(3)?x² \+ (\d)(?:\)\/(\d))?$/;
+  const l2 = new RegExp(`^f\\(${N_}\\) = ${N_}, so f′ is taken at x = ${N_}$`);
+  const l3 = new RegExp(`^f′\\(${N_}\\) = (\\()?(3·)?(\\(−\\d+\\)|\\d+)(²)? \\+ (\\d)(?:\\)/(\\d))? = ${F_}$`);
+  const l4a = new RegExp(`^g′\\(${N_}\\) = 1/f′\\(${N_}\\) = 1 ÷ (\\(−?\\d+(?:/\\d+)?\\)|\\d+) = ${F_}$`);
+  const l4b = new RegExp(`^g′\\(${N_}\\) = f′\\(${N_}\\) = ${F_}$`);
+  const KIND = ['noThree', 'atU', 'noSq', 'noFlip'];
+  const over = (d, t) => (d === 1 ? t : `(${t})/${d}`);
+  const pw = n => (n < 0 ? `(${ng(n)})` : String(n));
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, { b, c, d, p } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const top = p ** 3 + b * p + c, u = top / d;
+      want([-2, -1, 1, 2].includes(p) && Number.isInteger(b) && b >= 1 && b <= 6 && Number.isInteger(d) && d >= 1 && d <= 6 && Number.isInteger(c) && Math.abs(c) <= 12, key, `a piece of f or the point is out of range: ${JSON.stringify(Q)}`);
+      want(Number.isInteger(u) && Math.abs(u) <= 6 && u !== p, key, `u = ${u} is not whole and small, or is x itself: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['b', 'c', 'd', 'p'].some(n => prev[n] !== Q[n]), key, 'the same curve comes twice in a row'); }
+      prev = Q;
+      // the right answer from scratch: f′(p) and g′(u), and g′(u) against a nudge of u on g, found by halving
+      const Fr = red(3 * p * p + b, d), Gr = red(d, 3 * p * p + b);
+      const f = x => (x ** 3 + b * x + c) / d, g = v => { let lo = -50, hi = 50; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(mid) < v) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+      const h = 1e-4, gn = (g(u + h) - g(u - h)) / (2 * h);
+      want(Math.abs(g(u) - p) < 1e-9 && Math.abs(gn - Gr[0] / Gr[1]) <= 1e-6 * Math.max(1, Math.abs(gn)), key, `g′(${u}) worked as ${fsv(Gr)} does not agree with a nudge of u on g, ${gn}`); nudged++;
+      const h0 = S.html();
+      const fx = over(d, `x³ ${b === 1 ? '+ x' : '+ ' + b + 'x'}${c ? (c < 0 ? ' − ' : ' + ') + Math.abs(c) : ''}`);
+      want(h0.includes(`<span style="color:#a">f(x) = ${fx}</span>, g its inverse, at <span style="color:#b">u = ${ng(u)}</span>`) && txt(h0).startsWith(S.RULE + ' f(x) = '), key, `the rule, f and u are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="InvSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('invslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4a) || L[3].match(l4b);
+      if (!m1 || !m2 || !m3 || !m4) { fail('invslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the slope of f, over d, with or without the 3 x³ brings down
+      want(+m1[3] === b && (d === 1 ? !m1[1] && m1[4] === undefined : m1[1] === '(' && +m1[4] === d), key, `line 1 does not take f's own b and d: ${L[0]}`);
+      const k1 = m1[2] ? 3 : 1; ok[0] = k1 === 3; kind[0] = k1 === 1 ? 'noThree' : null;
+      // line 2: f(p) = u, and the x f′ is taken at
+      const X = num(m2[3]);
+      want(num(m2[1]) === p && num(m2[2]) === u, key, `line 2 does not send x = ${p} to u = ${u}: ${L[1]}`);
+      ok[1] = X === p; kind[1] = X === u ? 'atU' : null;
+      want(X === p || X === u, key, `line 2 takes f′ somewhere other than x or u: ${L[1]}`);
+      // line 3: line 1 as it stands, put in at line 2's x
+      const k3 = m3[3] ? 3 : 1, X3 = num(m3[4].replace(/[()]/g, '')), sq = !!m3[5], F3 = frac(m3[8]);
+      want(num(m3[1]) === X && X3 === X && k3 === k1 && +m3[6] === b && (d === 1 ? !m3[2] && m3[7] === undefined : m3[2] === '(' && +m3[7] === d), key, `line 3 does not put line 2's x into line 1 as it stands: ${L[2]}`);
+      want(m3[4] === pw(X), key, `line 3 writes its x unbracketed below 0: ${L[2]}`);
+      want(low(F3) && eq(F3, red(k3 * (sq ? X * X : X) + b, d)), key, `line 3 gets its own sum wrong: ${L[2]}`);
+      ok[2] = sq; kind[2] = sq ? null : 'noSq';
+      // line 4: 1 over line 3, at u
+      const flip = !!L[3].match(l4a), G4 = frac(m4[flip ? 4 : 3]);
+      want(num(m4[1]) === u && num(m4[2]) === X, key, `line 4 does not take u and line 2's x: ${L[3]}`);
+      if (flip) { const D4 = frac(m4[3]); want(eq(D4, F3) && m4[3] === (F3[1] === 1 && F3[0] >= 0 ? String(F3[0]) : `(${fsv(F3)})`) && low(G4) && eq(G4, red(F3[1], F3[0])), key, `line 4 does not flip line 3 as it stands: ${L[3]}`); }
+      else want(low(G4) && eq(G4, F3), key, `line 4 does not keep line 3 as it stands: ${L[3]}`);
+      ok[3] = flip; kind[3] = flip ? null : 'noFlip';
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(!eq(G4, Gr), key, `the slip leaves g′(u) right: ${L.join(' | ')}`);
+      if (Q.slip !== 'noFlip') want(!eq(F3, Fr) || Q.slip === 'atU' && X !== p, key, `the slip leaves f′ right where it is made: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(h1.includes(`disabled onclick="InvSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `MIRROR MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const w = read();
+      const right = [`f′(x) = ${over(d, `3x² + ${b}`)}`, `f(${ng(p)}) = ${ng(u)}, so f′ is taken at x = ${ng(p)}`, `f′(${ng(p)}) = ${over(d, `3·${pw(p)}² + ${b}`)} = ${fsv(Fr)}`, `g′(${ng(u)}) = 1/f′(${ng(p)}) = 1 ÷ ${Fr[1] === 1 && Fr[0] >= 0 ? String(Fr[0]) : `(${fsv(Fr)})`} = ${fsv(Gr)}`][at];
+      want(w.startsWith(`Line ${at + 1} is the slip: `) && w.includes(right + '. Done right') && w.includes(`Done right, g′(${ng(u)}) = ${fsv(Gr)}, and ${fsv(Gr)} × ${fsv(Fr)} = 1, as g(f(x)) = x asks. Here is a new one. `) && w.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${w.slice(0, 260)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(nudged === rounds && rounds === 840, 'rounds', `${rounds} rounds, ${nudged} nudged`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See an inverse slope worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? InvPick.html() : this.tab==='turn' ? InvTurn.html() : InvSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Mirror a curve by hand, pick the slope of an inverse, call it steeper or gentler, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in an inverse slope worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  mirrors mended           ${pad(invSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the inverse slope workshop, every line read back off its button and checked from f and u alone, exactly one going wrong at its slip's own line, g′(u) put right and matched by a nudge of u on g itself; ${invSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
+/* Find the slip in the eigenvector hunt. Every round's four lines are read
+   back off their buttons and checked from A and λ alone: A − λI against
+   the diagonal, v against row 1 as line 1 writes it, Av along A's rows, and
+   the check against λv. Exactly one line goes wrong, at its slip's own
+   line, the check always fails, and the v put right is seen to land on λv. */
+const eigSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Eigen = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const EigSpot = {', '/* ============ SPAN WORKSHOP ============') + 'return EigSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('eigslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const vw = v => `⟨${ng(v[0])}, ${ng(v[1])}⟩`;
+  const mw = M => `[${ng(M[0][0])} ${ng(M[0][1])}; ${ng(M[1][0])} ${ng(M[1][1])}]`;
+  const mul = (A, v) => [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]];
+  const same = (u, v) => u[0] === v[0] && u[1] === v[1];
+  const read = () => txt(S.html().split('id="egslRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', P_ = '(\\(?−?\\d+\\)?)';
+  const l1 = new RegExp(`^A − λI = \\[${N_} ${N_}; ${N_} ${N_}\\]$`);
+  const l2 = new RegExp(`^Row 1: ${P_}·x \\+ ${P_}·y = 0, so v = ⟨${N_}, ${N_}⟩$`);
+  const l3 = new RegExp(`^Av = ⟨${P_}·${P_} \\+ ${P_}·${P_}, ${P_}·${P_} \\+ ${P_}·${P_}⟩ = ⟨${N_}, ${N_}⟩$`);
+  const l4 = new RegExp(`^Check: (?:v = ⟨${N_}, ${N_}⟩|λv = ${P_}·⟨${N_}, ${N_}⟩ = ⟨${N_}, ${N_}⟩) (=|≠) Av, so v (is|is not) an eigenvector for λ = ${N_}$`);
+  const KIND = ['all', 'copy', 'cols', 'noL'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 2963; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, A = Q.A, [[a, b], [c, d]] = A, L = Q.L, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(A.flat().every(n => Number.isInteger(n) && Math.abs(n) <= 4) && (b || c), key, `A is not small whole numbers off the diagonal: ${JSON.stringify(Q)}`);
+      want(Number.isInteger(L) && L !== 0 && L !== 1 && (a - L) * (d - L) - b * c === 0, key, `λ = ${L} is not a whole eigenvalue of A other than 0 and 1: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(JSON.stringify(prev.A) !== JSON.stringify(A) || prev.L !== L, key, 'the same A and λ come twice in a row'); }
+      prev = Q;
+      // the right working from scratch: row 1 of A − λI turned, and Av = λv
+      const vr = [b, (L - a) || 0];
+      want((b || a !== L) && same(mul(A, vr), [L * vr[0] || 0, L * vr[1] || 0]), key, `⟨${vr}⟩ from row 1 is not an eigenvector: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` A = ${mw(A)} , λ = ${ng(L)} 1 `), key, 'the rule, A and λ are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="EigSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((g, i) => +g[1] !== i + 1 || +g[2] !== i || +g[3] !== i + 1 || +g[5] !== i + 1 || g[4] !== g[6])) { fail('eigslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const Ls = btns.map(g => g[6]), m1 = Ls[0].match(l1), m2 = Ls[1].match(l2), m3 = Ls[2].match(l3), m4 = Ls[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('eigslip', key, `a line does not read: ${Ls.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: A − λI
+      const M = [[num(m1[1]), num(m1[2])], [num(m1[3]), num(m1[4])]];
+      ok[0] = mw(M) === mw([[a - L, b], [c, d - L]]); kind[0] = mw(M) === mw([[a - L, b - L], [c - L, d - L]]) ? 'all' : null;
+      // line 2: v from row 1 of line 1
+      const row = [num(m2[1]), num(m2[2])], v = [num(m2[3]), num(m2[4])];
+      want(same(row, M[0]) && m2[1] === pn(row[0]) && m2[2] === pn(row[1]), key, `line 2 does not take row 1 of line 1: ${Ls[1]}`);
+      want(v[0] || v[1], key, `line 2's v is ⟨0, 0⟩: ${Ls[1]}`);
+      ok[1] = same(v, [row[1], -row[0] || 0]); kind[1] = same(v, row) ? 'copy' : null;
+      // line 3: Av, with line 2's v, along A's rows
+      const f3 = m3.slice(1, 9).map(num), Av = [num(m3[9]), num(m3[10])];
+      want(f3[1] === v[0] && f3[3] === v[1] && f3[5] === v[0] && f3[7] === v[1] && f3[0] === a && f3[6] === d && m3.slice(1, 9).every(t => t === pn(num(t))), key, `line 3 does not take line 2's v and A's own entries: ${Ls[2]}`);
+      want(Av[0] === f3[0] * f3[1] + f3[2] * f3[3] && Av[1] === f3[4] * f3[5] + f3[6] * f3[7], key, `line 3 sums its own products wrong: ${Ls[2]}`);
+      ok[2] = f3[2] === b && f3[4] === c; kind[2] = b !== c && f3[2] === c && f3[4] === b ? 'cols' : null;
+      // line 4: the check, against λv as lines 2 and 3 stand
+      const viaL = m4[3] !== undefined, W = viaL ? [num(m4[6]), num(m4[7])] : [num(m4[1]), num(m4[2])], eqs = m4[8] === '=', verdict = m4[9] === 'is';
+      want(num(m4[10]) === L, key, `line 4 checks for some other λ: ${Ls[3]}`);
+      if (viaL) want(num(m4[3]) === L && m4[3] === pn(L) && same([num(m4[4]), num(m4[5])], v) && same(W, [L * v[0] || 0, L * v[1] || 0]), key, `line 4 does not work λv from line 2's v: ${Ls[3]}`);
+      else want(same(W, v), key, `line 4 does not check line 2's v: ${Ls[3]}`);
+      want(eqs === same(W, Av) && verdict === eqs, key, `line 4 does not say what its own check finds: ${Ls[3]}`);
+      ok[3] = viaL; kind[3] = viaL ? null : 'noL';
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${Ls[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('eigslip', key, `${bad.length} lines go wrong, not one: ${Ls.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!eqs && !verdict, key, `the check passes after a slip: ${Ls[3]}`);
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: A − λI takes λ from the two diagonal entries only, so with λ = ${ng(L)}: ${Ls[0]}.`,
+          `Line 2 holds: row 1 sends ⟨x, y⟩ to 0 when v is the row turned, its two numbers swapped and one sign changed, so with line 1 as it stands: ${Ls[1]}.`,
+          `Line 3 holds: each entry of Av is a row of A times v, so with line 2’s v: ${Ls[2]}.`,
+          `Line 4 holds: v is an eigenvector when Av lands on λv, so with lines 2 and 3 as they stand: ${Ls[3]}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="EigSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the hunt');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh round after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'EIGEN MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      // the slip named and put right, each right line built here from A and λ alone
+      const Avr = mul(A, vr), Lvr = [L * vr[0] || 0, L * vr[1] || 0];
+      const R1 = `A − λI = ${mw([[a - L, b], [c, d - L]])}`;
+      const R2 = `Row 1: ${pn(a - L)}·x + ${pn(b)}·y = 0, so v = ${vw(vr)}`;
+      const R3 = `Av = ⟨${pn(a)}·${pn(vr[0])} + ${pn(b)}·${pn(vr[1])}, ${pn(c)}·${pn(vr[0])} + ${pn(d)}·${pn(vr[1])}⟩ = ${vw(Avr)}`;
+      const R4 = `Check: λv = ${pn(L)}·${vw(vr)} = ${vw(Lvr)} = Av, so v is an eigenvector for λ = ${ng(L)}`;
+      const lead = [`Line 1 is the slip: it takes λ from every entry, but λI has λ on the diagonal only: ${R1}.`,
+        `Line 2 is the slip: it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${R2}.`,
+        `Line 3 is the slip: it runs v down A’s columns, not along its rows: ${R3}.`,
+        `Line 4 is the slip: it checks Av against v itself, but an eigenvector only has to land on λv: ${R4}.`][at];
+      const said = read(), after = ` Done right, v = ${vw(vr)} and Av = ${vw(Avr)} = ${pn(L)}·v. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // an A and λ dealt again straight after themselves are dealt afresh
+  { const real = S.build, P = { A: [[2, 1], [1, 2]], L: 3, slip: 'copy' }, B = { A: [[2, 1], [1, 2]], L: 1, slip: 'cols' };
+    let n = 0; S.round = { S: P, out: new Set() };
+    S.build = () => (n++ ? B : { A: [[2, 1], [1, 2]], L: 3, slip: 'cols' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same round', 'the same A and λ can come twice in a row'); }
+  want(!S.ok({ A: [[2, 0], [1, 3]], L: 2, slip: 'copy' }), 'empty row', 'a round whose row 1 of A − λI is all 0 is dealt');
+  want(!S.ok({ A: [[2, 1], [1, 2]], L: 2, slip: 'noL' }), 'no eigenvalue', 'a round whose λ is no eigenvalue of A is dealt');
+  want(!S.ok({ A: [[2, 1], [1, 2]], L: 3, slip: 'cols' }), 'no slip', 'a columns slip on a matrix that is its own transpose is dealt, though the check still passes');
+  want(script.includes(",['slip','🔎 Find the slip','See an eigenvector worked out from its λ, and find the line where it goes wrong']]"), 'tab', 'the hunt does not offer Find the slip');
+  want(script.includes("this.mode==='spot' ? EigSpot.html() : this.mode==='turn' ? EigTurn.html() : EigSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Hunt by hand, spot one, call each arrow, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('say whether each is kept, turned round or knocked off. Or find the slip: see an eigenvector worked out from its λ, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  eigenvectors mended      ${pad(eigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the eigenvector hunt, every line read back off its button and checked from A and λ alone, exactly one going wrong at its slip's own line, the check failing, and v put right seen to land on λv; ${eigSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
 /* Find the slip in the water level workshop. Every round's four lines are
    read back off their buttons and checked from f, a and b alone: F against
@@ -44412,7 +45247,7 @@ const pathSlipNotes = (() => {
     "const PathChain = {render(){ env.renders++; }};" +
     cut('const PathPick = {', '/* ---------- The path chain workshop: z changes for two reasons') + 'return PathSlip;')(R, env);
   let rounds = 0, holds = 0, fives = 0;
-  const kinds = {};
+  const kinds = {}, pows = {};
   const want = (ok, key, msg) => { if (!ok) fail('pathslip', key, msg); };
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const read = () => txt(S.html().split('id="pcsRead"')[1].replace(/^[^>]*>/, ''));
@@ -44436,7 +45271,7 @@ const pathSlipNotes = (() => {
     let prev = null;
     for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
       const rd = S.round, Q = rd.S, { k: K, m, n, al, be, ga, de, t } = Q, key = `seed ${seed} round ${k}`;
-      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1; if (Q.slip === 'pow') pows[m + ',' + n] = (pows[m + ',' + n] || 0) + 1;
       want([1, 2, 3].includes(K) && ['1,1', '2,1', '1,2'].includes(m + ',' + n) && [1, 2, 3].includes(Math.abs(al)) && [1, 2].includes(Math.abs(ga)) && Math.abs(be) <= 2 && Math.abs(de) <= 2 && [-2, -1, 1, 2].includes(t), key, `the story is not as dealt: ${JSON.stringify(Q)}`);
       want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
       if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['k', 'm', 'n', 'al', 'be', 'ga', 'de', 't'].some(f => prev[f] !== Q[f]), key, 'the same story comes twice in a row'); }
@@ -44518,6 +45353,7 @@ const pathSlipNotes = (() => {
     }
   }
   for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(pows['2,1'] > 0 && pows['1,2'] > 0, 'slips', `the power is never left behind in x, or never in y: ${JSON.stringify(pows)}`);
   want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
   // a story dealt again straight after itself is dealt afresh
   { const real = S.build, A = { k: 2, m: 2, n: 1, al: 3, be: -1, ga: 1, de: 2, t: 1, slip: 'point' }, B = { k: 1, m: 1, n: 2, al: -2, be: 2, ga: 1, de: 0, t: -1, slip: 'pow' };
@@ -44781,6 +45617,158 @@ const trigSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  waves mended             ${pad(trigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trig integral workshop, every line read back off its button and checked from scratch; ${trigSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the Taylor workshop. Each round deals a·e^(kx) and works
+   the number c in front of xⁿ in three lines: (kx)ⁿ, n!, and c. Every line is
+   read back off its button and checked from scratch here: that it carries
+   the line before it, that its own sum is right as written, and whether it
+   holds or makes one of the six named slips. Exactly one line goes wrong, it
+   is the round's slip, and c at the end is wrong. Lines that hold are
+   tapped, shut and told why; the slip is found, named and put right, and
+   c × n! is checked to be the slope of a·e^(kx) taken n times at 0. */
+const seriesSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};" +
+    "const sup = n => String(n).split('').map(c=>SUP[c]||c).join('');" +
+    "const Taylor = {render(){ env.renders++; }};" +
+    cut('const SeriesPick = {', 'const TaylorTurn = {') +
+    cut('const SeriesSlip = {', '/* ---------- The trig integral workshop: divide by the k inside') + 'return SeriesSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('seriesslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="srsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fs2(f)})` : fs2(f));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', sp = n => SP[n], un = c => SP.indexOf(c);
+  const fact = n => (n <= 1 ? 1 : n * fact(n - 1));
+  const prod = n => Array.from({ length: n }, (_, i) => i + 1).join(' × ');
+  const wave = (a, k) => `${a === 1 ? '' : a}e^(${ng(k)}x)`;
+  const times = n => ({ 2: 'twice', 3: 'three times', 4: 'four times' })[n];
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const F = s => { const m = s.match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [I(m[1]), m[2] ? +m[2] : 1] : null; };
+  const l1 = /^\((−?\d)x\)([²³⁴]) = (\(−\d\)|\d)([²³⁴]?) · x([²³⁴]) = (−?\d+)x([²³⁴])$/;
+  const l2 = /^(\d)! = (?:((?:\d × )*\d) = )?(\d+)$/;
+  const l3 = /^So c = (?:(\d) × )?(\(−\d+\)|\d+)(?: ÷ (\d+))? = (−?\d+(?:\/\d+)?)$/;
+  const KIND = ['noPow', 'sign', 'byN', 'short', 'noFact', 'noA'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { a, k: K, n } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(Number.isInteger(a) && a >= 1 && a <= 6 && [-3, -2, 2, 3].includes(K) && Number.isInteger(n) && n >= 2 && n <= 4, key, `the term is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the six`);
+      want(Q.slip !== 'sign' || K < 0, key, 'a plus k is dealt with its sign turned round');
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['a', 'k', 'n'].some(f => prev[f] !== Q[f]), key, 'the same term comes twice in a row'); }
+      prev = Q;
+      // the right working, from scratch, and c checked against the slope of a·e^(kx) taken n times at 0
+      const p0 = K ** n, f0 = fact(n), c0 = fr(a * p0, f0);
+      want(c0[0] * f0 === a * p0 * c0[1], key, `c × ${n}! is not the slope of ${wave(a, K)} taken ${n} times at 0`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ${wave(a, K)} = … + c·x${sp(n)} + … 1 `), key, 'the rule and the term are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SeriesSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 3 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('seriesslip', key, 'the three lines are not offered as they are, 1 to 3'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3);
+      if (!a1 || !a2 || !a3) { fail('seriesslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: (kx)ⁿ, with k raised along with x and its sign as it should be, or not
+      want(I(a1[1]) === K && un(a1[2]) === n && un(a1[5]) === n && un(a1[7]) === n && I(a1[3]) === K && a1[3] === pn(K), key, `line 1 does not raise the dealt kx: ${L[0]}`);
+      const p1 = I(a1[6]);
+      if (a1[4]) {
+        want(un(a1[4]) === n, key, `line 1 raises k to another power: ${L[0]}`);
+        if (p1 === p0) { ok[0] = true; kd[0] = null; }
+        else { want(p1 === -p0 && K < 0, key, `line 1 is neither (kx)ⁿ nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'sign'; }
+      } else { want(p1 === K, key, `line 1 leaves k unraised but writes ${p1}: ${L[0]}`); ok[0] = false; kd[0] = 'noPow'; }
+      // line 2: n!, multiplied out to n, or stopped one short, or taken as n
+      want(+a2[1] === n, key, `line 2 is not ${n}!: ${L[1]}`);
+      const f2 = +a2[3];
+      if (a2[2]) {
+        const ps = a2[2].split(' × ').map(Number), m = ps.length;
+        want(ps.every((v, i) => v === i + 1) && ps.reduce((x, y) => x * y, 1) === f2, key, `line 2 gets its own product wrong: ${L[1]}`);
+        if (m === n) { ok[1] = true; kd[1] = null; }
+        else { want(m === n - 1, key, `line 2 stops ${n - m} short: ${L[1]}`); ok[1] = false; kd[1] = 'short'; }
+      } else if (n === 2 && f2 === 1) { ok[1] = false; kd[1] = 'short'; }
+      else { want(f2 === n, key, `line 2 is neither ${n}! nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'byN'; }
+      // line 3: c from line 1's power and line 2's factorial, with the a and the division, or not
+      want(I(a3[2]) === p1 && a3[2] === pn(p1), key, `line 3 does not carry line 1's power: ${L[2]}`);
+      const c3 = F(a3[4]);
+      want(c3 && fs2(c3) === a3[4], key, `line 3's c does not read: ${L[2]}`);
+      if (a3[1] && a3[3]) { want(+a3[1] === a && +a3[3] === f2 && fs2(fr(a * p1, f2)) === a3[4], key, `line 3 gets its own sum wrong: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else if (a3[1]) { want(+a3[1] === a && fs2(fr(a * p1, 1)) === a3[4], key, `line 3's product is off: ${L[2]}`); ok[2] = false; kd[2] = 'noFact'; }
+      else { want(a3[3] !== undefined && +a3[3] === f2 && a !== 1 && fs2(fr(p1, f2)) === a3[4], key, `line 3 is neither c nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'noA'; }
+      const bad = [0, 1, 2].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('seriesslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!c3 || fs2(c3) !== fs2(c0), key, 'c at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 3;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], fd = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === fd && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: putting ${ng(K)}x in place of x raises the ${ng(K)} to the power ${n} along with x, and ${pn(K)}${sp(n)} = ${ng(p0)}.`,
+          `Line 2 holds: ${n}! multiplies every whole number from 1 up to ${n}: ${prod(n)} = ${f0}.`,
+          `Line 3 holds: c = a × kⁿ ÷ n!, and it carries line 1's ${ng(p1)} and line 2's ${f2} into that: ${a} × ${pn(p1)} ÷ ${f2} = ${fs2(fr(a * p1, f2))}.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="SeriesSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const fd = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === fd + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh term after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'SERIES MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), xn = `x${sp(n)}`;
+      const lead = {
+        noPow: `Line 1 is the slip: it leaves the ${ng(K)} unraised. Putting ${ng(K)}x in place of x raises the ${ng(K)} to the power ${n} along with x, so (${ng(K)}x)${sp(n)} = ${ng(p0)}${xn}.`,
+        sign: `Line 1 is the slip: it turns the sign round. ${pn(K)}${sp(n)} = ${ng(p0)}: a minus raised to ${n % 2 ? 'an odd power stays minus' : 'an even power comes out plus'}.`,
+        byN: `Line 2 is the slip: it takes ${n}! as ${n}. The factorial multiplies every whole number up to ${n}: ${n}! = ${prod(n)} = ${f0}.`,
+        short: `Line 2 is the slip: it stops one short, at ${n - 1}. ${n}! multiplies every whole number up to ${n} itself: ${prod(n)} = ${f0}.`,
+        noFact: `Line 3 is the slip: it never divides by ${n}!. The ${xn} term of eˣ is ${xn}/${n}!, so c = ${a} × ${pn(p0)} ÷ ${f0}.`,
+        noA: `Line 3 is the slip: it leaves out the ${a} in front. Every term of ${wave(a, K)} carries the ${a}, so c = ${a} × ${pn(p0)} ÷ ${f0}.` }[Q.slip];
+      const after = ` Done right, c = ${a} × ${pn(p0)} ÷ ${f0} = ${fs2(c0)}, and ${pf(c0)} × ${f0} = ${ng(a * p0)}, the slope of ${wave(a, K)} taken ${times(n)} at 0. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.12, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a term dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { a: 3, k: -2, n: 3, slip: 'sign' }, B = { a: 4, k: 3, n: 2, slip: 'noA' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'byN' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same term', 'the same term can come twice in a row'); }
+  // the guard: a slip that leaves c as it was is never dealt
+  want(!S.ok({ a: 1, k: 2, n: 3, slip: 'noA' }) && !S.ok({ a: 4, k: 3, n: 2, slip: 'byN' }) && S.ok({ a: 4, k: 3, n: 3, slip: 'byN' }) && S.ok({ a: 2, k: 2, n: 3, slip: 'noA' }), 'guard', 'a slip that leaves c as it was can be dealt, or one that moves it cannot');
+  want(script.includes("['slip','🔎 Find the slip','See a coefficient worked out in three lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='turn' ? TaylorTurn.html() : this.tab==='match' ? TaylorMatch.html() : SeriesSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Build the series by hand, pick a coefficient, call each cut-off series over or under, match them up, or find the slip"'), 'group', 'the modes are not named as five');
+  want(html.includes('Or find the slip: see a coefficient worked out in three lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  series mended            ${pad(seriesSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Taylor workshop, every line read back off its button and checked from scratch; ${seriesSlipNotes.holds.toLocaleString()} lines that hold tapped and shut)`);
 console.log(`  labels rimmed     ${pad(haloNotes.figs.toLocaleString(), 12)}  (workshop figures whose labels sit on a rim of the panel's colour, so a curve beneath one leaves it readable)`);
 console.log(`  undos named       ${pad(undoSortNotes.checks.toLocaleString(), 12)}  (checks of four matrices named as undone by A, by Aᵀ, by another matrix or by nothing in the undo workshop, each inverted here by its adjugate; ${undoSortNotes.wrongs} of them with one matrix named wrong and caught, and ${undoSortNotes.cells} cells drawn and read back)`);
 console.log(`  races ranked      ${pad(horizonRaceNotes.checks.toLocaleString(), 12)}  (checks of a ranked race in the horizon workshop, ${horizonRaceNotes.wrongs} of them in a wrong order and caught, with ${horizonRaceNotes.pairs} wrong pairs worked)`);

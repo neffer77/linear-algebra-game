@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeInvSlope');
     t.eq('the inverse slope workshop opens', await t.screen(), 's-invslope');
     await t.tapText(/Steeper or gentler\?/);
-    t.eq('steeper or gentler is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('steeper or gentler is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('mirroring by hand steps aside', away);
 

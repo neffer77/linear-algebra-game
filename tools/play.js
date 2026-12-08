@@ -167,6 +167,9 @@ const SUITES = [
   require('./play/knowingelite'), // a twenty-sixth twist: on a topic you have made solid, a right answer lands half again as hard and so does its blow at a miss
   require('./play/cornerelite'), // a twenty-seventh twist: down to a third of its health, a right answer lands double and so does its blow at a miss
   require('./play/drowsyelite'), // a twenty-eighth twist: until your first miss wakes it, every right answer lands half again as hard
+  require('./play/patientelite'), // a twenty-ninth twist: your first miss on each topic lands no blow, but a second miss on one lands double
+  require('./play/hauntedelite'), // a thirtieth twist: every miss leaves a ghost of its topic, and the next right answer on that topic lands double
+  require('./play/doubtingelite'), // a thirty-first twist: a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -342,6 +345,7 @@ const SUITES = [
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
+  require('./play/lnslip'),        // find the line where y′ worked out by taking ln first goes wrong
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
   require('./play/pathslip'), // find the slip: the line where dz/dt worked out goes wrong
   require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons
@@ -439,6 +443,7 @@ const SUITES = [
   require('./play/flipcall'),  // call four matrices kept, flipped or flat in the matrix workshop
   require('./play/eigspot'), // see four arrows, spot the one a matrix keeps on its line
   require('./play/eigturn'), // see four matrices with an arrow each, call each arrow kept, turned or knocked off
+  require('./play/eigslip'), // find the line where an eigenvector worked out from λ goes wrong
   require('./play/intpick'), // see a shaded curve, pick which of four numbers is its integral
   require('./play/areaturn'), // see four curves cut into rectangles, call each sum over, exact or under
   require('./play/chainpick'), // see y = f(g(x)), pick which of four formulas is its slope
@@ -472,6 +477,7 @@ const SUITES = [
   require('./play/kermatch'), // see four flat matrices and four arrows, and match each matrix to the arrow it crushes
   require('./play/grampick'), // see u₁ and u₂, pick which of four numbers is c
   require('./play/gramturn'), // see four pairs of arrows with a c each, call each c too low, just right or too high
+  require('./play/gramslip'), // find the line where one Gram–Schmidt step goes wrong
   require('./play/cofpick'), // see a 3×3 matrix, pick which of four numbers is det A
   require('./play/elimpick'), // see two rows, pick which of four numbers k clears x
   require('./play/hoppick'), // see a 0/0 ratio, pick which of four numbers is its limit
@@ -507,6 +513,7 @@ const SUITES = [
   require('./play/seriespick'), // see an exponential, pick which of four numbers sits in front of a power of x
   require('./play/taylorturn'), // see four functions cut off after a few terms, call each P over, exact or under
   require('./play/taylormatch'), // match four functions to the polynomial that hugs each near 0
+  require('./play/seriesslip'), // find the slip: the line where a series term goes wrong
   require('./play/lathepick'), // see a curve spun into a solid, pick which of four numbers is its volume
   require('./play/latheturn'), // see four pairs of curves spun into solids, call whether f's holds more than g's, the same or less
   require('./play/hillpick'), // see a hill, a point and a heading, pick which of four numbers is the slope that way
@@ -521,6 +528,7 @@ const SUITES = [
   require('./play/cisternsketch'), // see a spring's flow, set the total at the end of each hour and draw F
   require('./play/invpick'), // see a rising curve and a point, pick which of four numbers is the slope of its inverse there
   require('./play/invturn'), // see four curves and a point on each inverse, call it steeper than 1, exactly 1 or gentler
+  require('./play/invslip'), // see the slope of an inverse worked out, and find the line where it goes wrong
   require('./play/hzpick'), // see a fraction with the same power on top and underneath, pick which of four numbers it heads for
   require('./play/hzrace'), // see four functions, rank them from slowest to fastest as x grows without end
   require('./play/fitpick'), // see a few points, pick which of four numbers is the slope of the best line through them
