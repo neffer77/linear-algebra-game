@@ -1,82 +1,100 @@
 {
-  "change": "Find the slip in the dot product workshop",
+  "change": "Seething elites",
   "mutations": [
     {
-      "name": "dotslip: negneg slip multiplies right",
-      "find": "=>s==='negneg' && x<0 && y<0 ? -x*y : x*y), D=T[0]+T[1];",
-      "replace": "=>x*y), D=T[0]+T[1];",
+      "name": "seething: never in the dice",
+      "find": "'brittle','gloating','seething'],",
+      "replace": "'brittle','gloating'],",
       "run": "verify"
     },
     {
-      "name": "dotslip: len slip keeps v·v",
-      "find": "W=s==='len' ? Math.round(Math.sqrt(V[0]+V[1])) : V[0]+V[1];",
-      "replace": "W=V[0]+V[1];",
+      "name": "seething: a fifth is a quarter",
+      "find": "  SEETHE_STEP:0.2, SEETHE_MAX:3,",
+      "replace": "  SEETHE_STEP:0.25, SEETHE_MAX:3,",
       "run": "verify"
     },
     {
-      "name": "dotslip: flip slip keeps the scale upright",
-      "find": "const k=s==='flip' ? this.fr(W,D) : this.fr(D,W);",
-      "replace": "const k=this.fr(D,W);",
+      "name": "seething: no cap",
+      "find": "B.seHeat=Math.min(this.SEETHE_MAX, (B.seHeat||0)+1);",
+      "replace": "B.seHeat=(B.seHeat||0)+1;",
       "run": "verify"
     },
     {
-      "name": "dotslip: onto slip keeps v",
-      "find": "const on=s==='onto' ? S.u : S.v;",
-      "replace": "const on=S.v;",
+      "name": "seething: a right answer cools one step",
+      "find": "      B.seHeat=0;\n    } else {",
+      "replace": "      B.seHeat=Math.max(0,(B.seHeat||0)-1);\n    } else {",
       "run": "verify"
     },
     {
-      "name": "dotslip: line numbers off by one",
-      "find": "  at(s){ return {negneg:0, len:1, flip:2, onto:3}[s]; },",
-      "replace": "  at(s){ return {negneg:1, len:2, flip:3, onto:0}[s]; },",
+      "name": "seething: the blow never changes",
+      "find": "    B.foe.atk=Math.round(B.seBase*(1+this.SEETHE_STEP*B.seHeat));\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "dotslip: u along v allowed",
-      "find": "    if(a*q===b*p) return false;                                      // u along v",
-      "replace": "    if(false) return false;                                      // u along v",
+      "name": "seething: stoked from the stoked blow",
+      "find": "    if(B.seBase==null) B.seBase=B.foe.atk;\n",
+      "replace": "    B.seBase=B.foe.atk;\n",
       "run": "verify"
     },
     {
-      "name": "dotslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const v=this.VS",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const v=this.VS",
+      "name": "seething: a meeting stokes it",
+      "find": "  seetheNote(B, ok, meet){\n    if(!this.seething(B) || meet) return 0;",
+      "replace": "  seetheNote(B, ok, meet){\n    if(!this.seething(B)) return 0;",
       "run": "verify"
     },
     {
-      "name": "dotslip: the same pair twice",
-      "find": "v:[-3,4], slip:'negneg'};\n  },\n  same(A,B){ return A.u.join()===B.u.join() && A.v.join()===B.v.join(); },",
-      "replace": "v:[-3,4], slip:'negneg'};\n  },\n  same(A,B){ return false; },",
+      "name": "seething: everywhere",
+      "find": "  seething(B){ return !!B && !!B.foe && B.foe.elite==='seething' && B.mode==='campaign'; },",
+      "replace": "  seething(B){ return !!B && !!B.foe && B.foe.elite==='seething'; },",
       "run": "verify"
     },
     {
-      "name": "dotslip: a division never cut down",
-      "find": "return f[0]===n && f[1]===d ? t : `${t} = ${this.fs(f)}`; },",
-      "replace": "return t; },",
+      "name": "seething: cooling a cool foe counts",
+      "find": "      if(B.seHeat){ B.seCooled=(B.seCooled||0)+1;",
+      "replace": "      { B.seCooled=(B.seCooled||0)+1;",
       "run": "verify"
     },
     {
-      "name": "dotslip: what is left not worked from the true shadow",
-      "find": "left=S.u.map((c,i)=>this.fr(c*r.sh[i][1]-r.sh[i][0],r.sh[i][1]));",
-      "replace": "left=S.u.map((c,i)=>this.fr(c*r.sh[i][1]+r.sh[i][0],r.sh[i][1]));",
+      "name": "seething: hottest never kept",
+      "find": "      B.seTop=Math.max(B.seTop||0, B.seHeat);\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "dotslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SHADOW MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SHADOW MENDER'",
+      "name": "seething: never noted",
+      "find": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n    Elite.seetheNote(this, ok, this.lessonIs('meet'));   // and a seething elite is stoked by a miss once its blow has landed, cooled by a right answer\n",
+      "replace": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n",
       "run": "verify"
     },
     {
-      "name": "dotslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See a shadow worked out, and find the line where it goes wrong']]",
-      "replace": "]",
+      "name": "seething: not reset",
+      "find": "    this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "dotslip: Tome silent",
-      "find": " Or find the slip: see a shadow worked out, and find the wrong line.</div>",
-      "replace": "</div>",
+      "name": "seething: tele says two for one",
+      "find": "  fifths(n){ return n===1 ? 'a fifth' : ['','one','two','three'][n]+' fifths'; },",
+      "replace": "  fifths(n){ return n===1 ? 'a fifth' : ['','one','three','two'][n]+' fifths'; },",
+      "run": "verify"
+    },
+    {
+      "name": "seething: tele always cool",
+      "find": "    const h=B.seHeat||0;\n    const say=!h",
+      "replace": "    const h=B.seHeat||0;\n    const say=true",
+      "run": "verify"
+    },
+    {
+      "name": "seething: card silent",
+      "find": "          ${Elite.seetheLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "seething: the Arena sends one",
+      "find": " && k!=='seething'); },",
+      "replace": "); },",
       "run": "verify"
     }
   ]
