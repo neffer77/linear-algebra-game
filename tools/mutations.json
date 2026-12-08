@@ -1,135 +1,111 @@
 {
-  "change": "Find the slip in Order Matters",
+  "change": "Find the slip in the arrow workshop",
   "mutations": [
     {
-      "name": "compslip: down and row at each other's line",
-      "find": "at(s){ return {order:0, down:1, row:2, plus:3}[s]; },",
-      "replace": "at(s){ return {order:0, down:2, row:1, plus:3}[s]; },",
+      "name": "arrowslip: minus and negsq at each other's line",
+      "find": "at(s){ return {kone:0, minus:1, negsq:2, noroot:3}[s]; },",
+      "replace": "at(s){ return {kone:0, minus:2, negsq:1, noroot:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "compslip: the order slip keeps the order",
-      "find": "swap=s==='order', Ln=swap",
-      "replace": "swap=false, Ln=swap",
+      "name": "arrowslip: kone slip stretches both parts",
+      "find": "const ku=s==='kone' ? [k*u[0], u[1]] : [k*u[0], k*u[1]];",
+      "replace": "const ku=[k*u[0], k*u[1]];",
       "run": "verify"
     },
     {
-      "name": "compslip: the row slip takes the column",
-      "find": "v2=s==='row' ? [M[1][0],M[1][1]] : [M[0][1],M[1][1]];",
-      "replace": "v2=[M[0][1],M[1][1]];",
+      "name": "arrowslip: minus slip adds",
+      "find": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[1]];",
+      "replace": "const w=[ku[0]+v[0], ku[1]+v[1]];",
       "run": "verify"
     },
     {
-      "name": "compslip: the down slip runs across",
-      "find": "c1=this.send(L,v1,s==='down'),",
-      "replace": "c1=this.send(L,v1,false),",
+      "name": "arrowslip: negsq slip squares right",
+      "find": "const q=w.map(c=>s==='negsq' && c<0 ? -c*c : c*c), N=q[0]+q[1];",
+      "replace": "const q=w.map(c=>c*c), N=q[0]+q[1];",
       "run": "verify"
     },
     {
-      "name": "compslip: the plus slip takes away",
-      "find": "D:s==='plus' ? ad+bc : ad-bc};",
-      "replace": "D:ad-bc};",
+      "name": "arrowslip: right w adds v's first part twice",
+      "find": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[1]];",
+      "replace": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[0]];",
       "run": "verify"
     },
     {
-      "name": "compslip: down runs across too",
-      "find": "down ? [L[0][0]*v[0]+L[1][0]*v[1], L[0][1]*v[0]+L[1][1]*v[1]] :",
-      "replace": "down ? [L[0][0]*v[0]+L[0][1]*v[1], L[1][0]*v[0]+L[1][1]*v[1]] :",
+      "name": "arrowslip: w may lie along an axis",
+      "find": "if(r.w.some(x=>!x) || r.N>200 || r.N<2) return false;",
+      "replace": "if(r.N>200 || r.N<2) return false;",
       "run": "verify"
     },
     {
-      "name": "compslip: a move may flatten the plane",
-      "find": "    if(!this.det(S.A) || !this.det(S.B)) return false;                       // neither move flattens the plane\n",
-      "replace": "    // neither move flattens the plane\n",
+      "name": "arrowslip: a slip may land on the right length",
+      "find": "return Math.abs(c.len-r.len)>1e-9;                                      // the slip lands on another length",
+      "replace": "return true;                                      // the slip lands on another length",
       "run": "verify"
     },
     {
-      "name": "compslip: zeros allowed",
-      "find": ".filter(x=>!x).length>1)) return false;",
-      "replace": ".filter(x=>!x).length>3)) return false;",
+      "name": "arrowslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=()=>R.i(-4,4), S={k:",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=()=>R.i(-4,4), S={k:",
       "run": "verify"
     },
     {
-      "name": "compslip: a plus slip that leaves det P right",
-      "find": "if(S.slip==='plus') return v.D!==r.D;",
-      "replace": "if(S.slip==='plus') return true;",
+      "name": "arrowslip: line 2 always shows a plus",
+      "find": "${this.vs(v.ku)} ${S.slip==='minus' ? '−' : '+'} ${this.vs(S.v)}",
+      "replace": "${this.vs(v.ku)} + ${this.vs(S.v)}",
       "run": "verify"
     },
     {
-      "name": "compslip: a slip that leaves P right",
-      "find": "    return this.ms(v.P)!==this.ms(r.P);                                       // the slip changes P",
-      "replace": "    return true;                                       // the slip changes P",
+      "name": "arrowslip: line 3 shows the first square twice",
+      "find": "= ${neg(v.q[0])} + ${this.pn(v.q[1])} = ${neg(v.N)}`; },",
+      "replace": "= ${neg(v.q[0])} + ${this.pn(v.q[0])} = ${neg(v.N)}`; },",
       "run": "verify"
     },
     {
-      "name": "compslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
+      "name": "arrowslip: line 4 noroot shown rooted",
+      "find": "return S.slip==='noroot' ? `‖w‖ = ${neg(v.N)}` : `‖w‖ = ${this.rt(v.N)}`;",
+      "replace": "return `‖w‖ = ${this.rt(v.N)}`;",
       "run": "verify"
     },
     {
-      "name": "compslip: line 1 always writes B·A",
-      "find": "l1(S,v){ return `Both together: P = ${v.Ln}·${v.Rn}`; },",
-      "replace": "l1(S,v){ return `Both together: P = B·A`; },",
+      "name": "arrowslip: a whole root not worked out",
+      "find": "rt(N){ const r=this.root(N); return r!==null ? `√${N} = ${r}` : `√${N}`; },",
+      "replace": "rt(N){ return `√${N}`; },",
       "run": "verify"
     },
     {
-      "name": "compslip: line 4 always takes away",
-      "find": "${S.slip==='plus' ? '+' : '−'} ${this.pn(P[0][1])}",
-      "replace": "− ${this.pn(P[0][1])}",
+      "name": "arrowslip: done right shows the slipped w",
+      "find": "Done right, w = ${this.vs(r.w)} and ‖w‖",
+      "replace": "Done right, w = ${this.vs(this.carry(S).w)} and ‖w‖",
       "run": "verify"
     },
     {
-      "name": "compslip: line 2 written across though run down",
-      "find": "return this.col(1, v, v.v1, v.c1, S.slip==='down'); },",
-      "replace": "return this.col(1, v, v.v1, v.c1, false); },",
+      "name": "arrowslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LENGTH MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LENGTH MENDER'",
       "run": "verify"
     },
     {
-      "name": "compslip: line 2 holds without î's image",
-      "find": "sends î to its first column, ${this.vs(v.v1)}, and",
-      "replace": "sends î to its first column, and",
+      "name": "arrowslip: another banner",
+      "find": "Celebrate.banner('LENGTH MENDER',",
+      "replace": "Celebrate.banner('LENGTH MAKER',",
       "run": "verify"
     },
     {
-      "name": "compslip: done right shows the slipped P",
-      "find": "Done right, P = ${this.ms(r.P)}, and",
-      "replace": "Done right, P = ${this.ms(this.carry(S).P)}, and",
+      "name": "arrowslip: a shut line not told as holding",
+      "find": "onclick=\"ArrowSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"ArrowSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "compslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ORDER MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ORDER MENDER'",
+      "name": "arrowslip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? ArrowTurn.html() : ArrowSlip.html();",
+      "replace": ": ArrowTurn.html();",
       "run": "verify"
     },
     {
-      "name": "compslip: another banner",
-      "find": "Celebrate.banner('ORDER MENDER',",
-      "replace": "Celebrate.banner('ORDER MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a pick does not redraw",
-      "find": "    Compose.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a shut line not told as holding",
-      "find": "onclick=\"CompSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"CompSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();",
-      "replace": ": ComposeTurn.html();",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: not in the Tome",
-      "find": " Or find the slip in two moves worked out together.",
+      "name": "arrowslip: not in the Tome",
+      "find": " Or find the slip in a length worked out.",
       "replace": "",
       "run": "verify"
     }
