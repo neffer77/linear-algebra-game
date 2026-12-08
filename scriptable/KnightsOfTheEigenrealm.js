@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9628,7 +9628,8 @@ const Elite = {
     flitting: {ic:'🦋', nm:'Flitting', say:'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.'},
     hoarding: {ic:'🏆', nm:'Hoarding', say:'it hoards a trophy for every topic in the fight: your first right answer on each topic wins its trophy, and that blow lands double.'},
     superstitious: {ic:'🧿', nm:'Superstitious', say:'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.'},
-    mocking:  {ic:'🤡', nm:'Mocking',  say:'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.'}
+    mocking:  {ic:'🤡', nm:'Mocking',  say:'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.'},
+    proud:    {ic:'🦚', nm:'Proud',    say:'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10523,6 +10524,49 @@ const Elite = {
       : n===1 ? \`It mocked you through one riddle, and \${h ? 'your right answer on it' : 'no right answer on it'} stung back half again as hard.\`
       : \`It mocked you through \${n} riddles, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} stung back half again as hard.\`;
     return \`<div id="eliteMockLine" style="color:#f28fb8;font-weight:800;margin-top:6px">🤡 \${say}</div>\`;
+  },
+  /* A proud elite. It is proud while it has more than half its health, as
+     it stands when the knight answers, and a right answer then pricks its
+     pride and lands half again as hard. It pays to come out strong: the
+     first half of the fight is where steady answers count for most, and once
+     it is humbled to half or less it fights as usual. Above each riddle it
+     says whether it is still proud. A first meeting and a riddle worked out
+     for you never prick it, though it is proud through them. Misses are
+     fought as usual. The victory card counts the riddles it was proud
+     through and the right answers that pricked it. Only in the campaign: the
+     Arena and the Deep count a wave's blows on its card, so they never send
+     one. Nothing is saved. */
+  PRIDEX:1.5,
+  isProud(B){ return !!B && !!B.foe && B.foe.elite==='proud' && B.mode==='campaign'; },
+  // has it more than half its health left
+  aloft(B){ return B.ehp*2>B.emax; },
+  prideArm(B){
+    if(!B) return;
+    if(!this.isProud(B)){ B.prOn=false; return; }
+    const h=this.aloft(B);
+    if(h) B.prSeen=(B.prSeen||0)+1;
+    B.prOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+  },
+  pride(B){ return this.isProud(B) && B.prOn ? this.PRIDEX : 1; },
+  prideNote(B, ok){
+    if(!ok || !this.isProud(B) || !B.prOn) return;
+    B.prHits=(B.prHits||0)+1;
+    Anim.float(610, H-300, 'PRIDE PRICKED ×1.5', '#5fd0c4', true);
+  },
+  prideTele(B){
+    if(!this.isProud(B)) return '';
+    const say=!this.aloft(B) ? 'it is down to half its health or less, so its pride is gone: a right answer lands as usual.'
+      : B.lessonIs && B.lessonIs('meet') ? 'it has more than half its health and is proud, but it is your first meeting with this topic: a right answer lands as usual.'
+      : 'it has more than half its health and is proud: a right answer pricks its pride and lands half again as hard.';
+    return \`<span id="eliteProudTele" style="color:#5fd0c4">🦚 <b>Proud</b>: \${say}</span>\`;
+  },
+  prideLine(B){
+    if(!this.isProud(B)) return '';
+    const n=B.prSeen||0, h=B.prHits||0;
+    const say=!n ? 'It was never proud through a riddle: it was down to half its health or less from the start.'
+      : n===1 ? \`It was proud through one riddle, and \${h ? 'your right answer on it' : 'no right answer on it'} pricked its pride for half again as hard a blow.\`
+      : \`It was proud through \${n} riddles, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} pricked its pride for half again as hard a blow.\`;
+    return \`<div id="eliteProudLine" style="color:#5fd0c4;font-weight:800;margin-top:6px">🦚 \${say}</div>\`;
   },
 
 
@@ -13640,6 +13684,7 @@ const Battle = {
     this.hdOpen=false; this.hdWon=[];   // and a hoarding elite has given up no trophy yet
     this.sxCount=0; this.sxOn=false; this.sxSeen=0; this.sxHits=0;   // and a superstitious elite has counted no riddle yet
     this.mkOn=false; this.mkSeen=0; this.mkHits=0;   // and a mocking elite has mocked no riddle yet
+    this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -14024,6 +14069,8 @@ const Battle = {
     if(om){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+om; tg.style.display='block'; }
     const mq=Elite.mockTele(this);
     if(mq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+mq; tg.style.display='block'; }
+    const pq=Elite.prideTele(this);
+    if(pq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pq; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -14289,6 +14336,7 @@ const Battle = {
     Elite.hoardArm(this);   // and whether a hoarding elite's trophy for the topic is up for grabs
     Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three
     Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health
+    Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
@@ -14385,7 +14433,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14513,6 +14561,7 @@ const Battle = {
     Elite.hoardNote(this, ok);   // and a hoarding elite gives up the topic's trophy to a first right answer
     Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled
     Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked
+    Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14975,6 +15024,7 @@ const Battle = {
           \${Elite.hoardLine(this)}
           \${Elite.omenLine(this)}
           \${Elite.mockLine(this)}
+          \${Elite.prideLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -18049,11 +18099,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious and mocking, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking and proud, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
