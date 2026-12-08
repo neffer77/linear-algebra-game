@@ -344,6 +344,7 @@ const SUITES = [
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
+  require('./play/lnslip'),        // find the line where y′ worked out by taking ln first goes wrong
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
   require('./play/pathslip'), // find the slip: the line where dz/dt worked out goes wrong
   require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons

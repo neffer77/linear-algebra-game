@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeLogDiff');
     t.eq('the log slope workshop opens', await t.screen(), 's-logdiff');
     await t.tapText(/Up, flat or down\?/);
-    t.eq('up, flat or down is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('up, flat or down is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('working by hand steps aside', away);
 

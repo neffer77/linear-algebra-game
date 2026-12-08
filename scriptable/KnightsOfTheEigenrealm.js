@@ -2086,7 +2086,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LOG SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-logdiff">
     <div class="panel"><h2>🪵 Log Slope Workshop</h2><div class="sub">In xˣ, x is in the base and in the power at once, so neither the power rule nor the exponent rule fits. Take ln of both sides to bring the power down, differentiate, then multiply back by y. Then try each wrong rule, catch it out, and add the two together.</div></div>
-    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, or call whether y is rising, level or falling"></div>
+    <div id="lgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Work xˣ by hand, pick the slope of ln y, call whether y is rising, level or falling, or find the slip"></div>
     <div class="panel">
       <div id="lqBox"></div>
       <div id="lgSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -21763,7 +21763,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪵 Log Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln of both sides first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Differentiate xˣ, x²ˣ and x^(1/x) by taking ln first. Find the bottom of xˣ and the top of x^(1/x), catch the power rule and the exponent rule each missing half the slope, and see that the two halves add up to it. Then turn it round: see a product of powers, and pick which of four numbers is the slope of ln y. Or call it: see four products of powers, each at a point, and say whether y is rising there, level, or falling. Or find the slip in y′ worked out.</div>
          <button class="btn sm" id="tomeLogDiff" style="width:auto;margin-top:8px" onclick="LogDiff.open()">Open the log slope workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -45288,6 +45288,128 @@ const LnTurn = {
   }
 };
 
+/* ---------- Find the slip. The log slope workshop's fourth mode ----------
+   y = xᵃ·(mx + b)ᶜ ÷ (x + d)ᵉ is differentiated by taking ln first, worked
+   in four lines: ln y as a sum, the slope of ln y, y at a whole x, and
+   y′ = y·(y′/y) there. One line has a slip people make, and every line
+   after it follows from it: the divided piece's ln added rather than taken
+   away, the m inside left out of its slope, y multiplied by the piece it
+   divides by, or y′/y taken for y′. Tap the wrong line. A line that holds
+   is shut and says why; the slip found is named and put right. Nothing is
+   saved. */
+const LnSlip = {
+  SLIPS:['plus','chain','times','noY'],
+  RULE:'y′ is found by taking ln first, worked line by line: ln y as a sum of logs, then the slope of ln y, then y itself at the point, then y′ = y·(y′/y) there. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  SUP:{'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'},
+  at(s){ return {plus:0, chain:1, times:2, noY:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; },
+  // a fraction n/d, cut down, its sign on top
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d); return [n/g, d/g]; },
+  add(f,g){ return this.fr(f[0]*g[1]+g[0]*f[1], f[1]*g[1]); },
+  mul(f,g){ return this.fr(f[0]*g[0], f[1]*g[1]); },
+  fs(f){ return f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`; },
+  fp(f){ return f[1]===1 && f[0]>=0 ? String(f[0]) : \`(\${this.fs(f)})\`; },
+  sp(n){ return n===1 ? '' : String(n).split('').map(d=>this.SUP[d]).join(''); },
+  co(n){ return n===1 ? '' : n+'·'; },
+  lin(m,b){ return \`\${m===1?'':m}x\${b<0?' − '+(-b):' + '+b}\`; },
+  curve(S){ return \`x\${this.sp(S.a)}·(\${this.lin(S.m,S.b)})\${this.sp(S.c)} ÷ (\${this.lin(1,S.d)})\${this.sp(S.e)}\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, x=S.x, V=S.m*x+S.b, U=x+S.d, sg=s==='plus' ? 1 : -1, mid=s==='chain' ? S.c : S.c*S.m;
+    const top=x**S.a*V**S.c, bot=U**S.e, Y=s==='times' ? this.fr(top*bot,1) : this.fr(top,bot);
+    const F=this.add(this.add(this.fr(S.a,x), this.fr(mid,V)), this.fr(sg*S.e,U));
+    return {V, U, sg, mid, Y, F, Z:s==='noY' ? F : this.mul(Y,F)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    if(S.x<1 || S.m*S.x+S.b<1 || S.x+S.d<1) return false;          // every inside above 0 at the point
+    if(S.b===S.m*S.d) return false;                                // two pieces that are one
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(![v.Y, r.Y, v.Z, r.Z].every(f=>Math.abs(f[0])<=999 && f[1]<=300)) return false;
+    return this.fs(v.Z)!==this.fs(r.Z);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,3), c:R.i(1,3), e:R.i(1,2), m:R.i(1,3), b:R.pick([-3,-2,-1,1,2,3,4]), d:R.pick([-2,-1,1,2,3]), x:R.i(1,3), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:2, c:1, e:1, m:3, b:-1, d:1, x:2, slip:'chain'};
+  },
+  same(A,B){ return ['a','c','e','m','b','d','x'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  sg(v){ return v.sg>0 ? '+' : '−'; },
+  l1(S,v){ return \`ln y = \${this.co(S.a)}ln x + \${this.co(S.c)}ln(\${this.lin(S.m,S.b)}) \${this.sg(v)} \${this.co(S.e)}ln(\${this.lin(1,S.d)})\`; },
+  l2(S,v){ const mid=S.slip==='chain' || S.m===1 ? String(S.c) : \`\${S.c}·\${S.m}\`;
+    return \`y′/y = \${S.a}/x + \${mid}/(\${this.lin(S.m,S.b)}) \${this.sg(v)} \${S.e}/(\${this.lin(1,S.d)})\`; },
+  l3(S,v){ return \`At x = \${S.x}: y = \${S.x}\${this.sp(S.a)}·\${v.V}\${this.sp(S.c)}\${S.slip==='times' ? '·' : ' ÷ '}\${v.U}\${this.sp(S.e)} = \${this.fs(v.Y)}\`; },
+  terms(S,v){ return \`\${S.a}/\${S.x} + \${v.mid}/\${v.V} \${this.sg(v)} \${S.e}/\${v.U}\`; },
+  l4(S,v){ return S.slip==='noY' ? \`y′ = \${this.terms(S,v)} = \${this.fs(v.F)}\`
+    : \`y′ = y·(y′/y) = \${this.fp(v.Y)}·(\${this.terms(S,v)}) = \${this.fp(v.Y)}·\${this.fp(v.F)} = \${this.fs(v.Z)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: ln turns a product into a sum and a quotient into a difference, and brings each power down in front: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: the slope of each ln is the slope of its inside over the inside, times the power in front, so with line 1 as it stands: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: put x = \${S.x} into y itself: \${L[2]}.\`;
+    return \`Line 4 holds: y′ is y times the slope of ln y, so with lines 2 and 3 as they stand: \${L[3]}.\`;   // only the slip at line 4 stops at y′/y
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip, D=this.lin(1,S.d), M=this.lin(S.m,S.b);
+    if(s==='plus') return \`Line 1 is the slip: it adds \${this.co(S.e)}ln(\${D}), but (\${D})\${this.sp(S.e)} divides, and ln of a quotient takes the bottom’s ln away: \${this.l1(R_,r)}.\`;
+    if(s==='chain') return \`Line 2 is the slip: it leaves out the \${S.m} inside \${M}. The slope of ln(\${M}) is \${S.m}/(\${M}), so \${this.l2(R_,r)}.\`;
+    if(s==='times') return \`Line 3 is the slip: it multiplies by \${r.U}\${this.sp(S.e)}, but y divides by (\${D})\${this.sp(S.e)}: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it stops at y′/y, the slope of ln y. y′ is y times that: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, y′ = \${this.fs(r.Z)} at x = \${S.x}, and a nudge of x either way agrees. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LOG UNTANGLER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    LogDiff.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="lnsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:\${FIG_COL.a}">y = \${this.curve(S)}</span>, at <span style="color:\${FIG_COL.b}">x = \${S.x}</span></div>\`;
+    out+=\`<div id="lnsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="LnSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="lnsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The log slope workshop: when x is in the base and the power ----------
    y = xˣ fits neither the power rule (a fixed power) nor the exponent rule (a
    fixed base). Taking ln of both sides brings the power down, the product
@@ -45417,11 +45539,11 @@ const LogDiff = {
   moveX(by){ const v=this.k+by; if(v<0 || v>=this.set().X.length) return; this.k=v; this.touched=true; this.render(); },
   setMode(m){ this.mode=m; this.touched=true; this.render(); },
   render(){
-    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling']]
+    document.getElementById('lgTab').innerHTML=[['hand','🪵 Work it by hand','Take ln of xˣ and its kin, and try each wrong rule'],['pick','🎯 Which slope of ln y?','See a product of powers, and pick which of four numbers is the slope of ln y'],['turn','📈 Up, flat or down?','See four products of powers, each at a point, and call whether y is rising there, level, or falling'],['slip','🔎 Find the slip','See y′ worked out by taking ln first, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="LogDiff.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['lgSets','lgFig','lgXRow','lgModes','lgRead','lgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : LnTurn.html();
+    document.getElementById('lqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LnPick.html() : this.tab==='turn' ? LnTurn.html() : LnSlip.html();
     if(pick) return;
     document.getElementById('lgSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="LogDiff.pick(\${i})" aria-label="y = \${s.name}">\${s.btn}</button>\`).join('');
