@@ -467,6 +467,7 @@ const SUITES = [
   require('./play/dotslip'),   // find the line where u's shadow on v goes wrong
   require('./play/antipick'), // see f, pick which of four F has f as its slope
   require('./play/antiturn'), // see four guesses F, call whether each is too steep, just right or too shallow for its f
+  require('./play/antislip'), // see a signed area worked out by undoing f, and find the line where it goes wrong
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v

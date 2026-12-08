@@ -1933,7 +1933,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ANTIDERIVATIVE WORKSHOP ============ -->
   <div class="screen" id="s-anti">
     <div class="panel"><h2>🪃 Antiderivative Workshop</h2><div class="sub">An antiderivative runs the power rule backwards: find an F whose slope is f. Guess F = c·xⁿ + C by hand, take its slope, and see whether the green lands on the gold.</div></div>
-    <div id="adTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Guess F by hand, pick F, or call whether each guess is too steep, right or too shallow"></div>
+    <div id="adTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Guess F by hand, pick F, call whether each guess is too steep, right or too shallow, or find the slip"></div>
     <div class="panel">
       <div id="apBox"></div>
       <div id="adSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which target"></div>
@@ -21858,7 +21858,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪃 Antiderivative Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Run the power rule backwards. Guess an F by hand and see whether its slope lands on f. Undo 6x², 3√x and 1/x², catch the slip of forgetting to divide, meet the + C, and find the one power the rule cannot reach. Then turn it round: see f, and pick which of four F has f as its slope. Or call it: see four guesses F, and say whether each is too steep, just right or too shallow for its f.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Run the power rule backwards. Guess an F by hand and see whether its slope lands on f. Undo 6x², 3√x and 1/x², catch the slip of forgetting to divide, meet the + C, and find the one power the rule cannot reach. Then turn it round: see f, and pick which of four F has f as its slope. Or call it: see four guesses F, and say whether each is too steep, just right or too shallow for its f. Or find the slip in an area worked out by undoing f.</div>
          <button class="btn sm" id="tomeAnti" style="width:auto;margin-top:8px" onclick="Anti.open()">Open the antiderivative workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -42703,6 +42703,129 @@ const AntiPick = {
    whether it lands on the target f. Raising the power without dividing is the
    classic slip, the + C never changes the slope, and 1/x is the one power the
    rule cannot reach. Nothing is saved. */
+/* ---------- Find the slip. The antiderivative workshop's fourth mode ----------
+   f(x) = ax² + bx + c, and the area under it from s to t is worked by undoing
+   f in four lines: each of its three terms undone by the power rule run
+   backwards, then F at the top end take away F at the bottom end. One line has
+   a slip people make, and every line after it follows from it: the power
+   raised but not divided by, the power divided by but not raised, the number
+   on its own dropped as a derivative would drop it, or F at the top end taken
+   away from F at the bottom end. Tap the wrong line. A line that holds is shut
+   and says why; the slip found is named and put right. Nothing is saved. */
+const AntiSlip = {
+  SLIPS:['keep','stay','drop','swap'],
+  A:[-6,-3,3,6], B:[-6,-4,-2,2,4,6], ENDS:[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[-1,1],[-1,2]],
+  RULE:'The signed area under f from s to t, where area below the x-axis counts against it, is worked by undoing f line by line: each term run back through the power rule, raise the power and divide by the new power, then F at the top end take away F at the bottom end. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {keep:0, stay:1, drop:2, swap:3}[s]; },
+  pn(n){ return n<0 ? `(${neg(n)})` : String(n); },
+  // k·xᵖ written out: 1 and −1 shown as a bare x, a power of 1 left off, a power of 0 as the number alone
+  term(k,p){
+    if(!p) return neg(k);
+    const x='x'+['','','²','³'][p];
+    return k===1 ? x : k===-1 ? '−'+x : neg(k)+x;
+  },
+  // terms joined with their own signs, 0 terms left out
+  sum(T){
+    const on=T.filter(([k])=>k);
+    if(!on.length) return '0';
+    return on.map(([k,p],i)=>i===0 ? this.term(k,p) : (k<0 ? ' − ' : ' + ')+this.term(Math.abs(k),p)).join('');
+  },
+  fx(S){ return this.sum([[S.a,2],[S.b,1],[S.c,0]]); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip;
+    const T=[s==='keep' ? [S.a,3] : [S.a/3,3], s==='stay' ? [S.b/2,1] : [S.b/2,2], s==='drop' ? [0,1] : [S.c,1]];
+    const F=x=>T.reduce((v,[k,p])=>v+k*x**p, 0), Ft=F(S.t), Fs=F(S.s);
+    return {T, Ft, Fs, val:s==='swap' ? Fs-Ft : Ft-Fs};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if([v.Ft, v.Fs, r.Ft, r.Fs].some(x=>Math.abs(x)>150)) return false;   // numbers a knight can work
+    return v.val!==r.val;                                                   // the slip changes the area
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [lo,hi]=this.ENDS[R.i(0,this.ENDS.length-1)], c=R.i(-5,5);
+      const S={a:this.A[R.i(0,3)], b:this.B[R.i(0,5)], c, s:lo, t:hi, slip:s};
+      if(c && this.ok(S)) return S;
+    }
+    return {a:3, b:4, c:-1, s:0, t:2, slip:'stay'};
+  },
+  same(A,B){ return ['a','b','c','s','t'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ return `${this.term(S.a,2)} undoes to ${this.term(...v.T[0])}`; },
+  l2(S,v){ return `${this.term(S.b,1)} undoes to ${this.term(...v.T[1])}`; },
+  l3(S,v){ return `${this.term(S.c,0)} undoes to ${v.T[2][0] ? this.term(...v.T[2]) : '0'}`; },
+  l4(S,v){
+    const [hi,lo,Fh,Fl]=S.slip==='swap' ? [S.s,S.t,v.Fs,v.Ft] : [S.t,S.s,v.Ft,v.Fs];
+    return `F(x) = ${this.sum(v.T)}, so F(${neg(hi)}) − F(${neg(lo)}) = ${neg(Fh)} − ${this.pn(Fl)} = ${neg(v.val)}`;
+  },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: x² rises to x³ and is divided by the new power, 3, and the slope of that is ${this.term(S.a,2)} again: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: x is x¹, so it rises to x² and is divided by 2, and the slope of that is ${this.term(S.b,1)} again: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: a number on its own is the slope of that number times x: ${L[2]}.`;
+    return `Line 4 holds: F is the three lines added up, and the signed area from ${neg(S.s)} to ${neg(S.t)} is F at the top end take away F at the bottom end: ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='keep') return `Line 1 is the slip: it raises the power but keeps ${neg(S.a)}, and the slope of ${this.term(S.a,3)} is ${this.term(3*S.a,2)}, not ${this.term(S.a,2)}. Divide by the new power, 3: ${this.l1(R_,r)}.`;
+    if(s==='stay') return `Line 2 is the slip: it divides by 2 but leaves x as it was, and the slope of ${this.term(S.b/2,1)} is ${neg(S.b/2)}, not ${this.term(S.b,1)}. Raise x to x² as well: ${this.l2(R_,r)}.`;
+    if(s==='drop') return `Line 3 is the slip: it drops ${neg(S.c)}, as a slope would drop a number on its own. Undoing runs the other way: ${neg(S.c)} is the slope of ${this.term(S.c,1)}, so ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it takes F at the top end away from F at the bottom end. The area runs from ${neg(S.s)} to ${neg(S.t)}, so it is F(${neg(S.t)}) − F(${neg(S.s)}): ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, the signed area is ${neg(r.val)}, and the slope of F = ${this.sum(r.T)} is ${this.fx(S)}, f again. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('AREA MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Anti.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="adsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">The signed area under <span style="color:${FIG_COL.a}">f(x) = ${this.fx(S)}</span> from <span style="color:${FIG_COL.b}">x = ${neg(S.s)} to x = ${neg(S.t)}</span></div>`;
+    out+=`<div id="adsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="AntiSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="adsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 const Anti = {
   SETS:[
     {id:'sq', btn:'6x²', fs:'6x²', k:6, p:2, y:[-4,28]},
@@ -42794,11 +42917,11 @@ const Anti = {
   tab:'guess',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('adTab').innerHTML=[['guess','🪃 Guess F by hand','Guess an F by hand and see whether its slope lands on f'],['pick','🎯 Which F?','See f, and pick which of four F has f as its slope'],['turn','📐 Steep or shallow?','See four guesses F, and call whether each is too steep, just right or too shallow for its f']]
+    document.getElementById('adTab').innerHTML=[['guess','🪃 Guess F by hand','Guess an F by hand and see whether its slope lands on f'],['pick','🎯 Which F?','See f, and pick which of four F has f as its slope'],['turn','📐 Steep or shallow?','See four guesses F, and call whether each is too steep, just right or too shallow for its f'],['slip','🔎 Find the slip','See an area worked out by undoing f, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Anti.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='guess';
     for(const id of ['adSets','adFig','adF','adSteps','adRead','adGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('apBox').innerHTML=!pick ? '' : this.tab==='pick' ? AntiPick.html() : AntiTurn.html();
+    document.getElementById('apBox').innerHTML=!pick ? '' : this.tab==='pick' ? AntiPick.html() : this.tab==='turn' ? AntiTurn.html() : AntiSlip.html();
     if(pick) return;
     document.getElementById('adSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Anti.pick(${i})" aria-label="Target f(x) = ${s.fs.split(',')[0]}">${s.btn}</button>`).join('');
