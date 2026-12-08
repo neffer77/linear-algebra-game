@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9618,7 +9618,8 @@ const Elite = {
     waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'},
     bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'},
     reeling:  {ic:'😵', nm:'Reeling',  say:'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.'},
-    knowing:  {ic:'🦉', nm:'Knowing',  say:'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.'}
+    knowing:  {ic:'🦉', nm:'Knowing',  say:'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.'},
+    cornered: {ic:'🐗', nm:'Cornered', say:'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10113,6 +10114,46 @@ const Elite = {
     const say=!h && !b ? 'None of its riddles came on a topic you had made solid.'
       : \`\${h===1 ? 'One right answer' : (h||'No')+' right answers'} on solid topics landed half again as hard, and \${!b ? 'you never missed one' : b===1 ? 'one miss on them let its blow land half again as hard' : b+' misses on them let its blows land half again as hard'}.\`;
     return \`<div id="eliteKnowLine" style="color:#c9b6ff;font-weight:800;margin-top:6px">🦉 \${say}</div>\`;
+  },
+  /* A cornered elite: the end of the fight is where it is won or lost. Once
+     it is down to a third of its health it fights cornered, and from then on
+     a right answer lands double, and so does its blow at a miss. Whether it
+     was cornered is read as it stood when the answer was given, so the blow
+     that corners it is not yet doubled. The moment it is cornered is called
+     out, above each riddle it says whether it is cornered yet, and the
+     victory card says how many riddles it lasted cornered and how they went.
+     Only in the campaign: the Arena and the Deep count a wave's blows on its
+     card, so they never send one. Nothing is saved. */
+  CORNER:3, AT_BAY:2,
+  cornered(B){ return !!B && !!B.foe && B.foe.elite==='cornered' && B.mode==='campaign'; },
+  // down to a third of its health, and still standing
+  atBay(B){ return this.cornered(B) && B.ehp>0 && B.ehp*this.CORNER<=B.emax; },
+  // read as an answer is given, before its blow lands
+  cornerArm(B){ if(B) B.cnNow=this.atBay(B); },
+  // a right answer while it is cornered lands double
+  corner(B){ return this.cornered(B) && B.cnNow ? this.AT_BAY : 1; },
+  // and so does its blow at a miss
+  gore(B, dmg){ return this.cornered(B) && B.cnNow && dmg>0 ? dmg*this.AT_BAY : dmg; },
+  cornerNote(B, ok){
+    if(!this.cornered(B)) return;
+    if(B.cnNow){
+      if(ok){ B.cnHits=(B.cnHits||0)+1; Anim.float(610, H-300, 'CORNERED ×2', '#ffa07a', true); }
+      else { B.cnBites=(B.cnBites||0)+1; Anim.float(560, H-320, 'AT BAY ×2', '#ffa07a', true); }
+    }
+    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true; Anim.float(610, H-340, 'CORNERED!', '#ffa07a', true); }
+  },
+  cornerTele(B){
+    if(!this.cornered(B)) return '';
+    const say=this.atBay(B) ? 'it is cornered: a right answer lands double, and so does its blow at a miss.'
+      : 'once it is down to a third of its health it is cornered, and a right answer and its blow at a miss both land double.';
+    return \`<span id="eliteCornerTele" style="color:#ffa07a">🐗 <b>Cornered</b>: \${say}</span>\`;
+  },
+  cornerLine(B){
+    if(!this.cornered(B)) return '';
+    const h=B.cnHits||0, b=B.cnBites||0, n=h+b;
+    const say=!n ? 'You felled it before it was ever cornered.'
+      : \`Cornered, it lasted \${n===1 ? 'one more riddle' : n+' more riddles'}: \${h===1 ? 'one right answer' : (h||'no')+' right answers'} landed double\${!b ? '' : b===1 ? ', and one miss let its blow land double' : ', and '+b+' misses let its blows land double'}.\`;
+    return \`<div id="eliteCornerLine" style="color:#ffa07a;font-weight:800;margin-top:6px">🐗 \${say}</div>\`;
   },
 
 
@@ -13220,6 +13261,7 @@ const Battle = {
     this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite
     this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady
     this.kHits=0; this.kBites=0;   // and a knowing elite has fought nothing on a solid topic
+    this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered elite is not cornered yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13584,6 +13626,8 @@ const Battle = {
     if(rl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rl; tg.style.display='block'; }
     const kn=Elite.knowTele(this);
     if(kn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+kn; tg.style.display='block'; }
+    const cn=Elite.cornerTele(this);
+    if(cn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cn; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13840,6 +13884,7 @@ const Battle = {
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
+    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
@@ -13936,7 +13981,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14028,6 +14073,7 @@ const Battle = {
       for(let i=0;i<blows;i++)
         dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));
       dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard
+      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double
       dmg=SecondWind.hold(this, Game.s.hp, dmg);
       dmg=Elite.wide(this, dmg);   // a reeling elite's blow goes wide
       Game.s.hp=Math.max(0,Game.s.hp-dmg);
@@ -14052,6 +14098,7 @@ const Battle = {
     Elite.bleed(this);   // and every cut open in a bleeding elite bleeds it
     Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three right in a row leave a reeling elite reeling, steadied by a miss
     Elite.knowNote(this, ok);   // and a knowing elite counts a right answer or a miss on a solid topic
+    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14504,6 +14551,7 @@ const Battle = {
           \${Elite.bleedLine(this)}
           \${Elite.reelLine(this)}
           \${Elite.knowLine(this)}
+          \${Elite.cornerLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17578,11 +17626,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling and knowing, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing and cornered, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
