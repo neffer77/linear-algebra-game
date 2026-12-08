@@ -172,6 +172,9 @@ const SUITES = [
   require('./play/doubtingelite'), // a thirty-first twist: a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half
   require('./play/dustyelite'), // a thirty-second twist: a right answer on a topic due for review lands double
   require('./play/flittingelite'), // a thirty-third twist: a right answer on a topic other than the last riddle's lands half again as hard
+  require('./play/hoardingelite'), // a thirty-fourth twist: the first right answer on each topic in the fight lands double
+  require('./play/omenelite'), // a thirty-fifth twist: every third riddle of the fight lands double
+  require('./play/mockelite'), // a thirty-sixth twist: below half your health, a right answer stings back half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -428,6 +431,7 @@ const SUITES = [
   require('./play/logistic'),  // step a population toward its ceiling and watch the rate rise and fall
   require('./play/logipick'),  // see r, K and P, pick which of four numbers is dP/dt
   require('./play/logiturn'),  // see four populations, call each growing, holding or shrinking
+  require('./play/logislip'),  // see dP/dt worked out for a population, and find the line where it goes wrong
   require('./play/trapezoid'), // cut an area into strips and watch the trapezoids' gap quarter
   require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
   require('./play/simppick'),  // see a quartic and its heights, pick which number is Simpson's estimate
@@ -459,6 +463,7 @@ const SUITES = [
   require('./play/quotslip'), // see a quotient rule slope worked through, find the line where it goes wrong
   require('./play/lampick'),  // see a matrix, pick which of four pairs are its eigenvalues
   require('./play/charmatch'),  // match four matrices to their det(A − λI)
+  require('./play/lamslip'),  // see a matrix's eigenvalues worked out, and find the line where they go wrong
   require('./play/spanpick'), // see two arrows and a ring, pick which of four mixes lands on it
   require('./play/spanturn'), // see four pairs of arrows, call each the plane, a line or a point
   require('./play/spanslip'), // see a mix worked out by Cramer's rule, and find the line where it goes wrong
@@ -537,8 +542,10 @@ const SUITES = [
   require('./play/hzrace'), // see four functions, rank them from slowest to fastest as x grows without end
   require('./play/fitpick'), // see a few points, pick which of four numbers is the slope of the best line through them
   require('./play/fitrank'), // see four lines through the same points, and rank them from the best fit to the worst
+  require('./play/fitslip'), // see the best line through three points worked out, and find the line where it goes wrong
   require('./play/buildpick'), // see a fence and a paddock count, pick which of four widths holds the most
   require('./play/optturn'), // see four slopes that are 0 at a point, call each a peak, a valley or neither
+  require('./play/optslip'), // see the best paddock worked out, and find the line where it goes wrong
   require('./play/slicepick'), // see a plane over a rectangle, pick which of four numbers is the volume under it
   require('./play/sliceturn'), // see four planes over rectangles, call whether each holds more than its box, the same or less
   require('./play/swappick'), // see an integral to swap, pick which of four numbers goes in front of the answer
@@ -554,8 +561,10 @@ const SUITES = [
   require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
   require('./play/descentpick'), // see a valley, a start and a step size, pick which of four numbers one step lands on
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
+  require('./play/descentslip'), // see one step downhill worked out, and find the line where it goes wrong
   require('./play/arrowpick'), // see u, v and k, pick which of four lengths is the length of k·u + v
   require('./play/arrowturn'), // see four pairs of arrows, call whether u + v or u − v is longer, or they are the same
+  require('./play/arrowslip'), // see the length of k·u + v worked out, and find the line where it goes wrong
   require('./play/mixpick'), // the Tome's mix: one question from a different workshop's pick mode each time
   require('./play/composepick'), // see A and B, pick which of four matrices does A first, then B
   require('./play/composeturn'), // see four pairs of matrices, call whether the order makes a difference to each

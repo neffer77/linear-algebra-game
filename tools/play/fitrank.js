@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeFit');
     t.eq('the best fit workshop opens', await t.screen(), 's-fit');
     await t.tapText(/Rank the lines/);
-    t.eq('rank the lines is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('rank the lines is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the sets, steppers, figure, readout and goals step aside', away);
 

@@ -1,136 +1,148 @@
 {
-  "change": "Find the slip in Order Matters",
+  "change": "Mocking elites: a thirty-sixth twist",
   "mutations": [
     {
-      "name": "compslip: down and row at each other's line",
-      "find": "at(s){ return {order:0, down:1, row:2, plus:3}[s]; },",
-      "replace": "at(s){ return {order:0, down:2, row:1, plus:3}[s]; },",
+      "name": "mocking: stings back double",
+      "find": "  MOCKX:1.5,\n",
+      "replace": "  MOCKX:2,\n",
       "run": "verify"
     },
     {
-      "name": "compslip: the order slip keeps the order",
-      "find": "swap=s==='order', Ln=swap",
-      "replace": "swap=false, Ln=swap",
+      "name": "mocking: mocks outside the campaign",
+      "find": "B.foe.elite==='mocking' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='mocking'; },",
       "run": "verify"
     },
     {
-      "name": "compslip: the row slip takes the column",
-      "find": "v2=s==='row' ? [M[1][0],M[1][1]] : [M[0][1],M[1][1]];",
-      "replace": "v2=[M[0][1],M[1][1]];",
+      "name": "mocking: mocks at half health",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*2<=Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "compslip: the down slip runs across",
-      "find": "c1=this.send(L,v1,s==='down'),",
-      "replace": "c1=this.send(L,v1,false),",
+      "name": "mocking: mocks below a third",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*3<Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "compslip: the plus slip takes away",
-      "find": "D:s==='plus' ? ad+bc : ad-bc};",
-      "replace": "D:ad-bc};",
+      "name": "mocking: mocks the hale",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*2>Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "compslip: down runs across too",
-      "find": "down ? [L[0][0]*v[0]+L[1][0]*v[1], L[0][1]*v[0]+L[1][1]*v[1]] :",
-      "replace": "down ? [L[0][0]*v[0]+L[0][1]*v[1], L[1][0]*v[0]+L[1][1]*v[1]] :",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a move may flatten the plane",
-      "find": "    if(!this.det(S.A) || !this.det(S.B)) return false;                       // neither move flattens the plane\n",
-      "replace": "    // neither move flattens the plane\n",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: zeros allowed",
-      "find": ".filter(x=>!x).length>1)) return false;",
-      "replace": ".filter(x=>!x).length>3)) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a plus slip that leaves det P right",
-      "find": "if(S.slip==='plus') return v.D!==r.D;",
-      "replace": "if(S.slip==='plus') return true;",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a slip that leaves P right",
-      "find": "    return this.ms(v.P)!==this.ms(r.P);                                       // the slip changes P",
-      "replace": "    return true;                                       // the slip changes P",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: line 1 always writes B·A",
-      "find": "l1(S,v){ return `Both together: P = ${v.Ln}·${v.Rn}`; },",
-      "replace": "l1(S,v){ return `Both together: P = B·A`; },",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: line 4 always takes away",
-      "find": "${S.slip==='plus' ? '+' : '−'} ${this.pn(P[0][1])}",
-      "replace": "− ${this.pn(P[0][1])}",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: line 2 written across though run down",
-      "find": "return this.col(1, v, v.v1, v.c1, S.slip==='down'); },",
-      "replace": "return this.col(1, v, v.v1, v.c1, false); },",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: line 2 holds without î's image",
-      "find": "sends î to its first column, ${this.vs(v.v1)}, and",
-      "replace": "sends î to its first column, and",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: done right shows the slipped P",
-      "find": "Done right, P = ${this.ms(r.P)}, and",
-      "replace": "Done right, P = ${this.ms(this.carry(S).P)}, and",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ORDER MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ORDER MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: another banner",
-      "find": "Celebrate.banner('ORDER MENDER',",
-      "replace": "Celebrate.banner('ORDER MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a pick does not redraw",
-      "find": "    Compose.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: a shut line not told as holding",
-      "find": "onclick=\"CompSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"CompSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();",
-      "replace": ": ComposeTurn.html();",
-      "run": "verify"
-    },
-    {
-      "name": "compslip: not in the Tome",
-      "find": " Or find the slip in two moves worked out together.",
+      "name": "mocking: never counts a mocked riddle",
+      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: counts every riddle as mocked",
+      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
+      "replace": "    B.mkSeen=(B.mkSeen||0)+1;\n",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a first meeting stings back",
+      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.mkOn=h && !B.shownWork;",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a riddle worked out for you stings back",
+      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet'));",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a miss counted as stinging back",
+      "find": "if(!ok || !this.mocks(B) || !B.mkOn) return;",
+      "replace": "if(!this.mocks(B) || !B.mkOn) return;",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: another call-out",
+      "find": "'STUNG ×1.5', '#f28fb8', true);",
+      "replace": "'MOCKED ×1.5', '#f28fb8', true);",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: said as mocking at full health",
+      "find": "const say=!this.hurt() ? 'you are at half your health or more, so it holds its tongue",
+      "replace": "const say=false ? 'you are at half your health or more, so it holds its tongue",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a first meeting said as stinging",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'you are below half your health and it mocks you, but",
+      "replace": "      : false ? 'you are below half your health and it mocks you, but",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says none stung when one did",
+      "find": "${h ? 'your right answer on it' : 'no right answer on it'} stung back",
+      "replace": "${'no right answer on it'} stung back",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says one for any number of riddles",
+      "find": "`It mocked you through ${n} riddles, and",
+      "replace": "`It mocked you through one riddle, and",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says one sting for any number",
+      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} stung back",
+      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} stung back",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says it never mocked",
+      "find": "    const say=!n ? 'It never got to mock you:",
+      "replace": "    const say=true ? 'It never got to mock you:",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: strike unweighed",
+      "find": " * Elite.omen(this) * Elite.mock(this);\n",
+      "replace": " * Elite.omen(this);\n",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: never armed",
+      "find": "    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: never noted",
+      "find": "    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: counts carried between fights",
+      "find": "this.mkOn=false; this.mkSeen=0; this.mkHits=0;",
+      "replace": "this.mkOn=false; this.mkHits=0;",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: sent by the Arena",
+      "find": "k!=='superstitious' && k!=='mocking'); },",
+      "replace": "k!=='superstitious'); },",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: not on the card",
+      "find": "          ${Elite.mockLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: not said above riddles",
+      "find": "    const mq=Elite.mockTele(this);\n",
+      "replace": "    const mq='';\n",
       "run": "verify"
     }
   ]
