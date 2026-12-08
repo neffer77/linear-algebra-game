@@ -1,148 +1,160 @@
 {
-  "change": "Mocking elites: a thirty-sixth twist",
+  "change": "Find the slip in the geometric series workshop",
   "mutations": [
     {
-      "name": "mocking: stings back double",
-      "find": "  MOCKX:1.5,\n",
-      "replace": "  MOCKX:2,\n",
+      "name": "geoslip: flip and sign at each other's line",
+      "find": "at(s){ return {front:0, flip:1, sign:2, times:3}[s]; },",
+      "replace": "at(s){ return {front:0, flip:2, sign:1, times:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks outside the campaign",
-      "find": "B.foe.elite==='mocking' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='mocking'; },",
+      "name": "geoslip: front slip takes the first term",
+      "find": "const A=s==='front' ? [S.c,1] : t1;",
+      "replace": "const A=t1;",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks at half health",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*2<=Game.s.maxHp; },",
+      "name": "geoslip: flip slip keeps second over first",
+      "find": "const r=s==='flip' ? this.div(t1,t2) : this.div(t2,t1);",
+      "replace": "const r=this.div(t2,t1);",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks below a third",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*3<Game.s.maxHp; },",
+      "name": "geoslip: sign slip takes r away",
+      "find": "const D=this.F(s==='sign' ? r[1]+r[0] : r[1]-r[0], r[1]);",
+      "replace": "const D=this.F(r[1]-r[0], r[1]);",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks the hale",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*2>Game.s.maxHp; },",
+      "name": "geoslip: times slip divides",
+      "find": "return {t1, t2, A, r, D, S:s==='times' ? this.mul(A,D) : this.div(A,D)};",
+      "replace": "return {t1, t2, A, r, D, S:this.div(A,D)};",
       "run": "verify"
     },
     {
-      "name": "mocking: never counts a mocked riddle",
-      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
+      "name": "geoslip: numbers may grow past 99",
+      "find": "f=>Math.abs(f[0])>99||f[1]>99",
+      "replace": "f=>Math.abs(f[0])>999||f[1]>999",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const q=R.i(2,5)",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const q=R.i(2,5)",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: the same series may come twice",
+      "find": "same(A,B){ return [A.c,A.p,A.q,A.n].join()===[B.c,B.p,B.q,B.n].join(); },",
+      "replace": "same(A,B){ return false; },",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: n may start at 3",
+      "find": "n:R.i(s==='front'?1:0,2), slip:s};",
+      "replace": "n:R.i(s==='front'?1:0,3), slip:s};",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: r not in lowest terms",
+      "find": "if(!S.p || GeoPick.gcd(S.p,q)!==1 || !this.ok(S)) continue;",
+      "replace": "if(!S.p || !this.ok(S)) continue;",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: line 1 hides the front slip",
+      "find": "if(S.slip==='front') return `a = the number in front",
+      "replace": "if(false) return `a = the number in front",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: line 2 hides the flip slip",
+      "find": "return S.slip==='flip' ? `r = the first term ÷ the second",
+      "replace": "return false ? `r = the first term ÷ the second",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: line 3 hides the sign slip",
+      "find": "`1 − r = 1 ${S.slip==='sign'?'+':'−'}",
+      "replace": "`1 − r = 1 ${'−'}",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: line 4 hides the times slip",
+      "find": "`S = a ${S.slip==='times'?'×':'÷'} (1 − r)",
+      "replace": "`S = a ÷ (1 − r)",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: a fraction left unbracketed",
+      "find": "pn(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },",
+      "replace": "pn(f){ return f[0]<0 ? `(${this.fs(f)})` : this.fs(f); },",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: the series writes its third term without its sign",
+      "find": "t.slice(1).map(f=>f[0]<0 ? ' − '+this.fs([-f[0],f[1]]) : ' + '+this.fs(f))",
+      "replace": "t.slice(1).map(f=>' + '+this.fs(f))",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: the series shows two terms",
+      "find": "const r=this.pn([S.p,S.q]), t=[0,1,2].map(k=>this.term(S,S.n+k));",
+      "replace": "const r=this.pn([S.p,S.q]), t=[0,1].map(k=>this.term(S,S.n+k));",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: line 1 shows no power",
+      "find": "= ${neg(S.c)}·${this.pn([S.p,S.q])}${this.sup(S.n)} = ${this.fs(v.A)}`;",
+      "replace": "= ${neg(S.c)}·${this.pn([S.p,S.q])} = ${this.fs(v.A)}`;",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: done right gives the slip's sum",
+      "find": "Done right, the endless sum is ${this.fs(r.S)}.",
+      "replace": "Done right, the endless sum is ${this.fs(this.carry(S).S)}.",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SUM MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SUM MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: another banner",
+      "find": "Celebrate.banner('SUM MENDER',",
+      "replace": "Celebrate.banner('SUM MAKER',",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: a shut line not told as holding",
+      "find": "onclick=\"GeoSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"GeoSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: the tab opens nothing",
+      "find": "this.tab==='slip' ? GeoSlip.html() : '';",
+      "replace": "this.tab==='slip' ? '' : '';",
+      "run": "verify"
+    },
+    {
+      "name": "geoslip: not in the Tome",
+      "find": " Or find the slip in an endless sum worked out.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mocking: counts every riddle as mocked",
-      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
-      "replace": "    B.mkSeen=(B.mkSeen||0)+1;\n",
+      "name": "geoslip: line 4 holds for the wrong reason",
+      "find": "S = a + rS, so S(1 − r) = a and the sum is a divided by 1 − r:",
+      "replace": "the sum is a divided by 1 − r:",
       "run": "verify"
     },
     {
-      "name": "mocking: a first meeting stings back",
-      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.mkOn=h && !B.shownWork;",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a riddle worked out for you stings back",
-      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet'));",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a miss counted as stinging back",
-      "find": "if(!ok || !this.mocks(B) || !B.mkOn) return;",
-      "replace": "if(!this.mocks(B) || !B.mkOn) return;",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: another call-out",
-      "find": "'STUNG ×1.5', '#f28fb8', true);",
-      "replace": "'MOCKED ×1.5', '#f28fb8', true);",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: said as mocking at full health",
-      "find": "const say=!this.hurt() ? 'you are at half your health or more, so it holds its tongue",
-      "replace": "const say=false ? 'you are at half your health or more, so it holds its tongue",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a first meeting said as stinging",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'you are below half your health and it mocks you, but",
-      "replace": "      : false ? 'you are below half your health and it mocks you, but",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says none stung when one did",
-      "find": "${h ? 'your right answer on it' : 'no right answer on it'} stung back",
-      "replace": "${'no right answer on it'} stung back",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says one for any number of riddles",
-      "find": "`It mocked you through ${n} riddles, and",
-      "replace": "`It mocked you through one riddle, and",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says one sting for any number",
-      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} stung back",
-      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} stung back",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says it never mocked",
-      "find": "    const say=!n ? 'It never got to mock you:",
-      "replace": "    const say=true ? 'It never got to mock you:",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: strike unweighed",
-      "find": " * Elite.omen(this) * Elite.mock(this);\n",
-      "replace": " * Elite.omen(this);\n",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: never armed",
-      "find": "    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: never noted",
-      "find": "    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: counts carried between fights",
-      "find": "this.mkOn=false; this.mkSeen=0; this.mkHits=0;",
-      "replace": "this.mkOn=false; this.mkHits=0;",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: sent by the Arena",
-      "find": "k!=='superstitious' && k!=='mocking'); },",
-      "replace": "k!=='superstitious'); },",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: not on the card",
-      "find": "          ${Elite.mockLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: not said above riddles",
-      "find": "    const mq=Elite.mockTele(this);\n",
-      "replace": "    const mq='';\n",
+      "name": "geoslip: the front slip not shown up",
+      "find": "it takes the number in front, but the series starts at n = ${S.n}",
+      "replace": "it takes the number in front, but",
       "run": "verify"
     }
   ]
