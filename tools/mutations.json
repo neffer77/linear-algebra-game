@@ -1,112 +1,112 @@
 {
-  "change": "Find the slip in the arrow workshop",
+  "change": "Hoarding elites: a thirty-fourth twist",
   "mutations": [
     {
-      "name": "arrowslip: minus and negsq at each other's line",
-      "find": "at(s){ return {kone:0, minus:1, negsq:2, noroot:3}[s]; },",
-      "replace": "at(s){ return {kone:0, minus:2, negsq:1, noroot:3}[s]; },",
+      "name": "hoarding: lands three times",
+      "find": "  HOARD:2,\n  hoards(B)",
+      "replace": "  HOARD:3,\n  hoards(B)",
       "run": "verify"
     },
     {
-      "name": "arrowslip: kone slip stretches both parts",
-      "find": "const ku=s==='kone' ? [k*u[0], u[1]] : [k*u[0], k*u[1]];",
-      "replace": "const ku=[k*u[0], k*u[1]];",
+      "name": "hoarding: hoards outside the campaign",
+      "find": "hoards(B){ return !!B && !!B.foe && B.foe.elite==='hoarding' && B.mode==='campaign'; },",
+      "replace": "hoards(B){ return !!B && !!B.foe && B.foe.elite==='hoarding'; },",
       "run": "verify"
     },
     {
-      "name": "arrowslip: minus slip adds",
-      "find": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[1]];",
-      "replace": "const w=[ku[0]+v[0], ku[1]+v[1]];",
+      "name": "hoarding: the riddle asked again wins",
+      "find": "openOf(B){ return this.hoards(B) && !!B.cur && !!B.cur.key && !B.cur.redo && ",
+      "replace": "openOf(B){ return this.hoards(B) && !!B.cur && !!B.cur.key && ",
       "run": "verify"
     },
     {
-      "name": "arrowslip: negsq slip squares right",
-      "find": "const q=w.map(c=>s==='negsq' && c<0 ? -c*c : c*c), N=q[0]+q[1];",
-      "replace": "const q=w.map(c=>c*c), N=q[0]+q[1];",
+      "name": "hoarding: a won topic wins again",
+      "find": "&& !(Array.isArray(B.hdWon) && B.hdWon.includes(B.cur.key)); },",
+      "replace": "; },",
       "run": "verify"
     },
     {
-      "name": "arrowslip: right w adds v's first part twice",
-      "find": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[1]];",
-      "replace": "const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[0]];",
+      "name": "hoarding: a first meeting wins",
+      "find": "hoardArm(B){ if(B) B.hdOpen=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.openOf(B); },",
+      "replace": "hoardArm(B){ if(B) B.hdOpen=!B.shownWork && this.openOf(B); },",
       "run": "verify"
     },
     {
-      "name": "arrowslip: w may lie along an axis",
-      "find": "if(r.w.some(x=>!x) || r.N>200 || r.N<2) return false;",
-      "replace": "if(r.N>200 || r.N<2) return false;",
+      "name": "hoarding: a riddle worked out for you wins",
+      "find": "hoardArm(B){ if(B) B.hdOpen=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.openOf(B); },",
+      "replace": "hoardArm(B){ if(B) B.hdOpen=!(B.lessonIs && B.lessonIs('meet')) && this.openOf(B); },",
       "run": "verify"
     },
     {
-      "name": "arrowslip: a slip may land on the right length",
-      "find": "return Math.abs(c.len-r.len)>1e-9;                                      // the slip lands on another length",
-      "replace": "return true;                                      // the slip lands on another length",
+      "name": "hoarding: a miss wins the trophy",
+      "find": "if(!ok || !this.hoards(B) || !B.hdOpen || !B.cur || !B.cur.key) return;",
+      "replace": "if(!this.hoards(B) || !B.hdOpen || !B.cur || !B.cur.key) return;",
       "run": "verify"
     },
     {
-      "name": "arrowslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=()=>R.i(-4,4), S={k:",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=()=>R.i(-4,4), S={k:",
+      "name": "hoarding: a trophy not kept",
+      "find": "B.hdWon=[...(Array.isArray(B.hdWon) ? B.hdWon : []), B.cur.key];",
+      "replace": "B.hdWon=[...(Array.isArray(B.hdWon) ? B.hdWon : [])];",
       "run": "verify"
     },
     {
-      "name": "arrowslip: line 2 always shows a plus",
-      "find": "${this.vs(v.ku)} ${S.slip==='minus' ? '−' : '+'} ${this.vs(S.v)}",
-      "replace": "${this.vs(v.ku)} + ${this.vs(S.v)}",
+      "name": "hoarding: another call-out",
+      "find": "'TROPHY ×2', '#e8c46a', true);",
+      "replace": "'HOARD ×2', '#e8c46a', true);",
       "run": "verify"
     },
     {
-      "name": "arrowslip: line 3 shows the first square twice",
-      "find": "= ${neg(v.q[0])} + ${this.pn(v.q[1])} = ${neg(v.N)}`; },",
-      "replace": "= ${neg(v.q[0])} + ${this.pn(v.q[0])} = ${neg(v.N)}`; },",
+      "name": "hoarding: the redo said as up for grabs",
+      "find": "      : B.cur.redo ? 'it is asking again straight after your miss:",
+      "replace": "      : false ? 'it is asking again straight after your miss:",
       "run": "verify"
     },
     {
-      "name": "arrowslip: line 4 noroot shown rooted",
-      "find": "return S.slip==='noroot' ? `‖w‖ = ${neg(v.N)}` : `‖w‖ = ${this.rt(v.N)}`;",
-      "replace": "return `‖w‖ = ${this.rt(v.N)}`;",
+      "name": "hoarding: card says one for any number",
+      "find": "${n===1 ? 'one trophy' : n+' trophies'}",
+      "replace": "one trophy",
       "run": "verify"
     },
     {
-      "name": "arrowslip: a whole root not worked out",
-      "find": "rt(N){ const r=this.root(N); return r!==null ? `√${N} = ${r}` : `√${N}`; },",
-      "replace": "rt(N){ return `√${N}`; },",
+      "name": "hoarding: strike unweighed",
+      "find": " * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this);\n",
+      "replace": " * Elite.dust(this) * Elite.flit(this);\n",
       "run": "verify"
     },
     {
-      "name": "arrowslip: done right shows the slipped w",
-      "find": "Done right, w = ${this.vs(r.w)} and ‖w‖",
-      "replace": "Done right, w = ${this.vs(this.carry(S).w)} and ‖w‖",
-      "run": "verify"
-    },
-    {
-      "name": "arrowslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LENGTH MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LENGTH MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "arrowslip: another banner",
-      "find": "Celebrate.banner('LENGTH MENDER',",
-      "replace": "Celebrate.banner('LENGTH MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "arrowslip: a shut line not told as holding",
-      "find": "onclick=\"ArrowSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"ArrowSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "arrowslip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? ArrowTurn.html() : ArrowSlip.html();",
-      "replace": ": ArrowTurn.html();",
-      "run": "verify"
-    },
-    {
-      "name": "arrowslip: not in the Tome",
-      "find": " Or find the slip in a length worked out.",
+      "name": "hoarding: never armed",
+      "find": "    Elite.hoardArm(this);   // and whether a hoarding elite's trophy for the topic is up for grabs\n",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "hoarding: never noted",
+      "find": "    Elite.hoardNote(this, ok);   // and a hoarding elite gives up the topic's trophy to a first right answer\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "hoarding: trophies carried between fights",
+      "find": "this.hdOpen=false; this.hdWon=[];",
+      "replace": "this.hdOpen=false;",
+      "run": "verify"
+    },
+    {
+      "name": "hoarding: sent by the Arena",
+      "find": "k!=='flitting' && k!=='hoarding'); },",
+      "replace": "k!=='flitting'); },",
+      "run": "verify"
+    },
+    {
+      "name": "hoarding: not on the card",
+      "find": "          ${Elite.hoardLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "hoarding: not said above riddles",
+      "find": "    const hr=Elite.hoardTele(this);\n",
+      "replace": "    const hr='';\n",
       "run": "verify"
     }
   ]
