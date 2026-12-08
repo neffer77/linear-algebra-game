@@ -19618,6 +19618,139 @@ const ladPickNotes = (() => {
   if (fives !== 30) fail('ladpick', 'banner', `five were picked ${fives} times, not 30`);
   return { rounds, misses, worked, wholeR };
 })();
+
+/* Find the slip in the ladder workshop. Every round's four lines are read
+   back off their buttons and worked again from the ladder alone, L, x and
+   x′, with fractions kept exact: the height by Pythagoras, the length held
+   in time, that solved for y′, and the numbers put in. Each later line is
+   checked to take the earlier lines as they stand, and exactly one line goes
+   wrong, at its slip's own line, landing on another number than the top's
+   speed, which is found afresh by moving the foot a hair either way. Lines
+   that hold are tapped and must be shut with the reason they hold; the
+   slip, found, must be named and put right with the top's speed. */
+const ladSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Ladder = {render(){ env.renders++; }};" +
+    cut('const LadPick = {', 'const Ladder = {') + 'return LadSlip;')(R, env);
+  let rounds = 0, holds = 0, out = 0, up = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('ladslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // fractions as [p, q] in their lowest terms, q above 0, written p/q, or p when q is 1
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const rd = t => { const m = t.replace('−', '-').split('/'); return fr(+m[0], m.length > 1 ? +m[1] : 1); };
+  const eq = (x, y) => x[0] === y[0] && x[1] === y[1];
+  const read = () => txt(S.html().split('id="ldsRead"')[1].replace(/^[^>]*>/, ''));
+  const F = '−?\\d+(?:/\\d+)?';
+  const l1 = /^y = (?:(L − x) = (\d+) − (\d+) = (\d+)|√\(L² − x²\) = √\((\d+) − (\d+)\) = √(\d+) = (\d+)) m$/;
+  const l2 = /^L never changes, so 2x·x′ ([+−]) 2y·y′ = 0$/;
+  const l3 = /^so y′ = (−?)(x·x′\/y|y·x′\/x)$/;
+  const l4 = new RegExp(`^y′ = (−?)(x·x′/y|y·x′/x) = (−?)(\\d+) × (\\d+)/(\\d+) = (${F}) m/s$`);
+  const KIND = ['root', 'sign', 'flip', 'len'];
+  const TRI = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  want(S.RULE === 'The ladder never changes length, so x² + y² = L² at every moment. The top\'s speed is worked out line by line: its height y; the length held in time; that solved for y′; and the numbers put in. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.', 'rule', 'the rule is not stated as it should be');
+  for (const k of KIND) want(S.ok(Object.assign({}, S.SPARE[k], { slip: k })), 'spare ' + k, `the spare ladder for the ${k} slip does not work`);
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const { x, y, L, v } = Q;
+      want(TRI.some(t => t[2] === L && ((t[0] === x && t[1] === y) || (t[1] === x && t[0] === y))) && Number.isInteger(v) && v >= 1 && v <= 6, key, `the ladder is out of range: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.x, prev.y, prev.v].join() !== [x, y, v].join(), key, 'the same ladder comes twice in a row'); }
+      prev = Q; if (x > y) out++; else up++;
+      // the top's speed afresh: move the foot a hair either way and work the height again from the length
+      const h = 1e-6, hy = d => Math.sqrt(L * L - (x + v * d) ** 2), speed = fr(-x * v, y);
+      want(Math.abs((hy(h) - hy(-h)) / (2 * h) - speed[0] / speed[1]) < 1e-5, key, `the top does not move at ${fw(speed)} m/s`);
+      const h0 = S.html(), ask = `A ${L} m ladder leans on a wall. Its foot is x = ${x} m out, sliding away at x′ = ${v} m/s. How fast is its top moving?`;
+      want(h0.includes(`>${ask}</div>`) && txt(h0).startsWith(S.RULE + ' ' + ask), key, `the rule and the ladder are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 140)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LadSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('ladslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const Ln = btns.map(m => m[6]), m1 = Ln[0].match(l1), m2 = Ln[1].match(l2), m3 = Ln[2].match(l3), m4 = Ln[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('ladslip', key, `a line does not read: ${Ln.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the height by Pythagoras, or L − x
+      let Y;
+      if (m1[1]) { Y = +m1[4]; want(+m1[2] === L && +m1[3] === x && Y === L - x, key, `line 1 does not take L − x: ${Ln[0]}`); ok[0] = false; kind[0] = 'root'; }
+      else { Y = +m1[8]; want(+m1[5] === L * L && +m1[6] === x * x && +m1[7] === L * L - x * x && Y * Y === +m1[7] && Y === y, key, `line 1 does not work the height: ${Ln[0]}`); ok[0] = true; kind[0] = null; }
+      // line 2: the rates of x² and y² added, or one taken from the other
+      const plus = m2[1] === '+'; ok[1] = plus; kind[1] = plus ? null : 'sign';
+      // line 3: line 2 solved for y′, as line 2 stands, or with x and y swapped
+      const minus = m3[1] === '−', swap = m3[2] === 'y·x′/x';
+      want(minus === plus, key, `line 3 does not solve line 2 as it stands: ${Ln[1]} | ${Ln[2]}`);
+      ok[2] = !swap; kind[2] = swap ? 'flip' : null;
+      // line 4: line 3's own rule, with x, x′ and line 1's height put in, or the length where the height belongs
+      want(m4[1] === m3[1] && m4[2] === m3[2] && m4[3] === m3[1], key, `line 4 does not take line 3 as it stands: ${Ln[2]} | ${Ln[3]}`);
+      const a = +m4[4], b = +m4[5], c = +m4[6], V4 = rd(m4[7]);
+      want(eq(V4, fr((minus ? -1 : 1) * a * b, c)), key, `line 4 gets its own sum wrong: ${Ln[3]}`);
+      want(b === v, key, `line 4 does not put in the foot's speed: ${Ln[3]}`);
+      let lenSlip = false;
+      if (swap) want(a === Y && c === x, key, `line 4 does not put y and x into y·x′/x: ${Ln[3]}`);
+      else { want(a === x && (c === Y || c === L), key, `line 4 does not put x and a height into x·x′/y: ${Ln[3]}`); lenSlip = c === L && c !== Y; }
+      ok[3] = !lenSlip; kind[3] = lenSlip ? 'len' : null;
+      const bad = ok.map((z, i) => (z ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${Ln.join(' | ')}`);
+      want(!eq(V4, speed), key, `the slip still lands on the top's speed: ${Ln.join(' | ')}`);
+      want(Math.abs(V4[0]) <= 99 && V4[1] <= 99, key, `a number is too big to work: ${Ln.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const tx = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && tx.startsWith(`Line ${i + 1} holds: `) && tx.includes(`: ${Ln[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${tx.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="LadSlip.choose(${i})" aria-label="Line ${i + 1}: ${Ln[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['the wall, the ground and the ladder make a right triangle with the ladder as its long side', 'L never changes, so the rates of x² and y² add to 0', 'it solves line 2 for y′, taking 2x·x′ across and dividing by 2y', `it puts x = ${x}, x′ = ${v} and the height from line 1 into line 3`][i];
+        want(tx.includes(why), key, `line ${i + 1} holds without saying why: ${tx.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rn = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rn + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `LADDER MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read();
+      const right = [`y = √(L² − x²) = √(${L * L} − ${x * x}) = √${y * y} = ${y} m`,
+        'L never changes, so 2x·x′ + 2y·y′ = 0',
+        'so y′ = −x·x′/y',
+        `y′ = −x·x′/y = −${x} × ${v}/${y} = ${fw(speed)} m/s`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the top moves at y′ = ${fw(speed)} m/s. Here is a new ladder. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
+      const say = { root: 'it takes the height as L − x', sign: 'their rates are added too, and the plus stays', flip: 'it swaps x and y', len: `it puts in the ladder's length L = ${L} where the top's height y = ${y} belongs` }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  want(out >= 200 && up >= 200, 'feet', `the foot is farther out than the top is high in ${out} rounds, and nearer in ${up}`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See a falling ladder worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? LadPick.html() : this.tab==='turn' ? LadderTurn.html() : LadSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Slide the foot by hand, pick the speed, call each top faster or slower, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in a falling ladder worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
 /* Which slope? The pick-the-slope round in the implicit slope workshop. Every
    number on screen is read back off its button as an exact fraction and
    checked against the slip it is named as, worked out here from a, b, c and
@@ -46892,6 +47025,7 @@ console.log(`  paths mended             ${pad(pathSlipNotes.rounds.toLocaleStrin
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
+console.log(`  falling ladders mended   ${pad(ladSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the ladder workshop, every line read back off its button and worked again as exact fractions from the ladder alone, exactly one going wrong at its slip's own line and landing off the top's speed found afresh by moving the foot a hair; ${ladSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  hidden slopes found ${pad(impPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-slope in the implicit slope workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the curve's real slope; ${impPickNotes.misses.toLocaleString()} wrong picks checked against 2ax + by + (bx + 2cy)·y′ = 0, ${impPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${impPickNotes.wholeR.toLocaleString()} rounds whose slope is whole)`);
 console.log(`  fractions covered up ${pad(covPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-A in the cover-up workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone adding back to f with its B; ${covPickNotes.misses.toLocaleString()} wrong picks checked against the cleared equation at x = r, ${covPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${covPickNotes.wholeR.toLocaleString()} rounds whose A is whole)`);
 console.log(`  waves undone       ${pad(trigPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-c in the trig integral workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone making the slope of F land on the wave; ${trigPickNotes.misses.toLocaleString()} wrong picks checked by differentiating their F back, ${trigPickNotes.worked.toLocaleString()} lines worked again from their own numbers, ${trigPickNotes.wholeR.toLocaleString()} rounds whose c is whole)`);

@@ -508,6 +508,7 @@ const SUITES = [
   require('./play/elimslip'), // see a system worked through, and find the line where it goes wrong
   require('./play/ladpick'), // see a ladder, pick which of four numbers is the top's speed
   require('./play/ladderturn'), // see four ladders, call each top faster, just as fast or slower than its foot
+  require('./play/ladslip'), // see a falling ladder's speed worked out, and find the line where it goes wrong
   require('./play/imppick'), // see a curve and a point, pick which of four numbers is the slope there
   require('./play/impturn'), // see four curves with a point each, call each tangent rising, falling, flat or upright
   require('./play/impslip'), // see y′ worked in four lines at a point on a curve, and find the line where it goes wrong

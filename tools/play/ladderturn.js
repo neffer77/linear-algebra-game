@@ -44,7 +44,7 @@ module.exports = {
     await t.tap('tomeLadder');
     t.eq('the ladder workshop opens', await t.screen(), 's-ladder');
     await t.tapText(/Faster or slower\?/);
-    t.eq('faster or slower is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('faster or slower is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('sliding by hand steps aside', away);
 

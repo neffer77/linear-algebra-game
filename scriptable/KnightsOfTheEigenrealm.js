@@ -1515,7 +1515,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LADDER WORKSHOP ============ -->
   <div class="screen" id="s-ladder">
     <div class="panel"><h2>🪜 Ladder Workshop</h2><div class="sub">A ladder leans on a wall and its foot slides out at a steady speed. The ladder's length never changes, so x² + y² = L² ties the foot to the top. Slide the foot out and watch how fast the top falls: slowly at first, then racing near the ground.</div></div>
-    <div id="ldTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide the foot by hand, pick the speed, or call each top faster or slower"></div>
+    <div id="ldTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide the foot by hand, pick the speed, call each top faster or slower, or find the slip"></div>
     <div class="panel">
       <div id="lzBox"></div>
       <div id="ldSets" class="wsModes" role="group" aria-label="Which ladder"></div>
@@ -21993,7 +21993,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪜 Ladder Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Slide a ladder's foot out from a wall and watch its top fall, slowly at first and then racing. One equation, x² + y² = L², ties the two speeds together. Then turn it round: see a ladder, and pick which of four numbers is the top's speed. Or call it: see four ladders, and say whether each top falls faster than its foot, just as fast, or slower.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Slide a ladder's foot out from a wall and watch its top fall, slowly at first and then racing. One equation, x² + y² = L², ties the two speeds together. Then turn it round: see a ladder, and pick which of four numbers is the top's speed. Or call it: see four ladders, and say whether each top falls faster than its foot, just as fast, or slower. Or find the slip in a falling ladder worked out.</div>
          <button class="btn sm" id="tomeLadder" style="width:auto;margin-top:8px" onclick="Ladder.open()">Open the ladder workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -32863,6 +32863,120 @@ const LadPick = {
     return out;
   }
 };
+/* ---------- Find the slip: the ladder workshop's fourth mode ----------
+   A whole-number ladder L m long, its foot x m out and sliding away at
+   x′ m/s, and the top's speed worked out in four lines: the height,
+   y = √(L² − x²); the length held in time, 2x·x′ + 2y·y′ = 0; that solved
+   for y′ = −x·x′/y; and the numbers put in. One line has a slip people make,
+   and every line after it follows from it: the height taken as L − x, the
+   plus turned to a minus, x and y swapped, or the ladder's length put in
+   where its height belongs. Tap the line that goes wrong. A line that holds
+   is shut and says why; the slip found is named and put right, with the
+   top's speed. Every number is an exact fraction. Nothing is saved. */
+const LadSlip = {
+  SLIPS:['root','sign','flip','len'],
+  RULE:'The ladder never changes length, so x² + y² = L² at every moment. The top\\'s speed is worked out line by line: its height y; the length held in time; that solved for y′; and the numbers put in. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {root:0, sign:1, flip:2, len:3}[s]; },
+  F(p,q){ return LadPick.frac(p,q); },
+  fs(f){ return LadPick.fs(f); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, Y=s==='root' ? S.L-S.x : S.y, plus=s!=='sign', flip=s==='flip', D=s==='len' ? S.L : Y;
+    const num=flip ? Y*S.v : S.x*S.v, den=flip ? S.x : D;
+    return {Y, plus, flip, D, V:this.F(plus ? -num : num, den)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(c.Y<=0 || Math.abs(c.V[0])>99 || c.V[1]>99) return false;
+    return this.fs(c.V)!==this.fs(r.V);                                     // the slip lands on another speed
+  },
+  // a whole-number ladder that the slip works on
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const t=R.pick(LadPick.TRIPLES), up=R.i(0,1)===1, S={x:up?t[1]:t[0], y:up?t[0]:t[1], L:t[2], v:R.i(1,6), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{root:{x:3,y:4,L:5,v:2}, sign:{x:6,y:8,L:10,v:1}, flip:{x:5,y:12,L:13,v:3}, len:{x:8,y:15,L:17,v:2}},
+  same(A,B){ return [A.x,A.y,A.v].join()===[B.x,B.y,B.v].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){
+    if(S.slip==='root') return \`y = L − x = \${S.L} − \${S.x} = \${v.Y} m\`;
+    return \`y = √(L² − x²) = √(\${S.L*S.L} − \${S.x*S.x}) = √\${S.y*S.y} = \${v.Y} m\`;
+  },
+  l2(S,v){ return \`L never changes, so 2x·x′ \${v.plus?'+':'−'} 2y·y′ = 0\`; },
+  rule(v){ return \`y′ = \${v.plus?'−':''}\${v.flip?'y·x′/x':'x·x′/y'}\`; },
+  l3(S,v){ return \`so \${this.rule(v)}\`; },
+  l4(S,v){
+    const n=v.flip ? \`\${v.Y} × \${S.v}/\${S.x}\` : \`\${S.x} × \${S.v}/\${v.D}\`;
+    return \`\${this.rule(v)} = \${v.plus?'−':''}\${n} = \${this.fs(v.V)} m/s\`;
+  },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: the wall, the ground and the ladder make a right triangle with the ladder as its long side, so y = √(L² − x²): \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: x² + y² = L² at every moment, and L never changes, so the rates of x² and y² add to 0, and the chain rule makes them 2x·x′ and 2y·y′: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: it solves line 2 for y′, taking 2x·x′ across and dividing by 2y: \${L[2]}.\`;
+    return \`Line 4 holds: it puts x = \${S.x}, x′ = \${S.v} and the height from line 1 into line 3: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='root') return \`Line 1 is the slip: it takes the height as L − x, but the ladder is the long side of a right triangle, so y = √(L² − x²): \${this.l1(R_,r)}.\`;
+    if(s==='sign') return \`Line 2 is the slip: x² and y² are added, so their rates are added too, and the plus stays: \${this.l2(R_,r)}.\`;
+    if(s==='flip') return \`Line 3 is the slip: it swaps x and y. Taking 2x·x′ across leaves 2y·y′ = −2x·x′, so divide by 2y, not 2x: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it puts in the ladder's length L = \${S.L} where the top's height y = \${S.y} belongs: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the top moves at y′ = \${this.fs(r.V)} m/s. Here is a new ladder.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LADDER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Ladder.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="ldsQ" style="text-align:center;font-size:16px;margin-bottom:2px">A \${S.L} m ladder leans on a wall. Its foot is x = \${S.x} m out, sliding away at x′ = \${S.v} m/s. How fast is its top moving?</div>\`;
+    out+=\`<div id="ldsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="LadSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="ldsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 /* ---------- Faster or slower? The ladder workshop's third mode ----------
    Four ladders lean on a wall, each with its foot sliding out, and the
    player calls whether each top slides down faster than the foot, just as
@@ -33093,11 +33207,11 @@ const Ladder = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('ldTab').innerHTML=[['hand','🪜 Slide it by hand','Slide the foot out and watch the top fall'],['pick','🎯 Which speed?','See a ladder, and pick which of four numbers is the top\\'s speed'],['turn','⚖️ Faster or slower?','See four ladders, and call whether each top falls faster than its foot, just as fast, or slower']]
+    document.getElementById('ldTab').innerHTML=[['hand','🪜 Slide it by hand','Slide the foot out and watch the top fall'],['pick','🎯 Which speed?','See a ladder, and pick which of four numbers is the top\\'s speed'],['turn','⚖️ Faster or slower?','See four ladders, and call whether each top falls faster than its foot, just as fast, or slower'],['slip','🔎 Find the slip','See a falling ladder worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Ladder.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ldSets','ldFig','ldStep','ldRead','ldGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lzBox').innerHTML=!pick ? '' : this.tab==='pick' ? LadPick.html() : LadderTurn.html();
+    document.getElementById('lzBox').innerHTML=!pick ? '' : this.tab==='pick' ? LadPick.html() : this.tab==='turn' ? LadderTurn.html() : LadSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('ldSets').innerHTML=this.SETS.map((s,i)=>
