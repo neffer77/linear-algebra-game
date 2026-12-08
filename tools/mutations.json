@@ -1,154 +1,130 @@
 {
-  "change": "Doubting elites",
+  "change": "Find the slip in the inverse slope workshop",
   "mutations": [
     {
-      "name": "doubting: a doubted right answer lands double",
-      "find": "DOUBT:1.5, SCOFF:0.5,",
-      "replace": "DOUBT:2, SCOFF:0.5,",
+      "name": "invslip: noSq and noFlip at each other's line",
+      "find": "at(s){ return {noThree:0, atU:1, noSq:2, noFlip:3}[s]; },",
+      "replace": "at(s){ return {noThree:0, atU:1, noSq:3, noFlip:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "doubting: a scoffed-at right answer lands in full",
-      "find": "DOUBT:1.5, SCOFF:0.5,",
-      "replace": "DOUBT:1.5, SCOFF:1,",
+      "name": "invslip: the atU slip keeps x",
+      "find": "X=s==='atU' ? u : S.p,",
+      "replace": "X=S.p,",
       "run": "verify"
     },
     {
-      "name": "doubting: it doubts outside the campaign",
-      "find": "B.foe.elite==='doubting' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='doubting'; },",
+      "name": "invslip: the noThree slip keeps the 3",
+      "find": "k=s==='noThree' ? 1 : 3;",
+      "replace": "k=3;",
       "run": "verify"
     },
     {
-      "name": "doubting: every other foe doubts",
-      "find": "B.foe.elite==='doubting' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite!=='doubting' && B.mode==='campaign'; },",
+      "name": "invslip: the noSq slip squares",
+      "find": "N=s==='noSq' ? k*X+S.b : k*X*X+S.b",
+      "replace": "N=k*X*X+S.b",
       "run": "verify"
     },
     {
-      "name": "doubting: a first meeting is doubted",
-      "find": "if(!this.doubting(B) || (B.lessonIs && B.lessonIs('meet')) || !B.lastMastery) return null;",
-      "replace": "if(!this.doubting(B) || !B.lastMastery) return null;",
+      "name": "invslip: the noFlip slip flips",
+      "find": "G:s==='noFlip' ? F : this.fr(S.d,N)}",
+      "replace": "G:this.fr(S.d,N)}",
       "run": "verify"
     },
     {
-      "name": "doubting: steady read as solid",
-      "find": "return Mastery.label(B.lastMastery.was||0)==='solid' ? 'solid' : 'unsure';",
-      "replace": "return Mastery.label(B.lastMastery.was||0)!=='shaky' && Mastery.label(B.lastMastery.was||0)!=='weak' ? 'solid' : 'unsure';",
+      "name": "invslip: f′ may come out 0",
+      "find": "if(!v.N || Math.abs(v.N)>120 || r.N>120) return false;",
+      "replace": "if(Math.abs(v.N)>120 || r.N>120) return false;",
       "run": "verify"
     },
     {
-      "name": "doubting: solid read as still learning",
-      "find": "return Mastery.label(B.lastMastery.was||0)==='solid' ? 'solid' : 'unsure';",
-      "replace": "return Mastery.label(B.lastMastery.was||0)==='mastered' ? 'solid' : 'unsure';",
+      "name": "invslip: a slip that leaves g′ right",
+      "find": "    return this.fs(v.G)!==this.fs(r.G);                                    // and g′ after it",
+      "replace": "    return true;                                    // and g′ after it",
       "run": "verify"
     },
     {
-      "name": "doubting: the weights swapped",
-      "find": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : d==='solid' ? this.SCOFF : 1; },",
-      "replace": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.SCOFF : d==='solid' ? this.DOUBT : 1; },",
+      "name": "invslip: a slip may come twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=this.P",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=this.P",
       "run": "verify"
     },
     {
-      "name": "doubting: neither scoffed at",
-      "find": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : d==='solid' ? this.SCOFF : 1; },",
-      "replace": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : this.SCOFF; },",
+      "name": "invslip: a curve may come twice",
+      "find": "same(A,B){ return ['b','c','d','p'].every(k=>A[k]===B[k]); },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "doubting: a miss is counted",
-      "find": "const d=ok ? this.doubtOf(B) : null;",
-      "replace": "const d=this.doubtOf(B);",
+      "name": "invslip: line 1 always writes the 3",
+      "find": "l1(S,v){ return `f′(x) = ${this.over(S, `${v.k===1 ? '' : '3'}x² + ${S.b}`)}`; },",
+      "replace": "l1(S,v){ return `f′(x) = ${this.over(S, `3x² + ${S.b}`)}`; },",
       "run": "verify"
     },
     {
-      "name": "doubting: a doubted answer not called out",
-      "find": "Anim.float(610, H-300, 'STILL LEARNING ×1.5', '#ffc48a', true);",
-      "replace": "",
+      "name": "invslip: line 2 names p, not the x it uses",
+      "find": "so f′ is taken at x = ${neg(v.X)}`; },",
+      "replace": "so f′ is taken at x = ${neg(S.p)}`; },",
       "run": "verify"
     },
     {
-      "name": "doubting: a scoff counted as a doubt",
-      "find": "B.dbScoffs=(B.dbScoffs||0)+1; Anim.float",
-      "replace": "B.dbHits=(B.dbHits||0)+1; Anim.float",
+      "name": "invslip: line 3 always writes the square",
+      "find": "const t=S.slip==='noSq' ? `",
+      "replace": "const t=false ? `",
       "run": "verify"
     },
     {
-      "name": "doubting: a scoff called out as double",
-      "find": "'IT SCOFFS ×½'",
-      "replace": "'IT SCOFFS ×2'",
+      "name": "invslip: line 4 always flips in words",
+      "find": "l4(S,v){ return S.slip==='noFlip' ?",
+      "replace": "l4(S,v){ return false ?",
       "run": "verify"
     },
     {
-      "name": "doubting: the riddle's band read upside down",
-      "find": "const say=r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on a topic you have made solid, so it scoffs",
-      "replace": "const say=r && Mastery.label(r.m||0)!=='solid' ? 'this riddle is on a topic you have made solid, so it scoffs",
+      "name": "invslip: line 2 holds without its point",
+      "find": "and that is x = ${neg(S.p)}: ${L[1]}.`;",
+      "replace": "and that is x: ${L[1]}.`;",
       "run": "verify"
     },
     {
-      "name": "doubting: said above any foe's riddle",
-      "find": "if(!this.doubting(B)) return '';\n    const st=",
-      "replace": "if(!B || !B.foe) return '';\n    const st=",
+      "name": "invslip: done right shows the slipped g′",
+      "find": "Done right, g′(${neg(r.u)}) = ${this.fs(r.G)}, and",
+      "replace": "Done right, g′(${neg(r.u)}) = ${this.fs(this.carry(S).G)}, and",
       "run": "verify"
     },
     {
-      "name": "doubting: the card counts one scoff short",
-      "find": "c===1 ? 'one on a solid topic landed only half as hard' : c+' on solid topics",
-      "replace": "c===1 ? 'one on a solid topic landed only half as hard' : (c-1)+' on solid topics",
+      "name": "invslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MIRROR MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MIRROR MENDER'",
       "run": "verify"
     },
     {
-      "name": "doubting: the card says nothing when only one kind came",
-      "find": "const say=!h && !c ? 'No right answer of yours",
-      "replace": "const say=!h || !c ? 'No right answer of yours",
+      "name": "invslip: another banner",
+      "find": "Celebrate.banner('MIRROR MENDER',",
+      "replace": "Celebrate.banner('MIRROR MAKER',",
       "run": "verify"
     },
     {
-      "name": "doubting: the card shown for any foe",
-      "find": "if(!this.doubting(B)) return '';\n    const h=B.dbHits",
-      "replace": "if(!B) return '';\n    const h=B.dbHits",
+      "name": "invslip: a pick does not redraw",
+      "find": "    InvSlope.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), u=this.u(S);",
+      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), u=this.u(S);",
       "run": "verify"
     },
     {
-      "name": "doubting: not reset as a fight starts",
-      "find": "    this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet\n",
-      "replace": "",
+      "name": "invslip: a shut line not told as holding",
+      "find": "onclick=\"InvSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"InvSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "doubting: the strike not weighed",
-      "find": " * Elite.lay(this) * Elite.doubt(this);",
-      "replace": " * Elite.lay(this);",
+      "name": "invslip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? InvTurn.html() : InvSlip.html();",
+      "replace": ": InvTurn.html();",
       "run": "verify"
     },
     {
-      "name": "doubting: never noted",
-      "find": "    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "doubting: not said above the riddle",
-      "find": "if(db){ tg.innerHTML",
-      "replace": "if(false){ tg.innerHTML",
-      "run": "verify"
-    },
-    {
-      "name": "doubting: not on the victory card",
-      "find": "          ${Elite.doubtLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "doubting: the Arena can send one",
-      "find": "k!=='haunted' && k!=='doubting'); },",
-      "replace": "k!=='haunted'); },",
-      "run": "verify"
-    },
-    {
-      "name": "doubting: the dice never bring one",
-      "find": "'patient','haunted','doubting'],",
-      "replace": "'patient','haunted'],",
+      "name": "invslip: not in the Tome",
+      "find": " Or find the slip in an inverse slope worked out.</div>",
+      "replace": "</div>",
       "run": "verify"
     }
   ]

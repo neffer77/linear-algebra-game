@@ -44360,17 +44360,20 @@ const invSlipNotes = (() => {
       // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
       for (let i = 0; i < 4; i++) {
         if (i === S.at(Q.slip) || (seed + k) % 2) continue;
-        const t0 = env.toasts.length;
+        const t0 = env.toasts.length, r0 = env.renders;
         S.choose(i);
         const t = read(), h1 = S.html();
         want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        if (i === 1) want(t.includes(`and that is x = ${ng(p)}: `), key, `line 2 holds without naming its x: ${t.slice(0, 160)}`);
         want(h1.includes(`disabled onclick="InvSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
         holds++;
       }
       // tap the slip: it is found, named and put right
-      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1;
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
       S.choose(at); if (misses === 0) first++;
       want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
       if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `MIRROR MENDER / ${found} slips found`, key, 'no banner at ' + found);
       else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
       const w = read();
