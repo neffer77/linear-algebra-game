@@ -1231,7 +1231,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ EIGENVECTOR HUNT ============ -->
   <div class="screen" id="s-eig">
     <div class="panel"><h2>👑 Eigenvector Hunt</h2><div class="sub">A matrix knocks almost every arrow off its line. Pick a matrix, point v anywhere, and hunt for the directions that only get stretched: the eigenvectors.</div></div>
-    <div id="egMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Hunt by hand, spot one, or call each arrow"></div>
+    <div id="egMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Hunt by hand, spot one, call each arrow, or find the slip"></div>
     <div class="panel">
       <div id="egSpot"></div>
       <div id="egMats" class="wsModes" role="group" aria-label="Matrix"></div>
@@ -21583,7 +21583,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">👑 Eigenvector Hunt</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Point an arrow anywhere and see where a matrix sends it. Hunt for the rare directions that stay on their own line. Then turn it round: see four arrows, and spot the one that stays. Or call it: see four arrows, each with its matrix, and say whether each is kept, turned round or knocked off.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Point an arrow anywhere and see where a matrix sends it. Hunt for the rare directions that stay on their own line. Then turn it round: see four arrows, and spot the one that stays. Or call it: see four arrows, each with its matrix, and say whether each is kept, turned round or knocked off. Or find the slip: see an eigenvector worked out from its λ, and find the wrong line.</div>
          <button class="btn sm" id="tomeEig" style="width:auto;margin-top:8px" onclick="Eigen.open()">Open the eigenvector hunt</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -24783,11 +24783,11 @@ const Eigen = {
   },
   render(){
     const names=['first','second'];
-    document.getElementById('egMode').innerHTML=[['hunt','🏹 Hunt by hand','Point v by hand and hunt for the directions a matrix keeps'],['spot','🔎 Spot one','See four arrows and spot the one that stays on its line'],['turn','🧭 Kept or knocked off?','See four matrices, each with an arrow, and call each arrow kept, turned round or knocked off its line']]
+    document.getElementById('egMode').innerHTML=[['hunt','🏹 Hunt by hand','Point v by hand and hunt for the directions a matrix keeps'],['spot','🔎 Spot one','See four arrows and spot the one that stays on its line'],['turn','🧭 Kept or knocked off?','See four matrices, each with an arrow, and call each arrow kept, turned round or knocked off its line'],['slip','🔎 Find the slip','See an eigenvector worked out from its λ, and find the line where it goes wrong']]
       .map(([m,t,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.mode===m}" onclick="Eigen.setMode('\${m}')" aria-label="\${l}">\${t}</button>\`).join('');
     const spot=this.mode!=='hunt';
     for(const id of ['egMats','egVec','egFig','egRead','egGoalPanel']) document.getElementById(id).style.display=spot?'none':'';
-    document.getElementById('egSpot').innerHTML=!spot ? '' : this.mode==='spot' ? EigSpot.html() : EigTurn.html();
+    document.getElementById('egSpot').innerHTML=!spot ? '' : this.mode==='spot' ? EigSpot.html() : this.mode==='turn' ? EigTurn.html() : EigSlip.html();
     if(spot) return;
     document.getElementById('egMats').innerHTML=this.MATS.map((o,i)=>
       \`<button class="btn sm ghost egMat" aria-pressed="\${i===this.mi}" onclick="Eigen.pick(\${i})"
@@ -25256,6 +25256,122 @@ const EigTurn = {
         Celebrate.banner('TRUE LINE','every arrow called','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip. The eigenvector hunt's fourth mode ----------
+   A 2×2 matrix A and one of its eigenvalues λ, and an eigenvector for λ
+   worked in four lines: A − λI, an arrow v that row 1 sends to 0, Av, and
+   the check Av = λv. One line has a slip people make, and every line after
+   it follows from it: λ taken from every entry, row 1 copied as v instead
+   of turned, v multiplied down A's columns, or Av checked against v instead
+   of λv. Each slip leaves the check failing. Tap the wrong line. A line
+   that holds is shut and says why; the slip found is named and put right,
+   and Av = λv is seen. Nothing is saved. */
+const EigSlip = {
+  SLIPS:['all','copy','cols','noL'],
+  RULE:'An eigenvector for λ is worked line by line: A − λI, then an arrow v that row 1 of it sends to 0, then Av, then the check Av = λv. One line has a slip, and every line after it follows from it, so the check fails. Tap the line that goes wrong.',
+  at(s){ return {all:0, copy:1, cols:2, noL:3}[s]; },
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  vs(v){ return \`⟨\${neg(v[0])}, \${neg(v[1])}⟩\`; },
+  ms(M){ return \`[\${neg(M[0][0])} \${neg(M[0][1])}; \${neg(M[1][0])} \${neg(M[1][1])}]\`; },
+  same:(u,v)=>u[0]===v[0] && u[1]===v[1],
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const [[a,b],[c,d]]=S.A, L=S.L, s=S.slip;
+    const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] : [[a-L,b],[c,d-L]];                 // λ off every entry, or the diagonal only
+    const [r0,r1]=M[0], v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];                     // row 1 copied, or turned
+    const Av=s==='cols' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] : [a*v[0]+b*v[1], c*v[0]+d*v[1]];   // down the columns, or along the rows
+    const Lv=[L*v[0]||0, L*v[1]||0], W=s==='noL' ? v : Lv;                          // checked against v, or λv
+    return {M, r0, r1, v, Av, Lv, W, match:this.same(Av,W)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!r.r0 && !r.r1) return false;                                                // row 1 of A − λI is all 0
+    if(!r.match) return false;                                                      // λ is no eigenvalue of A
+    if(!v.v[0] && !v.v[1]) return false;                                           // the slipped v is ⟨0, 0⟩
+    return !v.match;                                                                // the slip leaves the check failing
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const B=EigSpot.build(), S={A:B.A, L:B.L[R.i(0,1)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[2,1],[1,2]], L:3, slip:'copy'};
+  },
+  sameRound(P,Q){ return JSON.stringify(P.A)===JSON.stringify(Q.A) && P.L===Q.L; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.sameRound(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ return \`A − λI = \${this.ms(v.M)}\`; },
+  l2(S,v){ const P=this.pn; return \`Row 1: \${P(v.r0)}·x + \${P(v.r1)}·y = 0, so v = \${this.vs(v.v)}\`; },
+  l3(S,v){ const [[a,b],[c,d]]=S.A, [x,y]=v.v, P=this.pn, cols=S.slip==='cols';
+    return \`Av = ⟨\${P(a)}·\${P(x)} + \${P(cols?c:b)}·\${P(y)}, \${P(cols?b:c)}·\${P(x)} + \${P(d)}·\${P(y)}⟩ = \${this.vs(v.Av)}\`; },
+  l4(S,v){
+    const head=S.slip==='noL' ? \`Check: v = \${this.vs(v.v)}\` : \`Check: λv = \${this.pn(S.L)}·\${this.vs(v.v)} = \${this.vs(v.Lv)}\`;
+    return \`\${head} \${v.match ? '=' : '≠'} Av, so v \${v.match ? 'is' : 'is not'} an eigenvector for λ = \${neg(S.L)}\`;
+  },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: A − λI takes λ from the two diagonal entries only, so with λ = \${neg(S.L)}: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: row 1 sends ⟨x, y⟩ to 0 when v is the row turned, its two numbers swapped and one sign changed, so with line 1 as it stands: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: each entry of Av is a row of A times v, so with line 2’s v: \${L[2]}.\`;
+    return \`Line 4 holds: v is an eigenvector when Av lands on λv, so with lines 2 and 3 as they stand: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='all') return \`Line 1 is the slip: it takes λ from every entry, but λI has λ on the diagonal only: \${this.l1(R_,r)}.\`;
+    if(s==='copy') return \`Line 2 is the slip: it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: \${this.l2(R_,r)}.\`;
+    if(s==='cols') return \`Line 3 is the slip: it runs v down A’s columns, not along its rows: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it checks Av against v itself, but an eigenvector only has to land on λv: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, v = \${this.vs(r.v)} and Av = \${this.vs(r.Av)} = \${this.pn(S.L)}·v. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('EIGEN MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Eigen.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="egslQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:\${FIG_COL.a}">A = \${this.ms(S.A)}</span>, <span style="color:\${FIG_COL.b}">λ = \${neg(S.L)}</span></div>\`;
+    out+=\`<div id="egslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="EigSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="egslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };

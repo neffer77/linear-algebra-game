@@ -44184,6 +44184,150 @@ const lnSlipNotes = (() => {
 })();
 console.log(`  logs untangled           ${pad(lnSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the log slope workshop, every line read back off its button and checked from the curve and the point alone, exactly one going wrong at its slip's own line, y′ worked again as fractions and matched by a nudge of x; ${lnSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
+/* Find the slip in the eigenvector hunt. Every round's four lines are read
+   back off their buttons and checked from A and λ alone: A − λI against
+   the diagonal, v against row 1 as line 1 writes it, Av along A's rows, and
+   the check against λv. Exactly one line goes wrong, at its slip's own
+   line, the check always fails, and the v put right is seen to land on λv. */
+const eigSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Eigen = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const EigSpot = {', '/* ============ SPAN WORKSHOP ============') + 'return EigSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('eigslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const vw = v => `⟨${ng(v[0])}, ${ng(v[1])}⟩`;
+  const mw = M => `[${ng(M[0][0])} ${ng(M[0][1])}; ${ng(M[1][0])} ${ng(M[1][1])}]`;
+  const mul = (A, v) => [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]];
+  const same = (u, v) => u[0] === v[0] && u[1] === v[1];
+  const read = () => txt(S.html().split('id="egslRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', P_ = '(\\(?−?\\d+\\)?)';
+  const l1 = new RegExp(`^A − λI = \\[${N_} ${N_}; ${N_} ${N_}\\]$`);
+  const l2 = new RegExp(`^Row 1: ${P_}·x \\+ ${P_}·y = 0, so v = ⟨${N_}, ${N_}⟩$`);
+  const l3 = new RegExp(`^Av = ⟨${P_}·${P_} \\+ ${P_}·${P_}, ${P_}·${P_} \\+ ${P_}·${P_}⟩ = ⟨${N_}, ${N_}⟩$`);
+  const l4 = new RegExp(`^Check: (?:v = ⟨${N_}, ${N_}⟩|λv = ${P_}·⟨${N_}, ${N_}⟩ = ⟨${N_}, ${N_}⟩) (=|≠) Av, so v (is|is not) an eigenvector for λ = ${N_}$`);
+  const KIND = ['all', 'copy', 'cols', 'noL'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 2963; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, A = Q.A, [[a, b], [c, d]] = A, L = Q.L, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(A.flat().every(n => Number.isInteger(n) && Math.abs(n) <= 4) && (b || c), key, `A is not small whole numbers off the diagonal: ${JSON.stringify(Q)}`);
+      want(Number.isInteger(L) && L !== 0 && L !== 1 && (a - L) * (d - L) - b * c === 0, key, `λ = ${L} is not a whole eigenvalue of A other than 0 and 1: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(JSON.stringify(prev.A) !== JSON.stringify(A) || prev.L !== L, key, 'the same A and λ come twice in a row'); }
+      prev = Q;
+      // the right working from scratch: row 1 of A − λI turned, and Av = λv
+      const vr = [b, (L - a) || 0];
+      want((b || a !== L) && same(mul(A, vr), [L * vr[0] || 0, L * vr[1] || 0]), key, `⟨${vr}⟩ from row 1 is not an eigenvector: ${JSON.stringify(Q)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` A = ${mw(A)} , λ = ${ng(L)} 1 `), key, 'the rule, A and λ are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="EigSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((g, i) => +g[1] !== i + 1 || +g[2] !== i || +g[3] !== i + 1 || +g[5] !== i + 1 || g[4] !== g[6])) { fail('eigslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const Ls = btns.map(g => g[6]), m1 = Ls[0].match(l1), m2 = Ls[1].match(l2), m3 = Ls[2].match(l3), m4 = Ls[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('eigslip', key, `a line does not read: ${Ls.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: A − λI
+      const M = [[num(m1[1]), num(m1[2])], [num(m1[3]), num(m1[4])]];
+      ok[0] = mw(M) === mw([[a - L, b], [c, d - L]]); kind[0] = mw(M) === mw([[a - L, b - L], [c - L, d - L]]) ? 'all' : null;
+      // line 2: v from row 1 of line 1
+      const row = [num(m2[1]), num(m2[2])], v = [num(m2[3]), num(m2[4])];
+      want(same(row, M[0]) && m2[1] === pn(row[0]) && m2[2] === pn(row[1]), key, `line 2 does not take row 1 of line 1: ${Ls[1]}`);
+      want(v[0] || v[1], key, `line 2's v is ⟨0, 0⟩: ${Ls[1]}`);
+      ok[1] = same(v, [row[1], -row[0] || 0]); kind[1] = same(v, row) ? 'copy' : null;
+      // line 3: Av, with line 2's v, along A's rows
+      const f3 = m3.slice(1, 9).map(num), Av = [num(m3[9]), num(m3[10])];
+      want(f3[1] === v[0] && f3[3] === v[1] && f3[5] === v[0] && f3[7] === v[1] && f3[0] === a && f3[6] === d && m3.slice(1, 9).every(t => t === pn(num(t))), key, `line 3 does not take line 2's v and A's own entries: ${Ls[2]}`);
+      want(Av[0] === f3[0] * f3[1] + f3[2] * f3[3] && Av[1] === f3[4] * f3[5] + f3[6] * f3[7], key, `line 3 sums its own products wrong: ${Ls[2]}`);
+      ok[2] = f3[2] === b && f3[4] === c; kind[2] = b !== c && f3[2] === c && f3[4] === b ? 'cols' : null;
+      // line 4: the check, against λv as lines 2 and 3 stand
+      const viaL = m4[3] !== undefined, W = viaL ? [num(m4[6]), num(m4[7])] : [num(m4[1]), num(m4[2])], eqs = m4[8] === '=', verdict = m4[9] === 'is';
+      want(num(m4[10]) === L, key, `line 4 checks for some other λ: ${Ls[3]}`);
+      if (viaL) want(num(m4[3]) === L && m4[3] === pn(L) && same([num(m4[4]), num(m4[5])], v) && same(W, [L * v[0] || 0, L * v[1] || 0]), key, `line 4 does not work λv from line 2's v: ${Ls[3]}`);
+      else want(same(W, v), key, `line 4 does not check line 2's v: ${Ls[3]}`);
+      want(eqs === same(W, Av) && verdict === eqs, key, `line 4 does not say what its own check finds: ${Ls[3]}`);
+      ok[3] = viaL; kind[3] = viaL ? null : 'noL';
+      [0, 1, 2, 3].forEach(i => { if (!ok[i] && !kind[i]) want(false, key, `line ${i + 1} goes wrong as no named slip: ${Ls[i]}`); });
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('eigslip', key, `${bad.length} lines go wrong, not one: ${Ls.join(' | ')}`); continue; }
+      const at = bad[0];
+      want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!eqs && !verdict, key, `the check passes after a slip: ${Ls[3]}`);
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === r && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tail = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: A − λI takes λ from the two diagonal entries only, so with λ = ${ng(L)}: ${Ls[0]}.`,
+          `Line 2 holds: row 1 sends ⟨x, y⟩ to 0 when v is the row turned, its two numbers swapped and one sign changed, so with line 1 as it stands: ${Ls[1]}.`,
+          `Line 3 holds: each entry of Av is a row of A times v, so with line 2’s v: ${Ls[2]}.`,
+          `Line 4 holds: v is an eigenvector when Av lands on λv, so with lines 2 and 3 as they stand: ${Ls[3]}.`][i];
+        want(said === wantH + tail, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="EigSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the hunt');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== r && S.misses === 0 && S.picked === null, key, 'no fresh round after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'EIGEN MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      // the slip named and put right, each right line built here from A and λ alone
+      const Avr = mul(A, vr), Lvr = [L * vr[0] || 0, L * vr[1] || 0];
+      const R1 = `A − λI = ${mw([[a - L, b], [c, d - L]])}`;
+      const R2 = `Row 1: ${pn(a - L)}·x + ${pn(b)}·y = 0, so v = ${vw(vr)}`;
+      const R3 = `Av = ⟨${pn(a)}·${pn(vr[0])} + ${pn(b)}·${pn(vr[1])}, ${pn(c)}·${pn(vr[0])} + ${pn(d)}·${pn(vr[1])}⟩ = ${vw(Avr)}`;
+      const R4 = `Check: λv = ${pn(L)}·${vw(vr)} = ${vw(Lvr)} = Av, so v is an eigenvector for λ = ${ng(L)}`;
+      const lead = [`Line 1 is the slip: it takes λ from every entry, but λI has λ on the diagonal only: ${R1}.`,
+        `Line 2 is the slip: it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${R2}.`,
+        `Line 3 is the slip: it runs v down A’s columns, not along its rows: ${R3}.`,
+        `Line 4 is the slip: it checks Av against v itself, but an eigenvector only has to land on λv: ${R4}.`][at];
+      const said = read(), after = ` Done right, v = ${vw(vr)} and Av = ${vw(Avr)} = ${pn(L)}·v. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // an A and λ dealt again straight after themselves are dealt afresh
+  { const real = S.build, P = { A: [[2, 1], [1, 2]], L: 3, slip: 'copy' }, B = { A: [[2, 1], [1, 2]], L: 1, slip: 'cols' };
+    let n = 0; S.round = { S: P, out: new Set() };
+    S.build = () => (n++ ? B : { A: [[2, 1], [1, 2]], L: 3, slip: 'cols' }); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same round', 'the same A and λ can come twice in a row'); }
+  want(!S.ok({ A: [[2, 0], [1, 3]], L: 2, slip: 'copy' }), 'empty row', 'a round whose row 1 of A − λI is all 0 is dealt');
+  want(!S.ok({ A: [[2, 1], [1, 2]], L: 2, slip: 'noL' }), 'no eigenvalue', 'a round whose λ is no eigenvalue of A is dealt');
+  want(!S.ok({ A: [[2, 1], [1, 2]], L: 3, slip: 'cols' }), 'no slip', 'a columns slip on a matrix that is its own transpose is dealt, though the check still passes');
+  want(script.includes(",['slip','🔎 Find the slip','See an eigenvector worked out from its λ, and find the line where it goes wrong']]"), 'tab', 'the hunt does not offer Find the slip');
+  want(script.includes("this.mode==='spot' ? EigSpot.html() : this.mode==='turn' ? EigTurn.html() : EigSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Hunt by hand, spot one, call each arrow, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('say whether each is kept, turned round or knocked off. Or find the slip: see an eigenvector worked out from its λ, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  eigenvectors mended      ${pad(eigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the eigenvector hunt, every line read back off its button and checked from A and λ alone, exactly one going wrong at its slip's own line, the check failing, and v put right seen to land on λv; ${eigSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
 /* Find the slip in the water level workshop. Every round's four lines are
    read back off their buttons and checked from f, a and b alone: F against
    the power rule, the area against F(b) − F(a) with F as line 1 writes it,
