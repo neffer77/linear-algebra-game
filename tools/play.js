@@ -170,6 +170,8 @@ const SUITES = [
   require('./play/patientelite'), // a twenty-ninth twist: your first miss on each topic lands no blow, but a second miss on one lands double
   require('./play/hauntedelite'), // a thirtieth twist: every miss leaves a ghost of its topic, and the next right answer on that topic lands double
   require('./play/doubtingelite'), // a thirty-first twist: a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half
+  require('./play/dustyelite'), // a thirty-second twist: a right answer on a topic due for review lands double
+  require('./play/flittingelite'), // a thirty-third twist: a right answer on a topic other than the last riddle's lands half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -459,12 +461,14 @@ const SUITES = [
   require('./play/charmatch'),  // match four matrices to their det(A − λI)
   require('./play/spanpick'), // see two arrows and a ring, pick which of four mixes lands on it
   require('./play/spanturn'), // see four pairs of arrows, call each the plane, a line or a point
+  require('./play/spanslip'), // see a mix worked out by Cramer's rule, and find the line where it goes wrong
   require('./play/dotpick'),  // see two arrows, pick which of four numbers is u·v
   require('./play/dotturn'),  // see four pairs of arrows, call each angle less than, exactly or more than 90°
   require('./play/dotshadow'), // see four pairs of arrows, and rank them by how far u's shadow reaches along v
   require('./play/dotslip'),   // find the line where u's shadow on v goes wrong
   require('./play/antipick'), // see f, pick which of four F has f as its slope
   require('./play/antiturn'), // see four guesses F, call whether each is too steep, just right or too shallow for its f
+  require('./play/antislip'), // see a signed area worked out by undoing f, and find the line where it goes wrong
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v
@@ -555,9 +559,11 @@ const SUITES = [
   require('./play/mixpick'), // the Tome's mix: one question from a different workshop's pick mode each time
   require('./play/composepick'), // see A and B, pick which of four matrices does A first, then B
   require('./play/composeturn'), // see four pairs of matrices, call whether the order makes a difference to each
+  require('./play/compslip'), // see two moves worked out together, and find the line where it goes wrong
   require('./play/lnpick'), // see a product of powers, pick which of four numbers is the slope of ln y
   require('./play/eulerpick'), // see y′ = px + qy, a start and a step, pick which of four numbers is Euler's estimate
   require('./play/fieldmatch'), // see a slope field and pick which of four equations y′ = f(x, y) drew it
+  require('./play/eulerslip'), // see two of Euler's steps worked out, and find the line where it goes wrong
   require('./play/area'),        // rectangles under a curve close in on the integral
   require('./play/taylor'),      // a function rebuilt from powers of x
   require('./play/lesson'),      // S14

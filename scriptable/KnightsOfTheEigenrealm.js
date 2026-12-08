@@ -1248,7 +1248,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SPAN WORKSHOP ============ -->
   <div class="screen" id="s-span">
     <div class="panel"><h2>🧭 Span Workshop</h2><div class="sub">A mix of two arrows is a·u + b·v: walk a of u, then b of v from where you stopped. Pick a pair, choose the amounts, and see which points the pair can reach together.</div></div>
-    <div id="spTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mix the arrows, pick the mix, or call the span"></div>
+    <div id="spTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mix the arrows, pick the mix, call the span, or find the slip"></div>
     <div class="panel">
       <div id="spPick"></div>
       <div id="spPairs" class="wsModes" role="group" aria-label="The two arrows"></div>
@@ -1319,7 +1319,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ORDER MATTERS ============ -->
   <div class="screen" id="s-compose">
     <div class="panel"><h2>🔁 Order Matters</h2><div class="sub">Do one move to the plane, then another. Follow î and ĵ through both to build the matrix for the pair, then see whether the other order lands in the same place.</div></div>
-    <div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, or call whether the order makes a difference"></div>
+    <div id="cmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Try the moves, pick the matrix that does both, call whether the order makes a difference, or find the slip"></div>
     <div class="panel">
       <div id="oqBox"></div>
       <div class="small" id="cmFirstL" style="margin-bottom:4px">First</div>
@@ -1952,7 +1952,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ANTIDERIVATIVE WORKSHOP ============ -->
   <div class="screen" id="s-anti">
     <div class="panel"><h2>🪃 Antiderivative Workshop</h2><div class="sub">An antiderivative runs the power rule backwards: find an F whose slope is f. Guess F = c·xⁿ + C by hand, take its slope, and see whether the green lands on the gold.</div></div>
-    <div id="adTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Guess F by hand, pick F, or call whether each guess is too steep, right or too shallow"></div>
+    <div id="adTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Guess F by hand, pick F, call whether each guess is too steep, right or too shallow, or find the slip"></div>
     <div class="panel">
       <div id="apBox"></div>
       <div id="adSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which target"></div>
@@ -2282,7 +2282,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ EULER STEP WORKSHOP ============ -->
   <div class="screen" id="s-eulerwalk">
     <div class="panel"><h2>👣 Euler Step Workshop</h2><div class="sub">A differential equation gives the slope at every point but not the curve. Euler’s method walks it in straight steps: read the slope where you stand, move h along and h × slope up, and repeat. Pick an equation and a step size, take the steps by hand, and see where the walk lands against the true curve.</div></div>
-    <div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, or match a slope field"></div>
+    <div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, match a slope field, or find the slip"></div>
     <div class="panel">
       <div id="euBox"></div>
       <div id="ewSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which equation"></div>
@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9623,7 +9623,9 @@ const Elite = {
     drowsy:   {ic:'😴', nm:'Drowsy',   say:'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.'},
     patient:  {ic:'🧘', nm:'Patient',  say:'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.'},
     haunted:  {ic:'👻', nm:'Haunted',  say:'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.'},
-    doubting: {ic:'🤨', nm:'Doubting', say:'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.'}
+    doubting: {ic:'🤨', nm:'Doubting', say:'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.'},
+    dusty:    {ic:'🕸️', nm:'Dusty',    say:'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.'},
+    flitting: {ic:'🦋', nm:'Flitting', say:'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10309,6 +10311,90 @@ const Elite = {
     const say=!h && !c ? 'No right answer of yours came on a topic it could doubt or scoff at.'
       : \`\${h===1 ? 'One right answer' : (h||'No')+' right answers'} on topics you are still learning landed half again as hard, and \${!c ? 'it never scoffed at one on a solid topic' : c===1 ? 'one on a solid topic landed only half as hard' : c+' on solid topics landed only half as hard'}.\`;
     return \`<div id="eliteDoubtLine" style="color:#ffc48a;font-weight:800;margin-top:6px">🤨 \${say}</div>\`;
+  },
+  /* A dusty elite. It hides in the topics you have let gather dust: a right
+     answer on a topic due for review lands double. Due is read by the same
+     two clocks the review reads (riddles answered since the topic was last
+     met, and days since), and it is read before this answer is recorded, as
+     the answer itself sweeps the dust away. A topic never met before and a
+     riddle worked out for you are not due. Misses are fought as usual. Above
+     each riddle it says whether this one is on a dusty topic, and the victory
+     card counts the dusty riddles it dug up and the right answers on them.
+     Only in the campaign: the Arena and the Deep count a wave's blows on its
+     card, so they never send one. Nothing is saved. */
+  DUST:2,
+  dusty(B){ return !!B && !!B.foe && B.foe.elite==='dusty' && B.mode==='campaign'; },
+  // whether the riddle in hand is on a topic met before and due for review now
+  dueOf(B){
+    if(!this.dusty(B) || !B.cur || !B.cur.key) return false;
+    const st=Game.s && Game.s.topicStats, r=st && st[B.cur.key];
+    return !!(r && r.seen) && Mastery.overdue(B.cur.key);
+  },
+  // read just before the answer is recorded, since recording it sweeps the dust away
+  dustArm(B){ if(B) B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.dueOf(B); },
+  dust(B){ return this.dusty(B) && B.dsDue ? this.DUST : 1; },
+  dustNote(B, ok){
+    if(!this.dusty(B) || !B.dsDue) return;
+    B.dsSeen=(B.dsSeen||0)+1;
+    if(ok){ B.dsHits=(B.dsHits||0)+1; Anim.float(610, H-300, 'DUG UP ×2', '#d8c39a', true); }
+  },
+  dustTele(B){
+    if(!this.dusty(B)) return '';
+    const st=Game.s && Game.s.topicStats, r=st && B.cur && st[B.cur.key];
+    const say=!r || !r.seen || (B.lessonIs && B.lessonIs('meet')) ? 'this riddle is on a topic new to you, so it has no dust on it: a right answer lands as usual.'
+      : this.dueOf(B) ? 'this riddle is on a topic due for review, so it has gathered dust: a right answer lands double.'
+      : 'this riddle is on a topic you have kept fresh: a right answer lands as usual.';
+    return \`<span id="eliteDustTele" style="color:#d8c39a">🕸️ <b>Dusty</b>: \${say}</span>\`;
+  },
+  dustLine(B){
+    if(!this.dusty(B)) return '';
+    const n=B.dsSeen||0, h=B.dsHits||0;
+    const say=!n ? 'None of its riddles came on a topic due for review.'
+      : \`It dug up \${n===1 ? 'one riddle' : n+' riddles'} on topics due for review, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed double.\`;
+    return \`<div id="eliteDustLine" style="color:#d8c39a;font-weight:800;margin-top:6px">🕸️ \${say}</div>\`;
+  },
+  /* A flitting elite. It flits from topic to topic: a right answer on a topic
+     other than the last riddle's lands half again as hard. Switching rules
+     from one riddle to the next is harder than asking one rule over and
+     over, and it sticks better, so the riddles that change topic are the
+     ones that pay. The last riddle's topic is kept as each answer is given,
+     and whether this one flitted is read just before it is recorded. The
+     first riddle has no last one, a riddle asked again after a miss keeps
+     its topic, and a first meeting and a riddle worked out for you never
+     count. Misses are fought as usual. Above each riddle it says whether this
+     one flitted, and the victory card counts the riddles that flitted and
+     the right answers on them. Only in the campaign: the Arena and the Deep
+     count a wave's blows on its card, so they never send one. Nothing is
+     saved. */
+  FLIT:1.5,
+  flits(B){ return !!B && !!B.foe && B.foe.elite==='flitting' && B.mode==='campaign'; },
+  // whether the riddle in hand is on a topic other than the last riddle's
+  awayOf(B){ return this.flits(B) && !!B.cur && !!B.cur.key && !!B.ftLast && B.cur.key!==B.ftLast; },
+  // read just before the answer is recorded, as the dust is
+  flitArm(B){ if(B) B.ftAway=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.awayOf(B); },
+  flit(B){ return this.flits(B) && B.ftAway ? this.FLIT : 1; },
+  flitNote(B, ok){
+    if(!this.flits(B)) return;
+    if(B.ftAway){
+      B.ftSeen=(B.ftSeen||0)+1;
+      if(ok){ B.ftHits=(B.ftHits||0)+1; Anim.float(610, H-300, 'FLITTED ×1.5', '#c9a8f0', true); }
+    }
+    B.ftLast=B.cur && B.cur.key || null;   // the topic the next riddle is weighed against
+  },
+  flitTele(B){
+    if(!this.flits(B)) return '';
+    const say=!B.ftLast ? 'this is its first riddle, so it has nowhere to flit from: a right answer lands as usual.'
+      : B.lessonIs && B.lessonIs('meet') ? 'this riddle is your first meeting with its topic: a right answer lands as usual.'
+      : this.awayOf(B) ? 'this riddle has flitted to a topic other than the last one’s: a right answer lands half again as hard.'
+      : 'this riddle is on the same topic as the last one: a right answer lands as usual.';
+    return \`<span id="eliteFlitTele" style="color:#c9a8f0">🦋 <b>Flitting</b>: \${say}</span>\`;
+  },
+  flitLine(B){
+    if(!this.flits(B)) return '';
+    const n=B.ftSeen||0, h=B.ftHits||0;
+    const say=!n ? 'None of its riddles flitted to a new topic.'
+      : \`It flitted to a new topic \${n===1 ? 'once' : n+' times'}, and \${!h ? 'no right answer there' : h===1 ? 'one right answer there' : h+' right answers there'} landed half again as hard.\`;
+    return \`<div id="eliteFlitLine" style="color:#c9a8f0;font-weight:800;margin-top:6px">🦋 \${say}</div>\`;
   },
 
 
@@ -13421,6 +13507,8 @@ const Battle = {
     this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient elite has let no miss go yet
     this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet
     this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet
+    this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet
+    this.ftAway=false; this.ftSeen=0; this.ftHits=0; this.ftLast=null;   // and a flitting elite has flitted nowhere yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13795,6 +13883,10 @@ const Battle = {
     if(hn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hn; tg.style.display='block'; }
     const db=Elite.doubtTele(this);
     if(db){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+db; tg.style.display='block'; }
+    const ds=Elite.dustTele(this);
+    if(ds){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ds; tg.style.display='block'; }
+    const ft=Elite.flitTele(this);
+    if(ft){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ft; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -14050,6 +14142,8 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
+    Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
     Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given
     Elite.dozeArm(this);   // and whether a drowsy elite still slept
@@ -14151,7 +14245,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14274,6 +14368,8 @@ const Battle = {
     Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled
     Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest
     Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at
+    Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it
+    Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14731,6 +14827,8 @@ const Battle = {
           \${Elite.patienceLine(this)}
           \${Elite.hauntLine(this)}
           \${Elite.doubtLine(this)}
+          \${Elite.dustLine(this)}
+          \${Elite.flitLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17805,11 +17903,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted and doubting, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty and flitting, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
@@ -21644,12 +21742,12 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔁 Order Matters</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Do one move to the plane, then another, and see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Do one move to the plane, then another, and see why swapping the order usually changes where everything lands. Then turn it round: see A and B, and pick which of four matrices does A first, then B. Or call four pairs: does the order make a difference to each? Or find the slip in two moves worked out together.</div>
          <button class="btn sm" id="tomeCompose" style="width:auto;margin-top:8px" onclick="Compose.open()">Open Order Matters</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧭 Span Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Mix two arrows, a of one and b of the other, to land on a target, and find the pair that can only ever reach a line. Then turn it round: see two arrows and a ring, and pick which of four mixes lands on it. Or call it: see four pairs of arrows, and say whether each spans the plane, a line, or just a point.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Mix two arrows, a of one and b of the other, to land on a target, and find the pair that can only ever reach a line. Then turn it round: see two arrows and a ring, and pick which of four mixes lands on it. Or call it: see four pairs of arrows, and say whether each spans the plane, a line, or just a point. Or find the slip in a mix worked out by Cramer’s rule.</div>
          <button class="btn sm" id="tomeSpan" style="width:auto;margin-top:8px" onclick="Span.open()">Open the span workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -21779,7 +21877,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪃 Antiderivative Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Run the power rule backwards. Guess an F by hand and see whether its slope lands on f. Undo 6x², 3√x and 1/x², catch the slip of forgetting to divide, meet the + C, and find the one power the rule cannot reach. Then turn it round: see f, and pick which of four F has f as its slope. Or call it: see four guesses F, and say whether each is too steep, just right or too shallow for its f.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Run the power rule backwards. Guess an F by hand and see whether its slope lands on f. Undo 6x², 3√x and 1/x², catch the slip of forgetting to divide, meet the + C, and find the one power the rule cannot reach. Then turn it round: see f, and pick which of four F has f as its slope. Or call it: see four guesses F, and say whether each is too steep, just right or too shallow for its f. Or find the slip in an area worked out by undoing f.</div>
          <button class="btn sm" id="tomeAnti" style="width:auto;margin-top:8px" onclick="Anti.open()">Open the antiderivative workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -21824,7 +21922,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">👣 Euler Step Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Walk a differential equation by hand: read the slope where you stand, move h along and h × slope up. Watch y′ = y fall short of e, a big step overshoot zero on y′ = −2y, y′ = x turn into a left Riemann sum, and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk a differential equation by hand: read the slope where you stand, move h along and h × slope up. Watch y′ = y fall short of e, a big step overshoot zero on y′ = −2y, y′ = x turn into a left Riemann sum, and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate. Or find the slip in two of Euler’s steps worked out.</div>
          <button class="btn sm" id="tomeEulerWalk" style="width:auto;margin-top:8px" onclick="EulerWalk.open()">Open the Euler step workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25422,6 +25520,123 @@ const EigSlip = {
   }
 };
 
+/* ---------- Find the slip. The span workshop's fourth mode ----------
+   w is reached as a·u + b·v, with a and b found by Cramer's rule in four
+   lines: D = det[u v], a with w put in u's column, b with w put in v's
+   column, then the check that a·u + b·v lands on w. One line has a slip
+   people make, and every line after it follows from it: D's two products
+   taken the wrong way round, w put in v's column for a, b never divided by
+   D, or a and b put with the wrong arrows. Tap the wrong line. A line that
+   holds is shut and says why; the slip found is named and put right.
+   Nothing is saved. */
+const SpanSlip = {
+  SLIPS:['sign','col','nodiv','swap'],
+  RULE:'w is reached as a·u + b·v, and Cramer’s rule finds a and b line by line: D = det[u v], the determinant with u and v as its columns; a = det[w v] ÷ D, with w put in u’s column; b = det[u w] ÷ D, with w put in v’s column; then the check that a·u + b·v lands on w. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {sign:0, col:1, nodiv:2, swap:3}[s]; },
+  pn(n){ return n<0 ? \`(\${neg(n)})\` : neg(n); },
+  vs([x,y]){ return \`⟨\${neg(x)}, \${neg(y)}⟩\`; },
+  // p·q − r·s written out, with the brackets a number below 0 needs after a ·
+  dw(p,q,r,s){ return \`\${neg(p)}·\${this.pn(q)} − \${this.pn(r)}·\${this.pn(s)}\`; },
+  w(S){ return [S.a*S.u[0]+S.b*S.v[0], S.a*S.u[1]+S.b*S.v[1]]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, u=S.u, v=S.v, w=this.w(S);
+    const D=s==='sign' ? v[0]*u[1]-u[0]*v[1] : u[0]*v[1]-v[0]*u[1];
+    const ta=s==='col' ? u[0]*w[1]-w[0]*u[1] : w[0]*v[1]-v[0]*w[1], a=ta/D;
+    const tb=u[0]*w[1]-w[0]*u[1], b=s==='nodiv' ? tb : tb/D;
+    const [p,q]=s==='swap' ? [b,a] : [a,b];
+    return {w, D, ta, a, tb, b, p, q, got:[p*u[0]+q*v[0], p*u[1]+q*v[1]]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const det=S.u[0]*S.v[1]-S.v[0]*S.u[1];
+    if(!det || !S.a || !S.b || S.a===S.b) return false;                    // u and v span the plane, and a and b are two amounts
+    if([S.u,S.v].some(x=>!x[0] && !x[1])) return false;
+    const v=this.carry(S), w=v.w;
+    if(w.some(x=>Math.abs(x)>12) || !Number.isInteger(v.a) || !Number.isInteger(v.b)) return false;
+    if([...v.got, v.b, v.tb, v.ta].some(x=>Math.abs(x)>60)) return false;
+    return v.got[0]!==w[0] || v.got[1]!==w[1];                              // the check misses w
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const r=()=>R.i(-3,3), S={u:[r(),r()], v:[r(),r()], a:r(), b:r(), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {u:[2,1], v:[1,3], a:2, b:-1, slip:'nodiv'};
+  },
+  same(A,B){ return [A.u,A.v,[A.a,A.b]].join()===[B.u,B.v,[B.a,B.b]].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const u=S.u, x=S.v; return S.slip==='sign' ? \`D = det[u v] = \${this.dw(x[0],u[1],u[0],x[1])} = \${neg(v.D)}\` : \`D = det[u v] = \${this.dw(u[0],x[1],x[0],u[1])} = \${neg(v.D)}\`; },
+  l2(S,v){ const u=S.u, x=S.v, w=v.w;
+    return S.slip==='col' ? \`a = det[u w] ÷ D = (\${this.dw(u[0],w[1],w[0],u[1])}) ÷ \${this.pn(v.D)} = \${neg(v.a)}\` : \`a = det[w v] ÷ D = (\${this.dw(w[0],x[1],x[0],w[1])}) ÷ \${this.pn(v.D)} = \${neg(v.a)}\`; },
+  l3(S,v){ const u=S.u, w=v.w;
+    return S.slip==='nodiv' ? \`b = det[u w] = \${this.dw(u[0],w[1],w[0],u[1])} = \${neg(v.b)}\` : \`b = det[u w] ÷ D = (\${this.dw(u[0],w[1],w[0],u[1])}) ÷ \${this.pn(v.D)} = \${neg(v.b)}\`; },
+  l4(S,v){ return \`Check: a·u + b·v = \${neg(v.p)}·\${this.vs(S.u)} + \${this.pn(v.q)}·\${this.vs(S.v)} = \${this.vs(v.got)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: det[u v] is u’s first times v’s second, take away v’s first times u’s second: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: the amount of u has w put in u’s column, over D as line 1 has it: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the amount of v has w put in v’s column, over D as line 1 has it: \${L[2]}.\`;
+    return \`Line 4 holds: a goes with u and b goes with v, as lines 2 and 3 have them: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='sign') return \`Line 1 is the slip: it takes the two products the wrong way round, which is det[v u], \${neg(v.D)}, not D. u’s first times v’s second comes first: \${this.l1(R_,r)}.\`;
+    if(s==='col') return \`Line 2 is the slip: it puts w in v’s column, which gives the amount of v, not of u. The amount of u has w in u’s column: \${this.l2(R_,r)}.\`;
+    if(s==='nodiv') return \`Line 3 is the slip: it never divides by D, so b comes out \${neg(v.b)}, the true b times D. Divide by D, \${neg(r.D)}: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it puts a with v and b with u. a is the amount of u: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, a = \${neg(r.a)} and b = \${neg(r.b)}, and \${neg(r.a)}·\${this.vs(S.u)} + \${this.pn(r.b)}·\${this.vs(S.v)} lands on w = \${this.vs(r.w)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SPAN MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Span.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), w=this.w(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="spnQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">Reach <span style="color:\${FIG_COL.b}">w = \${this.vs(w)}</span> as a·u + b·v, with <span style="color:\${FIG_COL.a}">u = \${this.vs(S.u)}</span> and <span style="color:\${FIG_COL.c}">v = \${this.vs(S.v)}</span></div>\`;
+    out+=\`<div id="spnLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SpanSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="spnRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ============ SPAN WORKSHOP ============
    Two arrows, mixed: a of one and b of the other. The readout works a·u + b·v
    for the numbers on screen and says how far the gold target still is, then
@@ -25502,11 +25717,11 @@ const Span = {
     this[which]=x; this.touched=true; this.moved=this.moved || this.pi===3; this.look(); this.render();
   },
   render(){
-    document.getElementById('spTab').innerHTML=[['mix','🧭 Mix the arrows','Choose the amounts of two arrows and see which points they reach'],['pick','🎯 Which mix?','See two arrows and a ring, and pick which of four mixes lands on it'],['turn','📏 Line or plane?','See four pairs of arrows, and call each pair spanning the plane, a line, or just a point']]
+    document.getElementById('spTab').innerHTML=[['mix','🧭 Mix the arrows','Choose the amounts of two arrows and see which points they reach'],['pick','🎯 Which mix?','See two arrows and a ring, and pick which of four mixes lands on it'],['turn','📏 Line or plane?','See four pairs of arrows, and call each pair spanning the plane, a line, or just a point'],['slip','🔎 Find the slip','See a mix worked out by Cramer’s rule, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Span.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='mix';
     for(const id of ['spPairs','spAmts','spFig','spRead','spGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('spPick').innerHTML=!pick ? '' : this.tab==='pick' ? SpanPick.html() : SpanTurn.html();
+    document.getElementById('spPick').innerHTML=!pick ? '' : this.tab==='pick' ? SpanPick.html() : this.tab==='turn' ? SpanTurn.html() : SpanSlip.html();
     if(pick) return;
     const P=this.P(), names={a:'u', b:'v'};
     document.getElementById('spPairs').innerHTML=this.PAIRS.map((o,i)=>
@@ -27540,6 +27755,125 @@ const ComposePick = {
   }
 };
 
+/* ---------- Find the slip. Order Matters' fourth mode ----------
+   A is done first, then B, and the matrix P that does both is worked in four
+   lines: the order, where î lands, where ĵ lands, and det P. One line has a
+   slip people make, and every line after it follows from it: A written on
+   the left though it acts first, î's vector run down B's columns rather than
+   across its rows, A's second row taken for where ĵ goes, or the two products
+   of det P added. Tap the wrong line. A line that holds is shut and says why;
+   the slip found is named and put right, and det P is seen to be det B times
+   det A. Nothing is saved. */
+const CompSlip = {
+  SLIPS:['order','down','row','plus'],
+  RULE:'A is done first, then B, and the matrix P that does both is worked line by line: the order, then where î lands, then where ĵ lands, then det P. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {order:0, down:1, row:2, plus:3}[s]; },
+  pn:n=>n<0 ? '('+neg(n)+')' : neg(n),
+  vs:([x,y])=>\`⟨\${neg(x)}, \${neg(y)}⟩\`,
+  ms(M){ return \`[\${neg(M[0][0])} \${neg(M[0][1])}; \${neg(M[1][0])} \${neg(M[1][1])}]\`; },
+  det:([[a,b],[c,d]])=>a*d-b*c,
+  // L sends v across its rows, or, with the slip, down its columns
+  send(L,v,down){ return down ? [L[0][0]*v[0]+L[1][0]*v[1], L[0][1]*v[0]+L[1][1]*v[1]] : [L[0][0]*v[0]+L[0][1]*v[1], L[1][0]*v[0]+L[1][1]*v[1]]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, swap=s==='order', Ln=swap?'A':'B', Rn=swap?'B':'A', L=swap?S.A:S.B, M=swap?S.B:S.A;
+    const v1=[M[0][0],M[1][0]], v2=s==='row' ? [M[1][0],M[1][1]] : [M[0][1],M[1][1]];
+    const c1=this.send(L,v1,s==='down'), c2=this.send(L,v2,false);
+    const P=[[c1[0],c2[0]],[c1[1],c2[1]]], ad=P[0][0]*P[1][1], bc=P[0][1]*P[1][0];
+    return {Ln, Rn, L, v1, v2, c1, c2, P, D:s==='plus' ? ad+bc : ad-bc};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!this.det(S.A) || !this.det(S.B)) return false;                       // neither move flattens the plane
+    if([S.A,S.B].some(M=>M.flat().filter(x=>!x).length>1)) return false;     // at most one 0 in each
+    if(S.A.flat().join()===S.B.flat().join()) return false;                  // two different moves
+    if([...v.P.flat(), ...r.P.flat()].some(x=>Math.abs(x)>20)) return false;
+    if(S.slip==='plus') return v.D!==r.D;                                     // adding changes det P
+    return this.ms(v.P)!==this.ms(r.P);                                       // the slip changes P
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:[[r(),r()],[r(),r()]], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[1,2],[0,1]], B:[[2,-1],[1,1]], slip:'order'};
+  },
+  same(A,B){ return A.A.flat().join()===B.A.flat().join() && A.B.flat().join()===B.B.flat().join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a row of L, or with the slip a column, times v, written out
+  dot(L,v,i,down){ const P=this.pn, x=down ? L[0][i] : L[i][0], y=down ? L[1][i] : L[i][1];
+    return \`\${neg(x)}·\${P(v[0])} + \${P(y)}·\${P(v[1])}\`; },
+  col(n,v,w,c,down){ return \`Column \${n} of P: \${v.Ln}·\${this.vs(w)} = ⟨\${this.dot(v.L,w,0,down)}, \${this.dot(v.L,w,1,down)}⟩ = \${this.vs(c)}\`; },
+  l1(S,v){ return \`Both together: P = \${v.Ln}·\${v.Rn}\`; },
+  l2(S,v){ return this.col(1, v, v.v1, v.c1, S.slip==='down'); },
+  l3(S,v){ return this.col(2, v, v.v2, v.c2, false); },
+  l4(S,v){ const P=v.P; return \`det P = \${neg(P[0][0])}·\${this.pn(P[1][1])} \${S.slip==='plus' ? '+' : '−'} \${this.pn(P[0][1])}·\${this.pn(P[1][0])} = \${neg(v.D)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const v=this.carry(S), L=this.lines(S);
+    if(i===0) return \`Line 1 holds: B acts on whatever A leaves, so B, done last, is written on the left: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: column 1 of P is where î lands. \${v.Rn} sends î to its first column, \${this.vs(v.v1)}, and \${v.Ln} sends that across its rows: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: column 2 of P is where ĵ lands. \${v.Rn} sends ĵ to its second column, \${this.vs(v.v2)}, and \${v.Ln} sends that across its rows: \${L[2]}.\`;
+    return \`Line 4 holds: det P is top-left times bottom-right, take away top-right times bottom-left: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='order') return \`Line 1 is the slip: it writes A on the left, but A acts first. The move done last goes on the left: \${this.l1(R_,r)}.\`;
+    if(s==='down') return \`Line 2 is the slip: it runs \${this.vs(r.v1)} down B's columns. B sends a vector across its rows: \${this.l2(R_,r)}.\`;
+    if(s==='row') return \`Line 3 is the slip: it takes A's second row, \${this.vs(v.v2)}, for where A sends ĵ. A sends ĵ to its second column: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it adds the two products. det P takes the second away: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, P = \${this.ms(r.P)}, and det P = \${neg(r.D)} = det B × det A = \${neg(this.det(S.B))} × \${this.pn(this.det(S.A))}: the two determinants multiply. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('ORDER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Compose.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), A=S.A, B=S.B;
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cpsQ" style="text-align:center;margin-bottom:4px" aria-label="First A, with rows \${neg(A[0][0])}, \${neg(A[0][1])} and \${neg(A[1][0])}, \${neg(A[1][1])}, then B, with rows \${neg(B[0][0])}, \${neg(B[0][1])} and \${neg(B[1][0])}, \${neg(B[1][1])}">First A = \${mat(A)}, then B = \${mat(B)}</div>\`;
+    out+=\`<div id="cpsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CompSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cpsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const Compose = {
   MOVES:[
     {id:'turn',    btn:'↺ Turn',    m:[[0,-1],[1,0]], does:'turn a quarter-turn anticlockwise', is:'quarter-turn anticlockwise'},
@@ -27602,11 +27936,11 @@ const Compose = {
   setTab(t){ this.tab=t; this.render(); },
   pick(which, i){ if(which==='first') this.fi=i; else this.si=i; this.touched=true; this.render(); },
   render(){
-    document.getElementById('cmTab').innerHTML=[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each']]
+    document.getElementById('cmTab').innerHTML=[['moves','🔁 Try the moves','Pick two moves and watch them by hand'],['pick','🎯 Which matrix?','See A and B, and pick which of four matrices does A first, then B'],['turn','⚖️ Same or not?','See four pairs of matrices and call whether the order makes a difference to each'],['slip','🔎 Find the slip','See two moves worked out together, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Compose.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='moves';
     for(const id of ['cmFirstL','cmFirst','cmThenL','cmThen','cmFig','cmRead','cmGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : ComposeTurn.html();
+    document.getElementById('oqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ComposePick.html() : this.tab==='turn' ? ComposeTurn.html() : CompSlip.html();
     if(pick) return;
     const row=(which, sel)=>this.MOVES.map((m,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===sel}" aria-label="\${which==='first'?'First':'Then'}: \${m.is}" onclick="Compose.pick('\${which}',\${i})">\${m.btn}</button>\`).join('');
@@ -42505,6 +42839,129 @@ const AntiPick = {
    whether it lands on the target f. Raising the power without dividing is the
    classic slip, the + C never changes the slope, and 1/x is the one power the
    rule cannot reach. Nothing is saved. */
+/* ---------- Find the slip. The antiderivative workshop's fourth mode ----------
+   f(x) = ax² + bx + c, and the area under it from s to t is worked by undoing
+   f in four lines: each of its three terms undone by the power rule run
+   backwards, then F at the top end take away F at the bottom end. One line has
+   a slip people make, and every line after it follows from it: the power
+   raised but not divided by, the power divided by but not raised, the number
+   on its own dropped as a derivative would drop it, or F at the top end taken
+   away from F at the bottom end. Tap the wrong line. A line that holds is shut
+   and says why; the slip found is named and put right. Nothing is saved. */
+const AntiSlip = {
+  SLIPS:['keep','stay','drop','swap'],
+  A:[-6,-3,3,6], B:[-6,-4,-2,2,4,6], ENDS:[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[-1,1],[-1,2]],
+  RULE:'The signed area under f from s to t, where area below the x-axis counts against it, is worked by undoing f line by line: each term run back through the power rule, raise the power and divide by the new power, then F at the top end take away F at the bottom end. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {keep:0, stay:1, drop:2, swap:3}[s]; },
+  pn(n){ return n<0 ? \`(\${neg(n)})\` : String(n); },
+  // k·xᵖ written out: 1 and −1 shown as a bare x, a power of 1 left off, a power of 0 as the number alone
+  term(k,p){
+    if(!p) return neg(k);
+    const x='x'+['','','²','³'][p];
+    return k===1 ? x : k===-1 ? '−'+x : neg(k)+x;
+  },
+  // terms joined with their own signs, 0 terms left out
+  sum(T){
+    const on=T.filter(([k])=>k);
+    if(!on.length) return '0';
+    return on.map(([k,p],i)=>i===0 ? this.term(k,p) : (k<0 ? ' − ' : ' + ')+this.term(Math.abs(k),p)).join('');
+  },
+  fx(S){ return this.sum([[S.a,2],[S.b,1],[S.c,0]]); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip;
+    const T=[s==='keep' ? [S.a,3] : [S.a/3,3], s==='stay' ? [S.b/2,1] : [S.b/2,2], s==='drop' ? [0,1] : [S.c,1]];
+    const F=x=>T.reduce((v,[k,p])=>v+k*x**p, 0), Ft=F(S.t), Fs=F(S.s);
+    return {T, Ft, Fs, val:s==='swap' ? Fs-Ft : Ft-Fs};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if([v.Ft, v.Fs, r.Ft, r.Fs].some(x=>Math.abs(x)>150)) return false;   // numbers a knight can work
+    return v.val!==r.val;                                                   // the slip changes the area
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [lo,hi]=this.ENDS[R.i(0,this.ENDS.length-1)], c=R.i(-5,5);
+      const S={a:this.A[R.i(0,3)], b:this.B[R.i(0,5)], c, s:lo, t:hi, slip:s};
+      if(c && this.ok(S)) return S;
+    }
+    return {a:3, b:4, c:-1, s:0, t:2, slip:'stay'};
+  },
+  same(A,B){ return ['a','b','c','s','t'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ return \`\${this.term(S.a,2)} undoes to \${this.term(...v.T[0])}\`; },
+  l2(S,v){ return \`\${this.term(S.b,1)} undoes to \${this.term(...v.T[1])}\`; },
+  l3(S,v){ return \`\${this.term(S.c,0)} undoes to \${v.T[2][0] ? this.term(...v.T[2]) : '0'}\`; },
+  l4(S,v){
+    const [hi,lo,Fh,Fl]=S.slip==='swap' ? [S.s,S.t,v.Fs,v.Ft] : [S.t,S.s,v.Ft,v.Fs];
+    return \`F(x) = \${this.sum(v.T)}, so F(\${neg(hi)}) − F(\${neg(lo)}) = \${neg(Fh)} − \${this.pn(Fl)} = \${neg(v.val)}\`;
+  },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: x² rises to x³ and is divided by the new power, 3, and the slope of that is \${this.term(S.a,2)} again: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: x is x¹, so it rises to x² and is divided by 2, and the slope of that is \${this.term(S.b,1)} again: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: a number on its own is the slope of that number times x: \${L[2]}.\`;
+    return \`Line 4 holds: F is the three lines added up, and the signed area from \${neg(S.s)} to \${neg(S.t)} is F at the top end take away F at the bottom end: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='keep') return \`Line 1 is the slip: it raises the power but keeps \${neg(S.a)}, and the slope of \${this.term(S.a,3)} is \${this.term(3*S.a,2)}, not \${this.term(S.a,2)}. Divide by the new power, 3: \${this.l1(R_,r)}.\`;
+    if(s==='stay') return \`Line 2 is the slip: it divides by 2 but leaves x as it was, and the slope of \${this.term(S.b/2,1)} is \${neg(S.b/2)}, not \${this.term(S.b,1)}. Raise x to x² as well: \${this.l2(R_,r)}.\`;
+    if(s==='drop') return \`Line 3 is the slip: it drops \${neg(S.c)}, as a slope would drop a number on its own. Undoing runs the other way: \${neg(S.c)} is the slope of \${this.term(S.c,1)}, so \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it takes F at the top end away from F at the bottom end. The area runs from \${neg(S.s)} to \${neg(S.t)}, so it is F(\${neg(S.t)}) − F(\${neg(S.s)}): \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the signed area is \${neg(r.val)}, and the slope of F = \${this.sum(r.T)} is \${this.fx(S)}, f again. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('AREA MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Anti.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="adsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">The signed area under <span style="color:\${FIG_COL.a}">f(x) = \${this.fx(S)}</span> from <span style="color:\${FIG_COL.b}">x = \${neg(S.s)} to x = \${neg(S.t)}</span></div>\`;
+    out+=\`<div id="adsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="AntiSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="adsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const Anti = {
   SETS:[
     {id:'sq', btn:'6x²', fs:'6x²', k:6, p:2, y:[-4,28]},
@@ -42596,11 +43053,11 @@ const Anti = {
   tab:'guess',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('adTab').innerHTML=[['guess','🪃 Guess F by hand','Guess an F by hand and see whether its slope lands on f'],['pick','🎯 Which F?','See f, and pick which of four F has f as its slope'],['turn','📐 Steep or shallow?','See four guesses F, and call whether each is too steep, just right or too shallow for its f']]
+    document.getElementById('adTab').innerHTML=[['guess','🪃 Guess F by hand','Guess an F by hand and see whether its slope lands on f'],['pick','🎯 Which F?','See f, and pick which of four F has f as its slope'],['turn','📐 Steep or shallow?','See four guesses F, and call whether each is too steep, just right or too shallow for its f'],['slip','🔎 Find the slip','See an area worked out by undoing f, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Anti.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='guess';
     for(const id of ['adSets','adFig','adF','adSteps','adRead','adGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('apBox').innerHTML=!pick ? '' : this.tab==='pick' ? AntiPick.html() : AntiTurn.html();
+    document.getElementById('apBox').innerHTML=!pick ? '' : this.tab==='pick' ? AntiPick.html() : this.tab==='turn' ? AntiTurn.html() : AntiSlip.html();
     if(pick) return;
     document.getElementById('adSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Anti.pick(\${i})" aria-label="Target f(x) = \${s.fs.split(',')[0]}">\${s.btn}</button>\`).join('');
@@ -50714,6 +51171,128 @@ const FieldMatch = {
     return out;
   }
 };
+/* ---------- Find the slip. The Euler step workshop's fourth mode ----------
+   y′ = px + qy from a whole y(0), two steps of h = 1 or 1/2, worked out in
+   four lines: the slope where the walk starts, the first step, the slope
+   where it lands, and the second step. One line has a slip people make, and
+   every line after it follows from it: x and y swapped in the slope, the
+   whole slope added with no × h, the second slope read with the old y, or
+   h × slope taken as the new y instead of added on. Tap the wrong line. A
+   line that holds is shut and says why; the slip found is named and put
+   right. Nothing is saved. */
+const EulerSlip = {
+  SLIPS:['xy','noH','old','noAdd'],
+  P:[-2,-1,1,2,3], Q:[-3,-1,1,2,3],
+  RULE:'Euler’s method walks y′ = f(x, y) forward in straight steps: where you stand, work out the slope f(x, y), then move h along x and h × slope up, and from the new point do it again. Here two steps are worked line by line. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {xy:0, noH:1, old:2, noAdd:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  add(f,g){ return this.frac(f[0]*g[1]+g[0]*f[1],f[1]*g[1]); },
+  mul(f,g){ return this.frac(f[0]*g[0],f[1]*g[1]); },
+  fs(f){ return f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`; },
+  pf(f){ return f[0]<0||f[1]!==1 ? \`(\${this.fs(f)})\` : this.fs(f); },
+  eq(S){ const {p,q}=S; return \`y′ = \${p===1?'':p===-1?'−':neg(p)}x \${q<0?'−':'+'} \${Math.abs(q)===1?'':Math.abs(q)}y\`; },
+  h(S){ return [1,S.hd]; },
+  slope(S,x,y){ return this.add(this.mul([S.p,1],x),this.mul([S.q,1],y)); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, h=this.h(S), x0=[0,1], y0=[S.y0,1];
+    const s0=s==='xy' ? this.mul([S.p,1],y0) : this.slope(S,x0,y0);
+    const y1=s==='noH' ? this.add(y0,s0) : this.add(y0,this.mul(h,s0));
+    const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);
+    const up=this.mul(h,s1), y2=s==='noAdd' ? up : this.add(y1,up);
+    return {h, y0, s0, y1, ys, s1, up, y2};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S)), big=f=>Math.abs(f[0]/f[1])>30;
+    if([v.s0,v.y1,v.s1,v.y2,r.s0,r.y1,r.s1,r.y2].some(big)) return false;   // numbers a knight can work
+    if([v.s0,v.y1,v.s1,v.y2].some(f=>f[1]>4)) return false;
+    const L=['s0','y1','s1','y2'][this.at(S.slip)];
+    if(this.fs(v[L])===this.fs(r[L])) return false;                         // the slip changes its own line
+    return this.fs(v.y2)!==this.fs(r.y2);                                   // and the estimate
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={p:this.P[R.i(0,4)], q:this.Q[R.i(0,4)], y0:this.P[R.i(0,4)], hd:R.i(1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:2, q:-1, y0:3, hd:2, slip:'noH'};
+  },
+  same(A,B){ return ['p','q','y0','hd'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const y0=v.y0; return S.slip==='xy' ? \`At (0, \${this.fs(y0)}): slope = \${neg(S.p)} × \${this.pf(y0)} + \${this.pf([S.q,1])} × 0 = \${this.fs(v.s0)}\`
+    : \`At (0, \${this.fs(y0)}): slope = \${neg(S.p)} × 0 + \${this.pf([S.q,1])} × \${this.pf(y0)} = \${this.fs(v.s0)}\`; },
+  l2(S,v){ return S.slip==='noH' ? \`y(\${this.fs(v.h)}) ≈ \${this.fs(v.y0)} + \${this.pf(v.s0)} = \${this.fs(v.y1)}\`
+    : \`y(\${this.fs(v.h)}) ≈ \${this.fs(v.y0)} + \${this.fs(v.h)} × \${this.pf(v.s0)} = \${this.fs(v.y1)}\`; },
+  l3(S,v){ return \`At (\${this.fs(v.h)}, \${this.fs(v.y1)}): slope = \${neg(S.p)} × \${this.pf(v.h)} + \${this.pf([S.q,1])} × \${this.pf(v.ys)} = \${this.fs(v.s1)}\`; },
+  l4(S,v){ const x2=this.frac(2,S.hd); return S.slip==='noAdd' ? \`y(\${this.fs(x2)}) ≈ \${this.fs(v.h)} × \${this.pf(v.s1)} = \${this.fs(v.y2)}\`
+    : \`y(\${this.fs(x2)}) ≈ \${this.fs(v.y1)} + \${this.fs(v.h)} × \${this.pf(v.s1)} = \${this.fs(v.y2)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: the slope is \${this.eq(S).slice(5)} with x and y of the point where the walk starts put in their own places: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: a step of h rises by h × slope, added on to the y where the step starts: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the slope is worked again at the point the first step lands on, its x and its y both new: \${L[2]}.\`;
+    return \`Line 4 holds: the second step rises by h × the new slope, added on to the y where it starts: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='xy') return \`Line 1 is the slip: it puts y where x goes and x where y goes, so the slope comes out \${this.fs(v.s0)}. In \${this.eq(S)}, \${neg(S.p)} goes with x: \${this.l1(R_,r)}.\`;
+    if(s==='noH') return \`Line 2 is the slip: it adds the whole slope, \${this.fs(v.s0)}. A step of h rises by h × slope, and here h is \${this.fs(r.h)}: \${this.l2(R_,r)}.\`;
+    if(s==='old') return \`Line 3 is the slip: it moves x on to \${this.fs(r.h)} but reads the slope with the old y, \${this.fs(v.y0)}. The slope is worked at the point the step lands on: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it takes h × slope, \${this.fs(v.up)}, as the new y instead of adding it on to \${this.fs(v.y1)}: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, Euler’s estimate of y(\${this.fs(this.frac(2,S.hd))}) is \${this.fs(r.y2)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    EulerWalk.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="eusQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">\${this.eq(S)}, y(0) = \${neg(S.y0)}, two steps of h = \${this.fs(this.h(S))} to estimate y(\${this.fs(this.frac(2,S.hd))})</div>\`;
+    out+=\`<div id="eusLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="EulerSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="eusRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The Euler step workshop: walk a differential equation by hand ----------
    Pick an equation and a step h, then take Euler's steps one at a time: read
    the slope where you stand, move h along and h × slope up. The figure keeps
@@ -50836,11 +51415,11 @@ const EulerWalk = {
   note(){ if(!this.atEnd()) return; const S=this.set(), P=this.walk();
     (this.misses[this.si]=this.misses[this.si]||{})[this.hi]=Math.abs(P[this.N()].y-S.sol(S.end)); },
   render(){
-    document.getElementById('ewTab').innerHTML=[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it']]
+    document.getElementById('ewTab').innerHTML=[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it'],['slip','🔎 Find the slip','See two of Euler’s steps worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="EulerWalk.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ewSets','ewHs','ewFig','ewWalkRow','ewRead','ewGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : '';
+    document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : this.tab==='slip' ? EulerSlip.html() : '';
     if(pick) return;
     document.getElementById('ewSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="EulerWalk.pick(\${i})" aria-label="\${s.name}">\${s.btn}</button>\`).join('');

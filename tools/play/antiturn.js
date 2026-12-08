@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeAnti');
     t.eq('the antiderivative workshop opens', await t.screen(), 's-anti');
     await t.tapText(/Steep or shallow\?/);
-    t.eq('steep or shallow is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('steep or shallow is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('guessing by hand steps aside', away);
 

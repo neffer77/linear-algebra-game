@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeSpan');
     t.eq('the span workshop opens', await t.screen(), 's-span');
     await t.tapText(/Line or plane\?/);
-    t.eq('line or plane is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('line or plane is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('mixing by hand steps aside', away);
 
