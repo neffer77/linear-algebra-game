@@ -176,6 +176,7 @@ const SUITES = [
   require('./play/omenelite'), // a thirty-fifth twist: every third riddle of the fight lands double
   require('./play/mockelite'), // a thirty-sixth twist: below half your health, a right answer stings back half again as hard
   require('./play/proudelite'), // a thirty-seventh twist: while the foe has more than half its health, a right answer lands half again as hard
+  require('./play/wearyelite'), // a thirty-eighth twist: from the fourth riddle of the fight on, a right answer lands half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
