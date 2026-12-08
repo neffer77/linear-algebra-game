@@ -46460,6 +46460,128 @@ console.log(`  sums called      ${pad(areaTurnNotes.checks.toLocaleString(), 12)
 console.log(`  hugs matched      ${pad(taylorMatchNotes.checks.toLocaleString(), 12)}  (checks of four functions matched to the polynomial that hugs each near 0 in the Taylor workshop, ${taylorMatchNotes.wrongs} of them with two matches swapped and caught, and ${taylorMatchNotes.panes} polynomials read back off the drawing)`);
 console.log(`  guesses called    ${pad(taylorTurnNotes.checks.toLocaleString(), 12)}  (checks of four cut-off series called over, exact or under the function in the Taylor workshop, ${taylorTurnNotes.wrongs} of them with one guess called wrong and caught, and ${taylorTurnNotes.panes} functions and polynomials read back off the drawing)`);
 console.log(`  flat spots called ${pad(optTurnNotes.checks.toLocaleString(), 12)}  (checks of four flat spots called a peak, a valley or neither in the biggest build workshop, ${optTurnNotes.wrongs} of them with one called wrong and caught, and ${optTurnNotes.panes} slopes and their f read back off the drawing)`);
+/* Find the slip in the biggest build workshop. Every round's four lines are
+   read back off their buttons and worked again from the fence alone: A as a
+   sum of powers of x, its slope, where the slope is 0, and what the paddock
+   holds there. Each line's own sum is checked, each later line is checked to
+   take the earlier lines as they stand, and exactly one line goes wrong, at
+   its slip's own line. The best width put right is checked by measuring the
+   paddock a metre narrower and wider. Lines that hold are tapped and must be
+   shut with the reason they hold; the slip, found, must be named and put
+   right with the true best width and what it holds. */
+const optSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const Optim = {render(){ env.renders++; }};" +
+    cut('const OptSlip = {', '/* ---------- Peak or valley? The biggest build workshop') + 'return OptSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('optslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const co = t => (t === '' ? 1 : +t);
+  const read = () => txt(S.html().split('id="opsRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(\\(−\\d+\\)|−?\\d+)';
+  const l1 = /^A = x\((\d+) − (\d*)x\) = (\d+)x − (\d*)x²$/;
+  const l2 = /^A′\(x\) = (\d+) − (\d*)x$/;
+  const l3 = /^(\d+) − (\d*)x = 0, so x = (\d+) (÷|−) (\d+) = (−?\d+)$/;
+  const l4 = new RegExp(`^A = (−?\\d+) × \\((\\d+) − (?:(\\d+)·)?${N_}\\) = (−?\\d+) (×|\\+) ${N_} = (−?\\d+)$`);
+  const KIND = ['side', 'slope', 'solve', 'add'];
+  const FS = [12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60];
+  const area = (F, x) => x * (F - 2 * x);
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, F = Q.F, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const bx = F / 4, bA = area(F, bx);
+      want(FS.includes(F) && Number.isInteger(bx) && bA === F * F / 8, key, `the fence is out of range: ${JSON.stringify(Q)}`);
+      want(area(F, bx - 1) < bA && area(F, bx + 1) < bA, key, `${bx} m is not the best width for ${F} m of fence`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.F !== F, key, 'the same fence comes twice in a row'); }
+      prev = Q;
+      const h0 = S.html();
+      want(h0.includes(`<span style="color:#a">${F} m of fence</span> makes three sides of a paddock, and the castle wall is the fourth. Which width x holds the most?</div>`) && txt(h0).startsWith(S.RULE + ` ${F} m of fence makes three sides`), key, `the rule and the fence are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="OptSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('optslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('optslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the fence as dealt, its side along the wall, and A multiplied out from it
+      const c = co(m1[2]);
+      want(+m1[1] === F && +m1[3] === F && m1[2] === m1[4] && m1[2] !== '1', key, `line 1 does not take the fence, or does not multiply out its own side: ${L[0]}`);
+      ok[0] = c === 2; kind[0] = c === 1 ? 'side' : null;
+      want(ok[0] || kind[0], key, `line 1 gets the side along the wall wrong in a way no slip does: ${L[0]}`);
+      // line 2: the slope of line 1 as it stands
+      const d = co(m2[2]);
+      want(+m2[1] === F && m2[2] !== '1', key, `line 2 does not keep the fence's slope: ${L[1]}`);
+      ok[1] = d === 2 * c; kind[1] = !ok[1] && d === c ? 'slope' : null;
+      want(ok[1] || kind[1], key, `line 2 gets the slope wrong in a way no slip does: ${L[1]}`);
+      // line 3: line 2 as it stands, set to 0, and its own sum
+      const x = +m3[6].replace('−', '-');
+      want(+m3[1] === F && m3[2] === m2[2] && +m3[3] === F && +m3[5] === d && x === (m3[4] === '÷' ? F / d : F - d) && Number.isInteger(x), key, `line 3 does not take line 2 as it stands, or gets its own sum wrong: ${L[2]}`);
+      ok[2] = m3[4] === '÷'; kind[2] = m3[4] === '−' ? 'solve' : null;
+      // line 4: line 3's x and line 1's side as they stand, and its own sums
+      const c4 = m4[3] === undefined ? 1 : +m4[3], side = num(m4[7]), A4 = num(m4[8]), op = m4[6];
+      want(num(m4[1]) === x && +m4[2] === F && c4 === c && m4[4] === (x < 0 ? `(${ng(x)})` : ng(x)) && num(m4[5]) === x
+        && side === F - c * x && m4[7] === (side < 0 ? `(${ng(side)})` : ng(side)) && A4 === (op === '×' ? x * side : x + side), key, `line 4 does not take lines 1 and 3 as they stand, or gets its own sums wrong: ${L[3]}`);
+      ok[3] = op === '×'; kind[3] = op === '+' ? 'add' : null;
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(A4 !== bA, key, `the slip still lands on the best area: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="OptSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = [`use all ${F} m of fence, so that side is ${F} − 2x`, 'the slope of each part of line 1, bringing the power of x² down', 'the slope is 0 where line 2 is 0', 'its width times the side along the wall'][i];
+        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `FENCE MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read();
+      const right = [`A = x(${F} − 2x) = ${F}x − 2x²`, `A′(x) = ${F} − 4x`, `${F} − 4x = 0, so x = ${F} ÷ 4 = ${bx}`, `A = ${bx} × (${F} − 2·${bx}) = ${bx} × ${F / 2} = ${bA}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the best width is ${bx} m and the side along the wall ${F / 2} m, a paddock twice as long as it is wide, holding ${bA} m². A′ is above 0 when it is narrower and below 0 when it is wider, so this is the most. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
+      const say = { side: `it takes the side along the wall as ${F} − x`, slope: 'it takes the slope of 2x² as 2x', solve: `it takes 4 away from ${F} instead of dividing by it`, add: 'it adds the width and the side along the wall instead of multiplying them' }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See the best paddock worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? BuildPick.html() : this.tab==='turn' ? OptTurn.html() : OptSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Step x by hand, pick the width that holds the most, call each flat spot a peak or a valley, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in a build worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  fences mended            ${pad(optSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the biggest build workshop, every line read back off its button and worked again from the fence alone, exactly one going wrong at its slip's own line, the best width put right and checked a metre either side; ${optSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  inverses called   ${pad(invTurnNotes.checks.toLocaleString(), 12)}  (checks of four inverse slopes called steeper than 1, exactly 1 or gentler in the inverse slope workshop, ${invTurnNotes.wrongs} of them with one called wrong and caught, and ${invTurnNotes.panes} curves and their mirrors read back off the drawing)`);
 console.log(`  slopes ranked     ${pad(slopeRankNotes.checks.toLocaleString(), 12)}  (checks of four slopes ranked from the steepest climb to the steepest fall in the slope workshop, ${slopeRankNotes.wrongs} of them with one curve ranked wrong and caught, and ${slopeRankNotes.panes} curves and tangents read back off the drawing)`);
 console.log(`  secants called    ${pad(secTurnNotes.checks.toLocaleString(), 12)}  (checks of four secants called more than f′(a), equal to it or less in the slope workshop, ${secTurnNotes.wrongs} of them with one called wrong and caught, and ${secTurnNotes.panes} curves, secants and tangents read back off the drawing)`);

@@ -2350,7 +2350,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ BIGGEST BUILD WORKSHOP ============ -->
   <div class="screen" id="s-optim">
     <div class="panel"><h2>🏗️ Biggest Build Workshop</h2><div class="sub">With a fixed amount of fence or card, what you build depends on one length x. Change x and watch what it holds and the slope of that. Where the slope is above 0, more x helps; below 0, it hurts; so the most sits where the slope is 0. But check which way the curve goes on either side: a flat tangent can mark the least too.</div></div>
-    <div id="opTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x by hand, pick the width that holds the most, or call each flat spot a peak or a valley"></div>
+    <div id="opTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x by hand, pick the width that holds the most, call each flat spot a peak or a valley, or find the slip"></div>
     <div class="panel">
       <div id="bbBox"></div>
       <div id="opSets" class="wsModes" role="group" aria-label="What to build"></div>
@@ -22036,7 +22036,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🏗️ Biggest Build Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fence a paddock or fold a box, and find the shape that holds the most where the slope is 0, without being fooled by a flat tangent that holds nothing. Then turn it round: see a fence and a paddock count and pick which of four widths holds the most. Or call it: see four slopes that are 0 at a point, and say whether f has a peak there, a valley or neither.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fence a paddock or fold a box, and find the shape that holds the most where the slope is 0, without being fooled by a flat tangent that holds nothing. Then turn it round: see a fence and a paddock count and pick which of four widths holds the most. Or call it: see four slopes that are 0 at a point, and say whether f has a peak there, a valley or neither. Or find the slip in a build worked out.</div>
          <button class="btn sm" id="tomeOptim" style="width:auto;margin-top:8px" onclick="Optim.open()">Open the biggest build workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -52678,6 +52678,120 @@ const BuildPick = {
    of that, and find where the slope is 0. The steps are half a unit so every
    number is exact; one setting shows a flat tangent that marks the least, so
    the player learns to check which way the curve goes on either side. */
+/* ---------- Find the slip: the biggest build workshop's fourth mode ----------
+   A fence of F metres makes three sides of a paddock, and the castle wall is
+   the fourth, so a paddock x wide holds A = x(F − 2x). The best width is
+   worked out in four lines: A as a sum of powers of x, its slope A′(x), where
+   that slope is 0, and what the paddock holds there. One line has a slip
+   people make, and every line after it follows from it: the side along the
+   wall taken as F − x, the slope of 2x² taken as 2x, 4 taken away from F
+   instead of dividing it, or the width and the side added instead of
+   multiplied. Tap the line that goes wrong. A line that holds is shut and
+   says why; the slip found is named and put right, with the true best width,
+   a paddock twice as long as it is wide. Fences come in whole multiples of 4
+   metres, so every line works in whole numbers. Nothing is saved. */
+const OptSlip = {
+  SLIPS:['side','slope','solve','add'],
+  FS:[12,16,20,24,28,32,36,40,44,48,52,56,60],
+  RULE:'With F metres of fence for three sides of a paddock and the castle wall for the fourth, a paddock x wide holds A = x(F − 2x). The best width is worked out line by line: A as a sum of powers of x; its slope A′(x); where that slope is 0; and what the paddock holds there. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {side:0, slope:1, solve:2, add:3}[s]; },
+  co(n){ return n===1 ? '' : String(n); },
+  pn(n){ return n<0 ? \`(\${neg(n)})\` : neg(n); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, F=S.F;
+    const c=s==='side' ? 1 : 2;                       // the x's in the side along the wall
+    const d=s==='slope' ? c : 2*c;                    // the x's in the slope
+    const x=s==='solve' ? F-d : F/d;                  // where the slope is 0
+    const side=F-c*x;                                 // the side along the wall there
+    const A=s==='add' ? x+side : x*side;              // what the paddock holds
+    return {c, d, x, side, A};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    if(!this.FS.includes(S.F)) return false;
+    const r=this.carry(this.right(S)), c=this.carry(S);
+    if(!Number.isInteger(r.x) || !Number.isInteger(c.x) || c.x<=0) return false;
+    return c.A!==r.A;                                                          // the slip lands on another area
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<200;g++){
+      const S={F:this.FS[R.i(0,this.FS.length-1)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {F:40, slip:'slope'};
+  },
+  same(A,B){ return A.F===B.F; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ return \`A = x(\${S.F} − \${this.co(v.c)}x) = \${S.F}x − \${this.co(v.c)}x²\`; },
+  l2(S,v){ return \`A′(x) = \${S.F} − \${this.co(v.d)}x\`; },
+  l3(S,v){ return \`\${S.F} − \${this.co(v.d)}x = 0, so x = \${S.F} \${S.slip==='solve' ? '−' : '÷'} \${v.d} = \${neg(v.x)}\`; },
+  l4(S,v){ return \`A = \${neg(v.x)} × (\${S.F} − \${v.c===1 ? '' : v.c+'·'}\${this.pn(v.x)}) = \${neg(v.x)} \${S.slip==='add' ? '+' : '×'} \${this.pn(v.side)} = \${neg(v.A)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: two widths and the side along the wall use all \${S.F} m of fence, so that side is \${S.F} − 2x: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: it takes the slope of each part of line 1, bringing the power of x² down: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the slope is 0 where line 2 is 0, so divide by the number in front of x: \${L[2]}.\`;
+    return \`Line 4 holds: the paddock holds its width times the side along the wall, at the x line 3 found: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='side') return \`Line 1 is the slip: it takes the side along the wall as \${S.F} − x, but the fence makes two widths as well as that side, so it is \${S.F} − 2x: \${this.l1(R_,r)}.\`;
+    if(s==='slope') return \`Line 2 is the slip: it takes the slope of 2x² as 2x, dropping the power 2 it should bring down: 2x² has slope 4x, so \${this.l2(R_,r)}.\`;
+    if(s==='solve') return \`Line 3 is the slip: it takes 4 away from \${S.F} instead of dividing by it. \${S.F} − 4x = 0 means 4x = \${S.F}: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it adds the width and the side along the wall instead of multiplying them, but what a paddock holds is its length times its width: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the best width is \${r.x} m and the side along the wall \${r.side} m, a paddock twice as long as it is wide, holding \${r.A} m². A′ is above 0 when it is narrower and below 0 when it is wider, so this is the most. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('FENCE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Optim.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="opsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:\${FIG_COL.a}">\${S.F} m of fence</span> makes three sides of a paddock, and the castle wall is the fourth. Which width x holds the most?</div>\`;
+    out+=\`<div id="opsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="OptSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="opsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Peak or valley? The biggest build workshop's third mode ----------
    Four slopes f′, each 0 at one x = c, and the player calls whether f has a
    peak there, a valley, or neither. f′ is given as factors, so its sign just
@@ -52918,11 +53032,11 @@ const Optim = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('opTab').innerHTML=[['hand','🏗️ Step it by hand','Step x by hand and watch what the build holds'],['pick','🎯 Which width holds most?','See a fence and a paddock count and pick which of four widths holds the most'],['turn','⛰️ Peak or valley?','See four slopes that are 0 at a point, and call whether each f has a peak there, a valley or neither']]
+    document.getElementById('opTab').innerHTML=[['hand','🏗️ Step it by hand','Step x by hand and watch what the build holds'],['pick','🎯 Which width holds most?','See a fence and a paddock count and pick which of four widths holds the most'],['turn','⛰️ Peak or valley?','See four slopes that are 0 at a point, and call whether each f has a peak there, a valley or neither'],['slip','🔎 Find the slip','See the best paddock worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Optim.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['opSets','opFig','opStep','opRead','opGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('bbBox').innerHTML=!pick ? '' : this.tab==='pick' ? BuildPick.html() : OptTurn.html();
+    document.getElementById('bbBox').innerHTML=!pick ? '' : this.tab==='pick' ? BuildPick.html() : this.tab==='turn' ? OptTurn.html() : OptSlip.html();
     if(pick) return;
     const S=this.set(), x=this.x(), d=this.d();
     document.getElementById('opSets').innerHTML=this.SETS.map((s,i)=>

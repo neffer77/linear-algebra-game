@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeOptim');
     t.eq('the biggest build workshop opens', await t.screen(), 's-optim');
     await t.tapText(/Peak or valley\?/);
-    t.eq('peak or valley is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('peak or valley is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 
