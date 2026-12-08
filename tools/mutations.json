@@ -1,154 +1,154 @@
 {
-  "change": "Find the slip in the eigenvector hunt",
+  "change": "Doubting elites",
   "mutations": [
     {
-      "name": "eigslip: cols and noL at each other's line",
-      "find": "at(s){ return {all:0, copy:1, cols:2, noL:3}[s]; },",
-      "replace": "at(s){ return {all:0, copy:1, cols:3, noL:2}[s]; },",
+      "name": "doubting: a doubted right answer lands double",
+      "find": "DOUBT:1.5, SCOFF:0.5,",
+      "replace": "DOUBT:2, SCOFF:0.5,",
       "run": "verify"
     },
     {
-      "name": "eigslip: λ off every entry always",
-      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] : [[a-L,b],[c,d-L]];",
-      "replace": "const M=[[a-L,b-L],[c-L,d-L]];",
+      "name": "doubting: a scoffed-at right answer lands in full",
+      "find": "DOUBT:1.5, SCOFF:0.5,",
+      "replace": "DOUBT:1.5, SCOFF:1,",
       "run": "verify"
     },
     {
-      "name": "eigslip: the all slip never made",
-      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] : [[a-L,b],[c,d-L]];",
-      "replace": "const M=[[a-L,b],[c,d-L]];",
+      "name": "doubting: it doubts outside the campaign",
+      "find": "B.foe.elite==='doubting' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='doubting'; },",
       "run": "verify"
     },
     {
-      "name": "eigslip: λ off the top row only",
-      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] :",
-      "replace": "const M=s==='all' ? [[a-L,b-L],[c,d-L]] :",
+      "name": "doubting: every other foe doubts",
+      "find": "B.foe.elite==='doubting' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite!=='doubting' && B.mode==='campaign'; },",
       "run": "verify"
     },
     {
-      "name": "eigslip: the copy slip never made",
-      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
-      "replace": "v=[r1,(-r0)||0];",
+      "name": "doubting: a first meeting is doubted",
+      "find": "if(!this.doubting(B) || (B.lessonIs && B.lessonIs('meet')) || !B.lastMastery) return null;",
+      "replace": "if(!this.doubting(B) || !B.lastMastery) return null;",
       "run": "verify"
     },
     {
-      "name": "eigslip: v turned the wrong way",
-      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
-      "replace": "v=s==='copy' ? [r0,r1] : [-r1||0,r0];",
+      "name": "doubting: steady read as solid",
+      "find": "return Mastery.label(B.lastMastery.was||0)==='solid' ? 'solid' : 'unsure';",
+      "replace": "return Mastery.label(B.lastMastery.was||0)!=='shaky' && Mastery.label(B.lastMastery.was||0)!=='weak' ? 'solid' : 'unsure';",
       "run": "verify"
     },
     {
-      "name": "eigslip: v not turned",
-      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
-      "replace": "v=s==='copy' ? [r0,r1] : [r1,r0];",
+      "name": "doubting: solid read as still learning",
+      "find": "return Mastery.label(B.lastMastery.was||0)==='solid' ? 'solid' : 'unsure';",
+      "replace": "return Mastery.label(B.lastMastery.was||0)==='mastered' ? 'solid' : 'unsure';",
       "run": "verify"
     },
     {
-      "name": "eigslip: the cols slip never made",
-      "find": "const Av=s==='cols' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] :",
-      "replace": "const Av=s==='never' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] :",
+      "name": "doubting: the weights swapped",
+      "find": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : d==='solid' ? this.SCOFF : 1; },",
+      "replace": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.SCOFF : d==='solid' ? this.DOUBT : 1; },",
       "run": "verify"
     },
     {
-      "name": "eigslip: Av always down the columns",
-      "find": "const Av=s==='cols' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] : [a*v[0]+b*v[1], c*v[0]+d*v[1]];",
-      "replace": "const Av=[a*v[0]+c*v[1], b*v[0]+d*v[1]];",
+      "name": "doubting: neither scoffed at",
+      "find": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : d==='solid' ? this.SCOFF : 1; },",
+      "replace": "doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : this.SCOFF; },",
       "run": "verify"
     },
     {
-      "name": "eigslip: the noL slip never made",
-      "find": "W=s==='noL' ? v : Lv;",
-      "replace": "W=Lv;",
+      "name": "doubting: a miss is counted",
+      "find": "const d=ok ? this.doubtOf(B) : null;",
+      "replace": "const d=this.doubtOf(B);",
       "run": "verify"
     },
     {
-      "name": "eigslip: λv written as v",
-      "find": "const Lv=[L*v[0]||0, L*v[1]||0], W=",
-      "replace": "const Lv=[v[0], v[1]], W=",
+      "name": "doubting: a doubted answer not called out",
+      "find": "Anim.float(610, H-300, 'STILL LEARNING ×1.5', '#ffc48a', true);",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "eigslip: row 1 may be all 0",
-      "find": "    if(!r.r0 && !r.r1) return false;                                                // row 1 of A − λI is all 0\n",
-      "replace": "\n",
+      "name": "doubting: a scoff counted as a doubt",
+      "find": "B.dbScoffs=(B.dbScoffs||0)+1; Anim.float",
+      "replace": "B.dbHits=(B.dbHits||0)+1; Anim.float",
       "run": "verify"
     },
     {
-      "name": "eigslip: the check may pass after a slip",
-      "find": "    return !v.match;                                                                // the slip leaves the check failing",
-      "replace": "    return true;",
+      "name": "doubting: a scoff called out as double",
+      "find": "'IT SCOFFS ×½'",
+      "replace": "'IT SCOFFS ×2'",
       "run": "verify"
     },
     {
-      "name": "eigslip: a slip may come twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const B=EigSpot.build()",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const B=EigSpot.build()",
+      "name": "doubting: the riddle's band read upside down",
+      "find": "const say=r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on a topic you have made solid, so it scoffs",
+      "replace": "const say=r && Mastery.label(r.m||0)!=='solid' ? 'this riddle is on a topic you have made solid, so it scoffs",
       "run": "verify"
     },
     {
-      "name": "eigslip: a round may come twice",
-      "find": "sameRound(P,Q){ return JSON.stringify(P.A)===JSON.stringify(Q.A) && P.L===Q.L; },",
-      "replace": "sameRound(P,Q){ return false; },",
+      "name": "doubting: said above any foe's riddle",
+      "find": "if(!this.doubting(B)) return '';\n    const st=",
+      "replace": "if(!B || !B.foe) return '';\n    const st=",
       "run": "verify"
     },
     {
-      "name": "eigslip: line 3 written along the rows",
-      "find": "${P(cols?c:b)}·${P(y)}, ${P(cols?b:c)}·${P(x)}",
-      "replace": "${P(b)}·${P(y)}, ${P(c)}·${P(x)}",
+      "name": "doubting: the card counts one scoff short",
+      "find": "c===1 ? 'one on a solid topic landed only half as hard' : c+' on solid topics",
+      "replace": "c===1 ? 'one on a solid topic landed only half as hard' : (c-1)+' on solid topics",
       "run": "verify"
     },
     {
-      "name": "eigslip: line 4 always checks λv",
-      "find": "const head=S.slip==='noL' ? `Check: v =",
-      "replace": "const head=false ? `Check: v =",
+      "name": "doubting: the card says nothing when only one kind came",
+      "find": "const say=!h && !c ? 'No right answer of yours",
+      "replace": "const say=!h || !c ? 'No right answer of yours",
       "run": "verify"
     },
     {
-      "name": "eigslip: line 4 always says it fails",
-      "find": "${v.match ? '=' : '≠'} Av, so v ${v.match ? 'is' : 'is not'}",
-      "replace": "≠ Av, so v is not",
+      "name": "doubting: the card shown for any foe",
+      "find": "if(!this.doubting(B)) return '';\n    const h=B.dbHits",
+      "replace": "if(!B) return '';\n    const h=B.dbHits",
       "run": "verify"
     },
     {
-      "name": "eigslip: line 1 holds with no λ",
-      "find": "so with λ = ${neg(S.L)}: ${L[0]}.`;",
-      "replace": "so: ${L[0]}.`;",
+      "name": "doubting: not reset as a fight starts",
+      "find": "    this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "eigslip: copy slip not turned in its name",
-      "find": "it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${this.l2(R_,r)}.",
-      "replace": "it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${this.l2(S,this.carry(S))}.",
+      "name": "doubting: the strike not weighed",
+      "find": " * Elite.lay(this) * Elite.doubt(this);",
+      "replace": " * Elite.lay(this);",
       "run": "verify"
     },
     {
-      "name": "eigslip: done right shows the slipped v",
-      "find": "Done right, v = ${this.vs(r.v)} and Av",
-      "replace": "Done right, v = ${this.vs(this.carry(S).v)} and Av",
+      "name": "doubting: never noted",
+      "find": "    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "eigslip: another banner",
-      "find": "Celebrate.banner('EIGEN MENDER',",
-      "replace": "Celebrate.banner('EIGEN FINDER',",
+      "name": "doubting: not said above the riddle",
+      "find": "if(db){ tg.innerHTML",
+      "replace": "if(false){ tg.innerHTML",
       "run": "verify"
     },
     {
-      "name": "eigslip: a pick does not redraw",
-      "find": "    Eigen.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"egslQ\"",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"egslQ\"",
+      "name": "doubting: not on the victory card",
+      "find": "          ${Elite.doubtLine(this)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "eigslip: a shut line not told as holding",
-      "find": "onclick=\"EigSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"EigSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "doubting: the Arena can send one",
+      "find": "k!=='haunted' && k!=='doubting'); },",
+      "replace": "k!=='haunted'); },",
       "run": "verify"
     },
     {
-      "name": "eigslip: the tab opens the turn mode",
-      "find": ": this.mode==='turn' ? EigTurn.html() : EigSlip.html();",
-      "replace": ": EigTurn.html();",
+      "name": "doubting: the dice never bring one",
+      "find": "'patient','haunted','doubting'],",
+      "replace": "'patient','haunted'],",
       "run": "verify"
     }
   ]
