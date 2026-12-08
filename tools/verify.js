@@ -44562,6 +44562,152 @@ console.log(`  every c placed    ${pad(chordTurnNotes.checks.toLocaleString(), 1
 console.log(`  every slope signed${pad(quotTurnNotes.checks.toLocaleString(), 12)}  (checks of four fractions y = f/g called rising, flat or falling at a point in the quotient rule workshop, ${quotTurnNotes.wrongs} of them with one called wrong and caught, and ${quotTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F weighed   ${pad(antiTurnNotes.checks.toLocaleString(), 12)}  (checks of four guesses F called too steep, right or too shallow for their f in the antiderivative workshop, ${antiTurnNotes.wrongs} of them with one called wrong and caught, and ${antiTurnNotes.panes} panes read back off the drawing)`);
 console.log(`  every F unwound   ${pad(trigTurnNotes.checks.toLocaleString(), 12)}  (checks of four guesses F called right, flipped or the wrong size for their wave f in the trig integral workshop, ${trigTurnNotes.wrongs} of them with one called wrong and caught, and ${trigTurnNotes.panes} panes read back off the drawing)`);
+/* Find the slip in the trig integral workshop. Each round deals a wave
+   a·cos(kx) or a·sin(kx) to undo, worked in three lines: the slope of the
+   swapped wave, c, and the integral. Every line is read back off its button
+   and checked from scratch here: that it carries the line before it, that its
+   own sum is right as written, and whether it holds or makes one of the six
+   named slips. Exactly one line goes wrong, it is the round's slip, and the
+   integral at the end is wrong. Lines that hold are tapped, shut and told
+   why; the slip is found, named and put right, and the right F's slope is
+   checked to be the wave. */
+const trigSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const TrigInt = {render(){ env.renders++; }};" +
+    cut('const TrigPick = {', 'const TrigInt = {') +
+    cut('const TrigSlip = {', '/* ---------- The trig integral workshop: divide by the k inside') + 'return TrigSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('trigslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="tqsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fs2(f)})` : fs2(f));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const wave = (a, g, k) => `${a === 1 ? '' : a === -1 ? '−' : ng(a) + ' '}${g}(${k}x)`;
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const F = s => { const m = s.replace(/[()]/g, '').match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [I(m[1]), m[2] ? +m[2] : 1] : null; };
+  const W = s => { const m = s.match(/^(?:(−)|(−?\d+) )?(sin|cos)\((\d)x\)$/); return m ? { a: m[1] ? -1 : m[2] ? I(m[2]) : 1, g: m[3], k: +m[4] } : null; };
+  const N = '(\\(−\\d+\\)|\\d+)', V = '(−?\\d+)', FR = '(\\(−?\\d+(?:/\\d+)?\\)|\\d+)';
+  const l1 = /^The slope of (sin|cos)\((\d)x\) is (.+)$/;
+  const l2 = new RegExp(`^So c × ${N} has to make ${V}: c = (${V} ÷ ${N}|${V} × ${N}) = (−?\\d+(?:/\\d+)?)$`);
+  const l3 = new RegExp(`^So ∫ (.+) dx = ${FR}·(sin|cos)\\((\\d?x)\\) \\+ C$`);
+  const KIND = ['sign', 'noK', 'mult', 'flip', 'wave', 'inside'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { g, a, k: K } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(['sin', 'cos'].includes(g) && Number.isInteger(a) && a !== 0 && Math.abs(a) <= 12 && Number.isInteger(K) && K >= 2 && K <= 6, key, `the wave is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the six`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['g', 'a', 'k'].some(f => prev[f] !== Q[f]), key, 'the same wave comes twice in a row'); }
+      prev = Q;
+      // the right working, from scratch
+      const h = g === 'cos' ? 'sin' : 'cos', m0 = (g === 'cos' ? 1 : -1) * K, c0 = fr(a, m0);
+      for (const x of [0.3, 1.1, 2.6]) { const dF = c0[0] / c0[1] * (h === 'sin' ? K * Math.cos(K * x) : -K * Math.sin(K * x)), f = a * (g === 'cos' ? Math.cos(K * x) : Math.sin(K * x));
+        want(Math.abs(dF - f) < 1e-9, key, `the right F's slope at x = ${x} is ${dF}, not ${f}`); }
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ∫ ${wave(a, g, K)} dx = ? 1 `), key, 'the rule and the wave are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="TrigSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 3 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('trigslip', key, 'the three lines are not offered as they are, 1 to 3'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3);
+      const w1 = a1 && W(a1[3]);
+      if (!a1 || !w1 || !a2 || !a3) { fail('trigslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the slope of the swapped wave, with the k inside and the minus as they should be or not
+      want(a1[1] === h && +a1[2] === K && w1.g === g && w1.k === K, key, `line 1 does not take the slope of the swapped wave: ${L[0]}`);
+      const m1 = w1.a;
+      if (m1 === m0) { ok[0] = true; kd[0] = null; }
+      else if (m1 === -m0) { ok[0] = false; kd[0] = 'sign'; }
+      else { want(m1 === Math.sign(m0), key, `line 1 is neither the slope nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'noK'; }
+      // line 2: c from line 1's slope, divided, multiplied, or turned over
+      want(I(a2[1]) === m1 && a2[1] === pn(m1) && I(a2[2]) === a, key, `line 2 does not carry line 1's slope and the wave's number: ${L[1]}`);
+      const c2 = F(a2[8]);
+      if (a2[4] !== undefined) {
+        const p = I(a2[4]), q = I(a2[5]);
+        if (p === a && q === m1 && a2[5] === pn(m1)) { ok[1] = true; kd[1] = null; want(c2 && fs2(c2) === a2[8] && fs2(fr(a, m1)) === a2[8], key, `line 2 gets its own sum wrong: ${L[1]}`); }
+        else { want(p === m1 && q === a && a2[5] === pn(a) && fs2(fr(m1, a)) === a2[8], key, `line 2 is neither c nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'flip'; }
+      } else {
+        want(I(a2[6]) === a && I(a2[7]) === m1 && a2[7] === pn(m1) && fs2(fr(a * m1, 1)) === a2[8], key, `line 2's product is off: ${L[1]}`); ok[1] = false; kd[1] = 'mult';
+      }
+      // line 3: the integral, carrying line 2's c onto the swapped wave with the k inside, or not
+      want(a3[1] === wave(a, g, K) && c2 && a3[2] === pf(c2), key, `line 3 does not carry line 2's c onto the wave: ${L[2]}`);
+      if (a3[3] === h && a3[4] === K + 'x') { ok[2] = true; kd[2] = null; }
+      else if (a3[3] === g && a3[4] === K + 'x') { ok[2] = false; kd[2] = 'wave'; }
+      else { want(a3[3] === h && a3[4] === 'x', key, `line 3 is neither F nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'inside'; }
+      const bad = [0, 1, 2].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('trigslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!c2 || fs2(c2) !== fs2(c0) || a3[3] !== h || a3[4] !== K + 'x', key, 'the integral at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 3;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: the slope of ${h} is ${h === 'sin' ? 'cos' : '−sin'}, and the chain rule brings the ${K} inside out in front, so the slope of ${h}(${K}x) is ${wave(m0, g, K)}.`,
+          `Line 2 holds: by line 1, F = c·${h}(${K}x) has slope c × ${pn(m1)}·${g}(${K}x), and that has to be ${wave(a, g, K)}, so c = ${ng(a)} ÷ ${pn(m1)} = ${fs2(fr(a, m1))}.`,
+          `Line 3 holds: F keeps the ${h}(${K}x) whose slope line 1 took, with c from line 2 in front: ${pf(c2)}·${h}(${K}x) + C.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TrigSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh wave after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'WAVE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), pm = pn(m0);
+      const lead = {
+        sign: `Line 1 is the slip: it gives the slope the wrong sign. The slope of ${h} is ${h === 'sin' ? 'cos, with no minus' : '−sin, with a minus'}, so the slope of ${h}(${K}x) is ${wave(m0, g, K)}.`,
+        noK: `Line 1 is the slip: it leaves out the ${K} inside. The chain rule brings the ${K} out in front, so the slope of ${h}(${K}x) is ${wave(m0, g, K)}.`,
+        mult: `Line 2 is the slip: it multiplies by ${pm} instead of dividing. c × ${pm} has to make ${ng(a)}, so c = ${ng(a)} ÷ ${pm}.`,
+        flip: `Line 2 is the slip: it divides the wrong way round. c × ${pm} has to make ${ng(a)}, so c = ${ng(a)} ÷ ${pm}, not ${ng(m0)} ÷ ${pn(a)}.`,
+        wave: `Line 3 is the slip: it writes F with ${g}, the wave it was meant to undo. Line 1 took the slope of ${h}(${K}x), so F is built on ${h}.`,
+        inside: `Line 3 is the slip: it drops the ${K} inside. Line 1 took the slope of ${h}(${K}x), so F keeps the ${K}x inside.` }[Q.slip];
+      const after = ` Done right, c = ${ng(a)} ÷ ${pm} = ${fs2(c0)}, so ∫ ${wave(a, g, K)} dx = ${pf(c0)}·${h}(${K}x) + C, and its slope is ${pf(c0)} × ${pm}·${g}(${K}x) = ${wave(a, g, K)}, the wave itself. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.12, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a wave dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { g: 'cos', a: 6, k: 3, slip: 'sign' }, B = { g: 'sin', a: -4, k: 2, slip: 'wave' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'mult' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same wave', 'the same wave can come twice in a row'); }
+  // the guard: a turned-over c that cannot be told from the right one
+  want(!S.ok({ g: 'cos', a: 3, k: 3, slip: 'flip' }) && !S.ok({ g: 'sin', a: 4, k: 4, slip: 'flip' }) && !S.ok({ g: 'cos', a: -5, k: 5, slip: 'flip' }) && S.ok({ g: 'cos', a: 6, k: 3, slip: 'flip' }), 'guard', 'a turned-over c that is the right one is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See a wave undone in three lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? TrigPick.html() : this.tab==='turn' ? TrigTurn.html() : TrigSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Undo a wave by hand, pick c, call whether each guess is right, flipped or the wrong size, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a wave undone in three lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  waves mended             ${pad(trigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trig integral workshop, every line read back off its button and checked from scratch; ${trigSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
 console.log(`  labels rimmed     ${pad(haloNotes.figs.toLocaleString(), 12)}  (workshop figures whose labels sit on a rim of the panel's colour, so a curve beneath one leaves it readable)`);
 console.log(`  undos named       ${pad(undoSortNotes.checks.toLocaleString(), 12)}  (checks of four matrices named as undone by A, by Aᵀ, by another matrix or by nothing in the undo workshop, each inverted here by its adjugate; ${undoSortNotes.wrongs} of them with one matrix named wrong and caught, and ${undoSortNotes.cells} cells drawn and read back)`);
 console.log(`  races ranked      ${pad(horizonRaceNotes.checks.toLocaleString(), 12)}  (checks of a ranked race in the horizon workshop, ${horizonRaceNotes.wrongs} of them in a wrong order and caught, with ${horizonRaceNotes.pairs} wrong pairs worked)`);

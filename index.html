@@ -1994,7 +1994,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TRIG INTEGRAL WORKSHOP ============ -->
   <div class="screen" id="s-trigint">
     <div class="panel"><h2>🎢 Trig Integral Workshop</h2><div class="sub">To integrate sin(kx) or cos(kx), run the chain rule backwards: swap the wave and divide by the k inside. Guess F = c·sin(kx) or c·cos(kx) by hand and see whether its slope lands on f.</div></div>
-    <div id="itTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Undo a wave by hand, pick c, or call whether each guess is right, flipped or the wrong size"></div>
+    <div id="itTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Undo a wave by hand, pick c, call whether each guess is right, flipped or the wrong size, or find the slip"></div>
     <div class="panel">
       <div id="iqBox"></div>
       <div id="itSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which target"></div>
@@ -21596,7 +21596,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎢 Trig Integral Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Undo a sine or cosine wave by hand. Pick sin or cos and a number in front, and see whether the slope lands on the target. Catch the slip of multiplying by the k inside, mind the minus that cos carries, and see why dividing by a half doubles. Then turn it round: see a wave to undo, and pick which of four numbers is c. Or call it: see four waves with a guess F each, and say whether F is right, flipped, or the wrong size.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Undo a sine or cosine wave by hand. Pick sin or cos and a number in front, and see whether the slope lands on the target. Catch the slip of multiplying by the k inside, and mind the minus that cos carries. Then turn it round: see a wave to undo, and pick which of four numbers is c. Or call it: see four waves with a guess F each, and say whether F is right, flipped, or the wrong size. Or find the slip: see a wave undone in three lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTrigInt" style="width:auto;margin-top:8px" onclick="TrigInt.open()">Open the trig integral workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -42970,6 +42970,117 @@ const Diag = {
   }
 };
 
+/* -------------------- find the slip (trig integral workshop) -------------------- */
+/* Find the slip. A wave a·cos(kx) or a·sin(kx) to undo, worked in three
+   lines: the slope of the swapped wave, the number c in front, and the
+   integral. One line holds a slip people make (the slope of the swapped
+   wave given the wrong sign, or the k inside left out of it; c found by
+   multiplying instead of dividing, or by dividing the wrong way round; or F
+   written with the wave it was meant to undo, or with the k inside dropped)
+   and every line after it follows from that slip correctly, so the integral
+   comes out wrong. Tap the line that goes wrong. A line that holds is shut
+   and says why; the slip, found, is named and put right, and the slope of
+   the right F is checked to be the wave. Nothing is saved. */
+const TrigSlip = {
+  SLIPS:['sign','noK','mult','flip','wave','inside'],
+  RULE:'To undo a wave, take the slope of the swapped wave, find the c in front that makes it the wave, and write F: three lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {sign:0, noK:0, mult:1, flip:1, wave:2, inside:2}[s]; },
+  // the wave F is built on: sin to undo a cosine, cos to undo a sine
+  h(S){ return TrigPick.other(S.g); },
+  // what the three lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=TrigPick, sg=P.sg(S);
+    const m=s==='sign' ? -sg*S.k : s==='noK' ? sg : sg*S.k;               // the slope of the swapped wave: ±k, the minus wrong, or the k left out
+    const c=s==='mult' ? P.frac(S.a*m,1) : s==='flip' ? P.frac(m,S.a) : P.frac(S.a,m);   // c × m makes a: divide, multiply, or turned over
+    return {m, c, w:s==='wave' ? S.g : this.h(S), x:s==='inside' ? 'x' : S.k+'x'};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the integral
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S)), P=TrigPick;
+    return P.key(v.c)!==P.key(r.c) || v.w!==r.w || v.x!==r.x;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={g:R.i(0,1)?'cos':'sin', a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {g:'cos', a:6, k:3, slip:s};
+  },
+  same(A,B){ return ['g','a','k'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const v=this.carry(S), s=S.slip, P=TrigPick, h=this.h(S), pm=P.pf([v.m,1]);
+    return [
+      `The slope of ${h}(${S.k}x) is ${P.wave(v.m,S.g,S.k)}`,
+      `So c × ${pm} has to make ${neg(S.a)}: c = ${s==='mult' ? `${neg(S.a)} × ${pm}` : s==='flip' ? `${neg(v.m)} ÷ ${P.pf([S.a,1])}` : `${neg(S.a)} ÷ ${pm}`} = ${P.fs(v.c)}`,
+      `So ∫ ${P.wave(S.a,S.g,S.k)} dx = ${P.pf(v.c)}·${v.w}(${v.x}) + C`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=TrigPick, h=this.h(S), pm=P.pf([v.m,1]);
+    if(i===0) return `Line 1 holds: the slope of ${h} is ${h==='sin' ? 'cos' : '−sin'}, and the chain rule brings the ${S.k} inside out in front, so the slope of ${h}(${S.k}x) is ${P.wave(v.m,S.g,S.k)}.`;
+    if(i===1) return `Line 2 holds: by line 1, F = c·${h}(${S.k}x) has slope c × ${pm}·${S.g}(${S.k}x), and that has to be ${P.wave(S.a,S.g,S.k)}, so c = ${neg(S.a)} ÷ ${pm} = ${P.fs(v.c)}.`;
+    return `Line 3 holds: F keeps the ${h}(${S.k}x) whose slope line 1 took, with c from line 2 in front: ${P.pf(v.c)}·${h}(${S.k}x) + C.`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=TrigPick, h=this.h(S), pm=P.pf([r.m,1]);
+    if(S.slip==='sign') return `Line 1 is the slip: it gives the slope the wrong sign. The slope of ${h} is ${h==='sin' ? 'cos, with no minus' : '−sin, with a minus'}, so the slope of ${h}(${S.k}x) is ${P.wave(r.m,S.g,S.k)}.`;
+    if(S.slip==='noK') return `Line 1 is the slip: it leaves out the ${S.k} inside. The chain rule brings the ${S.k} out in front, so the slope of ${h}(${S.k}x) is ${P.wave(r.m,S.g,S.k)}.`;
+    if(S.slip==='mult') return `Line 2 is the slip: it multiplies by ${pm} instead of dividing. c × ${pm} has to make ${neg(S.a)}, so c = ${neg(S.a)} ÷ ${pm}.`;
+    if(S.slip==='flip') return `Line 2 is the slip: it divides the wrong way round. c × ${pm} has to make ${neg(S.a)}, so c = ${neg(S.a)} ÷ ${pm}, not ${neg(r.m)} ÷ ${P.pf([S.a,1])}.`;
+    if(S.slip==='wave') return `Line 3 is the slip: it writes F with ${S.g}, the wave it was meant to undo. Line 1 took the slope of ${h}(${S.k}x), so F is built on ${h}.`;
+    return `Line 3 is the slip: it drops the ${S.k} inside. Line 1 took the slope of ${h}(${S.k}x), so F keeps the ${S.k}x inside.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), P=TrigPick, h=this.h(S), pm=P.pf([r.m,1]);
+    return `${this.named(S)} Done right, c = ${neg(S.a)} ÷ ${pm} = ${P.fs(r.c)}, so ∫ ${P.wave(S.a,S.g,S.k)} dx = ${P.pf(r.c)}·${h}(${S.k}x) + C, and its slope is ${P.pf(r.c)} × ${pm}·${S.g}(${S.k}x) = ${P.wave(S.a,S.g,S.k)}, the wave itself. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('WAVE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    TrigInt.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="tqsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">∫ ${TrigPick.wave(S.a,S.g,S.k)} dx = ?</div>`;
+    out+=`<div id="tqsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="TrigSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="tqsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
 /* ---------- The trig integral workshop: divide by the k inside ----------
    Guess F(x) = c·sin(kx) or c·cos(kx) by hand, take its slope by the chain
    rule, and see whether it lands on the target. Multiplying by the k inside
@@ -43361,11 +43472,11 @@ const TrigInt = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('itTab').innerHTML=[['hand','🎢 Undo it by hand','Pick sin or cos and set c by hand'],['pick','🎯 Which c?','See a wave to undo, and pick which of four numbers is c'],['turn','🔄 Sign or size?','See four waves with a guess F each, and call whether F is right, flipped, or the wrong size']]
+    document.getElementById('itTab').innerHTML=[['hand','🎢 Undo it by hand','Pick sin or cos and set c by hand'],['pick','🎯 Which c?','See a wave to undo, and pick which of four numbers is c'],['turn','🔄 Sign or size?','See four waves with a guess F each, and call whether F is right, flipped, or the wrong size'],['slip','🔎 Find the slip','See a wave undone in three lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="TrigInt.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['itSets','itFig','itF','itFun','itStep','itRead','itGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('iqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrigPick.html() : TrigTurn.html();
+    document.getElementById('iqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrigPick.html() : this.tab==='turn' ? TrigTurn.html() : TrigSlip.html();
     if(pick) return;
     document.getElementById('itSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="TrigInt.pick(${i})" aria-label="Target f(x) = ${this.wave(s.a,s.g,s.k)}">${s.btn}</button>`).join('');
