@@ -1338,7 +1338,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DOWNHILL WORKSHOP ============ -->
   <div class="screen" id="s-descent">
     <div class="panel"><h2>⛰️ Downhill Workshop</h2><div class="sub">f(x, y) = (x − 1)² + 2(y + 1)² is a valley with its bottom at (1, −1). The gradient ∇f points straight uphill, so a step against it, of size η, heads down. Pick η and walk: too small crawls, too big overshoots.</div></div>
-    <div id="gdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk by hand, pick where a step lands, or match a contour map"></div>
+    <div id="gdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk by hand, pick where a step lands, match a contour map, or find the slip"></div>
     <div class="panel">
       <div id="dhBox"></div>
       <div id="gdEtas" class="wsModes" role="group" aria-label="Step size"></div>
@@ -22041,7 +22041,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">⛰️ Downhill Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Where the two subjects meet: walk down a valley against its gradient, one step at a time, and find out how big a step should be. Then turn it round: see a valley, a start and a step size, and pick which of four numbers one step lands on. Or read a contour map from above and pick which of four functions drew it.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Where the two subjects meet: walk down a valley against its gradient, one step at a time, and find out how big a step should be. Then turn it round: see a valley, a start and a step size, and pick which of four numbers one step lands on. Or read a contour map from above and pick which of four functions drew it. Or find the slip in a step downhill worked out.</div>
          <button class="btn sm" id="tomeDescent" style="width:auto;margin-top:8px" onclick="Descent.open()">Open the downhill workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -28393,11 +28393,11 @@ const Descent = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('gdTab').innerHTML=[['hand','⛰️ Walk it by hand','Walk down the valley by hand, one step at a time'],['pick','🎯 Which step?','See a valley, a start and a step size, and pick which of four numbers one step lands on'],['map','🗺️ Match the map','See a contour map and pick which of four functions drew it']]
+    document.getElementById('gdTab').innerHTML=[['hand','⛰️ Walk it by hand','Walk down the valley by hand, one step at a time'],['pick','🎯 Which step?','See a valley, a start and a step size, and pick which of four numbers one step lands on'],['map','🗺️ Match the map','See a contour map and pick which of four functions drew it'],['slip','🔎 Find the slip','See one step downhill worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Descent.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['gdEtas','gdFig','gdStepRow','gdRead','gdGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dhBox').innerHTML=this.tab==='pick' ? DescentPick.html() : this.tab==='map' ? ContourMatch.html() : '';
+    document.getElementById('dhBox').innerHTML=this.tab==='pick' ? DescentPick.html() : this.tab==='map' ? ContourMatch.html() : this.tab==='slip' ? DescentSlip.html() : '';
     if(pick) return;
     const atBottom=this.atBottom();
     document.getElementById('gdEtas').innerHTML=this.ETAS.map((e,i)=>
@@ -28420,6 +28420,124 @@ const Descent = {
         Celebrate.banner('VALLEY WALKER','every step size tried','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.t.replace(/(\\.(?!\\d)|[:,]).*$/,'')).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip: the downhill workshop's fourth mode ----------
+   One step of gradient descent on the valley f(x, y) = (x − 1)² + 2(y + 1)²,
+   from a whole-number start p and a step size η, worked out in four lines:
+   the gradient at p, the step η∇f, where the step lands, and f there. One
+   line has a slip people make, and every line after it follows from it: the
+   squares' 2 not brought down in the gradient, only the first part of ∇f
+   scaled by η, the step added to p so it climbs, or the 2 in front of
+   (y + 1)² dropped from f. Tap the line that goes wrong. A line that holds is
+   shut and says why; the slip found is named and put right, with where the
+   step truly lands and f there, down from f at the start. Step sizes are
+   0.1, 0.2, 0.25 and 0.5, so every line works out exactly in at most 4
+   decimal places. Nothing is saved. */
+const DescentSlip = {
+  SLIPS:['power','half','uphill','two'],
+  ETAS:[0.1, 0.2, 0.25, 0.5],
+  RULE:'One step downhill on the valley f(x, y) = (x − 1)² + 2(y + 1)² is worked out line by line: the gradient ∇f at p, which points straight uphill; the step η∇f; where the step lands, p − η∇f; and f there. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {power:0, half:1, uphill:2, two:3}[s]; },
+  r4:v=>+(+v).toFixed(4),
+  n(v){ return neg(this.r4(v)); },
+  pn(v){ return v<0 ? \`(\${this.n(v)})\` : this.n(v); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, e=S.e, r4=this.r4;
+    const k=s==='power' ? [1,2] : [2,4];                                   // what each square brings down
+    const g=[k[0]*(S.a-1), k[1]*(S.b+1)];                                  // the gradient at p
+    const st=[r4(e*g[0]), s==='half' ? g[1] : r4(e*g[1])];                 // the step η∇f
+    const w=s==='uphill' ? 1 : -1;
+    const q=[r4(S.a+w*st[0]), r4(S.b+w*st[1])];                            // where the step lands
+    const d=[r4(q[0]-1), r4(q[1]+1)];
+    const pt=[r4(d[0]**2), r4((s==='two' ? 1 : 2)*d[1]**2)];              // the two parts of f there
+    return {k, g, st, q, d, pt, F:r4(pt[0]+pt[1])};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  f0(S){ return (S.a-1)**2+2*(S.b+1)**2; },
+  ok(S){
+    if(!this.ETAS.includes(S.e) || S.a===1 || S.b===-1) return false;
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if([...c.q, c.F].some(v=>Math.abs(v)>99)) return false;               // numbers a knight can work
+    return c.F!==r.F;                                                       // the slip lands on another f
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<200;g++){
+      const S={a:R.i(-3,4), b:R.i(-4,2), e:this.ETAS[R.i(0,this.ETAS.length-1)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:3, b:1, e:0.25, slip:'uphill'};
+  },
+  same(A,B){ return A.a===B.a && A.b===B.b && A.e===B.e; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const p=v.k[0]===2; return \`∇f = (\${p?'2(x − 1)':'x − 1'}, \${v.k[1]}(y + 1)) = (\${p ? '2·'+this.pn(S.a-1) : this.n(S.a-1)}, \${v.k[1]}·\${this.pn(S.b+1)}) = (\${this.n(v.g[0])}, \${this.n(v.g[1])})\`; },
+  l2(S,v){ return \`η∇f = \${S.e} × (\${this.n(v.g[0])}, \${this.n(v.g[1])}) = (\${this.n(v.st[0])}, \${this.n(v.st[1])})\`; },
+  l3(S,v){ const o=S.slip==='uphill' ? '+' : '−'; return \`p \${o} η∇f = (\${neg(S.a)}, \${neg(S.b)}) \${o} (\${this.n(v.st[0])}, \${this.n(v.st[1])}) = (\${this.n(v.q[0])}, \${this.n(v.q[1])})\`; },
+  l4(S,v){ const t=S.slip==='two'; return \`f = (x − 1)² + \${t?'':'2'}(y + 1)² = \${this.pn(v.d[0])}² + \${t?'':'2·'}\${this.pn(v.d[1])}² = \${this.n(v.pt[0])} + \${this.n(v.pt[1])} = \${this.n(v.F)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: each square brings down a 2, so (x − 1)² has slope 2(x − 1) and 2(y + 1)² has slope 4(y + 1): \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: the step is η times both parts of the gradient: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the gradient points uphill, so the step is taken away from p: \${L[2]}.\`;
+    return \`Line 4 holds: it works f where the step lands, keeping the 2 in front of (y + 1)²: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='power') return \`Line 1 is the slip: it takes the slope of (x − 1)² as (x − 1) and of 2(y + 1)² as 2(y + 1), dropping the 2 each square brings down: \${this.l1(R_,r)}.\`;
+    if(s==='half') return \`Line 2 is the slip: it multiplies only the first part of ∇f by η, but the step is η times both parts: \${this.l2(R_,r)}.\`;
+    if(s==='uphill') return \`Line 3 is the slip: it adds η∇f to p, stepping uphill, but ∇f points uphill, so a step downhill takes it away: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it drops the 2 in front of (y + 1)², but f is (x − 1)² + 2(y + 1)²: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the step lands on (\${this.n(r.q[0])}, \${this.n(r.q[1])}), where f is \${this.n(r.F)}, down from \${this.f0(S)} at the start. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('VALLEY MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Descent.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="gdsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">From <span style="color:\${FIG_COL.a}">p = (\${neg(S.a)}, \${neg(S.b)})</span>, one step of <span style="color:\${FIG_COL.b}">η = \${S.e}</span> downhill. Where does it land, and what is f there?</div>\`;
+    out+=\`<div id="gdsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="DescentSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="gdsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 

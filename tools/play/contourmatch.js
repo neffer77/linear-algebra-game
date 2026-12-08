@@ -36,9 +36,9 @@ module.exports = {
       /Or read a contour map from above and pick which of four functions drew it\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeDescent');
     t.eq('the downhill workshop opens', await t.screen(), 's-descent');
-    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Match the map/);
-    t.eq('match the map is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('match the map is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the walk by hand steps aside', away);
 
