@@ -1,124 +1,130 @@
 {
-  "change": "Find the slip in the doubling workshop",
+  "change": "Find the slip in the Euler step workshop",
   "mutations": [
     {
-      "name": "dbslip: the rule slip divides anyway",
-      "find": "    const e = s==='rule' ? X : s==='stretch'",
-      "replace": "    const e = s==='rule' ? S.n : s==='stretch'",
+      "name": "eulerslip: noH and old at each other's line",
+      "find": "at(s){ return {xy:0, noH:1, old:2, noAdd:3}[s]; },",
+      "replace": "at(s){ return {xy:0, noH:2, old:1, noAdd:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "dbslip: the stretch slip divides",
-      "find": "s==='stretch' ? X*S.T : S.n;",
-      "replace": "s==='stretch' ? S.n : S.n;",
+      "name": "eulerslip: xy slip reads the slope right",
+      "find": "const s0=s==='xy' ? this.mul([S.p,1],y0) : this.slope(S,x0,y0);",
+      "replace": "const s0=this.slope(S,x0,y0);",
       "run": "verify"
     },
     {
-      "name": "dbslip: the power slip powers",
-      "find": "const P = s==='power' ? S.r*e : S.r**e;",
-      "replace": "const P = s==='power' ? S.r**e : S.r**e;",
+      "name": "eulerslip: noH slip multiplies by h",
+      "find": "const y1=s==='noH' ? this.add(y0,s0) : this.add(y0,this.mul(h,s0));",
+      "replace": "const y1=this.add(y0,this.mul(h,s0));",
       "run": "verify"
     },
     {
-      "name": "dbslip: the power is r × e always",
-      "find": "const P = s==='power' ? S.r*e : S.r**e;",
-      "replace": "const P = S.r*e;",
+      "name": "eulerslip: old slip reads the new y",
+      "find": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);",
+      "replace": "const ys=y1, s1=this.slope(S,h,ys);",
       "run": "verify"
     },
     {
-      "name": "dbslip: the start slip multiplies",
-      "find": "Y: s==='start' ? S.y0+P : S.y0*P",
-      "replace": "Y: S.y0*P",
+      "name": "eulerslip: noAdd slip adds",
+      "find": "const up=this.mul(h,s1), y2=s==='noAdd' ? up : this.add(y1,up);",
+      "replace": "const up=this.mul(h,s1), y2=this.add(y1,up);",
       "run": "verify"
     },
     {
-      "name": "dbslip: no cap at a million",
-      "find": "return v.P<=1e6 && v.Y<=1e6 &&",
-      "replace": "return",
+      "name": "eulerslip: second slope at x = 0",
+      "find": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);",
+      "replace": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,[0,1],ys);",
       "run": "verify"
     },
     {
-      "name": "dbslip: 3 × 3 passes for 3^3",
-      "find": " && !(S.slip==='power' && S.r===S.n);",
-      "replace": ";",
+      "name": "eulerslip: big numbers allowed",
+      "find": "big=f=>Math.abs(f[0]/f[1])>30;",
+      "replace": "big=f=>Math.abs(f[0]/f[1])>300;",
       "run": "verify"
     },
     {
-      "name": "dbslip: the same slip twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={y0",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={y0",
+      "name": "eulerslip: a slip that leaves the estimate right",
+      "find": "    return this.fs(v.y2)!==this.fs(r.y2);                                   // and the estimate",
+      "replace": "    return true;                                   // and the estimate",
       "run": "verify"
     },
     {
-      "name": "dbslip: n up to 5",
-      "find": "T:R.i(2,5), n:R.i(2,4), u:R.i(0,2)",
-      "replace": "T:R.i(2,5), n:R.i(2,5), u:R.i(0,2)",
+      "name": "eulerslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={p:this.P[",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={p:this.P[",
       "run": "verify"
     },
     {
-      "name": "dbslip: the line 1 slip at line 2",
-      "find": "  at(s){ return {rule:0, stretch:1, power:2, start:3}[s]; },\n  X(S){ return S.n*S.T; },",
-      "replace": "  at(s){ return {rule:1, stretch:1, power:2, start:3}[s]; },\n  X(S){ return S.n*S.T; },",
+      "name": "eulerslip: a walk may come twice",
+      "find": "same(A,B){ return ['p','q','y0','hd'].every(k=>A[k]===B[k]); },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "dbslip: line 1 always t/T",
-      "find": "so y(t) = ${S.y0} · ${S.r}^${s==='rule' ? 't' : `(t/${S.T})`}`,",
-      "replace": "so y(t) = ${S.y0} · ${S.r}^(t/${S.T})`,",
+      "name": "eulerslip: negative q unbracketed in line 1",
+      "find": "+ ${this.pf([S.q,1])} × ${this.pf(y0)} = ${this.fs(v.s0)}`; },",
+      "replace": "+ ${this.fs([S.q,1])} × ${this.pf(y0)} = ${this.fs(v.s0)}`; },",
       "run": "verify"
     },
     {
-      "name": "dbslip: line 2 says ÷ under its slip",
-      "find": "${v.X} ${s==='stretch' ? '×' : '÷'} ${S.T}",
-      "replace": "${v.X} ÷ ${S.T}",
+      "name": "eulerslip: line 2 noH shown with h",
+      "find": "return S.slip==='noH' ? `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.pf(v.s0)}",
+      "replace": "return S.slip==='noH' ? `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.fs(v.h)} × ${this.pf(v.s0)}",
       "run": "verify"
     },
     {
-      "name": "dbslip: line 3 hides r × n",
-      "find": "${s==='power' ? `${S.r} × ${v.e}` : this.pow(S.r,v.e)}",
-      "replace": "${this.pow(S.r,v.e)}",
+      "name": "eulerslip: line 3 shows y1 for the old y",
+      "find": "+ ${this.pf([S.q,1])} × ${this.pf(v.ys)} = ${this.fs(v.s1)}`; },",
+      "replace": "+ ${this.pf([S.q,1])} × ${this.pf(v.y1)} = ${this.fs(v.s1)}`; },",
       "run": "verify"
     },
     {
-      "name": "dbslip: line 4 shows ×",
-      "find": "= ${S.y0} ${s==='start' ? '+' : '×'} ${v.P}",
-      "replace": "= ${S.y0} × ${v.P}",
+      "name": "eulerslip: line 4 at x = 2",
+      "find": "l4(S,v){ const x2=this.frac(2,S.hd);",
+      "replace": "l4(S,v){ const x2=[2,1];",
       "run": "verify"
     },
     {
-      "name": "dbslip: the straight line runs from y(0) twice",
-      "find": "  line(S){ return S.y0+S.n*(S.y0*S.r-S.y0); },",
-      "replace": "  line(S){ return S.y0+S.n*(S.y0*S.r); },",
+      "name": "eulerslip: done right shows the slipped estimate",
+      "find": "Euler’s estimate of y(${this.fs(this.frac(2,S.hd))}) is ${this.fs(r.y2)}.",
+      "replace": "Euler’s estimate of y(${this.fs(this.frac(2,S.hd))}) is ${this.fs(this.carry(S).y2)}.",
       "run": "verify"
     },
     {
-      "name": "dbslip: the same story twice",
-      "find": "  same(A,B){ return A.y0===B.y0 && A.r===B.r && A.T===B.T && A.n===B.n; },",
-      "replace": "  same(A,B){ return false; },",
+      "name": "eulerslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WALK MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WALK MENDER'",
       "run": "verify"
     },
     {
-      "name": "dbslip: a shut line counts again",
-      "find": "    const r=this.round;\n    if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('GROWTH",
-      "replace": "    const r=this.round;\n    if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('GROWTH",
+      "name": "eulerslip: another banner",
+      "find": "Celebrate.banner('WALK MENDER',",
+      "replace": "Celebrate.banner('WALK MAKER',",
       "run": "verify"
     },
     {
-      "name": "dbslip: no banner at five",
-      "find": "        Celebrate.banner('GROWTH MENDER', this.found+' slips found'",
-      "replace": "        Celebrate.banner('GROWTH MENDER', this.found+' slip found'",
+      "name": "eulerslip: a shut line not told as holding",
+      "find": "onclick=\"EulerSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"EulerSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "dbslip: never redrawn",
-      "find": "    Doubling.render();\n  },\n  miss(){",
-      "replace": "    ;\n  },\n  miss(){",
+      "name": "eulerslip: no redraw after a pick",
+      "find": "'WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n    EulerWalk.render();",
+      "replace": "'WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n",
       "run": "verify"
     },
     {
-      "name": "dbslip: the tab never opens it",
-      "find": "this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();",
-      "replace": "DoublingTurn.html();",
+      "name": "eulerslip: the tab draws nothing",
+      "find": ": this.tab==='slip' ? EulerSlip.html() : '';",
+      "replace": ": '';",
+      "run": "verify"
+    },
+    {
+      "name": "eulerslip: not in the Tome",
+      "find": " Or find the slip in two of Euler’s steps worked out.",
+      "replace": "",
       "run": "verify"
     }
   ]
