@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9605,7 +9605,8 @@ const Elite = {
     patient:  {ic:'🧘', nm:'Patient',  say:'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.'},
     haunted:  {ic:'👻', nm:'Haunted',  say:'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.'},
     doubting: {ic:'🤨', nm:'Doubting', say:'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.'},
-    dusty:    {ic:'🕸️', nm:'Dusty',    say:'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.'}
+    dusty:    {ic:'🕸️', nm:'Dusty',    say:'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.'},
+    flitting: {ic:'🦋', nm:'Flitting', say:'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10332,6 +10333,49 @@ const Elite = {
     const say=!n ? 'None of its riddles came on a topic due for review.'
       : `It dug up ${n===1 ? 'one riddle' : n+' riddles'} on topics due for review, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed double.`;
     return `<div id="eliteDustLine" style="color:#d8c39a;font-weight:800;margin-top:6px">🕸️ ${say}</div>`;
+  },
+  /* A flitting elite. It flits from topic to topic: a right answer on a topic
+     other than the last riddle's lands half again as hard. Switching rules
+     from one riddle to the next is harder than asking one rule over and
+     over, and it sticks better, so the riddles that change topic are the
+     ones that pay. The last riddle's topic is kept as each answer is given,
+     and whether this one flitted is read just before it is recorded. The
+     first riddle has no last one, a riddle asked again after a miss keeps
+     its topic, and a first meeting and a riddle worked out for you never
+     count. Misses are fought as usual. Above each riddle it says whether this
+     one flitted, and the victory card counts the riddles that flitted and
+     the right answers on them. Only in the campaign: the Arena and the Deep
+     count a wave's blows on its card, so they never send one. Nothing is
+     saved. */
+  FLIT:1.5,
+  flits(B){ return !!B && !!B.foe && B.foe.elite==='flitting' && B.mode==='campaign'; },
+  // whether the riddle in hand is on a topic other than the last riddle's
+  awayOf(B){ return this.flits(B) && !!B.cur && !!B.cur.key && !!B.ftLast && B.cur.key!==B.ftLast; },
+  // read just before the answer is recorded, as the dust is
+  flitArm(B){ if(B) B.ftAway=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.awayOf(B); },
+  flit(B){ return this.flits(B) && B.ftAway ? this.FLIT : 1; },
+  flitNote(B, ok){
+    if(!this.flits(B)) return;
+    if(B.ftAway){
+      B.ftSeen=(B.ftSeen||0)+1;
+      if(ok){ B.ftHits=(B.ftHits||0)+1; Anim.float(610, H-300, 'FLITTED ×1.5', '#c9a8f0', true); }
+    }
+    B.ftLast=B.cur && B.cur.key || null;   // the topic the next riddle is weighed against
+  },
+  flitTele(B){
+    if(!this.flits(B)) return '';
+    const say=!B.ftLast ? 'this is its first riddle, so it has nowhere to flit from: a right answer lands as usual.'
+      : B.lessonIs && B.lessonIs('meet') ? 'this riddle is your first meeting with its topic: a right answer lands as usual.'
+      : this.awayOf(B) ? 'this riddle has flitted to a topic other than the last one’s: a right answer lands half again as hard.'
+      : 'this riddle is on the same topic as the last one: a right answer lands as usual.';
+    return `<span id="eliteFlitTele" style="color:#c9a8f0">🦋 <b>Flitting</b>: ${say}</span>`;
+  },
+  flitLine(B){
+    if(!this.flits(B)) return '';
+    const n=B.ftSeen||0, h=B.ftHits||0;
+    const say=!n ? 'None of its riddles flitted to a new topic.'
+      : `It flitted to a new topic ${n===1 ? 'once' : n+' times'}, and ${!h ? 'no right answer there' : h===1 ? 'one right answer there' : h+' right answers there'} landed half again as hard.`;
+    return `<div id="eliteFlitLine" style="color:#c9a8f0;font-weight:800;margin-top:6px">🦋 ${say}</div>`;
   },
 
 
@@ -13445,6 +13489,7 @@ const Battle = {
     this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet
     this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet
     this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet
+    this.ftAway=false; this.ftSeen=0; this.ftHits=0; this.ftLast=null;   // and a flitting elite has flitted nowhere yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13821,6 +13866,8 @@ const Battle = {
     if(db){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+db; tg.style.display='block'; }
     const ds=Elite.dustTele(this);
     if(ds){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ds; tg.style.display='block'; }
+    const ft=Elite.flitTele(this);
+    if(ft){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ft; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -14077,6 +14124,7 @@ const Battle = {
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
+    Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
     Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given
     Elite.dozeArm(this);   // and whether a drowsy elite still slept
@@ -14178,7 +14226,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14302,6 +14350,7 @@ const Battle = {
     Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest
     Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at
     Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it
+    Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14760,6 +14809,7 @@ const Battle = {
           ${Elite.hauntLine(this)}
           ${Elite.doubtLine(this)}
           ${Elite.dustLine(this)}
+          ${Elite.flitLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17834,11 +17884,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting and dusty, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty and flitting, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
