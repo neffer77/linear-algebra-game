@@ -1,148 +1,190 @@
 {
-  "change": "Find the slip in the path chain workshop",
+  "change": "Find the slip in the Taylor workshop",
   "mutations": [
     {
-      "name": "pcslip: the point slip squares",
-      "find": "Q=s==='point' ? 2*t : t*t, Y=ga*Q+de;",
-      "replace": "Q=s==='point' ? t*t : t*t, Y=ga*Q+de;",
+      "name": "srslip: noPow raises k",
+      "find": "const p=s==='noPow' ? k : s==='sign'",
+      "replace": "const p=s==='noPow' ? k**n : s==='sign'",
       "run": "verify"
     },
     {
-      "name": "pcslip: t² is 2t always",
-      "find": "Q=s==='point' ? 2*t : t*t, Y=ga*Q+de;",
-      "replace": "Q=2*t, Y=ga*Q+de;",
+      "name": "srslip: sign keeps the sign",
+      "find": "s==='sign' ? -(k**n) : k**n;",
+      "replace": "s==='sign' ? k**n : k**n;",
       "run": "verify"
     },
     {
-      "name": "pcslip: the speed slip keeps the 2",
-      "find": "dY=s==='speed' ? ga*t : 2*ga*t;",
-      "replace": "dY=s==='speed' ? 2*ga*t : 2*ga*t;",
+      "name": "srslip: byN takes n!",
+      "find": "const f=s==='byN' ? n : s==='short'",
+      "replace": "const f=s==='byN' ? P.fact(n) : s==='short'",
       "run": "verify"
     },
     {
-      "name": "pcslip: dx/dt off by one",
-      "find": "const dX=al, dY=s==='speed'",
-      "replace": "const dX=al+1, dY=s==='speed'",
+      "name": "srslip: short goes all the way",
+      "find": "s==='short' ? P.fact(n-1) : P.fact(n);",
+      "replace": "s==='short' ? P.fact(n) : P.fact(n);",
       "run": "verify"
     },
     {
-      "name": "pcslip: the pow slip brings it down",
-      "find": "Zx=(s==='pow' ? k : k*m)*X**(m-1)*Y**n",
-      "replace": "Zx=(s==='pow' ? k*m : k*m)*X**(m-1)*Y**n",
+      "name": "srslip: noFact divides",
+      "find": "const c=s==='noFact' ? P.frac(a*p,1) :",
+      "replace": "const c=s==='noFact' ? P.frac(a*p,f) :",
       "run": "verify"
     },
     {
-      "name": "pcslip: ∂z/∂y never brings n down",
-      "find": "Zy=(s==='pow' ? k : k*n)*X**m*Y**(n-1);",
-      "replace": "Zy=(s==='pow' ? k : k)*X**m*Y**(n-1);",
+      "name": "srslip: noA keeps a",
+      "find": "s==='noA' ? P.frac(p,f) : P.frac(a*p,f);",
+      "replace": "s==='noA' ? P.frac(a*p,f) : P.frac(a*p,f);",
       "run": "verify"
     },
     {
-      "name": "pcslip: the swap slip pairs right",
-      "find": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX+Zy*dY};",
-      "replace": "W: s==='swap' ? Zx*dX+Zy*dY : Zx*dX+Zy*dY};",
+      "name": "srslip: a slip that changes nothing passes",
+      "find": "ok(S){ const P=SeriesPick; return P.key(this.carry(S).c)!==P.key(this.carry(this.right(S)).c); },",
+      "replace": "ok(S){ return true; },",
       "run": "verify"
     },
     {
-      "name": "pcslip: the y part dropped",
-      "find": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX+Zy*dY};",
-      "replace": "W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX};",
+      "name": "srslip: a plus k turned round",
+      "find": "      if(s==='sign' && S.k>0) continue;",
+      "replace": "      if(false) continue;",
       "run": "verify"
     },
     {
-      "name": "pcslip: a point on an axis passes",
-      "find": "return v.X!==0 && v.Y!==0 && r.Y!==0 && r.W!==0",
-      "replace": "return r.Y!==0 && r.W!==0",
+      "name": "srslip: the same slip twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,6)",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,6)",
       "run": "verify"
     },
     {
-      "name": "pcslip: a slip that changes nothing passes",
-      "find": " && v.W!==r.W && [v.W,",
-      "replace": " && [v.W,",
+      "name": "srslip: k can be 1",
+      "find": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
+      "replace": "const S={a:R.i(1,6), k:R.i(1,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
       "run": "verify"
     },
     {
-      "name": "pcslip: no cap at 300",
-      "find": "[v.W,v.Zx,v.Zy,r.W,r.Zx,r.Zy].every(x=>Math.abs(x)<=300);",
-      "replace": "true;",
+      "name": "srslip: n can be 5",
+      "find": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,4), slip:s};",
+      "replace": "const S={a:R.i(1,6), k:R.i(2,3)*(R.i(0,1)?1:-1), n:R.i(2,5), slip:s};",
       "run": "verify"
     },
     {
-      "name": "pcslip: the same slip twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [m,n]=this.MN",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [m,n]=this.MN",
+      "name": "srslip: the byN slip at line 3",
+      "find": "at(s){ return {noPow:0, sign:0, byN:1, short:1, noFact:2, noA:2}[s]; },",
+      "replace": "at(s){ return {noPow:0, sign:0, byN:2, short:1, noFact:2, noA:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "pcslip: t can be 0",
-      "find": "t:[-2,-1,1,2][R.i(0,3)], slip:s};",
-      "replace": "t:[-2,-1,0,1,2][R.i(0,4)], slip:s};",
+      "name": "srslip: line 1 hides the unraised k",
+      "find": "${s==='noPow' ? P.pn(k) : P.pn(k)+sup(n)} · ${xn}",
+      "replace": "${P.pn(k)+sup(n)} · ${xn}",
       "run": "verify"
     },
     {
-      "name": "pcslip: the point slip at line 2",
-      "find": "  at(s){ return {point:0, speed:1, pow:2, swap:3}[s]; },",
-      "replace": "  at(s){ return {point:1, speed:1, pow:2, swap:3}[s]; },",
+      "name": "srslip: line 2 hides n",
+      "find": "s==='byN' ? `${n}! = ${n}` : m>1",
+      "replace": "s==='byN' ? `${n}! = ${P.prod(n)} = ${n}` : m>1",
       "run": "verify"
     },
     {
-      "name": "pcslip: line 1 hides 2 × t",
-      "find": "t² = ${s==='point' ? `2 × ${t}` : `${t}²`}",
-      "replace": "t² = ${`${t}²`}",
+      "name": "srslip: line 2 short hides the stop",
+      "find": "const m=s==='short' ? n-1 : n;",
+      "replace": "const m=n;",
       "run": "verify"
     },
     {
-      "name": "pcslip: line 2 hides the lost 2",
-      "find": "dy/dt = ${s==='speed' ? `${P.co(S.ga)}t` : P.dys(S)}",
-      "replace": "dy/dt = ${P.dys(S)}",
+      "name": "srslip: line 3 hides the missing a",
+      "find": "`So c = ${s==='noA' ? '' : a+' × '}",
+      "replace": "`So c = ${a+' × '}",
       "run": "verify"
     },
     {
-      "name": "pcslip: line 3 hides the lost power",
-      "find": "∂z/∂x = ${this.zx(S,s==='pow')} = ${neg(v.Zx)}",
-      "replace": "∂z/∂x = ${this.zx(S,false)} = ${neg(v.Zx)}",
+      "name": "srslip: line 3 hides the missing divide",
+      "find": "${s==='noFact' ? '' : ' ÷ '+v.f} = ${P.fs(v.c)}`",
+      "replace": "${' ÷ '+v.f} = ${P.fs(v.c)}`",
       "run": "verify"
     },
     {
-      "name": "pcslip: line 4 hides the swap",
-      "find": "s==='swap' ? `dz/dt = (∂z/∂x)(dy/dt) + (∂z/∂y)(dx/dt)",
-      "replace": "s==='swap' ? `dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt)",
+      "name": "srslip: line 1 holds with the wrong power",
+      "find": "raises the ${neg(k)} to the power ${n} along with x, and ${P.pn(k)}${sup(n)} = ${neg(k**n)}.`",
+      "replace": "raises the ${neg(k)} to the power ${n} along with x, and ${P.pn(k)}${sup(n)} = ${neg(k)}.`",
       "run": "verify"
     },
     {
-      "name": "pcslip: the nudge is a hair too wide",
-      "find": "const r=this.carry(this.right(S)), P=PathPick, h=0.001,",
-      "replace": "const r=this.carry(this.right(S)), P=PathPick, h=0.01,",
+      "name": "srslip: line 2 holds one short",
+      "find": "multiplies every whole number from 1 up to ${n}: ${P.prod(n)} = ${P.fact(n)}.`",
+      "replace": "multiplies every whole number from 1 up to ${n}: ${P.prod(n-1)} = ${P.fact(n-1)}.`",
       "run": "verify"
     },
     {
-      "name": "pcslip: the same story twice",
-      "find": "  same(A,B){ return ['k','m','n','al','be','ga','de','t'].every(f=>A[f]===B[f]); },",
+      "name": "srslip: line 3 holds with the right values",
+      "find": "carries line 1's ${neg(v.p)} and line 2's ${v.f} into that",
+      "replace": "carries line 1's ${neg(k**n)} and line 2's ${v.f} into that",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: the sign told the wrong way",
+      "find": "a minus raised to ${n%2 ? 'an odd power stays minus' : 'an even power comes out plus'}",
+      "replace": "a minus raised to ${n%2 ? 'an even power comes out plus' : 'an odd power stays minus'}",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: done right with the slip's c",
+      "find": "return `${this.named(S)} Done right, c = ${a} × ${P.pn(r.p)} ÷ ${r.f} = ${P.fs(r.c)}",
+      "replace": "return `${this.named(S)} Done right, c = ${a} × ${P.pn(r.p)} ÷ ${r.f} = ${P.fs(this.carry(S).c)}",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: done right forgets a",
+      "find": "and ${P.pf(r.c)} × ${r.f} = ${neg(a*r.p)}, the slope",
+      "replace": "and ${P.pf(r.c)} × ${r.f} = ${neg(r.p)}, the slope",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: a shut line counts again",
+      "find": "if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
+      "replace": "if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: every find a first try",
+      "find": "this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
+      "replace": "this.found++;\n      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SERIES MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: no banner at five",
+      "find": "Celebrate.banner('SERIES MENDER', this.found+' slips found'",
+      "replace": "Celebrate.banner('SERIES MENDER', this.found+' slip found'",
+      "run": "verify"
+    },
+    {
+      "name": "srslip: the same term twice",
+      "find": "  same(A,B){ return ['a','k','n'].every(f=>A[f]===B[f]); },",
       "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "pcslip: a shut line counts again",
-      "find": "    const r=this.round;\n    if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PATH",
-      "replace": "    const r=this.round;\n    if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PATH",
+      "name": "srslip: the tab never opens it",
+      "find": "this.tab==='match' ? TaylorMatch.html() : SeriesSlip.html();",
+      "replace": "TaylorMatch.html();",
       "run": "verify"
     },
     {
-      "name": "pcslip: no banner at five",
-      "find": "        Celebrate.banner('PATH MENDER', this.found+' slips found'",
-      "replace": "        Celebrate.banner('PATH MENDER', this.found+' slip found'",
+      "name": "srslip: the tab says sums",
+      "find": "See a coefficient worked out in three lines, and find the line where it goes wrong",
+      "replace": "See a coefficient summed up in three lines, and find the line where it goes wrong",
       "run": "verify"
     },
     {
-      "name": "pcslip: never redrawn",
-      "find": "    PathChain.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), P=PathPick;",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), P=PathPick;",
+      "name": "srslip: the Tome forgets the slip",
+      "find": "Or find the slip: see a coefficient worked out in three lines, and find the wrong line.",
+      "replace": "Or find the slip.",
       "run": "verify"
     },
     {
-      "name": "pcslip: the tab never opens it",
-      "find": "this.tab==='turn' ? PathTurn.html() : PathSlip.html();",
-      "replace": "PathTurn.html();",
+      "name": "srslip: the modes group forgets the slip",
+      "find": "call each cut-off series over or under, match them up, or find the slip",
+      "replace": "call each cut-off series over or under, or match them up",
       "run": "verify"
     }
   ]
