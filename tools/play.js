@@ -556,6 +556,7 @@ const SUITES = [
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
   require('./play/arrowpick'), // see u, v and k, pick which of four lengths is the length of k·u + v
   require('./play/arrowturn'), // see four pairs of arrows, call whether u + v or u − v is longer, or they are the same
+  require('./play/arrowslip'), // see the length of k·u + v worked out, and find the line where it goes wrong
   require('./play/mixpick'), // the Tome's mix: one question from a different workshop's pick mode each time
   require('./play/composepick'), // see A and B, pick which of four matrices does A first, then B
   require('./play/composeturn'), // see four pairs of matrices, call whether the order makes a difference to each

@@ -44,7 +44,7 @@ module.exports = {
     await t.tap('tomeArrow');
     t.eq('the arrow workshop opens', await t.screen(), 's-arrow');
     await t.tapText(/Which is longer\?/);
-    t.eq('which is longer is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('which is longer is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('building by hand steps aside', away);
 

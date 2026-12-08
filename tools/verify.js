@@ -44927,6 +44927,131 @@ const spanSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  mixes mended             ${pad(spanSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the span workshop, every line read back off its button and worked again from u, v and w alone by Cramer's rule, every determinant and sum checked, exactly one going wrong at its slip's own line, the mix put right landing on w; ${spanSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the arrow workshop. Every round's four lines are read
+   back off their buttons and worked again from k, u and v alone: k·u, w,
+   the sum of the squares of w's parts, and the root. Each line's own sum is
+   checked, each later line is checked to take the earlier lines as they
+   stand, and exactly one line goes wrong, at its slip's own line. Lines that
+   hold are tapped and must be shut with the reason they hold; the slip,
+   found, must be named and put right with the true length. */
+const arrowSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const Arrow = {render(){ env.renders++; }};" +
+    cut('const ArrowSlip = {', "/* ---------- Which is longer? The arrow workshop's third mode") + 'return ArrowSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('arrowslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pw = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const num = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const vs = ([x, y]) => `⟨${ng(x)}, ${ng(y)}⟩`;
+  const isq = N => { const r = Math.round(Math.sqrt(N)); return N >= 0 && r * r === N ? r : null; };
+  const rt = N => (isq(N) !== null ? `√${N} = ${isq(N)}` : `√${N}`);
+  const read = () => txt(S.html().split('id="awsRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', P_ = '(\\(−\\d+\\)|\\d+)', V_ = `⟨${N_}, ${N_}⟩`;
+  const l1 = new RegExp(`^k·u = ${N_}·${V_} = ${V_}$`);
+  const l2 = new RegExp(`^w = k·u \\+ v = ${V_} (\\+|−) ${V_} = ${V_}$`);
+  const l3 = new RegExp(`^w₁² \\+ w₂² = ${P_}² \\+ ${P_}² = ${N_} \\+ ${P_} = ${N_}$`);
+  const l4 = new RegExp('^‖w‖ = (?:√(\\d+)(?: = (\\d+))?|(\\d+))$');
+  const vec = (m, i) => [num(m[i]), num(m[i + 1])];
+  const same = (f, g) => f.every((x, i) => x === g[i]);
+  const KIND = ['kone', 'minus', 'negsq', 'noroot'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, u = Q.u, v = Q.v, K = Q.k, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const w = [K * u[0] + v[0], K * u[1] + v[1]], N = w[0] * w[0] + w[1] * w[1];
+      want([-3, -2, -1, 2, 3].includes(K) && [...u, ...v].every(x => Number.isInteger(x) && Math.abs(x) <= 4) && (u[0] || u[1]) && (v[0] || v[1]) && w[0] && w[1] && N <= 200, key, `k, u or v is out of range, or w lies along an axis: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.k, ...prev.u, ...prev.v].join() !== [K, ...u, ...v].join(), key, 'the same arrows come twice in a row'); }
+      prev = Q;
+      const h0 = S.html();
+      want(h0.includes(`How long is w = k·u + v, with <span style="color:#a">k = ${ng(K)}</span>, <span style="color:#a">u = ${vs(u)}</span> and <span style="color:#b">v = ${vs(v)}</span>?</div>`) && txt(h0).startsWith(S.RULE + ' How long is w = '), key, `the rule, k, u and v are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="ArrowSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('arrowslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('arrowslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: k and u as dealt, and what it makes of them
+      const ku = vec(m1, 4);
+      want(m1[1] === ng(K) && same(vec(m1, 2), u) && [2, 3, 4, 5].every(i => m1[i] === ng(num(m1[i]))), key, `line 1 does not take k and u: ${L[0]}`);
+      ok[0] = same(ku, [K * u[0], K * u[1]]); kind[0] = same(ku, [K * u[0], u[1]]) && u[1] !== K * u[1] ? 'kone' : null;
+      want(ok[0] || kind[0], key, `line 1 gets k·u wrong in a way no slip does: ${L[0]}`);
+      // line 2: line 1's k·u as it stands, v as dealt, and its own sum
+      const op = m2[3], w2 = vec(m2, 6), sg = op === '+' ? 1 : -1;
+      want(same(vec(m2, 1), ku) && same(vec(m2, 4), v) && same(w2, [ku[0] + sg * v[0], ku[1] + sg * v[1]]) && [1, 2, 4, 5, 6, 7].every(i => m2[i] === ng(num(m2[i]))), key, `line 2 does not take line 1 and v as they stand, or gets its own sum wrong: ${L[1]}`);
+      ok[1] = op === '+'; kind[1] = op === '−' ? 'minus' : null;
+      // line 3: line 2's parts as they stand, squared, and its own sum
+      const q = [num(m3[3]), num(m3[4])], N3 = num(m3[5]);
+      want(m3[1] === pw(w2[0]) && m3[2] === pw(w2[1]) && m3[3] === ng(q[0]) && m3[4] === pw(q[1]) && m3[5] === ng(N3) && N3 === q[0] + q[1], key, `line 3 does not take line 2 as it stands, or gets its own sum wrong: ${L[2]}`);
+      const sqd = [0, 1].map(i => q[i] === w2[i] * w2[i]), neged = [0, 1].map(i => w2[i] < 0 && q[i] === -w2[i] * w2[i]);
+      want([0, 1].every(i => sqd[i] || neged[i]), key, `line 3 squares a part in a way no slip does: ${L[2]}`);
+      ok[2] = sqd[0] && sqd[1]; kind[2] = !ok[2] && neged.some(x => x) ? 'negsq' : null;
+      // line 4: line 3's sum, rooted, with the whole root named when there is one
+      const rooted = m4[1] !== undefined, N4 = num(rooted ? m4[1] : m4[3]);
+      want(N4 === N3 && N3 > 0, key, `line 4 does not take line 3's sum as it stands: ${L[3]}`);
+      want(!rooted || (isq(N4) === null ? m4[2] === undefined : +m4[2] === isq(N4)), key, `line 4 names a whole root that is not there, or leaves one out: ${L[3]}`);
+      ok[3] = rooted; kind[3] = rooted ? null : 'noroot';
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      const got = rooted ? Math.sqrt(N4) : N4;
+      want(Math.abs(got - Math.sqrt(N)) > 1e-9, key, `the slip still lands on the length of w: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="ArrowSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['k stretches every part of u', 'v is added to k·u as line 1 has it', 'a square is never below 0', 'the root of the sum of the squares'][i];
+        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `LENGTH MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read(), Ku = [K * u[0], K * u[1]];
+      const right = [`k·u = ${ng(K)}·${vs(u)} = ${vs(Ku)}`, `w = k·u + v = ${vs(Ku)} + ${vs(v)} = ${vs(w)}`,
+        `w₁² + w₂² = ${pw(w[0])}² + ${pw(w[1])}² = ${w[0] * w[0]} + ${w[1] * w[1]} = ${N}`, `‖w‖ = ${rt(N)}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, w = ${vs(w)} and ‖w‖ = ${rt(N)}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 260)}`);
+      const say = { kone: `it stretches only u’s first part, and leaves its second at ${ng(u[1])}`, minus: 'it takes v away from k·u instead of adding it', negsq: 'it squares a part below 0 to below 0', noroot: `so ${N3} is the length squared` }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See the length of k·u + v worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? ArrowPick.html() : this.tab==='turn' ? ArrowTurn.html() : ArrowSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Build by hand, pick how long the sum is, call which diagonal is longer, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in a length worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  lengths mended           ${pad(arrowSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the arrow workshop, every line read back off its button and worked again from k, u and v alone, every sum and square checked, exactly one going wrong at its slip's own line, the length put right matching Pythagoras; ${arrowSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 /* Find the slip in the Euler step workshop. Every round's four lines are
    read back off their buttons and worked again from the equation, y(0) and
    h alone, in exact fractions: the slope where the walk starts, the first

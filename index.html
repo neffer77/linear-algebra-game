@@ -1840,7 +1840,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ARROW WORKSHOP ============ -->
   <div class="screen" id="s-arrow">
     <div class="panel"><h2>➡️ Arrow Workshop</h2><div class="sub">A vector is an arrow: how far across and how far up. Stretch one by a number k, walk a second from its tip, and see where you land. The straight arrow from start to finish is the sum, and Pythagoras gives its length.</div></div>
-    <div id="vwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build by hand, pick how long the sum is, or call which diagonal is longer"></div>
+    <div id="vwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build by hand, pick how long the sum is, call which diagonal is longer, or find the slip"></div>
     <div class="panel">
       <div id="awBox"></div>
       <div id="vwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which pair of vectors"></div>
@@ -21838,7 +21838,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">➡️ Arrow Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Stretch a vector by k and walk another from its tip. See the sum land, measure it with Pythagoras, and shrink it to a unit vector. Then turn it round: see u, v and k, and pick which of four lengths is the length of k·u + v. Or call four pairs: which diagonal is longer, u + v or u − v?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Stretch a vector by k and walk another from its tip. See the sum land, measure it with Pythagoras, and shrink it to a unit vector. Then turn it round: see u, v and k, and pick which of four lengths is the length of k·u + v. Or call four pairs: which diagonal is longer, u + v or u − v? Or find the slip in a length worked out.</div>
          <button class="btn sm" id="tomeArrow" style="width:auto;margin-top:8px" onclick="Arrow.open()">Open the arrow workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -40039,6 +40039,119 @@ const Tracer = {
   }
 };
 
+/* ---------- Find the slip. The arrow workshop's fourth mode ----------
+   The length of w = k·u + v is worked out in four lines: k·u, w, the sum of
+   the squares of w's parts, and the root. One line has a slip people make,
+   and every line after it follows from it: only u's first part stretched,
+   v taken away instead of added, a part below 0 squared to below 0, or the
+   root never taken. Tap the wrong line. A line that holds is shut and says
+   why; the slip found is named and put right. Nothing is saved. */
+const ArrowSlip = {
+  SLIPS:['kone','minus','negsq','noroot'],
+  KS:[-3,-2,-1,2,3],
+  RULE:'The length of w = k·u + v, worked out line by line: stretch every part of u by k; walk v from the tip of k·u, adding first with first and second with second; square each part of w and add the squares; then take the root, ‖w‖ = √(w₁² + w₂²). One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {kone:0, minus:1, negsq:2, noroot:3}[s]; },
+  pn(n){ return n<0 ? `(${neg(n)})` : neg(n); },
+  vs([x,y]){ return `⟨${neg(x)}, ${neg(y)}⟩`; },
+  root(N){ const r=Math.round(Math.sqrt(N)); return N>=0 && r*r===N ? r : null; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, u=S.u, v=S.v, k=S.k;
+    const ku=s==='kone' ? [k*u[0], u[1]] : [k*u[0], k*u[1]];
+    const w=s==='minus' ? [ku[0]-v[0], ku[1]-v[1]] : [ku[0]+v[0], ku[1]+v[1]];
+    const q=w.map(c=>s==='negsq' && c<0 ? -c*c : c*c), N=q[0]+q[1];
+    return {ku, w, q, N, len:s==='noroot' ? N : Math.sqrt(N)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const {u,v}=S;
+    if([u,v].some(x=>!x[0] && !x[1])) return false;
+    const r=this.carry(this.right(S)), c=this.carry(S);
+    if(r.w.some(x=>!x) || r.N>200 || r.N<2) return false;                    // w leans, so its length is never just one part
+    if(c.N<1 || c.N>200 || c.w.some(x=>!x)) return false;
+    if(S.slip==='negsq' && !c.w.some(x=>x<0)) return false;
+    return Math.abs(c.len-r.len)>1e-9;                                      // the slip lands on another length
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const p=()=>R.i(-4,4), S={k:this.KS[R.i(0,this.KS.length-1)], u:[p(),p()], v:[p(),p()], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {k:2, u:[1,3], v:[-4,-2], slip:'noroot'};
+  },
+  same(A,B){ return [A.k,A.u,A.v].join()===[B.k,B.u,B.v].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a length kept as its square: 25 shows as √25 = 5, 20 as √20
+  rt(N){ const r=this.root(N); return r!==null ? `√${N} = ${r}` : `√${N}`; },
+  l1(S,v){ return `k·u = ${neg(S.k)}·${this.vs(S.u)} = ${this.vs(v.ku)}`; },
+  l2(S,v){ return `w = k·u + v = ${this.vs(v.ku)} ${S.slip==='minus' ? '−' : '+'} ${this.vs(S.v)} = ${this.vs(v.w)}`; },
+  l3(S,v){ return `w₁² + w₂² = ${this.pn(v.w[0])}² + ${this.pn(v.w[1])}² = ${neg(v.q[0])} + ${this.pn(v.q[1])} = ${neg(v.N)}`; },
+  l4(S,v){ return S.slip==='noroot' ? `‖w‖ = ${neg(v.N)}` : `‖w‖ = ${this.rt(v.N)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: k stretches every part of u: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: v is added to k·u as line 1 has it, first with first and second with second: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: each part of w as line 2 has it is squared, and a square is never below 0: ${L[2]}.`;
+    return `Line 4 holds: the length is the root of the sum of the squares in line 3: ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='kone') return `Line 1 is the slip: it stretches only u’s first part, and leaves its second at ${neg(S.u[1])}. k stretches every part: ${this.l1(R_,r)}.`;
+    if(s==='minus') return `Line 2 is the slip: it takes v away from k·u instead of adding it, which walks v backwards. Add first with first and second with second: ${this.l2(R_,r)}.`;
+    if(s==='negsq') return `Line 3 is the slip: it squares a part below 0 to below 0. A number times itself is never below 0: ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it never takes the root, so ${neg(v.N)} is the length squared. Take the root: ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, w = ${this.vs(r.w)} and ‖w‖ = ${this.rt(r.N)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LENGTH MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Arrow.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="awsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">How long is w = k·u + v, with <span style="color:${FIG_COL.a}">k = ${neg(S.k)}</span>, <span style="color:${FIG_COL.a}">u = ${this.vs(S.u)}</span> and <span style="color:${FIG_COL.b}">v = ${this.vs(S.v)}</span>?</div>`;
+    out+=`<div id="awsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="ArrowSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="awsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Which is longer? The arrow workshop's third mode ----------
    Four pairs of whole-number arrows u and v. The player calls which
    diagonal of the parallelogram they make is longer, u + v or u − v, or
@@ -40463,11 +40576,11 @@ const Arrow = {
   render(){
     document.getElementById('vwSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Arrow.pick(${i})" aria-label="u = ${this.vec(s.u)} and v = ${this.vec(s.v)}">u = ${this.vec(s.u)}</button>`).join('');
-    document.getElementById('vwTab').innerHTML=[['hand','➡️ Build it by hand','Stretch and add the arrows by hand'],['pick','🎯 How long?','See u, v and k, and pick which of four lengths is the length of k·u + v'],['turn','📐 Which is longer?','See four pairs of arrows, and call whether u + v or u − v is longer, or they are the same']]
+    document.getElementById('vwTab').innerHTML=[['hand','➡️ Build it by hand','Stretch and add the arrows by hand'],['pick','🎯 How long?','See u, v and k, and pick which of four lengths is the length of k·u + v'],['turn','📐 Which is longer?','See four pairs of arrows, and call whether u + v or u − v is longer, or they are the same'],['slip','🔎 Find the slip','See the length of k·u + v worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Arrow.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['vwSets','vwFig','vwKRow','vwAddRow','vwRead','vwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('awBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArrowPick.html() : ArrowTurn.html();
+    document.getElementById('awBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArrowPick.html() : this.tab==='turn' ? ArrowTurn.html() : ArrowSlip.html();
     if(pick) return;
     document.getElementById('vwK').textContent=`k = ${this.num(this.kv())}`;
     document.getElementById('vwKLo').disabled=this.k<=0;
