@@ -1,118 +1,124 @@
 {
-  "change": "Find the slip in the tangent line workshop",
+  "change": "Dusty elites",
   "mutations": [
     {
-      "name": "estslip: the step never taken backwards",
-      "find": "    const h = s==='step' ? -S.d : S.d;                                   // x − a, or a − x",
-      "replace": "    const h = S.d;                                   // x − a, or a − x",
+      "name": "dusty: the dice never bring one",
+      "find": "'haunted','doubting','dusty'],",
+      "replace": "'haunted','doubting'],",
       "run": "verify"
     },
     {
-      "name": "estslip: the 2 or 3 never dropped",
-      "find": "    const k = s==='rule' ? 1 : this.k(S);                                // the 2 or 3",
-      "replace": "    const k = this.k(S);                                // the 2 or 3",
+      "name": "dusty: a dusty answer lands half again",
+      "find": "  DUST:2,\n",
+      "replace": "  DUST:1.5,\n",
       "run": "verify"
     },
     {
-      "name": "estslip: the root never lost",
-      "find": "    const u = s==='at' ? A : S.kind==='root' ? S.n : S.n*S.n;",
-      "replace": "    const u = S.kind==='root' ? S.n : S.n*S.n;",
+      "name": "dusty: dusty outside the campaign",
+      "find": "B.foe.elite==='dusty' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='dusty'; },",
       "run": "verify"
     },
     {
-      "name": "estslip: x never used for the step",
-      "find": "    const m = F.frac(1, k*u), t = s==='x' ? X : h;",
-      "replace": "    const m = F.frac(1, k*u), t = h;",
+      "name": "dusty: a topic never met is due",
+      "find": "return !!(r && r.seen) && Mastery.overdue(B.cur.key);",
+      "replace": "return Mastery.overdue(B.cur.key);",
       "run": "verify"
     },
     {
-      "name": "estslip: ∛ takes the root's u",
-      "find": "    const u = s==='at' ? A : S.kind==='root' ? S.n : S.n*S.n;",
-      "replace": "    const u = s==='at' ? A : S.n;",
+      "name": "dusty: a first meeting is due",
+      "find": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.dueOf(B);",
+      "replace": "B.dsDue=!B.shownWork && this.dueOf(B);",
       "run": "verify"
     },
     {
-      "name": "estslip: line 1 shows the step the right way",
-      "find": "`f(a) = ${rt}${v.A} = ${S.n}, and the step is x − a = ${S.slip==='step' ? `${v.A} − ${v.X}` : `${v.X} − ${v.A}`}",
-      "replace": "`f(a) = ${rt}${v.A} = ${S.n}, and the step is x − a = ${`${v.X} − ${v.A}`}",
+      "name": "dusty: a riddle worked out for you is due",
+      "find": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.dueOf(B);",
+      "replace": "B.dsDue=!(B.lessonIs && B.lessonIs('meet')) && this.dueOf(B);",
       "run": "verify"
     },
     {
-      "name": "estslip: line 3 shows the right u",
-      "find": "`1/(${v.k} × ${v.u}) = `}${F.fs(v.m)}`,",
-      "replace": "`1/(${v.k} × ${S.kind==='root' ? S.n : S.n*S.n}) = `}${F.fs(v.m)}`,",
+      "name": "dusty: the strike reads due after the answer",
+      "find": "dust(B){ return this.dusty(B) && B.dsDue ? this.DUST : 1; },",
+      "replace": "dust(B){ return this.dueOf(B) ? this.DUST : 1; },",
       "run": "verify"
     },
     {
-      "name": "estslip: line 4 shows the step",
-      "find": "× ${F.pf([v.t,1])} = ${F.fs(v.L)}`",
-      "replace": "× ${F.pf([v.h,1])} = ${F.fs(v.L)}`",
+      "name": "dusty: a miss is not counted",
+      "find": "    B.dsSeen=(B.dsSeen||0)+1;\n    if(ok){ B.dsHits=(B.dsHits||0)+1;",
+      "replace": "    if(ok){ B.dsSeen=(B.dsSeen||0)+1; B.dsHits=(B.dsHits||0)+1;",
       "run": "verify"
     },
     {
-      "name": "estslip: line 2 always right",
-      "find": "      `f(x) = ${rt}x, so f′(x) = ${this.rf(S,v.k,'x')}`,",
-      "replace": "      `f(x) = ${rt}x, so f′(x) = ${this.rf(S,this.k(S),'x')}`,",
+      "name": "dusty: the call-out leaves out double",
+      "find": "'DUG UP ×2', '#d8c39a', true);",
+      "replace": "'DUG UP', '#d8c39a', true);",
       "run": "verify"
     },
     {
-      "name": "estslip: x may be a perfect square",
-      "find": "    if(!S.d || X<2 || (S.kind==='root' ? r*r : r*r*r)===X) return false;",
-      "replace": "    if(!S.d || X<2) return false;",
+      "name": "dusty: never said dusty above a riddle",
+      "find": "      : this.dueOf(B) ? 'this riddle is on a topic due for review",
+      "replace": "      : false ? 'this riddle is on a topic due for review",
       "run": "verify"
     },
     {
-      "name": "estslip: x may wander far",
-      "find": "      const S={kind, n, d:R.i(-w,w), slip:s};",
-      "replace": "      const S={kind, n, d:R.i(-2*w,2*w), slip:s};",
+      "name": "dusty: a first meeting said fresh",
+      "find": "const say=!r || !r.seen || (B.lessonIs && B.lessonIs('meet')) ? 'this riddle is on a topic new to you",
+      "replace": "const say=!r || !r.seen ? 'this riddle is on a topic new to you",
       "run": "verify"
     },
     {
-      "name": "estslip: never a cube root",
-      "find": "      const kind=R.i(0,2) ? 'root' : 'cube', n=kind==='root'",
-      "replace": "      const kind=R.i(0,2)>-1 ? 'root' : 'cube', n=kind==='root'",
+      "name": "dusty: one riddle said as 1 riddles",
+      "find": "It dug up ${n===1 ? 'one riddle' : n+' riddles'}",
+      "replace": "It dug up ${n+' riddles'}",
       "run": "verify"
     },
     {
-      "name": "estslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const kind=",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const kind=",
+      "name": "dusty: the card counts no hits as 0",
+      "find": "${!h ? 'no right answer on them' : h===1",
+      "replace": "${h===1",
       "run": "verify"
     },
     {
-      "name": "estslip: the wrong line marked as the slip",
-      "find": "  at(s){ return {step:0, rule:1, at:2, x:3}[s]; },",
-      "replace": "  at(s){ return {step:0, rule:2, at:1, x:3}[s]; },",
+      "name": "dusty: a fight starts with riddles dug up",
+      "find": "    this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "estslip: line 4 holds over the true step",
-      "find": "so over the step ${neg(v.h)} it reaches",
-      "replace": "so over the step ${neg(S.d)} it reaches",
+      "name": "dusty: armed after the answer is recorded",
+      "find": "    Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it\n    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n",
+      "replace": "    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it\n",
       "run": "verify"
     },
     {
-      "name": "estslip: worked gives the slipped estimate",
-      "find": "Done right, L(${x}) = ${F.fs(r.L)} ≈ ${(r.L[0]/r.L[1]).toFixed(4)}",
-      "replace": "Done right, L(${x}) = ${F.fs(this.carry(S).L)} ≈ ${(r.L[0]/r.L[1]).toFixed(4)}",
+      "name": "dusty: not in the strike",
+      "find": "* Elite.doubt(this) * Elite.dust(this);",
+      "replace": "* Elite.doubt(this);",
       "run": "verify"
     },
     {
-      "name": "estslip: a miss counted as found",
-      "find": "'TANGENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;",
-      "replace": "'TANGENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null; this.found++;",
+      "name": "dusty: never noted",
+      "find": "    Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "estslip: no banner at five",
-      "find": "        Celebrate.banner('TANGENT MENDER',",
-      "replace": "        if(0) Celebrate.banner('TANGENT MENDER',",
+      "name": "dusty: never said above a riddle",
+      "find": "    const ds=Elite.dustTele(this);\n    if(ds){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ds; tg.style.display='block'; }\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "estslip: the slip tab opens the turn",
-      "find": "this.tab==='turn' ? TanTurn.html() : EstSlip.html();",
-      "replace": "this.tab==='turn' ? TanTurn.html() : TanTurn.html();",
+      "name": "dusty: not on the card",
+      "find": "          ${Elite.dustLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "dusty: the Arena can send one",
+      "find": " && k!=='dusty'); },",
+      "replace": "); },",
       "run": "verify"
     }
   ]
