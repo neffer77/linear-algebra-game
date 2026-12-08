@@ -18,11 +18,11 @@ const { sleep } = require('./harness');
 const read = t => t.ev(() => { const e = document.getElementById('eliteKnowTele'), b = e && e.getBoundingClientRect();
   return { screen: document.querySelector('.screen.on') && document.querySelector('.screen.on').id, hits: Battle.kHits, bites: Battle.kBites,
     said: e ? e.innerText : '', fits: !e || b.right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 }; });
-// set how well the knight knows the topic, then answer right or wrong with every blow fixed at ten; on to the next riddle.
+// set how well the knight knows the topic, then answer right or wrong with every blow fixed at ten, times the twist's own weight on a right answer; on to the next riddle.
 // It gives what the foe lost and what the knight lost to that answer
 const answer = async (t, right, m, last) => {
   const r = await t.ev(([right, m, last]) => {
-    const cs = Combat.strike, fh = Combat.foeHit; Combat.strike = () => 10; Combat.foeHit = () => 10;
+    const cs = Combat.strike, fh = Combat.foeHit; Combat.strike = () => 10 * Elite.sharp(Battle); Combat.foeHit = () => 10;
     if (last) { window.__keep = [Bounty.claim, Quarry.of]; Bounty.claim = () => {}; Quarry.of = () => null; }
     Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.wardUp = false; Battle.steadyUp = false;
     Mastery.rec(Battle.cur.key).m = m;
