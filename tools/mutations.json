@@ -1,100 +1,118 @@
 {
-  "change": "Find the slip in the chord workshop",
+  "change": "Drowsy elites",
   "mutations": [
     {
-      "name": "chordslip: a negative end squared right after all",
-      "find": "  h(S,x,slip){ return S.p*(slip && x<0 ? -x*x : x*x)+S.q*x+S.r; },",
-      "replace": "  h(S,x,slip){ return S.p*(x*x)+S.q*x+S.r; },",
+      "name": "drowsy: never half again",
+      "find": "  ASLEEP:1.5,",
+      "replace": "  ASLEEP:1,",
       "run": "verify"
     },
     {
-      "name": "chordslip: the slope never flipped",
-      "find": "    const m = s==='flip' ? F.frac(W,rise) : F.frac(rise,W);",
-      "replace": "    const m = F.frac(rise,W);",
+      "name": "drowsy: in the Arena too",
+      "find": "  drowsy(B){ return !!B && !!B.foe && B.foe.elite==='drowsy' && B.mode==='campaign'; },",
+      "replace": "  drowsy(B){ return !!B && !!B.foe && B.foe.elite==='drowsy'; },",
       "run": "verify"
     },
     {
-      "name": "chordslip: the power always brought down",
-      "find": "    const k = s==='pow' ? S.p : 2*S.p;",
-      "replace": "    const k = 2*S.p;",
+      "name": "drowsy: never wakes",
+      "find": "  asleep(B){ return this.drowsy(B) && !B.dzWoke; },",
+      "replace": "  asleep(B){ return this.drowsy(B); },",
       "run": "verify"
     },
     {
-      "name": "chordslip: q always moved with its sign changed",
-      "find": "(s==='sign' ? m[0]+S.q*m[1] : m[0]-S.q*m[1])",
-      "replace": "(m[0]-S.q*m[1])",
+      "name": "drowsy: never armed",
+      "find": "  dozeArm(B){ if(B) B.dzNow=this.asleep(B); },",
+      "replace": "  dozeArm(B){ },",
       "run": "verify"
     },
     {
-      "name": "chordslip: the sign slip read the wrong way",
-      "find": "`So c = (${F.fs(v.m)} ${(S.slip==='sign') === (S.q>0) ? '+' : '−'}",
-      "replace": "`So c = (${F.fs(v.m)} ${(S.slip==='sign') !== (S.q>0) ? '+' : '−'}",
+      "name": "drowsy: strike read live",
+      "find": "  doze(B){ return this.drowsy(B) && B.dzNow ? this.ASLEEP : 1; },",
+      "replace": "  doze(B){ return this.asleep(B) ? this.ASLEEP : 1; },",
       "run": "verify"
     },
     {
-      "name": "chordslip: line 4 divides by p",
-      "find": "/${P(v.k)} = ${F.fs(v.c)}`",
-      "replace": "/${P(S.p)} = ${F.fs(v.c)}`",
+      "name": "drowsy: strike always half again",
+      "find": "  doze(B){ return this.drowsy(B) && B.dzNow ? this.ASLEEP : 1; },",
+      "replace": "  doze(B){ return this.drowsy(B) ? this.ASLEEP : 1; },",
       "run": "verify"
     },
     {
-      "name": "chordslip: line 3 writes f′ as 2p",
-      "find": "      `f′(x) = ${F.poly([[v.k,'x'],[S.q,'']])}, so",
-      "replace": "      `f′(x) = ${F.poly([[2*S.p,'x'],[S.q,'']])}, so",
+      "name": "drowsy: noted awake too",
+      "find": "    if(!this.drowsy(B) || !B.dzNow) return;\n    if(ok){ B.dzHits",
+      "replace": "    if(!this.drowsy(B)) return;\n    if(ok){ B.dzHits",
       "run": "verify"
     },
     {
-      "name": "chordslip: line 1 shows the right height",
-      "find": "      `Ends: f(${neg(S.a)}) = ${neg(v.fa)} and",
-      "replace": "      `Ends: f(${neg(S.a)}) = ${neg(this.h(S,S.a))} and",
+      "name": "drowsy: hits never counted",
+      "find": "    if(ok){ B.dzHits=(B.dzHits||0)+1; Anim",
+      "replace": "    if(ok){ Anim",
       "run": "verify"
     },
     {
-      "name": "chordslip: a slip that changes nothing",
-      "find": "    return F.fs(v.c)!==F.fs(r.c);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=R.i(-3,1), q=",
-      "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=R.i(-3,1), q=",
+      "name": "drowsy: a miss never wakes it",
+      "find": "    else { B.dzWoke=true; Anim.float(560, H-320, 'IT WAKES!'",
+      "replace": "    else { Anim.float(560, H-320, 'IT WAKES!'",
       "run": "verify"
     },
     {
-      "name": "chordslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=R.i(-3,1), q=",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=R.i(-3,1), q=",
+      "name": "drowsy: never wired to the strike",
+      "find": "* Elite.corner(this) * Elite.doze(this);",
+      "replace": "* Elite.corner(this) * 1;",
       "run": "verify"
     },
     {
-      "name": "chordslip: the wrong line marked as the slip",
-      "find": "  at(s){ return {sq:0, flip:1, pow:2, sign:3}[s]; },\n  pn:",
-      "replace": "  at(s){ return {sq:0, flip:2, pow:1, sign:3}[s]; },\n  pn:",
+      "name": "drowsy: never armed in the fight",
+      "find": "    Elite.dozeArm(this);   // and whether",
+      "replace": "    ;   // and whether",
       "run": "verify"
     },
     {
-      "name": "chordslip: holds says q moves the wrong way",
-      "find": "${S.q>0 ? 'take '+S.q+' from' : 'add '+(-S.q)+' to'} both sides and divide by ${neg(v.k)}: c =",
-      "replace": "${S.q>0 ? 'add '+S.q+' to' : 'take '+(-S.q)+' from'} both sides and divide by ${neg(v.k)}: c =",
+      "name": "drowsy: never noted in the fight",
+      "find": "    Elite.dozeNote(this, ok);   // and a drowsy",
+      "replace": "    ;   // and a drowsy",
       "run": "verify"
     },
     {
-      "name": "chordslip: worked c not the middle",
-      "find": "    return `${this.named(S)} Done right, c = ${F.fs(r.c)}, the middle",
-      "replace": "    return `${this.named(S)} Done right, c = ${F.fs(r.m)}, the middle",
+      "name": "drowsy: never reset",
+      "find": "    this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy",
+      "replace": "    // and a drowsy",
       "run": "verify"
     },
     {
-      "name": "chordslip: a miss counted as found",
-      "find": "'CHORD MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;",
-      "replace": "'CHORD MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null; this.found++;",
+      "name": "drowsy: not said above riddles",
+      "find": "    const dz=Elite.dozeTele(this);\n    if(dz){",
+      "replace": "    const dz='';\n    if(dz){",
       "run": "verify"
     },
     {
-      "name": "chordslip: no banner at five",
-      "find": "        Celebrate.banner('CHORD MENDER',",
-      "replace": "        if(0) Celebrate.banner('CHORD MENDER',",
+      "name": "drowsy: not on the card",
+      "find": "          ${Elite.dozeLine(this)}\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "chordslip: the slip tab opens the turn",
-      "find": "this.tab==='turn' ? ChordTurn.html() : ChordSlip.html();",
-      "replace": "this.tab==='turn' ? ChordTurn.html() : ChordTurn.html();",
+      "name": "drowsy: the Arena sends one",
+      "find": " && k!=='drowsy'); },",
+      "replace": "); },",
+      "run": "verify"
+    },
+    {
+      "name": "drowsy: tele always asleep",
+      "find": "    const say=this.asleep(B) ? 'it is asleep:",
+      "replace": "    const say=this.drowsy(B) ? 'it is asleep:",
+      "run": "verify"
+    },
+    {
+      "name": "drowsy: card says it never woke",
+      "find": "    const say=!B.dzWoke ? (!h ? 'It never woke.'",
+      "replace": "    const say=true ? (!h ? 'It never woke.'",
+      "run": "verify"
+    },
+    {
+      "name": "drowsy: card says one each",
+      "find": "${h===1 ? 'landing' : 'each landing'} half again as hard, before a miss woke it.`",
+      "replace": "${h===1 ? 'each landing' : 'each landing'} half again as hard, before a miss woke it.`",
       "run": "verify"
     }
   ]
