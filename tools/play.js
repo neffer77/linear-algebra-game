@@ -169,6 +169,7 @@ const SUITES = [
   require('./play/drowsyelite'), // a twenty-eighth twist: until your first miss wakes it, every right answer lands half again as hard
   require('./play/patientelite'), // a twenty-ninth twist: your first miss on each topic lands no blow, but a second miss on one lands double
   require('./play/hauntedelite'), // a thirtieth twist: every miss leaves a ghost of its topic, and the next right answer on that topic lands double
+  require('./play/doubtingelite'), // a thirty-first twist: a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer

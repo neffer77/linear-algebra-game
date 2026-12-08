@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9622,7 +9622,8 @@ const Elite = {
     cornered: {ic:'🐗', nm:'Cornered', say:'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.'},
     drowsy:   {ic:'😴', nm:'Drowsy',   say:'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.'},
     patient:  {ic:'🧘', nm:'Patient',  say:'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.'},
-    haunted:  {ic:'👻', nm:'Haunted',  say:'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.'}
+    haunted:  {ic:'👻', nm:'Haunted',  say:'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.'},
+    doubting: {ic:'🤨', nm:'Doubting', say:'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10268,6 +10269,46 @@ const Elite = {
       : !l ? \`Your misses left \${g} behind, and you never laid \${r===1 ? 'it' : 'one'} to rest.\`
       : \`Your misses left \${g} behind, and \${l===1 ? 'one right answer on a haunted topic' : l+' right answers on haunted topics'} landed double and laid \${l===1 ? 'its ghost' : 'their ghosts'} to rest.\`;
     return \`<div id="eliteHauntLine" style="color:#c8b8ff;font-weight:800;margin-top:6px">👻 \${say}</div>\`;
+  },
+  /* A doubting elite: the other side of a knowing one. It doubts what you
+     are still learning, so a right answer on a topic you had not made solid
+     before you answered it lands half again as hard, and it scoffs at what
+     you know, so a right answer on a topic you had made solid lands only half
+     as hard. The fight is won on the topics still being learned. Misses are
+     fought as usual. Solid is the topic's own band, read as it stood before
+     this answer, so the answer that makes a topic solid still lands half again
+     as hard. A first meeting and a riddle worked out for you are neither.
+     Above each riddle it says which this one is, and the victory card says
+     how many right answers landed half again as hard and how many only half.
+     Only in the campaign: the Arena and the Deep count a wave's blows on its
+     card, so they never send one. Nothing is saved. */
+  DOUBT:1.5, SCOFF:0.5,
+  doubting(B){ return !!B && !!B.foe && B.foe.elite==='doubting' && B.mode==='campaign'; },
+  // the riddle just answered, by its band before the answer: 'solid', 'unsure', or null when it is neither
+  doubtOf(B){
+    if(!this.doubting(B) || (B.lessonIs && B.lessonIs('meet')) || !B.lastMastery) return null;
+    return Mastery.label(B.lastMastery.was||0)==='solid' ? 'solid' : 'unsure';
+  },
+  // a right answer on a topic still being learned lands half again as hard, and one on a solid topic only half
+  doubt(B){ const d=this.doubtOf(B); return d==='unsure' ? this.DOUBT : d==='solid' ? this.SCOFF : 1; },
+  doubtNote(B, ok){
+    const d=ok ? this.doubtOf(B) : null;
+    if(d==='unsure'){ B.dbHits=(B.dbHits||0)+1; Anim.float(610, H-300, 'STILL LEARNING ×1.5', '#ffc48a', true); }
+    else if(d==='solid'){ B.dbScoffs=(B.dbScoffs||0)+1; Anim.float(610, H-300, 'IT SCOFFS ×½', '#ffc48a', true); }
+  },
+  doubtTele(B){
+    if(!this.doubting(B)) return '';
+    const st=Game.s && Game.s.topicStats, r=st && B.cur && st[B.cur.key];
+    const say=r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on a topic you have made solid, so it scoffs: a right answer lands only half as hard.'
+      : 'this riddle is on a topic you are still learning, so it doubts you: a right answer lands half again as hard.';
+    return \`<span id="eliteDoubtTele" style="color:#ffc48a">🤨 <b>Doubting</b>: \${say}</span>\`;
+  },
+  doubtLine(B){
+    if(!this.doubting(B)) return '';
+    const h=B.dbHits||0, c=B.dbScoffs||0;
+    const say=!h && !c ? 'No right answer of yours came on a topic it could doubt or scoff at.'
+      : \`\${h===1 ? 'One right answer' : (h||'No')+' right answers'} on topics you are still learning landed half again as hard, and \${!c ? 'it never scoffed at one on a solid topic' : c===1 ? 'one on a solid topic landed only half as hard' : c+' on solid topics landed only half as hard'}.\`;
+    return \`<div id="eliteDoubtLine" style="color:#ffc48a;font-weight:800;margin-top:6px">🤨 \${say}</div>\`;
   },
 
 
@@ -13379,6 +13420,7 @@ const Battle = {
     this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy elite starts asleep
     this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient elite has let no miss go yet
     this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet
+    this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13751,6 +13793,8 @@ const Battle = {
     if(pt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pt; tg.style.display='block'; }
     const hn=Elite.hauntTele(this);
     if(hn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hn; tg.style.display='block'; }
+    const db=Elite.doubtTele(this);
+    if(db){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+db; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -14107,7 +14151,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14229,6 +14273,7 @@ const Battle = {
     Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss
     Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled
     Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest
+    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14685,6 +14730,7 @@ const Battle = {
           \${Elite.dozeLine(this)}
           \${Elite.patienceLine(this)}
           \${Elite.hauntLine(this)}
+          \${Elite.doubtLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17759,11 +17805,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient and haunted, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted and doubting, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
