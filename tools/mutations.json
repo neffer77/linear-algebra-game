@@ -1,160 +1,154 @@
 {
-  "change": "Find the slip in the geometric series workshop",
+  "change": "Proud elites: a thirty-seventh twist",
   "mutations": [
     {
-      "name": "geoslip: flip and sign at each other's line",
-      "find": "at(s){ return {front:0, flip:1, sign:2, times:3}[s]; },",
-      "replace": "at(s){ return {front:0, flip:2, sign:1, times:3}[s]; },",
+      "name": "proud: pricks double",
+      "find": "  PRIDEX:1.5,\n",
+      "replace": "  PRIDEX:2,\n",
       "run": "verify"
     },
     {
-      "name": "geoslip: front slip takes the first term",
-      "find": "const A=s==='front' ? [S.c,1] : t1;",
-      "replace": "const A=t1;",
+      "name": "proud: proud outside the campaign",
+      "find": "B.foe.elite==='proud' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='proud'; },",
       "run": "verify"
     },
     {
-      "name": "geoslip: flip slip keeps second over first",
-      "find": "const r=s==='flip' ? this.div(t1,t2) : this.div(t2,t1);",
-      "replace": "const r=this.div(t2,t1);",
+      "name": "proud: proud at half health",
+      "find": "aloft(B){ return B.ehp*2>B.emax; },",
+      "replace": "aloft(B){ return B.ehp*2>=B.emax; },",
       "run": "verify"
     },
     {
-      "name": "geoslip: sign slip takes r away",
-      "find": "const D=this.F(s==='sign' ? r[1]+r[0] : r[1]-r[0], r[1]);",
-      "replace": "const D=this.F(r[1]-r[0], r[1]);",
+      "name": "proud: proud only above three quarters",
+      "find": "aloft(B){ return B.ehp*2>B.emax; },",
+      "replace": "aloft(B){ return B.ehp*4>B.emax*3; },",
       "run": "verify"
     },
     {
-      "name": "geoslip: times slip divides",
-      "find": "return {t1, t2, A, r, D, S:s==='times' ? this.mul(A,D) : this.div(A,D)};",
-      "replace": "return {t1, t2, A, r, D, S:this.div(A,D)};",
+      "name": "proud: proud when humbled",
+      "find": "aloft(B){ return B.ehp*2>B.emax; },",
+      "replace": "aloft(B){ return B.ehp*2<B.emax; },",
       "run": "verify"
     },
     {
-      "name": "geoslip: numbers may grow past 99",
-      "find": "f=>Math.abs(f[0])>99||f[1]>99",
-      "replace": "f=>Math.abs(f[0])>999||f[1]>999",
+      "name": "proud: reads the knight's health",
+      "find": "aloft(B){ return B.ehp*2>B.emax; },",
+      "replace": "aloft(B){ return Game.s.hp*2>Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "geoslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const q=R.i(2,5)",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const q=R.i(2,5)",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: the same series may come twice",
-      "find": "same(A,B){ return [A.c,A.p,A.q,A.n].join()===[B.c,B.p,B.q,B.n].join(); },",
-      "replace": "same(A,B){ return false; },",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: n may start at 3",
-      "find": "n:R.i(s==='front'?1:0,2), slip:s};",
-      "replace": "n:R.i(s==='front'?1:0,3), slip:s};",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: r not in lowest terms",
-      "find": "if(!S.p || GeoPick.gcd(S.p,q)!==1 || !this.ok(S)) continue;",
-      "replace": "if(!S.p || !this.ok(S)) continue;",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: line 1 hides the front slip",
-      "find": "if(S.slip==='front') return `a = the number in front",
-      "replace": "if(false) return `a = the number in front",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: line 2 hides the flip slip",
-      "find": "return S.slip==='flip' ? `r = the first term ÷ the second",
-      "replace": "return false ? `r = the first term ÷ the second",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: line 3 hides the sign slip",
-      "find": "`1 − r = 1 ${S.slip==='sign'?'+':'−'}",
-      "replace": "`1 − r = 1 ${'−'}",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: line 4 hides the times slip",
-      "find": "`S = a ${S.slip==='times'?'×':'÷'} (1 − r)",
-      "replace": "`S = a ÷ (1 − r)",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: a fraction left unbracketed",
-      "find": "pn(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },",
-      "replace": "pn(f){ return f[0]<0 ? `(${this.fs(f)})` : this.fs(f); },",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: the series writes its third term without its sign",
-      "find": "t.slice(1).map(f=>f[0]<0 ? ' − '+this.fs([-f[0],f[1]]) : ' + '+this.fs(f))",
-      "replace": "t.slice(1).map(f=>' + '+this.fs(f))",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: the series shows two terms",
-      "find": "const r=this.pn([S.p,S.q]), t=[0,1,2].map(k=>this.term(S,S.n+k));",
-      "replace": "const r=this.pn([S.p,S.q]), t=[0,1].map(k=>this.term(S,S.n+k));",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: line 1 shows no power",
-      "find": "= ${neg(S.c)}·${this.pn([S.p,S.q])}${this.sup(S.n)} = ${this.fs(v.A)}`;",
-      "replace": "= ${neg(S.c)}·${this.pn([S.p,S.q])} = ${this.fs(v.A)}`;",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: done right gives the slip's sum",
-      "find": "Done right, the endless sum is ${this.fs(r.S)}.",
-      "replace": "Done right, the endless sum is ${this.fs(this.carry(S).S)}.",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SUM MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SUM MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: another banner",
-      "find": "Celebrate.banner('SUM MENDER',",
-      "replace": "Celebrate.banner('SUM MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: a shut line not told as holding",
-      "find": "onclick=\"GeoSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"GeoSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: the tab opens nothing",
-      "find": "this.tab==='slip' ? GeoSlip.html() : '';",
-      "replace": "this.tab==='slip' ? '' : '';",
-      "run": "verify"
-    },
-    {
-      "name": "geoslip: not in the Tome",
-      "find": " Or find the slip in an endless sum worked out.",
+      "name": "proud: never counts a proud riddle",
+      "find": "    if(h) B.prSeen=(B.prSeen||0)+1;\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "geoslip: line 4 holds for the wrong reason",
-      "find": "S = a + rS, so S(1 − r) = a and the sum is a divided by 1 − r:",
-      "replace": "the sum is a divided by 1 − r:",
+      "name": "proud: counts every riddle as proud",
+      "find": "    if(h) B.prSeen=(B.prSeen||0)+1;\n",
+      "replace": "    B.prSeen=(B.prSeen||0)+1;\n",
       "run": "verify"
     },
     {
-      "name": "geoslip: the front slip not shown up",
-      "find": "it takes the number in front, but the series starts at n = ${S.n}",
-      "replace": "it takes the number in front, but",
+      "name": "proud: a first meeting pricks it",
+      "find": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.prOn=h && !B.shownWork;",
+      "run": "verify"
+    },
+    {
+      "name": "proud: a riddle worked out for you pricks it",
+      "find": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet'));",
+      "run": "verify"
+    },
+    {
+      "name": "proud: a miss counted as pricking it",
+      "find": "if(!ok || !this.isProud(B) || !B.prOn) return;",
+      "replace": "if(!this.isProud(B) || !B.prOn) return;",
+      "run": "verify"
+    },
+    {
+      "name": "proud: another call-out",
+      "find": "'PRIDE PRICKED ×1.5', '#5fd0c4', true);",
+      "replace": "'PROUD ×1.5', '#5fd0c4', true);",
+      "run": "verify"
+    },
+    {
+      "name": "proud: said as proud when humbled",
+      "find": "const say=!this.aloft(B) ? 'it is down to half its health or less",
+      "replace": "const say=false ? 'it is down to half its health or less",
+      "run": "verify"
+    },
+    {
+      "name": "proud: a first meeting said as pricking",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'it has more than half its health and is proud, but",
+      "replace": "      : false ? 'it has more than half its health and is proud, but",
+      "run": "verify"
+    },
+    {
+      "name": "proud: card says none pricked when one did",
+      "find": "${h ? 'your right answer on it' : 'no right answer on it'} pricked its pride",
+      "replace": "${'no right answer on it'} pricked its pride",
+      "run": "verify"
+    },
+    {
+      "name": "proud: card says one for any number of riddles",
+      "find": "`It was proud through ${n} riddles, and",
+      "replace": "`It was proud through one riddle, and",
+      "run": "verify"
+    },
+    {
+      "name": "proud: card says one prick for any number",
+      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} pricked its pride",
+      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} pricked its pride",
+      "run": "verify"
+    },
+    {
+      "name": "proud: card says it was never proud",
+      "find": "    const say=!n ? 'It was never proud through a riddle:",
+      "replace": "    const say=true ? 'It was never proud through a riddle:",
+      "run": "verify"
+    },
+    {
+      "name": "proud: strike unweighed",
+      "find": " * Elite.mock(this) * Elite.pride(this);\n",
+      "replace": " * Elite.mock(this);\n",
+      "run": "verify"
+    },
+    {
+      "name": "proud: never armed",
+      "find": "    Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "proud: never noted",
+      "find": "    Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "proud: counts carried between fights",
+      "find": "this.prOn=false; this.prSeen=0; this.prHits=0;",
+      "replace": "this.prOn=false; this.prHits=0;",
+      "run": "verify"
+    },
+    {
+      "name": "proud: sent by the Arena",
+      "find": "k!=='mocking' && k!=='proud'); },",
+      "replace": "k!=='mocking'); },",
+      "run": "verify"
+    },
+    {
+      "name": "proud: not on the card",
+      "find": "          ${Elite.prideLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "proud: not said above riddles",
+      "find": "    const pq=Elite.prideTele(this);\n",
+      "replace": "    const pq='';\n",
       "run": "verify"
     }
   ]
