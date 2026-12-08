@@ -43878,6 +43878,7 @@ const gramSlipNotes = (() => {
       const at = bad[0];
       want(at === S.at(Q.slip) && kind[at] === Q.slip, key, `line ${at + 1} goes wrong as ${kind[at] || 'no named slip'}, but the round is ${Q.slip}`);
       want(!(eq(ws[0], w[0]) && eq(ws[1], w[1])), key, 'the w shown is right after all');
+      want([...w, ...ws].every(f => { const g = gcd(f[0], f[1]) || 1; return Math.abs(f[0] / g) <= 60 && f[1] / g <= 30; }), key, `w is written with big numbers: ${L[3]}`);
       want(ws[0][0] * ws[1][1] * a + ws[1][0] * ws[0][1] * b !== 0, key, 'the w shown stands square to u₁ after all');
       if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
       const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
