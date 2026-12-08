@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9621,7 +9621,8 @@ const Elite = {
     knowing:  {ic:'🦉', nm:'Knowing',  say:'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.'},
     cornered: {ic:'🐗', nm:'Cornered', say:'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.'},
     drowsy:   {ic:'😴', nm:'Drowsy',   say:'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.'},
-    patient:  {ic:'🧘', nm:'Patient',  say:'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.'}
+    patient:  {ic:'🧘', nm:'Patient',  say:'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.'},
+    haunted:  {ic:'👻', nm:'Haunted',  say:'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10228,6 +10229,45 @@ const Elite = {
     const say=!l ? 'You never missed, so it never had a miss to let go.'
       : \`It let \${l===1 ? 'your first miss on one topic' : \`your first miss on \${l} topics\`} go without a blow, and \${!b ? 'you never missed a topic twice' : b===1 ? 'one more miss on a topic it had let go landed double' : b+' more misses on topics it had let go landed double'}.\`;
     return \`<div id="elitePatientLine" style="color:#9fe0c0;font-weight:800;margin-top:6px">🧘 \${say}</div>\`;
+  },
+  /* A haunted elite: a miss is not the end of a topic, it is unfinished
+     business. Every miss on a topic leaves a ghost of that topic behind it,
+     and the next right answer on that topic lands double and lays the ghost
+     to rest; a later miss on the topic raises it again. Misses are fought as
+     usual. The topic, and whether a ghost of it haunts the foe, are read as
+     the answer is given, so the miss that raises a ghost is a miss like any
+     other and the right answer that lays one is the one doubled. Each ghost
+     raised and each laid to rest is called out, above each riddle it says
+     whether a ghost of this topic haunts it, and the victory card says how
+     many ghosts were raised and how many laid. Only in the campaign: the
+     Arena and the Deep count a wave's blows on its card, so they never send
+     one. Nothing is saved. */
+  LAY:2,
+  haunted(B){ return !!B && !!B.foe && B.foe.elite==='haunted' && B.mode==='campaign'; },
+  // a ghost of this topic haunts it: a miss on the topic left one, and no right answer on it has laid it yet
+  ghostOf(B, key){ return !!key && !!B && Array.isArray(B.hnGhosts) && B.hnGhosts.includes(key); },
+  // read as an answer is given: the riddle's topic, and whether a ghost of it haunts the foe
+  hauntArm(B){ if(!B) return; B.hnKey=this.haunted(B) && B.cur ? B.cur.key||null : null; B.hnOnce=this.ghostOf(B, B.hnKey); },
+  // a right answer on a haunted topic lands double
+  lay(B){ return this.haunted(B) && B.hnKey && B.hnOnce ? this.LAY : 1; },
+  hauntNote(B, ok){
+    if(!this.haunted(B) || !B.hnKey) return;
+    if(ok){ if(!B.hnOnce) return; B.hnGhosts=B.hnGhosts.filter(k=>k!==B.hnKey); B.hnLaid=(B.hnLaid||0)+1; Anim.float(610, H-300, 'LAID TO REST ×2', '#c8b8ff', true); }
+    else if(!B.hnOnce){ (B.hnGhosts=B.hnGhosts||[]).push(B.hnKey); B.hnRaised=(B.hnRaised||0)+1; Anim.float(560, H-320, 'A GHOST RISES', '#c8b8ff', true); }
+  },
+  hauntTele(B){
+    if(!this.haunted(B)) return '';
+    const say=this.ghostOf(B, B.cur && B.cur.key) ? 'a ghost of this topic haunts it, so a right answer on it now lands double and lays the ghost to rest.'
+      : 'no ghost of this topic haunts it, so a right answer on it lands as usual, and a miss on it leaves a ghost behind.';
+    return \`<span id="eliteHauntTele" style="color:#c8b8ff">👻 <b>Haunted</b>: \${say}</span>\`;
+  },
+  hauntLine(B){
+    if(!this.haunted(B)) return '';
+    const r=B.hnRaised||0, l=B.hnLaid||0, g=r===1 ? 'a ghost' : r+' ghosts';
+    const say=!r ? 'You never missed, so no ghost ever haunted it.'
+      : !l ? \`Your misses left \${g} behind, and you never laid \${r===1 ? 'it' : 'one'} to rest.\`
+      : \`Your misses left \${g} behind, and \${l===1 ? 'one right answer on a haunted topic' : l+' right answers on haunted topics'} landed double and laid \${l===1 ? 'its ghost' : 'their ghosts'} to rest.\`;
+    return \`<div id="eliteHauntLine" style="color:#c8b8ff;font-weight:800;margin-top:6px">👻 \${say}</div>\`;
   },
 
 
@@ -13338,6 +13378,7 @@ const Battle = {
     this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered elite is not cornered yet
     this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy elite starts asleep
     this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient elite has let no miss go yet
+    this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13708,6 +13749,8 @@ const Battle = {
     if(dz){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+dz; tg.style.display='block'; }
     const pt=Elite.patienceTele(this);
     if(pt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pt; tg.style.display='block'; }
+    const hn=Elite.hauntTele(this);
+    if(hn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hn; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13967,6 +14010,7 @@ const Battle = {
     Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given
     Elite.dozeArm(this);   // and whether a drowsy elite still slept
     Elite.patienceArm(this);   // and the topic, and whether a patient elite let a miss on it go already
+    Elite.hauntArm(this);   // and whether a ghost of the topic haunts a haunted elite
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
@@ -14063,7 +14107,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14184,6 +14228,7 @@ const Battle = {
     Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is
     Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss
     Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled
+    Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14639,6 +14684,7 @@ const Battle = {
           \${Elite.cornerLine(this)}
           \${Elite.dozeLine(this)}
           \${Elite.patienceLine(this)}
+          \${Elite.hauntLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17713,11 +17759,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy and patient, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient and haunted, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];

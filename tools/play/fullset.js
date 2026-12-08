@@ -42,7 +42,7 @@ const finish = async (t) => {
 
 module.exports = {
   name: 'fullset',
-  title: 'The full set · the last of the twenty-nine twists felled this sitting drops an epic find at the least',
+  title: 'The full set · the last of the thirty twists felled this sitting drops an epic find at the least',
   viewport: { width: 360, height: 780 },
   async run(t) {
     await t.newKnight('Ada');
@@ -55,7 +55,7 @@ module.exports = {
     });
     await win(t, 'cunning');
     let r = await finish(t);
-    t.ok('the last twist says the full set on the card, on a phone', r.text === '⭐ Every twist felled this sitting, all 29: the last was 🎭 Cunning. The full set: an epic find at the least.' && r.fits && r.wide, JSON.stringify(r));
+    t.ok('the last twist says the full set on the card, on a phone', r.text === '⭐ Every twist felled this sitting, all 30: the last was 🎭 Cunning. The full set: an epic find at the least.' && r.fits && r.wide, JSON.stringify(r));
     t.ok('and drops an epic find at the least', r.rolls.length === 1 && r.rolls[0].fullset && ['epic', 'legendary'].includes(r.rolls[0].rar), JSON.stringify(r.rolls));
     await win(t, 'cunning');
     r = await finish(t);
