@@ -1,111 +1,117 @@
 {
-  "change": "Find the slip in the logistic workshop",
+  "change": "Find the slip in the biggest build workshop",
   "mutations": [
     {
-      "name": "logislip: noone and nor at each other's line",
-      "find": "at(s){ return {flip:0, noone:1, nor:2, div:3}[s]; },",
-      "replace": "at(s){ return {flip:0, noone:2, nor:1, div:3}[s]; },",
+      "name": "optslip: slope and solve at each other's line",
+      "find": "at(s){ return {side:0, slope:1, solve:2, add:3}[s]; },",
+      "replace": "at(s){ return {side:0, slope:2, solve:1, add:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "logislip: flip slip keeps the share right",
-      "find": "const f=s==='flip' ? this.frac(K,P) : this.frac(P,K);",
-      "replace": "const f=this.frac(P,K);",
+      "name": "optslip: side slip keeps two widths",
+      "find": "const c=s==='side' ? 1 : 2;",
+      "replace": "const c=2;",
       "run": "verify"
     },
     {
-      "name": "logislip: noone slip takes 1 away",
-      "find": "const room=s==='noone' ? f : this.frac(f[1]-f[0],f[1]);",
-      "replace": "const room=this.frac(f[1]-f[0],f[1]);",
+      "name": "optslip: slope slip brings the power down",
+      "find": "const d=s==='slope' ? c : 2*c;",
+      "replace": "const d=2*c;",
       "run": "verify"
     },
     {
-      "name": "logislip: nor slip keeps r",
-      "find": "const rP=s==='nor' ? [P,1] : this.frac(rn*P,rd);",
-      "replace": "const rP=this.frac(rn*P,rd);",
+      "name": "optslip: solve slip divides",
+      "find": "const x=s==='solve' ? F-d : F/d;",
+      "replace": "const x=F/d;",
       "run": "verify"
     },
     {
-      "name": "logislip: div slip multiplies",
-      "find": "const rate=s==='div' ? this.frac(rP[0]*room[1],rP[1]*room[0]) : this.frac(rP[0]*room[0],rP[1]*room[1]);",
-      "replace": "const rate=this.frac(rP[0]*room[0],rP[1]*room[1]);",
+      "name": "optslip: add slip multiplies",
+      "find": "const A=s==='add' ? x+side : x*side;",
+      "replace": "const A=x*side;",
       "run": "verify"
     },
     {
-      "name": "logislip: right room adds the share",
-      "find": "const room=s==='noone' ? f : this.frac(f[1]-f[0],f[1]);",
-      "replace": "const room=s==='noone' ? f : this.frac(f[1]+f[0],f[1]);",
+      "name": "optslip: right slope forgets the power",
+      "find": "const d=s==='slope' ? c : 2*c;",
+      "replace": "const d=s==='slope' ? c : c;",
       "run": "verify"
     },
     {
-      "name": "logislip: right rP drops the bottom of r",
-      "find": "const rP=s==='nor' ? [P,1] : this.frac(rn*P,rd);",
-      "replace": "const rP=s==='nor' ? [P,1] : this.frac(rn*P,1);",
+      "name": "optslip: side along the wall counts one width",
+      "find": "const side=F-c*x;",
+      "replace": "const side=F-x;",
       "run": "verify"
     },
     {
-      "name": "logislip: a slip may land on the right rate",
-      "find": "return this.fs(c.rate)!==this.fs(r.rate);                                // the slip lands on another rate",
-      "replace": "return true;                                // the slip lands on another rate",
+      "name": "optslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={F:this.FS",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={F:this.FS",
       "run": "verify"
     },
     {
-      "name": "logislip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [rn,rd]=this.RS",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [rn,rd]=this.RS",
+      "name": "optslip: a fence may come twice",
+      "find": "same(A,B){ return A.F===B.F; },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "logislip: line 4 always multiplies",
-      "find": "${this.fs(v.rP)} ${S.slip==='div' ? '÷' : '×'} ${this.pf(v.room)}",
-      "replace": "${this.fs(v.rP)} × ${this.pf(v.room)}",
+      "name": "optslip: line 3 always divides",
+      "find": "so x = ${S.F} ${S.slip==='solve' ? '−' : '÷'} ${v.d}",
+      "replace": "so x = ${S.F} ÷ ${v.d}",
       "run": "verify"
     },
     {
-      "name": "logislip: line 2 shows the room twice",
-      "find": "`1 − P/K = 1 − ${this.fs(v.f)} = ${this.fs(v.room)}`",
-      "replace": "`1 − P/K = 1 − ${this.fs(v.room)} = ${this.fs(v.room)}`",
+      "name": "optslip: line 4 always multiplies",
+      "find": "${neg(v.x)} ${S.slip==='add' ? '+' : '×'} ${this.pn(v.side)}",
+      "replace": "${neg(v.x)} × ${this.pn(v.side)}",
       "run": "verify"
     },
     {
-      "name": "logislip: done right says every rate grows",
-      "find": "${r.rate[0]<0 ? 'below 0, so P shrinks back toward K' : 'above 0, so P grows toward K'}",
-      "replace": "above 0, so P grows toward K",
+      "name": "optslip: line 2 shows line 1's number",
+      "find": "`A′(x) = ${S.F} − ${this.co(v.d)}x`",
+      "replace": "`A′(x) = ${S.F} − ${this.co(v.c)}x`",
       "run": "verify"
     },
     {
-      "name": "logislip: done right shows the slipped rate",
-      "find": "Done right, dP/dt = ${this.fs(r.rate)},",
-      "replace": "Done right, dP/dt = ${this.fs(this.carry(S).rate)},",
+      "name": "optslip: done right gives the side as the width",
+      "find": "and the side along the wall ${r.side} m, a paddock",
+      "replace": "and the side along the wall ${r.x} m, a paddock",
       "run": "verify"
     },
     {
-      "name": "logislip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CEILING MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CEILING MENDER'",
+      "name": "optslip: done right shows the slipped area",
+      "find": "a paddock twice as long as it is wide, holding ${r.A} m².",
+      "replace": "a paddock twice as long as it is wide, holding ${this.carry(S).A} m².",
       "run": "verify"
     },
     {
-      "name": "logislip: another banner",
-      "find": "Celebrate.banner('CEILING MENDER',",
-      "replace": "Celebrate.banner('CEILING MAKER',",
+      "name": "optslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FENCE MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FENCE MENDER'",
       "run": "verify"
     },
     {
-      "name": "logislip: a shut line not told as holding",
-      "find": "onclick=\"LogiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"LogiSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "optslip: another banner",
+      "find": "Celebrate.banner('FENCE MENDER',",
+      "replace": "Celebrate.banner('FENCE MAKER',",
       "run": "verify"
     },
     {
-      "name": "logislip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? LogiTurn.html() : LogiSlip.html();",
-      "replace": ": LogiTurn.html();",
+      "name": "optslip: a shut line not told as holding",
+      "find": "onclick=\"OptSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"OptSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "logislip: not in the Tome",
-      "find": " Or find the slip in a rate worked out.",
+      "name": "optslip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? OptTurn.html() : OptSlip.html();",
+      "replace": ": OptTurn.html();",
+      "run": "verify"
+    },
+    {
+      "name": "optslip: not in the Tome",
+      "find": " Or find the slip in a build worked out.",
       "replace": "",
       "run": "verify"
     }
