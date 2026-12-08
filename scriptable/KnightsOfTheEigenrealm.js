@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9626,7 +9626,8 @@ const Elite = {
     doubting: {ic:'🤨', nm:'Doubting', say:'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.'},
     dusty:    {ic:'🕸️', nm:'Dusty',    say:'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.'},
     flitting: {ic:'🦋', nm:'Flitting', say:'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.'},
-    hoarding: {ic:'🏆', nm:'Hoarding', say:'it hoards a trophy for every topic in the fight: your first right answer on each topic wins its trophy, and that blow lands double.'}
+    hoarding: {ic:'🏆', nm:'Hoarding', say:'it hoards a trophy for every topic in the fight: your first right answer on each topic wins its trophy, and that blow lands double.'},
+    superstitious: {ic:'🧿', nm:'Superstitious', say:'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10433,6 +10434,51 @@ const Elite = {
     const n=Array.isArray(B.hdWon) ? B.hdWon.length : 0;
     const say=!n ? 'You won no trophy from its hoard.' : \`You won \${n===1 ? 'one trophy' : n+' trophies'} from its hoard, each a first right answer on a topic, landing double.\`;
     return \`<div id="eliteHoardLine" style="color:#e8c46a;font-weight:800;margin-top:6px">🏆 \${say}</div>\`;
+  },
+  /* A superstitious elite. It fears the number three: every third riddle of
+     the fight, counting every riddle it asks, the one asked again after a
+     miss among them, sets it trembling, and a right answer on that riddle
+     lands double. Above each riddle it says how far off the trembling is, so
+     a knight sees it coming and can bring their best to it. A first meeting
+     and a riddle worked out for you never land double, though they count
+     toward the three. Misses are fought as usual. The victory card counts the
+     riddles it trembled at and the right answers on them. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  OMEN:3, OMENX:2,
+  omens(B){ return !!B && !!B.foe && B.foe.elite==='superstitious' && B.mode==='campaign'; },
+  // how many riddles until it trembles, counting the one in hand: 1 means this one
+  omenIn(B){ return this.OMEN-((B.sxCount||0)%this.OMEN); },
+  omenArm(B){
+    if(!B) return;
+    if(!this.omens(B)){ B.sxOn=false; return; }
+    const third=this.omenIn(B)===1;
+    B.sxCount=(B.sxCount||0)+1;
+    if(third) B.sxSeen=(B.sxSeen||0)+1;
+    B.sxOn=third && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+  },
+  omen(B){ return this.omens(B) && B.sxOn ? this.OMENX : 1; },
+  omenNote(B, ok){
+    if(!ok || !this.omens(B) || !B.sxOn) return;
+    B.sxHits=(B.sxHits||0)+1;
+    Anim.float(610, H-300, 'TREMBLING ×2', '#9fd8e8', true);
+  },
+  omenTele(B){
+    if(!this.omens(B)) return '';
+    const n=this.omenIn(B);
+    const say=n===2 ? 'it trembles at the next riddle: a right answer on this one lands as usual.'
+      : n===3 ? 'it trembles two riddles from now: a right answer on this one lands as usual.'
+      : B.lessonIs && B.lessonIs('meet') ? 'this is a third riddle and it trembles, but it is your first meeting with its topic: a right answer lands as usual.'
+      : 'this is a third riddle and it trembles: a right answer lands double.';
+    return \`<span id="eliteOmenTele" style="color:#9fd8e8">🧿 <b>Superstitious</b>: \${say}</span>\`;
+  },
+  omenLine(B){
+    if(!this.omens(B)) return '';
+    const n=B.sxSeen||0, h=B.sxHits||0;
+    const say=!n ? 'It never trembled: the fight was over before its third riddle.'
+      : n===1 ? \`It trembled at one riddle, and \${h ? 'your right answer on it' : 'no right answer on it'} landed double.\`
+      : \`It trembled at \${n} riddles, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed double.\`;
+    return \`<div id="eliteOmenLine" style="color:#9fd8e8;font-weight:800;margin-top:6px">🧿 \${say}</div>\`;
   },
 
 
@@ -13548,6 +13594,7 @@ const Battle = {
     this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet
     this.ftAway=false; this.ftSeen=0; this.ftHits=0; this.ftLast=null;   // and a flitting elite has flitted nowhere yet
     this.hdOpen=false; this.hdWon=[];   // and a hoarding elite has given up no trophy yet
+    this.sxCount=0; this.sxOn=false; this.sxSeen=0; this.sxHits=0;   // and a superstitious elite has counted no riddle yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13928,6 +13975,8 @@ const Battle = {
     if(ft){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ft; tg.style.display='block'; }
     const hr=Elite.hoardTele(this);
     if(hr){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hr; tg.style.display='block'; }
+    const om=Elite.omenTele(this);
+    if(om){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+om; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -14191,6 +14240,7 @@ const Battle = {
     Elite.patienceArm(this);   // and the topic, and whether a patient elite let a miss on it go already
     Elite.hauntArm(this);   // and whether a ghost of the topic haunts a haunted elite
     Elite.hoardArm(this);   // and whether a hoarding elite's trophy for the topic is up for grabs
+    Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
@@ -14287,7 +14337,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14413,6 +14463,7 @@ const Battle = {
     Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it
     Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next
     Elite.hoardNote(this, ok);   // and a hoarding elite gives up the topic's trophy to a first right answer
+    Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14873,6 +14924,7 @@ const Battle = {
           \${Elite.dustLine(this)}
           \${Elite.flitLine(this)}
           \${Elite.hoardLine(this)}
+          \${Elite.omenLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17947,11 +17999,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting and hoarding, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding and superstitious, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
