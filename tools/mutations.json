@@ -1,142 +1,178 @@
 {
-  "change": "Find the slip in the eigenvalue detective",
+  "change": "Find the slip in the best fit workshop",
   "mutations": [
     {
-      "name": "lamslip: plus and sign at each other's line",
-      "find": "at(s){ return {cross:0, plus:1, sign:2, half:3}[s]; },",
-      "replace": "at(s){ return {cross:0, plus:2, sign:1, half:3}[s]; },",
+      "name": "fitslip: origin and yy at each other's line",
+      "find": "at(s){ return {mid:0, origin:1, yy:2, flip:3}[s]; },",
+      "replace": "at(s){ return {mid:0, origin:2, yy:1, flip:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "lamslip: cross slip takes the diagonal",
-      "find": "const T=s==='cross' ? b+c : a+d;",
-      "replace": "const T=a+d;",
+      "name": "fitslip: mid slip takes the mean",
+      "find": "const [X,Y]=s==='mid' ? P[1] : [sx/3, sy/3];",
+      "replace": "const [X,Y]=[sx/3, sy/3];",
       "run": "verify"
     },
     {
-      "name": "lamslip: trace takes a minus",
-      "find": "const T=s==='cross' ? b+c : a+d;",
-      "replace": "const T=s==='cross' ? b+c : a-d;",
+      "name": "fitslip: origin slip takes the gaps",
+      "find": "const top=s==='origin' ? P.map(([x,y])=>x*y) : g.map(([u,v])=>u*v);",
+      "replace": "const top=g.map(([u,v])=>u*v);",
       "run": "verify"
     },
     {
-      "name": "lamslip: plus slip takes bc away",
-      "find": "const D=s==='plus' ? a*d+b*c : a*d-b*c;",
-      "replace": "const D=a*d-b*c;",
+      "name": "fitslip: yy slip squares the x gaps",
+      "find": "const bot=s==='yy' ? g.map(([u,v])=>v*v) : g.map(([u,v])=>u*u);",
+      "replace": "const bot=g.map(([u,v])=>u*u);",
       "run": "verify"
     },
     {
-      "name": "lamslip: sign slip keeps the sign",
-      "find": "const B=s==='sign' ? -T : T;",
-      "replace": "const B=T;",
+      "name": "fitslip: flip slip keeps top over bottom",
+      "find": "m:s==='flip' ? [B,T] : [T,B]};",
+      "replace": "m:[T,B]};",
       "run": "verify"
     },
     {
-      "name": "lamslip: half slip halves",
-      "find": "const k=s==='half' ? 1 : 2;",
-      "replace": "const k=2;",
+      "name": "fitslip: the right middle point may be a fraction",
+      "find": "if(![c.X, c.Y, r.X, r.Y].every(Number.isInteger)) return false;",
+      "replace": "if(![c.X, c.Y].every(Number.isInteger)) return false;",
       "run": "verify"
     },
     {
-      "name": "lamslip: discriminant takes 2D",
-      "find": "const disc=B*B-4*D, r=this.root(disc);",
-      "replace": "const disc=B*B-2*D, r=this.root(disc);",
+      "name": "fitslip: the best line may be flat",
+      "find": "if(!c.m[1] || !r.m[1] || !r.T) return false;",
+      "replace": "if(!c.m[1] || !r.m[1]) return false;",
       "run": "verify"
     },
     {
-      "name": "lamslip: a zero root may come",
-      "find": "if(!c.D || !r.D) return false;",
-      "replace": "if(!r.D) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "lamslip: a slip may land on the right eigenvalues",
-      "find": "return c.lam.join()!==r.lam.join();",
+      "name": "fitslip: a slip may land on the right slope",
+      "find": "return c.m[0]*r.m[1]!==r.m[0]*c.m[1];",
       "replace": "return true;",
       "run": "verify"
     },
     {
-      "name": "lamslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], P=this.pool(s);",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], P=this.pool(s);",
+      "name": "fitslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const xs=new Set();",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const xs=new Set();",
       "run": "verify"
     },
     {
-      "name": "lamslip: a may reach −7",
-      "find": "for(let a=-6;a<=9;a++)",
-      "replace": "for(let a=-7;a<=9;a++)",
+      "name": "fitslip: the same points may come twice",
+      "find": "same(A,B){ return A.p.flat().join()===B.p.flat().join(); },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "lamslip: line 1 hides the cross slip",
-      "find": "${x?'b + c':'a + d'}",
-      "replace": "a + d",
+      "name": "fitslip: x may reach 6",
+      "find": "while(xs.size<3) xs.add(R.i(-2,5));",
+      "replace": "while(xs.size<3) xs.add(R.i(-2,6));",
       "run": "verify"
     },
     {
-      "name": "lamslip: line 2 hides the plus slip",
-      "find": "const [[a,b],[c,d]]=S.A, o=S.slip==='plus' ? '+' : '−';",
-      "replace": "const [[a,b],[c,d]]=S.A, o='−';",
+      "name": "fitslip: y may reach −4",
+      "find": "[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-3,7)])",
+      "replace": "[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-4,7)])",
       "run": "verify"
     },
     {
-      "name": "lamslip: line 3 hides the sign slip",
-      "find": "λ² ${S.slip==='sign' ? '+' : '−'} ${this.pn(v.T)}λ",
-      "replace": "λ² − ${this.pn(v.T)}λ",
+      "name": "fitslip: the points come unsorted",
+      "find": "p:[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-3,7)])",
+      "replace": "p:[...xs].map(x=>[x,R.i(-3,7)])",
       "run": "verify"
     },
     {
-      "name": "lamslip: line 4 always halves",
-      "find": "const h=S.slip!=='half', o=h?'(':'', c=h?') ÷ 2':'';",
-      "replace": "const h=true, o=h?'(':'', c=h?') ÷ 2':'';",
+      "name": "fitslip: line 1 hides the mid slip",
+      "find": "if(S.slip==='mid') return `(x̄, ȳ) = the point in the middle of the list",
+      "replace": "if(false) return `(x̄, ȳ) = the point in the middle of the list",
       "run": "verify"
     },
     {
-      "name": "lamslip: done right says the trace is det",
-      "find": "and multiply to det A, ${neg(r.D)}. Here is",
-      "replace": "and multiply to det A, ${neg(r.T)}. Here is",
+      "name": "fitslip: line 2 hides the origin slip",
+      "find": "${o?'Σxy':'Σ(x − x̄)(y − ȳ)'}",
+      "replace": "${'Σ(x − x̄)(y − ȳ)'}",
       "run": "verify"
     },
     {
-      "name": "lamslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('TRACE MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('TRACE MENDER'",
+      "name": "fitslip: line 3 hides the yy slip",
+      "find": "${y?'Σ(y − ȳ)²':'Σ(x − x̄)²'}",
+      "replace": "${'Σ(x − x̄)²'}",
       "run": "verify"
     },
     {
-      "name": "lamslip: another banner",
-      "find": "Celebrate.banner('TRACE MENDER',",
-      "replace": "Celebrate.banner('TRACE MAKER',",
+      "name": "fitslip: line 4 hides the flip slip",
+      "find": "m = ${S.slip==='flip' ? 'bottom ÷ top' : 'top ÷ bottom'}",
+      "replace": "m = ${'top ÷ bottom'}",
       "run": "verify"
     },
     {
-      "name": "lamslip: a shut line not told as holding",
-      "find": "onclick=\"LamSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"LamSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "fitslip: fractions not reduced",
+      "find": "return p%q===0 ? neg(p/q) : `${neg(p/g)}/${q/g}`; },",
+      "replace": "return p%q===0 ? neg(p/q) : `${neg(p)}/${q}`; },",
       "run": "verify"
     },
     {
-      "name": "lamslip: the tab opens the matching",
-      "find": "this.tab==='match' ? CharMatch.html() : LamSlip.html();",
-      "replace": "this.tab==='match' ? CharMatch.html() : CharMatch.html();",
+      "name": "fitslip: a minus left under the line",
+      "find": "fr(p,q){ if(q<0){ p=-p; q=-q; } const g=",
+      "replace": "fr(p,q){ const g=",
       "run": "verify"
     },
     {
-      "name": "lamslip: not in the Tome",
-      "find": " Or find the slip in the eigenvalues of a matrix worked out.",
+      "name": "fitslip: done right gives the slope upside down",
+      "find": "with slope ${this.fr(r.m[0],r.m[1])}. Here is a new one.",
+      "replace": "with slope ${this.fr(r.m[1],r.m[0])}. Here is a new one.",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: done right swaps the middle point",
+      "find": "goes through the middle point (${neg(r.X)}, ${neg(r.Y)})",
+      "replace": "goes through the middle point (${neg(r.Y)}, ${neg(r.X)})",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIT MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIT MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: another banner",
+      "find": "Celebrate.banner('FIT MENDER',",
+      "replace": "Celebrate.banner('FIT MAKER',",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: a shut line not told as holding",
+      "find": "onclick=\"FitSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"FitSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: the tab opens the ranking",
+      "find": "this.tab==='rank' ? FitRank.html() : FitSlip.html();",
+      "replace": "this.tab==='rank' ? FitRank.html() : FitRank.html();",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: not in the Tome",
+      "find": " Or find the slip in the best line worked out.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "lamslip: A read out wrong",
-      "find": "aria-label=\"A has rows ${neg(A[0][0])}, ${neg(A[0][1])} and ${neg(A[1][0])}, ${neg(A[1][1])}\">A = ${mat(A)}</span> What are its eigenvalues?",
-      "replace": "aria-label=\"A has rows ${neg(A[0][0])}, ${neg(A[1][0])} and ${neg(A[0][1])}, ${neg(A[1][1])}\">A = ${mat(A)}</span> What are its eigenvalues?",
+      "name": "fitslip: line 2 holds for the wrong reason",
+      "find": "each point's x gap times its y gap, both measured from the middle point, added up:",
+      "replace": "each point's x gap times its y gap, added up:",
       "run": "verify"
     },
     {
-      "name": "lamslip: line 4 holds for the wrong reason",
-      "find": "with the quadratic formula, halving at the end: ${L[3]}",
-      "replace": "with the quadratic formula: ${L[3]}",
+      "name": "fitslip: the origin slip not shown up",
+      "find": "it multiplies each x by its y as they stand, but",
+      "replace": "it multiplies each x by its y, but",
+      "run": "verify"
+    },
+    {
+      "name": "fitslip: the points read out swapped",
+      "find": "start(){ if(!this.round) this.newRound(); },\n  pts(S){ return S.p.map(([x,y])=>`(${neg(x)}, ${neg(y)})`)",
+      "replace": "start(){ if(!this.round) this.newRound(); },\n  pts(S){ return S.p.map(([x,y])=>`(${neg(y)}, ${neg(x)})`)",
       "run": "verify"
     }
   ]
