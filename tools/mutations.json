@@ -1,88 +1,82 @@
 {
-  "change": "Find the slip in the water level workshop",
+  "change": "Stubborn elites",
   "mutations": [
     {
-      "name": "avgslip: pow slip divides anyway",
-      "find": "return S.slip==='pow' ? [[p,1],[q,1],[r,1]] : [F.frac(p,3), F.frac(q,2), [r,1]]; },",
-      "replace": "return [F.frac(p,3), F.frac(q,2), [r,1]]; },",
+      "name": "stubborn: a first answer shrugged off",
+      "find": "    if(!this.stubborn(B) || !ok || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
+      "replace": "    if(!this.stubborn(B) || !ok || !B.cur) return false;\n    B.stShrugs",
       "run": "verify"
     },
     {
-      "name": "avgslip: power rule divides x² by 2",
-      "find": "[F.frac(p,3), F.frac(q,2), [r,1]]; },",
-      "replace": "[F.frac(p,2), F.frac(q,2), [r,1]]; },",
+      "name": "stubborn: a miss shrugged off",
+      "find": "    if(!this.stubborn(B) || !ok || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
+      "replace": "    if(!this.stubborn(B) || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
       "run": "verify"
     },
     {
-      "name": "avgslip: drop slip takes F(a) away",
-      "find": "const A = s==='drop' ? Fb : this.add(Fb, [-Fa[0], Fa[1]]);",
-      "replace": "const A = this.add(Fb, [-Fa[0], Fa[1]]);",
+      "name": "stubborn: shrugs not counted",
+      "find": "    B.stShrugs=(B.stShrugs||0)+1;\n    Anim.float(610, H-300, 'SHRUGGED OFF'",
+      "replace": "    Anim.float(610, H-300, 'SHRUGGED OFF'",
       "run": "verify"
     },
     {
-      "name": "avgslip: sign slip keeps the width",
-      "find": "const w = s==='sign' ? S.b+S.a : S.b-S.a;",
-      "replace": "const w = S.b-S.a;",
+      "name": "stubborn: in the Arena too",
+      "find": "  stubborn(B){ return !!B && !!B.foe && B.foe.elite==='stubborn' && B.mode==='campaign'; },",
+      "replace": "  stubborn(B){ return !!B && !!B.foe && B.foe.elite==='stubborn'; },",
       "run": "verify"
     },
     {
-      "name": "avgslip: times slip divides",
-      "find": "const v = s==='times' ? this.mul(A,[w,1]) : this.P().frac(A[0], A[1]*w);",
-      "replace": "const v = this.P().frac(A[0], A[1]*w);",
+      "name": "stubborn: the blow lands anyway",
+      "find": "      const hit=shrug ? 0 : Coup.through(this, Elite.through(this, dmg));",
+      "replace": "      const hit=Coup.through(this, Elite.through(this, dmg));",
       "run": "verify"
     },
     {
-      "name": "avgslip: line numbers off by one",
-      "find": "  at(s){ return {pow:0, drop:1, sign:2, times:3}[s]; },",
-      "replace": "  at(s){ return {pow:1, drop:2, sign:3, times:0}[s]; },",
+      "name": "stubborn: a coup on a second go",
+      "find": "\n    && !(B.foe && B.foe.elite==='stubborn' && B.mode==='campaign' && B.cur && B.cur.redo); },",
+      "replace": "; },",
       "run": "verify"
     },
     {
-      "name": "avgslip: a width of 1 allowed",
-      "find": "if(!r.A[0] || r.w<2 || v.w<1) return false;",
-      "replace": "if(!r.A[0] || v.w<1) return false;",
+      "name": "stubborn: second go told as a first",
+      "find": "    const say=B.cur && B.cur.redo ? 'this is a second go",
+      "replace": "    const say=false ? 'this is a second go",
       "run": "verify"
     },
     {
-      "name": "avgslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=s==='sign'",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=s==='sign'",
+      "name": "stubborn: not reset",
+      "find": "    this.stShrugs=0;   // and a stubborn elite has shrugged nothing off\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "avgslip: the same curve twice",
-      "find": "  same(A,B){ return A.a===B.a && A.b===B.b && A.f.join()===B.f.join(); },",
-      "replace": "  same(A,B){ return false; },",
+      "name": "stubborn: not said",
+      "find": "    const sb=Elite.stubbornTele(this);\n    if(sb){",
+      "replace": "    const sb='';\n    if(sb){",
       "run": "verify"
     },
     {
-      "name": "avgslip: a negative F(a) taken away unbracketed",
-      "find": "  fm(f){ const t=this.P().fs(f); return f[0]<0 ? `(${t})` : t; },",
-      "replace": "  fm(f){ const t=this.P().fs(f); return t; },",
+      "name": "stubborn: card silent",
+      "find": "          ${Elite.stubbornLine(this)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "avgslip: line 4 held with the slipped area",
-      "find": "return `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${this.avg(v)}.`;",
-      "replace": "return `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${this.avg(r)}.`;",
+      "name": "stubborn: one blow said as many",
+      "find": "      : `It shrugged off ${n===1 ? 'one blow' : n===2",
+      "replace": "      : `It shrugged off ${n===1 ? 'two blows' : n===2",
       "run": "verify"
     },
     {
-      "name": "avgslip: no first try counted",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LEVEL MENDER'",
-      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LEVEL MENDER'",
+      "name": "stubborn: Arena sends one",
+      "find": "k!=='seething' && k!=='stubborn'); },",
+      "replace": "k!=='seething'); },",
       "run": "verify"
     },
     {
-      "name": "avgslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See an average value worked out, and find the line where it goes wrong']]",
-      "replace": "]",
-      "run": "verify"
-    },
-    {
-      "name": "avgslip: Tome silent",
-      "find": " Or find the slip: see an average value worked out, and find the wrong line.</div>",
-      "replace": "</div>",
+      "name": "stubborn: never rolled",
+      "find": "'gloating','seething','stubborn'],",
+      "replace": "'gloating','seething'],",
       "run": "verify"
     }
   ]
