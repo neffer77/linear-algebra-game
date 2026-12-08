@@ -1,112 +1,118 @@
 {
-  "change": "Bleeding elites",
+  "change": "Find the slip in the tangent line workshop",
   "mutations": [
     {
-      "name": "bleeding: a right answer never cuts",
-      "find": "      if((B.cuts||0)<this.CUTS){ B.cuts=(B.cuts||0)+1; B.cutsIn=",
-      "replace": "      if((B.cuts||0)<this.CUTS){ B.cuts=(B.cuts||0); B.cutsIn=",
+      "name": "estslip: the step never taken backwards",
+      "find": "    const h = s==='step' ? -S.d : S.d;                                   // x − a, or a − x",
+      "replace": "    const h = S.d;                                   // x − a, or a − x",
       "run": "verify"
     },
     {
-      "name": "bleeding: no cap on cuts",
-      "find": "  CUT:0.03, CUTS:3,",
-      "replace": "  CUT:0.03, CUTS:9,",
+      "name": "estslip: the 2 or 3 never dropped",
+      "find": "    const k = s==='rule' ? 1 : this.k(S);                                // the 2 or 3",
+      "replace": "    const k = this.k(S);                                // the 2 or 3",
       "run": "verify"
     },
     {
-      "name": "bleeding: a miss binds nothing",
-      "find": "    } else if((B.cuts||0)>0){ B.cuts--; B.bound=",
-      "replace": "    } else if((B.cuts||0)>0){ B.bound=",
+      "name": "estslip: the root never lost",
+      "find": "    const u = s==='at' ? A : S.kind==='root' ? S.n : S.n*S.n;",
+      "replace": "    const u = S.kind==='root' ? S.n : S.n*S.n;",
       "run": "verify"
     },
     {
-      "name": "bleeding: a miss binds them all",
-      "find": "    } else if((B.cuts||0)>0){ B.cuts--; B.bound=",
-      "replace": "    } else if((B.cuts||0)>0){ B.cuts=0; B.bound=",
+      "name": "estslip: x never used for the step",
+      "find": "    const m = F.frac(1, k*u), t = s==='x' ? X : h;",
+      "replace": "    const m = F.frac(1, k*u), t = h;",
       "run": "verify"
     },
     {
-      "name": "bleeding: a first meeting cuts",
-      "find": "    if(!this.bleeding(B) || meet) return;\n    if(ok){\n      if((B.cuts",
-      "replace": "    if(!this.bleeding(B)) return;\n    if(ok){\n      if((B.cuts",
+      "name": "estslip: ∛ takes the root's u",
+      "find": "    const u = s==='at' ? A : S.kind==='root' ? S.n : S.n*S.n;",
+      "replace": "    const u = s==='at' ? A : S.n;",
       "run": "verify"
     },
     {
-      "name": "bleeding: in the Arena too",
-      "find": "  bleeding(B){ return !!B && !!B.foe && B.foe.elite==='bleeding' && B.mode==='campaign'; },",
-      "replace": "  bleeding(B){ return !!B && !!B.foe && B.foe.elite==='bleeding'; },",
+      "name": "estslip: line 1 shows the step the right way",
+      "find": "`f(a) = ${rt}${v.A} = ${S.n}, and the step is x − a = ${S.slip==='step' ? `${v.A} − ${v.X}` : `${v.X} − ${v.A}`}",
+      "replace": "`f(a) = ${rt}${v.A} = ${S.n}, and the step is x − a = ${`${v.X} − ${v.A}`}",
       "run": "verify"
     },
     {
-      "name": "bleeding: a bleed fells it",
-      "find": "    const n=Math.min(B.cuts*this.bleedsBy(B), B.ehp-1);",
-      "replace": "    const n=Math.min(B.cuts*this.bleedsBy(B), B.ehp);",
+      "name": "estslip: line 3 shows the right u",
+      "find": "`1/(${v.k} × ${v.u}) = `}${F.fs(v.m)}`,",
+      "replace": "`1/(${v.k} × ${S.kind==='root' ? S.n : S.n*S.n}) = `}${F.fs(v.m)}`,",
       "run": "verify"
     },
     {
-      "name": "bleeding: one cut's bleed whatever is open",
-      "find": "    const n=Math.min(B.cuts*this.bleedsBy(B), B.ehp-1);",
-      "replace": "    const n=Math.min(this.bleedsBy(B), B.ehp-1);",
+      "name": "estslip: line 4 shows the step",
+      "find": "× ${F.pf([v.t,1])} = ${F.fs(v.L)}`",
+      "replace": "× ${F.pf([v.h,1])} = ${F.fs(v.L)}`",
       "run": "verify"
     },
     {
-      "name": "bleeding: bleeds by the knight's health",
-      "find": "  bleedsBy(B){ return Math.max(1, Math.round(((B && B.emax)||0)*this.CUT)); },",
-      "replace": "  bleedsBy(B){ return Math.max(1, Math.round(((Game.s && Game.s.maxHp)||0)*this.CUT)); },",
+      "name": "estslip: line 2 always right",
+      "find": "      `f(x) = ${rt}x, so f′(x) = ${this.rf(S,v.k,'x')}`,",
+      "replace": "      `f(x) = ${rt}x, so f′(x) = ${this.rf(S,this.k(S),'x')}`,",
       "run": "verify"
     },
     {
-      "name": "bleeding: the bleed never counted",
-      "find": "    B.ehp-=n; B.bled=(B.bled||0)+n;",
-      "replace": "    B.ehp-=n;",
+      "name": "estslip: x may be a perfect square",
+      "find": "    if(!S.d || X<2 || (S.kind==='root' ? r*r : r*r*r)===X) return false;",
+      "replace": "    if(!S.d || X<2) return false;",
       "run": "verify"
     },
     {
-      "name": "bleeding: never bleeds",
-      "find": "    Elite.bleed(this);   // and every cut",
-      "replace": "    ;   // and every cut",
+      "name": "estslip: x may wander far",
+      "find": "      const S={kind, n, d:R.i(-w,w), slip:s};",
+      "replace": "      const S={kind, n, d:R.i(-2*w,2*w), slip:s};",
       "run": "verify"
     },
     {
-      "name": "bleeding: never cut in the fight",
-      "find": "    Elite.cutNote(this, ok, this.lessonIs('meet'));   // and a right answer",
-      "replace": "    ;   // and a right answer",
+      "name": "estslip: never a cube root",
+      "find": "      const kind=R.i(0,2) ? 'root' : 'cube', n=kind==='root'",
+      "replace": "      const kind=R.i(0,2)>-1 ? 'root' : 'cube', n=kind==='root'",
       "run": "verify"
     },
     {
-      "name": "bleeding: never reset",
-      "find": "    this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut",
-      "replace": "    // and no cut",
+      "name": "estslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const kind=",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const kind=",
       "run": "verify"
     },
     {
-      "name": "bleeding: not said above riddles",
-      "find": "    const bl=Elite.bleedTele(this);\n    if(bl){",
-      "replace": "    const bl='';\n    if(bl){",
+      "name": "estslip: the wrong line marked as the slip",
+      "find": "  at(s){ return {step:0, rule:1, at:2, x:3}[s]; },",
+      "replace": "  at(s){ return {step:0, rule:2, at:1, x:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "bleeding: not on the card",
-      "find": "          ${Elite.bleedLine(this)}\n",
-      "replace": "\n",
+      "name": "estslip: line 4 holds over the true step",
+      "find": "so over the step ${neg(v.h)} it reaches",
+      "replace": "so over the step ${neg(S.d)} it reaches",
       "run": "verify"
     },
     {
-      "name": "bleeding: the Arena sends one",
-      "find": " && k!=='bleeding' && k!=='reeling'",
-      "replace": " && k!=='reeling'",
+      "name": "estslip: worked gives the slipped estimate",
+      "find": "Done right, L(${x}) = ${F.fs(r.L)} ≈ ${(r.L[0]/r.L[1]).toFixed(4)}",
+      "replace": "Done right, L(${x}) = ${F.fs(this.carry(S).L)} ≈ ${(r.L[0]/r.L[1]).toFixed(4)}",
       "run": "verify"
     },
     {
-      "name": "bleeding: tele says one cut's bleed",
-      "find": "`${k===1 ? 'a cut is' : k+' cuts are'} open in it, bleeding it for ${k*b} health",
-      "replace": "`${k===1 ? 'a cut is' : k+' cuts are'} open in it, bleeding it for ${b} health",
+      "name": "estslip: a miss counted as found",
+      "find": "'TANGENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;",
+      "replace": "'TANGENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null; this.found++;",
       "run": "verify"
     },
     {
-      "name": "bleeding: card says all bound when not",
-      "find": "and it bound ${!b ? 'none' : b===t ?",
-      "replace": "and it bound ${!b ? 'none' : b>=1 ?",
+      "name": "estslip: no banner at five",
+      "find": "        Celebrate.banner('TANGENT MENDER',",
+      "replace": "        if(0) Celebrate.banner('TANGENT MENDER',",
+      "run": "verify"
+    },
+    {
+      "name": "estslip: the slip tab opens the turn",
+      "find": "this.tab==='turn' ? TanTurn.html() : EstSlip.html();",
+      "replace": "this.tab==='turn' ? TanTurn.html() : TanTurn.html();",
       "run": "verify"
     }
   ]
