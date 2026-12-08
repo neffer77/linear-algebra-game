@@ -1,130 +1,148 @@
 {
-  "change": "Find the slip in the Euler step workshop",
+  "change": "Find the slip in the downhill workshop",
   "mutations": [
     {
-      "name": "eulerslip: noH and old at each other's line",
-      "find": "at(s){ return {xy:0, noH:1, old:2, noAdd:3}[s]; },",
-      "replace": "at(s){ return {xy:0, noH:2, old:1, noAdd:3}[s]; },",
+      "name": "descentslip: half and uphill at each other's line",
+      "find": "at(s){ return {power:0, half:1, uphill:2, two:3}[s]; },",
+      "replace": "at(s){ return {power:0, half:2, uphill:1, two:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "eulerslip: xy slip reads the slope right",
-      "find": "const s0=s==='xy' ? this.mul([S.p,1],y0) : this.slope(S,x0,y0);",
-      "replace": "const s0=this.slope(S,x0,y0);",
+      "name": "descentslip: power slip brings the 2 down",
+      "find": "const k=s==='power' ? [1,2] : [2,4];",
+      "replace": "const k=[2,4];",
       "run": "verify"
     },
     {
-      "name": "eulerslip: noH slip multiplies by h",
-      "find": "const y1=s==='noH' ? this.add(y0,s0) : this.add(y0,this.mul(h,s0));",
-      "replace": "const y1=this.add(y0,this.mul(h,s0));",
+      "name": "descentslip: right gradient forgets a 2",
+      "find": "const k=s==='power' ? [1,2] : [2,4];",
+      "replace": "const k=s==='power' ? [1,2] : [2,2];",
       "run": "verify"
     },
     {
-      "name": "eulerslip: old slip reads the new y",
-      "find": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);",
-      "replace": "const ys=y1, s1=this.slope(S,h,ys);",
+      "name": "descentslip: half slip scales both",
+      "find": "s==='half' ? g[1] : r4(e*g[1])",
+      "replace": "r4(e*g[1])",
       "run": "verify"
     },
     {
-      "name": "eulerslip: noAdd slip adds",
-      "find": "const up=this.mul(h,s1), y2=s==='noAdd' ? up : this.add(y1,up);",
-      "replace": "const up=this.mul(h,s1), y2=this.add(y1,up);",
+      "name": "descentslip: uphill slip steps down",
+      "find": "const w=s==='uphill' ? 1 : -1;",
+      "replace": "const w=-1;",
       "run": "verify"
     },
     {
-      "name": "eulerslip: second slope at x = 0",
-      "find": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);",
-      "replace": "const ys=s==='old' ? y0 : y1, s1=this.slope(S,[0,1],ys);",
+      "name": "descentslip: two slip keeps the 2",
+      "find": "(s==='two' ? 1 : 2)*d[1]**2",
+      "replace": "2*d[1]**2",
       "run": "verify"
     },
     {
-      "name": "eulerslip: big numbers allowed",
-      "find": "big=f=>Math.abs(f[0]/f[1])>30;",
-      "replace": "big=f=>Math.abs(f[0]/f[1])>300;",
+      "name": "descentslip: y measured from 1",
+      "find": "const d=[r4(q[0]-1), r4(q[1]+1)];",
+      "replace": "const d=[r4(q[0]-1), r4(q[1]-1)];",
       "run": "verify"
     },
     {
-      "name": "eulerslip: a slip that leaves the estimate right",
-      "find": "    return this.fs(v.y2)!==this.fs(r.y2);                                   // and the estimate",
-      "replace": "    return true;                                   // and the estimate",
+      "name": "descentslip: f adds the y part twice",
+      "find": "F:r4(pt[0]+pt[1])",
+      "replace": "F:r4(pt[0]+2*pt[1])",
       "run": "verify"
     },
     {
-      "name": "eulerslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={p:this.P[",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={p:this.P[",
+      "name": "descentslip: a slip may land on the right f",
+      "find": "return c.F!==r.F;                                                       // the slip lands on another f",
+      "replace": "return true;                                                       // the slip lands on another f",
       "run": "verify"
     },
     {
-      "name": "eulerslip: a walk may come twice",
-      "find": "same(A,B){ return ['p','q','y0','hd'].every(k=>A[k]===B[k]); },",
+      "name": "descentslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={a:",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<200;g++){\n      const S={a:",
+      "run": "verify"
+    },
+    {
+      "name": "descentslip: a step may come twice",
+      "find": "same(A,B){ return A.a===B.a && A.b===B.b && A.e===B.e; },",
       "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "eulerslip: negative q unbracketed in line 1",
-      "find": "+ ${this.pf([S.q,1])} × ${this.pf(y0)} = ${this.fs(v.s0)}`; },",
-      "replace": "+ ${this.fs([S.q,1])} × ${this.pf(y0)} = ${this.fs(v.s0)}`; },",
+      "name": "descentslip: line 3 always takes away",
+      "find": "const o=S.slip==='uphill' ? '+' : '−';",
+      "replace": "const o='−';",
       "run": "verify"
     },
     {
-      "name": "eulerslip: line 2 noH shown with h",
-      "find": "return S.slip==='noH' ? `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.pf(v.s0)}",
-      "replace": "return S.slip==='noH' ? `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.fs(v.h)} × ${this.pf(v.s0)}",
+      "name": "descentslip: line 1 hides the power slip",
+      "find": "${p?'2(x − 1)':'x − 1'}",
+      "replace": "2(x − 1)",
       "run": "verify"
     },
     {
-      "name": "eulerslip: line 3 shows y1 for the old y",
-      "find": "+ ${this.pf([S.q,1])} × ${this.pf(v.ys)} = ${this.fs(v.s1)}`; },",
-      "replace": "+ ${this.pf([S.q,1])} × ${this.pf(v.y1)} = ${this.fs(v.s1)}`; },",
+      "name": "descentslip: line 4 hides the dropped 2",
+      "find": "${t?'':'2'}(y + 1)²",
+      "replace": "2(y + 1)²",
       "run": "verify"
     },
     {
-      "name": "eulerslip: line 4 at x = 2",
-      "find": "l4(S,v){ const x2=this.frac(2,S.hd);",
-      "replace": "l4(S,v){ const x2=[2,1];",
+      "name": "descentslip: done right shows the slipped f",
+      "find": "where f is ${this.n(r.F)}, down from",
+      "replace": "where f is ${this.n(this.carry(S).F)}, down from",
       "run": "verify"
     },
     {
-      "name": "eulerslip: done right shows the slipped estimate",
-      "find": "Euler’s estimate of y(${this.fs(this.frac(2,S.hd))}) is ${this.fs(r.y2)}.",
-      "replace": "Euler’s estimate of y(${this.fs(this.frac(2,S.hd))}) is ${this.fs(this.carry(S).y2)}.",
+      "name": "descentslip: f at the start drops its 2",
+      "find": "f0(S){ return (S.a-1)**2+2*(S.b+1)**2; },",
+      "replace": "f0(S){ return (S.a-1)**2+(S.b+1)**2; },",
       "run": "verify"
     },
     {
-      "name": "eulerslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WALK MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WALK MENDER'",
+      "name": "descentslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('VALLEY MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('VALLEY MENDER'",
       "run": "verify"
     },
     {
-      "name": "eulerslip: another banner",
-      "find": "Celebrate.banner('WALK MENDER',",
-      "replace": "Celebrate.banner('WALK MAKER',",
+      "name": "descentslip: another banner",
+      "find": "Celebrate.banner('VALLEY MENDER',",
+      "replace": "Celebrate.banner('VALLEY MAKER',",
       "run": "verify"
     },
     {
-      "name": "eulerslip: a shut line not told as holding",
-      "find": "onclick=\"EulerSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"EulerSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "descentslip: a shut line not told as holding",
+      "find": "onclick=\"DescentSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"DescentSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "eulerslip: no redraw after a pick",
-      "find": "'WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n    EulerWalk.render();",
-      "replace": "'WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());\n      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);\n      this.last={S:r.S};\n      this.newRound();\n    } else {\n      r.out.add(i); this.misses++; this.last=null;\n    }\n",
-      "run": "verify"
-    },
-    {
-      "name": "eulerslip: the tab draws nothing",
-      "find": ": this.tab==='slip' ? EulerSlip.html() : '';",
+      "name": "descentslip: the tab opens nothing",
+      "find": ": this.tab==='slip' ? DescentSlip.html() : '';",
       "replace": ": '';",
       "run": "verify"
     },
     {
-      "name": "eulerslip: not in the Tome",
-      "find": " Or find the slip in two of Euler’s steps worked out.",
+      "name": "descentslip: not in the Tome",
+      "find": " Or find the slip in a step downhill worked out.",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "descentslip: a step size of 0.4",
+      "find": "ETAS:[0.1, 0.2, 0.25, 0.5],",
+      "replace": "ETAS:[0.1, 0.2, 0.4, 0.5],",
+      "run": "verify"
+    },
+    {
+      "name": "descentslip: starts further up",
+      "find": "b:R.i(-4,2)",
+      "replace": "b:R.i(-4,3)",
+      "run": "verify"
+    },
+    {
+      "name": "descentslip: line 3 holds for the wrong reason",
+      "find": "so the step is taken away from p: ${L[2]}",
+      "replace": "so the step is added to p: ${L[2]}",
       "run": "verify"
     }
   ]
