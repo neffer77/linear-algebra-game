@@ -1,154 +1,154 @@
 {
-  "change": "Haunted elites",
+  "change": "Find the slip in the log slope workshop",
   "mutations": [
     {
-      "name": "haunted: never double",
-      "find": "  LAY:2,\n  haunted(B)",
-      "replace": "  LAY:1,\n  haunted(B)",
+      "name": "lnslip: times and noY at each other's line",
+      "find": "at(s){ return {plus:0, chain:1, times:2, noY:3}[s]; },",
+      "replace": "at(s){ return {plus:0, chain:1, times:3, noY:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "haunted: in the Arena too",
-      "find": "  haunted(B){ return !!B && !!B.foe && B.foe.elite==='haunted' && B.mode==='campaign'; },",
-      "replace": "  haunted(B){ return !!B && !!B.foe && B.foe.elite==='haunted'; },",
+      "name": "lnslip: the plus slip never adds",
+      "find": "sg=s==='plus' ? 1 : -1, mid=",
+      "replace": "sg=-1, mid=",
       "run": "verify"
     },
     {
-      "name": "haunted: any topic haunted",
-      "find": "B.hnGhosts.includes(key); },",
-      "replace": "B.hnGhosts.length>0; },",
+      "name": "lnslip: the chain slip keeps m",
+      "find": "mid=s==='chain' ? S.c : S.c*S.m;",
+      "replace": "mid=S.c*S.m;",
       "run": "verify"
     },
     {
-      "name": "haunted: never remembers",
-      "find": "B.hnOnce=this.ghostOf(B, B.hnKey); },",
-      "replace": "B.hnOnce=false; },",
+      "name": "lnslip: the times slip divides",
+      "find": "Y=s==='times' ? this.fr(top*bot,1) : this.fr(top,bot);",
+      "replace": "Y=this.fr(top,bot);",
       "run": "verify"
     },
     {
-      "name": "haunted: doubles with no ghost",
-      "find": "  lay(B){ return this.haunted(B) && B.hnKey && B.hnOnce ? this.LAY : 1; },",
-      "replace": "  lay(B){ return this.haunted(B) && B.hnKey ? this.LAY : 1; },",
+      "name": "lnslip: the noY slip multiplies by y",
+      "find": "Z:s==='noY' ? F : this.mul(Y,F)};",
+      "replace": "Z:this.mul(Y,F)};",
       "run": "verify"
     },
     {
-      "name": "haunted: a ghost is never laid",
-      "find": "B.hnGhosts=B.hnGhosts.filter(k=>k!==B.hnKey); B.hnLaid",
-      "replace": "B.hnLaid",
+      "name": "lnslip: the bottom's sign dropped from the slope",
+      "find": "this.fr(sg*S.e,U));\n    return {V, U",
+      "replace": "this.fr(-S.e,U));\n    return {V, U",
       "run": "verify"
     },
     {
-      "name": "haunted: laying never counted",
-      "find": "B.hnLaid=(B.hnLaid||0)+1; Anim",
-      "replace": "Anim",
+      "name": "lnslip: x + d may be 0 or below",
+      "find": "S.m*S.x+S.b<1 || S.x+S.d<1) return false;",
+      "replace": "S.m*S.x+S.b<1 || S.x+S.d<-99) return false;",
       "run": "verify"
     },
     {
-      "name": "haunted: a right answer with no ghost counts",
-      "find": "    if(ok){ if(!B.hnOnce) return; B.hnGhosts",
-      "replace": "    if(ok){ B.hnGhosts",
+      "name": "lnslip: mx + b may be 0 or below",
+      "find": "if(S.x<1 || S.m*S.x+S.b<1 || S.x+S.d<1)",
+      "replace": "if(S.x<1 || S.m*S.x+S.b<-99 || S.x+S.d<1)",
       "run": "verify"
     },
     {
-      "name": "haunted: a miss never raises a ghost",
-      "find": "(B.hnGhosts=B.hnGhosts||[]).push(B.hnKey); B.hnRaised",
-      "replace": "B.hnGhosts=B.hnGhosts||[]; B.hnRaised",
+      "name": "lnslip: two pieces that are one",
+      "find": "    if(S.b===S.m*S.d) return false;                                // two pieces that are one",
+      "replace": "    if(false) return false;                                // two pieces that are one",
       "run": "verify"
     },
     {
-      "name": "haunted: ghosts raised never counted",
-      "find": "B.hnRaised=(B.hnRaised||0)+1; Anim",
-      "replace": "Anim",
+      "name": "lnslip: big numbers",
+      "find": "if(![v.Y, r.Y, v.Z, r.Z].every(f=>Math.abs(f[0])<=999 && f[1]<=300)) return false;",
+      "replace": "if(![v.Y, r.Y, v.Z, r.Z].every(f=>Math.abs(f[0])<=99999 && f[1]<=30000)) return false;",
       "run": "verify"
     },
     {
-      "name": "haunted: a second miss raises a second ghost",
-      "find": "    else if(!B.hnOnce){ (B.hnGhosts",
-      "replace": "    else { (B.hnGhosts",
+      "name": "lnslip: a slip that changes nothing",
+      "find": "    return this.fs(v.Z)!==this.fs(r.Z);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
+      "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
       "run": "verify"
     },
     {
-      "name": "haunted: laying not called out",
-      "find": "'LAID TO REST ×2', '#c8b8ff', true);",
-      "replace": "'', '#c8b8ff', true);",
+      "name": "lnslip: a slip may come twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
       "run": "verify"
     },
     {
-      "name": "haunted: a ghost not called out",
-      "find": "'A GHOST RISES', '#c8b8ff', true);",
-      "replace": "'', '#c8b8ff', true);",
+      "name": "lnslip: a curve may come twice",
+      "find": "same(A,B){ return ['a','c','e','m','b','d','x'].every(k=>A[k]===B[k]); },",
+      "replace": "same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "haunted: never wired to the strike",
-      "find": " * Elite.doze(this) * Elite.lay(this);",
-      "replace": " * Elite.doze(this);",
+      "name": "lnslip: line 1 always takes away",
+      "find": "${this.co(S.c)}ln(${this.lin(S.m,S.b)}) ${this.sg(v)} ",
+      "replace": "${this.co(S.c)}ln(${this.lin(S.m,S.b)}) − ",
       "run": "verify"
     },
     {
-      "name": "haunted: never armed in the fight",
-      "find": "    Elite.hauntArm(this);   // and whether",
-      "replace": "    ;   // and whether",
+      "name": "lnslip: line 2 writes c·1",
+      "find": "const mid=S.slip==='chain' || S.m===1 ? String(S.c)",
+      "replace": "const mid=S.slip==='chain' ? String(S.c)",
       "run": "verify"
     },
     {
-      "name": "haunted: never noted in the fight",
-      "find": "    Elite.hauntNote(this, ok);   // and a haunted",
-      "replace": "    ;   // and a haunted",
+      "name": "lnslip: line 2 never shows the chain slip",
+      "find": "const mid=S.slip==='chain' || S.m===1 ? String(S.c)",
+      "replace": "const mid=S.m===1 ? String(S.c)",
       "run": "verify"
     },
     {
-      "name": "haunted: never reset",
-      "find": "    this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost",
-      "replace": "    // and no ghost",
+      "name": "lnslip: line 3 always divides",
+      "find": "${S.slip==='times' ? '·' : ' ÷ '}${v.U}",
+      "replace": "${' ÷ '}${v.U}",
       "run": "verify"
     },
     {
-      "name": "haunted: not said above riddles",
-      "find": "    const hn=Elite.hauntTele(this);",
-      "replace": "    const hn='';",
+      "name": "lnslip: line 4 never stops at y′/y",
+      "find": "l4(S,v){ return S.slip==='noY' ?",
+      "replace": "l4(S,v){ return false ?",
       "run": "verify"
     },
     {
-      "name": "haunted: not on the card",
-      "find": "          ${Elite.hauntLine(this)}\n",
-      "replace": "\n",
+      "name": "lnslip: line 3 holds without its point",
+      "find": "`Line 3 holds: put x = ${S.x} into y itself: ${L[2]}.`",
+      "replace": "`Line 3 holds: put x into y itself: ${L[2]}.`",
       "run": "verify"
     },
     {
-      "name": "haunted: the Arena sends one",
-      "find": " && k!=='haunted'); },",
-      "replace": "); },",
+      "name": "lnslip: chain slip names no m",
+      "find": "it leaves out the ${S.m} inside ${M}.",
+      "replace": "it leaves out the m inside ${M}.",
       "run": "verify"
     },
     {
-      "name": "haunted: tele reads any topic",
-      "find": "const say=this.ghostOf(B, B.cur && B.cur.key) ?",
-      "replace": "const say=(B.hnGhosts||[]).length ?",
+      "name": "lnslip: done right shows the slipped y′",
+      "find": "Done right, y′ = ${this.fs(r.Z)} at x = ${S.x}",
+      "replace": "Done right, y′ = ${this.fs(this.carry(S).Z)} at x = ${S.x}",
       "run": "verify"
     },
     {
-      "name": "haunted: card says never missed after laying",
-      "find": "    const say=!r ? 'You never missed",
-      "replace": "    const say=!l ? 'You never missed",
+      "name": "lnslip: another banner",
+      "find": "Celebrate.banner('LOG UNTANGLER',",
+      "replace": "Celebrate.banner('LOG TANGLER',",
       "run": "verify"
     },
     {
-      "name": "haunted: card says never laid after laying",
-      "find": "      : !l ? `Your misses left",
-      "replace": "      : !r ? `Your misses left",
+      "name": "lnslip: a pick does not redraw",
+      "find": "    LogDiff.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
+      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
       "run": "verify"
     },
     {
-      "name": "haunted: card says one ghost for many",
-      "find": "g=r===1 ? 'a ghost' : r+' ghosts';",
-      "replace": "g=r>0 ? 'a ghost' : r+' ghosts';",
+      "name": "lnslip: a shut line not told as holding",
+      "find": "onclick=\"LnSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"LnSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "haunted: card says one laid for many",
-      "find": "${l===1 ? 'one right answer on a haunted topic'",
-      "replace": "${l>0 ? 'one right answer on a haunted topic'",
+      "name": "lnslip: the tab opens the turn mode",
+      "find": ": this.tab==='turn' ? LnTurn.html() : LnSlip.html();",
+      "replace": ": LnTurn.html();",
       "run": "verify"
     }
   ]
