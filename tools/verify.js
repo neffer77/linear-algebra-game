@@ -42842,6 +42842,7 @@ const tanSlipNotes = (() => {
           'Line 2 holds: along x, y is held still, so x² gives 2x and xy gives y: f_x = ', 'Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: f_y = ',
           `Line 4 holds: the plane is the height plus each slope times how far you move, f_x with ${br('x', x)} and f_y with ${br('y', y)}, so with lines 1 to 3 as they stand it is ${plane(x, y, hv, pv, qv)}.`][i];
         want(said.startsWith(lead) && said.endsWith(tail) && (i === 3 || said.endsWith(`= ${ng(RV[i])}.${tail}`)), key, `line ${i + 1} is checked as: ${said}`);
+        if (i === 1 || i === 2) want(said.startsWith(lead + (i === 1 ? form(2 * a, 'x', c, 'y') : form(c, 'x', 2 * b, 'y')) + ' = '), key, `line ${i + 1} is not worked out from the right slope: ${said}`);
         const h = S.html();
         want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TanSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === q + 1, key, 'the lines that hold are not shut and told as holding');
         const r0 = env.renders; S.choose(i);
