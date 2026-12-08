@@ -166,6 +166,7 @@ const SUITES = [
   require('./play/reelingelite'), // a twenty-fifth twist: three right in a row leave it reeling, so its next blow at a miss goes wide
   require('./play/knowingelite'), // a twenty-sixth twist: on a topic you have made solid, a right answer lands half again as hard and so does its blow at a miss
   require('./play/cornerelite'), // a twenty-seventh twist: down to a third of its health, a right answer lands double and so does its blow at a miss
+  require('./play/drowsyelite'), // a twenty-eighth twist: until your first miss wakes it, every right answer lands half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer

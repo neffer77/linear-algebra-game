@@ -9590,7 +9590,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9619,7 +9619,8 @@ const Elite = {
     bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'},
     reeling:  {ic:'😵', nm:'Reeling',  say:'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.'},
     knowing:  {ic:'🦉', nm:'Knowing',  say:'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.'},
-    cornered: {ic:'🐗', nm:'Cornered', say:'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.'}
+    cornered: {ic:'🐗', nm:'Cornered', say:'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.'},
+    drowsy:   {ic:'😴', nm:'Drowsy',   say:'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10154,6 +10155,42 @@ const Elite = {
     const say=!n ? 'You felled it before it was ever cornered.'
       : \`Cornered, it lasted \${n===1 ? 'one more riddle' : n+' more riddles'}: \${h===1 ? 'one right answer' : (h||'no')+' right answers'} landed double\${!b ? '' : b===1 ? ', and one miss let its blow land double' : ', and '+b+' misses let its blows land double'}.\`;
     return \`<div id="eliteCornerLine" style="color:#ffa07a;font-weight:800;margin-top:6px">🐗 \${say}</div>\`;
+  },
+  /* A drowsy elite: the start of the fight is where it is won. It begins
+     asleep, and until the knight's first miss every right answer lands half
+     again as hard; that miss wakes it, and from then on the fight is fought
+     as usual. Whether it slept is read as the answer was given, so the miss
+     that wakes it is a miss like any other. The moment it wakes is called
+     out, above each riddle it says whether it still sleeps, and the victory
+     card says how many right answers it slept through. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  ASLEEP:1.5,
+  drowsy(B){ return !!B && !!B.foe && B.foe.elite==='drowsy' && B.mode==='campaign'; },
+  // still asleep: no miss yet this fight
+  asleep(B){ return this.drowsy(B) && !B.dzWoke; },
+  // read as an answer is given, before the answer can wake it
+  dozeArm(B){ if(B) B.dzNow=this.asleep(B); },
+  // a right answer while it sleeps lands half again as hard
+  doze(B){ return this.drowsy(B) && B.dzNow ? this.ASLEEP : 1; },
+  dozeNote(B, ok){
+    if(!this.drowsy(B) || !B.dzNow) return;
+    if(ok){ B.dzHits=(B.dzHits||0)+1; Anim.float(610, H-300, 'ASLEEP ×1.5', '#b8c6ff', true); }
+    else { B.dzWoke=true; Anim.float(560, H-320, 'IT WAKES!', '#b8c6ff', true); }
+  },
+  dozeTele(B){
+    if(!this.drowsy(B)) return '';
+    const say=this.asleep(B) ? 'it is asleep: until your first miss wakes it, every right answer lands half again as hard.'
+      : 'it is awake: your answers land as they always do.';
+    return \`<span id="eliteDozeTele" style="color:#b8c6ff">😴 <b>Drowsy</b>: \${say}</span>\`;
+  },
+  dozeLine(B){
+    if(!this.drowsy(B)) return '';
+    const h=B.dzHits||0, n=h===1 ? 'one right answer' : h+' right answers';
+    const say=!B.dzWoke ? (!h ? 'It never woke.' : h===1 ? 'It never woke: your one right answer landed half again as hard.' : \`It never woke: all \${h} right answers landed half again as hard.\`)
+      : !h ? 'Your first answer was a miss, and it woke at once.'
+      : \`It slept through \${n}, \${h===1 ? 'landing' : 'each landing'} half again as hard, before a miss woke it.\`;
+    return \`<div id="eliteDozeLine" style="color:#b8c6ff;font-weight:800;margin-top:6px">😴 \${say}</div>\`;
   },
 
 
@@ -13262,6 +13299,7 @@ const Battle = {
     this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady
     this.kHits=0; this.kBites=0;   // and a knowing elite has fought nothing on a solid topic
     this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered elite is not cornered yet
+    this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy elite starts asleep
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13628,6 +13666,8 @@ const Battle = {
     if(kn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+kn; tg.style.display='block'; }
     const cn=Elite.cornerTele(this);
     if(cn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cn; tg.style.display='block'; }
+    const dz=Elite.dozeTele(this);
+    if(dz){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+dz; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13885,6 +13925,7 @@ const Battle = {
        Working module: recency is what pages buy, and this must not be a bench. */
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
     Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given
+    Elite.dozeArm(this);   // and whether a drowsy elite still slept
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
       e.to=Game.s.topicStats[key].m;
@@ -13981,7 +14022,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -14099,6 +14140,7 @@ const Battle = {
     Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three right in a row leave a reeling elite reeling, steadied by a miss
     Elite.knowNote(this, ok);   // and a knowing elite counts a right answer or a miss on a solid topic
     Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is
+    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14552,6 +14594,7 @@ const Battle = {
           \${Elite.reelLine(this)}
           \${Elite.knowLine(this)}
           \${Elite.cornerLine(this)}
+          \${Elite.dozeLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -17626,11 +17669,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing and cornered, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered and drowsy, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
