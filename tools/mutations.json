@@ -1,160 +1,160 @@
 {
-  "change": "Cornered elites",
+  "change": "Find the slip in the trig integral workshop",
   "mutations": [
     {
-      "name": "cornered: never double",
-      "find": "  CORNER:3, AT_BAY:2,",
-      "replace": "  CORNER:3, AT_BAY:1,",
+      "name": "tqslip: the sign slip keeps the sign",
+      "find": "const m=s==='sign' ? -sg*S.k : s==='noK'",
+      "replace": "const m=s==='sign' ? sg*S.k : s==='noK'",
       "run": "verify"
     },
     {
-      "name": "cornered: at half",
-      "find": "  CORNER:3, AT_BAY:2,",
-      "replace": "  CORNER:2, AT_BAY:2,",
+      "name": "tqslip: the noK slip keeps k",
+      "find": "s==='noK' ? sg : sg*S.k;",
+      "replace": "s==='noK' ? sg*S.k : sg*S.k;",
       "run": "verify"
     },
     {
-      "name": "cornered: in the Arena too",
-      "find": "  cornered(B){ return !!B && !!B.foe && B.foe.elite==='cornered' && B.mode==='campaign'; },",
-      "replace": "  cornered(B){ return !!B && !!B.foe && B.foe.elite==='cornered'; },",
+      "name": "tqslip: the mult slip divides",
+      "find": "const c=s==='mult' ? P.frac(S.a*m,1) :",
+      "replace": "const c=s==='mult' ? P.frac(S.a,m) :",
       "run": "verify"
     },
     {
-      "name": "cornered: felled still at bay",
-      "find": "return this.cornered(B) && B.ehp>0 && B.ehp*this.CORNER<=B.emax; },",
-      "replace": "return this.cornered(B) && B.ehp*this.CORNER<=B.emax; },",
+      "name": "tqslip: the flip slip divides the right way",
+      "find": "s==='flip' ? P.frac(m,S.a) : P.frac(S.a,m);",
+      "replace": "s==='flip' ? P.frac(S.a,m) : P.frac(S.a,m);",
       "run": "verify"
     },
     {
-      "name": "cornered: just under a third",
-      "find": "B.ehp>0 && B.ehp*this.CORNER<=B.emax; },",
-      "replace": "B.ehp>0 && B.ehp*this.CORNER<B.emax; },",
+      "name": "tqslip: the wave slip keeps the swapped wave",
+      "find": "w:s==='wave' ? S.g : this.h(S)",
+      "replace": "w:this.h(S)",
       "run": "verify"
     },
     {
-      "name": "cornered: never armed",
-      "find": "  cornerArm(B){ if(B) B.cnNow=this.atBay(B); },",
-      "replace": "  cornerArm(B){ },",
+      "name": "tqslip: the inside slip keeps k",
+      "find": "x:s==='inside' ? 'x' : S.k+'x'}",
+      "replace": "x:S.k+'x'}",
       "run": "verify"
     },
     {
-      "name": "cornered: strike read live",
-      "find": "  corner(B){ return this.cornered(B) && B.cnNow ? this.AT_BAY : 1; },",
-      "replace": "  corner(B){ return this.atBay(B) ? this.AT_BAY : 1; },",
+      "name": "tqslip: F built on the wave itself",
+      "find": "  h(S){ return TrigPick.other(S.g); },",
+      "replace": "  h(S){ return S.g; },",
       "run": "verify"
     },
     {
-      "name": "cornered: strike always double",
-      "find": "  corner(B){ return this.cornered(B) && B.cnNow ? this.AT_BAY : 1; },",
-      "replace": "  corner(B){ return this.cornered(B) ? this.AT_BAY : 1; },",
+      "name": "tqslip: a slip that changes nothing passes",
+      "find": "return P.key(v.c)!==P.key(r.c) || v.w!==r.w || v.x!==r.x;",
+      "replace": "return true;",
       "run": "verify"
     },
     {
-      "name": "cornered: the blow never gores",
-      "find": "  gore(B, dmg){ return this.cornered(B) && B.cnNow && dmg>0 ? dmg*this.AT_BAY : dmg; },",
-      "replace": "  gore(B, dmg){ return dmg; },",
+      "name": "tqslip: the same slip twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={g:R.i(0,1)?'cos':'sin'",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={g:R.i(0,1)?'cos':'sin'",
       "run": "verify"
     },
     {
-      "name": "cornered: the blow gores always",
-      "find": "  gore(B, dmg){ return this.cornered(B) && B.cnNow && dmg>0 ? dmg*this.AT_BAY : dmg; },",
-      "replace": "  gore(B, dmg){ return this.cornered(B) && dmg>0 ? dmg*this.AT_BAY : dmg; },",
+      "name": "tqslip: k can be 1",
+      "find": "a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6), slip:s};",
+      "replace": "a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(1,6), slip:s};",
       "run": "verify"
     },
     {
-      "name": "cornered: hits never counted",
-      "find": "    if(ok){ B.cnHits=(B.cnHits||0)+1; Anim",
-      "replace": "    if(ok){ Anim",
+      "name": "tqslip: a can be 13",
+      "find": "a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6), slip:s};",
+      "replace": "a:R.i(1,13)*(R.i(0,1)?1:-1), k:R.i(2,6), slip:s};",
       "run": "verify"
     },
     {
-      "name": "cornered: misses never counted",
-      "find": "    else { B.cnBites=(B.cnBites||0)+1; Anim",
-      "replace": "    else { Anim",
+      "name": "tqslip: the flip slip at line 3",
+      "find": "  at(s){ return {sign:0, noK:0, mult:1, flip:1, wave:2, inside:2}[s]; },",
+      "replace": "  at(s){ return {sign:0, noK:0, mult:1, flip:2, wave:2, inside:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "cornered: counts every riddle",
-      "find": "    if(B.cnNow){\n      if(ok){ B.cnHits",
-      "replace": "    if(true){\n      if(ok){ B.cnHits",
+      "name": "tqslip: line 2 hides the multiply",
+      "find": "s==='mult' ? `${neg(S.a)} × ${pm}` :",
+      "replace": "s==='mult' ? `${neg(S.a)} ÷ ${pm}` :",
       "run": "verify"
     },
     {
-      "name": "cornered: called out every time",
-      "find": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true;",
-      "replace": "    if(this.atBay(B)){ B.cnSaid=true;",
+      "name": "tqslip: line 2 hides the turned-over divide",
+      "find": "s==='flip' ? `${neg(v.m)} ÷ ${P.pf([S.a,1])}` :",
+      "replace": "s==='flip' ? `${neg(S.a)} ÷ ${pm}` :",
       "run": "verify"
     },
     {
-      "name": "cornered: never called out",
-      "find": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true; Anim.float(610, H-340, 'CORNERED!', '#ffa07a', true); }",
-      "replace": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true; }",
+      "name": "tqslip: line 3 hides the wrong wave",
+      "find": "dx = ${P.pf(v.c)}·${v.w}(${v.x}) + C`",
+      "replace": "dx = ${P.pf(v.c)}·${h}(${v.x}) + C`",
       "run": "verify"
     },
     {
-      "name": "cornered: never wired to the strike",
-      "find": "* Elite.sharp(this) * Elite.corner(this);",
-      "replace": "* Elite.sharp(this) * 1;",
+      "name": "tqslip: line 1 holds with the slopes swapped",
+      "find": "the slope of ${h} is ${h==='sin' ? 'cos' : '−sin'}, and the chain rule",
+      "replace": "the slope of ${h} is ${h==='sin' ? '−sin' : 'cos'}, and the chain rule",
       "run": "verify"
     },
     {
-      "name": "cornered: never wired to the blow",
-      "find": "      dmg=Elite.gore(this, dmg);   // and a cornered",
-      "replace": "      ;   // and a cornered",
+      "name": "tqslip: the sign slip named the wrong way",
+      "find": "The slope of ${h} is ${h==='sin' ? 'cos, with no minus' : '−sin, with a minus'}",
+      "replace": "The slope of ${h} is ${h==='sin' ? '−sin, with a minus' : 'cos, with no minus'}",
       "run": "verify"
     },
     {
-      "name": "cornered: never armed in the fight",
-      "find": "    Elite.cornerArm(this);   // whether",
-      "replace": "    ;   // whether",
+      "name": "tqslip: done right multiplies",
+      "find": "Done right, c = ${neg(S.a)} ÷ ${pm}",
+      "replace": "Done right, c = ${neg(S.a)} × ${pm}",
       "run": "verify"
     },
     {
-      "name": "cornered: never noted in the fight",
-      "find": "    Elite.cornerNote(this, ok);   // and a cornered",
-      "replace": "    ;   // and a cornered",
+      "name": "tqslip: a shut line counts again",
+      "find": "if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WAVE",
+      "replace": "if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WAVE",
       "run": "verify"
     },
     {
-      "name": "cornered: never reset",
-      "find": "    this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered",
-      "replace": "    // and a cornered",
+      "name": "tqslip: every find a first try",
+      "find": "this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WAVE",
+      "replace": "this.found++;\n      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('WAVE",
       "run": "verify"
     },
     {
-      "name": "cornered: not said above riddles",
-      "find": "    const cn=Elite.cornerTele(this);\n    if(cn){",
-      "replace": "    const cn='';\n    if(cn){",
+      "name": "tqslip: no banner at five",
+      "find": "Celebrate.banner('WAVE MENDER', this.found+' slips found'",
+      "replace": "Celebrate.banner('WAVE MENDER', this.found+' slip found'",
       "run": "verify"
     },
     {
-      "name": "cornered: not on the card",
-      "find": "          ${Elite.cornerLine(this)}\n",
-      "replace": "\n",
+      "name": "tqslip: the same wave twice",
+      "find": "  same(A,B){ return ['g','a','k'].every(f=>A[f]===B[f]); },\n  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,\n  newRound(){\n    const prev=this.round && this.round.S;\n    let S;\n    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip);",
+      "replace": "  same(A,B){ return false; },\n  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,\n  newRound(){\n    const prev=this.round && this.round.S;\n    let S;\n    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip);",
       "run": "verify"
     },
     {
-      "name": "cornered: the Arena sends one",
-      "find": " && k!=='cornered'); },",
-      "replace": "); },",
+      "name": "tqslip: the tab never opens it",
+      "find": "this.tab==='turn' ? TrigTurn.html() : TrigSlip.html();",
+      "replace": "TrigTurn.html();",
       "run": "verify"
     },
     {
-      "name": "cornered: tele always cornered",
-      "find": "    const say=this.atBay(B) ? 'it is cornered:",
-      "replace": "    const say=this.cornered(B) ? 'it is cornered:",
+      "name": "tqslip: the tab says unwound",
+      "find": "See a wave undone in three lines, and find the line where it goes wrong",
+      "replace": "See a wave unwound in three lines, and find the line where it goes wrong",
       "run": "verify"
     },
     {
-      "name": "cornered: card says one miss always",
-      "find": "!b ? '' : b===1 ? ', and one miss let",
-      "replace": "!b ? '' : b>=1 ? ', and one miss let",
+      "name": "tqslip: the Tome forgets the slip",
+      "find": "Or find the slip: see a wave undone in three lines, and find the wrong line.",
+      "replace": "Or find the slip.",
       "run": "verify"
     },
     {
-      "name": "cornered: card counts misses only",
-      "find": "const h=B.cnHits||0, b=B.cnBites||0, n=h+b;",
-      "replace": "const h=B.cnHits||0, b=B.cnBites||0, n=b;",
+      "name": "tqslip: the modes group forgets the slip",
+      "find": "Undo a wave by hand, pick c, call whether each guess is right, flipped or the wrong size, or find the slip",
+      "replace": "Undo a wave by hand, pick c, or call whether each guess is right, flipped or the wrong size",
       "run": "verify"
     }
   ]
