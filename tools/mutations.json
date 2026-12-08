@@ -1,82 +1,124 @@
 {
-  "change": "Stubborn elites",
+  "change": "Knowing elites",
   "mutations": [
     {
-      "name": "stubborn: a first answer shrugged off",
-      "find": "    if(!this.stubborn(B) || !ok || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
-      "replace": "    if(!this.stubborn(B) || !ok || !B.cur) return false;\n    B.stShrugs",
+      "name": "knowing: never half again",
+      "find": "  KNOW:1.5,\n  knowing(B)",
+      "replace": "  KNOW:1,\n  knowing(B)",
       "run": "verify"
     },
     {
-      "name": "stubborn: a miss shrugged off",
-      "find": "    if(!this.stubborn(B) || !ok || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
-      "replace": "    if(!this.stubborn(B) || !B.cur || !B.cur.redo) return false;\n    B.stShrugs",
+      "name": "knowing: in the Arena too",
+      "find": "  knowing(B){ return !!B && !!B.foe && B.foe.elite==='knowing' && B.mode==='campaign'; },",
+      "replace": "  knowing(B){ return !!B && !!B.foe && B.foe.elite==='knowing'; },",
       "run": "verify"
     },
     {
-      "name": "stubborn: shrugs not counted",
-      "find": "    B.stShrugs=(B.stShrugs||0)+1;\n    Anim.float(610, H-300, 'SHRUGGED OFF'",
-      "replace": "    Anim.float(610, H-300, 'SHRUGGED OFF'",
+      "name": "knowing: a meeting counts",
+      "find": "return this.knowing(B) && !(B.lessonIs && B.lessonIs('meet')) && !!B.lastMastery",
+      "replace": "return this.knowing(B) && !!B.lastMastery",
       "run": "verify"
     },
     {
-      "name": "stubborn: in the Arena too",
-      "find": "  stubborn(B){ return !!B && !!B.foe && B.foe.elite==='stubborn' && B.mode==='campaign'; },",
-      "replace": "  stubborn(B){ return !!B && !!B.foe && B.foe.elite==='stubborn'; },",
+      "name": "knowing: worked out counts",
+      "find": "!(B.lessonIs && B.lessonIs('meet')) && !!B.lastMastery && Mastery",
+      "replace": "!(B.lessonIs && B.lessonIs('meet')) && Mastery",
       "run": "verify"
     },
     {
-      "name": "stubborn: the blow lands anyway",
-      "find": "      const hit=shrug ? 0 : Coup.through(this, Elite.through(this, dmg));",
-      "replace": "      const hit=Coup.through(this, Elite.through(this, dmg));",
+      "name": "knowing: steady counts as solid",
+      "find": "Mastery.label(B.lastMastery.was||0)==='solid'; },",
+      "replace": "Mastery.label(B.lastMastery.was||0)!=='weak'; },",
       "run": "verify"
     },
     {
-      "name": "stubborn: a coup on a second go",
-      "find": "\n    && !(B.foe && B.foe.elite==='stubborn' && B.mode==='campaign' && B.cur && B.cur.redo); },",
-      "replace": "; },",
+      "name": "knowing: sharp on every riddle",
+      "find": "  sharp(B){ return this.known(B) ? this.KNOW : 1; },",
+      "replace": "  sharp(B){ return this.knowing(B) ? this.KNOW : 1; },",
       "run": "verify"
     },
     {
-      "name": "stubborn: second go told as a first",
-      "find": "    const say=B.cur && B.cur.redo ? 'this is a second go",
-      "replace": "    const say=false ? 'this is a second go",
+      "name": "knowing: the blow never bites",
+      "find": "  bite(B, dmg){ return this.known(B) && dmg>0 ? Math.round(dmg*this.KNOW) : dmg; },",
+      "replace": "  bite(B, dmg){ return dmg; },",
       "run": "verify"
     },
     {
-      "name": "stubborn: not reset",
-      "find": "    this.stShrugs=0;   // and a stubborn elite has shrugged nothing off\n",
-      "replace": "",
+      "name": "knowing: bite unrounded",
+      "find": "? Math.round(dmg*this.KNOW) : dmg; },",
+      "replace": "? dmg*this.KNOW : dmg; },",
       "run": "verify"
     },
     {
-      "name": "stubborn: not said",
-      "find": "    const sb=Elite.stubbornTele(this);\n    if(sb){",
-      "replace": "    const sb='';\n    if(sb){",
+      "name": "knowing: hits never counted",
+      "find": "    if(ok){ B.kHits=(B.kHits||0)+1; Anim",
+      "replace": "    if(ok){ Anim",
       "run": "verify"
     },
     {
-      "name": "stubborn: card silent",
-      "find": "          ${Elite.stubbornLine(this)}\n",
-      "replace": "",
+      "name": "knowing: misses never counted",
+      "find": "    else { B.kBites=(B.kBites||0)+1; Anim",
+      "replace": "    else { Anim",
       "run": "verify"
     },
     {
-      "name": "stubborn: one blow said as many",
-      "find": "      : `It shrugged off ${n===1 ? 'one blow' : n===2",
-      "replace": "      : `It shrugged off ${n===1 ? 'two blows' : n===2",
+      "name": "knowing: notes unknown riddles",
+      "find": "  knowNote(B, ok){\n    if(!this.known(B)) return;",
+      "replace": "  knowNote(B, ok){\n    if(!this.knowing(B)) return;",
       "run": "verify"
     },
     {
-      "name": "stubborn: Arena sends one",
-      "find": "k!=='seething' && k!=='stubborn'); },",
-      "replace": "k!=='seething'); },",
+      "name": "knowing: never wired to the strike",
+      "find": "* Reach.bonus(this) * Elite.sharp(this);",
+      "replace": "* Reach.bonus(this) * 1;",
       "run": "verify"
     },
     {
-      "name": "stubborn: never rolled",
-      "find": "'gloating','seething','stubborn'],",
-      "replace": "'gloating','seething'],",
+      "name": "knowing: never wired to the blow",
+      "find": "      dmg=Elite.bite(this, dmg);   // a knowing",
+      "replace": "      ;   // a knowing",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: never noted in the fight",
+      "find": "    Elite.knowNote(this, ok);   // and a knowing",
+      "replace": "    ;   // and a knowing",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: never reset",
+      "find": "    this.kHits=0; this.kBites=0;   // and a knowing",
+      "replace": "    // and a knowing",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: not said above riddles",
+      "find": "    const kn=Elite.knowTele(this);\n    if(kn){",
+      "replace": "    const kn='';\n    if(kn){",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: not on the card",
+      "find": "          ${Elite.knowLine(this)}\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: the Arena sends one",
+      "find": " && k!=='knowing'); },",
+      "replace": "); },",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: tele always says solid",
+      "find": "r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on",
+      "replace": "r ? 'this riddle is on",
+      "run": "verify"
+    },
+    {
+      "name": "knowing: card says one miss always",
+      "find": "!b ? 'you never missed one' : b===1 ?",
+      "replace": "!b ? 'you never missed one' : b>=1 ?",
       "run": "verify"
     }
   ]
