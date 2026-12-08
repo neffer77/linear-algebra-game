@@ -1385,7 +1385,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ NEWTON'S METHOD ============ -->
   <div class="screen" id="s-newton">
     <div class="panel"><h2>🔎 Newton's Method Workshop</h2><div class="sub">Guess where a curve crosses the axis, then follow the tangent at your guess down to the axis: where it lands is a better guess. Step again and again, and watch a root run down in a few steps, or watch the method go astray.</div></div>
-    <div id="nwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step by hand, pick x₁, or call each step"></div>
+    <div id="nwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step by hand, pick x₁, call each step, or find the slip"></div>
     <div class="panel">
       <div id="nkBox"></div>
       <div id="nwCurves" class="wsModes" role="group" aria-label="Function"></div>
@@ -1454,7 +1454,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ L'HÔPITAL WORKSHOP ============ -->
   <div class="screen" id="s-hopital">
     <div class="panel"><h2>🔬 L'Hôpital Workshop</h2><div class="sub">When a ratio gives 0/0 at a point, look closer: near that point the top and bottom are each almost a straight line, so their ratio heads for the ratio of their slopes. Close h in toward 0 and watch, and find the ratio the rule gets wrong.</div></div>
-    <div id="hpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, or sort which need the rule"></div>
+    <div id="hpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, sort which need the rule, or find the slip"></div>
     <div class="panel">
       <div id="hkBox"></div>
       <div id="hpSets" class="wsModes" role="group" aria-label="Which ratio"></div>
@@ -2132,7 +2132,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TRAPEZOID WORKSHOP ============ -->
   <div class="screen" id="s-trapezoid">
     <div class="panel"><h2>🪟 Trapezoid Workshop</h2><div class="sub">Cut the area under a curve into strips and join the heights at their edges with straight lines: T = h/2 × (ends + 2 × inside). Double the strips and watch the gap to the true area fall to a quarter, over a curve that bends up and under one that bends down.</div></div>
-    <div id="tzwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick the estimate, or call it over or under"></div>
+    <div id="tzwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cut by hand, pick the estimate, call it over or under, or find the slip"></div>
     <div class="panel">
       <div id="tzqBox"></div>
       <div id="tzwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9589,7 +9589,9 @@ const Elite = {
     climbing:{ic:'🧗', nm:'Climbing', say:'every right answer takes its next riddle a step harder, up to two, and every miss brings it back down a step.'},
     twinned: {ic:'👯', nm:'Twinned',  say:'fell it and its twin steps in at half health, so it has to be felled twice.'},
     regrowing:{ic:'🌿', nm:'Regrowing', say:'it regrows a tenth of its health after every riddle, until three right answers in a row cut its roots for good.'},
-    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'}
+    barbed:   {ic:'🪝', nm:'Barbed',   say:'every miss leaves a barb in you, up to three, that pricks you after each riddle until a right answer pulls it out.'},
+    thieving: {ic:'🦝', nm:'Thieving', say:'every miss it takes a handful of the gold it will pay, up to five, and every two right answers in a row win a handful back.'},
+    sealing:  {ic:'🔒', nm:'Sealing',  say:'it seals your satchel, so no draught, insight or rune, until two right answers in a row break the seal, and every miss seals it again.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -9709,6 +9711,82 @@ const Elite = {
     const say=!t ? 'It never got a barb in you.'
       : `Its barbs pricked you for ${B.pricked||0} health. You pulled out ${B.pulled||0} of ${t}${k ? `, and the win pulled out the ${k===1 ? 'last' : k}` : ''}.`;
     return `<div id="eliteBarbLine" style="color:#ff9e6b;font-weight:800;margin-top:6px">🪝 ${say}</div>`;
+  },
+  /* A thieving elite. Most foes pay the same whatever the misses on the
+     way; a thieving one dips into the purse it will pay. Every miss it takes
+     a handful, a tenth of its gold, up to five, and every two right answers
+     in a row win a handful back, so a slip is put right by steadiness, not
+     by one lucky answer. What it still holds when it falls is taken off the
+     win's gold, never below nothing. Above each riddle it says how many
+     handfuls it holds and how far the run back has got, and the victory card
+     says what it kept. Only in the campaign, and never on a first meeting,
+     which is taught, not tested. Nothing is saved. */
+  HAND:0.1, HANDS:5,
+  handOf(B){ return Math.max(1, Math.round(((B && B.foe && B.foe.gold)||0)*this.HAND)); },
+  thieving(B){ return !!B && !!B.foe && B.foe.elite==='thieving' && B.mode==='campaign'; },
+  thiefNote(B, ok, meet){
+    if(!this.thieving(B) || meet) return;
+    if(ok){
+      if((B.hands||0)>0 && ++B.handRun>=2){ B.hands--; B.handRun=0; B.handsBack=(B.handsBack||0)+1; Anim.float(220, H-300, 'HANDFUL BACK', '#ffd76b', true); }
+    } else {
+      B.handRun=0;
+      if((B.hands||0)<this.HANDS){ B.hands=(B.hands||0)+1; B.handsIn=(B.handsIn||0)+1; Anim.float(610, H-300, 'HANDFUL TAKEN', '#ffb347', true); }
+    }
+  },
+  // the gold a thieving elite keeps of the win: what it still holds, never more than the win
+  kept(B, gold){ return this.thieving(B) ? Math.min(Math.max(0, gold|0), (B.hands||0)*this.handOf(B)) : 0; },
+  thiefTele(B){
+    if(!this.thieving(B)) return '';
+    const k=B.hands||0, h=this.handOf(B);
+    const say=k ? `it holds ${k===1 ? 'a handful' : k+' handfuls'} of your gold, ${k*h} in all. Two right in a row win one back; you are on ${B.handRun||0}.`
+      : `every miss it takes a handful of ${h} gold from what it will pay, up to five. It holds none.`;
+    return `<span id="eliteThiefTele" style="color:#ffb347">🦝 <b>Thieving</b>: ${say}</span>`;
+  },
+  thiefLine(B, kept){
+    if(!this.thieving(B)) return '';
+    const t=B.handsIn||0;
+    const say=!t ? 'It never got a hand in your purse.'
+      : kept ? `It ran off with ${kept} gold. You won back ${B.handsBack||0} of ${t} handful${t===1?'':'s'}.`
+      : `You won back every handful it took, all ${t}.`;
+    return `<div id="eliteThiefLine" style="color:#ffb347;font-weight:800;margin-top:6px">🦝 ${say}</div>`;
+  },
+  /* A sealing elite. A draught, an insight or a rune is help bought ahead,
+     and a knight who leans on it can carry a fight that their answers would
+     not. A sealing elite seals the satchel as the fight starts: no draught,
+     insight or rune until two right answers in a row break the seal, and
+     every miss seals it again, so help comes to a knight who is steady and
+     not to one who is slipping. A first meeting, which is taught, neither
+     breaks nor sets the seal. The feather and the wards are not in the
+     satchel and are never sealed. Above each riddle it says whether the seal
+     holds and how far the run to break it has got, the items show a lock
+     while it holds, and the victory card says how often it was broken. It
+     takes nothing from a fight's gold or blows, so the Arena and the Deep
+     send it too. Nothing is saved. */
+  sealing(B){ return !!B && !!B.foe && B.foe.elite==='sealing'; },
+  // whether the satchel is sealed now: a sealing elite's fight, until the seal is broken
+  sealedOut(B){ return this.sealing(B) && !B.sealOpen; },
+  sealNote(B, ok, meet){
+    if(!this.sealing(B) || meet) return;
+    if(ok){
+      if(!B.sealOpen && ++B.sealRun>=2){ B.sealOpen=true; B.sealRun=0; B.sealBroke=(B.sealBroke||0)+1; Anim.float(220, H-300, 'SEAL BROKEN', '#9ecbff', true); }
+    } else {
+      B.sealRun=0;
+      if(B.sealOpen){ B.sealOpen=false; B.sealShut=(B.sealShut||0)+1; Anim.float(610, H-300, 'SATCHEL SEALED', '#9ecbff', true); }
+    }
+  },
+  sealTele(B){
+    if(!this.sealing(B)) return '';
+    const say=B.sealOpen ? 'the seal is broken and your satchel is open. A miss seals it again.'
+      : (B.sealRun||0)>0 ? 'your satchel is sealed. One more right answer breaks the seal.'
+      : 'your satchel is sealed, so no draught, insight or rune, until two right answers in a row break the seal.';
+    return `<span id="eliteSealTele" style="color:#9ecbff">🔒 <b>Sealing</b>: ${say}</span>`;
+  },
+  sealLine(B){
+    if(!this.sealing(B)) return '';
+    const n=B.sealBroke||0, t=B.sealShut||0, times=k=>k===1 ? 'once' : k===2 ? 'twice' : k+' times';
+    const say=!n ? 'Its seal held the whole fight.'
+      : `You broke its seal ${times(n)}${t ? `, and it sealed your satchel again ${times(t)}` : ''}.`;
+    return `<div id="eliteSealLine" style="color:#9ecbff;font-weight:800;margin-top:6px">🔒 ${say}</div>`;
   },
   twinLine(B){
     return B && B.foe && B.foe.elite==='twinned' && B.twinUp
@@ -12801,6 +12879,8 @@ const Battle = {
     this.twinUp=false;   // nor has any twin stepped in
     this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole
     this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight
+    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip
+    this.sealOpen=false; this.sealRun=0; this.sealBroke=0; this.sealShut=0;   // and a sealing elite's seal is whole
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -12924,8 +13004,9 @@ const Battle = {
        sees what a Smithy run would put there, but shrinks to its icon and its
        nought: three empty items used to fill a whole row of a phone's fight.
        Its full name is still read out and shown on a long press. */
+    const seal=Elite.sealedOut(this);   // a sealing elite's seal holds the satchel shut
     const item=(k,nm,n,on,fn)=>n>0
-      ? add(k, `${ITEMS[k].ic} ${nm} ×${n}`, on, fn)
+      ? add(k, `${seal ? '🔒' : ''}${ITEMS[k].ic} ${nm} ×${n}`, on && !seal, fn)
       : add(k, `${ITEMS[k].ic} ×0`, false, fn, `${nm} ×0, none left`);
     item('potion', 'Draught', it.potion, Game.s.hp<Game.s.maxHp, ()=>Battle.usePotion());
     item('insight','Insight', it.insight, !this.answered && this.insightUseful(), ()=>Battle.useInsight());
@@ -12994,7 +13075,7 @@ const Battle = {
 
   swear(){ if(Oath.swear(this)) this.renderPowers(); },
   usePotion(){
-    const g=Game.s; if(g.items.potion<1) return;
+    const g=Game.s; if(g.items.potion<1 || Elite.sealedOut(this)) return;
     // The satchel is the one thing herbs buy that gold cannot, and this is the
     // whole of it: a draught goes half again as far, everywhere, for good.
     g.items.potion--; this.itemUsed=true; const heal=Math.round(g.maxHp*.45*Apothecary.draughtMul());
@@ -13003,7 +13084,7 @@ const Battle = {
     Game.save(); this.updateBars(); this.renderPowers();
   },
   useInsight(){
-    const g=Game.s; if(g.items.insight<1||this.answered) return;
+    const g=Game.s; if(g.items.insight<1||this.answered||Elite.sealedOut(this)) return;
     // Nothing to burn on a true-or-false or a build: spending one there would
     // either answer the question outright or do nothing at all.
     if(!this.insightUseful()) return;
@@ -13038,7 +13119,7 @@ const Battle = {
     Anim.float(560, H-290, 'READ', '#8ad4ff');
   },
   useRage(){
-    const g=Game.s; if(g.items.rage<1||this.rage) return;
+    const g=Game.s; if(g.items.rage<1||this.rage||Elite.sealedOut(this)) return;
     g.items.rage--; this.rage=true; this.itemUsed=true;
     Anim.float(220,H-260,'RAGE!','#ff9c3d',true); Sfx.good();
     Game.save(); this.renderPowers();
@@ -13144,6 +13225,10 @@ const Battle = {
     if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }
     const bb=Elite.barbTele(this);
     if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }
+    const th=Elite.thiefTele(this);
+    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }
+    const se=Elite.sealTele(this);
+    if(se){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+se; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13472,6 +13557,8 @@ const Battle = {
     Elite.built(this, ok);   // and an answer an exacting elite had built
     Elite.climbNote(this, ok);   // and a climbing elite climbs a step on a right answer, down one on a miss
     Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer
+    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row
+    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss
     Reach.note(this, ok);   // and a riddle reached a step higher
     if(ok){
       this.combo++;
@@ -13949,11 +14036,14 @@ const Battle = {
     // the first victory of a sitting pays a tenth more gold for each day in a row, up to seven
     const eGold=Hearth.gold(this, g, gold);
     g.gold+=eGold;
-    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold);
+    // a thieving elite keeps what it still holds, taken off the win's gold
+    const tKept=Elite.kept(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold), tGold=-tKept;
+    g.gold=Math.max(0, g.gold+tGold);
+    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold);
     // every fifth victory this sitting is a milestone with a sure chest
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
-    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, this);   // a dicer: double or nothing on the purse
+    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a dicer: double or nothing on the purse
     const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
@@ -14038,6 +14128,8 @@ const Battle = {
           ${Elite.twinLine(this)}
           ${Elite.regrowLine(this)}
           ${Elite.barbLine(this)}
+          ${Elite.thiefLine(this, tKept)}
+          ${Elite.sealLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -14080,9 +14172,9 @@ const Battle = {
       LevelBar.fill(lvl);   // and the way to the next level fills
       Haul.fold(document.getElementById('haul'));   // and the bonuses list, folded past the first few
       if(drop) setTimeout(()=>Chest.open(drop), 700);
-      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold, 900);
+      countUp(document.getElementById('rGold'), gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, 900);
       countUp(document.getElementById('rXp'),   xp+fXp,   900);
-      for(let i=0;i<Math.min(8,Math.ceil((gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold)/25));i++) Sfx.coin(i);
+      for(let i=0;i<Math.min(8,Math.ceil((gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold)/25));i++) Sfx.coin(i);
       Haptic.win();
       if(ups) Celebrate.banner('LEVEL '+g.lvl, 'Maximum health now '+g.maxHp, 'var(--gold)', ()=>Sfx.level());
       else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH', 'six in a row: half again the gold', '#ff9c3d', ()=>Sfx.milestone());
@@ -17111,12 +17203,12 @@ const Arena = {
      comes as an elite with one twist, rolled as the wave before falls and
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
-     and so are twinned, since a wave falls once, and regrowing and barbed,
-     since the blows a wave takes and gives are counted on its card. An elite wave
+     and so are twinned, since a wave falls once, and regrowing, barbed and
+     thieving, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
@@ -20996,7 +21088,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔬 L'Hôpital Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">A ratio gives 0/0 at a point. Close in and watch it head for the ratio of the slopes, and catch the one ratio where that rule gives the wrong answer. Then turn it round: see a 0/0 ratio, and pick which of four numbers is its limit. Or sort them: four ratios, and which are 0/0 and need the rule.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">A ratio gives 0/0 at a point. Close in and watch it head for the ratio of the slopes, and catch the one ratio where that rule gives the wrong answer. Then turn it round: see a 0/0 ratio, and pick which of four numbers is its limit. Or sort them: four ratios, and which are 0/0 and need the rule. Or find the slip: see a limit worked out by the rule, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeHopital" style="width:auto;margin-top:8px" onclick="Hopital.open()">Open the L'Hôpital workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -21036,7 +21128,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔎 Newton's Method Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Slide down a tangent to the axis, again and again, and run a root down in a few steps, or watch the method stall on a flat tangent or loop for ever. Then turn it round: see a curve and a first guess, and pick which of four numbers is the next guess. Or call it: see four curves, each with a first guess, and say whether the step goes left or right, stays put at a root, or sticks on a flat tangent.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Slide down a tangent to the axis, again and again, and run a root down in a few steps, or watch the method stall on a flat tangent or loop for ever. Then turn it round: see a curve and a first guess, and pick which of four numbers is the next guess. Or call it: see four curves, each with a first guess, and say whether the step goes left or right, stays put at a root, or sticks on a flat tangent. Or find the slip: see Newton’s next guess worked, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeNewton" style="width:auto;margin-top:8px" onclick="Newton.open()">Open the Newton's method workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -21156,7 +21248,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪟 Trapezoid Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x², 4x − x² or a line into 1 to 16 strips and add the trapezoids: over a curve that bends up, under one that bends down, exact on a line, and a quarter the gap each time the strips double. Then turn it round: see a curve, its strips and their heights, and pick which of four numbers is T. Or call it over or under: see four curves cut into strips, and say whether each T is over the area, under it, or exact.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the area under x², 4x − x² or a line into 1 to 16 strips of trapezoids: over a curve that bends up, under one that bends down, exact on a line, and a quarter the gap as the strips double. Then turn it round: see a curve, its strips and their heights, and pick which of four numbers is T. Or call it over or under: see four curves cut into strips, and say whether each T is over the area, under it, or exact. Or find the slip: see T worked out, and find the line that goes wrong.</div>
          <button class="btn sm" id="tomeTrap" style="width:auto;margin-top:8px" onclick="Trap.open()">Open the trapezoid workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -28667,6 +28759,124 @@ const NewtonPick = {
   }
 };
 
+/* -------------------- find the slip (Newton's method workshop) -------------------- */
+/* Find the slip. A curve f(x) = px² + qx + r and a first guess x₀, and
+   Newton's next guess worked in four lines: the height f(x₀), the slope
+   f′(x₀), the step x₁ = x₀ − f(x₀)/f′(x₀), and the step worked out. One line
+   holds a slip people make (a negative x₀ squared to a negative, the 2 the
+   power brings down left out, the step added, or x₀ − f taken before the
+   division) and every line after it follows from that slip correctly, so
+   the answer comes out wrong. Tap the line that goes wrong. A line that
+   holds is shut and says why; the slip, found, is named and put right, and
+   x₁ is checked on the tangent. Nothing is saved. */
+const NewtonSlip = {
+  SLIPS:['sq','two','plus','order'],
+  RULE:'Newton’s next guess is worked line by line: the height f(x₀), then the slope f′(x₀), then the step x₁ = x₀ − f(x₀)/f′(x₀), then that step worked out. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>NewtonPick,
+  at(s){ return {sq:0, two:1, plus:2, order:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [p,q,r]=S.f, X=S.x0;
+    const F = (s==='sq' ? -p*X*X : p*X*X)+q*X+r;     // the height, with x₀² kept positive or not
+    const m = s==='two' ? p : 2*p;                    // the x² term's slope, with the 2 brought down or not
+    const D = m*X+q;                                  // the slope at x₀
+    const sg = s==='plus' ? 1 : -1;                   // the step taken away, or added
+    const W = s==='order' ? this.P().frac(X-F,D) : this.P().frac(X*D+sg*F,D);
+    return {F, m, D, sg, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S)), [p]=S.f;
+    if(!v.D || !r.D || !r.F) return false;            // nothing divided by 0, and a guess that is not already a root
+    if(S.slip==='sq' && !(S.x0<0 && p)) return false;  // a negative to square
+    if(S.slip==='two' && !(S.x0 && p)) return false;   // a 2 that counts
+    if(Math.abs(r.F)>15 || Math.abs(r.D)>12 || Math.abs(v.F)>30) return false;
+    if([v.W,r.W].some(f=>Math.abs(f[0])>40 || f[1]>40)) return false;
+    return this.P().fs(v.W)!==this.P().fs(r.W);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const S={f:[R.pick([1,1,2,-1]), R.i(-4,4), R.i(-6,6)], x0:R.i(-3,3), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {f:[1,0,-2], x0:2, slip:'plus'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || [S.x0,...S.f].join()!==[prev.x0,...prev.f].join()) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  q(S){ return `f(x) = ${this.P().poly(S.f)}, first guess x₀ = ${neg(S.x0)}: Newton’s next guess`; },
+  lines(S){
+    const F=this.P(), v=this.carry(S), X=neg(S.x0);
+    return [
+      `Height: f(${X}) = ${neg(v.F)}`,
+      `Slope: f′(x) = ${F.poly([0,v.m,S.f[1]])}, so f′(${X}) = ${neg(v.D)}`,
+      `Step: x₁ = x₀ ${v.sg<0?'−':'+'} f(x₀)/f′(x₀) = ${X} ${v.sg<0?'−':'+'} ${F.pn(v.F)}/${F.pn(v.D)}`,
+      `So x₁ = ${F.fs(v.W)}`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), [p,q,r]=S.f, X=S.x0;
+    if(i===0) return `Line 1 holds: (${neg(X)})² = ${X*X}, so f(${neg(X)}) = ${F.pn(p)} × ${X*X} + ${F.pn(q)} × ${F.pn(X)} + ${F.pn(r)} = ${neg(v.F)}.`;
+    if(i===1) return `Line 2 holds: the power brings its 2 down, so ${F.poly([p,0,0])} gives ${F.poly([0,2*p,0])}${q ? `, ${F.poly([0,q,0])} gives ${neg(q)}` : ''}, and a number on its own gives 0. At ${neg(X)} that is ${neg(v.D)}.`;
+    if(i===2) return `Line 3 holds: the tangent meets the axis f(x₀)/f′(x₀) back toward the root, so the step is taken away from x₀, with f(x₀) and f′(x₀) as lines 1 and 2 have them.`;
+    return `Line 4 holds: only f(x₀) is divided by f′(x₀), so ${neg(X)} ${v.sg<0?'−':'+'} ${F.pn(v.F)}/${F.pn(v.D)} = (${neg(X)} × ${F.pn(v.D)} ${v.sg<0?'−':'+'} ${F.pn(v.F)})/${F.pn(v.D)} = ${F.fs(v.W)}.`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), [p,q]=S.f, X=S.x0;
+    if(S.slip==='sq') return `Line 1 is the slip: it takes (${neg(X)})² as ${neg(-X*X)}. A negative number squared is positive: (${neg(X)})² = ${X*X}, so f(${neg(X)}) = ${neg(T.F)}.`;
+    if(S.slip==='two') return `Line 2 is the slip: it takes ${F.poly([p,0,0])} to ${F.poly([0,p,0])}, leaving out the 2 the power brings down. ${F.poly([p,0,0])} gives ${F.poly([0,2*p,0])}, so f′(x) = ${F.poly([0,2*p,q])} and f′(${neg(X)}) = ${neg(T.D)}.`;
+    if(S.slip==='plus') return `Line 3 is the slip: it adds the step. The tangent meets the axis back toward the root, so f(x₀)/f′(x₀) is taken away: x₁ = ${neg(X)} − ${F.pn(T.F)}/${F.pn(T.D)}.`;
+    return `Line 4 is the slip: it takes ${F.pn(T.F)} from ${neg(X)} before dividing, as (${neg(X)} − ${F.pn(T.F)})/${F.pn(T.D)}. Only f(x₀) is divided by f′(x₀).`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S));
+    return `${this.named(S)} Done right, x₁ = ${F.fs(T.W)}, and the tangent checks it: ${F.tangent(S)} is 0 at x = ${F.fs(T.W)}, so x₁ is where it meets the axis. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('STEP MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Newton.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="nssQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">${this.q(S)}</div>`;
+    out+=`<div id="nssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="NewtonSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="nssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Which way next? The Newton's method workshop's third mode ----------
    Four curves given by their formulas, each with a first guess x₀, and the
    player calls where Newton's step takes it: left, right, nowhere because
@@ -28946,11 +29156,11 @@ const Newton = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('nwTab').innerHTML=[['hand','🔎 Step by hand','Slide down the tangents by hand and watch the guesses'],['pick','🎯 Which x₁?','See a curve and a first guess, and pick which of four numbers is the next guess'],['turn','🧭 Which way next?','See four curves, each with a first guess, and call where Newton’s step takes it']]
+    document.getElementById('nwTab').innerHTML=[['hand','🔎 Step by hand','Slide down the tangents by hand and watch the guesses'],['pick','🎯 Which x₁?','See a curve and a first guess, and pick which of four numbers is the next guess'],['turn','🧭 Which way next?','See four curves, each with a first guess, and call where Newton’s step takes it'],['slip','🔎 Find the slip','See Newton’s next guess worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Newton.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['nwCurves','nwFig','nwStep','nwRead','nwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('nkBox').innerHTML=!pick ? '' : this.tab==='pick' ? NewtonPick.html() : NewtonTurn.html();
+    document.getElementById('nkBox').innerHTML=!pick ? '' : this.tab==='pick' ? NewtonPick.html() : this.tab==='turn' ? NewtonTurn.html() : NewtonSlip.html();
     if(pick) return;
     const C=this.curve(), xs=this.path(), n=xs.length-1, X=xs[n], F=this.f(X), D=this.fp(X);
     document.getElementById('nwCurves').innerHTML=this.CURVES.map((c,i)=>
@@ -29786,11 +29996,11 @@ const Hopital = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('hpTab').innerHTML=[['hand','🔬 Close in by hand','Close in on the point by hand and watch the ratio'],['pick','🎯 Which limit?','See a 0/0 ratio, and pick which of four numbers is its limit'],['sort','🚦 Rule or plug in?','See four ratios, and sort which are 0/0 and need the rule and which plug straight in']]
+    document.getElementById('hpTab').innerHTML=[['hand','🔬 Close in by hand','Close in on the point by hand and watch the ratio'],['pick','🎯 Which limit?','See a 0/0 ratio, and pick which of four numbers is its limit'],['sort','🚦 Rule or plug in?','See four ratios, and sort which are 0/0 and need the rule and which plug straight in'],['slip','🔎 Find the slip','See a 0/0 limit worked out by the rule, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Hopital.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['hpSets','hpFig','hpStep','hpRead','hpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('hkBox').innerHTML=!pick ? '' : this.tab==='pick' ? HopPick.html() : HopSort.html();
+    document.getElementById('hkBox').innerHTML=!pick ? '' : this.tab==='pick' ? HopPick.html() : this.tab==='sort' ? HopSort.html() : HopSlip.html();
     if(pick) return;
     const S=this.set(), x=this.x(), X=this.num(x);
     document.getElementById('hpSets').innerHTML=this.SETS.map((s,i)=>
@@ -29814,6 +30024,132 @@ const Hopital = {
         Celebrate.banner('MASTER OF 0/0','every limit run down','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* -------------------- find the slip (L'Hôpital workshop) -------------------- */
+/* Find the slip. A ratio of two quadratics that gives 0/0 at x = a, and its
+   limit worked by the rule in four lines: the top differentiated, the bottom
+   differentiated, both slopes taken at a, and the one divided by the other.
+   One line holds a slip people make (the 2 the power brings down left out,
+   the bottom's constant kept as if it had a slope, the slopes taken at 0
+   instead of at a, or the ratio turned upside down) and every line after it
+   follows from that slip correctly, so the answer comes out wrong. Tap the
+   line that goes wrong. A line that holds is shut and says why; the slip,
+   found, is named and put right, and the limit is checked by the ratio
+   itself a hair from a. Nothing is saved. */
+const HopSlip = {
+  SLIPS:['two','const','zero','flip'],
+  RULE:'The limit is worked by L\'Hôpital\'s rule line by line: the top differentiated, then the bottom, then both slopes taken at the point x heads for, then the one divided by the other. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  H:0.001,
+  P:()=>HopPick,
+  at(s){ return {two:0, const:1, zero:2, flip:3}[s]; },
+  // mx + c, as the workshop writes it
+  lin(m,c){ return this.P().poly([0,m,c]); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, f=S.f, g=S.g;
+    const fm = s==='two' ? f[0] : 2*f[0];          // the x² term's slope, with the 2 brought down or not
+    const gc = s==='const' ? g[1]+g[2] : g[1];      // the bottom's slope, with its constant kept or not
+    const X = s==='zero' ? 0 : S.a;                  // where the slopes are taken
+    const N=fm*X+f[1], D=2*g[0]*X+gc;               // f′ and g′ there
+    const W = s==='flip' ? this.P().frac(D,N) : this.P().frac(N,D);
+    return {fm, gc, X, N, D, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!v.D || !v.N || !r.D || !r.N) return false;   // nothing divided by 0, and no 0 to divide
+    if(S.slip==='zero' && !S.a) return false;         // a point that is not 0
+    if([v.W,r.W].some(f=>Math.abs(f[0])>40 || f[1]>40)) return false;
+    return this.P().fs(v.W)!==this.P().fs(r.W);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip);
+    const s=kinds[R.i(0,kinds.length-1)], F=this.P();
+    for(let t=0;t<500;t++){
+      const a=R.i(1,3)*(R.i(0,1)?1:-1), p=R.i(-3,3), q=R.i(-3,3);
+      if(p===a || q===a || p===q) continue;
+      const S={a, f:F.expand(R.i(1,2),a,p), g:F.expand(R.i(1,2),a,q), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:1, f:[1,-3,2], g:[1,1,-2], slip:'flip'};
+  },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || [S.a,...S.f,...S.g].join()!==[prev.a,...prev.f,...prev.g].join()) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  q(S){ const F=this.P(); return `The limit of (${F.poly(S.f)}) / (${F.poly(S.g)}) as x → ${neg(S.a)}, where top and bottom are both 0`; },
+  lines(S){
+    const F=this.P(), v=this.carry(S), {f,g}=S;
+    return [
+      `Top: f(x) = ${F.poly(f)}, so f′(x) = ${this.lin(v.fm,f[1])}`,
+      `Bottom: g(x) = ${F.poly(g)}, so g′(x) = ${this.lin(2*g[0],v.gc)}`,
+      `At x = ${neg(v.X)}: f′(${neg(v.X)}) = ${neg(v.N)} and g′(${neg(v.X)}) = ${neg(v.D)}`,
+      `So the limit is ${F.fs(v.W)}`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), {f,g}=S;
+    if(i===0) return `Line 1 holds: the power brings its 2 down, so ${F.poly([f[0],0,0])} gives ${this.lin(2*f[0],0)}, ${f[1] ? `${this.lin(f[1],0)} gives ${neg(f[1])}, ` : ''}and a number on its own gives 0.`;
+    if(i===1) return `Line 2 holds: ${F.poly([g[0],0,0])} gives ${this.lin(2*g[0],0)}, ${g[1] ? `${this.lin(g[1],0)} gives ${neg(g[1])}, ` : ''}and a number on its own gives 0.`;
+    if(i===2) return `Line 3 holds: with f′ and g′ as lines 1 and 2 have them, at x = ${neg(v.X)} the top's slope is ${neg(v.N)} and the bottom's is ${neg(v.D)}.`;
+    return `Line 4 holds: the limit is the top's slope over the bottom's, ${neg(v.N)} ÷ ${F.pn(v.D)} = ${F.fs(v.W)}.`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), {f,g,a}=S;
+    if(S.slip==='two') return `Line 1 is the slip: it takes ${F.poly([f[0],0,0])} to ${this.lin(f[0],0)}, leaving out the 2 the power brings down. ${F.poly([f[0],0,0])} gives ${this.lin(2*f[0],0)}, so f′(x) = ${this.lin(T.fm,f[1])}.`;
+    if(S.slip==='const') return `Line 2 is the slip: it keeps the ${neg(g[2])}. A number on its own never changes, so its slope is 0, and g′(x) = ${this.lin(2*g[0],T.gc)}.`;
+    if(S.slip==='zero') return `Line 3 is the slip: it takes the slopes at x = 0. The limit asks about x closing in on ${neg(a)}, so they are taken there: f′(${neg(a)}) = ${neg(T.N)} and g′(${neg(a)}) = ${neg(T.D)}.`;
+    return `Line 4 is the slip: it turns the ratio upside down. The top's slope goes on top: ${neg(T.N)} ÷ ${F.pn(T.D)}.`;
+  },
+  // the ratio itself, a hair from a
+  ratio(S,x){ const e=([p,q,r])=>p*x*x+q*x+r; return e(S.f)/e(S.g); },
+  near(S){ return this.ratio(S, S.a+this.H); },
+  r2(n){ const r=Math.round(n*100)/100; return neg(Object.is(r,-0)?0:r); },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S));
+    return `${this.named(S)} Done right, the limit is ${F.fs(T.W)}, and the ratio checks it: at x = ${neg(S.a)} + 0.001 it is ≈ ${this.r2(this.near(S))}, and ${F.fs(T.W)} is ≈ ${this.r2(T.N/T.D)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('RATIO MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Hopital.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="hssQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">${this.q(S)}</div>`;
+    out+=`<div id="hssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="HopSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="hssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
   }
 };
 
@@ -45278,6 +45614,127 @@ const TrapPick = {
   }
 };
 
+/* -------------------- find the slip (trapezoid workshop) -------------------- */
+/* Find the slip. A curve c·x² + k on [a, b], cut into n strips, and the
+   trapezoid estimate T worked in four lines: the strip width h, the heights
+   at the strip edges, the sum with the end heights once and the inside ones
+   twice, and T = h/2 times that sum. One line holds a slip people make (the
+   width divided by the number of heights instead of strips, c·x² taken as
+   (c·x)², the inside heights left single, or h where the rule has h/2) and
+   every line after it follows from that slip correctly, so T comes out
+   wrong. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip, found, is named and put right, and T is set beside the
+   exact area it overshoots. Nothing is saved. */
+const TrapSlip = {
+  SLIPS:['width','sq','double','half'],
+  RULE:'T is worked line by line: the strip width h = (b − a)/n, then the heights f(x) at the strip edges, then their sum with the end heights once and the inside ones twice, then T = h/2 × that sum. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>TrapPick,
+  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, n=S.n, a=[S.a,1], W=F.add(F.b(S),[-S.a,1]);
+    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;              // the width, over the strips or over the heights
+    const xs=[...Array(n+1)].map((_,i)=>F.add(a,F.mul([i,1],h)));
+    const ys=xs.map(x=>{ const cx=F.mul([S.c,1],x);                          // c·x², or (c·x)²
+      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });
+    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);        // the inside heights twice, or once
+    const sum=F.sum(ys.map((y,i)=>F.mul([wt[i],1],y)));
+    const by = s==='half' ? h : F.mul(h,[1,2]);                             // h/2, or h
+    return {h, xs, ys, wt, sum, by, T:F.mul(by,sum)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a fraction a hand can carry: nothing over 999 on top or 32 underneath
+  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },
+  ok(S){
+    const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
+    if(![v,r].every(c=>[c.h, ...c.xs, ...c.ys, c.sum, c.T].every(f=>this.small(f)))) return false;
+    return F.fs(v.T)!==F.fs(r.T);
+  },
+  HS:[[1,2],[1,1],[1,1],[2,1]],
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const n=R.i(2,4), h=this.HS[R.i(0,3)];
+      if(n*h[0]/h[1]>4) continue;
+      const S={c:(s==='sq' ? [2,3] : [1,1,2,3])[R.i(0,s==='sq' ? 1 : 3)], k:R.i(0,3), a:R.i(0,1), n, h, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:2, k:1, a:0, n:2, h:[1,1], slip:'half'};
+  },
+  same(A,B){ return A.c===B.c && A.k===B.k && A.a===B.a && A.n===B.n && A.h[0]===B.h[0] && A.h[1]===B.h[1]; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  lines(S){
+    const F=this.P(), v=this.carry(S), n=S.n;
+    return [
+      `Width: h = (${F.fs(F.b(S))} − ${neg(S.a)})/${S.slip==='width' ? n+1 : n} = ${F.fs(v.h)}`,
+      `Heights: at x = ${v.xs.map(x=>F.fs(x)).join(', ')}, f = ${v.ys.map(y=>F.fs(y)).join(', ')}`,
+      `Sum: ${v.ys.map((y,i)=>v.wt[i]===2 ? `2 × ${F.pb(y)}` : F.fs(y)).join(' + ')} = ${F.fs(v.sum)}`,
+      `So T = ${S.slip==='half' ? 'h' : 'h/2'} × ${F.pb(v.sum)} = ${F.pb(v.by)} × ${F.pb(v.sum)} = ${F.fs(v.T)}`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), n=S.n, W=F.add(F.b(S),[-S.a,1]), x1=v.xs[1];
+    if(i===0) return `Line 1 holds: ${n} strips share the ${F.fs(W)} from ${neg(S.a)} to ${F.fs(F.b(S))} equally, so each is ${F.pb(W)}/${n} = ${F.fs(v.h)} wide. The strips are counted, not the ${n+1} heights at their edges.`;
+    if(i===1) return `Line 2 holds: the strip edges sit ${F.fs(v.h)} apart from x = ${neg(S.a)}, and each height is ${F.fw(S)} there, x squared first: at x = ${F.fs(x1)}, ${S.c===1 ? '' : `${S.c} × `}${F.pb(x1)}²${S.k ? ` + ${S.k}` : ''} = ${F.fs(v.ys[1])}.`;
+    if(i===2) return `Line 3 holds: the end heights count once and the inside ones twice, since each inside height is the edge of two strips and so a side of two trapezoids.`;
+    return `Line 4 holds: each trapezoid is h wide times half the sum of its two sides, so T is h/2 times line 3: ${F.pb(v.by)} × ${F.pb(v.sum)} = ${F.fs(v.T)}.`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), n=S.n, W=F.add(F.b(S),[-S.a,1]), x1=T.xs[1], c=S.c;
+    if(S.slip==='width') return `Line 1 is the slip: it divides by ${n+1}, the number of heights, where the rule divides by ${n}, the number of strips. ${n} strips over a width of ${F.fs(W)} are ${F.pb(W)}/${n} = ${F.fs(T.h)} wide each.`;
+    if(S.slip==='sq') { const w=F.mul([c,1],x1); return `Line 2 is the slip: it squares ${c}x as a whole, (${c}x)², where ${c}x² squares x alone and then multiplies by ${c}. At x = ${F.fs(x1)} that is ${c} × ${F.pb(x1)}²${S.k ? ` + ${S.k}` : ''} = ${F.fs(T.ys[1])}, not ${F.pb(w)}²${S.k ? ` + ${S.k}` : ''} = ${F.fs(F.add(F.mul(w,w),[S.k,1]))}.`; }
+    if(S.slip==='double') return `Line 3 is the slip: it adds the inside heights once. Each is the edge of two strips, so it counts twice: ${T.ys.map((y,i)=>T.wt[i]===2 ? `2 × ${F.pb(y)}` : F.fs(y)).join(' + ')} = ${F.fs(T.sum)}.`;
+    return `Line 4 is the slip: it multiplies by h where the rule has h/2. A trapezoid's area is its width times half the sum of its two sides, so T = ${F.pb(T.by)} × ${F.pb(T.sum)}.`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S)), A=F.v(S,'exact'), gap=F.add(T.T,[-A[0],A[1]]);
+    return `${this.named(S)} Done right, T = ${F.fs(T.T)}. The exact area is ${F.fs(A)}, so T is over by ${F.fs(gap)}: ${F.fw(S)} bends up, and every straight top runs above it. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('STRIP MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Trap.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const F=this.P(), r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="tzsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">f(x) = ${F.fw(S)} on [${neg(S.a)}, ${F.fs(F.b(S))}], cut into ${S.n} strips</div>`;
+    out+=`<div id="tzsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="TrapSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="tzsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Over or under? The trapezoid workshop's third mode ----------
    Four curves, each cut into strips, and the player calls the trapezoid
    estimate T over the area, under it, or exact. Each trapezoid's top is a
@@ -45576,11 +46033,11 @@ const Trap = {
   tab:'hand', // cut by hand, or which estimate
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tzwTab').innerHTML=[['hand','🪟 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?','See a curve, its strips and their heights, and pick which number is the trapezoid estimate'],['turn','🔺 Over or under?','See four curves cut into strips, and call each trapezoid estimate over the area, under it, or exact']]
+    document.getElementById('tzwTab').innerHTML=[['hand','🪟 Cut by hand','Cut the area into strips by hand'],['pick','🎯 Which estimate?','See a curve, its strips and their heights, and pick which number is the trapezoid estimate'],['turn','🔺 Over or under?','See four curves cut into strips, and call each trapezoid estimate over the area, under it, or exact'],['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Trap.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tzwSets','tzwFig','tzwMoveRow','tzwRead','tzwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('tzqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrapPick.html() : TrapTurn.html();
+    document.getElementById('tzqBox').innerHTML=!pick ? '' : this.tab==='pick' ? TrapPick.html() : this.tab==='turn' ? TrapTurn.html() : TrapSlip.html();
     if(pick) return;
     document.getElementById('tzwSets').innerHTML=this.CURVES.map((c,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.ci}" onclick="Trap.pick(${i})" aria-label="Cut the area under ${c.name}">${c.btn}</button>`).join('');

@@ -155,6 +155,8 @@ const SUITES = [
   require('./play/twinelite'),  // a fourteenth elite twist: fell it and its twin steps in at half health
   require('./play/regrowelite'),  // a fifteenth elite twist: it regrows after every riddle until three right in a row cut its roots
   require('./play/barbelite'),  // a sixteenth elite twist: every miss leaves a barb that pricks until a right answer pulls it out
+  require('./play/thiefelite'),  // a seventeenth elite twist: every miss takes a handful of the win's gold, and two right in a row win one back
+  require('./play/sealelite'),  // an eighteenth elite twist: the satchel is sealed until two right in a row break it, and every miss seals it again
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -412,6 +414,7 @@ const SUITES = [
   require('./play/simpturn'),  // see four curves cut into strips, call whether Simpson's estimate is over the area, exact or under
   require('./play/trappick'),  // see a curve and its heights, pick which number is the trapezoid estimate
   require('./play/trapturn'),  // see four curves cut into strips, call each estimate over, exact or under
+  require('./play/trapslip'),  // see a trapezoid estimate worked in four lines, and find the line where it goes wrong
   require('./play/stretchpick'), // see y(0) and y one stretch on, pick which of four numbers is y later
   require('./play/wsindex'), // every workshop one tap from the top of the Tome
   require('./play/slopematch'), // see f, pick which of three graphs is f′
@@ -455,8 +458,10 @@ const SUITES = [
   require('./play/elimpick'), // see two rows, pick which of four numbers k clears x
   require('./play/hoppick'), // see a 0/0 ratio, pick which of four numbers is its limit
   require('./play/hopsort'), // see four ratios, and sort which are 0/0 and need the rule and which plug straight in
+  require('./play/hopslip'), // see a 0/0 limit worked by the rule in four lines, and find the line where it goes wrong
   require('./play/newtonpick'), // see a curve and a first guess, pick which of four numbers is the next guess
   require('./play/newtonturn'), // see four curves with a first guess each, call where each Newton step goes
+  require('./play/newtonslip'), // see Newton's next guess worked in four lines, and find the line where it goes wrong
   require('./play/avgpick'), // see a curve and its area, pick which of four numbers is its average value
   require('./play/avgturn'), // see four curves, call each average above f at the middle, equal to it or below it
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum

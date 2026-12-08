@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeHopital');
     t.eq('the L\'Hôpital workshop opens', await t.screen(), 's-hopital');
     await t.tapText(/Rule or plug in\?/);
-    t.eq('rule or plug in is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('rule or plug in is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the ratios, the drawing, the stepper, the readout and the goals step aside', away);
 

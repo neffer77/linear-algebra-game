@@ -1,100 +1,76 @@
 {
-  "change": "Barbed elites: a sixteenth twist",
+  "change": "Find the slip: the trapezoid workshop's fourth mode",
   "mutations": [
     {
-      "name": "barbed: never in ORDER",
-      "find": "'climbing','twinned','regrowing','barbed'],",
-      "replace": "'climbing','twinned','regrowing'],",
+      "name": "trapslip: width slip divides by n",
+      "find": "    const h = s==='width' ? F.frac(W[0], W[1]*(n+1)) : S.h;",
+      "replace": "    const h = S.h;",
       "run": "verify"
     },
     {
-      "name": "barbed: no cap",
-      "find": "    } else if((B.barbs||0)<this.BARBS){ B.barbs=(B.barbs||0)+1;",
-      "replace": "    } else { B.barbs=(B.barbs||0)+1;",
+      "name": "trapslip: sq slip squares c·x",
+      "find": "      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });",
+      "replace": "      return F.f(S,x); });",
       "run": "verify"
     },
     {
-      "name": "barbed: a right answer pulls none",
-      "find": "      if((B.barbs||0)>0){ B.barbs--; B.pulled=(B.pulled||0)+1;",
-      "replace": "      if((B.barbs||0)>0){ B.pulled=(B.pulled||0)+1;",
+      "name": "trapslip: double slip doubles the inside",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===0 || i===n ? 1 : 2);",
       "run": "verify"
     },
     {
-      "name": "barbed: a meeting leaves a barb",
-      "find": "    if(!this.barbed(B) || meet) return;",
-      "replace": "    if(!this.barbed(B)) return;",
+      "name": "trapslip: half slip halves",
+      "find": "    const by = s==='half' ? h : F.mul(h,[1,2]);",
+      "replace": "    const by = F.mul(h,[1,2]);",
       "run": "verify"
     },
     {
-      "name": "barbed: a prick can fell",
-      "find": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);",
-      "replace": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp);",
+      "name": "trapslip: ends doubled too",
+      "find": "    const wt=ys.map((_,i)=>i===0 || i===n || s==='double' ? 1 : 2);",
+      "replace": "    const wt=ys.map((_,i)=>i===n || s==='double' ? 1 : 2);",
       "run": "verify"
     },
     {
-      "name": "barbed: one barb pricks for all",
-      "find": "    const n=Math.min(B.barbs*this.pricksBy(), Game.s.hp-1);",
-      "replace": "    const n=Math.min(this.pricksBy(), Game.s.hp-1);",
+      "name": "trapslip: line numbers off by one",
+      "find": "  at(s){ return {width:0, sq:1, double:2, half:3}[s]; },",
+      "replace": "  at(s){ return {width:0, sq:2, double:1, half:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "barbed: a felled foe pricks",
-      "find": "    if(!this.barbed(B) || !((B.barbs||0)>0) || !(B.ehp>0) || !(Game.s.hp>1)) return 0;",
-      "replace": "    if(!this.barbed(B) || !((B.barbs||0)>0) || !(Game.s.hp>1)) return 0;",
+      "name": "trapslip: big fractions",
+      "find": "  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },",
+      "replace": "  small(f){ return Math.abs(f[0])<=999; },",
       "run": "verify"
     },
     {
-      "name": "barbed: pricks by the foe's health",
-      "find": "  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.maxHp)||0)*this.BARB)); },",
-      "replace": "  pricksBy(){ return Math.max(1, Math.round(((Game.s && Game.s.hp)||0)*this.BARB)); },",
+      "name": "trapslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];",
       "run": "verify"
     },
     {
-      "name": "barbed: in the arena",
-      "find": "  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed' && B.mode==='campaign'; },",
-      "replace": "  barbed(B){ return !!B && !!B.foe && B.foe.elite==='barbed'; },",
+      "name": "trapslip: the same curve twice",
+      "find": "    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }",
+      "replace": "    S=this.build(prev && prev.slip);",
       "run": "verify"
     },
     {
-      "name": "barbed: never pricks",
-      "find": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n",
+      "name": "trapslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('STRIP MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "trapslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See a trapezoid estimate worked out, and find the line where it goes wrong']]",
+      "replace": "]",
+      "run": "verify"
+    },
+    {
+      "name": "trapslip: Tome silent",
+      "find": " Or find the slip: see T worked out, and find the line that goes wrong.",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: never noted",
-      "find": "    Elite.barbNote(this, ok, this.lessonIs('meet'));   // and a barbed elite leaves a barb on a miss, pulled out by a right answer\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: barbs carried between fights",
-      "find": "    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: card silent",
-      "find": "          ${Elite.barbLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: tele silent",
-      "find": "    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: in the arena's waves",
-      "find": "k!=='twinned' && k!=='regrowing' && k!=='barbed'); },",
-      "replace": "k!=='twinned' && k!=='regrowing'); },",
-      "run": "verify"
-    },
-    {
-      "name": "barbed: card counts wrong",
-      "find": "You pulled out ${B.pulled||0} of ${t}",
-      "replace": "You pulled out ${B.pulled||0} of ${t+k}",
       "run": "verify"
     }
   ]

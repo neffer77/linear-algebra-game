@@ -44,7 +44,7 @@ module.exports = {
     await t.tap('tomeNewton');
     t.eq('the Newton workshop opens', await t.screen(), 's-newton');
     await t.tapText(/Which way next\?/);
-    t.eq('which way next is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('which way next is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 
