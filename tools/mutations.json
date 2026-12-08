@@ -1,112 +1,82 @@
 {
-  "change": "Gloating elites",
+  "change": "Find the slip in the dot product workshop",
   "mutations": [
     {
-      "name": "gloating: never rolled",
-      "find": "'brittle','gloating'],",
-      "replace": "'brittle'],",
+      "name": "dotslip: negneg slip multiplies right",
+      "find": "=>s==='negneg' && x<0 && y<0 ? -x*y : x*y), D=T[0]+T[1];",
+      "replace": "=>x*y), D=T[0]+T[1];",
       "run": "verify"
     },
     {
-      "name": "gloating: lands no harder",
-      "find": "(B && B.glHit ? this.GLOAT_HIT : 1)",
-      "replace": "(B && B.glHit ? 1 : 1)",
+      "name": "dotslip: len slip keeps v·v",
+      "find": "W=s==='len' ? Math.round(Math.sqrt(V[0]+V[1])) : V[0]+V[1];",
+      "replace": "W=V[0]+V[1];",
       "run": "verify"
     },
     {
-      "name": "gloating: lands triple",
-      "find": "  GLOAT_HIT:2,",
-      "replace": "  GLOAT_HIT:3,",
+      "name": "dotslip: flip slip keeps the scale upright",
+      "find": "const k=s==='flip' ? this.fr(W,D) : this.fr(D,W);",
+      "replace": "const k=this.fr(D,W);",
       "run": "verify"
     },
     {
-      "name": "gloating: a miss sets nothing off",
-      "find": "    if(!ok){ B.gloat=true; B.glGloats=(B.glGloats||0)+1; return false; }",
-      "replace": "    if(!ok){ B.glGloats=(B.glGloats||0)+1; return false; }",
+      "name": "dotslip: onto slip keeps v",
+      "find": "const on=s==='onto' ? S.u : S.v;",
+      "replace": "const on=S.v;",
       "run": "verify"
     },
     {
-      "name": "gloating: it stays off guard",
-      "find": "    B.gloat=false; B.glHit=true; B.glCaught=(B.glCaught||0)+1;",
-      "replace": "    B.glHit=true; B.glCaught=(B.glCaught||0)+1;",
+      "name": "dotslip: line numbers off by one",
+      "find": "  at(s){ return {negneg:0, len:1, flip:2, onto:3}[s]; },",
+      "replace": "  at(s){ return {negneg:1, len:2, flip:3, onto:0}[s]; },",
       "run": "verify"
     },
     {
-      "name": "gloating: a double lingers",
-      "find": "    if(!B) return false;\n    B.glHit=false;\n",
-      "replace": "    if(!B) return false;\n",
+      "name": "dotslip: u along v allowed",
+      "find": "    if(a*q===b*p) return false;                                      // u along v",
+      "replace": "    if(false) return false;                                      // u along v",
       "run": "verify"
     },
     {
-      "name": "gloating: every right lands double",
-      "find": "    if(!B.gloat) return false;\n    B.gloat=false; B.glHit=true;",
-      "replace": "    B.gloat=false; B.glHit=true;",
+      "name": "dotslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const v=this.VS",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const v=this.VS",
       "run": "verify"
     },
     {
-      "name": "gloating: a first meeting counts",
-      "find": "    if(!this.gloating(B) || meet) return false;",
-      "replace": "    if(!this.gloating(B)) return false;",
+      "name": "dotslip: the same pair twice",
+      "find": "v:[-3,4], slip:'negneg'};\n  },\n  same(A,B){ return A.u.join()===B.u.join() && A.v.join()===B.v.join(); },",
+      "replace": "v:[-3,4], slip:'negneg'};\n  },\n  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "gloating: in every mode",
-      "find": "  gloating(B){ return !!B && !!B.foe && B.foe.elite==='gloating' && B.mode==='campaign'; },",
-      "replace": "  gloating(B){ return !!B && !!B.foe && B.foe.elite==='gloating'; },",
+      "name": "dotslip: a division never cut down",
+      "find": "return f[0]===n && f[1]===d ? t : `${t} = ${this.fs(f)}`; },",
+      "replace": "return t; },",
       "run": "verify"
     },
     {
-      "name": "gloating: catches not counted",
-      "find": "B.glCaught=(B.glCaught||0)+1;\n    Anim.float",
-      "replace": "B.glCaught=(B.glCaught||0);\n    Anim.float",
+      "name": "dotslip: what is left not worked from the true shadow",
+      "find": "left=S.u.map((c,i)=>this.fr(c*r.sh[i][1]-r.sh[i][0],r.sh[i][1]));",
+      "replace": "left=S.u.map((c,i)=>this.fr(c*r.sh[i][1]+r.sh[i][0],r.sh[i][1]));",
       "run": "verify"
     },
     {
-      "name": "gloating: no float",
-      "find": "    Anim.float(610, H-300, 'OFF GUARD ×2', '#ffb3d9', true);\n",
-      "replace": "",
+      "name": "dotslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SHADOW MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SHADOW MENDER'",
       "run": "verify"
     },
     {
-      "name": "gloating: the tele never says it gloats",
-      "find": "    const say=B.gloat ? 'it is gloating over your miss",
-      "replace": "    const say=false ? 'it is gloating over your miss",
+      "name": "dotslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See a shadow worked out, and find the line where it goes wrong']]",
+      "replace": "]",
       "run": "verify"
     },
     {
-      "name": "gloating: not reset",
-      "find": "    this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "gloating: not noted",
-      "find": "    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "gloating: not said",
-      "find": "    const gl=Elite.gloatTele(this);\n",
-      "replace": "    const gl='';\n",
-      "run": "verify"
-    },
-    {
-      "name": "gloating: the card silent",
-      "find": "          ${Elite.gloatLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "gloating: the card counts gloats as catches",
-      "find": "      : `You caught it gloating ${t(c)}, each",
-      "replace": "      : `You caught it gloating ${t(g)}, each",
-      "run": "verify"
-    },
-    {
-      "name": "gloating: the Arena sends it",
-      "find": "k!=='brittle' && k!=='gloating'); },",
-      "replace": "k!=='brittle'); },",
+      "name": "dotslip: Tome silent",
+      "find": " Or find the slip: see a shadow worked out, and find the wrong line.</div>",
+      "replace": "</div>",
       "run": "verify"
     }
   ]
