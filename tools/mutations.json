@@ -1,154 +1,154 @@
 {
-  "change": "Find the slip in the log slope workshop",
+  "change": "Find the slip in the eigenvector hunt",
   "mutations": [
     {
-      "name": "lnslip: times and noY at each other's line",
-      "find": "at(s){ return {plus:0, chain:1, times:2, noY:3}[s]; },",
-      "replace": "at(s){ return {plus:0, chain:1, times:3, noY:2}[s]; },",
+      "name": "eigslip: cols and noL at each other's line",
+      "find": "at(s){ return {all:0, copy:1, cols:2, noL:3}[s]; },",
+      "replace": "at(s){ return {all:0, copy:1, cols:3, noL:2}[s]; },",
       "run": "verify"
     },
     {
-      "name": "lnslip: the plus slip never adds",
-      "find": "sg=s==='plus' ? 1 : -1, mid=",
-      "replace": "sg=-1, mid=",
+      "name": "eigslip: λ off every entry always",
+      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] : [[a-L,b],[c,d-L]];",
+      "replace": "const M=[[a-L,b-L],[c-L,d-L]];",
       "run": "verify"
     },
     {
-      "name": "lnslip: the chain slip keeps m",
-      "find": "mid=s==='chain' ? S.c : S.c*S.m;",
-      "replace": "mid=S.c*S.m;",
+      "name": "eigslip: the all slip never made",
+      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] : [[a-L,b],[c,d-L]];",
+      "replace": "const M=[[a-L,b],[c,d-L]];",
       "run": "verify"
     },
     {
-      "name": "lnslip: the times slip divides",
-      "find": "Y=s==='times' ? this.fr(top*bot,1) : this.fr(top,bot);",
-      "replace": "Y=this.fr(top,bot);",
+      "name": "eigslip: λ off the top row only",
+      "find": "const M=s==='all' ? [[a-L,b-L],[c-L,d-L]] :",
+      "replace": "const M=s==='all' ? [[a-L,b-L],[c,d-L]] :",
       "run": "verify"
     },
     {
-      "name": "lnslip: the noY slip multiplies by y",
-      "find": "Z:s==='noY' ? F : this.mul(Y,F)};",
-      "replace": "Z:this.mul(Y,F)};",
+      "name": "eigslip: the copy slip never made",
+      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
+      "replace": "v=[r1,(-r0)||0];",
       "run": "verify"
     },
     {
-      "name": "lnslip: the bottom's sign dropped from the slope",
-      "find": "this.fr(sg*S.e,U));\n    return {V, U",
-      "replace": "this.fr(-S.e,U));\n    return {V, U",
+      "name": "eigslip: v turned the wrong way",
+      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
+      "replace": "v=s==='copy' ? [r0,r1] : [-r1||0,r0];",
       "run": "verify"
     },
     {
-      "name": "lnslip: x + d may be 0 or below",
-      "find": "S.m*S.x+S.b<1 || S.x+S.d<1) return false;",
-      "replace": "S.m*S.x+S.b<1 || S.x+S.d<-99) return false;",
+      "name": "eigslip: v not turned",
+      "find": "v=s==='copy' ? [r0,r1] : [r1,(-r0)||0];",
+      "replace": "v=s==='copy' ? [r0,r1] : [r1,r0];",
       "run": "verify"
     },
     {
-      "name": "lnslip: mx + b may be 0 or below",
-      "find": "if(S.x<1 || S.m*S.x+S.b<1 || S.x+S.d<1)",
-      "replace": "if(S.x<1 || S.m*S.x+S.b<-99 || S.x+S.d<1)",
+      "name": "eigslip: the cols slip never made",
+      "find": "const Av=s==='cols' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] :",
+      "replace": "const Av=s==='never' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] :",
       "run": "verify"
     },
     {
-      "name": "lnslip: two pieces that are one",
-      "find": "    if(S.b===S.m*S.d) return false;                                // two pieces that are one",
-      "replace": "    if(false) return false;                                // two pieces that are one",
+      "name": "eigslip: Av always down the columns",
+      "find": "const Av=s==='cols' ? [a*v[0]+c*v[1], b*v[0]+d*v[1]] : [a*v[0]+b*v[1], c*v[0]+d*v[1]];",
+      "replace": "const Av=[a*v[0]+c*v[1], b*v[0]+d*v[1]];",
       "run": "verify"
     },
     {
-      "name": "lnslip: big numbers",
-      "find": "if(![v.Y, r.Y, v.Z, r.Z].every(f=>Math.abs(f[0])<=999 && f[1]<=300)) return false;",
-      "replace": "if(![v.Y, r.Y, v.Z, r.Z].every(f=>Math.abs(f[0])<=99999 && f[1]<=30000)) return false;",
+      "name": "eigslip: the noL slip never made",
+      "find": "W=s==='noL' ? v : Lv;",
+      "replace": "W=Lv;",
       "run": "verify"
     },
     {
-      "name": "lnslip: a slip that changes nothing",
-      "find": "    return this.fs(v.Z)!==this.fs(r.Z);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
-      "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
+      "name": "eigslip: λv written as v",
+      "find": "const Lv=[L*v[0]||0, L*v[1]||0], W=",
+      "replace": "const Lv=[v[0], v[1]], W=",
       "run": "verify"
     },
     {
-      "name": "lnslip: a slip may come twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3), c:",
+      "name": "eigslip: row 1 may be all 0",
+      "find": "    if(!r.r0 && !r.r1) return false;                                                // row 1 of A − λI is all 0\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "lnslip: a curve may come twice",
-      "find": "same(A,B){ return ['a','c','e','m','b','d','x'].every(k=>A[k]===B[k]); },",
-      "replace": "same(A,B){ return false; },",
+      "name": "eigslip: the check may pass after a slip",
+      "find": "    return !v.match;                                                                // the slip leaves the check failing",
+      "replace": "    return true;",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 1 always takes away",
-      "find": "${this.co(S.c)}ln(${this.lin(S.m,S.b)}) ${this.sg(v)} ",
-      "replace": "${this.co(S.c)}ln(${this.lin(S.m,S.b)}) − ",
+      "name": "eigslip: a slip may come twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const B=EigSpot.build()",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const B=EigSpot.build()",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 2 writes c·1",
-      "find": "const mid=S.slip==='chain' || S.m===1 ? String(S.c)",
-      "replace": "const mid=S.slip==='chain' ? String(S.c)",
+      "name": "eigslip: a round may come twice",
+      "find": "sameRound(P,Q){ return JSON.stringify(P.A)===JSON.stringify(Q.A) && P.L===Q.L; },",
+      "replace": "sameRound(P,Q){ return false; },",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 2 never shows the chain slip",
-      "find": "const mid=S.slip==='chain' || S.m===1 ? String(S.c)",
-      "replace": "const mid=S.m===1 ? String(S.c)",
+      "name": "eigslip: line 3 written along the rows",
+      "find": "${P(cols?c:b)}·${P(y)}, ${P(cols?b:c)}·${P(x)}",
+      "replace": "${P(b)}·${P(y)}, ${P(c)}·${P(x)}",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 3 always divides",
-      "find": "${S.slip==='times' ? '·' : ' ÷ '}${v.U}",
-      "replace": "${' ÷ '}${v.U}",
+      "name": "eigslip: line 4 always checks λv",
+      "find": "const head=S.slip==='noL' ? `Check: v =",
+      "replace": "const head=false ? `Check: v =",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 4 never stops at y′/y",
-      "find": "l4(S,v){ return S.slip==='noY' ?",
-      "replace": "l4(S,v){ return false ?",
+      "name": "eigslip: line 4 always says it fails",
+      "find": "${v.match ? '=' : '≠'} Av, so v ${v.match ? 'is' : 'is not'}",
+      "replace": "≠ Av, so v is not",
       "run": "verify"
     },
     {
-      "name": "lnslip: line 3 holds without its point",
-      "find": "`Line 3 holds: put x = ${S.x} into y itself: ${L[2]}.`",
-      "replace": "`Line 3 holds: put x into y itself: ${L[2]}.`",
+      "name": "eigslip: line 1 holds with no λ",
+      "find": "so with λ = ${neg(S.L)}: ${L[0]}.`;",
+      "replace": "so: ${L[0]}.`;",
       "run": "verify"
     },
     {
-      "name": "lnslip: chain slip names no m",
-      "find": "it leaves out the ${S.m} inside ${M}.",
-      "replace": "it leaves out the m inside ${M}.",
+      "name": "eigslip: copy slip not turned in its name",
+      "find": "it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${this.l2(R_,r)}.",
+      "replace": "it copies row 1 as v, but row 1 times itself is not 0. Turn it: swap its numbers and change one sign: ${this.l2(S,this.carry(S))}.",
       "run": "verify"
     },
     {
-      "name": "lnslip: done right shows the slipped y′",
-      "find": "Done right, y′ = ${this.fs(r.Z)} at x = ${S.x}",
-      "replace": "Done right, y′ = ${this.fs(this.carry(S).Z)} at x = ${S.x}",
+      "name": "eigslip: done right shows the slipped v",
+      "find": "Done right, v = ${this.vs(r.v)} and Av",
+      "replace": "Done right, v = ${this.vs(this.carry(S).v)} and Av",
       "run": "verify"
     },
     {
-      "name": "lnslip: another banner",
-      "find": "Celebrate.banner('LOG UNTANGLER',",
-      "replace": "Celebrate.banner('LOG TANGLER',",
+      "name": "eigslip: another banner",
+      "find": "Celebrate.banner('EIGEN MENDER',",
+      "replace": "Celebrate.banner('EIGEN FINDER',",
       "run": "verify"
     },
     {
-      "name": "lnslip: a pick does not redraw",
-      "find": "    LogDiff.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
+      "name": "eigslip: a pick does not redraw",
+      "find": "    Eigen.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"egslQ\"",
+      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"egslQ\"",
       "run": "verify"
     },
     {
-      "name": "lnslip: a shut line not told as holding",
-      "find": "onclick=\"LnSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"LnSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "eigslip: a shut line not told as holding",
+      "find": "onclick=\"EigSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"EigSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     },
     {
-      "name": "lnslip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? LnTurn.html() : LnSlip.html();",
-      "replace": ": LnTurn.html();",
+      "name": "eigslip: the tab opens the turn mode",
+      "find": ": this.mode==='turn' ? EigTurn.html() : EigSlip.html();",
+      "replace": ": EigTurn.html();",
       "run": "verify"
     }
   ]
