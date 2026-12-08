@@ -1,130 +1,124 @@
 {
-  "change": "Reeling elites",
+  "change": "Find the slip in the doubling workshop",
   "mutations": [
     {
-      "name": "reeling: reels after two",
-      "find": "  REEL:3,\n  reeling(B)",
-      "replace": "  REEL:2,\n  reeling(B)",
+      "name": "dbslip: the rule slip divides anyway",
+      "find": "    const e = s==='rule' ? X : s==='stretch'",
+      "replace": "    const e = s==='rule' ? S.n : s==='stretch'",
       "run": "verify"
     },
     {
-      "name": "reeling: a miss leaves the run",
-      "find": "    if(!ok){ B.reelRun=0; return; }\n    if(B.reels) return;",
-      "replace": "    if(!ok){ return; }\n    if(B.reels) return;",
+      "name": "dbslip: the stretch slip divides",
+      "find": "s==='stretch' ? X*S.T : S.n;",
+      "replace": "s==='stretch' ? S.n : S.n;",
       "run": "verify"
     },
     {
-      "name": "reeling: the run climbs while it reels",
-      "find": "    if(!ok){ B.reelRun=0; return; }\n    if(B.reels) return;",
-      "replace": "    if(!ok){ B.reelRun=0; return; }\n    ;",
+      "name": "dbslip: the power slip powers",
+      "find": "const P = s==='power' ? S.r*e : S.r**e;",
+      "replace": "const P = s==='power' ? S.r**e : S.r**e;",
       "run": "verify"
     },
     {
-      "name": "reeling: a first meeting counts",
-      "find": "    if(!this.reeling(B) || meet) return;\n    if(!ok){ B.reelRun",
-      "replace": "    if(!this.reeling(B)) return;\n    if(!ok){ B.reelRun",
+      "name": "dbslip: the power is r × e always",
+      "find": "const P = s==='power' ? S.r*e : S.r**e;",
+      "replace": "const P = S.r*e;",
       "run": "verify"
     },
     {
-      "name": "reeling: a right answer never adds",
-      "find": "    B.reelRun=(B.reelRun||0)+1;",
-      "replace": "    B.reelRun=(B.reelRun||0);",
+      "name": "dbslip: the start slip multiplies",
+      "find": "Y: s==='start' ? S.y0+P : S.y0*P",
+      "replace": "Y: S.y0*P",
       "run": "verify"
     },
     {
-      "name": "reeling: the run never restarts",
-      "find": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=true;",
-      "replace": "if(B.reelRun>=this.REEL){ B.reels=true;",
+      "name": "dbslip: no cap at a million",
+      "find": "return v.P<=1e6 && v.Y<=1e6 &&",
+      "replace": "return",
       "run": "verify"
     },
     {
-      "name": "reeling: never reels",
-      "find": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=true;",
-      "replace": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=false;",
+      "name": "dbslip: 3 × 3 passes for 3^3",
+      "find": " && !(S.slip==='power' && S.r===S.n);",
+      "replace": ";",
       "run": "verify"
     },
     {
-      "name": "reeling: reeled never counted",
-      "find": "B.reels=true; B.reeled=(B.reeled||0)+1;",
-      "replace": "B.reels=true;",
+      "name": "dbslip: the same slip twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={y0",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={y0",
       "run": "verify"
     },
     {
-      "name": "reeling: in the Arena too",
-      "find": "  reeling(B){ return !!B && !!B.foe && B.foe.elite==='reeling' && B.mode==='campaign'; },",
-      "replace": "  reeling(B){ return !!B && !!B.foe && B.foe.elite==='reeling'; },",
+      "name": "dbslip: n up to 5",
+      "find": "T:R.i(2,5), n:R.i(2,4), u:R.i(0,2)",
+      "replace": "T:R.i(2,5), n:R.i(2,5), u:R.i(0,2)",
       "run": "verify"
     },
     {
-      "name": "reeling: the blow lands anyway",
-      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;\n    Anim.float(560, H-290, 'GOES WIDE', '#ffe08a', true);\n    return 0;",
-      "replace": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;\n    Anim.float(560, H-290, 'GOES WIDE', '#ffe08a', true);\n    return dmg;",
+      "name": "dbslip: the line 1 slip at line 2",
+      "find": "  at(s){ return {rule:0, stretch:1, power:2, start:3}[s]; },\n  X(S){ return S.n*S.T; },",
+      "replace": "  at(s){ return {rule:1, stretch:1, power:2, start:3}[s]; },\n  X(S){ return S.n*S.T; },",
       "run": "verify"
     },
     {
-      "name": "reeling: it stays reeling",
-      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;",
-      "replace": "    B.wentWide=(B.wentWide||0)+1;",
+      "name": "dbslip: line 1 always t/T",
+      "find": "so y(t) = ${S.y0} · ${S.r}^${s==='rule' ? 't' : `(t/${S.T})`}`,",
+      "replace": "so y(t) = ${S.y0} · ${S.r}^(t/${S.T})`,",
       "run": "verify"
     },
     {
-      "name": "reeling: wide never counted",
-      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;",
-      "replace": "    B.reels=false;",
+      "name": "dbslip: line 2 says ÷ under its slip",
+      "find": "${v.X} ${s==='stretch' ? '×' : '÷'} ${S.T}",
+      "replace": "${v.X} ÷ ${S.T}",
       "run": "verify"
     },
     {
-      "name": "reeling: a steady elite's blow goes wide",
-      "find": "    if(!this.reeling(B) || !B.reels || !(dmg>0)) return dmg;",
-      "replace": "    if(!this.reeling(B) || !(dmg>0)) return dmg;",
+      "name": "dbslip: line 3 hides r × n",
+      "find": "${s==='power' ? `${S.r} × ${v.e}` : this.pow(S.r,v.e)}",
+      "replace": "${this.pow(S.r,v.e)}",
       "run": "verify"
     },
     {
-      "name": "reeling: never wired to the blow",
-      "find": "      dmg=Elite.wide(this, dmg);   // a reeling",
-      "replace": "      ;   // a reeling",
+      "name": "dbslip: line 4 shows ×",
+      "find": "= ${S.y0} ${s==='start' ? '+' : '×'} ${v.P}",
+      "replace": "= ${S.y0} × ${v.P}",
       "run": "verify"
     },
     {
-      "name": "reeling: never noted in the fight",
-      "find": "    Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three",
-      "replace": "    ;   // and three",
+      "name": "dbslip: the straight line runs from y(0) twice",
+      "find": "  line(S){ return S.y0+S.n*(S.y0*S.r-S.y0); },",
+      "replace": "  line(S){ return S.y0+S.n*(S.y0*S.r); },",
       "run": "verify"
     },
     {
-      "name": "reeling: never reset",
-      "find": "    this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling",
-      "replace": "    // and a reeling",
+      "name": "dbslip: the same story twice",
+      "find": "  same(A,B){ return A.y0===B.y0 && A.r===B.r && A.T===B.T && A.n===B.n; },",
+      "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "reeling: not said above riddles",
-      "find": "    const rl=Elite.reelTele(this);\n    if(rl){",
-      "replace": "    const rl='';\n    if(rl){",
+      "name": "dbslip: a shut line counts again",
+      "find": "    const r=this.round;\n    if(!r || r.out.has(i)) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('GROWTH",
+      "replace": "    const r=this.round;\n    if(!r) return;\n    this.picked=i;\n    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('GROWTH",
       "run": "verify"
     },
     {
-      "name": "reeling: not on the card",
-      "find": "          ${Elite.reelLine(this)}\n",
-      "replace": "\n",
+      "name": "dbslip: no banner at five",
+      "find": "        Celebrate.banner('GROWTH MENDER', this.found+' slips found'",
+      "replace": "        Celebrate.banner('GROWTH MENDER', this.found+' slip found'",
       "run": "verify"
     },
     {
-      "name": "reeling: the Arena sends one",
-      "find": " && k!=='reeling'",
-      "replace": "",
+      "name": "dbslip: never redrawn",
+      "find": "    Doubling.render();\n  },\n  miss(){",
+      "replace": "    ;\n  },\n  miss(){",
       "run": "verify"
     },
     {
-      "name": "reeling: tele never says it reels",
-      "find": "    const say=B.reels ? 'it is reeling, so",
-      "replace": "    const say=false ? 'it is reeling, so",
-      "run": "verify"
-    },
-    {
-      "name": "reeling: card says one blow wide always",
-      "find": "!w ? 'none of its blows went wide' : w===1 ?",
-      "replace": "!w ? 'none of its blows went wide' : w>=1 ?",
+      "name": "dbslip: the tab never opens it",
+      "find": "this.tab==='turn' ? DoublingTurn.html() : DoubleSlip.html();",
+      "replace": "DoublingTurn.html();",
       "run": "verify"
     }
   ]
