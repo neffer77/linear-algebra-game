@@ -1,130 +1,208 @@
 {
-  "change": "Gram–Schmidt slip",
+  "change": "Find the slip in the undo workshop, and waning elites",
   "mutations": [
     {
-      "name": "gramslip: negneg slips every product",
-      "find": "s==='negneg' && x<0 && y<0 ? -x*y : x*y), N=T[0]+T[1];",
-      "replace": "s==='negneg' ? -x*y : x*y), N=T[0]+T[1];",
+      "name": "undoslip: det slip minds the sign",
+      "find": "const t = s==='det' ? ad+bc : ad-bc;",
+      "replace": "const t = ad-bc;",
       "run": "verify"
     },
     {
-      "name": "gramslip: other squares u₁ after all",
-      "find": "const sq=s==='other' ? [p,q] : [a,b],",
-      "replace": "const sq=s==='other' ? [a,b] : [a,b],",
+      "name": "undoslip: det taken as ad + bc",
+      "find": "const t = s==='det' ? ad+bc : ad-bc;",
+      "replace": "const t = s==='det' ? ad+bc : ad+bc;",
       "run": "verify"
     },
     {
-      "name": "gramslip: other squares one part only",
-      "find": "const sq=s==='other' ? [p,q] : [a,b],",
-      "replace": "const sq=s==='other' ? [p,b] : [a,b],",
+      "name": "undoslip: swap slip swaps anyway",
+      "find": "const W = s==='swap' ? [[a,b],[c,d]] : [[d,b],[c,a]];",
+      "replace": "const W = [[d,b],[c,a]];",
       "run": "verify"
     },
     {
-      "name": "gramslip: flip never flips",
-      "find": "const c=s==='flip' ? this.fr(D,N) : this.fr(N,D), sg=",
-      "replace": "const c=s==='flip' ? this.fr(N,D) : this.fr(N,D), sg=",
+      "name": "undoslip: swap moves b and c too",
+      "find": "const W = s==='swap' ? [[a,b],[c,d]] : [[d,b],[c,a]];",
+      "replace": "const W = s==='swap' ? [[a,b],[c,d]] : [[d,c],[b,a]];",
       "run": "verify"
     },
     {
-      "name": "gramslip: plus never adds",
-      "find": "sg=s==='plus' ? 1 : -1;",
-      "replace": "sg=s==='plus' ? -1 : -1;",
+      "name": "undoslip: sign slip changes b and c anyway",
+      "find": "const N = s==='sign' ? [[-W[0][0],W[0][1]],[W[1][0],-W[1][1]]] :",
+      "replace": "const N = s==='never' ? [[-W[0][0],W[0][1]],[W[1][0],-W[1][1]]] :",
       "run": "verify"
     },
     {
-      "name": "gramslip: w takes the copies off u₁",
-      "find": "w:[[p,a],[q,b]].map(([x,y])=>this.fr(x*c[1]+sg*c[0]*y, c[1]))};",
-      "replace": "w:[[a,p],[b,q]].map(([x,y])=>this.fr(x*c[1]+sg*c[0]*y, c[1]))};",
+      "name": "undoslip: only b changes sign",
+      "find": "[[W[0][0],-W[0][1]],[-W[1][0],W[1][1]]];   // the diagonal, or off it",
+      "replace": "[[W[0][0],-W[0][1]],[W[1][0],W[1][1]]];   // the diagonal, or off it",
       "run": "verify"
     },
     {
-      "name": "gramslip: nothing to take away allowed",
-      "find": "if(!(a||b) || !r.N || !v.N) return false;",
-      "replace": "if(!(a||b) || !v.N) return false;",
+      "name": "undoslip: times slip divides",
+      "find": "s==='times' ? this.fr(x*t,1) : this.fr(x,t)",
+      "replace": "this.fr(x,t)",
       "run": "verify"
     },
     {
-      "name": "gramslip: u₂ along u₁ allowed",
-      "find": "    if(a*q===b*p) return false;                                    // u₂ along u₁",
-      "replace": "    // u₂ along u₁",
+      "name": "undoslip: line numbers off by one",
+      "find": "at(s){ return {det:0, swap:1, sign:2, times:3}[s]; },",
+      "replace": "at(s){ return {det:1, swap:2, sign:3, times:0}[s]; },",
       "run": "verify"
     },
     {
-      "name": "gramslip: big numbers allowed",
-      "find": "every(f=>Math.abs(f[0])<=60 && f[1]<=30)) return false;",
-      "replace": "every(f=>Math.abs(f[0])<=600 && f[1]<=300)) return false;",
+      "name": "undoslip: det slip with a positive bc",
+      "find": "    if(S.slip==='det' && v.bc>=0) return false;",
+      "replace": "    if(false) return false;",
       "run": "verify"
     },
     {
-      "name": "gramslip: a slip may come twice",
-      "find": "      const S={u1:[R.i(-3,3),R.i(-3,3)], u2:[R.i(-4,4),R.i(-4,4)], slip:s};",
-      "replace": "      const S={u1:[R.i(-3,3),R.i(-3,3)], u2:[R.i(-4,4),R.i(-4,4)], slip:this.SLIPS[R.i(0,3)]};",
+      "name": "undoslip: nothing off the diagonal",
+      "find": "if(!r.t || !v.t || !b || !c || (!a && !d)) return false;",
+      "replace": "if(!r.t || !v.t) return false;",
       "run": "verify"
     },
     {
-      "name": "gramslip: the same pair may come twice",
-      "find": "for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  sum(T){ return `${neg(T[0])} ${T[1]<0?'−':'+'} ${Math.abs(T[1])}`; },\n  uv(S,v){ const P=this.pn; return `u₂·u₁",
-      "replace": "S=this.build(prev && prev.slip);\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  sum(T){ return `${neg(T[0])} ${T[1]<0?'−':'+'} ${Math.abs(T[1])}`; },\n  uv(S,v){ const P=this.pn; return `u₂·u₁",
+      "name": "undoslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-4,4)",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-4,4)",
       "run": "verify"
     },
     {
-      "name": "gramslip: whole c left as a fraction",
-      "find": "f[1]===d && d!==1 ? t : `${t} = ${this.fs(f)}`; },\n  vec(w){ return `⟨${w.map(c=>this.fs(c)).join(', ')}⟩`; },\n  iv(w){ return `⟨${w.map(neg).join(', ')}⟩`; },\n  // what the four lines hold, with the slip made at its line and followed after it\n  carry(S){\n    const s=S.slip, [a,b]=S.u1",
-      "replace": "f[1]===d ? t : `${t} = ${this.fs(f)}`; },\n  vec(w){ return `⟨${w.map(c=>this.fs(c)).join(', ')}⟩`; },\n  iv(w){ return `⟨${w.map(neg).join(', ')}⟩`; },\n  // what the four lines hold, with the slip made at its line and followed after it\n  carry(S){\n    const s=S.slip, [a,b]=S.u1",
+      "name": "undoslip: the same A twice",
+      "find": "  same(A,B){ return A.A.flat().join()===B.A.flat().join(); },",
+      "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "gramslip: line 3 holds with the right sums",
-      "find": "    if(i===2) return `Line 3 holds: c is u₂·u₁ over u₁·u₁, so with lines 1 and 2 as they stand it is ${this.div(v.N,v.D)}.`;",
-      "replace": "    if(i===2) return `Line 3 holds: c is u₂·u₁ over u₁·u₁, so with lines 1 and 2 as they stand it is ${this.div(r.N,r.D)}.`;",
+      "name": "undoslip: det slip bracketed",
+      "find": "${S.slip==='det' ? neg(-v.bc) : P(v.bc)}",
+      "replace": "${P(v.bc)}",
       "run": "verify"
     },
     {
-      "name": "gramslip: flip named with its own sums",
-      "find": "`Line 3 is the slip: it turns c upside down, u₁·u₁ over u₂·u₁. c is u₂·u₁ over u₁·u₁: ${this.div(r.N,r.D)}.`",
-      "replace": "`Line 3 is the slip: it turns c upside down, u₁·u₁ over u₂·u₁. c is u₂·u₁ over u₁·u₁: ${this.div(r.D,r.N)}.`",
+      "name": "undoslip: line 4 holds over the right det",
+      "find": "so each is multiplied by 1/${this.pn(v.t)}.`;",
+      "replace": "so each is multiplied by 1/${this.pn(this.carry(this.right(S)).t)}.`;",
       "run": "verify"
     },
     {
-      "name": "gramslip: worked w is the slip's",
-      "find": "    const r=this.carry(this.right(S));\n    return `${this.named(S)} Done right, w =",
-      "replace": "    const r=this.carry(S);\n    return `${this.named(S)} Done right, w =",
+      "name": "undoslip: worked A⁻¹ is the slipped one",
+      "find": "Done right, A⁻¹ = ${this.ms(r.V)}: it sends Aî",
+      "replace": "Done right, A⁻¹ = ${this.ms(this.carry(S).V)}: it sends Aî",
       "run": "verify"
     },
     {
-      "name": "gramslip: a miss counts as found",
-      "find": "    if(i===this.at(r.S.slip)){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ANGLE MENDER'",
-      "replace": "    if(true){\n      this.found++;\n      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ANGLE MENDER'",
+      "name": "undoslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('UNDO MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('UNDO MENDER'",
       "run": "verify"
     },
     {
-      "name": "gramslip: every find a first try",
-      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ANGLE MENDER'",
-      "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('ANGLE MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "gramslip: no banner at five",
-      "find": "        Celebrate.banner('ANGLE MENDER', this.found+' slips found'",
-      "replace": "        Celebrate.banner('ANGLE MENDERS', this.found+' slips found'",
-      "run": "verify"
-    },
-    {
-      "name": "gramslip: tab not offered",
-      "find": "['slip','🔎 Find the slip','See one Gram–Schmidt step worked out, and find the line where it goes wrong']]",
+      "name": "undoslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See an inverse worked out, and find the line where it goes wrong']]",
       "replace": "]",
       "run": "verify"
     },
     {
-      "name": "gramslip: tab opens the turn mode",
-      "find": "this.tab==='turn' ? GramTurn.html() : GramSlip.html();",
-      "replace": "this.tab==='turn' ? GramTurn.html() : GramTurn.html();",
+      "name": "undoslip: Tome silent",
+      "find": " Or find the slip: see an inverse worked out, and find the wrong line.</div>",
+      "replace": "</div>",
       "run": "verify"
     },
     {
-      "name": "gramslip: not in the Tome",
-      "find": " Or find the slip: see one step worked out, and find the wrong line.</div>",
-      "replace": "</div>",
+      "name": "waning: a right answer never saps",
+      "find": "      B.wnSap=Math.min(this.WANE_MAX, (B.wnSap||0)+1);",
+      "replace": "      B.wnSap=Math.min(this.WANE_MAX, (B.wnSap||0));",
+      "run": "verify"
+    },
+    {
+      "name": "waning: no floor at half",
+      "find": "  WANE_STEP:0.1, WANE_MAX:5, WANE_BACK:2,",
+      "replace": "  WANE_STEP:0.1, WANE_MAX:9, WANE_BACK:2,",
+      "run": "verify"
+    },
+    {
+      "name": "waning: a miss wins back one tenth",
+      "find": "B.wnSap=Math.max(0, B.wnSap-this.WANE_BACK);",
+      "replace": "B.wnSap=Math.max(0, B.wnSap-1);",
+      "run": "verify"
+    },
+    {
+      "name": "waning: a miss wins it all back",
+      "find": "B.wnSap=Math.max(0, B.wnSap-this.WANE_BACK); B.wnBack=",
+      "replace": "B.wnSap=0; B.wnBack=",
+      "run": "verify"
+    },
+    {
+      "name": "waning: sapped harder",
+      "find": "B.foe.atk=Math.round(B.wnBase*(1-this.WANE_STEP*B.wnSap));",
+      "replace": "B.foe.atk=Math.round(B.wnBase*(1+this.WANE_STEP*B.wnSap));",
+      "run": "verify"
+    },
+    {
+      "name": "waning: sapped from what it hits now",
+      "find": "    if(B.wnBase==null) B.wnBase=B.foe.atk;",
+      "replace": "    B.wnBase=B.foe.atk;",
+      "run": "verify"
+    },
+    {
+      "name": "waning: the top never kept",
+      "find": "      B.wnTop=Math.max(B.wnTop||0, B.wnSap);",
+      "replace": "      B.wnTop=B.wnSap;",
+      "run": "verify"
+    },
+    {
+      "name": "waning: a first meeting saps",
+      "find": "    if(!this.waning(B) || meet) return 0;\n    if(B.wnBase==null)",
+      "replace": "    if(!this.waning(B)) return 0;\n    if(B.wnBase==null)",
+      "run": "verify"
+    },
+    {
+      "name": "waning: in the Arena too",
+      "find": "  waning(B){ return !!B && !!B.foe && B.foe.elite==='waning' && B.mode==='campaign'; },",
+      "replace": "  waning(B){ return !!B && !!B.foe && B.foe.elite==='waning'; },",
+      "run": "verify"
+    },
+    {
+      "name": "waning: noted before the blow lands",
+      "find": "    Elite.waneNote(this, ok, this.lessonIs('meet'));   // and a waning elite",
+      "replace": "    ;   // and a waning elite",
+      "run": "verify"
+    },
+    {
+      "name": "waning: never reset",
+      "find": "    this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped\n",
+      "replace": "    // and a waning elite is unsapped\n",
+      "run": "verify"
+    },
+    {
+      "name": "waning: not said above riddles",
+      "find": "    const wn=Elite.waneTele(this);\n    if(wn){",
+      "replace": "    const wn='';\n    if(wn){",
+      "run": "verify"
+    },
+    {
+      "name": "waning: not on the card",
+      "find": "          ${Elite.waneLine(this)}\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "waning: the Arena sends one",
+      "find": " && k!=='waning'); },",
+      "replace": "); },",
+      "run": "verify"
+    },
+    {
+      "name": "waning: half as hard said as five tenths",
+      "find": "  softer(n){ return n>=this.WANE_MAX ? 'half as hard' :",
+      "replace": "  softer(n){ return n>this.WANE_MAX ? 'half as hard' :",
+      "run": "verify"
+    },
+    {
+      "name": "waning: no misses counted",
+      "find": "      : `At its weakest its blows landed ${this.softer(top)}, and ${b===1 ? 'one miss' : b+' misses'} let it win some back.`;",
+      "replace": "      : `At its weakest its blows landed ${this.softer(top)}, and one miss let it win some back.`;",
       "run": "verify"
     }
   ]
