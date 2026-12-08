@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomePathChain');
     t.eq('the path chain workshop opens', await t.screen(), 's-pathchain');
     await t.tapText(/Climbing or descending\?/);
-    t.eq('climbing or descending is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('climbing or descending is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('walking by hand steps aside', away);
 

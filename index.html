@@ -2089,7 +2089,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ PATH CHAIN WORKSHOP ============ -->
   <div class="screen" id="s-pathchain">
     <div class="panel"><h2>🛤️ Path Chain Workshop</h2><div class="sub">A point walks along a path over a hill z = f(x, y). As t moves, x and y both move, so z changes for two reasons: the x part (∂z/∂x)(dx/dt) and the y part (∂z/∂y)(dy/dt). Step along and watch the two parts add up, then drop one or forget the speeds and catch each slip.</div></div>
-    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>
+    <div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, call whether z is climbing, level or descending, or find the slip"></div>
     <div class="panel">
       <div id="rtBox"></div>
       <div id="pcSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which hill and path"></div>
@@ -21568,7 +21568,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛤️ Path Chain Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where the parts cancel, the top of a path, and a tug of war, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk a point along a path over a hill and watch dz/dt come from two parts, one for x moving and one for y. Find where they cancel, then drop a part or forget the speeds and catch each slip. Then turn it round: see a hill, a path and a moment, and pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending. Or find the slip: see dz/dt worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomePathChain" style="width:auto;margin-top:8px" onclick="PathChain.open()">Open the path chain workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -45188,6 +45188,121 @@ const PathTurn = {
     return out;
   }
 };
+/* -------------------- find the slip (path chain workshop) -------------------- */
+/* Find the slip. A hill z = k·xᵐ·yⁿ, a path x = αt + β, y = γt² + δ and a
+   whole t, with dz/dt worked in four lines: the point, the two speeds, the
+   two slopes, and dz/dt. One line holds a slip people make (t² taken as
+   2 × t; the 2 that t² brings down forgotten; the power not brought down
+   in a slope; or each slope multiplied by the other letter's speed) and
+   every line after it follows from that slip correctly, so dz/dt comes out
+   wrong. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip, found, is named and put right, and a nudge of t agrees
+   with the right dz/dt. Nothing is saved. */
+const PathSlip = {
+  SLIPS:['point','speed','pow','swap'],
+  MN:[[1,1],[2,1],[1,2]],
+  RULE:'dz/dt is worked line by line: the point, then how fast x and y move, then how steep z is along each, then dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt). One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {point:0, speed:1, pow:2, swap:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, {k,m,n,al,be,ga,de,t}=S;
+    const X=al*t+be, Q=s==='point' ? 2*t : t*t, Y=ga*Q+de;          // t² as 2 × t, or t × t
+    const dX=al, dY=s==='speed' ? ga*t : 2*ga*t;                     // the 2 that t² brings down, or not
+    const Zx=(s==='pow' ? k : k*m)*X**(m-1)*Y**n, Zy=(s==='pow' ? k : k*n)*X**m*Y**(n-1);   // the power brought down, or not
+    return {X, Q, Y, dX, dY, Zx, Zy, W: s==='swap' ? Zx*dY+Zy*dX : Zx*dX+Zy*dY};             // each slope with its own speed, or the other's
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves dz/dt, no point on an axis, and nothing past 300
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    return v.X!==0 && v.Y!==0 && r.Y!==0 && r.W!==0 && v.W!==r.W && [v.W,v.Zx,v.Zy,r.W,r.Zx,r.Zy].every(x=>Math.abs(x)<=300);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [m,n]=this.MN[R.i(0,2)], sg=()=>R.i(0,1)?1:-1;
+      const S={k:R.i(1,3), m, n, al:R.i(1,3)*sg(), be:R.i(-2,2), ga:R.i(1,2)*sg(), de:R.i(-2,2), t:[-2,-1,1,2][R.i(0,3)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {k:2, m:2, n:1, al:3, be:-1, ga:1, de:2, t:1, slip:s};
+  },
+  same(A,B){ return ['k','m','n','al','be','ga','de','t'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // ∂z/∂x and ∂z/∂y written out, with the power brought down or not
+  zx(S,slip){ return slip ? `${PathPick.co(S.k)}${S.m===2?'x':''}${PathPick.ys(S.n)}` : PathPick.zxs(S); },
+  zy(S,slip){ return slip ? `${PathPick.co(S.k)}${PathPick.xs(S.m)}${S.n===2?'y':''}` : PathPick.zys(S); },
+  lines(S){
+    const v=this.carry(S), s=S.slip, P=PathPick, pn=P.pn, t=pn(S.t);
+    return [
+      `At t = ${neg(S.t)}: x = ${P.lin(S.al,S.be)} = ${neg(v.X)}, and t² = ${s==='point' ? `2 × ${t}` : `${t}²`} = ${neg(v.Q)}, so y = ${P.quad(S.ga,S.de)} = ${neg(v.Y)}`,
+      `dx/dt = ${neg(v.dX)}, and dy/dt = ${s==='speed' ? `${P.co(S.ga)}t` : P.dys(S)} = ${neg(v.dY)}`,
+      `At (${neg(v.X)}, ${neg(v.Y)}): ∂z/∂x = ${this.zx(S,s==='pow')} = ${neg(v.Zx)}, and ∂z/∂y = ${this.zy(S,s==='pow')} = ${neg(v.Zy)}`,
+      s==='swap' ? `dz/dt = (∂z/∂x)(dy/dt) + (∂z/∂y)(dx/dt) = ${neg(v.Zx)} × ${pn(v.dY)} + ${pn(v.Zy)} × ${pn(v.dX)} = ${neg(v.W)}`
+        : `dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt) = ${neg(v.Zx)} × ${pn(v.dX)} + ${pn(v.Zy)} × ${pn(v.dY)} = ${neg(v.W)}`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=PathPick;
+    if(i===0) return `Line 1 holds: put t = ${neg(S.t)} into the path. x = ${P.lin(S.al,S.be)} is ${neg(v.X)}, and t² is t times itself, ${neg(v.Q)}, so y = ${P.quad(S.ga,S.de)} is ${neg(v.Y)}.`;
+    if(i===1) return `Line 2 holds: x = ${P.lin(S.al,S.be)} moves at its slope, dx/dt = ${neg(S.al)}, and y = ${P.quad(S.ga,S.de)} has dy/dt = ${P.dys(S)} by the power rule, which is ${neg(v.dY)} at t = ${neg(S.t)}.`;
+    if(i===2) return `Line 3 holds: hold y still and bring x's power down for ∂z/∂x = ${P.zxs(S)}, and hold x still for ∂z/∂y = ${P.zys(S)}. At line 1's point they are ${neg(v.Zx)} and ${neg(v.Zy)}.`;
+    return `Line 4 holds: each slope counts as fast as its own letter moves, and the two parts add: ${neg(v.Zx)} × ${P.pn(v.dX)} + ${P.pn(v.Zy)} × ${P.pn(v.dY)} = ${neg(v.W)}.`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=PathPick;
+    if(S.slip==='point') return `Line 1 is the slip: it takes t² as 2 × t. t² is t times itself: at t = ${neg(S.t)}, t² = ${neg(r.Q)}, so y = ${P.quad(S.ga,S.de)} = ${neg(r.Y)}.`;
+    if(S.slip==='speed') return `Line 2 is the slip: it forgets the 2 that t² brings down. y = ${P.quad(S.ga,S.de)} has dy/dt = ${P.dys(S)}, which is ${neg(r.dY)} at t = ${neg(S.t)}.`;
+    if(S.slip==='pow') return `Line 3 is the slip: it forgets to bring the power down. ∂z/∂x of ${P.zs(S)} is ${P.zxs(S)} and ∂z/∂y is ${P.zys(S)}: the 2 on ${S.m===2?'x':'y'} comes down in front.`;
+    return `Line 4 is the slip: it multiplies each slope by the other letter's speed. ∂z/∂x goes with dx/dt = ${neg(r.dX)}, and ∂z/∂y with dy/dt = ${neg(r.dY)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), P=PathPick, h=0.001, a=P.z(S,S.t-h), b=P.z(S,S.t+h);
+    return `${this.named(S)} Done right, dz/dt = ${neg(r.Zx)} × ${P.pn(r.dX)} + ${P.pn(r.Zy)} × ${P.pn(r.dY)} = ${neg(r.W)}. A nudge agrees: from t = ${P.num(S.t-h,3)} to ${P.num(S.t+h,3)}, z goes from ${P.num(a,4)} to ${P.num(b,4)}, a rise of about ${P.num(b-a,4)}, and ${neg(r.W)} × 0.002 = ${P.num(r.W*2*h,4)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('PATH MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    PathChain.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), P=PathPick;
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="pcsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">z = ${P.zs(S)}, along x = ${P.lin(S.al,S.be)}, y = ${P.quad(S.ga,S.de)}. Find dz/dt at t = ${neg(S.t)}.</div>`;
+    out+=`<div id="pcsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="PathSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="pcsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
 /* ---------- The path chain workshop: z changes for two reasons ----------
    A point walks along a path x(t), y(t) over a hill z = f(x, y). As t moves,
    x and y both move, so dz/dt has two parts: how steep the hill is along x
@@ -45329,11 +45444,11 @@ const PathChain = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt'],['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]
+    document.getElementById('pcTab').innerHTML=[['hand','🛤️ Walk it by hand','Walk a point along a path by hand and watch the two parts of dz/dt'],['pick','🎯 Which rate?','See a hill, a path and a moment, and pick which of four numbers is dz/dt'],['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending'],['slip','🔎 Find the slip','See dz/dt worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="PathChain.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['pcSets','pcFig','pcStep','pcModes','pcRead','pcGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();
+    document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : this.tab==='turn' ? PathTurn.html() : PathSlip.html();
     if(pick) return;
     document.getElementById('pcSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="PathChain.pick(${i})" aria-label="${s.name}">${s.btn}</button>`).join('');

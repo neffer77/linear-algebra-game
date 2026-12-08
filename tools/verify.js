@@ -10828,11 +10828,11 @@ const pathTurnNotes = (() => {
       hill: `z = ${co(k)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y²' : 'y'}`, path: `x = ${co(al)}t${tail(be)}, y = ${co(ga)}t²${tail(de)}` };
   });
   if (S.ROUNDS.length !== 6) fail('pathturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
-  if (!html.includes('<div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, or call whether z is climbing, level or descending"></div>')) fail('pathturn', 'host', 'the tabs do not name the third');
+  if (!html.includes('<div id="pcTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk the path by hand, pick its rate, call whether z is climbing, level or descending, or find the slip"></div>')) fail('pathturn', 'host', 'the tabs do not name the third');
   const host = cut('const PathChain = {', '\n};\n');
-  if (!host.includes(",['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending']]")) fail('pathturn', 'host', 'the third tab is not drawn');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : PathTurn.html();")) fail('pathturn', 'host', 'the calls are not drawn in the pick box');
-  if (!html.includes('pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending.</div>')) fail('pathturn', 'tome', 'the Tome does not tell of the calls');
+  if (!host.includes(",['turn','⛰️ Climbing or descending?','See four walkers, each on a hill along a path, and call whether z is climbing at that moment, level, or descending'],['slip',")) fail('pathturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('rtBox').innerHTML=!pick ? '' : this.tab==='pick' ? PathPick.html() : this.tab==='turn' ? PathTurn.html() : PathSlip.html();")) fail('pathturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers is dz/dt. Or call it: see four walkers, each on a hill along a path, and say whether z is climbing at that moment, level, or descending. Or find the slip')) fail('pathturn', 'tome', 'the Tome does not tell of the calls');
   const seen = new Set(), trapsSeen = new Set();
   let checks = 0, wrongs = 0, panes = 0;
   const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
@@ -44237,6 +44237,152 @@ const doubleSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  growth mended            ${pad(doubleSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the doubling workshop, every line read back off its button and checked from the story alone, exactly one going wrong at its slip's own line, and y done right seen to leave the straight line through its first stretch behind; ${doubleSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the path chain workshop. Each round deals a hill
+   z = k·xᵐ·yⁿ, a path x = αt + β, y = γt² + δ and a whole t, with dz/dt
+   worked in four lines. Every line is read back off its button and checked
+   from scratch here: that it carries the line before it, that its own sum is
+   right as written, and whether it holds or makes one of the four named
+   slips. Exactly one line goes wrong, it is the round's slip, and dz/dt at
+   the end is wrong. Lines that hold are tapped, shut and told why; the slip
+   is found, named, put right and checked by a nudge of t. */
+const pathSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const PathChain = {render(){ env.renders++; }};" +
+    cut('const PathPick = {', '/* ---------- The path chain workshop: z changes for two reasons') + 'return PathSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('pathslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="pcsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const co = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const tail = b => (b ? (b < 0 ? ' − ' : ' + ') + Math.abs(b) : '');
+  const lin = (a, b) => `${co(a)}t${tail(b)}`, quad = (a, b) => `${co(a)}t²${tail(b)}`;
+  const fx = (v, d) => { const p = 10 ** d, q = Math.round(v * p) / p; return ng(Object.is(q, -0) ? 0 : q); };
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const N = '(\\(−\\d+\\)|−?\\d+)', V = '(−?\\d+)';
+  const l1 = new RegExp(`^At t = ${V}: x = (.+) = ${V}, and t² = (2 × ${N}|${N}²) = ${V}, so y = (.+) = ${V}$`);
+  const l2 = new RegExp(`^dx/dt = ${V}, and dy/dt = (−?\\d*)t = ${V}$`);
+  const l3 = new RegExp(`^At \\(${V}, ${V}\\): ∂z/∂x = (\\S+) = ${V}, and ∂z/∂y = (\\S+) = ${V}$`);
+  const l4 = new RegExp(`^dz/dt = \\(∂z/∂x\\)\\((dx|dy)/dt\\) \\+ \\(∂z/∂y\\)\\((dx|dy)/dt\\) = ${V} × ${N} \\+ ${N} × ${N} = ${V}$`);
+  const KIND = ['point', 'speed', 'pow', 'swap'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { k: K, m, n, al, be, ga, de, t } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([1, 2, 3].includes(K) && ['1,1', '2,1', '1,2'].includes(m + ',' + n) && [1, 2, 3].includes(Math.abs(al)) && [1, 2].includes(Math.abs(ga)) && Math.abs(be) <= 2 && Math.abs(de) <= 2 && [-2, -1, 1, 2].includes(t), key, `the story is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['k', 'm', 'n', 'al', 'be', 'ga', 'de', 't'].some(f => prev[f] !== Q[f]), key, 'the same story comes twice in a row'); }
+      prev = Q;
+      // the right working, from scratch
+      const X0 = al * t + be, Y0 = ga * t * t + de, dX0 = al, dY0 = 2 * ga * t, Zx0 = K * m * X0 ** (m - 1) * Y0 ** n, Zy0 = K * n * X0 ** m * Y0 ** (n - 1), W0 = Zx0 * dX0 + Zy0 * dY0;
+      const zs = `${co(K)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y²' : 'y'}`;
+      const zxR = `${co(K * m)}${m === 2 ? 'x' : ''}${n === 2 ? 'y²' : 'y'}`, zyR = `${co(K * n)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y' : ''}`;
+      const zxS = `${co(K)}${m === 2 ? 'x' : ''}${n === 2 ? 'y²' : 'y'}`, zyS = `${co(K)}${m === 2 ? 'x²' : 'x'}${n === 2 ? 'y' : ''}`;
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` z = ${zs}, along x = ${lin(al, be)}, y = ${quad(ga, de)}. Find dz/dt at t = ${ng(t)}. 1 `), key, 'the rule and the story are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="PathSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('pathslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('pathslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the point, with t² as t times itself or as 2 × t
+      const X = I(a1[3]), Qq = I(a1[7]), Y = I(a1[9]);
+      want(I(a1[1]) === t && a1[2] === lin(al, be) && X === X0 && a1[8] === quad(ga, de) && Y === ga * Qq + de, key, `line 1 does not put t into the path, or gets its own sum wrong: ${L[0]}`);
+      if (a1[5] !== undefined) { want(I(a1[5]) === t && a1[5] === pn(t) && Qq === 2 * t, key, `line 1's doubling is off: ${L[0]}`); ok[0] = 2 * t === t * t; kd[0] = 'point'; }
+      else { want(a1[6] === pn(t) && Qq === t * t, key, `line 1's square is off: ${L[0]}`); ok[0] = true; kd[0] = null; }
+      // line 2: the speeds, with the 2 brought down or not
+      const dX = I(a2[1]), dY = I(a2[3]);
+      want(dX === al, key, `line 2's dx/dt is not the path's slope: ${L[1]}`);
+      if (a2[2] === co(2 * ga)) { want(dY === 2 * ga * t, key, `line 2 gets its own sum wrong: ${L[1]}`); ok[1] = true; kd[1] = null; }
+      else { want(a2[2] === co(ga) && dY === ga * t, key, `line 2 is neither dy/dt nor the named slip: ${L[1]}`); ok[1] = false; kd[1] = 'speed'; }
+      // line 3: the slopes at line 1's point, with the power brought down or not
+      const Zx = I(a3[4]), Zy = I(a3[6]);
+      want(I(a3[1]) === X && I(a3[2]) === Y, key, `line 3 does not carry line 1's point: ${L[2]}`);
+      if (a3[3] === zxR && a3[5] === zyR) { want(Zx === K * m * X ** (m - 1) * Y ** n && Zy === K * n * X ** m * Y ** (n - 1), key, `line 3 gets its own sum wrong: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else { want(a3[3] === zxS && a3[5] === zyS && Zx === K * X ** (m - 1) * Y ** n && Zy === K * X ** m * Y ** (n - 1), key, `line 3 is neither the slopes nor the named slip: ${L[2]}`); ok[2] = false; kd[2] = 'pow'; }
+      // line 4: each slope times a speed, the two parts added
+      const a = I(a4[3]), b = I(a4[4]), c = I(a4[5]), d = I(a4[6]), W = I(a4[7]);
+      want(a === Zx && c === Zy && W === a * b + c * d && a4[1] !== a4[2], key, `line 4 does not carry line 3, or gets its own sum wrong: ${L[3]}`);
+      want(b === (a4[1] === 'dx' ? dX : dY) && d === (a4[2] === 'dx' ? dX : dY) && a4[4] === pn(b) && a4[5] === pn(c) && a4[6] === pn(d), key, `line 4 does not carry line 2's speeds as it says: ${L[3]}`);
+      if (a4[1] === 'dx') { ok[3] = true; kd[3] = null; } else { ok[3] = false; kd[3] = 'swap'; }
+      want([W, Zx, Zy, W0, Zx0, Zy0].every(v => Math.abs(v) <= 300) && X !== 0 && Y !== 0 && Y0 !== 0 && W0 !== 0, key, `a number runs past 300, or a point sits on an axis: ${L.join(' | ')}`);
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('pathslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(W !== W0, key, 'dz/dt at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: put t = ${ng(t)} into the path. x = ${lin(al, be)} is ${ng(X)}, and t² is t times itself, ${ng(Qq)}, so y = ${quad(ga, de)} is ${ng(Y)}.`,
+          `Line 2 holds: x = ${lin(al, be)} moves at its slope, dx/dt = ${ng(al)}, and y = ${quad(ga, de)} has dy/dt = ${co(2 * ga)}t by the power rule, which is ${ng(dY)} at t = ${ng(t)}.`,
+          `Line 3 holds: hold y still and bring x's power down for ∂z/∂x = ${zxR}, and hold x still for ∂z/∂y = ${zyR}. At line 1's point they are ${ng(Zx)} and ${ng(Zy)}.`,
+          `Line 4 holds: each slope counts as fast as its own letter moves, and the two parts add: ${ng(Zx)} × ${pn(dX)} + ${pn(Zy)} × ${pn(dY)} = ${ng(W)}.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const h = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="PathSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(h) && (h.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh story after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'PATH MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read();
+      const lead = [`Line 1 is the slip: it takes t² as 2 × t. t² is t times itself: at t = ${ng(t)}, t² = ${t * t}, so y = ${quad(ga, de)} = ${ng(Y0)}.`,
+        `Line 2 is the slip: it forgets the 2 that t² brings down. y = ${quad(ga, de)} has dy/dt = ${co(2 * ga)}t, which is ${ng(dY0)} at t = ${ng(t)}.`,
+        `Line 3 is the slip: it forgets to bring the power down. ∂z/∂x of ${zs} is ${zxR} and ∂z/∂y is ${zyR}: the 2 on ${m === 2 ? 'x' : 'y'} comes down in front.`,
+        `Line 4 is the slip: it multiplies each slope by the other letter's speed. ∂z/∂x goes with dx/dt = ${ng(dX0)}, and ∂z/∂y with dy/dt = ${ng(dY0)}.`][sl];
+      // the nudge: z either side of t, and the rise it makes
+      const z = u => K * (al * u + be) ** m * (ga * u * u + de) ** n, h = 0.001, lo = z(t - h), hi = z(t + h);
+      want(Math.abs((hi - lo) - W0 * 2 * h) < 0.01, key, `the nudge does not agree with dz/dt = ${W0}`);
+      const after = ` Done right, dz/dt = ${ng(Zx0)} × ${pn(dX0)} + ${pn(Zy0)} × ${pn(dY0)} = ${ng(W0)}. A nudge agrees: from t = ${fx(t - h, 3)} to ${fx(t + h, 3)}, z goes from ${fx(lo, 4)} to ${fx(hi, 4)}, a rise of about ${fx(hi - lo, 4)}, and ${ng(W0)} × 0.002 = ${fx(W0 * 2 * h, 4)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.15, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a story dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { k: 2, m: 2, n: 1, al: 3, be: -1, ga: 1, de: 2, t: 1, slip: 'point' }, B = { k: 1, m: 1, n: 2, al: -2, be: 2, ga: 1, de: 0, t: -1, slip: 'pow' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'swap' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same story', 'the same story can come twice in a row'); }
+  // the guards: a slip that changes nothing, a point on an axis, and numbers past 300
+  want(!S.ok({ k: 2, m: 2, n: 1, al: 3, be: -1, ga: 1, de: 2, t: 2, slip: 'point' }) && S.ok({ k: 2, m: 2, n: 1, al: 3, be: -1, ga: 1, de: 2, t: 1, slip: 'point' }), 'guard', 'a point slip that cannot be told from t² is dealt');
+  want(!S.ok({ k: 1, m: 1, n: 1, al: 1, be: 1, ga: 1, de: 1, t: 1, slip: 'pow' }), 'guard', 'a power slip on a hill with no power is dealt');
+  want(!S.ok({ k: 1, m: 1, n: 1, al: 1, be: -1, ga: 1, de: 2, t: 1, slip: 'speed' }) && !S.ok({ k: 1, m: 1, n: 1, al: 1, be: 0, ga: -1, de: 1, t: 1, slip: 'speed' }), 'guard', 'a point on an axis is dealt');
+  want(!S.ok({ k: 3, m: 2, n: 1, al: 3, be: 2, ga: 2, de: 2, t: 2, slip: 'swap' }), 'guard', 'a story past 300 is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See dz/dt worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? PathPick.html() : this.tab==='turn' ? PathTurn.html() : PathSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Walk the path by hand, pick its rate, call whether z is climbing, level or descending, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see dz/dt worked out, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  paths mended             ${pad(pathSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the path chain workshop, every line read back off its button and checked from scratch; ${pathSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
 console.log(`  brackets mended    ${pad(swapSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find the slip in the swap workshop, ${swapSlipNotes.holds.toLocaleString()} lines that hold checked, each line worked again from the integral alone)`);
 console.log(`  fence posts walked ${pad(hillFenceNotes.posts.toLocaleString(), 16)}  (every post on the hillwalker workshop's three fences, each sentence worked again from the hill and the fence: ${hillFenceNotes.lows} lowest points checked against every post and against the vertex of f along the whole line, with λ satisfying both parts of ∇f = λ∇g; ${hillFenceNotes.drawn} drawings read back, ${hillFenceNotes.contours} contours checked to be ellipses through the posts)`);
 console.log(`  falling tops timed ${pad(ladPickNotes.rounds.toLocaleString(), 14)}  (rounds of which-speed in the ladder workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone how fast the top really falls; ${ladPickNotes.misses.toLocaleString()} wrong picks checked against x·x′ + y·y′ = 0, ${ladPickNotes.worked.toLocaleString()} lengths worked again from their own numbers, ${ladPickNotes.wholeR.toLocaleString()} rounds whose speed is whole)`);
