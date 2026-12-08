@@ -1,100 +1,88 @@
 {
-  "change": "Seething elites",
+  "change": "Find the slip in the water level workshop",
   "mutations": [
     {
-      "name": "seething: never in the dice",
-      "find": "'brittle','gloating','seething'],",
-      "replace": "'brittle','gloating'],",
+      "name": "avgslip: pow slip divides anyway",
+      "find": "return S.slip==='pow' ? [[p,1],[q,1],[r,1]] : [F.frac(p,3), F.frac(q,2), [r,1]]; },",
+      "replace": "return [F.frac(p,3), F.frac(q,2), [r,1]]; },",
       "run": "verify"
     },
     {
-      "name": "seething: a fifth is a quarter",
-      "find": "  SEETHE_STEP:0.2, SEETHE_MAX:3,",
-      "replace": "  SEETHE_STEP:0.25, SEETHE_MAX:3,",
+      "name": "avgslip: power rule divides x² by 2",
+      "find": "[F.frac(p,3), F.frac(q,2), [r,1]]; },",
+      "replace": "[F.frac(p,2), F.frac(q,2), [r,1]]; },",
       "run": "verify"
     },
     {
-      "name": "seething: no cap",
-      "find": "B.seHeat=Math.min(this.SEETHE_MAX, (B.seHeat||0)+1);",
-      "replace": "B.seHeat=(B.seHeat||0)+1;",
+      "name": "avgslip: drop slip takes F(a) away",
+      "find": "const A = s==='drop' ? Fb : this.add(Fb, [-Fa[0], Fa[1]]);",
+      "replace": "const A = this.add(Fb, [-Fa[0], Fa[1]]);",
       "run": "verify"
     },
     {
-      "name": "seething: a right answer cools one step",
-      "find": "      B.seHeat=0;\n    } else {",
-      "replace": "      B.seHeat=Math.max(0,(B.seHeat||0)-1);\n    } else {",
+      "name": "avgslip: sign slip keeps the width",
+      "find": "const w = s==='sign' ? S.b+S.a : S.b-S.a;",
+      "replace": "const w = S.b-S.a;",
       "run": "verify"
     },
     {
-      "name": "seething: the blow never changes",
-      "find": "    B.foe.atk=Math.round(B.seBase*(1+this.SEETHE_STEP*B.seHeat));\n",
-      "replace": "\n",
+      "name": "avgslip: times slip divides",
+      "find": "const v = s==='times' ? this.mul(A,[w,1]) : this.P().frac(A[0], A[1]*w);",
+      "replace": "const v = this.P().frac(A[0], A[1]*w);",
       "run": "verify"
     },
     {
-      "name": "seething: stoked from the stoked blow",
-      "find": "    if(B.seBase==null) B.seBase=B.foe.atk;\n",
-      "replace": "    B.seBase=B.foe.atk;\n",
+      "name": "avgslip: line numbers off by one",
+      "find": "  at(s){ return {pow:0, drop:1, sign:2, times:3}[s]; },",
+      "replace": "  at(s){ return {pow:1, drop:2, sign:3, times:0}[s]; },",
       "run": "verify"
     },
     {
-      "name": "seething: a meeting stokes it",
-      "find": "  seetheNote(B, ok, meet){\n    if(!this.seething(B) || meet) return 0;",
-      "replace": "  seetheNote(B, ok, meet){\n    if(!this.seething(B)) return 0;",
+      "name": "avgslip: a width of 1 allowed",
+      "find": "if(!r.A[0] || r.w<2 || v.w<1) return false;",
+      "replace": "if(!r.A[0] || v.w<1) return false;",
       "run": "verify"
     },
     {
-      "name": "seething: everywhere",
-      "find": "  seething(B){ return !!B && !!B.foe && B.foe.elite==='seething' && B.mode==='campaign'; },",
-      "replace": "  seething(B){ return !!B && !!B.foe && B.foe.elite==='seething'; },",
+      "name": "avgslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=s==='sign'",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const a=s==='sign'",
       "run": "verify"
     },
     {
-      "name": "seething: cooling a cool foe counts",
-      "find": "      if(B.seHeat){ B.seCooled=(B.seCooled||0)+1;",
-      "replace": "      { B.seCooled=(B.seCooled||0)+1;",
+      "name": "avgslip: the same curve twice",
+      "find": "  same(A,B){ return A.a===B.a && A.b===B.b && A.f.join()===B.f.join(); },",
+      "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "seething: hottest never kept",
-      "find": "      B.seTop=Math.max(B.seTop||0, B.seHeat);\n",
-      "replace": "\n",
+      "name": "avgslip: a negative F(a) taken away unbracketed",
+      "find": "  fm(f){ const t=this.P().fs(f); return f[0]<0 ? `(${t})` : t; },",
+      "replace": "  fm(f){ const t=this.P().fs(f); return t; },",
       "run": "verify"
     },
     {
-      "name": "seething: never noted",
-      "find": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n    Elite.seetheNote(this, ok, this.lessonIs('meet'));   // and a seething elite is stoked by a miss once its blow has landed, cooled by a right answer\n",
-      "replace": "    Elite.prick(this);   // and every barb a barbed elite left pricks the knight\n",
+      "name": "avgslip: line 4 held with the slipped area",
+      "find": "return `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${this.avg(v)}.`;",
+      "replace": "return `Line 4 holds: the average spreads the area evenly across the width, so it is line 2 ÷ line 3 as they stand: ${this.avg(r)}.`;",
       "run": "verify"
     },
     {
-      "name": "seething: not reset",
-      "find": "    this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool\n",
-      "replace": "",
+      "name": "avgslip: no first try counted",
+      "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LEVEL MENDER'",
+      "replace": "      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LEVEL MENDER'",
       "run": "verify"
     },
     {
-      "name": "seething: tele says two for one",
-      "find": "  fifths(n){ return n===1 ? 'a fifth' : ['','one','two','three'][n]+' fifths'; },",
-      "replace": "  fifths(n){ return n===1 ? 'a fifth' : ['','one','three','two'][n]+' fifths'; },",
+      "name": "avgslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See an average value worked out, and find the line where it goes wrong']]",
+      "replace": "]",
       "run": "verify"
     },
     {
-      "name": "seething: tele always cool",
-      "find": "    const h=B.seHeat||0;\n    const say=!h",
-      "replace": "    const h=B.seHeat||0;\n    const say=true",
-      "run": "verify"
-    },
-    {
-      "name": "seething: card silent",
-      "find": "          ${Elite.seetheLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "seething: the Arena sends one",
-      "find": " && k!=='seething'); },",
-      "replace": "); },",
+      "name": "avgslip: Tome silent",
+      "find": " Or find the slip: see an average value worked out, and find the wrong line.</div>",
+      "replace": "</div>",
       "run": "verify"
     }
   ]
