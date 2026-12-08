@@ -9571,7 +9571,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -9598,7 +9598,8 @@ const Elite = {
     stubborn: {ic:'🪨', nm:'Stubborn', say:'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.'},
     waning:   {ic:'🌒', nm:'Waning',   say:'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.'},
     bleeding: {ic:'🔪', nm:'Bleeding', say:'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.'},
-    reeling:  {ic:'😵', nm:'Reeling',  say:'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.'}
+    reeling:  {ic:'😵', nm:'Reeling',  say:'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.'},
+    knowing:  {ic:'🦉', nm:'Knowing',  say:'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -10055,6 +10056,44 @@ const Elite = {
     const say=!r ? 'You never left it reeling.'
       : `You left it reeling ${r===1 ? 'once' : r===2 ? 'twice' : r+' times'}, and ${!w ? 'none of its blows went wide' : w===1 ? 'one of its blows went wide' : w+' of its blows went wide'}.`;
     return `<div id="eliteReelLine" style="color:#ffe08a;font-weight:800;margin-top:6px">😵 ${say}</div>`;
+  },
+  /* A knowing elite: it fights on what you know. A riddle on a topic you
+     had made solid before you answered it is one you should get, so a right
+     answer on it lands half again as hard, and a miss on it lets its blow
+     land half again as hard. Every other riddle is fought as usual. Solid
+     is the topic's own band, read as it stood before this answer, so the
+     answer that makes a topic solid is not yet fought on it. A first
+     meeting and a riddle worked out for you are neither. Above each riddle
+     it says whether this one is on a solid topic, and the victory card says
+     how many right answers and misses came on solid topics. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  KNOW:1.5,
+  knowing(B){ return !!B && !!B.foe && B.foe.elite==='knowing' && B.mode==='campaign'; },
+  // the riddle just answered was on a topic solid before the answer
+  known(B){ return this.knowing(B) && !(B.lessonIs && B.lessonIs('meet')) && !!B.lastMastery && Mastery.label(B.lastMastery.was||0)==='solid'; },
+  // a right answer on a solid topic lands half again as hard
+  sharp(B){ return this.known(B) ? this.KNOW : 1; },
+  // and so does its blow at a miss on one
+  bite(B, dmg){ return this.known(B) && dmg>0 ? Math.round(dmg*this.KNOW) : dmg; },
+  knowNote(B, ok){
+    if(!this.known(B)) return;
+    if(ok){ B.kHits=(B.kHits||0)+1; Anim.float(610, H-300, 'IT KNOWS ×1.5', '#c9b6ff', true); }
+    else { B.kBites=(B.kBites||0)+1; Anim.float(560, H-320, 'CARELESS ×1.5', '#c9b6ff', true); }
+  },
+  knowTele(B){
+    if(!this.knowing(B)) return '';
+    const st=Game.s && Game.s.topicStats, r=st && B.cur && st[B.cur.key];
+    const say=r && Mastery.label(r.m||0)==='solid' ? 'this riddle is on a topic you have made solid: a right answer lands half again as hard, and so does its blow at a miss.'
+      : 'this riddle is not on a topic you have made solid, so it is fought as usual.';
+    return `<span id="eliteKnowTele" style="color:#c9b6ff">🦉 <b>Knowing</b>: ${say}</span>`;
+  },
+  knowLine(B){
+    if(!this.knowing(B)) return '';
+    const h=B.kHits||0, b=B.kBites||0;
+    const say=!h && !b ? 'None of its riddles came on a topic you had made solid.'
+      : `${h===1 ? 'One right answer' : (h||'No')+' right answers'} on solid topics landed half again as hard, and ${!b ? 'you never missed one' : b===1 ? 'one miss on them let its blow land half again as hard' : b+' misses on them let its blows land half again as hard'}.`;
+    return `<div id="eliteKnowLine" style="color:#c9b6ff;font-weight:800;margin-top:6px">🦉 ${say}</div>`;
   },
 
 
@@ -13161,6 +13200,7 @@ const Battle = {
     this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped
     this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite
     this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady
+    this.kHits=0; this.kBites=0;   // and a knowing elite has fought nothing on a solid topic
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -13523,6 +13563,8 @@ const Battle = {
     if(bl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bl; tg.style.display='block'; }
     const rl=Elite.reelTele(this);
     if(rl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rl; tg.style.display='block'; }
+    const kn=Elite.knowTele(this);
+    if(kn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+kn; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -13875,7 +13917,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -13966,6 +14008,7 @@ const Battle = {
       let dmg=0;
       for(let i=0;i<blows;i++)
         dmg += this.takeHit(this.foeBlow(0.85+Math.random()*0.3));
+      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard
       dmg=SecondWind.hold(this, Game.s.hp, dmg);
       dmg=Elite.wide(this, dmg);   // a reeling elite's blow goes wide
       Game.s.hp=Math.max(0,Game.s.hp-dmg);
@@ -13989,6 +14032,7 @@ const Battle = {
     Elite.cutNote(this, ok, this.lessonIs('meet'));   // and a right answer opens a cut in a bleeding elite, bound again by a miss
     Elite.bleed(this);   // and every cut open in a bleeding elite bleeds it
     Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three right in a row leave a reeling elite reeling, steadied by a miss
+    Elite.knowNote(this, ok);   // and a knowing elite counts a right answer or a miss on a solid topic
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -14440,6 +14484,7 @@ const Battle = {
           ${Elite.waneLine(this)}
           ${Elite.bleedLine(this)}
           ${Elite.reelLine(this)}
+          ${Elite.knowLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -17514,11 +17559,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding and reeling, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling and knowing, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
