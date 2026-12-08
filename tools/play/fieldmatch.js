@@ -32,9 +32,9 @@ module.exports = {
     await t.ev(() => UI.go('s-tome'));
     await t.tap('tomeEulerWalk');
     t.eq('the Euler step workshop opens', await t.screen(), 's-eulerwalk');
-    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('walking by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Match the field/);
-    t.eq('match the field is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('match the field is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the walk by hand steps aside', away);
 

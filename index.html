@@ -2263,7 +2263,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ EULER STEP WORKSHOP ============ -->
   <div class="screen" id="s-eulerwalk">
     <div class="panel"><h2>👣 Euler Step Workshop</h2><div class="sub">A differential equation gives the slope at every point but not the curve. Euler’s method walks it in straight steps: read the slope where you stand, move h along and h × slope up, and repeat. Pick an equation and a step size, take the steps by hand, and see where the walk lands against the true curve.</div></div>
-    <div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, or match a slope field"></div>
+    <div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, match a slope field, or find the slip"></div>
     <div class="panel">
       <div id="euBox"></div>
       <div id="ewSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which equation"></div>
@@ -21903,7 +21903,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">👣 Euler Step Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Walk a differential equation by hand: read the slope where you stand, move h along and h × slope up. Watch y′ = y fall short of e, a big step overshoot zero on y′ = −2y, y′ = x turn into a left Riemann sum, and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Walk a differential equation by hand: read the slope where you stand, move h along and h × slope up. Watch y′ = y fall short of e, a big step overshoot zero on y′ = −2y, y′ = x turn into a left Riemann sum, and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate. Or find the slip in two of Euler’s steps worked out.</div>
          <button class="btn sm" id="tomeEulerWalk" style="width:auto;margin-top:8px" onclick="EulerWalk.open()">Open the Euler step workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -51152,6 +51152,128 @@ const FieldMatch = {
     return out;
   }
 };
+/* ---------- Find the slip. The Euler step workshop's fourth mode ----------
+   y′ = px + qy from a whole y(0), two steps of h = 1 or 1/2, worked out in
+   four lines: the slope where the walk starts, the first step, the slope
+   where it lands, and the second step. One line has a slip people make, and
+   every line after it follows from it: x and y swapped in the slope, the
+   whole slope added with no × h, the second slope read with the old y, or
+   h × slope taken as the new y instead of added on. Tap the wrong line. A
+   line that holds is shut and says why; the slip found is named and put
+   right. Nothing is saved. */
+const EulerSlip = {
+  SLIPS:['xy','noH','old','noAdd'],
+  P:[-2,-1,1,2,3], Q:[-3,-1,1,2,3],
+  RULE:'Euler’s method walks y′ = f(x, y) forward in straight steps: where you stand, work out the slope f(x, y), then move h along x and h × slope up, and from the new point do it again. Here two steps are worked line by line. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {xy:0, noH:1, old:2, noAdd:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  add(f,g){ return this.frac(f[0]*g[1]+g[0]*f[1],f[1]*g[1]); },
+  mul(f,g){ return this.frac(f[0]*g[0],f[1]*g[1]); },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pf(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },
+  eq(S){ const {p,q}=S; return `y′ = ${p===1?'':p===-1?'−':neg(p)}x ${q<0?'−':'+'} ${Math.abs(q)===1?'':Math.abs(q)}y`; },
+  h(S){ return [1,S.hd]; },
+  slope(S,x,y){ return this.add(this.mul([S.p,1],x),this.mul([S.q,1],y)); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, h=this.h(S), x0=[0,1], y0=[S.y0,1];
+    const s0=s==='xy' ? this.mul([S.p,1],y0) : this.slope(S,x0,y0);
+    const y1=s==='noH' ? this.add(y0,s0) : this.add(y0,this.mul(h,s0));
+    const ys=s==='old' ? y0 : y1, s1=this.slope(S,h,ys);
+    const up=this.mul(h,s1), y2=s==='noAdd' ? up : this.add(y1,up);
+    return {h, y0, s0, y1, ys, s1, up, y2};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const v=this.carry(S), r=this.carry(this.right(S)), big=f=>Math.abs(f[0]/f[1])>30;
+    if([v.s0,v.y1,v.s1,v.y2,r.s0,r.y1,r.s1,r.y2].some(big)) return false;   // numbers a knight can work
+    if([v.s0,v.y1,v.s1,v.y2].some(f=>f[1]>4)) return false;
+    const L=['s0','y1','s1','y2'][this.at(S.slip)];
+    if(this.fs(v[L])===this.fs(r[L])) return false;                         // the slip changes its own line
+    return this.fs(v.y2)!==this.fs(r.y2);                                   // and the estimate
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={p:this.P[R.i(0,4)], q:this.Q[R.i(0,4)], y0:this.P[R.i(0,4)], hd:R.i(1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:2, q:-1, y0:3, hd:2, slip:'noH'};
+  },
+  same(A,B){ return ['p','q','y0','hd'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ const y0=v.y0; return S.slip==='xy' ? `At (0, ${this.fs(y0)}): slope = ${neg(S.p)} × ${this.pf(y0)} + ${this.pf([S.q,1])} × 0 = ${this.fs(v.s0)}`
+    : `At (0, ${this.fs(y0)}): slope = ${neg(S.p)} × 0 + ${this.pf([S.q,1])} × ${this.pf(y0)} = ${this.fs(v.s0)}`; },
+  l2(S,v){ return S.slip==='noH' ? `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.pf(v.s0)} = ${this.fs(v.y1)}`
+    : `y(${this.fs(v.h)}) ≈ ${this.fs(v.y0)} + ${this.fs(v.h)} × ${this.pf(v.s0)} = ${this.fs(v.y1)}`; },
+  l3(S,v){ return `At (${this.fs(v.h)}, ${this.fs(v.y1)}): slope = ${neg(S.p)} × ${this.pf(v.h)} + ${this.pf([S.q,1])} × ${this.pf(v.ys)} = ${this.fs(v.s1)}`; },
+  l4(S,v){ const x2=this.frac(2,S.hd); return S.slip==='noAdd' ? `y(${this.fs(x2)}) ≈ ${this.fs(v.h)} × ${this.pf(v.s1)} = ${this.fs(v.y2)}`
+    : `y(${this.fs(x2)}) ≈ ${this.fs(v.y1)} + ${this.fs(v.h)} × ${this.pf(v.s1)} = ${this.fs(v.y2)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: the slope is ${this.eq(S).slice(5)} with x and y of the point where the walk starts put in their own places: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: a step of h rises by h × slope, added on to the y where the step starts: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: the slope is worked again at the point the first step lands on, its x and its y both new: ${L[2]}.`;
+    return `Line 4 holds: the second step rises by h × the new slope, added on to the y where it starts: ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), v=this.carry(S), s=S.slip;
+    if(s==='xy') return `Line 1 is the slip: it puts y where x goes and x where y goes, so the slope comes out ${this.fs(v.s0)}. In ${this.eq(S)}, ${neg(S.p)} goes with x: ${this.l1(R_,r)}.`;
+    if(s==='noH') return `Line 2 is the slip: it adds the whole slope, ${this.fs(v.s0)}. A step of h rises by h × slope, and here h is ${this.fs(r.h)}: ${this.l2(R_,r)}.`;
+    if(s==='old') return `Line 3 is the slip: it moves x on to ${this.fs(r.h)} but reads the slope with the old y, ${this.fs(v.y0)}. The slope is worked at the point the step lands on: ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it takes h × slope, ${this.fs(v.up)}, as the new y instead of adding it on to ${this.fs(v.y1)}: ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, Euler’s estimate of y(${this.fs(this.frac(2,S.hd))}) is ${this.fs(r.y2)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('WALK MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    EulerWalk.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="eusQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">${this.eq(S)}, y(0) = ${neg(S.y0)}, two steps of h = ${this.fs(this.h(S))} to estimate y(${this.fs(this.frac(2,S.hd))})</div>`;
+    out+=`<div id="eusLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="EulerSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="eusRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- The Euler step workshop: walk a differential equation by hand ----------
    Pick an equation and a step h, then take Euler's steps one at a time: read
    the slope where you stand, move h along and h × slope up. The figure keeps
@@ -51274,11 +51396,11 @@ const EulerWalk = {
   note(){ if(!this.atEnd()) return; const S=this.set(), P=this.walk();
     (this.misses[this.si]=this.misses[this.si]||{})[this.hi]=Math.abs(P[this.N()].y-S.sol(S.end)); },
   render(){
-    document.getElementById('ewTab').innerHTML=[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it']]
+    document.getElementById('ewTab').innerHTML=[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it'],['slip','🔎 Find the slip','See two of Euler’s steps worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="EulerWalk.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ewSets','ewHs','ewFig','ewWalkRow','ewRead','ewGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : '';
+    document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : this.tab==='slip' ? EulerSlip.html() : '';
     if(pick) return;
     document.getElementById('ewSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="EulerWalk.pick(${i})" aria-label="${s.name}">${s.btn}</button>`).join('');

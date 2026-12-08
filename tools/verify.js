@@ -25047,13 +25047,13 @@ const eulerPickNotes = (() => {
     cut('const EulerPick = {', '/* ---------- Match the field: the Euler step workshop') + 'return EulerPick;')(R, env);
   // the host: a tab for each mode, the pick drawn in its own box, and the hand-worked parts hidden while it shows
   const host = cut('const EulerWalk = {', '\n};\n');
-  if (!html.includes('<div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, or match a slope field"></div>\n    <div class="panel">\n      <div id="euBox"></div>')) fail('eulerpick', 'host', 'the tabs and the pick box are not on the page');
+  if (!html.includes('<div id="ewTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk an equation by hand, pick Euler’s estimate, match a slope field, or find the slip"></div>\n    <div class="panel">\n      <div id="euBox"></div>')) fail('eulerpick', 'host', 'the tabs and the pick box are not on the page');
   for (const id of ['ewWalkRow', 'ewGoalPanel']) if ((html.match(new RegExp(` id="${id}"`, 'g')) || []).length !== 1) fail('eulerpick', 'host', `${id} is not on the page once`);
   if (!host.includes("  tab:'hand',\n  setTab(t){ this.tab=t; this.render(); },")) fail('eulerpick', 'host', 'the workshop does not open by hand, or a tab does not switch');
-  if (!host.includes("[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="EulerWalk.setTab(\'${t}\')"')) fail('eulerpick', 'host', 'the two tabs are not drawn and pressed as they should be');
+  if (!host.includes("[['hand','👣 Walk it by hand','Pick an equation and a step, and take Euler’s steps one at a time'],['pick','🎯 Which estimate?','See an equation and a step, and pick which of four numbers is Euler’s estimate'],['field','🧭 Match the field','See a slope field and pick which of four equations drew it'],['slip','🔎 Find the slip','See two of Euler’s steps worked out, and find the line where it goes wrong']]") || !host.includes('aria-pressed="${this.tab===t}" onclick="EulerWalk.setTab(\'${t}\')"')) fail('eulerpick', 'host', 'the two tabs are not drawn and pressed as they should be');
   if (!host.includes("for(const id of ['ewSets','ewHs','ewFig','ewWalkRow','ewRead','ewGoalPanel']) document.getElementById(id).style.display=pick?'none':'';")) fail('eulerpick', 'host', 'the hand-worked parts are not all hidden while the pick shows');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : '';\n    if(pick) return;")) fail('eulerpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
-  if (!html.includes('and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate.</div>')) fail('eulerpick', 'tome', 'the Tome does not tell of the pick');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('euBox').innerHTML=this.tab==='pick' ? EulerPick.html() : this.tab==='field' ? FieldMatch.html() : this.tab==='slip' ? EulerSlip.html() : '';\n    if(pick) return;")) fail('eulerpick', 'host', 'the pick is not drawn in its box, or the hand-worked parts are drawn under it');
+  if (!html.includes('and y′ = y² lag its separated curve. Then turn it round: see an equation and a step, and pick which of four numbers is Euler’s estimate. Or find the slip in two of Euler’s steps worked out.</div>')) fail('eulerpick', 'tome', 'the Tome does not tell of the pick');
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
@@ -44927,6 +44927,142 @@ const spanSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  mixes mended             ${pad(spanSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the span workshop, every line read back off its button and worked again from u, v and w alone by Cramer's rule, every determinant and sum checked, exactly one going wrong at its slip's own line, the mix put right landing on w; ${spanSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the Euler step workshop. Every round's four lines are
+   read back off their buttons and worked again from the equation, y(0) and
+   h alone, in exact fractions: the slope where the walk starts, the first
+   step, the slope where it lands and the second step. Each line's own sum is
+   checked, each later line is checked to take the earlier lines as they
+   stand, and exactly one line goes wrong, at its slip's own line. The
+   estimate put right is the one worked from scratch. */
+const eulerSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const EulerWalk = {render(){ env.renders++; }};" +
+    cut('const EulerSlip = {', '/* ---------- The Euler step workshop: walk a differential equation by hand') + 'return EulerSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('eulerslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  // exact fractions [n, d], d > 0 and in lowest terms
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const Q_ = (n, d = 1) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return [n / g, d / g]; };
+  const plus = (a, b) => Q_(a[0] * b[1] + b[0] * a[1], a[1] * b[1]), times = (a, b) => Q_(a[0] * b[0], a[1] * b[1]);
+  const eqq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pw = f => (f[0] < 0 || f[1] !== 1 ? `(${fw(f)})` : fw(f));
+  const rd = t => { const m = t.replace(/[()]/g, '').replace('−', '-').split('/'); return Q_(+m[0], m.length > 1 ? +m[1] : 1); };
+  // a number read back, and checked to be written as a knight writes it, bare or bracketed
+  const bare = t => { const f = rd(t); return fw(f) === t ? f : null; };
+  const brk = t => { const f = rd(t); return pw(f) === t ? f : null; };
+  const read = () => txt(S.html().split('id="eusRead"')[1].replace(/^[^>]*>/, ''));
+  const F = '(−?\\d+(?:/\\d+)?)', B = '(\\(−?\\d+(?:/\\d+)?\\)|\\d+)';
+  const l1 = new RegExp(`^At \\(0, ${F}\\): slope = ${F} × ${B} \\+ ${B} × ${B} = ${F}$`);
+  const l2a = new RegExp(`^y\\(${F}\\) ≈ ${F} \\+ ${F} × ${B} = ${F}$`), l2b = new RegExp(`^y\\(${F}\\) ≈ ${F} \\+ ${B} = ${F}$`);
+  const l3 = new RegExp(`^At \\(${F}, ${F}\\): slope = ${F} × ${B} \\+ ${B} × ${B} = ${F}$`);
+  const l4a = new RegExp(`^y\\(${F}\\) ≈ ${F} \\+ ${F} × ${B} = ${F}$`), l4b = new RegExp(`^y\\(${F}\\) ≈ ${F} × ${B} = ${F}$`);
+  const KIND = ['xy', 'noH', 'old', 'noAdd'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Qs = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Qs.slip] = (kinds[Qs.slip] || 0) + 1;
+      want([-2, -1, 1, 2, 3].includes(Qs.p) && [-3, -1, 1, 2, 3].includes(Qs.q) && [-2, -1, 1, 2, 3].includes(Qs.y0) && [1, 2].includes(Qs.hd), key, `the equation, y(0) or h is out of range: ${JSON.stringify(Qs)}`);
+      want(KIND.includes(Qs.slip), key, `the slip ${Qs.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Qs.slip, key, 'the same slip comes twice in a row'); want(['p', 'q', 'y0', 'hd'].some(x => prev[x] !== Qs[x]), key, 'the same walk comes twice in a row'); }
+      prev = Qs;
+      // the right walk from scratch
+      const p = Q_(Qs.p), q = Q_(Qs.q), h = Q_(1, Qs.hd), Y0 = Q_(Qs.y0), x2 = Q_(2, Qs.hd);
+      const f = (x, y) => plus(times(p, x), times(q, y));
+      const rs0 = f(Q_(0), Y0), ry1 = plus(Y0, times(h, rs0)), rs1 = f(h, ry1), ry2 = plus(ry1, times(h, rs1));
+      const eqn = `y′ = ${Qs.p === 1 ? '' : Qs.p === -1 ? '−' : ng(Qs.p)}x ${Qs.q < 0 ? '−' : '+'} ${Math.abs(Qs.q) === 1 ? '' : Math.abs(Qs.q)}y`;
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ${eqn}, y(0) = ${ng(Qs.y0)}, two steps of h = ${fw(h)} to estimate y(${fw(x2)}) `), key, `the rule, the equation, y(0) and h are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 90)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="EulerSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('eulerslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2a) || L[1].match(l2b), m3 = L[2].match(l3), m4 = L[3].match(l4a) || L[3].match(l4b);
+      if (!m1 || !m2 || !m3 || !m4) { fail('eulerslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the slope at the start, p and q in their places, x and y put in
+      const a1 = bare(m1[1]), c1 = bare(m1[2]), xf = brk(m1[3]), qf = brk(m1[4]), yf = brk(m1[5]), s0 = bare(m1[6]);
+      if (![a1, c1, xf, qf, yf, s0].every(Boolean)) { fail('eulerslip', key, `line 1 writes a number oddly: ${L[0]}`); continue; }
+      want(eqq(a1, Y0) && eqq(c1, p) && eqq(qf, q) && eqq(s0, plus(times(c1, xf), times(qf, yf))), key, `line 1 does not take p, q and y(0), or gets its own sum wrong: ${L[0]}`);
+      ok[0] = eqq(xf, Q_(0)) && eqq(yf, Y0); kind[0] = eqq(xf, Y0) && eqq(yf, Q_(0)) ? 'xy' : null;
+      want(ok[0] || kind[0], key, `line 1 puts in something other than the start: ${L[0]}`);
+      // line 2: the first step, from y(0) with line 1's slope
+      const byH = !!L[1].match(l2a), x1 = bare(m2[1]), b2 = bare(m2[2]), h2 = byH ? bare(m2[3]) : null, sl2 = brk(m2[byH ? 4 : 3]), y1 = bare(m2[byH ? 5 : 4]);
+      if (![x1, b2, sl2, y1].every(Boolean) || (byH && !h2)) { fail('eulerslip', key, `line 2 writes a number oddly: ${L[1]}`); continue; }
+      want(eqq(x1, h) && eqq(b2, Y0) && eqq(sl2, s0) && (!byH || eqq(h2, h)) && eqq(y1, plus(b2, byH ? times(h2, sl2) : sl2)), key, `line 2 does not step on from y(0) with line 1's slope, or gets its own sum wrong: ${L[1]}`);
+      ok[1] = byH; kind[1] = byH ? null : 'noH';
+      // line 3: the slope where the first step lands
+      const x3 = bare(m3[1]), y3 = bare(m3[2]), c3 = bare(m3[3]), xf3 = brk(m3[4]), qf3 = brk(m3[5]), yf3 = brk(m3[6]), s1 = bare(m3[7]);
+      if (![x3, y3, c3, xf3, qf3, yf3, s1].every(Boolean)) { fail('eulerslip', key, `line 3 writes a number oddly: ${L[2]}`); continue; }
+      want(eqq(x3, x1) && eqq(y3, y1) && eqq(c3, p) && eqq(qf3, q) && eqq(xf3, h) && eqq(s1, plus(times(c3, xf3), times(qf3, yf3))), key, `line 3 is not at the point line 2 lands on, or gets its own sum wrong: ${L[2]}`);
+      ok[2] = eqq(yf3, y1); kind[2] = !ok[2] && eqq(yf3, Y0) ? 'old' : null;
+      want(ok[2] || kind[2], key, `line 3 puts in a y from nowhere: ${L[2]}`);
+      // line 4: the second step, from line 2's y with line 3's slope
+      const added = !!L[3].match(l4a), xe = bare(m4[1]);
+      const b4 = added ? bare(m4[2]) : null, h4 = bare(m4[added ? 3 : 2]), sl4 = brk(m4[added ? 4 : 3]), y2 = bare(m4[added ? 5 : 4]);
+      if (![xe, h4, sl4, y2].every(Boolean) || (added && !b4)) { fail('eulerslip', key, `line 4 writes a number oddly: ${L[3]}`); continue; }
+      want(eqq(xe, x2) && eqq(h4, h) && eqq(sl4, s1) && (!added || eqq(b4, y1)) && eqq(y2, added ? plus(b4, times(h4, sl4)) : times(h4, sl4)), key, `line 4 does not step on from line 2 with line 3's slope, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = added; kind[3] = added ? null : 'noAdd';
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Qs.slip) && kind[bad[0]] === Qs.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Qs.slip} slip's own line: ${L.join(' | ')}`);
+      want(!eqq(y2, ry2), key, `the slip leaves the estimate right: ${L.join(' | ')}`);
+      want([s0, y1, s1, y2, rs0, ry1, rs1, ry2].every(x => Math.abs(x[0] / x[1]) <= 30) && [s0, y1, s1, y2].every(x => x[1] <= 4), key, `a number is too big or too fine to work: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Qs.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="EulerSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = [`the slope is ${eqn.slice(5)} with x and y of the point where the walk starts`, 'a step of h rises by h × slope, added on to the y where the step starts', 'its x and its y both new', 'the second step rises by h × the new slope'][i];
+        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Qs.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Qs, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `WALK MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const w = read();
+      const right = [`At (0, ${fw(Y0)}): slope = ${ng(Qs.p)} × 0 + ${pw(q)} × ${pw(Y0)} = ${fw(rs0)}`, `y(${fw(h)}) ≈ ${fw(Y0)} + ${fw(h)} × ${pw(rs0)} = ${fw(ry1)}`,
+        `At (${fw(h)}, ${fw(ry1)}): slope = ${ng(Qs.p)} × ${pw(h)} + ${pw(q)} × ${pw(ry1)} = ${fw(rs1)}`, `y(${fw(x2)}) ≈ ${fw(ry1)} + ${fw(h)} × ${pw(rs1)} = ${fw(ry2)}`][at];
+      want(w.startsWith(`Line ${at + 1} is the slip: `) && w.includes(right + '. Done right') && w.includes(`Done right, Euler’s estimate of y(${fw(x2)}) is ${fw(ry2)}. Here is a new one. `) && w.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${w.slice(0, 260)}`);
+      const say = { xy: `it puts y where x goes and x where y goes, so the slope comes out ${fw(s0)}`, noH: `it adds the whole slope, ${fw(s0)}. A step of h rises by h × slope, and here h is ${fw(h)}`,
+        old: `it moves x on to ${fw(h)} but reads the slope with the old y, ${fw(Y0)}`, noAdd: `it takes h × slope, ${fw(y2)}, as the new y instead of adding it on to ${fw(y1)}` }[Qs.slip];
+      want(w.includes(say), key, `the ${Qs.slip} slip is not shown up: ${w.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See two of Euler’s steps worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='field' ? FieldMatch.html() : this.tab==='slip' ? EulerSlip.html() : '';"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Walk an equation by hand, pick Euler’s estimate, match a slope field, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in two of Euler’s steps worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  walks mended             ${pad(eulerSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the Euler step workshop, every line read back off its button and worked again from the equation, y(0) and h alone in exact fractions, exactly one going wrong at its slip's own line, the estimate put right matched by walking it from scratch; ${eulerSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
 /* Find the slip in the eigenvector hunt. Every round's four lines are read
    back off their buttons and checked from A and λ alone: A − λI against
