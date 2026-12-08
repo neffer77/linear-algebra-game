@@ -50,7 +50,7 @@ module.exports = {
     t.ok('each is named by its number and what it says',
       new RegExp(`^Line 1: \\(x̄, ȳ\\) = (?:the point in the middle of the list|\\(\\(.+\\) ÷ 3, \\(.+\\) ÷ 3\\) = \\(${I} ÷ 3, ${I} ÷ 3\\)) = \\(${I}, ${I}\\)$`).test(labels[0])
       && new RegExp(`^Line 2: (?:Σxy|Σ\\(x − x̄\\)\\(y − ȳ\\)) = ${P}·${P} \\+ ${P}·${P} \\+ ${P}·${P} = ${I} \\+ ${P} \\+ ${P} = ${I}$`).test(labels[1])
-      && new RegExp(`^Line 3: Σ\\([xy] − [x̄ȳ]\\)² = ${P}² \\+ ${P}² \\+ ${P}² = \\d+ \\+ \\d+ \\+ \\d+ = \\d+$`).test(labels[2])
+      && new RegExp(`^Line 3: Σ\\((?:x − x̄|y − ȳ)\\)² = ${P}² \\+ ${P}² \\+ ${P}² = \\d+ \\+ \\d+ \\+ \\d+ = \\d+$`).test(labels[2])
       && new RegExp(`^Line 4: m = (?:top ÷ bottom|bottom ÷ top) = ${I} ÷ ${P} = ${F}$`).test(labels[3]), labels.join(' | '));
     t.eq('nothing is found yet', await read(t), '0 found this visit, 0 on the first try.');
 
