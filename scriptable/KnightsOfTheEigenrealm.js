@@ -1574,7 +1574,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ GEOMETRIC SERIES WORKSHOP ============ -->
   <div class="screen" id="s-geo">
     <div class="panel"><h2>🧮 Geometric Series Workshop</h2><div class="sub">Each term is the last one times r. Add them one at a time and watch the running total: when r is small enough an endless sum lands on a finite number, and when it is not the total runs away for ever.</div></div>
-    <div id="gnTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Add the terms by hand, pick the sum, or find how far it reaches"></div>
+    <div id="gnTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Add the terms by hand, pick the sum, find how far it reaches, or find the slip"></div>
     <div class="panel">
       <div id="gqBox"></div>
       <div id="gnSets" class="wsModes" role="group" aria-label="Which series"></div>
@@ -21963,7 +21963,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧮 Geometric Series Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Add an endless sum one term at a time and watch the total close in on a/(1 − r), swing around it, or run away for ever. Then turn it round: see a series, and pick which of four numbers is its endless sum. Or put x in the ratio: step it along a power series and find how far from the centre it still adds up.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Add an endless sum one term at a time and watch the total close in on a/(1 − r), swing around it, or run away for ever. Then turn it round: see a series, and pick which of four numbers is its endless sum. Or put x in the ratio: step it along a power series and find how far from the centre it still adds up. Or find the slip in an endless sum worked out.</div>
          <button class="btn sm" id="tomeGeo" style="width:auto;margin-top:8px" onclick="Geo.open()">Open the geometric series workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -34183,11 +34183,11 @@ const Geo = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('gnTab').innerHTML=[['hand','🧮 Add it by hand','Add the terms one at a time and watch the running total'],['pick','🎯 Which sum?','See a series, and pick which of four numbers is its endless sum'],['reach','📏 How far?','Step x along a power series and find how far from its centre it still adds up']]
+    document.getElementById('gnTab').innerHTML=[['hand','🧮 Add it by hand','Add the terms one at a time and watch the running total'],['pick','🎯 Which sum?','See a series, and pick which of four numbers is its endless sum'],['reach','📏 How far?','Step x along a power series and find how far from its centre it still adds up'],['slip','🔎 Find the slip','See an endless sum worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Geo.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['gnSets','gnFig','gnStep','gnRead','gnGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gqBox').innerHTML=this.tab==='pick' ? GeoPick.html() : this.tab==='reach' ? GeoReach.html() : '';
+    document.getElementById('gqBox').innerHTML=this.tab==='pick' ? GeoPick.html() : this.tab==='reach' ? GeoReach.html() : this.tab==='slip' ? GeoSlip.html() : '';
     if(pick) return;
     document.getElementById('gnSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Geo.pick(\${i})" aria-label="\${s.btn}: start at \${s.a}, r = \${this.fr(s.p,s.q)}">\${s.btn}</button>\`).join('');
@@ -34208,6 +34208,136 @@ const Geo = {
         Celebrate.banner('MASTER OF THE ENDLESS SUM','every tail tamed','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip: the geometric series workshop's fourth mode ----------
+   An endless geometric series Σ c·rⁿ, starting at n = 0, 1 or 2, added up in
+   four lines: the first term a, the term at the starting n; the ratio r, the
+   second term over the first; 1 − r; and the sum S = a ÷ (1 − r). One line
+   has a slip people make, and every line after it follows from it: the
+   number in front taken for the first term when the series starts past
+   n = 0, the first term put over the second, r added to 1, or a multiplied
+   by 1 − r. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip found is named and put right, with the endless sum. Every
+   number is an exact fraction in its lowest terms. Nothing is saved. */
+const GeoSlip = {
+  SLIPS:['front','flip','sign','times'],
+  RULE:'An endless geometric series is added up line by line: the first term a, the term where n starts; the ratio r, the second term over the first; 1 − r; and the sum S = a ÷ (1 − r). One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {front:0, flip:1, sign:2, times:3}[s]; },
+  F(p,q){ return GeoPick.frac(p,q); },
+  fs(f){ return GeoPick.fs(f); },
+  // a fraction or a number below 0 goes in brackets, so it reads as one number
+  pn(f){ return f[0]<0||f[1]!==1 ? \`(\${this.fs(f)})\` : this.fs(f); },
+  mul(x,y){ return this.F(x[0]*y[0], x[1]*y[1]); },
+  div(x,y){ return this.F(x[0]*y[1], x[1]*y[0]); },
+  sup(n){ return String(n).replace(/\\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); },
+  // term n of the series, c × rⁿ
+  term(S,n){ return this.F(S.c*S.p**n, S.q**n); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, t1=this.term(S,S.n), t2=this.term(S,S.n+1);
+    const A=s==='front' ? [S.c,1] : t1;                                     // the first term
+    const r=s==='flip' ? this.div(t1,t2) : this.div(t2,t1);                 // the ratio
+    const D=this.F(s==='sign' ? r[1]+r[0] : r[1]-r[0], r[1]);               // 1 − r
+    return {t1, t2, A, r, D, S:s==='times' ? this.mul(A,D) : this.div(A,D)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    if(S.slip==='front' && S.n===0) return false;                          // from n = 0 the number in front is the first term
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(!c.D[0] || !c.S[0]) return false;
+    if([c,r].some(v=>[v.t1,v.t2,v.A,v.r,v.D,v.S].some(f=>Math.abs(f[0])>99||f[1]>99))) return false;
+    return this.fs(c.S)!==this.fs(r.S);                                     // the slip lands on another sum
+  },
+  // a series c·(p/q)ⁿ with |p/q| < 1 that the slip works on
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<3000;g++){
+      const q=R.i(2,5), S={c:R.pick([2,3,4,6,8,9,12,-2,-3,-4,-6]), p:R.i(1-q,q-1), q, n:R.i(s==='front'?1:0,2), slip:s};
+      if(!S.p || GeoPick.gcd(S.p,q)!==1 || !this.ok(S)) continue;
+      return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{front:{c:4,p:1,q:2,n:1}, flip:{c:6,p:-1,q:2,n:0}, sign:{c:3,p:1,q:3,n:1}, times:{c:8,p:1,q:2,n:0}},
+  same(A,B){ return [A.c,A.p,A.q,A.n].join()===[B.c,B.p,B.q,B.n].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  series(S){
+    const r=this.pn([S.p,S.q]), t=[0,1,2].map(k=>this.term(S,S.n+k));
+    return \`Σ (n = \${S.n} to ∞) \${neg(S.c)}·\${r}ⁿ = \${this.fs(t[0])}\${t.slice(1).map(f=>f[0]<0 ? ' − '+this.fs([-f[0],f[1]]) : ' + '+this.fs(f)).join('')} + ⋯\`;
+  },
+  l1(S,v){
+    if(S.slip==='front') return \`a = the number in front = \${this.fs(v.A)}\`;
+    return \`a = the term at n = \${S.n} = \${neg(S.c)}·\${this.pn([S.p,S.q])}\${this.sup(S.n)} = \${this.fs(v.A)}\`;
+  },
+  l2(S,v){
+    return S.slip==='flip' ? \`r = the first term ÷ the second = \${this.fs(v.t1)} ÷ \${this.pn(v.t2)} = \${this.fs(v.r)}\`
+      : \`r = the second term ÷ the first = \${this.fs(v.t2)} ÷ \${this.pn(v.t1)} = \${this.fs(v.r)}\`;
+  },
+  l3(S,v){ return \`1 − r = 1 \${S.slip==='sign'?'+':'−'} \${this.pn(v.r)} = \${this.fs(v.D)}\`; },
+  l4(S,v){ return \`S = a \${S.slip==='times'?'×':'÷'} (1 − r) = \${this.fs(v.A)} \${S.slip==='times'?'×':'÷'} \${this.pn(v.D)} = \${this.fs(v.S)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: the first term is the one where n starts, n = \${S.n}: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: each term is r times the one before, so r is the second term over the first: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: 1 − r takes r away from 1: \${L[2]}.\`;
+    return \`Line 4 holds: S = a + rS, so S(1 − r) = a and the sum is a divided by 1 − r: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='front') return \`Line 1 is the slip: it takes the number in front, but the series starts at n = \${S.n}, so the first term is c·r\${this.sup(S.n)}: \${this.l1(R_,r)}.\`;
+    if(s==='flip') return \`Line 2 is the slip: it puts the first term over the second, but r is the second over the first: \${this.l2(R_,r)}.\`;
+    if(s==='sign') return \`Line 3 is the slip: it adds r to 1, but 1 − r takes it away: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it multiplies a by 1 − r, but S(1 − r) = a, so S is a divided by 1 − r: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the endless sum is \${this.fs(r.S)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SUM MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Geo.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="gslQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">What does <span style="color:\${FIG_COL.a}">\${this.series(S)}</span> add up to?</div>\`;
+    out+=\`<div id="gslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="GeoSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="gslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 

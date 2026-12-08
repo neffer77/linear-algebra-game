@@ -18775,6 +18775,149 @@ const geoReachNotes = (() => {
   S.si = 0; S.k = 0; S.done = new Set(); S.touched = false;
   return { steps, sums, edges, runs };
 })();
+/* Find the slip in the geometric series workshop. Every round's four lines
+   are read back off their buttons and worked again from the series alone,
+   c, r and where n starts, with fractions kept exact: the first term, the
+   ratio, 1 − r and the sum. Each later line is checked to take the earlier
+   lines as they stand, and exactly one line goes wrong, at its slip's own
+   line, landing on another number than the endless sum, which is found
+   afresh as c·rⁿ/(1 − r) and checked against two hundred terms added up.
+   Lines that hold are tapped and must be shut with the reason they hold;
+   the slip, found, must be named and put right with the endless sum. */
+const geoSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const Geo = {render(){ env.renders++; }};" +
+    cut('const GeoPick = {', 'const Geo = {') +
+    cut('const GeoSlip = {', "/* ---------- How far does it reach? The geometric series workshop") + 'return GeoSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('geoslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // fractions as [p, q] in their lowest terms, q above 0, written p/q, or p when q is 1
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const fb = f => (f[0] < 0 || f[1] !== 1 ? `(${fw(f)})` : fw(f));
+  const rd = t => { const m = t.replace(/[()]/g, '').replace('−', '-').split('/'); return fr(+m[0], m.length > 1 ? +m[1] : 1); };
+  const eq = (x, y) => x[0] === y[0] && x[1] === y[1];
+  const mul = (x, y) => fr(x[0] * y[0], x[1] * y[1]), dv = (x, y) => fr(x[0] * y[1], x[1] * y[0]);
+  const one = (x, s) => fr(x[1] + s * x[0], x[1]);
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const read = () => txt(S.html().split('id="gslRead"')[1].replace(/^[^>]*>/, ''));
+  const F = '−?\\d+(?:/\\d+)?', B = `\\(−?\\d+(?:/\\d+)?\\)|\\d+`;
+  const l1 = new RegExp(`^a = (?:(the number in front) = (−?\\d+)|the term at n = (\\d) = (−?\\d+)·\\((−?\\d+/\\d+)\\)([${SUP}]) = (${F}))$`);
+  const l2 = new RegExp(`^r = the (second|first) term ÷ the (first|second) = (${F}) ÷ (${B}) = (${F})$`);
+  const l3 = new RegExp(`^1 − r = 1 ([+−]) (${B}) = (${F})$`);
+  const l4 = new RegExp(`^S = a ([÷×]) \\(1 − r\\) = (${F}) ([÷×]) (${B}) = (${F})$`);
+  const KIND = ['front', 'flip', 'sign', 'times'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (const k of KIND) want(S.ok(Object.assign({}, S.SPARE[k], { slip: k })), 'spare ' + k, `the spare series for the ${k} slip does not work`);
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const { c, p, q, n } = Q, rr = fr(p, q);
+      want([c, p, q, n].every(Number.isInteger) && c !== 0 && p !== 0 && Math.abs(p) < q && q >= 2 && q <= 5 && gcd(p, q) === 1 && n >= 0 && n <= 2, key, `the series is out of range: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      want(Q.slip !== 'front' || n > 0, key, 'the number in front is taken for the first term of a series that starts at n = 0, where it is the first term');
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.c, prev.p, prev.q, prev.n].join() !== [c, p, q, n].join(), key, 'the same series comes twice in a row'); }
+      prev = Q;
+      const term = k2 => fr(c * p ** k2, q ** k2), t = [term(n), term(n + 1), term(n + 2)];
+      // the endless sum afresh, c·rⁿ/(1 − r), and two hundred terms added up
+      const sum = dv(t[0], one(rr, -1));
+      let add = 0; for (let j = n; j < n + 200; j++) add += c * (p / q) ** j;
+      want(Math.abs(add - sum[0] / sum[1]) < 1e-9, key, `two hundred terms do not close in on ${fw(sum)}`);
+      const ser = `Σ (n = ${n} to ∞) ${ng(c)}·(${fw(rr)})ⁿ = ${fw(t[0])}${t.slice(1).map(f => (f[0] < 0 ? ' − ' + fw([-f[0], f[1]]) : ' + ' + fw(f))).join('')} + ⋯`;
+      const h0 = S.html();
+      want(h0.includes(`What does <span style="color:#a">${ser}</span> add up to?</div>`) && txt(h0).startsWith(S.RULE + ` What does ${ser} add up to?`), key, `the rule and the series are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 100)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="GeoSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('geoslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('geoslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the term where n starts, or the number in front
+      let A;
+      if (m1[1]) { A = rd(m1[2]); want(eq(A, [c, 1]), key, `line 1 does not take the number in front: ${L[0]}`); ok[0] = false; kind[0] = 'front'; }
+      else {
+        A = rd(m1[7]);
+        want(+m1[3] === n && rd(m1[4])[0] === c && m1[5] === fw(rr) && m1[6] === SUP[n] && eq(A, t[0]), key, `line 1 does not work the term where n starts: ${L[0]}`);
+        ok[0] = true; kind[0] = null;
+      }
+      // line 2: the second term over the first, or the first over the second, from the series
+      const flip = m2[1] === 'first';
+      want(m2[2] === (flip ? 'second' : 'first'), key, `line 2 names its terms wrong: ${L[1]}`);
+      const [u, v] = flip ? [t[0], t[1]] : [t[1], t[0]], R2 = rd(m2[5]);
+      want(m2[3] === fw(u) && m2[4] === fb(v) && eq(R2, dv(u, v)), key, `line 2 does not take the terms as they stand, or gets its own sum wrong: ${L[1]}`);
+      want(flip || eq(R2, rr), key, `line 2's ratio is not the series' own r: ${L[1]}`);
+      ok[1] = !flip; kind[1] = flip ? 'flip' : null;
+      // line 3: 1 − r, or 1 + r, from line 2 as it stands
+      const plus = m3[1] === '+', D = rd(m3[3]);
+      want(m3[2] === fb(R2) && eq(D, one(R2, plus ? 1 : -1)) && D[0] !== 0, key, `line 3 does not take line 2 as it stands, or gets its own sum wrong: ${L[2]}`);
+      ok[2] = !plus; kind[2] = plus ? 'sign' : null;
+      // line 4: a over 1 − r, or a times it, from lines 1 and 3 as they stand
+      const times = m4[1] === '×', S4 = rd(m4[5]);
+      want(m4[3] === m4[1] && m4[2] === fw(A) && m4[4] === fb(D) && eq(S4, times ? mul(A, D) : dv(A, D)), key, `line 4 does not take lines 1 and 3 as they stand, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = !times; kind[3] = times ? 'times' : null;
+      const bad = ok.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(!eq(S4, sum), key, `the slip still lands on the endless sum: ${L.join(' | ')}`);
+      want([A, R2, D, S4, ...t.slice(0, 2), sum].every(f => Math.abs(f[0]) <= 99 && f[1] <= 99), key, `a number is too big to work: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const tx = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && tx.startsWith(`Line ${i + 1} holds: `) && tx.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${tx.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="GeoSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = [`the first term is the one where n starts, n = ${n}`, 'each term is r times the one before, so r is the second term over the first', '1 − r takes r away from 1', 'S = a + rS, so S(1 − r) = a and the sum is a divided by 1 − r'][i];
+        want(tx.includes(why), key, `line ${i + 1} holds without saying why: ${tx.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rn = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rn + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `SUM MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read(), D0 = one(rr, -1);
+      const right = [`a = the term at n = ${n} = ${ng(c)}·(${fw(rr)})${SUP[n]} = ${fw(t[0])}`,
+        `r = the second term ÷ the first = ${fw(t[1])} ÷ ${fb(t[0])} = ${fw(rr)}`,
+        `1 − r = 1 − ${fb(rr)} = ${fw(D0)}`,
+        `S = a ÷ (1 − r) = ${fw(t[0])} ÷ ${fb(D0)} = ${fw(sum)}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the endless sum is ${fw(sum)}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
+      const say = { front: `it takes the number in front, but the series starts at n = ${n}`, flip: 'it puts the first term over the second', sign: 'it adds r to 1', times: 'it multiplies a by 1 − r' }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See an endless sum worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? GeoPick.html() : this.tab==='reach' ? GeoReach.html() : this.tab==='slip' ? GeoSlip.html() : '';"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Add the terms by hand, pick the sum, find how far it reaches, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in an endless sum worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
 
 /* Along a curve, the chain rule workshop's third mode. Every t on all four
    curves: x, y, dx/dt and dy/dt worked again here from the curve alone in
@@ -43545,6 +43688,7 @@ console.log(`  next guesses picked ${pad(newtonPickNotes.rounds.toLocaleString()
 console.log(`  levels picked ${pad(avgPickNotes.rounds.toLocaleString(), 19)}  (rounds of which-level in the water level workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone the area spread over the width; the area checked against a thousand thin strips; ${avgPickNotes.misses.toLocaleString()} wrong picks checked by what their level holds, ${avgPickNotes.worked.toLocaleString()} areas and levels worked again from their own numbers, ${avgPickNotes.fracR.toLocaleString()} rounds whose average is a fraction)`);
 console.log(`  endless sums picked ${pad(geoPickNotes.rounds.toLocaleString(), 13)}  (rounds of which-sum in the geometric series workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone where two hundred terms add up to; ${geoPickNotes.misses.toLocaleString()} wrong picks checked against S = a + rS, ${geoPickNotes.worked.toLocaleString()} sums worked again from their own numbers, ${geoPickNotes.fracR.toLocaleString()} rounds whose sum is a fraction)`);
 console.log(`  power series stepped ${pad(geoReachNotes.steps.toLocaleString(), 12)}  (every x the how-far mode allows on its four power series, each sentence worked again: ${geoReachNotes.sums} sums inside against twenty and two thousand terms, ${geoReachNotes.edges} ends where the ratio is 1, ${geoReachNotes.runs} steps outside where the terms run away)`);
+console.log(`  endless sums mended      ${pad(geoSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the geometric series workshop, every line read back off its button and worked again as exact fractions from the series alone, exactly one going wrong at its slip's own line and landing off the endless sum found afresh and checked against two hundred terms; ${geoSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  curves walked       ${pad(paramWalkNotes.steps.toLocaleString(), 12)}  (every t the along-a-curve mode allows on its four curves, each sentence worked again from the curve alone: ${paramWalkNotes.slopes} slopes as dy/dt over dx/dt checked against the curve, ${paramWalkNotes.ups} straight-up tangents, ${paramWalkNotes.stops} dead stop, ${paramWalkNotes.drawn} drawings with the point, the tangent and the stub)`);
 console.log(`  row moves pressed ${pad(cofMovesNotes.presses.toLocaleString(), 15)}  (random runs of swaps, scalings and additions on the cofactor workshop's three matrices, det A = tally × det M checked after every one with det M worked by Sarrus' rule; ${cofMovesNotes.tris.toLocaleString()} triangular matrices read off their diagonals, ${cofMovesNotes.hints} zeros on the diagonal pointed to a swap, ${cofMovesNotes.shut} moves shut for running an entry too far)`);
 console.log(`  Cramer ratios read ${pad(elimCramerNotes.ratios.toLocaleString(), 16)}  (every b the steppers allow on the elimination workshop's three systems, b put in each column: every det worked again, each ratio checked to solve its system, ${elimCramerNotes.drawn.toLocaleString()} gold parallelograms read back off the drawing and measured by the shoelace rule against the blue one, ${elimCramerNotes.flats.toLocaleString()} flat states told apart into no solution or a whole line, ${elimCramerNotes.checks.toLocaleString()} checks put back into both equations)`);

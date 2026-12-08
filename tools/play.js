@@ -500,6 +500,7 @@ const SUITES = [
   require('./play/agslip'),  // find the line where an average value goes wrong
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
   require('./play/georeach'), // step x along a power series and find how far it still adds up
+  require('./play/geoslip'), // see an endless geometric sum worked out, and find the line where it goes wrong
   require('./play/rowmoves'), // work a 3×3 matrix down with row moves and keep track of its determinant
   require('./play/cofslip'), // see a determinant worked along row 1, and find the line where it goes wrong
   require('./play/elimcramer'), // find each unknown of a 2×2 system as a ratio of two parallelogram areas
