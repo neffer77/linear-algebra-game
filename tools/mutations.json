@@ -1,154 +1,130 @@
 {
-  "change": "Flitting elites: a thirty-third twist",
+  "change": "Reeling elites",
   "mutations": [
     {
-      "name": "flitting: lands double",
-      "find": "  FLIT:1.5,\n",
-      "replace": "  FLIT:2,\n",
+      "name": "reeling: reels after two",
+      "find": "  REEL:3,\n  reeling(B)",
+      "replace": "  REEL:2,\n  reeling(B)",
       "run": "verify"
     },
     {
-      "name": "flitting: in the Arena too",
-      "find": "flits(B){ return !!B && !!B.foe && B.foe.elite==='flitting' && B.mode==='campaign'; },",
-      "replace": "flits(B){ return !!B && !!B.foe && B.foe.elite==='flitting'; },",
+      "name": "reeling: a miss leaves the run",
+      "find": "    if(!ok){ B.reelRun=0; return; }\n    if(B.reels) return;",
+      "replace": "    if(!ok){ return; }\n    if(B.reels) return;",
       "run": "verify"
     },
     {
-      "name": "flitting: the same topic flits",
-      "find": "!!B.ftLast && B.cur.key!==B.ftLast; },",
-      "replace": "!!B.ftLast; },",
+      "name": "reeling: the run climbs while it reels",
+      "find": "    if(!ok){ B.reelRun=0; return; }\n    if(B.reels) return;",
+      "replace": "    if(!ok){ B.reelRun=0; return; }\n    ;",
       "run": "verify"
     },
     {
-      "name": "flitting: a first meeting flits",
-      "find": "B.ftAway=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.awayOf(B); },",
-      "replace": "B.ftAway=!B.shownWork && this.awayOf(B); },",
+      "name": "reeling: a first meeting counts",
+      "find": "    if(!this.reeling(B) || meet) return;\n    if(!ok){ B.reelRun",
+      "replace": "    if(!this.reeling(B)) return;\n    if(!ok){ B.reelRun",
       "run": "verify"
     },
     {
-      "name": "flitting: a riddle worked out for you flits",
-      "find": "B.ftAway=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork && this.awayOf(B); },",
-      "replace": "B.ftAway=!(B.lessonIs && B.lessonIs('meet')) && this.awayOf(B); },",
+      "name": "reeling: a right answer never adds",
+      "find": "    B.reelRun=(B.reelRun||0)+1;",
+      "replace": "    B.reelRun=(B.reelRun||0);",
       "run": "verify"
     },
     {
-      "name": "flitting: weighed whether armed or not",
-      "find": "flit(B){ return this.flits(B) && B.ftAway ? this.FLIT : 1; },",
-      "replace": "flit(B){ return this.awayOf(B) ? this.FLIT : 1; },",
+      "name": "reeling: the run never restarts",
+      "find": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=true;",
+      "replace": "if(B.reelRun>=this.REEL){ B.reels=true;",
       "run": "verify"
     },
     {
-      "name": "flitting: a miss counts as a right answer",
-      "find": "      if(ok){ B.ftHits=(B.ftHits||0)+1; Anim.float(610, H-300, 'FLITTED ×1.5'",
-      "replace": "      { B.ftHits=(B.ftHits||0)+1; Anim.float(610, H-300, 'FLITTED ×1.5'",
+      "name": "reeling: never reels",
+      "find": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=true;",
+      "replace": "if(B.reelRun>=this.REEL){ B.reelRun=0; B.reels=false;",
       "run": "verify"
     },
     {
-      "name": "flitting: misses not counted",
-      "find": "      B.ftSeen=(B.ftSeen||0)+1;\n      if(ok){ B.ftHits",
-      "replace": "      if(ok) B.ftSeen=(B.ftSeen||0)+1;\n      if(ok){ B.ftHits",
+      "name": "reeling: reeled never counted",
+      "find": "B.reels=true; B.reeled=(B.reeled||0)+1;",
+      "replace": "B.reels=true;",
       "run": "verify"
     },
     {
-      "name": "flitting: no call-out",
-      "find": "Anim.float(610, H-300, 'FLITTED ×1.5', '#c9a8f0', true);",
+      "name": "reeling: in the Arena too",
+      "find": "  reeling(B){ return !!B && !!B.foe && B.foe.elite==='reeling' && B.mode==='campaign'; },",
+      "replace": "  reeling(B){ return !!B && !!B.foe && B.foe.elite==='reeling'; },",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: the blow lands anyway",
+      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;\n    Anim.float(560, H-290, 'GOES WIDE', '#ffe08a', true);\n    return 0;",
+      "replace": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;\n    Anim.float(560, H-290, 'GOES WIDE', '#ffe08a', true);\n    return dmg;",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: it stays reeling",
+      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;",
+      "replace": "    B.wentWide=(B.wentWide||0)+1;",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: wide never counted",
+      "find": "    B.reels=false; B.wentWide=(B.wentWide||0)+1;",
+      "replace": "    B.reels=false;",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: a steady elite's blow goes wide",
+      "find": "    if(!this.reeling(B) || !B.reels || !(dmg>0)) return dmg;",
+      "replace": "    if(!this.reeling(B) || !(dmg>0)) return dmg;",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: never wired to the blow",
+      "find": "      dmg=Elite.wide(this, dmg);   // a reeling",
+      "replace": "      ;   // a reeling",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: never noted in the fight",
+      "find": "    Elite.reelNote(this, ok, this.lessonIs('meet'));   // and three",
+      "replace": "    ;   // and three",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: never reset",
+      "find": "    this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling",
+      "replace": "    // and a reeling",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: not said above riddles",
+      "find": "    const rl=Elite.reelTele(this);\n    if(rl){",
+      "replace": "    const rl='';\n    if(rl){",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: not on the card",
+      "find": "          ${Elite.reelLine(this)}\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "reeling: the Arena sends one",
+      "find": " && k!=='reeling'",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "flitting: the last topic never kept",
-      "find": "    B.ftLast=B.cur && B.cur.key || null;   // the topic the next riddle is weighed against\n",
-      "replace": "",
+      "name": "reeling: tele never says it reels",
+      "find": "    const say=B.reels ? 'it is reeling, so",
+      "replace": "    const say=false ? 'it is reeling, so",
       "run": "verify"
     },
     {
-      "name": "flitting: the last topic kept only on a flit",
-      "find": "    B.ftLast=B.cur && B.cur.key || null;   // the topic the next riddle is weighed against\n",
-      "replace": "    if(B.ftAway) B.ftLast=B.cur && B.cur.key || null;   // the topic the next riddle is weighed against\n",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: the first riddle told as the same topic",
-      "find": "const say=!B.ftLast ? 'this is its first riddle, so it has nowhere to flit from: a right answer lands as usual.'",
-      "replace": "const say=false ? 'this is its first riddle, so it has nowhere to flit from: a right answer lands as usual.'",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: a first meeting told as a flit",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'this riddle is your first meeting",
-      "replace": "      : false ? 'this riddle is your first meeting",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: a flit told as the same topic",
-      "find": "      : this.awayOf(B) ? 'this riddle has flitted",
-      "replace": "      : false ? 'this riddle has flitted",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: one flit told as 1 times",
-      "find": "It flitted to a new topic ${n===1 ? 'once' : n+' times'}",
-      "replace": "It flitted to a new topic ${n+' times'}",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: no right answer told as 0",
-      "find": "${!h ? 'no right answer there' : h===1 ? 'one right answer there' : h+' right answers there'}",
-      "replace": "${h===1 ? 'one right answer there' : h+' right answers there'}",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: the card when none flitted",
-      "find": "const say=!n ? 'None of its riddles flitted to a new topic.'",
-      "replace": "const say=false ? 'None of its riddles flitted to a new topic.'",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: a fight starts with a last topic",
-      "find": "this.ftAway=false; this.ftSeen=0; this.ftHits=0; this.ftLast=null;",
-      "replace": "this.ftAway=false; this.ftSeen=0; this.ftHits=0;",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: armed after the answer is recorded",
-      "find": "    Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: not in the strike",
-      "find": " * Elite.dust(this) * Elite.flit(this);\n",
-      "replace": " * Elite.dust(this);\n",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: not noted",
-      "find": "    Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: not said above the riddle",
-      "find": "    const ft=Elite.flitTele(this);\n    if(ft){",
-      "replace": "    const ft='';\n    if(ft){",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: not on the card",
-      "find": "          ${Elite.flitLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: the Arena sends one",
-      "find": "k!=='dusty' && k!=='flitting'); },",
-      "replace": "k!=='dusty'); },",
-      "run": "verify"
-    },
-    {
-      "name": "flitting: never rolled",
-      "find": "'doubting','dusty','flitting'],",
-      "replace": "'doubting','dusty'],",
+      "name": "reeling: card says one blow wide always",
+      "find": "!w ? 'none of its blows went wide' : w===1 ?",
+      "replace": "!w ? 'none of its blows went wide' : w>=1 ?",
       "run": "verify"
     }
   ]
