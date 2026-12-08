@@ -1,136 +1,142 @@
 {
-  "change": "Superstitious elites: a thirty-fifth twist",
+  "change": "Find the slip in the eigenvalue detective",
   "mutations": [
     {
-      "name": "superstitious: lands three times",
-      "find": "OMEN:3, OMENX:2,",
-      "replace": "OMEN:3, OMENX:3,",
+      "name": "lamslip: plus and sign at each other's line",
+      "find": "at(s){ return {cross:0, plus:1, sign:2, half:3}[s]; },",
+      "replace": "at(s){ return {cross:0, plus:2, sign:1, half:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "superstitious: fears the number four",
-      "find": "OMEN:3, OMENX:2,",
-      "replace": "OMEN:4, OMENX:2,",
+      "name": "lamslip: cross slip takes the diagonal",
+      "find": "const T=s==='cross' ? b+c : a+d;",
+      "replace": "const T=a+d;",
       "run": "verify"
     },
     {
-      "name": "superstitious: trembles outside the campaign",
-      "find": "B.foe.elite==='superstitious' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='superstitious'; },",
+      "name": "lamslip: trace takes a minus",
+      "find": "const T=s==='cross' ? b+c : a+d;",
+      "replace": "const T=s==='cross' ? b+c : a-d;",
       "run": "verify"
     },
     {
-      "name": "superstitious: trembles at the riddle after the third",
-      "find": "const third=this.omenIn(B)===1;",
-      "replace": "const third=this.omenIn(B)===3;",
+      "name": "lamslip: plus slip takes bc away",
+      "find": "const D=s==='plus' ? a*d+b*c : a*d-b*c;",
+      "replace": "const D=a*d-b*c;",
       "run": "verify"
     },
     {
-      "name": "superstitious: counts only every other riddle",
-      "find": "B.sxCount=(B.sxCount||0)+1;",
-      "replace": "B.sxCount=(B.sxCount||0)+(B.sxOn?0:1);",
+      "name": "lamslip: sign slip keeps the sign",
+      "find": "const B=s==='sign' ? -T : T;",
+      "replace": "const B=T;",
       "run": "verify"
     },
     {
-      "name": "superstitious: never counts a trembling",
-      "find": "if(third) B.sxSeen=(B.sxSeen||0)+1;",
+      "name": "lamslip: half slip halves",
+      "find": "const k=s==='half' ? 1 : 2;",
+      "replace": "const k=2;",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: discriminant takes 2D",
+      "find": "const disc=B*B-4*D, r=this.root(disc);",
+      "replace": "const disc=B*B-2*D, r=this.root(disc);",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: a zero root may come",
+      "find": "if(!c.D || !r.D) return false;",
+      "replace": "if(!r.D) return false;",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: a slip may land on the right eigenvalues",
+      "find": "return c.lam.join()!==r.lam.join();",
+      "replace": "return true;",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], P=this.pool(s);",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], P=this.pool(s);",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: a may reach −7",
+      "find": "for(let a=-6;a<=9;a++)",
+      "replace": "for(let a=-7;a<=9;a++)",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: line 1 hides the cross slip",
+      "find": "${x?'b + c':'a + d'}",
+      "replace": "a + d",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: line 2 hides the plus slip",
+      "find": "const [[a,b],[c,d]]=S.A, o=S.slip==='plus' ? '+' : '−';",
+      "replace": "const [[a,b],[c,d]]=S.A, o='−';",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: line 3 hides the sign slip",
+      "find": "λ² ${S.slip==='sign' ? '+' : '−'} ${this.pn(v.T)}λ",
+      "replace": "λ² − ${this.pn(v.T)}λ",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: line 4 always halves",
+      "find": "const h=S.slip!=='half', o=h?'(':'', c=h?') ÷ 2':'';",
+      "replace": "const h=true, o=h?'(':'', c=h?') ÷ 2':'';",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: done right says the trace is det",
+      "find": "and multiply to det A, ${neg(r.D)}. Here is",
+      "replace": "and multiply to det A, ${neg(r.T)}. Here is",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('TRACE MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('TRACE MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: another banner",
+      "find": "Celebrate.banner('TRACE MENDER',",
+      "replace": "Celebrate.banner('TRACE MAKER',",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: a shut line not told as holding",
+      "find": "onclick=\"LamSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"LamSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: the tab opens the matching",
+      "find": "this.tab==='match' ? CharMatch.html() : LamSlip.html();",
+      "replace": "this.tab==='match' ? CharMatch.html() : CharMatch.html();",
+      "run": "verify"
+    },
+    {
+      "name": "lamslip: not in the Tome",
+      "find": " Or find the slip in the eigenvalues of a matrix worked out.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "superstitious: a first meeting lands double",
-      "find": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.sxOn=third && !B.shownWork;",
+      "name": "lamslip: A read out wrong",
+      "find": "aria-label=\"A has rows ${neg(A[0][0])}, ${neg(A[0][1])} and ${neg(A[1][0])}, ${neg(A[1][1])}\">A = ${mat(A)}</span> What are its eigenvalues?",
+      "replace": "aria-label=\"A has rows ${neg(A[0][0])}, ${neg(A[1][0])} and ${neg(A[0][1])}, ${neg(A[1][1])}\">A = ${mat(A)}</span> What are its eigenvalues?",
       "run": "verify"
     },
     {
-      "name": "superstitious: a riddle worked out for you lands double",
-      "find": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.sxOn=third && !(B.lessonIs && B.lessonIs('meet'));",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: a miss counted as a double",
-      "find": "if(!ok || !this.omens(B) || !B.sxOn) return;",
-      "replace": "if(!this.omens(B) || !B.sxOn) return;",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: another call-out",
-      "find": "'TREMBLING ×2', '#9fd8e8', true);",
-      "replace": "'OMEN ×2', '#9fd8e8', true);",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: next and two swapped",
-      "find": "const say=n===2 ? 'it trembles at the next riddle:",
-      "replace": "const say=n===3 ? 'it trembles at the next riddle:",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: a first meeting said as double",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'this is a third riddle and it trembles, but",
-      "replace": "      : false ? 'this is a third riddle and it trembles, but",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: card says no double when one landed",
-      "find": "${h ? 'your right answer on it' : 'no right answer on it'}",
-      "replace": "${'no right answer on it'}",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: card says one for any number of riddles",
-      "find": "`It trembled at ${n} riddles, and",
-      "replace": "`It trembled at one riddle, and",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: card says one double for any number",
-      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'}",
-      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'}",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: strike unweighed",
-      "find": " * Elite.hoard(this) * Elite.omen(this);\n",
-      "replace": " * Elite.hoard(this);\n",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: never armed",
-      "find": "    Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: never noted",
-      "find": "    Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: count carried between fights",
-      "find": "this.sxCount=0; this.sxOn=false;",
-      "replace": "this.sxOn=false;",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: sent by the Arena",
-      "find": "k!=='hoarding' && k!=='superstitious'); },",
-      "replace": "k!=='hoarding'); },",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: not on the card",
-      "find": "          ${Elite.omenLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "superstitious: not said above riddles",
-      "find": "    const om=Elite.omenTele(this);\n",
-      "replace": "    const om='';\n",
+      "name": "lamslip: line 4 holds for the wrong reason",
+      "find": "with the quadratic formula, halving at the end: ${L[3]}",
+      "replace": "with the quadratic formula: ${L[3]}",
       "run": "verify"
     }
   ]
