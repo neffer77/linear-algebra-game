@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeLogiGrow');
     t.eq('the logistic workshop opens', await t.screen(), 's-logistic');
     await t.tapText(/Growing or shrinking\?/);
-    t.eq('growing or shrinking is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('growing or shrinking is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 

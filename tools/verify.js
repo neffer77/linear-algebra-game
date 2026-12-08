@@ -46330,6 +46330,132 @@ console.log(`  steps called      ${pad(newtonTurnNotes.checks.toLocaleString(), 
 console.log(`  products called   ${pad(productTurnNotes.checks.toLocaleString(), 12)}  (checks of four products called rising, flat or falling in the product rule workshop, ${productTurnNotes.wrongs} of them with one product called wrong and caught, and ${productTurnNotes.panes} panes whose f, g, y and tangent are read back off the drawing)`);
 console.log(`  ladders called    ${pad(ladderTurnNotes.checks.toLocaleString(), 12)}  (checks of four ladders called faster, just as fast or slower than the foot in the ladder workshop, ${ladderTurnNotes.wrongs} of them with one ladder called wrong and caught, and ${ladderTurnNotes.panes} ladders read back off the drawing)`);
 console.log(`  populations called ${pad(logiTurnNotes.checks.toLocaleString(), 12)}  (checks of four populations called growing, holding or shrinking in the logistic workshop, ${logiTurnNotes.wrongs} of them with one population called wrong and caught, and ${logiTurnNotes.panes} rate curves read back off the drawing)`);
+/* Find the slip in the logistic workshop. Every round's four lines are read
+   back off their buttons and worked again from r, K and P alone, in exact
+   fractions: the share filled, the room left, rP, and the rate. Each line's
+   own sum is checked, each later line is checked to take the earlier lines
+   as they stand, and exactly one line goes wrong, at its slip's own line.
+   Lines that hold are tapped and must be shut with the reason they hold; the
+   slip, found, must be named and put right with the true rate, its sign
+   saying whether P grows or shrinks. */
+const logiSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const LogiGrow = {render(){ env.renders++; }};" +
+    cut('const LogiSlip = {', '/* ---------- The logistic workshop: growth with a ceiling, step by step') + 'return LogiSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('logislip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gd(p, q) || 1; return [p / g, q / g]; };
+  const fs_ = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf_ = f => (f[0] < 0 || f[1] !== 1 ? `(${fs_(f)})` : fs_(f));
+  const eq = (a, b) => a[0] * b[1] === b[0] * a[1];
+  const parse = t => { const [p, q] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return fr(+p, q === undefined ? 1 : +q); };
+  const canon = (t, paren) => (paren ? pf_ : fs_)(parse(t)) === t;
+  const read = () => txt(S.html().split('id="lgsRead"')[1].replace(/^[^>]*>/, ''));
+  const F_ = '(−?\\d+(?:/\\d+)?)', PF_ = '(\\(−?\\d+(?:/\\d+)?\\)|\\d+)';
+  const l1 = new RegExp(`^P/K = (\\d+)/(\\d+) = ${F_}$`);
+  const l2 = new RegExp(`^1 − P/K = 1 − ${F_} = ${F_}$`);
+  const l3 = new RegExp(`^rP = ${PF_} × (\\d+) = ${F_}$`);
+  const l4 = new RegExp(`^dP/dt = rP\\(1 − P/K\\) = ${F_} (×|÷) ${PF_} = ${F_}$`);
+  const KIND = ['flip', 'noone', 'nor', 'div'];
+  const RS = [[1, 2], [1, 4], [1, 5], [1, 10], [3, 10], [2, 5], [3, 4], [3, 5]], KS = [100, 200, 300, 400, 500, 600, 800, 1000];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, K = Q.K, P = Q.P, rr_ = [Q.rn, Q.rd], key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const F = fr(P, K), room = fr(K - P, K), rP = fr(Q.rn * P, Q.rd), rate = fr(Q.rn * P * (K - P), Q.rd * K);
+      want(RS.some(x => x[0] === Q.rn && x[1] === Q.rd) && KS.includes(K) && Number.isInteger(P) && P > 0 && P < 2 * K && P !== K && [2, 4, 5, 10].some(d => (P * d) % K === 0), key, `r, K or P is out of range: ${JSON.stringify(Q)}`);
+      want(rate[0] !== 0 && rate[1] <= 20 && Math.abs(rate[0] / rate[1]) <= 2000, key, `the rate is not a plain number: ${fs_(rate)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want([prev.rn, prev.rd, prev.K, prev.P].join() !== [Q.rn, Q.rd, K, P].join(), key, 'the same population comes twice in a row'); }
+      prev = Q;
+      const h0 = S.html();
+      want(h0.includes(`How fast is P changing, with <span style="color:#a">r = ${fs_(rr_)}</span>, <span style="color:#b">K = ${K}</span> and <span style="color:#a">P = ${P}</span>?</div>`) && txt(h0).startsWith(S.RULE + ' How fast is P changing'), key, `the rule, r, K and P are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LogiSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('logislip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('logislip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: P and K as dealt, and the share it makes of them
+      const f1 = parse(m1[3]);
+      want(+m1[1] === P && +m1[2] === K && canon(m1[3]), key, `line 1 does not take P and K, or leaves its share unreduced: ${L[0]}`);
+      ok[0] = eq(f1, F); kind[0] = eq(f1, fr(K, P)) ? 'flip' : null;
+      want(ok[0] || kind[0], key, `line 1 gets P/K wrong in a way no slip does: ${L[0]}`);
+      // line 2: line 1's share as it stands, and the room left from it
+      const room2 = parse(m2[2]);
+      want(m2[1] === m1[3] && canon(m2[2]) && room2[0] !== 0, key, `line 2 does not take line 1 as it stands: ${L[1]}`);
+      ok[1] = eq(room2, fr(f1[1] - f1[0], f1[1])); kind[1] = !ok[1] && eq(room2, f1) ? 'noone' : null;
+      want(ok[1] || kind[1], key, `line 2 gets the room left wrong in a way no slip does: ${L[1]}`);
+      // line 3: r and P as dealt, and what it makes of them
+      const rP3 = parse(m3[3]);
+      want(m3[1] === pf_(rr_) && +m3[2] === P && canon(m3[3]), key, `line 3 does not take r and P: ${L[2]}`);
+      ok[2] = eq(rP3, rP); kind[2] = !ok[2] && eq(rP3, [P, 1]) ? 'nor' : null;
+      want(ok[2] || kind[2], key, `line 3 gets rP wrong in a way no slip does: ${L[2]}`);
+      // line 4: line 3's rP and line 2's room as they stand, and its own sum
+      const op = m4[2], rate4 = parse(m4[4]);
+      want(m4[1] === m3[3] && m4[3] === pf_(room2) && canon(m4[4]) && eq(rate4, op === '×' ? fr(rP3[0] * room2[0], rP3[1] * room2[1]) : fr(rP3[0] * room2[1], rP3[1] * room2[0])), key, `line 4 does not take lines 2 and 3 as they stand, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = op === '×'; kind[3] = op === '÷' ? 'div' : null;
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(!eq(rate4, rate), key, `the slip still lands on the rate: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="LogiSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['already filled is P over K', '1 take away the share filled', 'r per head times the P heads', 'times the room left as line 2 has it'][i];
+        want(t.includes(why), key, `line ${i + 1} holds without saying why: ${t.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `CEILING MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read();
+      const right = [`P/K = ${P}/${K} = ${fs_(F)}`, `1 − P/K = 1 − ${fs_(F)} = ${fs_(room)}`, `rP = ${pf_(rr_)} × ${P} = ${fs_(rP)}`, `dP/dt = rP(1 − P/K) = ${fs_(rP)} × ${pf_(room)} = ${fs_(rate)}`][at];
+      const way = P > K ? 'below 0, so P shrinks back toward K' : 'above 0, so P grows toward K';
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, dP/dt = ${fs_(rate)}, ${way}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 260)}`);
+      const say = { flip: 'it turns the share upside down, K over P', noone: 'it takes the share already filled for the room left', nor: 'it drops r', div: 'it divides rP by the room left instead of multiplying' }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See dP/dt worked out for a population, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? LogiPick.html() : this.tab==='turn' ? LogiTurn.html() : LogiSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Step a population by hand, pick the rate, call each population growing or shrinking, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in a rate worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  ceilings mended          ${pad(logiSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the logistic workshop, every line read back off its button and worked again from r, K and P alone in exact fractions, exactly one going wrong at its slip's own line, the rate put right with its sign saying whether P grows or shrinks; ${logiSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  sums called      ${pad(areaTurnNotes.checks.toLocaleString(), 12)}  (checks of four rectangle sums called over, exact or under the area in the area workshop, ${areaTurnNotes.wrongs} of them with one sum called wrong and caught, and ${areaTurnNotes.panes} curves read back off the drawing)`);
 console.log(`  hugs matched      ${pad(taylorMatchNotes.checks.toLocaleString(), 12)}  (checks of four functions matched to the polynomial that hugs each near 0 in the Taylor workshop, ${taylorMatchNotes.wrongs} of them with two matches swapped and caught, and ${taylorMatchNotes.panes} polynomials read back off the drawing)`);
 console.log(`  guesses called    ${pad(taylorTurnNotes.checks.toLocaleString(), 12)}  (checks of four cut-off series called over, exact or under the function in the Taylor workshop, ${taylorTurnNotes.wrongs} of them with one guess called wrong and caught, and ${taylorTurnNotes.panes} functions and polynomials read back off the drawing)`);

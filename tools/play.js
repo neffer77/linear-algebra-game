@@ -429,6 +429,7 @@ const SUITES = [
   require('./play/logistic'),  // step a population toward its ceiling and watch the rate rise and fall
   require('./play/logipick'),  // see r, K and P, pick which of four numbers is dP/dt
   require('./play/logiturn'),  // see four populations, call each growing, holding or shrinking
+  require('./play/logislip'),  // see dP/dt worked out for a population, and find the line where it goes wrong
   require('./play/trapezoid'), // cut an area into strips and watch the trapezoids' gap quarter
   require('./play/simpson'),   // a parabola through each pair of strips: the gap falls to a sixteenth
   require('./play/simppick'),  // see a quartic and its heights, pick which number is Simpson's estimate

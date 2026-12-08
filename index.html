@@ -2174,7 +2174,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LOGISTIC WORKSHOP ============ -->
   <div class="screen" id="s-logistic">
     <div class="panel"><h2>🐇 Logistic Workshop</h2><div class="sub">Growth with a ceiling: dP/dt = rP(1 − P/K). Step a population forward one unit of time at a time and watch it grow, slow down past half the ceiling, and settle on K from either side.</div></div>
-    <div id="lgwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a population by hand, pick the rate, or call each population growing or shrinking"></div>
+    <div id="lgwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a population by hand, pick the rate, call each population growing or shrinking, or find the slip"></div>
     <div class="panel">
       <div id="lgqBox"></div>
       <div id="lgwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Where the population starts"></div>
@@ -21967,7 +21967,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🐇 Logistic Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Step a population through dP/dt = rP(1 − P/K), starting small, half way or above the ceiling. Watch it grow almost exponentially, slow down past half the ceiling, and settle on K from either side, with the rate worked at every step. Then turn it round: see r, K and P, and pick which of four numbers is dP/dt. Or call it: see four populations, each with its own ceiling, and say whether each is growing, holding or shrinking.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Step a population through dP/dt = rP(1 − P/K), starting small, half way or above the ceiling. Watch it grow almost exponentially, slow down past half the ceiling, and settle on K from either side, with the rate worked at every step. Then turn it round: see r, K and P, and pick which of four numbers is dP/dt. Or call it: see four populations, each with its own ceiling, and say whether each is growing, holding or shrinking. Or find the slip in a rate worked out.</div>
          <button class="btn sm" id="tomeLogiGrow" style="width:auto;margin-top:8px" onclick="LogiGrow.open()">Open the logistic workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -49447,6 +49447,122 @@ const Simp = {
   }
 };
 
+/* ---------- Find the slip. The logistic workshop's fourth mode ----------
+   dP/dt = rP(1 − P/K) is worked out in four lines: the share already filled,
+   P/K; the room left, 1 − P/K; r per head times the P heads, rP; and rP times
+   the room left. One line has a slip people make, and every line after it
+   follows from it: the share turned upside down, the share filled taken for
+   the room left, the r dropped, or rP divided by the room left. Tap the wrong
+   line. A line that holds is shut and says why; the slip found is named and
+   put right. Nothing is saved. */
+const LogiSlip = {
+  SLIPS:['flip','noone','nor','div'],
+  RS:[[1,2],[1,4],[1,5],[1,10],[3,10],[2,5],[3,4],[3,5]],
+  KS:[100,200,300,400,500,600,800,1000],
+  DS:[2,4,5,10],
+  RULE:'A population with room for K changes at dP/dt = rP(1 − P/K), worked out line by line: the share of the ceiling already filled, P/K; the room left, 1 − P/K; r per head times the P heads there are, rP; and rP times the room left. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {flip:0, noone:1, nor:2, div:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  frac(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return [p/g,q/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pf(f){ return f[0]<0||f[1]!==1 ? `(${this.fs(f)})` : this.fs(f); },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, {rn,rd,K,P}=S;
+    const f=s==='flip' ? this.frac(K,P) : this.frac(P,K);
+    const room=s==='noone' ? f : this.frac(f[1]-f[0],f[1]);
+    const rP=s==='nor' ? [P,1] : this.frac(rn*P,rd);
+    const rate=s==='div' ? this.frac(rP[0]*room[1],rP[1]*room[0]) : this.frac(rP[0]*room[0],rP[1]*room[1]);
+    return {f, room, rP, rate};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const {K,P}=S;
+    if(!(P>0) || P===K || !Number.isInteger(P)) return false;
+    const r=this.carry(this.right(S)), c=this.carry(S);
+    if(!r.rate[0] || r.rate[1]>20 || Math.abs(r.rate[0]/r.rate[1])>2000) return false;
+    if(!c.room[0] || [c.f,c.room,c.rP,c.rate].some(v=>v[1]>50 || Math.abs(v[0]/v[1])>5000)) return false;
+    return this.fs(c.rate)!==this.fs(r.rate);                                // the slip lands on another rate
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [rn,rd]=this.RS[R.i(0,this.RS.length-1)], K=this.KS[R.i(0,this.KS.length-1)], d=this.DS[R.i(0,this.DS.length-1)];
+      const S={rn, rd, K, P:K*R.i(1,2*d-1)/d, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {rn:1, rd:2, K:400, P:300, slip:'div'};
+  },
+  same(A,B){ return [A.rn,A.rd,A.K,A.P].join()===[B.rn,B.rd,B.K,B.P].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  l1(S,v){ return `P/K = ${S.P}/${S.K} = ${this.fs(v.f)}`; },
+  l2(S,v){ return `1 − P/K = 1 − ${this.fs(v.f)} = ${this.fs(v.room)}`; },
+  l3(S,v){ return `rP = ${this.pf([S.rn,S.rd])} × ${S.P} = ${this.fs(v.rP)}`; },
+  l4(S,v){ return `dP/dt = rP(1 − P/K) = ${this.fs(v.rP)} ${S.slip==='div' ? '÷' : '×'} ${this.pf(v.room)} = ${this.fs(v.rate)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: the share of the ceiling already filled is P over K: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: the room left is 1 take away the share filled, as line 1 has it: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: r per head times the P heads there are: ${L[2]}.`;
+    return `Line 4 holds: the rate is rP as line 3 has it, times the room left as line 2 has it: ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='flip') return `Line 1 is the slip: it turns the share upside down, K over P, which is no share of the ceiling at all. P over K: ${this.l1(R_,r)}.`;
+    if(s==='noone') return `Line 2 is the slip: it takes the share already filled for the room left. Take the share away from 1: ${this.l2(R_,r)}.`;
+    if(s==='nor') return `Line 3 is the slip: it drops r, so it counts heads, not growth. Each head grows at r: ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it divides rP by the room left instead of multiplying, as if less room meant faster growth. Multiply: ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, dP/dt = ${this.fs(r.rate)}, ${r.rate[0]<0 ? 'below 0, so P shrinks back toward K' : 'above 0, so P grows toward K'}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CEILING MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    LogiGrow.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="lgsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">How fast is P changing, with <span style="color:${FIG_COL.a}">r = ${this.fs([S.rn,S.rd])}</span>, <span style="color:${FIG_COL.b}">K = ${S.K}</span> and <span style="color:${FIG_COL.a}">P = ${S.P}</span>?</div>`;
+    out+=`<div id="lgsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="LogiSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="lgsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- The logistic workshop: growth with a ceiling, step by step ----------
    dP/dt = 0.5P(1 − P/1000), solved exactly: P(t) = 1000/(1 + A·e^(−0.5t)) with
    A = (1000 − P(0))/P(0). Start small at 20, start half way at 500, or start
@@ -49709,11 +49825,11 @@ const LogiGrow = {
   tab:'hand', // step by hand, or which rate
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('lgwTab').innerHTML=[['hand','🐇 Step by hand','Step a population through time by hand'],['pick','🎯 Which rate?','See r, K and P, and pick which of four numbers is dP/dt'],['turn','📈 Growing or shrinking?','See four populations, and call whether each is growing, holding or shrinking']]
+    document.getElementById('lgwTab').innerHTML=[['hand','🐇 Step by hand','Step a population through time by hand'],['pick','🎯 Which rate?','See r, K and P, and pick which of four numbers is dP/dt'],['turn','📈 Growing or shrinking?','See four populations, and call whether each is growing, holding or shrinking'],['slip','🔎 Find the slip','See dP/dt worked out for a population, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="LogiGrow.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['lgwSets','lgwFig','lgwMoveRow','lgwRead','lgwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lgqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LogiPick.html() : LogiTurn.html();
+    document.getElementById('lgqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LogiPick.html() : this.tab==='turn' ? LogiTurn.html() : LogiSlip.html();
     if(pick) return;
     document.getElementById('lgwSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="LogiGrow.pick(${i})" aria-label="Grow a population ${s.name}">${s.btn}</button>`).join('');
