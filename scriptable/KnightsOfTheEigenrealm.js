@@ -1553,7 +1553,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ GRAM–SCHMIDT WORKSHOP ============ -->
   <div class="screen" id="s-gram">
     <div class="panel"><h2>📐 Gram–Schmidt Workshop</h2><div class="sub">Two arrows that lean on each other make a clumsy basis. Take copies of the first away from the second until what is left stands at a right angle to it. The right number of copies is the second arrow's shadow on the first, and taking it away is all Gram–Schmidt does.</div></div>
-    <div id="gsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Take copies away by hand, pick c, or call each c"></div>
+    <div id="gsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Take copies away by hand, pick c, call each c, or find the slip"></div>
     <div class="panel">
       <div id="gpBox"></div>
       <div id="gsSets" class="wsModes" role="group" aria-label="Which pair of arrows"></div>
@@ -21577,7 +21577,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📐 Gram–Schmidt Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Take copies of one arrow away from another until what is left stands at a right angle, and see why the right amount is the shadow (u₂ · u₁)/(u₁ · u₁). Then turn it round: see u₁ and u₂, and pick which of four numbers is c. Or call it: see four pairs of arrows, each with a c, and say whether each c is too low, just right or too high.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Take copies of one arrow away from another until what is left stands at a right angle, and see why the right amount is the shadow (u₂ · u₁)/(u₁ · u₁). Then turn it round: see u₁ and u₂, and pick which of four numbers is c. Or call it: see four pairs of arrows, each with a c, and say whether each c is too low, just right or too high. Or find the slip: see one step worked out, and find the wrong line.</div>
          <button class="btn sm" id="tomeGram" style="width:auto;margin-top:8px" onclick="Gram.open()">Open the Gram–Schmidt workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -32816,6 +32816,129 @@ const GramTurn = {
   }
 };
 
+/* ---------- Find the slip. The Gram–Schmidt workshop's fourth mode ----------
+   One step of Gram–Schmidt, w = u₂ − c·u₁ with c = (u₂·u₁)/(u₁·u₁), is
+   worked in four lines: u₂·u₁, u₁·u₁, c, and w. One line holds a slip people
+   make (a negative times a negative taken as negative, u₂'s parts squared in
+   place of u₁'s, c turned upside down, or the copies of u₁ added rather than
+   taken away) and every line after it follows from that slip correctly, so
+   the w shown does not stand at a right angle to u₁. Tap the line that goes
+   wrong. A line that holds is shut and says why; the slip, found, is named
+   and put right, and the right w is checked square to u₁. No two rounds in
+   a row share a slip. Nothing is saved, and there is no clock. */
+const GramSlip = {
+  SLIPS:['negneg','other','flip','plus'],
+  RULE:'One step of Gram–Schmidt is worked line by line: u₂·u₁, then u₁·u₁, then c = u₂·u₁ ÷ u₁·u₁, the number of copies of u₁ in u₂’s shadow, then w = u₂ − c·u₁, which should stand at a right angle to u₁. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {negneg:0, other:1, flip:2, plus:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; },
+  // a fraction n/d, cut down, its sign on top
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d); return [n/g, d/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : \`\${neg(f[0])}/\${f[1]}\`; },
+  fp(f){ return f[1]===1 ? (f[0]<0 ? \`(\${neg(f[0])})\` : String(f[0])) : \`(\${this.fs(f)})\`; },
+  pn:n=>n<0 ? \`(\${neg(n)})\` : String(n),
+  // a division as written, cut down after it where it cuts down, and a bottom of 1 written out as the whole number it is
+  div(n,d){ const f=this.fr(n,d), t=\`\${neg(n)}/\${this.pn(d)}\`; return f[0]===n && f[1]===d && d!==1 ? t : \`\${t} = \${this.fs(f)}\`; },
+  vec(w){ return \`⟨\${w.map(c=>this.fs(c)).join(', ')}⟩\`; },
+  iv(w){ return \`⟨\${w.map(neg).join(', ')}⟩\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [a,b]=S.u1, [p,q]=S.u2;
+    const T=[[p,a],[q,b]].map(([x,y])=>s==='negneg' && x<0 && y<0 ? -x*y : x*y), N=T[0]+T[1];
+    const sq=s==='other' ? [p,q] : [a,b], V=[sq[0]*sq[0], sq[1]*sq[1]], D=V[0]+V[1];
+    const c=s==='flip' ? this.fr(D,N) : this.fr(N,D), sg=s==='plus' ? 1 : -1;
+    return {T, N, sq, V, D, c, sg, w:[[p,a],[q,b]].map(([x,y])=>this.fr(x*c[1]+sg*c[0]*y, c[1]))};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const [a,b]=S.u1, [p,q]=S.u2, v=this.carry(S), r=this.carry(this.right(S));
+    if(!(a||b) || !r.N || !v.N) return false;                     // no u₁, nothing to take away, or c divided by 0
+    if(a*q===b*p) return false;                                    // u₂ along u₁: w would be ⟨0, 0⟩
+    if(S.slip==='negneg' && !((a<0 && p<0) || (b<0 && q<0))) return false;
+    if(S.slip==='other' && p*p+q*q===r.D) return false;            // u₂ as long as u₁: the slip changes nothing
+    if(S.slip==='flip' && Math.abs(r.N)===r.D) return false;      // a c of ±1 turns over to itself
+    if(![...v.w, ...r.w].every(f=>Math.abs(f[0])<=60 && f[1]<=30)) return false;
+    return [0,1].some(i=>v.w[i].join()!==r.w[i].join());
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={u1:[R.i(-3,3),R.i(-3,3)], u2:[R.i(-4,4),R.i(-4,4)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {u1:[-2,1], u2:[-3,2], slip:'negneg'};
+  },
+  same(A,B){ return A.u1.join()===B.u1.join() && A.u2.join()===B.u2.join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  sum(T){ return \`\${neg(T[0])} \${T[1]<0?'−':'+'} \${Math.abs(T[1])}\`; },
+  uv(S,v){ const P=this.pn; return \`u₂·u₁ = \${P(S.u2[0])}·\${P(S.u1[0])} + \${P(S.u2[1])}·\${P(S.u1[1])} = \${this.sum(v.T)} = \${neg(v.N)}\`; },
+  vv(v){ const P=this.pn; return \`u₁·u₁ = \${P(v.sq[0])}² + \${P(v.sq[1])}² = \${v.V[0]} + \${v.V[1]} = \${v.D}\`; },
+  cc(v,s){ return s==='flip' ? \`c = u₁·u₁ ÷ u₂·u₁ = \${this.div(v.D,v.N)}\` : \`c = u₂·u₁ ÷ u₁·u₁ = \${this.div(v.N,v.D)}\`; },
+  ww(S,v){ return \`w = u₂ \${v.sg>0?'+':'−'} c·u₁ = \${this.iv(S.u2)} \${v.sg>0?'+':'−'} \${this.fp(v.c)}·\${this.iv(S.u1)} = \${this.vec(v.w)}\`; },
+  lines(S){ const v=this.carry(S); return [this.uv(S,v), this.vv(v), this.cc(v,S.slip), this.ww(S,v)]; },
+  holds(S,i){
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(i===0) return \`Line 1 holds: multiply first with first, second with second, and add, minding the signs: \${this.uv(S,r)}.\`;
+    if(i===1) return \`Line 2 holds: u₁·u₁ is u₁’s own parts squared and added: \${this.vv(r)}.\`;
+    if(i===2) return \`Line 3 holds: c is u₂·u₁ over u₁·u₁, so with lines 1 and 2 as they stand it is \${this.div(v.N,v.D)}.\`;
+    return \`Line 4 holds: w is u₂ with c copies of u₁ taken away, so with line 3 as it stands it is \${this.ww(S,v)}.\`;   // only the slip at line 4 adds them
+  },
+  named(S){
+    const r=this.carry(this.right(S)), s=S.slip, P=this.pn;
+    if(s==='negneg'){ const i=[0,1].filter(j=>S.u2[j]<0 && S.u1[j]<0);
+      return \`Line 1 is the slip: it takes \${i.map(j=>\`\${P(S.u2[j])}·\${P(S.u1[j])} as \${neg(-S.u2[j]*S.u1[j])}\`).join(' and ')}. A negative times a negative is positive, so \${this.uv(S,r)}.\`; }
+    if(s==='other') return \`Line 2 is the slip: it squares u₂’s parts, not u₁’s. c counts copies of u₁, so it divides by u₁·u₁: \${this.vv(r)}.\`;
+    if(s==='flip') return \`Line 3 is the slip: it turns c upside down, u₁·u₁ over u₂·u₁. c is u₂·u₁ over u₁·u₁: \${this.div(r.N,r.D)}.\`;
+    return \`Line 4 is the slip: it adds the copies of u₁ rather than taking them away. w is what is left: \${this.ww(S,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, w = \${this.vec(r.w)}, and w·u₁ = 0: it stands at a right angle to u₁. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('ANGLE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Gram.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="gssQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:\${FIG_COL.a}">u₁ = \${this.iv(S.u1)}</span>, <span style="color:\${FIG_COL.b}">u₂ = \${this.iv(S.u2)}</span></div>\`;
+    out+=\`<div id="gssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="GramSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="gssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 const Gram = {
   SETS:[
     {id:'tilt', btn:'Tilted', u1:[2,1], u2:[3,4]},
@@ -32887,11 +33010,11 @@ const Gram = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('gsTab').innerHTML=[['hand','📐 Take copies by hand','Take copies of u₁ away by hand until w stands at a right angle'],['pick','🎯 Which c?','See u₁ and u₂, and pick which of four numbers is c'],['turn','⚖️ Too low or too high?','See four pairs of arrows, each with a c, and call each c too low, just right or too high']]
+    document.getElementById('gsTab').innerHTML=[['hand','📐 Take copies by hand','Take copies of u₁ away by hand until w stands at a right angle'],['pick','🎯 Which c?','See u₁ and u₂, and pick which of four numbers is c'],['turn','⚖️ Too low or too high?','See four pairs of arrows, each with a c, and call each c too low, just right or too high'],['slip','🔎 Find the slip','See one Gram–Schmidt step worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Gram.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['gsSets','gsFig','gsStep','gsRead','gsGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gpBox').innerHTML=!pick ? '' : this.tab==='pick' ? GramPick.html() : GramTurn.html();
+    document.getElementById('gpBox').innerHTML=!pick ? '' : this.tab==='pick' ? GramPick.html() : this.tab==='turn' ? GramTurn.html() : GramSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('gsSets').innerHTML=this.SETS.map((s,i)=>

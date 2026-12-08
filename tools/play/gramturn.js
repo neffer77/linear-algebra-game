@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeGram');
     t.eq('the Gram–Schmidt workshop opens', await t.screen(), 's-gram');
     await t.tapText(/Too low or too high\?/);
-    t.eq('too low or too high is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('too low or too high is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('taking copies by hand steps aside', away);
 
