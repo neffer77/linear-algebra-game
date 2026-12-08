@@ -2045,7 +2045,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ INVERSE SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-invslope">
     <div class="panel"><h2>🪩 Inverse Slope Workshop</h2><div class="sub">Arcsin, arccos and arctan are sin, cos and tan mirrored in the line y = x. A mirror swaps rise and run, so the slope flips. Step along, watch a point land on its mirror image, then try the two slips everyone makes and catch them out.</div></div>
-    <div id="ivTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mirror a curve by hand, pick the slope of an inverse, or call it steeper or gentler"></div>
+    <div id="ivTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Mirror a curve by hand, pick the slope of an inverse, call it steeper or gentler, or find the slip"></div>
     <div class="panel">
       <div id="vpBox"></div>
       <div id="ivSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which inverse"></div>
@@ -21785,7 +21785,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪩 Inverse Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">See arcsin, arccos and arctan as sin, cos and tan mirrored in y = x, and why the mirror flips the slope to 1/f′. Find where arcsin stands straight up, then forget to flip, or flip at the wrong point, and catch each slip with a nudge. Then turn it round: see a rising curve and a point, and pick which of four numbers is the slope of its inverse there. Or call four inverse slopes steeper than 1, exactly 1 or gentler.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">See arcsin, arccos and arctan as sin, cos and tan mirrored in y = x, and why the mirror flips the slope to 1/f′. Find where arcsin stands straight up, then forget to flip, or flip at the wrong point, and catch each slip with a nudge. Then turn it round: see a rising curve and a point, and pick which of four numbers is the slope of its inverse there. Or call four inverse slopes steeper than 1, exactly 1 or gentler. Or find the slip in an inverse slope worked out.</div>
          <button class="btn sm" id="tomeInvSlope" style="width:auto;margin-top:8px" onclick="InvSlope.open()">Open the inverse slope workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -44918,6 +44918,132 @@ const InvPick = {
     return out;
   }
 };
+/* ---------- Find the slip. The inverse slope workshop's fourth mode ----------
+   f(x) = (x³ + bx + c)/d is always rising, and g is its inverse. g′(u) is
+   worked in four lines: the slope of f, the x that f sends to u, f′ at that
+   x, and the flip. One line has a slip people make, and every line after it
+   follows from it: the 3 that x³ brings down left out, f′ taken at u rather
+   than at the x that f sends to u, x left unsquared, or f′ kept unflipped.
+   Tap the wrong line. A line that holds is shut and says why; the slip found
+   is named and put right. Nothing is saved. */
+const InvSlip = {
+  SLIPS:['noThree','atU','noSq','noFlip'],
+  P:[-2,-1,1,2],
+  RULE:'g is the inverse of f, and g′(u) is worked line by line: the slope of f, then the x that f sends to u, then f′ at that x, then the flip, g′(u) = 1/f′(x). One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {noThree:0, atU:1, noSq:2, noFlip:3}[s]; },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; },
+  // a fraction n/d, cut down, its sign on top
+  fr(n,d){ if(d<0){ n=-n; d=-d; } const g=this.gcd(n,d); return [n/g, d/g]; },
+  fs(f){ return f[1]===1 ? neg(f[0]) : `${neg(f[0])}/${f[1]}`; },
+  pn(n){ return n<0 ? `(${neg(n)})` : String(n); },
+  // a fraction or a number below 0 in brackets, after a ÷
+  fw(f){ return f[1]===1 && f[0]>=0 ? String(f[0]) : `(${this.fs(f)})`; },
+  u(S){ return (S.p**3+S.b*S.p+S.c)/S.d; },
+  // f written out, over d when d is more than 1
+  fx(S){
+    const top=`x³ ${S.b===1?'+ x':'+ '+S.b+'x'}${S.c ? (S.c<0?' − ':' + ')+Math.abs(S.c) : ''}`;
+    return S.d===1 ? top : `(${top})/${S.d}`;
+  },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, u=this.u(S), X=s==='atU' ? u : S.p, k=s==='noThree' ? 1 : 3;
+    const N=s==='noSq' ? k*X+S.b : k*X*X+S.b, F=this.fr(N,S.d);
+    return {u, X, k, N, F, G:s==='noFlip' ? F : this.fr(S.d,N)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const u=this.u(S);
+    if(!Number.isInteger(u) || u===S.p || Math.abs(u)>6) return false;   // u whole, small, and not x itself
+    const v=this.carry(S), r=this.carry(this.right(S));
+    if(!v.N || Math.abs(v.N)>120 || r.N>120) return false;
+    if(this.fs(v.F)===this.fs(r.F) && S.slip!=='noFlip') return false;   // the slip has to change f′ where it is made
+    return this.fs(v.G)!==this.fs(r.G);                                    // and g′ after it
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const p=this.P[R.i(0,3)], b=R.i(1,6), d=R.i(1,6);
+      // c is picked so that f sends p to a whole u
+      const r=((p**3+b*p)%d+d)%d, c=(R.i(0,1) ? -r : d-r)%d + d*R.i(-1,1);
+      if(Math.abs(c)>12) continue;
+      const S={b,c,d,p,slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {b:5,c:-6,d:8,p:2,slip:'atU'};
+  },
+  same(A,B){ return ['b','c','d','p'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  over(S,t){ return S.d===1 ? t : `(${t})/${S.d}`; },
+  l1(S,v){ return `f′(x) = ${this.over(S, `${v.k===1 ? '' : '3'}x² + ${S.b}`)}`; },
+  l2(S,v){ return `f(${neg(S.p)}) = ${neg(v.u)}, so f′ is taken at x = ${neg(v.X)}`; },
+  l3(S,v){ const t=S.slip==='noSq' ? `${v.k===1 ? '' : '3·'}${this.pn(v.X)}` : `${v.k===1 ? '' : '3·'}${this.pn(v.X)}²`;
+    return `f′(${neg(v.X)}) = ${this.over(S, `${t} + ${S.b}`)} = ${this.fs(v.F)}`; },
+  l4(S,v){ return S.slip==='noFlip' ? `g′(${neg(v.u)}) = f′(${neg(v.X)}) = ${this.fs(v.G)}`
+    : `g′(${neg(v.u)}) = 1/f′(${neg(v.X)}) = 1 ÷ ${this.fw(v.F)} = ${this.fs(v.G)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: x³ brings its 3 down, ${S.b===1 ? 'x' : S.b+'x'} has slope ${S.b}${S.c ? `, and ${Math.abs(S.c)} on its own has none` : ''}${S.d===1 ? '' : `, all over ${S.d}`}: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: g sends ${neg(this.u(S))} back to the x that f sends to ${neg(this.u(S))}, and that is x = ${neg(S.p)}: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: put that x into line 1 as it stands: ${L[2]}.`;
+    return `Line 4 holds: the mirror swaps rise and run, so g′(u) is 1 over line 3 as it stands: ${L[3]}.`;   // only the slip at line 4 keeps f′ unflipped
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='noThree') return `Line 1 is the slip: it leaves out the 3 that x³ brings down. The slope of x³ is 3x², so ${this.l1(R_,r)}.`;
+    if(s==='atU') return `Line 2 is the slip: it takes f′ at u = ${neg(r.u)}. g′(u) flips the slope of f at the x that f sends to u, and that is x = ${neg(S.p)}: ${this.l2(R_,r)}.`;
+    if(s==='noSq') return `Line 3 is the slip: it leaves x unsquared. Line 1 asks for x², so ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it keeps f′, the slope of f. The mirror swaps rise and run, so g’s slope is f′ flipped over: ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, g′(${neg(r.u)}) = ${this.fs(r.G)}, and ${this.fs(r.G)} × ${this.fs(r.F)} = 1, as g(f(x)) = x asks. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('MIRROR MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    InvSlope.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), u=this.u(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="ivsQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="color:${FIG_COL.a}">f(x) = ${this.fx(S)}</span>, g its inverse, at <span style="color:${FIG_COL.b}">u = ${neg(u)}</span></div>`;
+    out+=`<div id="ivsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="InvSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="ivsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- The inverse slope workshop: mirror the curve, flip the slope ----------
    arcsin, arccos and arctan are sin, cos and tan mirrored in the line y = x.
    Step u along and see the point (x, u) on f land at (u, x) on g. Mirroring
@@ -45062,11 +45188,11 @@ const InvSlope = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('ivTab').innerHTML=[['hand','🪩 Mirror it by hand','Step along a curve and its mirror by hand'],['pick','🎯 Which slope?','See a rising curve and a point, and pick which of four numbers is the slope of its inverse there'],['turn','📐 Steeper or gentler?','See four curves and a point on each inverse, and call whether the inverse is steeper than slope 1 there, exactly 1 or gentler']]
+    document.getElementById('ivTab').innerHTML=[['hand','🪩 Mirror it by hand','Step along a curve and its mirror by hand'],['pick','🎯 Which slope?','See a rising curve and a point, and pick which of four numbers is the slope of its inverse there'],['turn','📐 Steeper or gentler?','See four curves and a point on each inverse, and call whether the inverse is steeper than slope 1 there, exactly 1 or gentler'],['slip','🔎 Find the slip','See an inverse slope worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="InvSlope.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ivSets','ivFig','ivStep','ivModes','ivRead','ivGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('vpBox').innerHTML=!pick ? '' : this.tab==='pick' ? InvPick.html() : InvTurn.html();
+    document.getElementById('vpBox').innerHTML=!pick ? '' : this.tab==='pick' ? InvPick.html() : this.tab==='turn' ? InvTurn.html() : InvSlip.html();
     if(pick) return;
     document.getElementById('ivSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="InvSlope.pick(${i})" aria-label="g(u) = ${s.g} u, the mirror of ${s.f} x">${s.btn}</button>`).join('');

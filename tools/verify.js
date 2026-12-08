@@ -44264,6 +44264,131 @@ const lnSlipNotes = (() => {
 })();
 console.log(`  logs untangled           ${pad(lnSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the log slope workshop, every line read back off its button and checked from the curve and the point alone, exactly one going wrong at its slip's own line, y′ worked again as fractions and matched by a nudge of x; ${lnSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 
+/* Find the slip in the inverse slope workshop. Every round's four lines are
+   read back off their buttons and checked from the curve and u alone: the
+   slope of f against x³ + bx + c over d, the x that f sends to u, f′ at that
+   x against line 1 as it stands, and the flip against line 3. Exactly one
+   line goes wrong, at its slip's own line, and the g′(u) that is put right
+   is checked against a nudge of u on g itself, found by halving. */
+const invSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const InvSlope = {render(){ env.renders++; }}; const FIG_COL = {a:'#a', b:'#b'};" +
+    cut('const InvSlip = {', '/* ---------- The inverse slope workshop: mirror the curve') + 'return InvSlip;')(R, env);
+  let rounds = 0, holds = 0, nudged = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('invslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const num = t => +t.replace('−', '-');
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const red = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return [n / g, d / g]; };
+  const frac = t => { const [n, d] = t.replace(/[()]/g, '').replace('−', '-').split('/'); return [+n, d === undefined ? 1 : +d]; };
+  const eq = (x, y) => x[0] * y[1] === y[0] * x[1];
+  const low = f => f[1] > 0 && gcd(f[0], f[1]) === 1;
+  const fsv = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const read = () => txt(S.html().split('id="ivsRead"')[1].replace(/^[^>]*>/, ''));
+  const N_ = '(−?\\d+)', F_ = '(−?\\d+(?:/\\d+)?)';
+  const l1 = /^f′\(x\) = (\()?(3)?x² \+ (\d)(?:\)\/(\d))?$/;
+  const l2 = new RegExp(`^f\\(${N_}\\) = ${N_}, so f′ is taken at x = ${N_}$`);
+  const l3 = new RegExp(`^f′\\(${N_}\\) = (\\()?(3·)?(\\(−\\d+\\)|\\d+)(²)? \\+ (\\d)(?:\\)/(\\d))? = ${F_}$`);
+  const l4a = new RegExp(`^g′\\(${N_}\\) = 1/f′\\(${N_}\\) = 1 ÷ (\\(−?\\d+(?:/\\d+)?\\)|\\d+) = ${F_}$`);
+  const l4b = new RegExp(`^g′\\(${N_}\\) = f′\\(${N_}\\) = ${F_}$`);
+  const KIND = ['noThree', 'atU', 'noSq', 'noFlip'];
+  const over = (d, t) => (d === 1 ? t : `(${t})/${d}`);
+  const pw = n => (n < 0 ? `(${ng(n)})` : String(n));
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, { b, c, d, p } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const top = p ** 3 + b * p + c, u = top / d;
+      want([-2, -1, 1, 2].includes(p) && Number.isInteger(b) && b >= 1 && b <= 6 && Number.isInteger(d) && d >= 1 && d <= 6 && Number.isInteger(c) && Math.abs(c) <= 12, key, `a piece of f or the point is out of range: ${JSON.stringify(Q)}`);
+      want(Number.isInteger(u) && Math.abs(u) <= 6 && u !== p, key, `u = ${u} is not whole and small, or is x itself: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['b', 'c', 'd', 'p'].some(n => prev[n] !== Q[n]), key, 'the same curve comes twice in a row'); }
+      prev = Q;
+      // the right answer from scratch: f′(p) and g′(u), and g′(u) against a nudge of u on g, found by halving
+      const Fr = red(3 * p * p + b, d), Gr = red(d, 3 * p * p + b);
+      const f = x => (x ** 3 + b * x + c) / d, g = v => { let lo = -50, hi = 50; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(mid) < v) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+      const h = 1e-4, gn = (g(u + h) - g(u - h)) / (2 * h);
+      want(Math.abs(g(u) - p) < 1e-9 && Math.abs(gn - Gr[0] / Gr[1]) <= 1e-6 * Math.max(1, Math.abs(gn)), key, `g′(${u}) worked as ${fsv(Gr)} does not agree with a nudge of u on g, ${gn}`); nudged++;
+      const h0 = S.html();
+      const fx = over(d, `x³ ${b === 1 ? '+ x' : '+ ' + b + 'x'}${c ? (c < 0 ? ' − ' : ' + ') + Math.abs(c) : ''}`);
+      want(h0.includes(`<span style="color:#a">f(x) = ${fx}</span>, g its inverse, at <span style="color:#b">u = ${ng(u)}</span>`) && txt(h0).startsWith(S.RULE + ' f(x) = '), key, `the rule, f and u are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="InvSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('invslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4a) || L[3].match(l4b);
+      if (!m1 || !m2 || !m3 || !m4) { fail('invslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the slope of f, over d, with or without the 3 x³ brings down
+      want(+m1[3] === b && (d === 1 ? !m1[1] && m1[4] === undefined : m1[1] === '(' && +m1[4] === d), key, `line 1 does not take f's own b and d: ${L[0]}`);
+      const k1 = m1[2] ? 3 : 1; ok[0] = k1 === 3; kind[0] = k1 === 1 ? 'noThree' : null;
+      // line 2: f(p) = u, and the x f′ is taken at
+      const X = num(m2[3]);
+      want(num(m2[1]) === p && num(m2[2]) === u, key, `line 2 does not send x = ${p} to u = ${u}: ${L[1]}`);
+      ok[1] = X === p; kind[1] = X === u ? 'atU' : null;
+      want(X === p || X === u, key, `line 2 takes f′ somewhere other than x or u: ${L[1]}`);
+      // line 3: line 1 as it stands, put in at line 2's x
+      const k3 = m3[3] ? 3 : 1, X3 = num(m3[4].replace(/[()]/g, '')), sq = !!m3[5], F3 = frac(m3[8]);
+      want(num(m3[1]) === X && X3 === X && k3 === k1 && +m3[6] === b && (d === 1 ? !m3[2] && m3[7] === undefined : m3[2] === '(' && +m3[7] === d), key, `line 3 does not put line 2's x into line 1 as it stands: ${L[2]}`);
+      want(m3[4] === pw(X), key, `line 3 writes its x unbracketed below 0: ${L[2]}`);
+      want(low(F3) && eq(F3, red(k3 * (sq ? X * X : X) + b, d)), key, `line 3 gets its own sum wrong: ${L[2]}`);
+      ok[2] = sq; kind[2] = sq ? null : 'noSq';
+      // line 4: 1 over line 3, at u
+      const flip = !!L[3].match(l4a), G4 = frac(m4[flip ? 4 : 3]);
+      want(num(m4[1]) === u && num(m4[2]) === X, key, `line 4 does not take u and line 2's x: ${L[3]}`);
+      if (flip) { const D4 = frac(m4[3]); want(eq(D4, F3) && m4[3] === (F3[1] === 1 && F3[0] >= 0 ? String(F3[0]) : `(${fsv(F3)})`) && low(G4) && eq(G4, red(F3[1], F3[0])), key, `line 4 does not flip line 3 as it stands: ${L[3]}`); }
+      else want(low(G4) && eq(G4, F3), key, `line 4 does not keep line 3 as it stands: ${L[3]}`);
+      ok[3] = flip; kind[3] = flip ? null : 'noFlip';
+      const bad = ok.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(!eq(G4, Gr), key, `the slip leaves g′(u) right: ${L.join(' | ')}`);
+      if (Q.slip !== 'noFlip') want(!eq(F3, Fr) || Q.slip === 'atU' && X !== p, key, `the slip leaves f′ right where it is made: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length;
+        S.choose(i);
+        const t = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && t.startsWith(`Line ${i + 1} holds: `) && t.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${t.slice(0, 160)}`);
+        want(h1.includes(`disabled onclick="InvSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `MIRROR MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const w = read();
+      const right = [`f′(x) = ${over(d, `3x² + ${b}`)}`, `f(${ng(p)}) = ${ng(u)}, so f′ is taken at x = ${ng(p)}`, `f′(${ng(p)}) = ${over(d, `3·${pw(p)}² + ${b}`)} = ${fsv(Fr)}`, `g′(${ng(u)}) = 1/f′(${ng(p)}) = 1 ÷ ${Fr[1] === 1 && Fr[0] >= 0 ? String(Fr[0]) : `(${fsv(Fr)})`} = ${fsv(Gr)}`][at];
+      want(w.startsWith(`Line ${at + 1} is the slip: `) && w.includes(right + '. Done right') && w.includes(`Done right, g′(${ng(u)}) = ${fsv(Gr)}, and ${fsv(Gr)} × ${fsv(Fr)} = 1, as g(f(x)) = x asks. Here is a new one. `) && w.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${w.slice(0, 260)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(nudged === rounds && rounds === 840, 'rounds', `${rounds} rounds, ${nudged} nudged`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See an inverse slope worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? InvPick.html() : this.tab==='turn' ? InvTurn.html() : InvSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Mirror a curve by hand, pick the slope of an inverse, call it steeper or gentler, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in an inverse slope worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  mirrors mended           ${pad(invSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the inverse slope workshop, every line read back off its button and checked from f and u alone, exactly one going wrong at its slip's own line, g′(u) put right and matched by a nudge of u on g itself; ${invSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+
 /* Find the slip in the eigenvector hunt. Every round's four lines are read
    back off their buttons and checked from A and λ alone: A − λI against
    the diagonal, v against row 1 as line 1 writes it, Av along A's rows, and
