@@ -541,6 +541,7 @@ const SUITES = [
   require('./play/hzrace'), // see four functions, rank them from slowest to fastest as x grows without end
   require('./play/fitpick'), // see a few points, pick which of four numbers is the slope of the best line through them
   require('./play/fitrank'), // see four lines through the same points, and rank them from the best fit to the worst
+  require('./play/fitslip'), // see the best line through three points worked out, and find the line where it goes wrong
   require('./play/buildpick'), // see a fence and a paddock count, pick which of four widths holds the most
   require('./play/optturn'), // see four slopes that are 0 at a point, call each a peak, a valley or neither
   require('./play/optslip'), // see the best paddock worked out, and find the line where it goes wrong

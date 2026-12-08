@@ -1284,7 +1284,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ BEST FIT WORKSHOP ============ -->
   <div class="screen" id="s-fit">
     <div class="panel"><h2>📏 Best Fit Workshop</h2><div class="sub">Set a line y = m·x + c through a handful of points. Each point misses the line by its y minus the line's height there. Square every miss and add them up: the line with the smallest total is the best fit, the least-squares line.</div></div>
-    <div id="ftTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the line by hand, pick the best slope, or rank the lines"></div>
+    <div id="ftTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set the line by hand, pick the best slope, rank the lines, or find the slip"></div>
     <div class="panel">
       <div id="fpBox"></div>
       <div id="ftSets" class="wsModes" role="group" aria-label="The points"></div>
@@ -21868,7 +21868,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📏 Best Fit Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Set a line through scattered points by hand, square and add up how far each one misses, and find the line no other line beats. Then turn it round: see a few points and pick which of four numbers is the slope of the best line. Or rank the lines: four lines through the same points, from the best fit to the worst.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Set a line through scattered points by hand, square and add up how far each one misses, and find the line no other line beats. Then turn it round: see a few points and pick which of four numbers is the slope of the best line. Or rank the lines: four lines through the same points, from the best fit to the worst. Or find the slip in the best line worked out.</div>
          <button class="btn sm" id="tomeFit" style="width:auto;margin-top:8px" onclick="Fit.open()">Open the best fit workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -27333,11 +27333,11 @@ const Fit = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('ftTab').innerHTML=[['hand','📏 Set it by hand','Set the line through the points by hand'],['pick','🎯 Which slope fits best?','See a few points and pick which of four numbers is the slope of the best line through them'],['rank','🏅 Rank the lines','See four lines through the same points, and rank them from the best fit to the worst']]
+    document.getElementById('ftTab').innerHTML=[['hand','📏 Set it by hand','Set the line through the points by hand'],['pick','🎯 Which slope fits best?','See a few points and pick which of four numbers is the slope of the best line through them'],['rank','🏅 Rank the lines','See four lines through the same points, and rank them from the best fit to the worst'],['slip','🔎 Find the slip','See the best line worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Fit.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ftSets','ftAmts','ftFig','ftRead','ftGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('fpBox').innerHTML=!pick ? '' : this.tab==='pick' ? FitPick.html() : FitRank.html();
+    document.getElementById('fpBox').innerHTML=!pick ? '' : this.tab==='pick' ? FitPick.html() : this.tab==='rank' ? FitRank.html() : FitSlip.html();
     if(pick) return;
     document.getElementById('ftSets').innerHTML=this.SETS.map((o,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Fit.pick(\${i})"
@@ -27365,6 +27365,136 @@ const Fit = {
         Celebrate.banner('LINE FITTER','the best line found','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* ---------- Find the slip: the best fit workshop's fourth mode ----------
+   The best line through three points worked out in four lines: the middle
+   point (x̄, ȳ), the top sum Σ(x − x̄)(y − ȳ), the bottom sum Σ(x − x̄)², and
+   the slope m, top over bottom. One line has a slip people make, and every
+   line after it follows from it: the point in the middle of the list taken
+   for the middle point, x times y multiplied as they stand with no gaps, the y gaps
+   squared for the bottom, or the bottom put over the top. Tap the line that
+   goes wrong. A line that holds is shut and says why; the slip found is named
+   and put right, with the middle point and the slope of the best line. Every
+   middle point is whole, slip or not, and a slope that is not whole is a
+   fraction in its lowest terms. Nothing is saved. */
+const FitSlip = {
+  SLIPS:['mid','origin','yy','flip'],
+  RULE:'The best line through three points is worked out line by line: the middle point (x̄, ȳ), the mean of the points; the top sum Σ(x − x̄)(y − ȳ); the bottom sum Σ(x − x̄)²; and the slope m, the top over the bottom. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  at(s){ return {mid:0, origin:1, yy:2, flip:3}[s]; },
+  pn(v){ return v<0 ? \`(\${neg(v)})\` : neg(v); },
+  gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b) [a,b]=[b,a%b]; return a; },
+  fr(p,q){ if(q<0){ p=-p; q=-q; } const g=this.gcd(p,q)||1; return p%q===0 ? neg(p/q) : \`\${neg(p/g)}/\${q/g}\`; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const P=S.p, s=S.slip;
+    const sx=P[0][0]+P[1][0]+P[2][0], sy=P[0][1]+P[1][1]+P[2][1];
+    const [X,Y]=s==='mid' ? P[1] : [sx/3, sy/3];                           // the middle point
+    const g=P.map(([x,y])=>[x-X, y-Y]);                                     // each point's gaps from it
+    const top=s==='origin' ? P.map(([x,y])=>x*y) : g.map(([u,v])=>u*v);    // the top sum's three parts
+    const bot=s==='yy' ? g.map(([u,v])=>v*v) : g.map(([u,v])=>u*u);       // the bottom sum's three parts
+    const T=top.reduce((a,b)=>a+b,0), B=bot.reduce((a,b)=>a+b,0);
+    return {sx, sy, X, Y, g, top, bot, T, B, m:s==='flip' ? [B,T] : [T,B]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(![c.X, c.Y, r.X, r.Y].every(Number.isInteger)) return false;       // a whole middle point, slip or not
+    if(!c.m[1] || !r.m[1] || !r.T) return false;                           // nothing over 0, and a line that slopes
+    if([c.T, c.B, ...c.top, ...c.bot].some(v=>Math.abs(v)>99)) return false;
+    return c.m[0]*r.m[1]!==r.m[0]*c.m[1];                                   // the slip lands on another slope
+  },
+  // three points with x from −2 to 5 and y from −3 to 7 that the slip works on
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<3000;g++){
+      const xs=new Set(); while(xs.size<3) xs.add(R.i(-2,5));
+      const S={p:[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-3,7)]), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:this.SPARE[s].map(q=>[...q]), slip:s};
+  },
+  SPARE:{mid:[[-1,2],[0,4],[4,6]], origin:[[0,1],[1,5],[2,3]], yy:[[0,1],[1,5],[2,3]], flip:[[0,0],[1,4],[2,-1]]},
+  same(A,B){ return A.p.flat().join()===B.p.flat().join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  pts(S){ return S.p.map(([x,y])=>\`(\${neg(x)}, \${neg(y)})\`).join(', '); },
+  l1(S,v){
+    if(S.slip==='mid') return \`(x̄, ȳ) = the point in the middle of the list = (\${neg(v.X)}, \${neg(v.Y)})\`;
+    const sum=i=>S.p.map((t,j)=>j ? this.pn(t[i]) : neg(t[i])).join(' + ');
+    return \`(x̄, ȳ) = ((\${sum(0)}) ÷ 3, (\${sum(1)}) ÷ 3) = (\${neg(v.sx)} ÷ 3, \${neg(v.sy)} ÷ 3) = (\${neg(v.X)}, \${neg(v.Y)})\`;
+  },
+  l2(S,v){
+    const o=S.slip==='origin';
+    const parts=o ? S.p.map(([x,y])=>\`\${this.pn(x)}·\${this.pn(y)}\`) : v.g.map(([u,w])=>\`\${this.pn(u)}·\${this.pn(w)}\`);
+    return \`\${o?'Σxy':'Σ(x − x̄)(y − ȳ)'} = \${parts.join(' + ')} = \${v.top.map((t,j)=>j ? this.pn(t) : neg(t)).join(' + ')} = \${neg(v.T)}\`;
+  },
+  l3(S,v){
+    const y=S.slip==='yy';
+    return \`\${y?'Σ(y − ȳ)²':'Σ(x − x̄)²'} = \${v.g.map(([u,w])=>\`\${this.pn(y?w:u)}²\`).join(' + ')} = \${v.bot.map(neg).join(' + ')} = \${neg(v.B)}\`;
+  },
+  l4(S,v){ return \`m = \${S.slip==='flip' ? 'bottom ÷ top' : 'top ÷ bottom'} = \${neg(v.m[0])} ÷ \${this.pn(v.m[1])} = \${this.fr(v.m[0],v.m[1])}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: the middle point is the mean of all three points, each sum divided by 3: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: each point's x gap times its y gap, both measured from the middle point, added up: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: the bottom adds up the squares of the x gaps: \${L[2]}.\`;
+    return \`Line 4 holds: the slope is the top sum over the bottom one: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='mid') return \`Line 1 is the slip: it takes the point in the middle of the list, but the middle point is the mean of all three points: \${this.l1(R_,r)}.\`;
+    if(s==='origin') return \`Line 2 is the slip: it multiplies each x by its y as they stand, but the top sum multiplies the gaps from the middle point: \${this.l2(R_,r)}.\`;
+    if(s==='yy') return \`Line 3 is the slip: it squares the y gaps, but the bottom sum squares the x gaps: \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it puts the bottom sum over the top one, but the slope is the top over the bottom: \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the best line goes through the middle point (\${neg(r.X)}, \${neg(r.Y)}) with slope \${this.fr(r.m[0],r.m[1])}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('FIT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Fit.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="fslQ" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0">Through <span style="color:\${FIG_COL.a}">\${this.pts(S)}</span>, what is the slope of the best line?</div>\`;
+    out+=\`<div id="fslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="FitSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="fslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 

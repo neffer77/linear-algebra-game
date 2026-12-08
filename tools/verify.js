@@ -39872,6 +39872,142 @@ for (let d = 1; d <= 3; d++) {
 }
 
 console.log(`  generators                 ${pad(total, 10)}`);
+/* Find the slip in the best fit workshop. Every round's four lines are read
+   back off their buttons and worked again from the three points alone: the
+   middle point, the top sum Σ(x − x̄)(y − ȳ), the bottom sum Σ(x − x̄)², and
+   the slope. Each line's own sums are checked, each later line is checked to
+   take the earlier lines as they stand, and exactly one line goes wrong, at
+   its slip's own line, landing on another slope than the best line's, which
+   is found afresh from the plain sums of x, y, xy and x². Lines that hold are
+   tapped and must be shut with the reason they hold; the slip, found, must be
+   named and put right with the middle point and the best line's slope. */
+const fitSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  R.pick = a => a[R.i(0, a.length - 1)];
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const FIG_COL = {a:'#a', b:'#b', c:'#c'};" +
+    "const Fit = {render(){ env.renders++; }};" +
+    cut('const FitSlip = {', "/* ---------- Rank the lines: the best fit workshop") + 'return FitSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('fitslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pf = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const N = t => +t.replace(/[()]/g, '').replace('−', '-');
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // a fraction p/q, read and written in its lowest terms
+  const frac = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q); return q / g === 1 ? ng(p / g) : `${ng(p / g)}/${q / g}`; };
+  const read = () => txt(S.html().split('id="fslRead"')[1].replace(/^[^>]*>/, ''));
+  const I = '−?\\d+', P = '\\(−\\d+\\)|\\d+';
+  const l1 = new RegExp(`^\\(x̄, ȳ\\) = (?:(the point in the middle of the list)|\\(\\((${I}) \\+ (${P}) \\+ (${P})\\) ÷ 3, \\((${I}) \\+ (${P}) \\+ (${P})\\) ÷ 3\\) = \\((${I}) ÷ 3, (${I}) ÷ 3\\)) = \\((${I}), (${I})\\)$`);
+  const l2 = new RegExp(`^(Σxy|Σ\\(x − x̄\\)\\(y − ȳ\\)) = (${P})·(${P}) \\+ (${P})·(${P}) \\+ (${P})·(${P}) = (${I}) \\+ (${P}) \\+ (${P}) = (${I})$`);
+  const l3 = new RegExp(`^(Σ\\(x − x̄\\)²|Σ\\(y − ȳ\\)²) = (${P})² \\+ (${P})² \\+ (${P})² = (\\d+) \\+ (\\d+) \\+ (\\d+) = (\\d+)$`);
+  const l4 = new RegExp(`^m = (top ÷ bottom|bottom ÷ top) = (${I}) ÷ (${P}) = (${I}(?:/\\d+)?)$`);
+  const KIND = ['mid', 'origin', 'yy', 'flip'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (const k of KIND) want(S.ok({ p: S.SPARE[k], slip: k }), 'spare ' + k, `the spare points for the ${k} slip do not work`);
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null, first = 0;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, Q = r.S, p = Q.p, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(p.length === 3 && p.flat().every(Number.isInteger) && p.every(([x, y]) => x >= -2 && x <= 5 && y >= -3 && y <= 7) && p[0][0] < p[1][0] && p[1][0] < p[2][0], key, `the points are out of range or order: ${JSON.stringify(p)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(prev.p.flat().join() !== p.flat().join(), key, 'the same points come twice in a row'); }
+      prev = Q;
+      // the best line from the plain sums: m = (nΣxy − ΣxΣy) / (nΣx² − (Σx)²)
+      const sx = p.reduce((s, q) => s + q[0], 0), sy = p.reduce((s, q) => s + q[1], 0), sxy = p.reduce((s, q) => s + q[0] * q[1], 0), sxx = p.reduce((s, q) => s + q[0] * q[0], 0);
+      const mt = 3 * sxy - sx * sy, mb = 3 * sxx - sx * sx, M = frac(mt, mb);
+      want(sx % 3 === 0 && sy % 3 === 0 && mt !== 0, key, `the middle point is not whole, or the best line is flat: ${JSON.stringify(p)}`);
+      const pts = p.map(([x, y]) => `(${ng(x)}, ${ng(y)})`).join(', ');
+      const h0 = S.html();
+      want(h0.includes(`Through <span style="color:#a">${pts}</span>, what is the slope of the best line?</div>`) && txt(h0).startsWith(S.RULE + ` Through ${pts} , what is the slope`), key, `the rule and the points are not shown first: ${txt(h0).slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="FitSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('fitslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('fitslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kind = [];
+      // line 1: the mean of the three points, or the point in the middle of the list
+      const X = N(m1[10]), Y = N(m1[11]);
+      if (m1[1]) { want(X === p[1][0] && Y === p[1][1], key, `line 1 does not take the point in the middle of the list: ${L[0]}`); ok[0] = false; kind[0] = 'mid'; }
+      else {
+        want([m1[2], m1[3], m1[4]].join() === [ng(p[0][0]), pf(p[1][0]), pf(p[2][0])].join() && [m1[5], m1[6], m1[7]].join() === [ng(p[0][1]), pf(p[1][1]), pf(p[2][1])].join()
+          && N(m1[8]) === sx && N(m1[9]) === sy && X * 3 === sx && Y * 3 === sy, key, `line 1 does not take the points, or gets its own sums wrong: ${L[0]}`);
+        ok[0] = true; kind[0] = null;
+      }
+      const gx = p.map(q => q[0] - X), gy = p.map(q => q[1] - Y);
+      // line 2: the top sum, from the gaps off line 1 as it stands, or from x and y as they stand
+      const o = m2[1] === 'Σxy', fx = o ? p.map(q => q[0]) : gx, fy = o ? p.map(q => q[1]) : gy, top = fx.map((x, i) => x * fy[i]), T = N(m2[11]);
+      want([0, 1, 2].every(i => m2[2 + 2 * i] === pf(fx[i]) && m2[3 + 2 * i] === pf(fy[i])) && N(m2[8]) === top[0] && m2[9] === pf(top[1]) && m2[10] === pf(top[2]) && T === top[0] + top[1] + top[2],
+        key, `line 2 does not take line 1 as it stands, or gets its own sums wrong: ${L[1]}`);
+      ok[1] = !o; kind[1] = o ? 'origin' : null;
+      // line 3: the bottom sum, the x gaps squared or the y gaps squared
+      const yy = m3[1] === 'Σ(y − ȳ)²', fg = yy ? gy : gx, B = +m3[8];
+      want([0, 1, 2].every(i => m3[2 + i] === pf(fg[i]) && +m3[5 + i] === fg[i] * fg[i]) && B === fg.reduce((s, v) => s + v * v, 0), key, `line 3 does not take line 1 as it stands, or gets its own sums wrong: ${L[2]}`);
+      ok[2] = !yy; kind[2] = yy ? 'yy' : null;
+      // line 4: the slope, top over bottom or bottom over top, from lines 2 and 3 as they stand
+      const f = m4[1] === 'bottom ÷ top', [u, v] = f ? [B, T] : [T, B];
+      want(v !== 0 && N(m4[2]) === u && m4[3] === pf(v) && m4[4] === frac(u, v), key, `line 4 does not take lines 2 and 3 as they stand, or gets its own sum wrong: ${L[3]}`);
+      ok[3] = !f; kind[3] = f ? 'flip' : null;
+      const bad = ok.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+      want(bad.length === 1 && bad[0] === S.at(Q.slip) && kind[bad[0]] === Q.slip, key, `the lines go wrong at ${bad.join()}, not once at the ${Q.slip} slip's own line: ${L.join(' | ')}`);
+      want(m4[4] !== M, key, `the slip still lands on the best line's slope: ${L.join(' | ')}`);
+      want([T, B, ...top].every(x => Math.abs(x) <= 99), key, `a number is too big to work: ${L.join(' | ')}`);
+      // every other round, tap each line that holds first: it is shut and says so, with the line as it stands
+      for (let i = 0; i < 4; i++) {
+        if (i === S.at(Q.slip) || (seed + k) % 2) continue;
+        const t0 = env.toasts.length, r0 = env.renders;
+        S.choose(i);
+        const tx = read(), h1 = S.html();
+        want(S.round === r && r.out.has(i) && env.toasts.length === t0 && tx.startsWith(`Line ${i + 1} holds: `) && tx.includes(`: ${L[i]}. `), key, `tapping line ${i + 1}, which holds, does not shut it and say why: ${tx.slice(0, 160)}`);
+        want(env.renders === r0 + 1, key, `tapping line ${i + 1} does not redraw the workshop`);
+        want(h1.includes(`disabled onclick="FitSlip.choose(${i})" aria-label="Line ${i + 1}: ${L[i]}. Holds"`), key, `line ${i + 1} is not shut as holding`);
+        const why = ['the middle point is the mean of all three points, each sum divided by 3', 'each point\'s x gap times its y gap, both measured from the middle point', 'the bottom adds up the squares of the x gaps', 'the slope is the top sum over the bottom one'][i];
+        want(tx.includes(why), key, `line ${i + 1} holds without saying why: ${tx.slice(0, 200)}`);
+        const r1 = env.renders; S.choose(i);
+        want(S.misses === r.out.size && env.renders === r1, key, 'tapping a shut line again does something');
+        holds++;
+      }
+      // tap the slip: it is found, named and put right
+      const at = S.at(Q.slip), misses = S.misses, t0 = env.toasts.length, b0 = env.banners.length, found = S.found + 1, rr = env.renders;
+      S.choose(at); if (misses === 0) first++;
+      want(S.found === found && S.round !== r && S.last && S.last.S === Q, key, 'finding the slip does not count it and deal a new round');
+      want(env.renders === rr + 1, key, 'finding the slip does not redraw the workshop');
+      if (found === 5 || found === 10 || found === 25) want(env.banners.length === b0 + 1 && env.banners[b0] === `FIT MENDER / ${found} slips found`, key, 'no banner at ' + found);
+      else want(env.toasts.length === t0 + 1 && env.toasts[t0] === `✓ Line ${at + 1} is the slip, found ${misses === 0 ? 'on the first try' : 'in ' + (misses + 1) + ' tries'}. Here is another.`, key, `the toast is wrong: ${env.toasts[t0]}`);
+      const m = read(), rX = sx / 3, rY = sy / 3, rg = p.map(q => [q[0] - rX, q[1] - rY]), rt = rg.map(([a, b]) => a * b), rb = rg.map(([a]) => a * a);
+      const rT = rt.reduce((s, x) => s + x, 0), rB = rb.reduce((s, x) => s + x, 0);
+      want(frac(rT, rB) === M, key, `the gaps from the middle point give another slope than the plain sums: ${JSON.stringify(p)}`);
+      const right = [`(x̄, ȳ) = ((${ng(p[0][0])} + ${pf(p[1][0])} + ${pf(p[2][0])}) ÷ 3, (${ng(p[0][1])} + ${pf(p[1][1])} + ${pf(p[2][1])}) ÷ 3) = (${ng(sx)} ÷ 3, ${ng(sy)} ÷ 3) = (${ng(rX)}, ${ng(rY)})`,
+        `Σ(x − x̄)(y − ȳ) = ${rg.map(([a, b]) => `${pf(a)}·${pf(b)}`).join(' + ')} = ${ng(rt[0])} + ${pf(rt[1])} + ${pf(rt[2])} = ${ng(rT)}`,
+        `Σ(x − x̄)² = ${rg.map(([a]) => `${pf(a)}²`).join(' + ')} = ${rb.join(' + ')} = ${rB}`,
+        `m = top ÷ bottom = ${ng(rT)} ÷ ${pf(rB)} = ${M}`][at];
+      want(m.startsWith(`Line ${at + 1} is the slip: `) && m.includes(right + '. Done right') && m.includes(`Done right, the best line goes through the middle point (${ng(rX)}, ${ng(rY)}) with slope ${M}. Here is a new one. `) && m.endsWith(`${found} found this visit, ${first} on the first try.`) && S.firstTry === first, key, `the slip is not named and put right: ${m.slice(0, 300)}`);
+      const say = { mid: 'it takes the point in the middle of the list', origin: 'it multiplies each x by its y as they stand', yy: 'it squares the y gaps', flip: 'it puts the bottom sum over the top one' }[Q.slip];
+      want(m.includes(say), key, `the ${Q.slip} slip is not shown up: ${m.slice(0, 220)}`);
+    }
+  }
+  want(KIND.every(s => kinds[s] >= 150), 'kinds', `a slip is rarely dealt: ${JSON.stringify(kinds)}`);
+  want(rounds === 840, 'rounds', `${rounds} rounds`);
+  // the host: a fourth tab, its dispatch, the group's name and the Tome
+  want(html.includes("['slip','🔎 Find the slip','See the best line worked out, and find the line where it goes wrong']]"), 'tab', 'the workshop has no find-the-slip tab');
+  want(html.includes("this.tab==='pick' ? FitPick.html() : this.tab==='rank' ? FitRank.html() : FitSlip.html();"), 'dispatch', 'the tab does not open the slip mode');
+  want(html.includes('aria-label="Set the line by hand, pick the best slope, rank the lines, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip in the best line worked out.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  best lines mended        ${pad(fitSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the best fit workshop, every line read back off its button and worked again from the three points alone, exactly one going wrong at its slip's own line and landing off the slope found from the plain sums; ${fitSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 /* Find the slip in the eigenvalue detective. Every round's four lines are
    read back off their buttons and worked again from A's own entries: the
    trace, det A, the polynomial det(A − λI), and its two roots. Each line's
