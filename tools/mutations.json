@@ -1,171 +1,93 @@
 {
-  "change": "Brittle elites, and find the slip in the cross product workshop",
+  "change": "Find the slip in the tangent plane workshop",
   "mutations": [
     {
-      "name": "brittle: hits no harder",
-      "find": "k==='brittle' ? Math.round(foe.atk*this.BRITTLE_HIT) : foe.atk;",
-      "replace": "k==='brittle' ? foe.atk : foe.atk;",
+      "name": "tanslip: sq slip squares right",
+      "find": "const q=v=>slip==='sq' && v<0 ? -v*v : v*v;",
+      "replace": "const q=v=>v*v;",
       "run": "verify"
     },
     {
-      "name": "brittle: two right crack it",
-      "find": "    if(++B.brRun<this.BRITTLE_RUN) return 0;",
-      "replace": "    if(++B.brRun<2) return 0;",
+      "name": "tanslip: two slip keeps the 2",
+      "find": "const px=[s==='two' ? S.a : 2*S.a, S.c]",
+      "replace": "const px=[2*S.a, S.c]",
       "run": "verify"
     },
     {
-      "name": "brittle: the run never restarts",
-      "find": "    B.brRun=0;\n    const n=Math.min(",
-      "replace": "    const n=Math.min(",
+      "name": "tanslip: xy slip takes cx",
+      "find": "Y=[S.c*(s==='xy' ? S.y : S.x), 2*S.b*S.y]",
+      "replace": "Y=[S.c*S.x, 2*S.b*S.y]",
       "run": "verify"
     },
     {
-      "name": "brittle: a miss keeps the run",
-      "find": "    if(!ok){ B.brRun=0; return 0; }",
-      "replace": "    if(!ok){ return 0; }",
+      "name": "tanslip: swap slip keeps the slopes in place",
+      "find": "v:s==='swap' ? [h,q,p] : [h,p,q]",
+      "replace": "v:[h,p,q]",
       "run": "verify"
     },
     {
-      "name": "brittle: a crack can fell it",
-      "find": "    const n=Math.min(this.cracksBy(B), (B.ehp||0)-1);",
-      "replace": "    const n=Math.min(this.cracksBy(B), (B.ehp||0));",
+      "name": "tanslip: line numbers off by one",
+      "find": "  at(s){ return {sq:0, two:1, xy:2, swap:3}[s]; },",
+      "replace": "  at(s){ return {sq:1, two:2, xy:3, swap:0}[s]; },",
       "run": "verify"
     },
     {
-      "name": "brittle: a tenth, not a fifth",
-      "find": "  BRITTLE_HIT:1.25, BRITTLE_RUN:3, BRITTLE_CRACK:0.2,",
-      "replace": "  BRITTLE_HIT:1.25, BRITTLE_RUN:3, BRITTLE_CRACK:0.1,",
+      "name": "tanslip: a swap with equal slopes",
+      "find": "    if(S.slip==='swap') return r.p!==r.q;\n",
+      "replace": "    if(S.slip==='swap') return true;\n",
       "run": "verify"
     },
     {
-      "name": "brittle: cracks not counted",
-      "find": "B.brCracks=(B.brCracks||0)+1; B.brCracked",
-      "replace": "B.brCracked",
+      "name": "tanslip: a height of 0",
+      "find": "|| !r.h || !r.p || !r.q || !v.h || !v.p || !v.q) return false;",
+      "replace": "|| !r.p || !r.q || !v.p || !v.q) return false;",
       "run": "verify"
     },
     {
-      "name": "brittle: a first meeting counts",
-      "find": "    if(!this.brittle(B) || meet) return 0;",
-      "replace": "    if(!this.brittle(B)) return 0;",
+      "name": "tanslip: the xy slip with x equal to y",
+      "find": "    if(S.slip==='xy') return v.q!==r.q;\n",
+      "replace": "    if(S.slip==='xy') return true;\n",
       "run": "verify"
     },
     {
-      "name": "brittle: in every mode",
-      "find": "  brittle(B){ return !!B && !!B.foe && B.foe.elite==='brittle' && B.mode==='campaign'; },",
-      "replace": "  brittle(B){ return !!B && !!B.foe && B.foe.elite==='brittle'; },",
+      "name": "tanslip: the same slip twice",
+      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], F=this.P();",
+      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], F=this.P();",
       "run": "verify"
     },
     {
-      "name": "brittle: the tele counts wrong",
-      "find": "    const r=B.brRun||0, left=this.BRITTLE_RUN-r;",
-      "replace": "    const r=B.brRun||0, left=this.BRITTLE_RUN-r-1;",
+      "name": "tanslip: the same surface twice",
+      "find": "  same(A,B){ return ['a','b','c','x','y'].every(k=>A[k]===B[k]); },",
+      "replace": "  same(A,B){ return false; },",
       "run": "verify"
     },
     {
-      "name": "brittle: not reset",
-      "find": "    this.brRun=0; this.brCracks=0; this.brCracked=0;",
-      "replace": "    ",
+      "name": "tanslip: the slope along y held wrong",
+      "find": "return `Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: ${this.slopeY(S,r,'x')}.`;",
+      "replace": "return `Line 3 holds: along y, x is held still, so xy gives x and y² gives 2y: ${this.slopeY(S,r,'y')}.`;",
       "run": "verify"
     },
     {
-      "name": "brittle: not noted",
-      "find": "    Elite.brittleNote(this, ok, this.lessonIs('meet'));",
-      "replace": "    ",
+      "name": "tanslip: the plane put right is the slipped one",
+      "find": "return `${this.named(S)} Done right, the plane is ${F.plane(S,[r.h,r.p,r.q])}.",
+      "replace": "return `${this.named(S)} Done right, the plane is ${F.plane(S,this.carry(S).v)}.",
       "run": "verify"
     },
     {
-      "name": "brittle: not said",
-      "find": "    const bt=Elite.brittleTele(this);\n",
-      "replace": "    const bt='';\n",
+      "name": "tanslip: no first try counted",
+      "find": "      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PLANE MENDER'",
+      "replace": "      Sfx.good(); this.firstTry=0;\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PLANE MENDER'",
       "run": "verify"
     },
     {
-      "name": "brittle: the card silent",
-      "find": "          ${Elite.brittleLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "brittle: the Arena sends it",
-      "find": " && k!=='brittle'); },",
-      "replace": "); },",
-      "run": "verify"
-    },
-    {
-      "name": "brittle: never rolled",
-      "find": "'thieving','sealing','brittle'],",
-      "replace": "'thieving','sealing'],",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: plus slip takes away",
-      "find": "(s==='plus' && i===0) || (s==='neg' && i===2) ? m+n : m-n",
-      "replace": "(s==='neg' && i===2) ? m+n : m-n",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: mid slip right way round",
-      "find": "    if(s==='mid') pr[1]=[pr[1][2],pr[1][3],pr[1][0],pr[1][1]];   // u₁v₃ − u₃v₁\n",
-      "replace": "\n",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: neg slip takes away",
-      "find": "(s==='plus' && i===0) || (s==='neg' && i===2) ? m+n",
-      "replace": "(s==='plus' && i===0) ? m+n",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: negneg slip multiplies right",
-      "find": "slip==='negneg' && c<0 && u[i]<0 ? -c*u[i] : c*u[i]",
-      "replace": "c*u[i]",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: line numbers off by one",
-      "find": "  at(s){ return {plus:0, mid:1, neg:2, negneg:3}[s]; },",
-      "replace": "  at(s){ return {plus:1, mid:2, neg:3, negneg:0}[s]; },",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: a neg slip with nothing negative",
-      "find": "    if(S.slip==='neg' && !(v.L[2][1]<0)) return false;\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: the test can come out 0",
-      "find": "    return v.D!==0;\n  },\n  build(skip){",
-      "replace": "    return true;\n  },\n  build(skip){",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: the same slip twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const w=()=>",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const w=()=>",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: the same pair twice",
-      "find": "S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  // a sum as written",
-      "replace": "S=this.build(prev && prev.slip); break; }\n    this.round={S, out:new Set()}; this.misses=0; this.picked=null;\n  },\n  start(){ if(!this.round) this.newRound(); },\n  // a sum as written",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: no first try counted",
-      "find": "      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CROSS MENDER'",
-      "replace": "      Sfx.good(); this.firstTry=0;\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CROSS MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "crossslip: not offered",
-      "find": ",['slip','🔎 Find the slip','See u × v worked out, and find the line where it goes wrong']]",
+      "name": "tanslip: not offered",
+      "find": ",['slip','🔎 Find the slip','See a tangent plane worked out, and find the line where it goes wrong']]",
       "replace": "]",
       "run": "verify"
     },
     {
-      "name": "crossslip: Tome silent",
-      "find": " Or find the slip: see u × v worked out, and find the wrong line.</div>",
+      "name": "tanslip: Tome silent",
+      "find": " Or find the slip: see a tangent plane worked out, and find the wrong line.</div>",
       "replace": "</div>",
       "run": "verify"
     }
