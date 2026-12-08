@@ -1,178 +1,148 @@
 {
-  "change": "Find the slip in the best fit workshop",
+  "change": "Mocking elites: a thirty-sixth twist",
   "mutations": [
     {
-      "name": "fitslip: origin and yy at each other's line",
-      "find": "at(s){ return {mid:0, origin:1, yy:2, flip:3}[s]; },",
-      "replace": "at(s){ return {mid:0, origin:2, yy:1, flip:3}[s]; },",
+      "name": "mocking: stings back double",
+      "find": "  MOCKX:1.5,\n",
+      "replace": "  MOCKX:2,\n",
       "run": "verify"
     },
     {
-      "name": "fitslip: mid slip takes the mean",
-      "find": "const [X,Y]=s==='mid' ? P[1] : [sx/3, sy/3];",
-      "replace": "const [X,Y]=[sx/3, sy/3];",
+      "name": "mocking: mocks outside the campaign",
+      "find": "B.foe.elite==='mocking' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='mocking'; },",
       "run": "verify"
     },
     {
-      "name": "fitslip: origin slip takes the gaps",
-      "find": "const top=s==='origin' ? P.map(([x,y])=>x*y) : g.map(([u,v])=>u*v);",
-      "replace": "const top=g.map(([u,v])=>u*v);",
+      "name": "mocking: mocks at half health",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*2<=Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "fitslip: yy slip squares the x gaps",
-      "find": "const bot=s==='yy' ? g.map(([u,v])=>v*v) : g.map(([u,v])=>u*u);",
-      "replace": "const bot=g.map(([u,v])=>u*u);",
+      "name": "mocking: mocks below a third",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*3<Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "fitslip: flip slip keeps top over bottom",
-      "find": "m:s==='flip' ? [B,T] : [T,B]};",
-      "replace": "m:[T,B]};",
+      "name": "mocking: mocks the hale",
+      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
+      "replace": "hurt(){ return Game.s.hp*2>Game.s.maxHp; },",
       "run": "verify"
     },
     {
-      "name": "fitslip: the right middle point may be a fraction",
-      "find": "if(![c.X, c.Y, r.X, r.Y].every(Number.isInteger)) return false;",
-      "replace": "if(![c.X, c.Y].every(Number.isInteger)) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: the best line may be flat",
-      "find": "if(!c.m[1] || !r.m[1] || !r.T) return false;",
-      "replace": "if(!c.m[1] || !r.m[1]) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: a slip may land on the right slope",
-      "find": "return c.m[0]*r.m[1]!==r.m[0]*c.m[1];",
-      "replace": "return true;",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const xs=new Set();",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<3000;g++){\n      const xs=new Set();",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: the same points may come twice",
-      "find": "same(A,B){ return A.p.flat().join()===B.p.flat().join(); },",
-      "replace": "same(A,B){ return false; },",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: x may reach 6",
-      "find": "while(xs.size<3) xs.add(R.i(-2,5));",
-      "replace": "while(xs.size<3) xs.add(R.i(-2,6));",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: y may reach −4",
-      "find": "[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-3,7)])",
-      "replace": "[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-4,7)])",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: the points come unsorted",
-      "find": "p:[...xs].sort((a,b)=>a-b).map(x=>[x,R.i(-3,7)])",
-      "replace": "p:[...xs].map(x=>[x,R.i(-3,7)])",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: line 1 hides the mid slip",
-      "find": "if(S.slip==='mid') return `(x̄, ȳ) = the point in the middle of the list",
-      "replace": "if(false) return `(x̄, ȳ) = the point in the middle of the list",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: line 2 hides the origin slip",
-      "find": "${o?'Σxy':'Σ(x − x̄)(y − ȳ)'}",
-      "replace": "${'Σ(x − x̄)(y − ȳ)'}",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: line 3 hides the yy slip",
-      "find": "${y?'Σ(y − ȳ)²':'Σ(x − x̄)²'}",
-      "replace": "${'Σ(x − x̄)²'}",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: line 4 hides the flip slip",
-      "find": "m = ${S.slip==='flip' ? 'bottom ÷ top' : 'top ÷ bottom'}",
-      "replace": "m = ${'top ÷ bottom'}",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: fractions not reduced",
-      "find": "return p%q===0 ? neg(p/q) : `${neg(p/g)}/${q/g}`; },",
-      "replace": "return p%q===0 ? neg(p/q) : `${neg(p)}/${q}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: a minus left under the line",
-      "find": "fr(p,q){ if(q<0){ p=-p; q=-q; } const g=",
-      "replace": "fr(p,q){ const g=",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: done right gives the slope upside down",
-      "find": "with slope ${this.fr(r.m[0],r.m[1])}. Here is a new one.",
-      "replace": "with slope ${this.fr(r.m[1],r.m[0])}. Here is a new one.",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: done right swaps the middle point",
-      "find": "goes through the middle point (${neg(r.X)}, ${neg(r.Y)})",
-      "replace": "goes through the middle point (${neg(r.Y)}, ${neg(r.X)})",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIT MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('FIT MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: another banner",
-      "find": "Celebrate.banner('FIT MENDER',",
-      "replace": "Celebrate.banner('FIT MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: a shut line not told as holding",
-      "find": "onclick=\"FitSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"FitSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: the tab opens the ranking",
-      "find": "this.tab==='rank' ? FitRank.html() : FitSlip.html();",
-      "replace": "this.tab==='rank' ? FitRank.html() : FitRank.html();",
-      "run": "verify"
-    },
-    {
-      "name": "fitslip: not in the Tome",
-      "find": " Or find the slip in the best line worked out.",
+      "name": "mocking: never counts a mocked riddle",
+      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "fitslip: line 2 holds for the wrong reason",
-      "find": "each point's x gap times its y gap, both measured from the middle point, added up:",
-      "replace": "each point's x gap times its y gap, added up:",
+      "name": "mocking: counts every riddle as mocked",
+      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
+      "replace": "    B.mkSeen=(B.mkSeen||0)+1;\n",
       "run": "verify"
     },
     {
-      "name": "fitslip: the origin slip not shown up",
-      "find": "it multiplies each x by its y as they stand, but",
-      "replace": "it multiplies each x by its y, but",
+      "name": "mocking: a first meeting stings back",
+      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.mkOn=h && !B.shownWork;",
       "run": "verify"
     },
     {
-      "name": "fitslip: the points read out swapped",
-      "find": "start(){ if(!this.round) this.newRound(); },\n  pts(S){ return S.p.map(([x,y])=>`(${neg(x)}, ${neg(y)})`)",
-      "replace": "start(){ if(!this.round) this.newRound(); },\n  pts(S){ return S.p.map(([x,y])=>`(${neg(y)}, ${neg(x)})`)",
+      "name": "mocking: a riddle worked out for you stings back",
+      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet'));",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a miss counted as stinging back",
+      "find": "if(!ok || !this.mocks(B) || !B.mkOn) return;",
+      "replace": "if(!this.mocks(B) || !B.mkOn) return;",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: another call-out",
+      "find": "'STUNG ×1.5', '#f28fb8', true);",
+      "replace": "'MOCKED ×1.5', '#f28fb8', true);",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: said as mocking at full health",
+      "find": "const say=!this.hurt() ? 'you are at half your health or more, so it holds its tongue",
+      "replace": "const say=false ? 'you are at half your health or more, so it holds its tongue",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: a first meeting said as stinging",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'you are below half your health and it mocks you, but",
+      "replace": "      : false ? 'you are below half your health and it mocks you, but",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says none stung when one did",
+      "find": "${h ? 'your right answer on it' : 'no right answer on it'} stung back",
+      "replace": "${'no right answer on it'} stung back",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says one for any number of riddles",
+      "find": "`It mocked you through ${n} riddles, and",
+      "replace": "`It mocked you through one riddle, and",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says one sting for any number",
+      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} stung back",
+      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} stung back",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: card says it never mocked",
+      "find": "    const say=!n ? 'It never got to mock you:",
+      "replace": "    const say=true ? 'It never got to mock you:",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: strike unweighed",
+      "find": " * Elite.omen(this) * Elite.mock(this);\n",
+      "replace": " * Elite.omen(this);\n",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: never armed",
+      "find": "    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: never noted",
+      "find": "    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: counts carried between fights",
+      "find": "this.mkOn=false; this.mkSeen=0; this.mkHits=0;",
+      "replace": "this.mkOn=false; this.mkHits=0;",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: sent by the Arena",
+      "find": "k!=='superstitious' && k!=='mocking'); },",
+      "replace": "k!=='superstitious'); },",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: not on the card",
+      "find": "          ${Elite.mockLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mocking: not said above riddles",
+      "find": "    const mq=Elite.mockTele(this);\n",
+      "replace": "    const mq='';\n",
       "run": "verify"
     }
   ]
