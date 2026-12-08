@@ -1,130 +1,160 @@
 {
-  "change": "Find the slip in the inverse slope workshop",
+  "change": "Cornered elites",
   "mutations": [
     {
-      "name": "invslip: noSq and noFlip at each other's line",
-      "find": "at(s){ return {noThree:0, atU:1, noSq:2, noFlip:3}[s]; },",
-      "replace": "at(s){ return {noThree:0, atU:1, noSq:3, noFlip:2}[s]; },",
+      "name": "cornered: never double",
+      "find": "  CORNER:3, AT_BAY:2,",
+      "replace": "  CORNER:3, AT_BAY:1,",
       "run": "verify"
     },
     {
-      "name": "invslip: the atU slip keeps x",
-      "find": "X=s==='atU' ? u : S.p,",
-      "replace": "X=S.p,",
+      "name": "cornered: at half",
+      "find": "  CORNER:3, AT_BAY:2,",
+      "replace": "  CORNER:2, AT_BAY:2,",
       "run": "verify"
     },
     {
-      "name": "invslip: the noThree slip keeps the 3",
-      "find": "k=s==='noThree' ? 1 : 3;",
-      "replace": "k=3;",
+      "name": "cornered: in the Arena too",
+      "find": "  cornered(B){ return !!B && !!B.foe && B.foe.elite==='cornered' && B.mode==='campaign'; },",
+      "replace": "  cornered(B){ return !!B && !!B.foe && B.foe.elite==='cornered'; },",
       "run": "verify"
     },
     {
-      "name": "invslip: the noSq slip squares",
-      "find": "N=s==='noSq' ? k*X+S.b : k*X*X+S.b",
-      "replace": "N=k*X*X+S.b",
+      "name": "cornered: felled still at bay",
+      "find": "return this.cornered(B) && B.ehp>0 && B.ehp*this.CORNER<=B.emax; },",
+      "replace": "return this.cornered(B) && B.ehp*this.CORNER<=B.emax; },",
       "run": "verify"
     },
     {
-      "name": "invslip: the noFlip slip flips",
-      "find": "G:s==='noFlip' ? F : this.fr(S.d,N)}",
-      "replace": "G:this.fr(S.d,N)}",
+      "name": "cornered: just under a third",
+      "find": "B.ehp>0 && B.ehp*this.CORNER<=B.emax; },",
+      "replace": "B.ehp>0 && B.ehp*this.CORNER<B.emax; },",
       "run": "verify"
     },
     {
-      "name": "invslip: f′ may come out 0",
-      "find": "if(!v.N || Math.abs(v.N)>120 || r.N>120) return false;",
-      "replace": "if(Math.abs(v.N)>120 || r.N>120) return false;",
+      "name": "cornered: never armed",
+      "find": "  cornerArm(B){ if(B) B.cnNow=this.atBay(B); },",
+      "replace": "  cornerArm(B){ },",
       "run": "verify"
     },
     {
-      "name": "invslip: a slip that leaves g′ right",
-      "find": "    return this.fs(v.G)!==this.fs(r.G);                                    // and g′ after it",
-      "replace": "    return true;                                    // and g′ after it",
+      "name": "cornered: strike read live",
+      "find": "  corner(B){ return this.cornered(B) && B.cnNow ? this.AT_BAY : 1; },",
+      "replace": "  corner(B){ return this.atBay(B) ? this.AT_BAY : 1; },",
       "run": "verify"
     },
     {
-      "name": "invslip: a slip may come twice",
-      "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=this.P",
-      "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const p=this.P",
+      "name": "cornered: strike always double",
+      "find": "  corner(B){ return this.cornered(B) && B.cnNow ? this.AT_BAY : 1; },",
+      "replace": "  corner(B){ return this.cornered(B) ? this.AT_BAY : 1; },",
       "run": "verify"
     },
     {
-      "name": "invslip: a curve may come twice",
-      "find": "same(A,B){ return ['b','c','d','p'].every(k=>A[k]===B[k]); },",
-      "replace": "same(A,B){ return false; },",
+      "name": "cornered: the blow never gores",
+      "find": "  gore(B, dmg){ return this.cornered(B) && B.cnNow && dmg>0 ? dmg*this.AT_BAY : dmg; },",
+      "replace": "  gore(B, dmg){ return dmg; },",
       "run": "verify"
     },
     {
-      "name": "invslip: line 1 always writes the 3",
-      "find": "l1(S,v){ return `f′(x) = ${this.over(S, `${v.k===1 ? '' : '3'}x² + ${S.b}`)}`; },",
-      "replace": "l1(S,v){ return `f′(x) = ${this.over(S, `3x² + ${S.b}`)}`; },",
+      "name": "cornered: the blow gores always",
+      "find": "  gore(B, dmg){ return this.cornered(B) && B.cnNow && dmg>0 ? dmg*this.AT_BAY : dmg; },",
+      "replace": "  gore(B, dmg){ return this.cornered(B) && dmg>0 ? dmg*this.AT_BAY : dmg; },",
       "run": "verify"
     },
     {
-      "name": "invslip: line 2 names p, not the x it uses",
-      "find": "so f′ is taken at x = ${neg(v.X)}`; },",
-      "replace": "so f′ is taken at x = ${neg(S.p)}`; },",
+      "name": "cornered: hits never counted",
+      "find": "    if(ok){ B.cnHits=(B.cnHits||0)+1; Anim",
+      "replace": "    if(ok){ Anim",
       "run": "verify"
     },
     {
-      "name": "invslip: line 3 always writes the square",
-      "find": "const t=S.slip==='noSq' ? `",
-      "replace": "const t=false ? `",
+      "name": "cornered: misses never counted",
+      "find": "    else { B.cnBites=(B.cnBites||0)+1; Anim",
+      "replace": "    else { Anim",
       "run": "verify"
     },
     {
-      "name": "invslip: line 4 always flips in words",
-      "find": "l4(S,v){ return S.slip==='noFlip' ?",
-      "replace": "l4(S,v){ return false ?",
+      "name": "cornered: counts every riddle",
+      "find": "    if(B.cnNow){\n      if(ok){ B.cnHits",
+      "replace": "    if(true){\n      if(ok){ B.cnHits",
       "run": "verify"
     },
     {
-      "name": "invslip: line 2 holds without its point",
-      "find": "and that is x = ${neg(S.p)}: ${L[1]}.`;",
-      "replace": "and that is x: ${L[1]}.`;",
+      "name": "cornered: called out every time",
+      "find": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true;",
+      "replace": "    if(this.atBay(B)){ B.cnSaid=true;",
       "run": "verify"
     },
     {
-      "name": "invslip: done right shows the slipped g′",
-      "find": "Done right, g′(${neg(r.u)}) = ${this.fs(r.G)}, and",
-      "replace": "Done right, g′(${neg(r.u)}) = ${this.fs(this.carry(S).G)}, and",
+      "name": "cornered: never called out",
+      "find": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true; Anim.float(610, H-340, 'CORNERED!', '#ffa07a', true); }",
+      "replace": "    if(!B.cnSaid && this.atBay(B)){ B.cnSaid=true; }",
       "run": "verify"
     },
     {
-      "name": "invslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MIRROR MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('MIRROR MENDER'",
+      "name": "cornered: never wired to the strike",
+      "find": "* Elite.sharp(this) * Elite.corner(this);",
+      "replace": "* Elite.sharp(this) * 1;",
       "run": "verify"
     },
     {
-      "name": "invslip: another banner",
-      "find": "Celebrate.banner('MIRROR MENDER',",
-      "replace": "Celebrate.banner('MIRROR MAKER',",
+      "name": "cornered: never wired to the blow",
+      "find": "      dmg=Elite.gore(this, dmg);   // and a cornered",
+      "replace": "      ;   // and a cornered",
       "run": "verify"
     },
     {
-      "name": "invslip: a pick does not redraw",
-      "find": "    InvSlope.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), u=this.u(S);",
-      "replace": "    ;\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), u=this.u(S);",
+      "name": "cornered: never armed in the fight",
+      "find": "    Elite.cornerArm(this);   // whether",
+      "replace": "    ;   // whether",
       "run": "verify"
     },
     {
-      "name": "invslip: a shut line not told as holding",
-      "find": "onclick=\"InvSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"InvSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "cornered: never noted in the fight",
+      "find": "    Elite.cornerNote(this, ok);   // and a cornered",
+      "replace": "    ;   // and a cornered",
       "run": "verify"
     },
     {
-      "name": "invslip: the tab opens the turn mode",
-      "find": ": this.tab==='turn' ? InvTurn.html() : InvSlip.html();",
-      "replace": ": InvTurn.html();",
+      "name": "cornered: never reset",
+      "find": "    this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered",
+      "replace": "    // and a cornered",
       "run": "verify"
     },
     {
-      "name": "invslip: not in the Tome",
-      "find": " Or find the slip in an inverse slope worked out.</div>",
-      "replace": "</div>",
+      "name": "cornered: not said above riddles",
+      "find": "    const cn=Elite.cornerTele(this);\n    if(cn){",
+      "replace": "    const cn='';\n    if(cn){",
+      "run": "verify"
+    },
+    {
+      "name": "cornered: not on the card",
+      "find": "          ${Elite.cornerLine(this)}\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "cornered: the Arena sends one",
+      "find": " && k!=='cornered'); },",
+      "replace": "); },",
+      "run": "verify"
+    },
+    {
+      "name": "cornered: tele always cornered",
+      "find": "    const say=this.atBay(B) ? 'it is cornered:",
+      "replace": "    const say=this.cornered(B) ? 'it is cornered:",
+      "run": "verify"
+    },
+    {
+      "name": "cornered: card says one miss always",
+      "find": "!b ? '' : b===1 ? ', and one miss let",
+      "replace": "!b ? '' : b>=1 ? ', and one miss let",
+      "run": "verify"
+    },
+    {
+      "name": "cornered: card counts misses only",
+      "find": "const h=B.cnHits||0, b=B.cnBites||0, n=h+b;",
+      "replace": "const h=B.cnHits||0, b=B.cnBites||0, n=b;",
       "run": "verify"
     }
   ]
