@@ -63,8 +63,8 @@
     },
     {
       "name": "compslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3)",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3)",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const r=()=>R.i(-3,3), S={A:[[r(),r()],[r(),r()]], B:",
       "run": "verify"
     },
     {
