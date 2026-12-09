@@ -1,166 +1,136 @@
 {
-  "change": "Find the slip in the ladder workshop",
+  "change": "Weary elites: a thirty-eighth twist",
   "mutations": [
     {
-      "name": "ladslip: sign and flip at each other's line",
-      "find": "at(s){ return {root:0, sign:1, flip:2, len:3}[s]; },",
-      "replace": "at(s){ return {root:0, sign:2, flip:1, len:3}[s]; },",
+      "name": "weary: tires from the third riddle",
+      "find": "  WEARY:4, WEARYX:1.5,",
+      "replace": "  WEARY:3, WEARYX:1.5,",
       "run": "verify"
     },
     {
-      "name": "ladslip: root slip takes the height",
-      "find": "const s=S.slip, Y=s==='root' ? S.L-S.x : S.y,",
-      "replace": "const s=S.slip, Y=S.y,",
+      "name": "weary: lands double",
+      "find": "  WEARY:4, WEARYX:1.5,",
+      "replace": "  WEARY:4, WEARYX:2,",
       "run": "verify"
     },
     {
-      "name": "ladslip: sign slip keeps the plus",
-      "find": "plus=s!=='sign', flip=s==='flip'",
-      "replace": "plus=true, flip=s==='flip'",
+      "name": "weary: not only in the campaign",
+      "find": "B.foe.elite==='weary' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='weary'; },",
       "run": "verify"
     },
     {
-      "name": "ladslip: flip slip keeps x over y",
-      "find": "plus=s!=='sign', flip=s==='flip', D=",
-      "replace": "plus=s!=='sign', flip=false, D=",
+      "name": "weary: counts from 0",
+      "find": "wearyAt(B){ return (B.wyCount||0)+1; },",
+      "replace": "wearyAt(B){ return (B.wyCount||0); },",
       "run": "verify"
     },
     {
-      "name": "ladslip: len slip puts in the height",
-      "find": "D=s==='len' ? S.L : Y;",
-      "replace": "D=Y;",
+      "name": "weary: never counts a riddle",
+      "find": "    B.wyCount=(B.wyCount||0)+1;\n    if(tired) B.wySeen",
+      "replace": "    if(tired) B.wySeen",
       "run": "verify"
     },
     {
-      "name": "ladslip: the speed left positive",
-      "find": "V:this.F(plus ? -num : num, den)",
-      "replace": "V:this.F(num, den)",
+      "name": "weary: a first meeting lands harder",
+      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.wyOn=tired && !B.shownWork;",
       "run": "verify"
     },
     {
-      "name": "ladslip: numbers may grow past 99",
-      "find": "if(c.Y<=0 || Math.abs(c.V[0])>99 || c.V[1]>99) return false;",
-      "replace": "if(c.Y<=0 || Math.abs(c.V[0])>999 || c.V[1]>999) return false;",
+      "name": "weary: a riddle worked out for you lands harder",
+      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet'));",
       "run": "verify"
     },
     {
-      "name": "ladslip: a slip may come twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const t=R.pick(LadPick.TRIPLES)",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const t=R.pick(LadPick.TRIPLES)",
+      "name": "weary: a miss counts as landing harder",
+      "find": "    if(!ok || !this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
+      "replace": "    if(!this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
       "run": "verify"
     },
     {
-      "name": "ladslip: the same ladder may come twice",
-      "find": "same(A,B){ return [A.x,A.y,A.v].join()===[B.x,B.y,B.v].join(); },",
-      "replace": "same(A,B){ return false; },",
+      "name": "weary: another float",
+      "find": "'WEARY ×1.5', '#d6b26e', true);",
+      "replace": "'WEARY ×2', '#d6b26e', true);",
       "run": "verify"
     },
     {
-      "name": "ladslip: the foot may slide at 7",
-      "find": "L:t[2], v:R.i(1,6), slip:s};",
-      "replace": "L:t[2], v:R.i(1,7), slip:s};",
+      "name": "weary: two riddles off said as three",
+      "find": "left===2 ? 'it tires two riddles from now: a right answer on this one lands as usual.'",
+      "replace": "left===2 ? 'it tires three riddles from now: a right answer on this one lands as usual.'",
       "run": "verify"
     },
     {
-      "name": "ladslip: the foot always nearer the wall",
-      "find": "const t=R.pick(LadPick.TRIPLES), up=R.i(0,1)===1, S={x:up?t[1]:t[0]",
-      "replace": "const t=R.pick(LadPick.TRIPLES), up=false, S={x:up?t[1]:t[0]",
+      "name": "weary: a first meeting told it lands harder",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
+      "replace": "      : false ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
       "run": "verify"
     },
     {
-      "name": "ladslip: line 1 hides the root slip",
-      "find": "if(S.slip==='root') return `y = L − x",
-      "replace": "if(false) return `y = L − x",
+      "name": "weary: the card never counts one riddle",
+      "find": "      : n===1 ? `It was weary through one riddle, and",
+      "replace": "      : false ? `It was weary through one riddle, and",
       "run": "verify"
     },
     {
-      "name": "ladslip: line 1 squares the height wrong",
-      "find": "√(${S.L*S.L} − ${S.x*S.x}) = √${S.y*S.y}",
-      "replace": "√(${S.L*S.L} − ${S.x*S.x}) = √${S.y*S.y+1}",
+      "name": "weary: the card counts misses as hits",
+      "find": "h+' right answers on them'} landed half again as hard.`;",
+      "replace": "n+' right answers on them'} landed half again as hard.`;",
       "run": "verify"
     },
     {
-      "name": "ladslip: line 2 hides the sign slip",
-      "find": "so 2x·x′ ${v.plus?'+':'−'} 2y·y′ = 0",
-      "replace": "so 2x·x′ + 2y·y′ = 0",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: line 3 hides the flip slip",
-      "find": "${v.flip?'y·x′/x':'x·x′/y'}`; },",
-      "replace": "${'x·x′/y'}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: line 4 puts x for y in the flip",
-      "find": "const n=v.flip ? `${v.Y} × ${S.v}/${S.x}`",
-      "replace": "const n=v.flip ? `${S.x} × ${S.v}/${v.Y}`",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: line 4 drops its minus",
-      "find": "return `${this.rule(v)} = ${v.plus?'−':''}${n}",
-      "replace": "return `${this.rule(v)} = ${n}",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: the ladder shows its height",
-      "find": "How fast is its top moving?</div>",
-      "replace": "Its top is ${S.y} m up. How fast is its top moving?</div>",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: done right gives the slip's speed",
-      "find": "Done right, the top moves at y′ = ${this.fs(r.V)} m/s.",
-      "replace": "Done right, the top moves at y′ = ${this.fs(this.carry(S).V)} m/s.",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: the len slip names the length as the height",
-      "find": "where the top's height y = ${S.y} belongs:",
-      "replace": "where the top's height y = ${S.L} belongs:",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: every find counts as first try",
-      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LADDER MENDER'",
-      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LADDER MENDER'",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: another banner",
-      "find": "Celebrate.banner('LADDER MENDER',",
-      "replace": "Celebrate.banner('LADDER MAKER',",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: a shut line not told as holding",
-      "find": "onclick=\"LadSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"LadSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: the tab opens the faster-or-slower mode",
-      "find": "this.tab==='turn' ? LadderTurn.html() : LadSlip.html();",
-      "replace": "this.tab==='turn' ? LadderTurn.html() : LadderTurn.html();",
-      "run": "verify"
-    },
-    {
-      "name": "ladslip: not in the Tome",
-      "find": " Or find the slip in a falling ladder worked out.",
+      "name": "weary: not reset as a fight starts",
+      "find": "    this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "ladslip: line 3 holds for the wrong reason",
-      "find": "it solves line 2 for y′, taking 2x·x′ across and dividing by 2y:",
-      "replace": "it solves line 2 for y′:",
+      "name": "weary: not said above the riddle",
+      "find": "    if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "ladslip: the root slip not shown up",
-      "find": "it takes the height as L − x, but",
-      "replace": "it takes the height wrong, but",
+      "name": "weary: never armed",
+      "find": "    Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "weary: not weighed in the strike",
+      "find": "* Elite.mock(this) * Elite.pride(this) * Elite.weary(this);",
+      "replace": "* Elite.mock(this) * Elite.pride(this);",
+      "run": "verify"
+    },
+    {
+      "name": "weary: never noted",
+      "find": "    Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "weary: not on the card",
+      "find": "          ${Elite.wearyLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "weary: the Arena can send one",
+      "find": "k!=='mocking' && k!=='proud' && k!=='weary'); },",
+      "replace": "k!=='mocking' && k!=='proud'); },",
+      "run": "verify"
+    },
+    {
+      "name": "weary: not rolled by the dice",
+      "find": "'superstitious','mocking','proud','weary'],",
+      "replace": "'superstitious','mocking','proud'],",
+      "run": "verify"
+    },
+    {
+      "name": "weary: another sign",
+      "find": "    weary:    {ic:'🥱', nm:'Weary',",
+      "replace": "    weary:    {ic:'🦚', nm:'Weary',",
       "run": "verify"
     }
   ]
