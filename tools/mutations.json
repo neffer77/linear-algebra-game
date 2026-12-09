@@ -1,154 +1,166 @@
 {
-  "change": "Proud elites: a thirty-seventh twist",
+  "change": "Find the slip in the ladder workshop",
   "mutations": [
     {
-      "name": "proud: pricks double",
-      "find": "  PRIDEX:1.5,\n",
-      "replace": "  PRIDEX:2,\n",
+      "name": "ladslip: sign and flip at each other's line",
+      "find": "at(s){ return {root:0, sign:1, flip:2, len:3}[s]; },",
+      "replace": "at(s){ return {root:0, sign:2, flip:1, len:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "proud: proud outside the campaign",
-      "find": "B.foe.elite==='proud' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='proud'; },",
+      "name": "ladslip: root slip takes the height",
+      "find": "const s=S.slip, Y=s==='root' ? S.L-S.x : S.y,",
+      "replace": "const s=S.slip, Y=S.y,",
       "run": "verify"
     },
     {
-      "name": "proud: proud at half health",
-      "find": "aloft(B){ return B.ehp*2>B.emax; },",
-      "replace": "aloft(B){ return B.ehp*2>=B.emax; },",
+      "name": "ladslip: sign slip keeps the plus",
+      "find": "plus=s!=='sign', flip=s==='flip'",
+      "replace": "plus=true, flip=s==='flip'",
       "run": "verify"
     },
     {
-      "name": "proud: proud only above three quarters",
-      "find": "aloft(B){ return B.ehp*2>B.emax; },",
-      "replace": "aloft(B){ return B.ehp*4>B.emax*3; },",
+      "name": "ladslip: flip slip keeps x over y",
+      "find": "plus=s!=='sign', flip=s==='flip', D=",
+      "replace": "plus=s!=='sign', flip=false, D=",
       "run": "verify"
     },
     {
-      "name": "proud: proud when humbled",
-      "find": "aloft(B){ return B.ehp*2>B.emax; },",
-      "replace": "aloft(B){ return B.ehp*2<B.emax; },",
+      "name": "ladslip: len slip puts in the height",
+      "find": "D=s==='len' ? S.L : Y;",
+      "replace": "D=Y;",
       "run": "verify"
     },
     {
-      "name": "proud: reads the knight's health",
-      "find": "aloft(B){ return B.ehp*2>B.emax; },",
-      "replace": "aloft(B){ return Game.s.hp*2>Game.s.maxHp; },",
+      "name": "ladslip: the speed left positive",
+      "find": "V:this.F(plus ? -num : num, den)",
+      "replace": "V:this.F(num, den)",
       "run": "verify"
     },
     {
-      "name": "proud: never counts a proud riddle",
-      "find": "    if(h) B.prSeen=(B.prSeen||0)+1;\n",
+      "name": "ladslip: numbers may grow past 99",
+      "find": "if(c.Y<=0 || Math.abs(c.V[0])>99 || c.V[1]>99) return false;",
+      "replace": "if(c.Y<=0 || Math.abs(c.V[0])>999 || c.V[1]>999) return false;",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: a slip may come twice",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const t=R.pick(LadPick.TRIPLES)",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const t=R.pick(LadPick.TRIPLES)",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the same ladder may come twice",
+      "find": "same(A,B){ return [A.x,A.y,A.v].join()===[B.x,B.y,B.v].join(); },",
+      "replace": "same(A,B){ return false; },",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the foot may slide at 7",
+      "find": "L:t[2], v:R.i(1,6), slip:s};",
+      "replace": "L:t[2], v:R.i(1,7), slip:s};",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the foot always nearer the wall",
+      "find": "const t=R.pick(LadPick.TRIPLES), up=R.i(0,1)===1, S={x:up?t[1]:t[0]",
+      "replace": "const t=R.pick(LadPick.TRIPLES), up=false, S={x:up?t[1]:t[0]",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 1 hides the root slip",
+      "find": "if(S.slip==='root') return `y = L − x",
+      "replace": "if(false) return `y = L − x",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 1 squares the height wrong",
+      "find": "√(${S.L*S.L} − ${S.x*S.x}) = √${S.y*S.y}",
+      "replace": "√(${S.L*S.L} − ${S.x*S.x}) = √${S.y*S.y+1}",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 2 hides the sign slip",
+      "find": "so 2x·x′ ${v.plus?'+':'−'} 2y·y′ = 0",
+      "replace": "so 2x·x′ + 2y·y′ = 0",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 3 hides the flip slip",
+      "find": "${v.flip?'y·x′/x':'x·x′/y'}`; },",
+      "replace": "${'x·x′/y'}`; },",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 4 puts x for y in the flip",
+      "find": "const n=v.flip ? `${v.Y} × ${S.v}/${S.x}`",
+      "replace": "const n=v.flip ? `${S.x} × ${S.v}/${v.Y}`",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: line 4 drops its minus",
+      "find": "return `${this.rule(v)} = ${v.plus?'−':''}${n}",
+      "replace": "return `${this.rule(v)} = ${n}",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the ladder shows its height",
+      "find": "How fast is its top moving?</div>",
+      "replace": "Its top is ${S.y} m up. How fast is its top moving?</div>",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: done right gives the slip's speed",
+      "find": "Done right, the top moves at y′ = ${this.fs(r.V)} m/s.",
+      "replace": "Done right, the top moves at y′ = ${this.fs(this.carry(S).V)} m/s.",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the len slip names the length as the height",
+      "find": "where the top's height y = ${S.y} belongs:",
+      "replace": "where the top's height y = ${S.L} belongs:",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: every find counts as first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LADDER MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('LADDER MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: another banner",
+      "find": "Celebrate.banner('LADDER MENDER',",
+      "replace": "Celebrate.banner('LADDER MAKER',",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: a shut line not told as holding",
+      "find": "onclick=\"LadSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"LadSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: the tab opens the faster-or-slower mode",
+      "find": "this.tab==='turn' ? LadderTurn.html() : LadSlip.html();",
+      "replace": "this.tab==='turn' ? LadderTurn.html() : LadderTurn.html();",
+      "run": "verify"
+    },
+    {
+      "name": "ladslip: not in the Tome",
+      "find": " Or find the slip in a falling ladder worked out.",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "proud: counts every riddle as proud",
-      "find": "    if(h) B.prSeen=(B.prSeen||0)+1;\n",
-      "replace": "    B.prSeen=(B.prSeen||0)+1;\n",
+      "name": "ladslip: line 3 holds for the wrong reason",
+      "find": "it solves line 2 for y′, taking 2x·x′ across and dividing by 2y:",
+      "replace": "it solves line 2 for y′:",
       "run": "verify"
     },
     {
-      "name": "proud: a first meeting pricks it",
-      "find": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.prOn=h && !B.shownWork;",
-      "run": "verify"
-    },
-    {
-      "name": "proud: a riddle worked out for you pricks it",
-      "find": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.prOn=h && !(B.lessonIs && B.lessonIs('meet'));",
-      "run": "verify"
-    },
-    {
-      "name": "proud: a miss counted as pricking it",
-      "find": "if(!ok || !this.isProud(B) || !B.prOn) return;",
-      "replace": "if(!this.isProud(B) || !B.prOn) return;",
-      "run": "verify"
-    },
-    {
-      "name": "proud: another call-out",
-      "find": "'PRIDE PRICKED ×1.5', '#5fd0c4', true);",
-      "replace": "'PROUD ×1.5', '#5fd0c4', true);",
-      "run": "verify"
-    },
-    {
-      "name": "proud: said as proud when humbled",
-      "find": "const say=!this.aloft(B) ? 'it is down to half its health or less",
-      "replace": "const say=false ? 'it is down to half its health or less",
-      "run": "verify"
-    },
-    {
-      "name": "proud: a first meeting said as pricking",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'it has more than half its health and is proud, but",
-      "replace": "      : false ? 'it has more than half its health and is proud, but",
-      "run": "verify"
-    },
-    {
-      "name": "proud: card says none pricked when one did",
-      "find": "${h ? 'your right answer on it' : 'no right answer on it'} pricked its pride",
-      "replace": "${'no right answer on it'} pricked its pride",
-      "run": "verify"
-    },
-    {
-      "name": "proud: card says one for any number of riddles",
-      "find": "`It was proud through ${n} riddles, and",
-      "replace": "`It was proud through one riddle, and",
-      "run": "verify"
-    },
-    {
-      "name": "proud: card says one prick for any number",
-      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} pricked its pride",
-      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} pricked its pride",
-      "run": "verify"
-    },
-    {
-      "name": "proud: card says it was never proud",
-      "find": "    const say=!n ? 'It was never proud through a riddle:",
-      "replace": "    const say=true ? 'It was never proud through a riddle:",
-      "run": "verify"
-    },
-    {
-      "name": "proud: strike unweighed",
-      "find": " * Elite.mock(this) * Elite.pride(this);\n",
-      "replace": " * Elite.mock(this);\n",
-      "run": "verify"
-    },
-    {
-      "name": "proud: never armed",
-      "find": "    Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "proud: never noted",
-      "find": "    Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "proud: counts carried between fights",
-      "find": "this.prOn=false; this.prSeen=0; this.prHits=0;",
-      "replace": "this.prOn=false; this.prHits=0;",
-      "run": "verify"
-    },
-    {
-      "name": "proud: sent by the Arena",
-      "find": "k!=='mocking' && k!=='proud'); },",
-      "replace": "k!=='mocking'); },",
-      "run": "verify"
-    },
-    {
-      "name": "proud: not on the card",
-      "find": "          ${Elite.prideLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "proud: not said above riddles",
-      "find": "    const pq=Elite.prideTele(this);\n",
-      "replace": "    const pq='';\n",
+      "name": "ladslip: the root slip not shown up",
+      "find": "it takes the height as L − x, but",
+      "replace": "it takes the height wrong, but",
       "run": "verify"
     }
   ]
