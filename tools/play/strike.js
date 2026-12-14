@@ -725,7 +725,11 @@ module.exports = {
         const P = terms => terms.filter(([c]) => c).map(([c, p], j) => `${c < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${p ? 't' + (p > 1 ? '¹²³⁴'[p - 1] : '') : ''}`).join('') || '0';
         const D = terms => terms.filter(([, p]) => p > 0).map(([c, p]) => [c * p, p - 1]);
         return [`x = ${P(X)},  y = ${P(Y)}`, [`dx/dt = ${P(D(X))}`, `dy/dt = ${P(D(Y))}`]];
-      }, 'x and y each ride on t, both reins are pulled to their rates, and dy/dx is the y rate over the x rate']]) {
+      }, 'x and y each ride on t, both reins are pulled to their rates, and dy/dx is the y rate over the x rate'],
+      ['tangentPlane', 'Shield on the Hill', 'Rest ▶', ({ a, b, x0, y0 }) => {
+        const ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
+        return [`f(x, y) = ${a < 0 ? '−' : ''}${ab(a)}x² ${b < 0 ? '−' : '+'} ${ab(b)}y²`, [`f(${nm(x0)}, ${nm(y0)}) = ${nm(a * x0 * x0 + b * y0 * y0)}`, `f_x = ${nm(2 * a)}x = ${nm(2 * a * x0)}`, `f_y = ${nm(2 * b)}y = ${nm(2 * b * y0)}`]];
+      }, 'the shield rests at the surface height, tilts with f_x and with f_y, and lies flat as the tangent plane']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
