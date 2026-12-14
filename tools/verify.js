@@ -4956,7 +4956,7 @@ const skillBookNotes = (() => {
   want(rows.every(x => STRANDS.some(s => s[0] === x.name)) && rows.length === STRANDS.length, 'strands', 'a strand is missing, or a heading is not a strand');
   // a fresh knight has learned none, and every row is locked
   let h = B.html();
-  want(h.includes(`⚔️ Knight skills: 0 of ${titles.size} learned`) && !h.includes('<button') && (h.match(/class="skBookRow locked"/g) || []).length === keys.length, 'fresh', 'a fresh knight is shown a skill learned, or a row open');
+  want(h.includes(`<summary>⚔️ Knight skills: 0 of ${titles.size} learned</summary>`) && !h.includes('<button') && (h.match(/class="skBookRow locked"/g) || []).length === keys.length, 'fresh', 'a fresh knight is shown a skill learned, or a row open');
   // what is learned is what has been met, a shared skill once
   const R = (() => { let x = 7; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 60; round++) {

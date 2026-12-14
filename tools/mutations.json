@@ -1,64 +1,64 @@
 {
-  "change": "The Tome keeps every knight skill: count them, unlock them, replay them",
+  "change": "Seasoned skills are marked and counted in the Tome",
   "mutations": [
     {
-      "name": "a skill learned without meeting",
-      "find": "learned:((ts[k]||{}).seen||0)>0",
-      "replace": "learned:((ts[k]||{}).seen||0)>=0",
+      "name": "seasoned at three",
+      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
+      "replace": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>2}",
       "run": "verify"
     },
     {
-      "name": "a skill counted twice",
-      "find": "for(const n of r.names){ all.add(n); if(r.learned) got.add(n); }",
-      "replace": "for(const n of r.names){ all.add(n+r.k); if(r.learned) got.add(n+r.k); }",
+      "name": "seasoned at five",
+      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
+      "replace": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>4}",
       "run": "verify"
     },
     {
-      "name": "a kind the strike lacks",
-      "find": ".map(x=>x.slice(6,-1)).filter(x=>Strike.KINDS[x])",
-      "replace": ".map(x=>x.slice(6,-1))",
+      "name": "seasoned unmet",
+      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
+      "replace": "seasoned:((ts[k]||{}).c||0)>3}",
       "run": "verify"
     },
     {
-      "name": "first skill only",
-      "find": "[...new Set((String(GEN[k]||'').match(/kind:'\\w+'/g)||[])",
-      "replace": "[...new Set((String(GEN[k]||'').match(/kind:'\\w+'/)||[])",
+      "name": "seasoned is learned",
+      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
+      "replace": "seasoned:((ts[k]||{}).seen||0)>0}",
       "run": "verify"
     },
     {
-      "name": "lock shown open",
-      "find": "`<div class=\"skBookRow locked\" data-k=\"${r.k}\">",
-      "replace": "`<div class=\"skBookRow\" data-k=\"${r.k}\">",
+      "name": "seasoned counted as learned",
+      "find": "if(r.seasoned) sea.add(n);",
+      "replace": "if(r.learned) sea.add(n);",
       "run": "verify"
     },
     {
-      "name": "replay as a miss",
-      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
-      "replace": "Strike.panel(q, false, false, 0);\n    Strike.mount();",
+      "name": "seasoned never counted",
+      "find": "if(r.seasoned) sea.add(n);",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "replay seasoned",
-      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
-      "replace": "Strike.panel(q, true, false, 9);\n    Strike.mount();",
+      "name": "line drops the seasoned",
+      "find": "learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>",
+      "replace": "learned</summary>",
       "run": "verify"
     },
     {
-      "name": "never mounted",
-      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
-      "replace": "Strike.panel(q, true, false, 0);",
+      "name": "line shows none seasoned",
+      "find": "learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>",
+      "replace": "learned, ${t.sea} seasoned ⚡</summary>",
       "run": "verify"
     },
     {
-      "name": "fold forgets",
-      "find": "ontoggle=\"if(this.isConnected) SkillBook.open=this.open\"",
-      "replace": "ontoggle=\"\"",
+      "name": "row unmarked",
+      "find": "<b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b>",
+      "replace": "<b>${r.names.join(' · ')}</b>",
       "run": "verify"
     },
     {
-      "name": "blow at nothing",
-      "find": "if(!r || !sc || !sc.offsetParent) return;",
-      "replace": "if(!r || !sc) return;",
+      "name": "every row marked",
+      "find": "<b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b>",
+      "replace": "<b>${r.names.join(' · ')} ⚡</b>",
       "run": "verify"
     }
   ]
