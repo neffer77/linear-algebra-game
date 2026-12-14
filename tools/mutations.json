@@ -1,40 +1,46 @@
 {
-  "change": "Flawless Trial",
+  "change": "Seasoned find",
   "mutations": [
     {
-      "name": "three skills enough",
-      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
-      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=3 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "name": "not raised",
+      "find": "    if((ctx.satchel || ctx.mile || ctx.srun || ctx.seasoned) && (rar",
+      "replace": "    if((ctx.satchel || ctx.mile || ctx.srun) && (rar",
       "run": "verify"
     },
     {
-      "name": "one slip forgiven",
-      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
-      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first>=T.moves-1){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "name": "raised to epic",
+      "find": "    if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';",
+      "replace": "    if((ctx.march || ctx.vow || ctx.fullset || ctx.seasoned) && rar!=='legendary') rar='epic';",
       "run": "verify"
     },
     {
-      "name": "before the last skill",
-      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
-      "replace": "      if(T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "name": "not passed",
+      "find": "srun:sChest, dry, fullset, seasoned:seaFind}) : null;",
+      "replace": "srun:sChest, dry, fullset}) : null;",
       "run": "verify"
     },
     {
-      "name": "never marked",
-      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
-      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){  try{ Titles.check(); }catch(e){} }",
+      "name": "any fight",
+      "find": "    const seaFind=this.mode==='campaign' && SkillBook.seasoned",
+      "replace": "    const seaFind=SkillBook.seasoned",
       "run": "verify"
     },
     {
-      "name": "title ignores it",
-      "find": "    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}",
-      "replace": "    t:()=>false}",
+      "name": "learned not seasoned",
+      "find": "SkillBook.seasoned(this.learned).length>0;   // a knight",
+      "replace": "SkillBook.won(this.learned).length>0;   // a knight",
       "run": "verify"
     },
     {
-      "name": "title always",
-      "find": "    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}",
-      "replace": "    t:()=>typeof SkillBook!=='undefined'}",
+      "name": "no line",
+      "find": "${SkillBook.findLine(seaFind)}",
+      "replace": "${SkillBook.findLine(false)}",
+      "run": "verify"
+    },
+    {
+      "name": "line always",
+      "find": "  findLine(on){ return on ? `",
+      "replace": "  findLine(on){ return true ? `",
       "run": "verify"
     }
   ]
