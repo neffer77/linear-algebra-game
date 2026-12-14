@@ -1,12 +1,71 @@
-{"change":"The Mirror Ward","mutations":[
-{"name":"the power is brought down as a power would be","find":"ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:String(k), cls:'num'};","replace":"ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:k+'x·', cls:'num'};","run":"verify"},
-{"name":"the inside of e is never struck","find":"{act:'inner', hit:'ex', toks:[e, ex, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}]","replace":"{act:'inner', hit:'ex', toks:[e, ex]","run":"verify"},
-{"name":"the mirror changes e","find":"{act:'mirror', toks:[e, ex],","replace":"{act:'mirror', toks:[e, {...ex, t:sup(k-1)+'ˣ'}],","run":"verify"},
-{"name":"ln unwraps to u, not 1 over u","find":"{act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)]","replace":"{act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, L, kc, kx, R]","run":"verify"},
-{"name":"the k's never cancel","find":"{act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)]","replace":"{act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)]","run":"verify"},
-{"name":"the cancel caption names another number","find":"cap:`The ${k}s cancel, leaving 1/x.`","replace":"cap:`The ${k+1}s cancel, leaving 1/x.`","run":"verify"},
-{"name":"the ln strike puts the slope below","find":"{act:'inner', hit:'in', toks:[{k:'ic', t:String(k), cls:'num clasp'}, ...[L, kc, kx, R].map(low)]","replace":"{act:'inner', hit:'in', toks:[{k:'ic', t:'1', cls:'num clasp'}, ...[L, kc, kx, R, {k:'k2', t:String(k), cls:'num'}].map(low)]","run":"verify"},
-{"name":"the e riddle carries no mirror","find":"    strike:{kind:'exp', k, fn:'e'},\n","replace":"","run":"verify"},
-{"name":"the ln riddle is held as e","find":"    strike:{kind:'exp', k, fn:'ln'},","replace":"    strike:{kind:'exp', k, fn:'e'},","run":"verify"},
-{"name":"the mirror plays as a plain strike","find":"s.kind==='exp' ? this.mirror(s) :","replace":"s.kind==='exp' ? this.beats([]) :","run":"verify"}
-]}
+{
+ "change": "Crossed Blades for 2×2 determinants, and the tangent's disguise",
+ "mutations": [
+  {
+   "name": "the gold slash crosses the wrong diagonal",
+   "find": "const [[a, b], [c, d]]=s.m, ad=a*d, bc=b*c,",
+   "replace": "const [[a, b], [c, d]]=s.m, ad=b*c, bc=a*d,",
+   "run": "verify"
+  },
+  {
+   "name": "the cleave adds the red product",
+   "find": "toks:[...M, eq, {...g, t:neg(ad-bc)}], cap:",
+   "replace": "toks:[...M, eq, {...g, t:neg(ad+bc)}], cap:",
+   "run": "verify"
+  },
+  {
+   "name": "a negative red product loses its brackets",
+   "find": "r={k:'r', t:bc<0 ? `(${neg(bc)})` : neg(bc), cls:'num redm'}",
+   "replace": "r={k:'r', t:neg(bc), cls:'num redm'}",
+   "run": "verify"
+  },
+  {
+   "name": "the red slash names the gold numbers",
+   "find": "cap:`Red slash: ${neg(b)} × ${P(c)} = ${neg(bc)}.`",
+   "replace": "cap:`Red slash: ${neg(a)} × ${P(d)} = ${neg(bc)}.`",
+   "run": "verify"
+  },
+  {
+   "name": "the red slash is drawn with the gold",
+   "find": "{act:'slashG', slash:['g'], toks:[...M, eq, g]",
+   "replace": "{act:'slashG', slash:['g', 'r'], toks:[...M, eq, g]",
+   "run": "verify"
+  },
+  {
+   "name": "the minus is not red",
+   "find": "mi={k:'mi', t:' − ', cls:'sgn redm'}",
+   "replace": "mi={k:'mi', t:' − ', cls:'sgn'}",
+   "run": "verify"
+  },
+  {
+   "name": "the blades skip the cleave",
+   "find": "      {act:'cleave', slash:['g', 'r'],",
+   "replace": "      {act:'slashR', slash:['g', 'r'],",
+   "run": "verify"
+  },
+  {
+   "name": "the matrix is read in columns",
+   "find": "M=[a, b, c, d].map((v, i)=>({k:'m'+i,",
+   "replace": "M=[a, c, b, d].map((v, i)=>({k:'m'+i,",
+   "run": "verify"
+  },
+  {
+   "name": "the determinant riddle carries no blades",
+   "find": "    strike:{kind:'det', m:A},\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the panel draws the determinant as a plain strike",
+   "find": " : s.kind==='det' ? this.crossed(s) : this.beats(s.t)",
+   "replace": " : this.beats(s.t)",
+   "run": "verify"
+  },
+  {
+   "name": "the tangent loses its disguise",
+   "find": "    strike:{kind:'at', t, a},   // the slope",
+   "replace": "    strike:{kind:'power', t},   // the slope",
+   "run": "verify"
+  }
+ ]
+}
