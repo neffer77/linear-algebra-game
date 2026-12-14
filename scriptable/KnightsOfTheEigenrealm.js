@@ -152,6 +152,11 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .skMx.sg::before{opacity:.9;background:linear-gradient(to bottom right,transparent calc(50% - 2px),#f2c14e calc(50% - 2px),#f2c14e calc(50% + 2px),transparent calc(50% + 2px))}
 .skStage .skMx.sr::after{opacity:.9;background:linear-gradient(to top right,transparent calc(50% - 2px),#ff6b6b calc(50% - 2px),#ff6b6b calc(50% + 2px),transparent calc(50% + 2px))}
 .skStage .gold{color:#f2c14e}
+.skStage .skMx.skBr{border-color:#cfd6e6;border-radius:5px}
+.skStage .skVc{display:inline-grid;grid-template-columns:auto;gap:2px;padding:2px 8px;justify-items:center;border-left:2px solid #cfd6e6;border-right:2px solid #cfd6e6;border-radius:5px}
+.skStage .skOut{margin-left:4px}
+.skStage .rd{font-size:.6em;align-self:center}
+.skStage .dim{opacity:.4}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
 .skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
 .skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
@@ -2737,6 +2742,7 @@ matVec(d){
   const A=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]], v=[R.nz(-6,6),R.nz(-6,6)];
   const s=[A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]];
   return {topic:'Matrix × Vector',
+    strike:{kind:'mv', m:A, v},   // each row charges the vector: the Cavalry Charge
     q:\`\${mat(A)}\${vec(v)} = ?\`,
     a:vec(s),
     fig:{kind:'grid', m:A, vecs:[{v:v, raw:true, col:'#e5484d', label:'v'}],
@@ -8787,6 +8793,10 @@ const Strike = {
     const T=this.toks(b, false), side=r=>T.filter(k=>(k.row||'t')===r).map(k=>k.t).join('');
     const M=T.filter(k=>k.row==='m');
     if(M.length) return \`det[\${M[0].t}, \${M[1].t}; \${M[2].t}, \${M[3].t}]\` + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
+    if(T.some(k=>k.row==='O' || k.row==='A')){
+      const A=T.filter(k=>k.row==='A'), V=T.filter(k=>k.row==='V'), O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell).map(k=>k.t);
+      return (A.length ? \`[\${A[0].t}, \${A[1].t}; \${A[2].t}, \${A[3].t}](\${V.map(k=>k.t).join(', ')})\` : '')+T.filter(k=>!k.row).map(k=>k.t).join('')+(O.length ? \`(\${O.join(', ')})\` : '');
+    }
     if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
     const top=side('t');
     return \`\${/ /.test(top) ? '('+top+')' : top}/\${side('b')}\`;   // a fraction reads top over bottom
@@ -8977,8 +8987,36 @@ const Strike = {
       {act:'blow', toks:[{...g, t:neg(ad-bc)}], plain:true, cap:'Rally, and strike home!', why:'What is left is the determinant.'}
     ];
   },
+  /* Matrix times vector as the Cavalry Charge: each row in turn rides across
+     the vector, its entries meeting the vector's in pairs, and the clash of
+     the pairs lands their sum as that row's entry of the answer. */
+  cavalry(s){
+    const [[a, b], [c, d]]=s.m, [x, y]=s.v, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), R=[[a, b], [c, d]], S=R.map(([p, q])=>p*x+q*y);
+    const A=r=>[a, b, c, d].map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(Math.floor(i/2)===r ? ' link' : ''), row:'A'}));
+    const V=r=>[x, y].map((v, i)=>({k:'v'+i, t:neg(v), cls:'num'+(r>=0 ? ' gB' : ''), row:'V'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'};
+    const cell=(r, done)=>r<done ? {k:'o'+r, t:neg(S[r]), cls:'num gold', row:'O', cell:r} : {k:'o'+r, t:'?', cls:'num dim', row:'O', cell:r};
+    const out=(done, ride)=>[0, 1].map(r=>r===ride ? {k:'o'+r, t:\`\${P(R[r][0])}·\${P(x)} + \${P(R[r][1])}·\${P(y)}\`, cls:'num rd', row:'O', cell:r} : cell(r, done));
+    const name=['Top', 'Bottom'], B=[
+      {act:'line', toks:[...A(-1), ...V(-1)], cap:'Each row charges the vector.',
+        why:'A matrix times a vector: each row rides across the vector, first entry meeting first, second meeting second, and the sum of the two clashes lands as that row\\'s entry of the answer.'}];
+    [0, 1].forEach(r=>{
+      const [p, q]=R[r];
+      B.push({act:'ride', row:r, toks:[...A(r), ...V(r), eq, ...out(r, r)], cap:\`\${name[r]} row: \${P(p)}·\${P(x)} + \${P(q)}·\${P(y)}.\`,
+        why:\`The \${name[r].toLowerCase()} row \${neg(p)}, \${neg(q)} rides across the vector \${neg(x)}, \${neg(y)}: \${neg(p)} meets \${neg(x)} and \${neg(q)} meets \${neg(y)}.\`});
+      B.push({act:'clash', row:r, toks:[...A(-1), ...V(-1), eq, ...out(r+1, -1)], cap:\`Clash: \${neg(p*x)} + \${P(q*y)} = \${neg(S[r])}.\`,
+        why:\`The pairs clash: \${neg(p)} × \${P(x)} = \${neg(p*x)} and \${neg(q)} × \${P(y)} = \${neg(q*y)}. Their sum, \${neg(S[r])}, lands as the \${name[r].toLowerCase()} entry.\`});
+    });
+    B.push({act:'blow', toks:out(2, -1), plain:true, cap:'Rally, and strike home!', why:'Both rows have charged: that column is the answer.'});
+    return B;
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
+    if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
+      const col=(r, cls)=>T.some(k=>k.row===r) ? \`<span class="\${cls}">\${T.filter(k=>k.row===r).map(span).join('')}</span>\` : '';
+      const O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell);
+      return col('A', 'skMx skBr')+col('V', 'skVc')+T.filter(k=>!k.row).map(span).join('')+(O.length ? \`<span class="skVc skOut">\${O.map(span).join('')}</span>\` : '');
+    }
     if(T.some(k=>k.row==='m'))   // a 2×2 between determinant bars, its slashes drawn over it
       return \`<span class="skMx\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
@@ -8987,14 +9025,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9068,6 +9106,13 @@ const Strike = {
         const end=st.querySelector(\`[data-k="\${gold ? 'm3' : 'm1'}"]\`);
         if(end) this.impact(end, !gold);
       }
+    } else if(to.act==='ride'){
+      // the vector gallops across the row: each entry lunges into its partner in turn
+      Sfx.play(392,.1,'triangle',.04);
+      for(const i of [0, 1]) await this.lunge(st.querySelector(\`[data-k="v\${i}"]\`), st.querySelector(\`[data-k="a\${2*to.row+i}"]\`), true);
+    } else if(to.act==='clash'){
+      const o=st.querySelector(\`[data-k="o\${to.row}"]\`);
+      if(o) this.impact(o, false);
     } else if(to.act==='cleave') await this.lunge(st.querySelector('[data-k="r"]'), st.querySelector('[data-k="g"]'), false);
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself

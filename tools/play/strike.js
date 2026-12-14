@@ -8,7 +8,8 @@
  * that another topic keeps its sentence. A slope at a point plays as Strike and
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
- * Mirror Ward and a 2×2 determinant as Crossed Blades. Nothing new is saved.
+ * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
+ * as the Cavalry Charge. Nothing new is saved.
  */
 'use strict';
 
@@ -304,6 +305,34 @@ module.exports = {
     t.ok('the gold blade cuts the main diagonal, the red blade cuts the other, and the cleave leaves the determinant', cb.head.includes('Crossed Blades') &&
       cbSeen.join('|') === [`${mx} = ${nm(ca * cd)}`, `${mx} = ${nm(ca * cd)} − (${nm(cbb * cc)})`, `${mx} = ${cb.a}`, cb.a].join('|'), JSON.stringify({ cb, cbSeen }));
     t.ok('the slashes are drawn one at a time over the matrix', /\bsg\b/.test(cbCls[0]) && !/\bsr\b/.test(cbCls[0]) && /\bsg\b/.test(cbCls[1]) && /\bsr\b/.test(cbCls[1]), JSON.stringify(cbCls));
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
+    // a matrix times a vector: the Cavalry Charge, the top row then the bottom
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion('matVec', 1); Battle.renderStep(); Battle.answer(null, Battle.cur.a);
+    });
+    await sleep(300);
+    const cv = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', m: Battle.cur.strike.m, v: Battle.cur.strike.v,
+      go: (document.getElementById('skGo') || {}).textContent, label: document.getElementById('skStage').getAttribute('aria-label') }));
+    const cvSeen = [], cvLit = [];
+    for (let i = 1; i < 6; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      cvSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      cvLit.push(await t.ev(() => [...document.querySelectorAll('#skStage .skBr .link')].map(e => e.dataset.k).join()));
+    }
+    {
+      const nm = v => String(v).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v), [x, y] = cv.v, S2 = cv.m.map(([p, r]) => p * x + r * y);
+      const mx = `[${cv.m.flat().map(nm).slice(0, 2).join(', ')}; ${cv.m.flat().map(nm).slice(2).join(', ')}](${nm(x)}, ${nm(y)})`;
+      const ride = r => `${P(cv.m[r][0])}·${P(x)} + ${P(cv.m[r][1])}·${P(y)}`;
+      t.ok('a matrix times a vector plays as the Cavalry Charge', cv.head.includes('Cavalry Charge') && cv.go === 'Charge ▶' && cv.label === mx, JSON.stringify(cv));
+      t.eq('each row rides the vector and its clash lands one entry, then the column flies', cvSeen,
+        [`${mx} = (${ride(0)}, ?)`, `${mx} = (${nm(S2[0])}, ?)`, `${mx} = (${nm(S2[0])}, ${ride(1)})`, `${mx} = (${nm(S2[0])}, ${nm(S2[1])})`, `(${nm(S2[0])}, ${nm(S2[1])})`]);
+      t.eq('the riding row glows, and only while it rides', cvLit, ['a0,a1', '', 'a2,a3', '', '']);
+    }
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
 
