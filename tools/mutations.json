@@ -1,64 +1,64 @@
 {
-  "change": "Settling Steed",
+  "change": "Aligned Banners",
   "mutations": [
     {
-      "name": "the steed goes missing",
-      "find": "      strike:{kind:'lode', a, b, c, y0, k},   // the settling steed",
-      "replace": "      strike:null,   // the settling steed",
+      "name": "the banners go missing",
+      "find": "      strike:{kind:'lag', a, b, p, q, s, k},   // the aligned banners",
+      "replace": "      strike:null,   // the aligned banners",
       "run": "verify"
     },
     {
-      "name": "the rest is turned upside down",
-      "find": "L=F(c, b), C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
-      "replace": "L=F(b, c), C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
+      "name": "∇f drops its 2",
+      "find": "{act:'lgG', toks:tk(`(${2*a}x, ${2*b}y) = λ(${neg(p)}, ${neg(q)})`)",
+      "replace": "{act:'lgG', toks:tk(`(${a}x, ${b}y) = λ(${neg(p)}, ${neg(q)})`)",
       "run": "verify"
     },
     {
-      "name": "C is taken the wrong way round",
-      "find": "C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
-      "replace": "C=F(L[0]-y0*L[1], L[1]), p=F(b, a)",
+      "name": "x is read with p and a swapped",
+      "find": "cx=F(p, 2*a), cy=F(q, 2*b), T=",
+      "replace": "cx=F(2*a, p), cy=F(q, 2*b), T=",
       "run": "verify"
     },
     {
-      "name": "the fade forgets to divide by a",
-      "find": "p=F(b, a), ps=p[1]===1",
-      "replace": "p=F(b), ps=p[1]===1",
+      "name": "the λ terms add without b",
+      "find": "T=F(p*p*b+q*q*a, 2*a*b);",
+      "replace": "T=F(p*p+q*q*a, 2*a*b);",
       "run": "verify"
     },
     {
-      "name": "the C beat adds the rest",
-      "find": "{act:'leC', toks:tk(`C = ${neg(y0)} − ${P(L)} = ${sh(C)}`)",
-      "replace": "{act:'leC', toks:tk(`C = ${neg(y0)} + ${P(L)} = ${sh(C)}`)",
+      "name": "λ loses its 2",
+      "find": "L=F(2*c*a*b, D), M=F(c*c*a*b, D), cx=",
+      "replace": "L=F(c*a*b, D), M=F(c*c*a*b, D), cx=",
       "run": "verify"
     },
     {
-      "name": "the rest keeps the y′ term",
-      "find": "{act:'leZ', toks:tk(`y′ = 0:  ${co(b)}y = ${neg(c)}`)",
-      "replace": "{act:'leZ', toks:tk(`y′ = 0:  ${co(a+b)}y = ${neg(c)}`)",
+      "name": "the value forgets b",
+      "find": "{act:'lgP', toks:tk(`f = ${co(a)}${sq(X)} + ${co(b)}${sq(Y)}`)",
+      "replace": "{act:'lgP', toks:tk(`f = ${co(a)}${sq(X)} + ${sq(Y)}`)",
       "run": "verify"
     },
     {
-      "name": "the answer is always the rest",
-      "find": "const ans=k ? C : L, eq=",
-      "replace": "const ans=L, eq=",
+      "name": "the answers rotate",
+      "find": "fx=`${co(a)}x² + ${co(b)}y²`, line=`${term(p, 'x', true)}${term(q, 'y', false)} = ${neg(c)}`, ans=[X, L, M][k];",
+      "replace": "fx=`${co(a)}x² + ${co(b)}y²`, line=`${term(p, 'x', true)}${term(q, 'y', false)} = ${neg(c)}`, ans=[L, M, X][k];",
       "run": "verify"
     },
     {
-      "name": "the rest caption reads C",
-      "find": "cap:`It comes to rest at y = ${sh(L)}.`,",
-      "replace": "cap:`It comes to rest at y = ${sh(C)}.`,",
+      "name": "the λ caption reads x",
+      "find": "cap:`The line fixes λ = ${sh(L)}.`,",
+      "replace": "cap:`The line fixes λ = ${sh(X)}.`,",
       "run": "verify"
     },
     {
-      "name": "the blow's why swaps the questions",
-      "find": "why:k ? 'That is C, how far from rest the steed set out.' : 'That is the steady value, where y comes to rest.'}",
-      "replace": "why:k ? 'That is the steady value, where y comes to rest.' : 'That is C, how far from rest the steed set out.'}",
+      "name": "the blow's why names λ for x",
+      "find": "why:['That is x at the lowest point on the line.', 'That is λ",
+      "replace": "why:['That is y at the lowest point on the line.', 'That is λ",
       "run": "verify"
     },
     {
-      "name": "the steed is dispatched as the volley",
-      "find": "s.kind==='lode' ? this.settlingSteed(s)",
-      "replace": "s.kind==='lode' ? this.volley(s)",
+      "name": "the banners are dispatched as the steed",
+      "find": "s.kind==='lag' ? this.alignedBanners(s)",
+      "replace": "s.kind==='lag' ? this.settlingSteed(s)",
       "run": "verify"
     }
   ]
