@@ -97,6 +97,7 @@ const SUITES = [
   require('./play/elitehunt'),   // the board can ask for elites felled
   require('./play/kindyard'),    // the yard names a miss of another kind too
   require('./play/kindslip'),    // a miss of another kind than the answer says so
+  require('./play/strike'),      // a power rule answer played as moving symbols, one tap a beat
   require('./play/bestelite'),   // the Bestiary lists the elite twists once a foe is beaten
   require('./play/sittingelite'), // the sitting's tally counts the elites felled
   require('./play/elitecall'),   // an elite win calls out the same foe with a twist not yet felled

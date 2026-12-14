@@ -21427,6 +21427,109 @@ const arcSlipNotes = (() => {
   return { rounds, holds };
 })();
 
+/* The Exponent Strike: a power rule answer played as moving symbols. Every
+   beat is worked again here from the question's own text: its terms read back
+   out of the riddle, each beat's line differentiated afresh term by term, the
+   caption's arithmetic redone, no symbol arriving from nowhere, and the last
+   line landing on the stored answer. Then the panel is drawn both ways, moving
+   and still, and its place in the answer panel read off the source.        */
+const strikeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const mathPart = script.slice(0, script.indexOf('/* ------------------------------ topic metadata'));
+  const body = script.slice(script.indexOf('const Strike = {'), script.indexOf('/* ------------------------------- questions'));
+  const env = { motion: true };
+  const S = new Function('env', mathPart + ';const Prefs={d:{get motion(){ return env.motion; }}};' + body + ';return Strike;')(env);
+  const want = (ok, key, msg) => { if (!ok) fail('strike', key, msg); };
+  const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const unsup = s => Number([...s].map(ch => SUPS.indexOf(ch)).join(''));
+  // the riddle's polynomial read back off its text: "( 5x³ − x + 6 ) = ?"
+  const read = q => {
+    const m = q.match(/\( (.+) \) = \?$/);
+    if (!m) return null;
+    const out = [];
+    for (const part of m[1].replace(/^−/, '- ').replace(/ − /g, ' - ').replace(/ \+ /g, ' + ').split(/ (?=[+-] )/)) {
+      const t = part.trim(), sign = t.startsWith('- ') ? -1 : 1, s = t.replace(/^[+-] /, '');
+      const k = s.match(/^(\d*)(x([⁰¹²³⁴⁵⁶⁷⁸⁹]*))?$/);
+      if (!k) return null;
+      const p = k[2] ? (k[3] ? unsup(k[3]) : 1) : 0;
+      out.push([sign * (k[1] === '' ? 1 : Number(k[1])), p]);
+    }
+    return out;
+  };
+  const show = terms => {
+    const t = terms.filter(x => x[0] !== 0);
+    if (!t.length) return '0';
+    return t.map(([c, p], i) => {
+      const a = Math.abs(c), b = p === 0 ? String(a) : (a === 1 ? '' : String(a)) + 'x' + (p === 1 ? '' : [...String(p)].map(d => SUPS[d]).join(''));
+      return (i === 0 ? (c < 0 ? '−' : '') : (c < 0 ? ' − ' : ' + ')) + b;
+    }).join('');
+  };
+  const num = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  let rounds = 0, beats = 0, longest = 0;
+  for (let i = 0; i < REPS * 8; i++) {
+    const d = 1 + i % 3, q = GEN.powerRule(d), key = `d${d}#${i}`;
+    rounds++;
+    const terms = read(q.q);
+    want(terms && q.strike && q.strike.kind === 'power', key, 'the riddle has no strike, or its terms cannot be read: ' + q.q);
+    if (!terms || !q.strike) continue;
+    const live = terms.filter(x => x[0] !== 0);
+    want(show(q.strike.t) === show(terms), key, `the strike plays ${show(q.strike.t)}, the riddle asks ${show(terms)}`);
+    const B = S.beats(q.strike.t);
+    beats += B.length;
+    want(B.length === live.length + 2, key, `${B.length} beats for ${live.length} terms`);
+    want(B[0].act === 'line' && B[B.length - 1].act === 'blow' && B[B.length - 1].plain, key, 'the strike does not open with the line-up and end with the blow');
+    want(S.text(B[0]) === show(terms), key, `the line-up reads ${S.text(B[0])}`);
+    want(S.text(B[B.length - 1]) === q.a, key, `the blow lands ${S.text(B[B.length - 1])}, the answer is ${q.a}`);
+    // each beat's line, worked again: the first j terms differentiated, the rest as asked
+    let j = 0, prev = null;
+    for (const b of B) {
+      if (b.act === 'strike' || b.act === 'banish') j++;
+      const expect = show([...live.slice(0, j).map(([c, p]) => [c * p, p - 1]).filter(x => x[1] >= 0), ...live.slice(j)]);
+      want(S.text(b) === expect, key, `beat ${b.act} reads ${S.text(b)}, worked again it is ${expect}`);
+      want(b.cap && b.cap.length <= 40 && b.why && b.why.length > 20, key, `a beat's caption or why is missing or long: ${b.cap}`);
+      longest = Math.max(longest, b.cap.length);
+      const toks = S.tokens(b.line, !b.plain);
+      want(S.tokens(b.line, false).map(k => k.t).join('') === S.text(b) && toks.every(k => k.t && k.k), key, 'the tokens do not spell the line');
+      if (prev) {
+        const was = new Set(S.tokens(prev.line, !prev.plain).map(k => k.k));
+        want(toks.every(k => was.has(k.k)), key, `a symbol arrives from nowhere at the ${b.act}`);
+      }
+      if (b.act === 'strike') {
+        const [c, n] = live[j - 1];
+        want(b.n === n && b.c === c, key, 'the strike names another term');
+        want(n === 1 ? b.cap === `x⁰ is 1, so ${num(c)} stays.` : b.cap === `Bring the ${n} down: ${n} × ${num(c)} = ${num(c * n)}.`, key, `the caption's arithmetic is off: ${b.cap}`);
+        want(n === 1 || b.why.includes(`from ${n} to ${n - 1}`), key, 'the why does not say where the power drops to');
+        const e = S.tokens(prev.line, true).find(k => k.k === b.id + 'e'), cf = S.tokens(prev.line, true).find(k => k.k === b.id + 'c');
+        want(e && cf && unsup(e.t) === n && Number(cf.t) === Math.abs(c), key, 'the power that strikes is not the term\'s power, or there is no coefficient to strike');
+      }
+      if (b.act === 'banish') want(live[j - 1][1] === 0 && b.cap === `${num(live[j - 1][0])} is banished.`, key, 'something other than a lone number is banished');
+      prev = b;
+    }
+    // the panel, both ways
+    const st = { strike: q.strike, ex: q.ex };
+    env.motion = false;
+    const still = S.panel(st, i % 2 === 0, false);
+    want(S.run === null && (still.match(/<li>/g) || []).length === B.length && B.slice(0, -1).every(b => still.includes(b.cap)) && still.includes(i % 2 === 0 ? 'Rally, and strike home!' : 'The foe turns it on you.') && still.includes(q.ex) && !still.includes('skGo'),
+      key, 'with motion off, the beats are not all drawn still with their captions and the full working');
+    env.motion = true;
+    const moving = S.panel(st, i % 2 === 0, false);
+    want(S.run && S.run.B.length === B.length && S.run.ok === (i % 2 === 0) && moving.includes('id="skGo"') && moving.includes('id="skWhy"') && moving.includes('hidden></div>'),
+      key, 'with motion on, the stage has no step button, no why, or shows its why at once');
+    want(S.run.B[B.length - 1].cap === (i % 2 === 0 ? 'Rally, and strike home!' : 'The foe turns it on you.') && S.run.B[B.length - 1].why === q.ex, key, 'the blow does not say whose it is, or hides the full working');
+    want(S.panel(st, true, true) === `<div>${q.ex}</div>` && S.run === null, key, 'a ladder step plays the strike');
+  }
+  want(S.panel({ ex: 'Plain.' }, true, false) === '<div>Plain.</div>', 'plain', 'a topic with no strike does not keep its sentence');
+  // its place in the answer panel, read off the source
+  const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
+  want(ex.includes('Strike.panel(st, ok, inRite)+ rule +') && ex.includes('Strike.mount();'), 'wired', 'the answer panel does not play the strike');
+  want(script.includes('    strike:p.strike   // the worked answer'), 'wired', 'buildQuestion drops the strike');
+  want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
+  want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
+  want(!/setInterval|setTimeout/.test(body), 'pace', 'the strike plays itself on a timer');
+  return { rounds, beats, longest };
+})();
+
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
    on screen is read back off its button as an exact fraction and checked
    against the slip it is named as, worked out here from p, q, the point and
@@ -47423,6 +47526,7 @@ console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended lengths     ${pad(arcSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the arc length workshop, every line read back off its button and worked again from the curve alone, each length shown checked against a hundred thousand thin steps, exactly one line going wrong at its slip's own line; ${arcSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);

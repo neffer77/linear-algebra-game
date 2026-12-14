@@ -129,6 +129,31 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 /* explain card */
 #explain{border-left:4px solid var(--gold);font-size:15px;line-height:1.6}
 #explain .head{font-weight:900;margin-bottom:6px;font-size:16px}
+/* the strike sequence: a worked answer played as knight skills, one tap a beat */
+.strike{position:relative;margin:8px 0;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(180deg,#221a36,#1a1428);border:1px solid #4a3a6e}
+.skTop{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim);margin-bottom:4px}
+.skTop b{color:var(--gold);font-size:14px;letter-spacing:.3px}
+.skStage{position:relative;min-height:58px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  font-size:30px;font-weight:800;line-height:1.2;padding:6px 2px;white-space:pre;color:var(--ink)}
+.skStage .tok{display:inline-block;position:relative}
+.skStage .pow{font-size:.95em;color:#ffd479}
+.skStage .ghost{opacity:.32;color:#9fd0ff}
+.skStage .var{color:#bfe3ff}
+.skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
+.skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
+.skSpark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffe27a;box-shadow:0 0 6px #ffb84d;pointer-events:none}
+.skFly{position:fixed;z-index:60;pointer-events:none;font-size:30px;font-weight:800;color:#ffe7a6;white-space:pre;text-shadow:0 0 12px rgba(242,193,78,.9)}
+.skCap{text-align:center;font-weight:800;font-size:16px;min-height:24px;color:#ffe7a6}
+.skRow{display:flex;gap:8px;align-items:center;margin-top:6px}
+.skRow .skWhy{flex:0 0 auto;background:none;border:1px solid #6b5a96;color:var(--dim);border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;font-size:14px}
+.skRow .skWhy[aria-expanded="true"]{color:var(--gold);border-color:var(--gold2)}
+.skRow .btn{margin:0;flex:1 1 auto;padding:10px 12px}
+.skWhyT{margin-top:8px;font-size:14px;line-height:1.5;color:var(--ink);background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px}
+.skFrames{margin:0;padding:0 0 0 22px}
+.skFrames li{margin:4px 0 10px}
+.skFrames .skStage{justify-content:flex-start;font-size:24px;min-height:0;padding:2px 0}
+.skFrames .skCap{text-align:left;font-size:15px}
+.skFrames .skWhyT{margin-top:4px}
 #telegraph{background:rgba(229,72,77,.16);border:1px solid var(--red);border-radius:10px;
   padding:8px 10px;margin-bottom:8px;font-size:13px;font-weight:700;text-align:center;
   animation:pulse 1s ease-in-out infinite}
@@ -3032,6 +3057,7 @@ powerRule(d){
        [poly(t.map(([c,p])=>[c,p-1]).filter(x=>x[1]>=0)),'the exponents dropped but the coefficients were never multiplied by them'],
        [poly(dPoly(dt)),'that is the second derivative — differentiated once too often'],
        poly(t.map(([c,p])=>[c*(p+1),p+1]))],
+    strike:{kind:'power', t},
     ex:\`Bring the power down and drop it by one: \${t.filter(x=>x[0]).map(([c,p])=>p===0?\`the constant \${neg(c)} → 0\`:\`\${lin(c,'x'+(p===1?'':sup(p)))} → \${p-1===0?neg(c*p):lin(c*p,'x'+(p-1===1?'':sup(p-1)))}\`).join(', ')}. Result: \${poly(dt)}.\`};
 },
 evalDeriv(){
@@ -8699,6 +8725,242 @@ const Anim = {
   stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } }
 };
 
+/* ---------- Math comes alive: the strike sequence ----------
+   A worked answer played as knight skills rather than read as a paragraph.
+   The question's own symbols are split into tokens on a small stage, and each
+   tap plays one beat: the power of a term draws back, arcs up and slams into
+   its coefficient (the Exponent Strike), the product pops out, the power is
+   notched down by one, a lone number is banished as embers, and the finished
+   slope flies at the foe as the blow. A miss plays the same beats, and the foe
+   turns the blow back on the knight.
+
+   Each beat has a caption of a few words, shown as the symbols move, and a
+   "Why?" with the sentence behind it, so the reading is one tap away rather
+   than in the way. The player sets the pace: one tap a beat, a tap during a
+   beat finishes it, and Continue is never held up.
+
+   The beats are data, built from the generated terms alone, so every random
+   question plays its own numbers and the checks can work every beat. Under
+   reduced motion the same beats are drawn as still frames, in order, with
+   every caption and every why open. Nothing is saved.                     */
+const Strike = {
+  // a line's tokens, keyed so each can be followed from one beat to the next;
+  // a bare x's hidden 1s are drawn faint until they are used
+  tokens(line, ghosts){
+    const out=[];
+    line.forEach((x,i)=>{
+      const a=Math.abs(x.c), s = i===0 ? (x.c<0?'−':'') : (x.c<0?' − ':' + ');
+      if(s) out.push({k:x.id+'s', t:s, cls:'sgn'});
+      if(x.p===0){ out.push({k:x.id+'c', t:String(a), cls:'num'}); return; }
+      if(a!==1) out.push({k:x.id+'c', t:String(a), cls:'num'});
+      else if(ghosts) out.push({k:x.id+'c', t:'1', cls:'num ghost'});
+      out.push({k:x.id+'x', t:'x', cls:'var'});
+      if(x.p>=2) out.push({k:x.id+'e', t:sup(x.p), cls:'pow'});
+      else if(ghosts) out.push({k:x.id+'e', t:'¹', cls:'pow ghost'});
+    });
+    return out;
+  },
+  // what a beat's line reads, the faint helpers left out
+  text(b){ return this.tokens(b.line, false).map(k=>k.t).join('') || '0'; },
+  /* The beats of d/dx of a polynomial: line up, one strike or banishing per
+     term in the order written, then the blow. Each beat's line is the whole
+     expression as it stands: struck terms differentiated, the rest as given. */
+  beats(t){
+    const line=t.filter(([c])=>c!==0).map(([c,p],i)=>({id:'k'+i, c, p}));
+    const B=[], now=()=>line.map(x=>({...x}));
+    B.push({act:'line', line:now(), cap:'Line up the terms.',
+      why:'The slope of a sum is the sum of the slopes, so each term takes its own strike. A bare x hides a power of 1, drawn faint.'});
+    for(const id of line.map(x=>x.id)){
+      const i=line.findIndex(x=>x.id===id), c=line[i].c, n=line[i].p;
+      if(n===0){
+        line.splice(i,1);
+        B.push({act:'banish', id, line:now(), cap:\`\${neg(c)} is banished.\`,
+          why:\`A number on its own never changes as x moves, so its slope is 0 and it drops out.\`});
+        continue;
+      }
+      line[i]={id, c:c*n, p:n-1};
+      B.push({act:'strike', id, n, c, line:now(),
+        cap: n===1 ? \`x⁰ is 1, so \${neg(c)} stays.\` : \`Bring the \${n} down: \${n} × \${neg(c)} = \${neg(c*n)}.\`,
+        why: n===1
+          ? \`\${lin(c,'x')} is \${lin(c,'x¹')}. The 1 comes down, 1 × \${neg(c)} = \${neg(c)}, and the power drops to 0. x⁰ is 1, so \${neg(c)} is left: a straight line's slope is the number in front of x.\`
+          : \`The power rule: the slope of c·xⁿ is n·c·xⁿ⁻¹. The \${n} comes down as a factor, \${n} × \${neg(c)} = \${neg(c*n)}, and the power drops from \${n} to \${n-1}.\`});
+    }
+    B.push({act:'blow', line:now(), plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'});
+    return B;
+  },
+  html(b){
+    return this.tokens(b.line, !b.plain).map(k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`).join('');
+  },
+  /* the strike's stage */
+  run:null,
+  // the panel's worked answer: the strike where the topic has one, else the sentence as before
+  panel(st, ok, inRite){
+    this.run=null;
+    const s=st && st.strike;
+    if(inRite || !s || s.kind!=='power') return \`<div>\${st.ex}</div>\`;
+    const B=this.beats(s.t), last=B[B.length-1];
+    last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
+    last.why = st.ex;
+    const title='⚔️ Exponent Strike';
+    if(!Prefs.d.motion)
+      return \`<div class="strike still"><div class="skTop"><b>\${title}</b><span>\${B.length} steps</span></div><ol class="skFrames">\`+
+        B.map(b=>\`<li><div class="skStage" role="img" aria-label="\${this.text(b)}">\${this.html(b)}</div><div class="skCap">\${b.cap}</div><div class="skWhyT">\${b.why}</div></li>\`).join('')+
+        \`</ol></div>\`;
+    this.run={B, i:0, ok, busy:false, skip:false, anims:[]};
+    return \`<div class="strike" id="strike">\`+
+      \`<div class="skTop"><b>\${title}</b><span id="skN"></span></div>\`+
+      \`<div class="skStage" id="skStage" role="img"></div>\`+
+      \`<div class="skCap" id="skCap" aria-live="polite"></div>\`+
+      \`<div class="skRow"><button class="skWhy" id="skWhy" aria-expanded="false" aria-controls="skWhyT">Why?</button>\`+
+      \`<button class="btn" id="skGo"></button></div>\`+
+      \`<div class="skWhyT" id="skWhyT" hidden></div></div>\`;
+  },
+  mount(){
+    const r=this.run, go=document.getElementById('skGo'), why=document.getElementById('skWhy');
+    if(!r || !go) return;
+    go.onclick=()=>this.next();
+    why.onclick=()=>{ const w=document.getElementById('skWhyT'), open=w.hidden;
+      w.hidden=!open; why.setAttribute('aria-expanded', String(open)); };
+    this.draw();
+  },
+  // the current beat as it stands, still
+  draw(){
+    const r=this.run, st=document.getElementById('skStage');
+    if(!r || !st) return;
+    const b=r.B[r.i];
+    st.innerHTML=this.html(b); st.classList.toggle('glow', b.act==='blow');
+    st.setAttribute('aria-label', this.text(b));
+    this.say();
+  },
+  say(){
+    const r=this.run, b=r.B[r.i], nx=r.B[r.i+1];
+    document.getElementById('skCap').textContent=b.cap;
+    document.getElementById('skN').textContent=\`\${r.i+1} of \${r.B.length}\`;
+    document.getElementById('skWhyT').innerHTML=b.why;
+    document.getElementById('skGo').textContent = !nx ? 'Again ↺'
+      : nx.act==='blow' ? 'Final blow ▶' : nx.act==='banish' ? 'Banish ▶' : 'Strike ▶';
+  },
+  // one tap: the next beat, or the rest of the one playing, or from the top again
+  next(){
+    const r=this.run; if(!r) return;
+    if(r.busy){ r.skip=true; r.anims.forEach(a=>{ try{ a.finish(); }catch(e){} }); return; }
+    if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }
+    const to=r.B[++r.i];
+    r.busy=true; r.skip=false; r.anims=[];
+    this.say();   // the caption comes with the motion, not after it
+    const done=()=>{ if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); } };
+    this.play(to).then(done, done);
+  },
+  anim(el, kf, o){
+    const r=this.run;
+    if(!el.animate) return Promise.resolve();
+    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : {}));
+    if(r) r.anims.push(a);
+    return a.finished.catch(()=>{});
+  },
+  async play(to){
+    const st=document.getElementById('skStage');
+    if(!st) return;
+    if(to.act==='strike'){
+      const e=st.querySelector(\`[data-k="\${to.id}e"]\`), c=st.querySelector(\`[data-k="\${to.id}c"]\`);
+      if(e && c){
+        const a=e.getBoundingClientRect(), b=c.getBoundingClientRect();
+        const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+        e.classList.remove('ghost');   // a hidden power lights up as it is used
+        // draw back, then lunge in an arc into the coefficient
+        await this.anim(e, [
+          {transform:'translate(0,0) scale(1)'},
+          {transform:'translate(2px,-12px) scale(1.25) rotate(14deg)', offset:.25},
+          {transform:\`translate(\${dx*.5}px,\${dy-30}px) scale(1.2) rotate(-25deg)\`, offset:.6},
+          {transform:\`translate(\${dx}px,\${dy}px) scale(.7)\`}
+        ], {duration:to.n===1?340:420, easing:'ease-in', fill:'forwards'});
+        this.impact(c, to.n===1);
+      }
+    } else if(to.act==='banish') Sfx.play(300,.12,'triangle',.04);
+    await this.morph(st, to);
+    if(to.act==='blow') await this.blow(st);
+  },
+  // the clash: sparks, a jolt of the stage and a sound, the bigger for a real power
+  impact(el, small){
+    const host=document.getElementById('strike');
+    if(!host) return;
+    if(small) Sfx.play(660,.08,'square',.04); else Sfx.hit();
+    Haptic.tap();
+    const h=host.getBoundingClientRect(), b=el.getBoundingClientRect();
+    const x=b.left+b.width/2-h.left, y=b.top+b.height/2-h.top;
+    for(let i=0;i<(small?6:12);i++){
+      const p=document.createElement('span'), a=Math.random()*Math.PI*2, d=(small?16:28)+Math.random()*26;
+      p.className='skSpark'; p.style.left=x+'px'; p.style.top=y+'px';
+      host.appendChild(p);
+      this.anim(p, [{transform:'translate(0,0) scale(1)', opacity:1},
+        {transform:\`translate(\${Math.cos(a)*d}px,\${Math.sin(a)*d}px) scale(.2)\`, opacity:0}],
+        {duration:420+Math.random()*200, easing:'ease-out'}).then(()=>p.remove());
+    }
+    this.anim(document.getElementById('skStage'), [{transform:'translate(0,0)'},{transform:'translate(-4px,1px)'},
+      {transform:'translate(3px,-1px)'},{transform:'translate(-2px,0)'},{transform:'translate(0,0)'}], {duration:small?120:180});
+  },
+  /* Move every token from where it was to where it now sits (FLIP): one whose
+     number changed pops out with a squash and stretch, a new one grows in,
+     and one that is gone drifts off as embers. */
+  async morph(st, to){
+    const host=document.getElementById('strike'), h=host.getBoundingClientRect(), first={};
+    st.querySelectorAll('[data-k]').forEach(el=>{ first[el.dataset.k]={r:el.getBoundingClientRect(), t:el.textContent}; });
+    st.innerHTML=this.html(to); st.classList.toggle('glow', to.act==='blow');
+    st.setAttribute('aria-label', this.text(to));
+    const all=[], seen=new Set(), size=getComputedStyle(st).fontSize;
+    st.querySelectorAll('[data-k]').forEach(el=>{
+      const k=el.dataset.k, f=first[k]; seen.add(k);
+      if(!f){ all.push(this.anim(el, [{opacity:0, transform:'scale(.4)'},{opacity:1, transform:'scale(1.15)', offset:.7},
+        {opacity:1, transform:'scale(1)'}], {duration:320, easing:'ease-out'})); return; }
+      const r2=el.getBoundingClientRect(), dx=f.r.left-r2.left, dy=f.r.top-r2.top;
+      if(f.t!==el.textContent) all.push(this.anim(el, [
+        {transform:\`translate(\${dx}px,\${dy}px) scale(1.7,.6)\`, color:'#fff6c8'},
+        {transform:'translate(0,0) scale(.85,1.25)', offset:.45},
+        {transform:'translate(0,0) scale(1.08,.95)', offset:.75},
+        {transform:'translate(0,0) scale(1)'}], {duration:440, easing:'ease-out'}));
+      else if(dx || dy) all.push(this.anim(el, [{transform:\`translate(\${dx}px,\${dy}px)\`},{transform:'translate(0,0)'}],
+        {duration:300, easing:'cubic-bezier(.2,.8,.3,1)'}));
+    });
+    for(const k in first) if(!seen.has(k)){
+      const f=first[k], em=document.createElement('span');
+      em.className='skEmber'; em.textContent=f.t; em.style.fontSize=size;
+      em.style.left=(f.r.left-h.left)+'px'; em.style.top=(f.r.top-h.top)+'px';
+      host.appendChild(em);
+      all.push(this.anim(em, [{opacity:1, transform:'translate(0,0) rotate(0)'},
+        {opacity:0, transform:\`translate(\${Math.random()*20-10}px,-34px) rotate(\${Math.random()*40-20}deg) scale(.7)\`}],
+        {duration:520, easing:'ease-out'}).then(()=>em.remove()));
+    }
+    await Promise.all(all);
+  },
+  // the finished slope flies at the foe as the hit; on a miss the foe turns it back
+  async blow(st){
+    const r=this.run, sc=document.getElementById('scene');
+    if(!r || !sc) return;
+    const a=st.getBoundingClientRect(), c=sc.getBoundingClientRect();
+    const fx=c.left+c.width*(610/W), fy=c.top+c.height*(230/H), kx=c.left+c.width*(190/W);
+    const fly=document.createElement('div');
+    fly.className='skFly'; fly.textContent=this.text(r.B[r.B.length-1]);
+    document.body.appendChild(fly);
+    const fr=fly.getBoundingClientRect(), x0=a.left+a.width/2-fr.width/2, y0=a.top+a.height/2-fr.height/2;
+    fly.style.left=x0+'px'; fly.style.top=y0+'px';
+    const at=(x,y,s)=>\`translate(\${x-(x0+fr.width/2)}px,\${y-(y0+fr.height/2)}px) scale(\${s})\`;
+    try{
+      await this.anim(fly, [{transform:'translate(0,0) scale(1)'},
+        {transform:at((x0+fx)/2, Math.min(y0,fy)-40, .8), offset:.55},
+        {transform:at(fx,fy,.35)}], {duration:520, easing:'ease-in', fill:'forwards'});
+      if(r.ok){
+        Anim.burst(610,230,'#ffd479',22); Anim.ring(610,230,'#ffd479',10,80,5);
+        Anim.freeze(.06); Anim.punch(610,230,1.05); Sfx.hit(); Haptic.hit();
+      } else {
+        Anim.ring(610,230,'#9fd0ff',10,60,4); Sfx.play(880,.08,'square',.04);
+        await this.anim(fly, [{transform:at(fx,fy,.35)},{transform:at(kx,fy+20,.35), opacity:.7}],
+          {duration:360, easing:'ease-out', fill:'forwards'});
+        Anim.ring(190,250,'#ff6b6b',10,60,4); Sfx.hurt(); Haptic.hurt();
+      }
+    } finally { fly.remove(); }
+  }
+};
+
 /* ------------------------------- questions -------------------------------- */
 /* A distractor is either a bare string or [text, "the mistake it represents"].
    The tagged ones let the game name the error a player actually made. */
@@ -8721,7 +8983,8 @@ function buildQuestion(key, diff){
     // one piece, the ladder it breaks into, its one-card summary, a figure
     // spec, and how the answer may be constructed rather than chosen.
     complexity:p.complexity, motes:p.motes, codex:p.codex || RULES[key],
-    fig:p.fig, figAnswer:p.figAnswer, input:p.input
+    fig:p.fig, figAnswer:p.figAnswer, input:p.input,
+    strike:p.strike   // the worked answer as moving symbols, where the topic has one
   };
 }
 
@@ -14733,10 +14996,11 @@ const Battle = {
       Parry.line(!inRite && this.parried)+
       Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
-      \`<div>\${st.ex}</div>\`+ rule +
+      Strike.panel(st, ok, inRite)+ rule +
       \`<div id="afig"></div>\`+
       \`<button class="btn gold" style="margin-top:10px" id="contBtn">\${inRite?'Next step ▶':'Continue ▶'}</button>\`;
     Figure.render(st.figAnswer || (st===this.cur ? this.cur.figAnswer : null), document.getElementById('afig'));
+    Strike.mount();   // the worked answer's beats, one tap each
     const btn=document.getElementById('contBtn');
     btn.onclick=()=>{ btn.onclick=null; btn.disabled=true; this.afterTurn(); };
     this.revealScroll(e);
