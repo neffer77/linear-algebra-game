@@ -711,6 +711,8 @@ The game is built so that losing teaches you as much as winning.
 - **●○○○ Seasoning dots.** Under each learned skill that is not seasoned yet, four small dots
   show how near it is: one lit for each true strike, a part strike counted up, so ●●○○ means two
   more right answers on its topic will season it. They go once the ⚡ comes.
+- **Strand counts.** Each strand's heading in the Tome counts its own skills, "3 of 9 · 1 ⚡",
+  and ticks a strand whose skills are all learned.
 - **⚡ Nearest to seasoned.** Above the list, the Tome names the learned skill with the most true
   strikes that is not seasoned yet, how many more it needs, and a button to practise its topic:
   "⚡ Nearest to seasoned: Paired Duels, one more true strike on Dot Products."

@@ -4990,8 +4990,17 @@ const skillBookNotes = (() => {
       want(h.includes(`<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>${names}</b>, ${left === 1 ? 'one more true strike' : left + ' more true strikes'} on ${nm}.<button class="skPract" id="skNextGo" onclick="Competency.practise('${best}')">⚔️ Practise ${nm}</button></div>`), 'next', `the Tome does not name ${best} nearest to seasoned, with its strikes left and a way to practise it`);
       want(h.indexOf('id="skNext"') < h.indexOf('class="skBookStrand"') && h.split('id="skNext"').length === 2, 'next', 'the nearest skill is not named once, above the list');
     }
+    // each strand's heading counts its own skills learned and seasoned, and ticks a strand whole
+    for (const x of B.rows()) {
+      const all = new Set(x.rows.flatMap(r => r.names)), got = new Set(x.rows.filter(r => met.includes(r.k)).flatMap(r => r.names)), se = new Set(x.rows.filter(r => ripe.includes(r.k)).flatMap(r => r.names));
+      want(h.includes(`<div class="skBookStrand">${x.name}<small class="skStrandN" aria-label="${got.size} of ${all.size} skills learned${se.size ? `, ${se.size} seasoned` : ''}">${got.size} of ${all.size}${se.size ? ` · ${se.size} ⚡` : ''}${got.size === all.size ? ' ✓' : ''}</small></div>`), 'strand', `the ${x.name} heading does not count ${got.size} of ${all.size} learned and ${se.size} seasoned`);
+    }
   }
   // a part strike counts up, as the dots do
+  want(/\.skStrandN\{float:right;/.test(html), 'strand', 'the strand counts are not styled');
+  { const x0 = B.rows()[0]; Game.s = { topicStats: Object.fromEntries(x0.rows.map(r => [r.k, { seen: 2, c: 5 }])) };
+    const t0 = B.strandTally(B.rows()[0]), n = new Set(x0.rows.flatMap(r => r.names)).size;
+    want(t0.endsWith(`>${n} of ${n} · ${n} ⚡ ✓</small>`) && !B.strandTally(B.rows()[1]).includes('✓'), 'strand', `a whole strand is not ticked, or one untouched is: ${t0}`); }
   Game.s = { topicStats: { powerRule: { seen: 3, c: 2.5 } } };
   want(B.next().k === 'powerRule' && B.next().left === 1 && B.html().includes('one more true strike on '), 'next', 'two and a half true strikes is not one more to season');
   Game.s = { topicStats: { powerRule: { seen: 3, c: 3.5 } } };

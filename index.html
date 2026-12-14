@@ -226,6 +226,7 @@ details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-ra
 details.tomeAll>summary::-webkit-details-marker{display:none}
 details.tomeAll[open]>summary{color:var(--dim)}
 .skBookSub{margin:0 0 8px;font-size:13px}
+.skStrandN{float:right;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:#c8b98e}
 .skBookStrand{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
 .skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .skBookRow span{font-size:12px;color:var(--dim);text-align:right}
@@ -14303,6 +14304,13 @@ const SkillBook = {
     for(const x of S||this.rows()) for(const r of x.rows) if(r.learned && !r.seasoned && (!best || r.c>best.c)) best=r;
     return best ? Object.assign({left:Math.floor(3-best.c)+1}, best) : null;
   },
+  /* Each strand's own count, at the right of its heading: its skills
+     learned of all it holds, and those seasoned, so a strand nearly done
+     reads as one. A skill shared with another strand counts in both. */
+  strandTally(x){
+    const t=this.tally([x]);
+    return `<small class="skStrandN" aria-label="${t.got} of ${t.all} skills learned${t.sea?`, ${t.sea} seasoned`:''}">${t.got} of ${t.all}${t.sea?` · ${t.sea} ⚡`:''}${t.got===t.all?' ✓':''}</small>`;
+  },
   nextHtml(S){
     const n=this.next(S); if(!n) return '';
     const nm=TOPIC_LABEL[n.k]||n.k;
@@ -14321,7 +14329,7 @@ const SkillBook = {
       `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow. The dots under a learned skill count its true strikes so far.</div>`+
       (this.trialKeys().length>=3 && Prefs.d.motion ? `<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of ${Math.min(5, this.trialKeys().length)} skills you have learned</button>` : '')+
       this.nextHtml(S)+
-      S.map(x=>`<div class="skBookStrand">${x.name}</div>`+x.rows.map(r=>r.learned
+      S.map(x=>`<div class="skBookStrand">${x.name}${this.strandTally(x)}</div>`+x.rows.map(r=>r.learned
         ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b><span>${TOPIC_LABEL[r.k]||r.k}${this.pips(r.c)}</span></button>`
         : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
       `</details>`;

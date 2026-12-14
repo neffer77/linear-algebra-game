@@ -94,6 +94,9 @@ module.exports = {
     await sleep(200);
     r = await read(t);
     t.ok('opened, every row is in view and the page still fits a phone', r.open === true && r.shown === r.rows && r.wide, JSON.stringify(r));
+    const sn = await t.ev(() => { const e = document.querySelector('#skillBook .skBookStrand .skStrandN'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText : null, fits: !!b && b.right <= innerWidth + 1 && b.height > 0 }; });
+    t.ok('each strand heading counts its own skills, on a phone', /^\d+ of \d+/.test(sn.text || '') && sn.fits, JSON.stringify(sn));
     const row = await t.ev(() => { const b = document.querySelector('#skillBook button[data-k="powerRule"]'); return b ? b.innerText : ''; });
     t.ok('the power rule row names the Exponent Strike and its topic', /Exponent Strike/.test(row) && /Power Rule/i.test(row), row);
     const dots = await t.ev(() => { const e = document.querySelector('#skillBook button[data-k="powerRule"] .skPips'), b = e && e.getBoundingClientRect();
