@@ -23155,6 +23155,525 @@ const strikeNotes = (() => {
     want(html.includes('🌉 Stone Arches') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[5].why === sq.ex, skey, 'the panel does not raise the arches');
   }
   want(seenArch.size >= 6, 'arches', `the arches met only ${[...seenArch].join(' ')}`);
+  // separable equations as the Parted Ranks, worked again from the riddle
+  let ranksRounds = 0;
+  const seenRanks = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const eq_ = GEN.separable(1 + i % 3), ekey = `ranks#${i}`, es = eq_.strike;
+    ranksRounds++;
+    want(es && es.kind === 'sep', ekey, 'the separable equation parts no ranks');
+    if (!es) continue;
+    const { k, m, a, Y0 } = es, nm = v => String(v).replace('-', '−'), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x);
+    const Q = (x, y = 1) => { if (y < 0) { x = -x; y = -y; } const g = gd(x, y) || 1; return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`;
+    const POW = ['', '', '²', '³', '⁴'], xp = e => e === 0 ? '' : 'x' + POW[e], kc = k === 1 ? '' : k === -1 ? '−' : nm(k);
+    // 1/y = 1/y(0) − k·aᵐ⁺¹/(m + 1), worked by hand
+    const inv0 = Q(Y0[1], Y0[0]), W = Q(k * a ** (m + 1), m + 1), invY = Q(inv0[0] * W[1] - W[0] * inv0[1], inv0[1] * W[1]), y1 = Q(invY[1], invY[0]);
+    seenRanks.add(`${m}${k < 0 ? '-' : '+'}`);
+    want(flat(eq_.q) === `y′ = ${kc}${xp(m)}y², with y(0) = ${sh(Y0)}. What is y when x = ${nm(a)}?` && flat(eq_.a) === sh(y1) && invY[0] !== 0, ekey, `the riddle is ${flat(eq_.q)} = ${flat(eq_.a)}, the ranks give ${sh(y1)}`);
+    const c = Q(k, m + 1), cs = c[1] === 1 ? (c[0] === 1 ? '' : c[0] === -1 ? '−' : nm(c[0])) : `${c[0] < 0 ? '−' : ''}(${Math.abs(c[0])}/${c[1]})`, Wx = `${cs}${xp(m + 1)}`;
+    const wantB = [`y′ = ${kc}${xp(m)}y²,  y(0) = ${sh(Y0)}`, `dy/y² = ${m === 0 ? nm(k) : kc + xp(m)} dx`, `−1/y = ${Wx} + c`,
+      `1/y = ${sh(inv0)} ${c[0] < 0 ? `+ ${Wx.slice(1)}` : `− ${Wx}`}`, `1/y = ${sh(inv0)} ${W[0] < 0 ? `+ ${sh([-W[0], W[1]])}` : `− ${sh(W)}`} = ${sh(invY)}`, sh(y1)];
+    const PR = S.partedRanks(es);
+    beats += PR.length;
+    want(PR.map(x => x.act).join() === 'line,seP,seI,seC,seX,blow', ekey, 'the ranks part out of order');
+    PR.forEach((x, j) => want(S.text(x) === wantB[j], ekey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(PR[4].cap === `March to x = ${nm(a)}.` && PR[4].why.includes(`${Wx} = ${sh(W)}, so 1/y = ${sh(invY)}`) && PR[3].why.includes(`1/y(0) = ${sh(inv0)}`), ekey, 'a ranks caption marches elsewhere');
+    PR.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ekey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: es, ex: eq_.ex }, true, false);
+    want(html.includes('⚔️ Parted Ranks') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[5].why === eq_.ex, ekey, 'the panel does not part the ranks');
+  }
+  want(seenRanks.size >= 5, 'ranks', `the ranks met only ${[...seenRanks].join(' ')}`);
+  // logarithmic differentiation as the Unchained Power, worked again from the riddle
+  let chainRounds2 = 0;
+  const seenChain2 = new Set();
+  for (let i = 0; i < REPS; i++) {
+    const SUPC = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', x: 'ˣ' };
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<sup>(.*?)<\/sup>/g, (_, e) => [...e].map(ch => SUPC[ch] || ch).join('')).replace(/<[^>]+>/g, '');
+    const lq = GEN.logDiff(1 + i % 3), lkey = `unchained#${i}`, ls = lq.strike;
+    chainRounds2++;
+    want(ls && ls.kind === 'logd', lkey, 'logarithmic differentiation breaks no chain');
+    if (!ls) continue;
+    const { k } = ls, kc = k === 1 ? '' : String(k), X = `x${k === 1 ? '' : SUPC[k]}ˣ`, A = `${kc}${X}(ln(x) + 1)`;
+    seenChain2.add(k);
+    want(flat(lq.q) === `d/dx ${X} = ?` && flat(lq.a) === A, lkey, `the riddle is ${flat(lq.q)} = ${flat(lq.a)}, the chain breaks to ${A}`);
+    const wantB = [`y = ${X}`, `ln y = ${kc}x ln(x)`, `y′/y = ${kc}(ln(x) + 1)`, `y′ = y·${kc}(ln(x) + 1)`, A];
+    const U = S.unchained(ls);
+    beats += U.length;
+    want(U.map(x => x.act).join() === 'line,ldL,ldD,ldM,blow', lkey, 'the chain breaks out of order');
+    U.forEach((x, j) => want(S.text(x) === wantB[j], lkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(U[1].why.includes(`ln(${X}) = ${kc}x ln(x)`) && U[2].why.includes(`${kc}x·(1/x) = ${kc}(ln(x) + 1)`) && U[3].why.includes(`what y was, ${X}`), lkey, 'an unchained caption breaks another chain');
+    U.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, lkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ls, ex: lq.ex }, true, false);
+    want(html.includes('⛓️ Unchained Power') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[4].why === lq.ex, lkey, 'the panel does not break the chain');
+  }
+  want(seenChain2.size === 3, 'unchained', `the chain met only ${[...seenChain2].join(' ')}`);
+  // determinant rules as the Royal Decree, worked again from the riddle
+  let decreeRounds = 0;
+  const seenDecree = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const rq = GEN.detRules(1 + i % 3), rkey = `decree#${i}`, rs = rq.strike;
+    decreeRounds++;
+    want(rs && rs.kind === 'detr', rkey, 'the determinant rules issue no decree');
+    if (!rs) continue;
+    const { n, k, dv, fs } = rs, nm = v => String(v).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v), SP = { 2: '²', 3: '³' };
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`;
+    const name = f => f.M + (f.t ? 'ᵀ' : '') + (f.p === -1 ? '⁻¹' : SP[f.p] || ''), expr = (k === -1 ? '−' : nm(k)) + fs.map(name).join('');
+    // det(kM) = kⁿ det M, and each factor by its own rule
+    let ans = Q(k ** n);
+    const vals = fs.map(f => { const v = f.p === -1 ? Q(1, dv[f.M]) : Q(dv[f.M] ** f.p); ans = Q(ans[0] * v[0], ans[1] * v[1]); return v; });
+    fs.forEach(f => seenDecree.add(`${n}${f.p}${f.t ? 't' : ''}`));
+    want(flat(rq.q) === `A and B are ${n}×${n} matrices with det A = ${nm(dv.A)} and det B = ${nm(dv.B)}. What is det(${expr})?` && flat(rq.a) === sh(ans), rkey, `the riddle is ${flat(rq.q)} = ${flat(rq.a)}, the decree seals ${sh(ans)}`);
+    const terms = [`${P(k)}${SP[n]}`, ...fs.map(f => f.p === -1 ? `1/${P(dv[f.M])}` : `${P(dv[f.M])}${SP[f.p] || ''}`)].join(' × ');
+    const wantB = [`det(${expr}),  ${n}×${n}`, `${P(k)}${SP[n]} = ${nm(k ** n)}`, ...fs.map((f, j) => `det ${name(f)} = ${sh(vals[j])}`), terms, sh(ans)];
+    const RD = S.royalDecree(rs);
+    beats += RD.length;
+    want(RD.map(x => x.act).join() === ['line', 'drK', ...fs.map(() => 'drF'), 'drP', 'blow'].join(), rkey, 'the decree is read out of order');
+    RD.forEach((x, j) => want(S.text(x) === wantB[j], rkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(RD[1].cap === `${nm(k)} leaves once per row: ${P(k)}${SP[n]}.` && RD[RD.length - 2].why === `The pieces multiply: ${terms} = ${sh(ans)}.` && fs.every((f, j) => RD[2 + j].why.endsWith(`det ${f.M} = ${nm(dv[f.M])}.`)), rkey, 'a decree caption seals another matrix');
+    RD.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, rkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: rs, ex: rq.ex }, true, false);
+    want(html.includes('👑 Royal Decree') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === rq.ex, rkey, 'the panel does not read the decree');
+  }
+  want(seenDecree.size === 8, 'decree', `the decree met only ${[...seenDecree].join(' ')}`);
+  // inverse trig derivatives as the Crescent Arc, worked again from the riddle
+  let arcRounds2 = 0;
+  const seenArc = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const iq = GEN.invTrigDeriv(1 + i % 3), ikey = `crescent#${i}`, is = iq.strike;
+    arcRounds2++;
+    want(is && is.kind === 'itd', ikey, 'the inverse trig riddle draws no arc');
+    if (!is) continue;
+    const { k, fn } = is, NM = `${{ asin: 'arcsin', acos: 'arccos', atan: 'arctan' }[fn]}(${k}x)`;
+    seenArc.add(fn);
+    // d/dx arcsin u = u′/√(1 − u²), arccos the same with a minus, arctan u′/(1 + u²), here u = kx
+    const bot = fn === 'atan' ? `1 + ${k * k}x²` : `√(1 − ${k * k}x²)`, sg = fn === 'acos' ? '−' : '';
+    const rule = { asin: 'u′/√(1 − u²)', acos: '−u′/√(1 − u²)', atan: 'u′/(1 + u²)' }[fn];
+    want(flat(iq.q) === `d/dx ${NM} = ?` && flat(iq.a) === `${sg}${k}/${bot}`, ikey, `the riddle is ${flat(iq.q)} ${flat(iq.a)}, the arc draws ${sg}${k}/${bot}`);
+    const wantB = [`d/dx ${NM}`, `u = ${k}x,  u′ = ${k}`, rule, `u² = (${k}x)² = ${k * k}x²`, `${sg}${k}/${bot.includes(' ') ? `(${bot})` : bot}`];
+    const CA = S.crescentArc(is);
+    beats += CA.length;
+    want(CA.map(x => x.act).join() === 'line,itU,itR,itS,blow', ikey, 'the arc is drawn out of order');
+    CA.forEach((x, j) => want(S.text(x) === wantB[j], ikey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(CA[1].cap === `Draw out u = ${k}x.` && CA[3].cap === `Square u: ${k * k}x².` && CA[2].cap.startsWith(`The ${NM.slice(0, 6)} rule`) && CA[4].why === `That is the derivative of ${NM}.`, ikey, 'an arc caption names another arc');
+    CA.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ikey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: is, ex: iq.ex }, true, false);
+    want(html.includes('🌙 Crescent Arc') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === iq.ex, ikey, 'the panel does not draw the arc');
+  }
+  want(seenArc.size === 3, 'crescent', `the arc met only ${[...seenArc].join(' ')}`);
+  // parametric derivatives as the Twin Reins, worked again from the riddle
+  let reinRounds = 0;
+  const seenReins = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const pq = GEN.paramDeriv(1 + i % 3), pkey = `reins#${i}`, ps = pq.strike;
+    reinRounds++;
+    want(ps && ps.kind === 'par', pkey, 'the parametric riddle draws no reins');
+    if (!ps) continue;
+    const { X, Y, t0 } = ps, nm = v => String(v).replace('-', '−'), T = nm(t0);
+    const P = (terms) => terms.filter(([c]) => c).map(([c, p], j) => `${c < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${p ? 't' + (p > 1 ? '¹²³⁴'[p - 1] : '') : ''}`).join('') || '0';
+    // the power rule on each term, then the two rates at t₀
+    const D = terms => terms.filter(([, p]) => p > 0).map(([c, p]) => [c * p, p - 1]), val = (terms, t) => terms.reduce((v, [c, p]) => v + c * t ** p, 0);
+    const xr = val(D(X), t0), yr = val(D(Y), t0), gd = (a, b) => b ? gd(b, a % b) : Math.abs(a), g = gd(yr, xr) * (xr < 0 ? -1 : 1), ans = [yr / g, xr / g];
+    const sh = ans[1] === 1 ? nm(ans[0]) : `${nm(ans[0])}/${ans[1]}`;
+    seenReins.add(`${X.length}${Y.length}${ans[1] === 1 ? 'w' : 'f'}`);
+    want(flat(pq.q) === `A curve is traced by x = ${P(X)} and y = ${P(Y)}. What is dy/dx at t = ${T}?` && flat(pq.a) === sh, pkey, `the riddle is ${flat(pq.q)} = ${flat(pq.a)}, the reins draw ${sh}`);
+    const wantB = [`x = ${P(X)},  y = ${P(Y)}`, `dx/dt = ${P(D(X))}`, `dy/dt = ${P(D(Y))}`, `dy/dx = ${nm(yr)}/${xr < 0 ? `(${nm(xr)})` : nm(xr)}`, sh];
+    const TR = S.twinReins(ps);
+    beats += TR.length;
+    want(TR.map(x => x.act).join() === 'line,pmX,pmY,pmD,blow', pkey, 'the reins are drawn out of order');
+    TR.forEach((x, j) => want(S.text(x) === wantB[j], pkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TR[1].cap === `Rein x: at t = ${T}, dx/dt = ${nm(xr)}.` && TR[2].cap === `Rein y: at t = ${T}, dy/dt = ${nm(yr)}.` && TR[4].why === `That is the slope of the curve at t = ${T}.`, pkey, 'a rein caption reads another rate');
+    TR.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, pkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ps, ex: pq.ex }, true, false);
+    want(html.includes('🐎 Twin Reins') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === pq.ex, pkey, 'the panel does not draw the reins');
+  }
+  want(seenReins.size >= 4, 'reins', `the reins met only ${[...seenReins].join(' ')}`);
+  // tangent planes as the Shield on the Hill, worked again from the riddle
+  let hillRounds = 0;
+  const seenHill = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const hq = GEN.tangentPlane(1 + i % 3), hkey = `hill#${i}`, hs = hq.strike;
+    hillRounds++;
+    want(hs && hs.kind === 'tpl', hkey, 'the tangent plane lays no shield');
+    if (!hs) continue;
+    const { a, b, x0, y0 } = hs, nm = v => String(v).replace('-', '−'), pt = `(${nm(x0)}, ${nm(y0)})`, ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
+    // z = f(a, b) + f_x (x − a) + f_y (y − b), with f_x = 2ax and f_y = 2by
+    const z0 = a * x0 * x0 + b * y0 * y0, fx = 2 * a * x0, fy = 2 * b * y0;
+    const term = (c, v, at) => `${c < 0 ? '−' : '+'} ${ab(c)}(${v} ${at < 0 ? '+' : '−'} ${Math.abs(at)})`, plane = `z = ${nm(z0)} ${term(fx, 'x', x0)} ${term(fy, 'y', y0)}`;
+    const f = `${a < 0 ? '−' : ''}${ab(a)}x² ${b < 0 ? '−' : '+'} ${ab(b)}y²`;
+    seenHill.add(`${Math.sign(fx)}${Math.sign(fy)}`);
+    want(hq.q.replace(/<[^>]+>/g, ' ') === `f(x, y) = ${f} What is the tangent plane at ${pt}?` && hq.a === plane, hkey, `the riddle is ${hq.q} = ${hq.a}, the shield lies at ${plane}`);
+    const wantB = [`f(x, y) = ${f}`, `f${pt} = ${nm(z0)}`, `f_x = ${nm(2 * a)}x = ${nm(fx)}`, `f_y = ${nm(2 * b)}y = ${nm(fy)}`, plane];
+    const HS = S.hillShield(hs);
+    beats += HS.length;
+    want(HS.map(x => x.act).join() === 'line,tpH,tpX,tpY,blow', hkey, 'the shield is laid out of order');
+    HS.forEach((x, j) => want(S.text(x) === wantB[j], hkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(HS[1].cap === `It rests at height ${nm(z0)}.` && HS[1].why.endsWith(`(${nm(y0)})² = ${nm(z0)}.`) && HS[2].cap === `Tilt along x: ${nm(fx)}.` && HS[3].cap === `Tilt along y: ${nm(fy)}.`, hkey, 'a shield caption reads another tilt');
+    HS.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, hkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: hs, ex: hq.ex }, true, false);
+    want(html.includes('🛡️ Shield on the Hill') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === hq.ex, hkey, 'the panel does not lay the shield');
+  }
+  want(seenHill.size === 4, 'hill', `the shield met only ${[...seenHill].join(' ')}`);
+  // the multivariable chain rule as the Two Roads, worked again from the riddle
+  let roadRounds2 = 0;
+  const seenRoads = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const cq = GEN.chainMulti(1 + i % 3), ckey = `roads#${i}`, cs = cq.strike;
+    roadRounds2++;
+    want(cs && cs.kind === 'cm', ckey, 'the chain riddle opens no roads');
+    if (!cs) continue;
+    const { m, n, pp, qq } = cs, SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', up = k => String(k).split('').map(c => SP[c]).join('');
+    const pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : up(p)), mono = (c, px, py) => ((c === 1 && (px || py)) ? '' : String(c)) + pw('x', px) + pw('y', py) || '1', tp = (c, p) => p === 0 ? String(c) : (c === 1 ? '' : String(c)) + pw('t', p);
+    // z = xᵐyⁿ with x = tᵖ, y = t^q is t^(mp + nq) all along, and each road carries its own share
+    const K = m * pp + n * qq, Z = mono(1, m, n), X = tp(1, pp), Y = tp(1, qq);
+    seenRoads.add(`${m}${n}`);
+    want(flat(cq.q) === `z = ${Z}, with x = ${X} and y = ${Y}.dz/dt = ?` && cq.a === tp(K, K - 1), ckey, `the riddle is ${flat(cq.q)} ${cq.a}, the roads lead to ${tp(K, K - 1)}`);
+    const wantB = [`z = ${Z},  x = ${X},  y = ${Y}`, `(∂z/∂x)(dx/dt) = ${mono(m, m - 1, n)}·${tp(pp, pp - 1)} = ${tp(m * pp, K - 1)}`, `(∂z/∂y)(dy/dt) = ${mono(n, m, n - 1)}·${tp(qq, qq - 1)} = ${tp(n * qq, K - 1)}`, `${tp(m * pp, K - 1)} + ${tp(n * qq, K - 1)}`, tp(K, K - 1)];
+    const TW = S.twoRoads(cs);
+    beats += TW.length;
+    want(TW.map(x => x.act).join() === 'line,cmX,cmY,cmA,blow', ckey, 'the roads are ridden out of order');
+    TW.forEach((x, j) => want(S.text(x) === wantB[j], ckey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TW[1].cap === `Ride the x road: ${tp(m * pp, K - 1)}.` && TW[2].cap === `Ride the y road: ${tp(n * qq, K - 1)}.` && TW[4].why === `That is dz/dt, how fast z = ${Z} changes as t moves.`, ckey, 'a road caption rides another road');
+    TW.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ckey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: cs, ex: cq.ex }, true, false);
+    want(html.includes('🛤️ Two Roads') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === cq.ex, ckey, 'the panel does not ride the roads');
+  }
+  want(seenRoads.size >= 6, 'roads', `the roads met only ${[...seenRoads].join(' ')}`);
+  // quadratic forms as the Volley, worked again from the riddle
+  let volleyRounds = 0;
+  const seenVolley = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const vq = GEN.quadForm(1 + i % 3), vkey = `volley#${i}`, vs = vq.strike;
+    volleyRounds++;
+    want(vs && vs.kind === 'qf', vkey, 'the quadratic form looses no volley');
+    if (!vs) continue;
+    const { A, x } = vs, n = x.length, nm = v => String(v).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v), X = `⟨${x.map(nm).join(', ')}⟩`;
+    // xᵀAx = Σ aᵢⱼ xᵢ xⱼ over every i and j, worked the long way, and Q is half of it
+    let full = 0;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) full += A[r][c] * x[r] * x[c];
+    let dg = 0; for (let r = 0; r < n; r++) dg += A[r][r] * x[r] * x[r];
+    const pairs = full - dg, ans = full % 2 === 0 ? nm(full / 2) : `${nm(full)}/2`;
+    seenVolley.add(`${n}${full % 2 ? 'f' : 'w'}`);
+    want(A.every((row, r) => row.every((v, c) => v === A[c][r])), vkey, 'the volley is loosed from a matrix that is not symmetric');
+    want(flat(vq.a) === ans && flat(vq.q).endsWith(`x = ${X}. What is Q(x)?`), vkey, `the riddle is ${flat(vq.q)} = ${flat(vq.a)}, the volley lands ${ans}`);
+    const dt = x.map((v, r) => `${P(A[r][r])}·${P(v)}²`).join(' + '), ct = [];
+    for (let r = 0; r < n; r++) for (let c = r + 1; c < n; c++) ct.push(`2·${P(A[r][c])}·${P(x[r])}·${P(x[c])}`);
+    const wantB = [`Q = ½ xᵀAx,  x = ${X}`, `${dt} = ${nm(dg)}`, `${ct.join(' + ')} = ${nm(pairs)}`, `½ × (${nm(dg)} + ${P(pairs)}) = ½ × ${P(full)}`, ans];
+    const VL = S.volley(vs);
+    beats += VL.length;
+    want(VL.map(b => b.act).join() === 'line,qfD,qfC,qfH,blow', vkey, 'the volley is loosed out of order');
+    VL.forEach((b, j) => want(S.text(b) === wantB[j], vkey, `the ${b.act} reads ${S.text(b)}, worked again it is ${wantB[j]}`));
+    want(VL[1].cap === `The diagonal looses: ${nm(dg)}.` && VL[2].cap === `Each pair looses twice: ${nm(pairs)}.` && VL[3].cap === `xᵀAx = ${nm(full)}; Q keeps half.` && VL[4].why === `That is Q(x) for x = ${X}.`, vkey, 'a volley caption counts another volley');
+    VL.forEach(b => { longest = Math.max(longest, b.cap.length); want(b.cap.length <= 40 && b.why.length > 20, vkey, `the ${b.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: vs, ex: vq.ex }, true, false);
+    want(html.includes('🏹 The Volley') && S.run.B.map(b => S.text(b)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === vq.ex, vkey, 'the panel does not loose the volley');
+  }
+  want(seenVolley.size === 4, 'volley', `the volley met only ${[...seenVolley].join(' ')}`);
+  // linear differential equations as the Settling Steed, worked again from the riddle
+  let steedRounds = 0;
+  const seenSteed = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const lq = GEN.linODE(1 + i % 3), lkey = `steed#${i}`, ls = lq.strike;
+    steedRounds++;
+    want(ls && ls.kind === 'lode', lkey, 'the differential equation rides no steed');
+    if (!ls) continue;
+    const { a, b, c, y0, k } = ls, nm = v => String(v).replace('-', '−'), co = v => v === 1 ? '' : String(v);
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, P = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
+    // at rest y′ = 0, so by = c; y = c/b + Ce^(−(b/a)t), and t = 0 gives C = y(0) − c/b
+    const rest = Q(c, b), C = Q(y0 * b - c, b), rate = Q(b, a), rs = rate[1] === 1 ? co(rate[0]) : `(${sh(rate)})`, ans = k ? C : rest, eq = `${co(a)}y′ + ${co(b)}y = ${nm(c)}`;
+    seenSteed.add(`${k}${a === 1 ? 1 : 'a'}${ans[1] === 1 ? 'w' : 'f'}`);
+    want(flat(lq.q).startsWith(`${eq}, with y(0) = ${nm(y0)}. `) && flat(lq.q).endsWith(k ? 'What is C?' : 'What is it?') && flat(lq.a) === sh(ans), lkey, `the riddle is ${flat(lq.q)} = ${flat(lq.a)}, the steed settles ${sh(ans)}`);
+    const wantB = [`${eq},  y(0) = ${nm(y0)}`, `y′ = 0:  ${co(b)}y = ${nm(c)}`, `y = ${sh(rest)} + Ce^(−${rs}t)`, ...(k ? [`C = ${nm(y0)} − ${P(rest)} = ${sh(C)}`] : []), sh(ans)];
+    const SS = S.settlingSteed(ls);
+    beats += SS.length;
+    want(SS.map(x => x.act).join() === ['line', 'leZ', 'leS', ...(k ? ['leC'] : []), 'blow'].join(), lkey, 'the steed settles out of order');
+    SS.forEach((x, j) => want(S.text(x) === wantB[j], lkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(SS[1].cap === `It comes to rest at y = ${sh(rest)}.` && (!k || SS[3].cap === `Start at y(0): C = ${sh(C)}.`) && SS[SS.length - 1].why === (k ? 'That is C, how far from rest the steed set out.' : 'That is the steady value, where y comes to rest.'), lkey, 'a steed caption rests somewhere else');
+    SS.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, lkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ls, ex: lq.ex }, true, false);
+    want(html.includes('🐴 Settling Steed') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === lq.ex, lkey, 'the panel does not settle the steed');
+  }
+  want(seenSteed.size >= 7, 'steed', `the steed met only ${[...seenSteed].join(' ')}`);
+  // Lagrange multipliers as the Aligned Banners, worked again from the riddle
+  let bannerRounds2 = 0;
+  const seenAligned = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const gq = GEN.lagrange(1 + i % 3), gkey = `aligned#${i}`, gs = gq.strike;
+    bannerRounds2++;
+    want(gs && gs.kind === 'lag', gkey, 'the Lagrange riddle flies no banners');
+    if (!gs) continue;
+    const { a, b, p, q, s: c, k } = gs, nm = v => String(v).replace('-', '−'), co = v => v === 1 ? '' : String(v);
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`;
+    const lam = u => u[0] === u[1] ? 'λ' : u[0] === -u[1] ? '−λ' : u[1] === 1 ? `${nm(u[0])}λ` : `(${sh(u)})λ`, sq = u => u[1] === 1 && u[0] >= 0 ? `${sh(u)}²` : `(${sh(u)})²`;
+    const ab = v => Math.abs(v) === 1 ? '' : Math.abs(v), line = `${p < 0 ? '−' : ''}${ab(p)}x ${q < 0 ? '−' : '+'} ${ab(q)}y = ${nm(c)}`, fx = `${co(a)}x² + ${co(b)}y²`;
+    // 2ax = λp and 2by = λq, so x = (p/2a)λ and y = (q/2b)λ; on the line λ(p²/2a + q²/2b) = s
+    const cx = Q(p, 2 * a), cy = Q(q, 2 * b), T = Q(p * p * b + q * q * a, 2 * a * b), L = Q(c * T[1], T[0]);
+    const X = Q(L[0] * cx[0], L[1] * cx[1]), Y = Q(L[0] * cy[0], L[1] * cy[1]);
+    const M = (() => { const x2 = Q(a * X[0] * X[0], X[1] * X[1]), y2 = Q(b * Y[0] * Y[0], Y[1] * Y[1]); return Q(x2[0] * y2[1] + y2[0] * x2[1], x2[1] * y2[1]); })();
+    const ans = [X, L, M][k];
+    seenAligned.add(`${k}${ans[1] === 1 ? 'w' : 'f'}`);
+    want(flat(gq.q).startsWith(`Find the lowest point of f = ${fx} on the line g = ${line}, using`) && flat(gq.a) === sh(ans), gkey, `the riddle is ${flat(gq.q)} = ${flat(gq.a)}, the banners align on ${sh(ans)}`);
+    const wantB = [`f = ${fx}  on  ${line}`, `(${2 * a}x, ${2 * b}y) = λ(${nm(p)}, ${nm(q)})`, `x = ${lam(cx)},  y = ${lam(cy)}`, `${lam(T)} = ${nm(c)}`,
+      ...(k === 0 ? [`x = ${lam(cx)} = ${sh(X)}`] : k === 2 ? [`f = ${co(a)}${sq(X)} + ${co(b)}${sq(Y)}`] : []), sh(ans)];
+    const AB = S.alignedBanners(gs);
+    beats += AB.length;
+    want(AB.map(x => x.act).join() === ['line', 'lgG', 'lgX', 'lgL', ...(k === 1 ? [] : ['lgP']), 'blow'].join(), gkey, 'the banners align out of order');
+    AB.forEach((x, j) => want(S.text(x) === wantB[j], gkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(AB[3].cap === `The line fixes λ = ${sh(L)}.` && AB[AB.length - 1].why === ['That is x at the lowest point on the line.', 'That is λ, how far ∇f stretches ∇g.', 'That is the smallest value f takes on the line.'][k], gkey, 'a banner caption flies another λ');
+    AB.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, gkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: gs, ex: gq.ex }, true, false);
+    want(html.includes('🎏 Aligned Banners') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === gq.ex, gkey, 'the panel does not align the banners');
+  }
+  want(seenAligned.size === 6, 'aligned', `the banners met only ${[...seenAligned].join(' ')}`);
+  // change of basis as the New Colours, worked again from the riddle
+  let colourRounds = 0;
+  const seenColours = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const bq = GEN.changeBasis(1 + i % 3), bkey = `colours#${i}`, bs = bq.strike;
+    colourRounds++;
+    want(bs && bs.kind === 'cob', bkey, 'the change of basis wears no colours');
+    if (!bs) continue;
+    const { p, q, r, s: s4, v, k } = bs, nm = x => String(x).replace('-', '−'), P = x => x < 0 ? `(${nm(x)})` : nm(x), C = ['c₁', 'c₂'];
+    // solve c₁b₁ + c₂b₂ = v by elimination, not Cramer: c₂ from the two rows, then c₁ back from the first
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; };
+    const D = p * s4 - r * q, c2 = Q(p * v[1] - q * v[0], D), c1 = Q(v[0] * c2[1] - r * c2[0], p ? p * c2[1] : 1);
+    const c1b = p ? c1 : Q(v[1] * c2[1] - s4 * c2[0], q * c2[1]);
+    want(c1b[0] * p * c2[1] + c2[0] * r * c1b[1] === v[0] * c1b[1] * c2[1] && c1b[0] * q * c2[1] + c2[0] * s4 * c1b[1] === v[1] * c1b[1] * c2[1], bkey, 'the weights worked again do not build v');
+    const ans = k ? c2 : c1b, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`;
+    seenColours.add(`${k}${ans[1] === 1 ? 'w' : 'f'}`);
+    want(flat(bq.q) === `The basis B is b₁ = (${nm(p)}, ${nm(q)}) and b₂ = (${nm(r)}, ${nm(s4)}). Write v = (${nm(v[0])}, ${nm(v[1])}) as v = c₁b₁ + c₂b₂. What is ${C[k]}?` && flat(bq.a) === sh(ans), bkey, `the riddle is ${flat(bq.q)} = ${flat(bq.a)}, the colours read ${sh(ans)}`);
+    const eq = (x, y, t) => [[x, 'c₁'], [y, 'c₂']].filter(([z]) => z).map(([z, c], j) => `${z < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(z) === 1 ? '' : Math.abs(z)}${c}`).join('').replace(/^ \+ /, '').replace(/^ − /, '−') + ` = ${nm(t)}`;
+    const top = k === 0 ? `${P(v[0])} × ${P(s4)} − ${P(r)} × ${P(v[1])}` : `${P(p)} × ${P(v[1])} − ${P(q)} × ${P(v[0])}`;
+    const wantB = [`(${nm(v[0])}, ${nm(v[1])}) = c₁(${nm(p)}, ${nm(q)}) + c₂(${nm(r)}, ${nm(s4)})`, `${eq(p, r, v[0])},  ${eq(q, s4, v[1])}`, `det P = ${P(p)} × ${P(s4)} − ${P(r)} × ${P(q)} = ${nm(D)}`, `${C[k]} = (${top})/${P(D)}`, sh(ans)];
+    const NC = S.newColours(bs);
+    beats += NC.length;
+    want(NC.map(x => x.act).join() === 'line,cbE,cbD,cbS,blow', bkey, 'the colours are worn out of order');
+    NC.forEach((x, j) => want(S.text(x) === wantB[j], bkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(NC[2].cap === `The colours hold: det P = ${nm(D)}.` && NC[3].cap === `Swap v into column ${k + 1}.` && NC[4].why === `That is ${C[k]}, the weight on b${k ? '₂' : '₁'}.`, bkey, 'a colours caption swaps the other column');
+    NC.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, bkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: bs, ex: bq.ex }, true, false);
+    want(html.includes('🏳️ New Colours') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === bq.ex, bkey, 'the panel does not wear the colours');
+  }
+  want(seenColours.size === 4, 'colours', `the colours met only ${[...seenColours].join(' ')}`);
+  // least squares as the Fair Line, worked again from the riddle
+  let fairRounds = 0;
+  const seenFair = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const fq = GEN.leastSq(1 + i % 3), fkey = `fair#${i}`, fs = fq.strike;
+    fairRounds++;
+    want(fs && fs.kind === 'lsq', fkey, 'the least-squares riddle draws no fair line');
+    if (!fs) continue;
+    const { P: pts, c: askC } = fs, n = pts.length, nm = x => String(x).replace('-', '−'), pn = v => v < 0 ? `(${nm(v)})` : String(v);
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; };
+    const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, B = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
+    // the slope from the deviations about the middle point, not the raw sums: m = Σ(x − x̄)(y − ȳ)/Σ(x − x̄)², scaled by n² to stay whole
+    const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), tot = a => a.reduce((t, v) => t + v, 0), sx = tot(X), sy = tot(Y);
+    const m = Q(tot(pts.map(([x, y]) => (n * x - sx) * (n * y - sy))), tot(X.map(x => (n * x - sx) ** 2)));
+    const c = Q(sy * m[1] - m[0] * sx, n * m[1]);
+    // the fit is best: the misses y − mx − c sum to zero and are blind to x
+    const miss = pts.map(([x, y]) => y * m[1] * n - m[0] * x * n - c[0] * m[1] * n / c[1]);
+    want(tot(miss) === 0 && tot(pts.map(([x], j) => x * miss[j])) === 0, fkey, 'the line worked again is not the least-squares line');
+    const ans = askC ? c : m;
+    seenFair.add(`${askC ? 'c' : 'm'}${ans[1] === 1 ? 'w' : 'f'}`);
+    const ptxt = pts.map(([x, y]) => `(${x}, ${nm(y)})`);
+    want(flat(fq.q) === (askC ? `Where does the least-squares line y = mx + c through the points ${ptxt.join(', ')} cross the y-axis? Find c.` : `Find the slope m of the least-squares line y = mx + c through the points ${ptxt.join(', ')}.`) && flat(fq.a) === sh(ans), fkey, `the riddle is ${flat(fq.q)} = ${flat(fq.a)}, the fair line gives ${sh(ans)}`);
+    const sxy = tot(pts.map(([x, y]) => x * y)), sxx = tot(X.map(x => x * x));
+    const wantB = [ptxt.join('  '), `n = ${n},  Σx = ${sx},  Σy = ${nm(sy)},  Σxy = ${nm(sxy)},  Σx² = ${sxx}`, `m = (${n} × ${pn(sxy)} − ${sx} × ${pn(sy)})/(${n} × ${sxx} − ${sx}²)`,
+      ...(askC ? [`c = ${sh(Q(sy, n))} − ${B(m)} × ${B(Q(sx, n))}`] : []), sh(ans)];
+    const FL = S.fairLine(fs);
+    beats += FL.length;
+    want(FL.map(x => x.act).join() === ['line', 'lsS', 'lsM', ...(askC ? ['lsC'] : []), 'blow'].join(), fkey, 'the fair line is drawn out of order');
+    FL.forEach((x, j) => want(S.text(x) === wantB[j], fkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(FL[2].cap === `Weigh the slope: m = ${sh(m)}.` && FL[FL.length - 1].why === (askC ? 'That is c, where the fair line crosses the y-axis.' : 'That is m, the slope of the fair line.'), fkey, 'a fair line caption weighs another slope');
+    FL.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, fkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: fs, ex: fq.ex }, true, false);
+    want(html.includes('📏 The Fair Line') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === fq.ex, fkey, 'the panel does not draw the fair line');
+  }
+  want(seenFair.size === 4, 'fair', `the fair line met only ${[...seenFair].join(' ')}`);
+  // diagonalisability as the Two Keys, worked again from the matrix
+  let keyRounds = 0;
+  const seenKeys = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<[^>]+>/g, '');
+    const kq = GEN.diagonalisable(1 + i % 3), kkey = `keys#${i}`, ks = kq.strike;
+    keyRounds++;
+    want(ks && ks.kind === 'diag', kkey, 'the diagonalisability riddle carries no keys');
+    if (!ks) continue;
+    const [[a, b], [c, d]] = ks.m, nm = x => String(x).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v);
+    // count the keys: each real eigenvalue brings 2 − rank(A − λI) independent eigenvectors
+    const tr = a + d, dt = a * d - b * c, disc = tr * tr - 4 * dt;
+    const rank = m => m.every(v => v === 0) ? 0 : m[0] * m[3] - m[1] * m[2] === 0 ? 1 : 2;
+    const roots = disc < 0 ? [] : disc === 0 ? [tr / 2] : [(tr - Math.sqrt(disc)) / 2, (tr + Math.sqrt(disc)) / 2];
+    want(roots.every(r => Number.isInteger(r) && r * r - tr * r + dt === 0), kkey, `the eigenvalues ${roots.join(', ')} do not solve λ² − ${tr}λ + ${dt}`);
+    const keys = roots.reduce((t, r) => t + 2 - rank([a - r, b, c, d - r]), 0), open = keys === 2;
+    seenKeys.add(`${open ? 'yes' : 'no'}${Math.sign(disc)}`);
+    want(/diagonalisable over the reals\?$/.test(flat(kq.q)) && flat(kq.a).startsWith(open ? 'Yes' : 'No'), kkey, `the riddle answers ${flat(kq.a)}, the keys say ${open ? 'Yes' : 'No'}`);
+    const lam = tr / 2, LI = lam === 1 ? 'I' : `${P(lam)}I`, lo = (tr - Math.sqrt(Math.abs(disc))) / 2, hi = (tr + Math.sqrt(Math.abs(disc))) / 2;
+    const wantB = [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(d)}]`, `trace = ${nm(tr)},  det = ${nm(dt)}`, `Δ = ${P(tr)}² − 4 × ${P(dt)} = ${nm(disc)}`,
+      ...(disc === 0 ? [`[${nm(a - lam)}, ${nm(b)}; ${nm(c)}, ${nm(d - lam)}] = A − ${LI}`] : []), open ? 'Yes' : 'No'];
+    const TK = S.twoKeys(ks);
+    beats += TK.length;
+    want(TK.map(x => x.act).join() === ['line', 'dgT', 'dgD', ...(disc === 0 ? ['dgC'] : []), 'blow'].join(), kkey, 'the keys are tried out of order');
+    TK.forEach((x, j) => want(S.text(x) === wantB[j], kkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TK[2].cap === `The discriminant: Δ = ${nm(disc)}.` && (disc <= 0 || TK[2].why.includes(`roots, ${nm(lo)} and ${nm(hi)},`)) && TK[TK.length - 1].cap === (open ? 'Two keys turn, strike home!' : keys ? 'Only one key fits, strike home!' : 'No key fits, strike home!'), kkey, 'a key caption turns the wrong lock');
+    TK.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, kkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ks, ex: kq.ex }, true, false);
+    want(html.includes('🗝️ Two Keys') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === kq.ex, kkey, 'the panel does not try the keys');
+  }
+  want(seenKeys.size === 4, 'keys', `the keys met only ${[...seenKeys].join(' ')}`);
+  // the column space as the True Directions, its rank worked again by elimination
+  let dirRounds = 0;
+  const seenDirs = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<[^>]+>/g, '');
+    const cq = GEN.colSpace(1 + i % 3), ckey = `dirs#${i}`, cs = cq.strike;
+    dirRounds++;
+    want(cs && cs.kind === 'col', ckey, 'the column space riddle rides no directions');
+    if (!cs) continue;
+    const A = cs.A, nm = x => String(x).replace('-', '−'), vt = x => `(${x.map(nm).join(', ')})`;
+    // fraction-free elimination: the rank is the number of pivots that survive
+    const M = A.map(r => r.slice()); let rank = 0;
+    for (let col = 0; col < 3 && rank < 3; col++) {
+      const piv = M.findIndex((r, k) => k >= rank && r[col] !== 0);
+      if (piv < 0) continue;
+      [M[rank], M[piv]] = [M[piv], M[rank]];
+      for (let k = rank + 1; k < 3; k++) M[k] = M[k].map((x, c) => x * M[rank][col] - M[rank][c] * M[k][col]);
+      rank++;
+    }
+    want(rank === cs.r && flat(cq.a) === String(rank), ckey, `the riddle says ${flat(cq.a)}, elimination leaves ${rank} pivots`);
+    seenDirs.add(rank);
+    const [u, v, w] = A, term = (c, name, first) => c === 0 ? '' : `${c < 0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(c) === 1 ? '' : Math.abs(c)}${name}`;
+    let mid;
+    if (rank === 1) {
+      // the multiples read from the last entry that is not zero
+      const j = 2 - [...u].reverse().findIndex(x => x !== 0), k2 = v[j] / u[j], k3 = w[j] / u[j];
+      want([0, 1, 2].every(c => v[c] === k2 * u[c] && w[c] === k3 * u[c]), ckey, 'the rows do not ride behind r₁');
+      mid = [`r₂ = ${term(k2, 'r₁', true)},  r₃ = ${term(k3, 'r₁', true)}`];
+    } else if (rank === 2) {
+      const X = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      // the weights from the last pair of entries that fixes them, then checked on all three
+      const [p, q] = [[1, 2], [0, 2], [0, 1]].find(([p, q]) => u[p] * v[q] - u[q] * v[p] !== 0), D = u[p] * v[q] - u[q] * v[p];
+      const sc = (w[p] * v[q] - w[q] * v[p]) / D, tc = (u[p] * w[q] - u[q] * w[p]) / D;
+      want(X.some(x => x) && [0, 1, 2].every(c => w[c] === sc * u[c] + tc * v[c]), ckey, 'r₃ is not built from r₁ and r₂');
+      mid = [`r₁ × r₂ = ${vt(X)}`, `r₃ = ${term(sc, 'r₁', true)}${term(tc, 'r₂', !sc)}`];
+    } else {
+      const det = u[0] * (v[1] * w[2] - v[2] * w[1]) - u[1] * (v[0] * w[2] - v[2] * w[0]) + u[2] * (v[0] * w[1] - v[1] * w[0]);
+      want(det !== 0, ckey, 'three directions with a zero determinant');
+      mid = [`det A = ${nm(det)}`];
+    }
+    const wantB = [`r₁ = ${vt(u)},  r₂ = ${vt(v)},  r₃ = ${vt(w)}`, ...mid, String(rank)];
+    const TD = S.trueDirections(cs);
+    beats += TD.length;
+    want(TD.map(x => x.act).join() === ['line', ...[['csK'], ['csX', 'csC'], ['csD']][rank - 1], 'blow'].join(), ckey, 'the directions are ridden out of order');
+    TD.forEach((x, j) => want(S.text(x) === wantB[j], ckey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TD[TD.length - 1].cap === `${['One', 'Two', 'Three'][rank - 1]} true ${rank === 1 ? 'direction' : 'directions'}, strike home!`, ckey, 'the blow counts other directions');
+    TD.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ckey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: cs, ex: cq.ex }, true, false);
+    want(html.includes('🧭 True Directions') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === cq.ex, ckey, 'the panel does not ride the directions');
+  }
+  want(seenDirs.size === 3, 'dirs', `the directions met only ranks ${[...seenDirs].join(' ')}`);
+  // transformation matrices as the Two Heralds, î and ĵ moved again by the named move itself
+  let heraldRounds = 0;
+  const seenHeralds = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const hq = GEN.transMatrix(1 + i % 3), hkey = `heralds#${i}`, hs = hq.strike;
+    heraldRounds++;
+    want(hs && hs.kind === 'tm', hkey, 'the transformation riddle sends no heralds');
+    if (!hs) continue;
+    const nm = x => String(x).replace('-', '−'), pt = ([x, y]) => `(${nm(x)}, ${nm(y)})`, z = v => v.map(x => x === 0 ? 0 : x);
+    // each move done to a point, with no matrix in sight
+    const k = +((hs.nm.match(/of (\d)$|by (\d)$/) || []).slice(1).find(Boolean) || 0), r = t => p => z([Math.round(p[0] * Math.cos(t) - p[1] * Math.sin(t)), Math.round(p[0] * Math.sin(t) + p[1] * Math.cos(t))]);
+    const MOVE = { 'a rotation by 90° anticlockwise': r(Math.PI / 2), 'a rotation by 180°': r(Math.PI), 'a reflection in the x-axis': p => z([p[0], -p[1]]), 'a reflection in the y-axis': p => z([-p[0], p[1]]),
+      'a reflection in the line y = x': p => [p[1], p[0]], [`a horizontal shear of ${k}`]: p => [p[0] + k * p[1], p[1]], [`a vertical shear of ${k}`]: p => [p[0], p[1] + k * p[0]], [`a scaling by ${k}`]: p => [k * p[0], k * p[1]], 'a projection onto the x-axis': p => [p[0], 0] };
+    const mv = MOVE[hs.nm];
+    want(!!mv, hkey, `no move is known by the name ${hs.nm}`);
+    if (!mv) continue;
+    const I = mv([1, 0]), J = mv([0, 1]);
+    seenHeralds.add(hs.nm.replace(/\d$/, 'k'));
+    want(flat(hq.q) === `Which matrix performs ${hs.nm}?` && flat(hq.a) === `${nm(I[0])} ${nm(I[1])} ${nm(J[0])} ${nm(J[1])}`, hkey, `the riddle answers ${flat(hq.a)}, the heralds land at ${pt(I)} and ${pt(J)}`);
+    const wantB = [hs.nm.replace(/^a /, 'A '), `î = (1, 0) → ${pt(I)}`, `î → ${pt(I)},  ĵ = (0, 1) → ${pt(J)}`, `[${nm(I[0])}, ${nm(J[0])}; ${nm(I[1])}, ${nm(J[1])}]`];
+    const TH = S.twoHeralds(hs);
+    beats += TH.length;
+    want(TH.map(x => x.act).join() === 'line,tmI,tmJ,blow', hkey, 'the heralds ride out of order');
+    TH.forEach((x, j) => want(S.text(x) === wantB[j], hkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TH[1].cap === `î rides to ${pt(I)}.` && TH[2].cap === `ĵ rides to ${pt(J)}.` && TH[1].why.includes(`Under ${hs.nm},`), hkey, 'a herald caption names another post');
+    TH.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, hkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: hs, ex: hq.ex }, true, false);
+    want(html.includes('📯 Two Heralds') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === hq.ex, hkey, 'the panel does not send the heralds');
+  }
+  want(seenHeralds.size === 9, 'heralds', `the heralds met only ${[...seenHeralds].join('; ')}`);
+  // arc length as the Long Walk, the walk paced again step by tiny step
+  let walkRounds = 0;
+  const seenWalks = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const wq = GEN.arcLength(1 + i % 3), wkey = `walk#${i}`, ws = wq.strike;
+    walkRounds++;
+    want(ws && ws.kind === 'arcl', wkey, 'the arc length riddle takes no walk');
+    if (!ws) continue;
+    const { d, a, b, fs } = ws, nm = x => String(x).replace('-', '−'), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), Q = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; };
+    const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, B = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`, val = u => u[0] / u[1];
+    // the slope of f itself, then 4,000 Simpson steps of √(1 + f′²) from a to b
+    const fp = d === 1 ? () => ws.sg * ws.p / ws.q : d === 2 ? x => Math.sqrt(x) : x => x * x / ws.c - ws.c / (4 * x * x);
+    const N = 4000, x0 = val(a), hh = (val(b) - x0) / N, g = x => Math.sqrt(1 + fp(x) ** 2);
+    let sim = g(x0) + g(val(b)); for (let j = 1; j < N; j++) sim += (j % 2 ? 4 : 2) * g(x0 + j * hh); sim *= hh / 3;
+    let ans, mid;
+    if (d === 1) {
+      const { p, q, h, sg, w } = ws, r = Q(h, q);
+      want(p * p + q * q === h * h && val(b) - val(a) === w, wkey, 'the line is not a right triangle walked over its run');
+      ans = Q(h * w, q);
+      mid = [`f′(x) = ${sh(Q(sg * p, q))}`, `√(1 + f′²) = √(1 + ${p * p}/${q * q}) = ${sh(r)}`, `${sh(r)} × ${w}`];
+    } else if (d === 2) {
+      const { A, B: Bv } = ws;
+      want(val(a) === A * A - 1 && val(b) === Bv * Bv - 1, wkey, 'the ends are not one short of squares');
+      ans = Q(2 * (Bv ** 3 - A ** 3), 3);
+      mid = ['f′(x) = √x', '√(1 + f′²) = √(1 + x)', `(2/3)(${Bv}³ − ${A}³)`];
+    } else {
+      const { c } = ws, [cn, cd] = Q(c, 4), over = v => cd === 1 ? `${cn}/${v}` : `${cn}/(${cd}${v})`, dp = c === 1 ? 'x²' : `x²/${c}`, d2 = over('x²');
+      // the antiderivative x³/(3c) − c/(4x) at each end, over one common bottom
+      const G = u => Q(4 * u[0] ** 4 - 3 * c * c * u[1] ** 4, 12 * c * u[0] * u[1] ** 3), gb = G(b), ga = G(a);
+      ans = Q(gb[0] * ga[1] - ga[0] * gb[1], gb[1] * ga[1]);
+      mid = [`f′(x) = ${dp} − ${d2}`, `√(1 + f′²) = ${dp} + ${d2}`, `${sh(gb)} − ${B(ga)}`];
+    }
+    want(Math.abs(sim - val(ans)) < 1e-7, wkey, `the walk paced step by step is ${sim}, the strike lands on ${sh(ans)}`);
+    seenWalks.add(`${d}${ans[1] === 1 ? 'w' : 'f'}`);
+    want(flat(wq.q) === `Find the length of the curve y = ${fs} from x = ${sh(a)} to x = ${sh(b)}.` && flat(wq.a) === sh(ans), wkey, `the riddle is ${flat(wq.q)} = ${flat(wq.a)}, the walk is ${sh(ans)}`);
+    const wantB = [`y = ${fs},  ${sh(a)} ≤ x ≤ ${sh(b)}`, ...mid, sh(ans)];
+    const LW = S.longWalk(ws);
+    beats += LW.length;
+    want(LW.map(x => x.act).join() === 'line,alS,alR,alF,blow', wkey, 'the walk goes out of order');
+    LW.forEach((x, j) => want(S.text(x) === wantB[j], wkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    LW.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, wkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ws, ex: wq.ex }, true, false);
+    want(html.includes('🥾 The Long Walk') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === wq.ex, wkey, 'the panel does not take the walk');
+  }
+  want(seenWalks.size === 5, 'walk', `the walk met only ${[...seenWalks].join(' ')}`);
   want(S.panel({ ex: 'Plain.' }, true, false) === '<div>Plain.</div>', 'plain', 'a topic with no strike does not keep its sentence');
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
@@ -23163,7 +23682,7 @@ const strikeNotes = (() => {
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
   want(!/setInterval|setTimeout/.test(body), 'pace', 'the strike plays itself on a timer');
-  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, flipRounds, wallRounds, temperRounds, guardRounds, shadowRounds, crossRounds3, lengthRounds, comboRounds, doubleRounds, limRounds, gateRounds, endlessRounds, twinStrikeRounds, musterRounds, arcRounds, sandRounds, repeatRounds, scoutRounds, disguiseRounds, notchRounds, steadRounds, lanceRounds, banishRounds, scaleRounds, parallelRounds, wardRounds, honeRounds, compassRounds, duelDRounds, bendRounds, summitRounds, gearRounds, armyRounds, castleRounds, exchangeRounds, shieldSplitRounds, roadRounds, bannerRounds, tileRounds, sweepRounds, portraitRounds, arrowRounds, riderRounds, pavilionRounds, archRounds, beats, longest };
+  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, flipRounds, wallRounds, temperRounds, guardRounds, shadowRounds, crossRounds3, lengthRounds, comboRounds, doubleRounds, limRounds, gateRounds, endlessRounds, twinStrikeRounds, musterRounds, arcRounds, sandRounds, repeatRounds, scoutRounds, disguiseRounds, notchRounds, steadRounds, lanceRounds, banishRounds, scaleRounds, parallelRounds, wardRounds, honeRounds, compassRounds, duelDRounds, bendRounds, summitRounds, gearRounds, armyRounds, castleRounds, exchangeRounds, shieldSplitRounds, roadRounds, bannerRounds, tileRounds, sweepRounds, portraitRounds, arrowRounds, riderRounds, pavilionRounds, archRounds, ranksRounds, chainRounds2, decreeRounds, arcRounds2, reinRounds, hillRounds, roadRounds2, volleyRounds, steedRounds, bannerRounds2, colourRounds, fairRounds, keyRounds, dirRounds, heraldRounds, walkRounds, beats, longest };
 })();
 
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
@@ -49162,7 +49681,7 @@ console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended lengths     ${pad(arcSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the arc length workshop, every line read back off its button and worked again from the curve alone, each length shown checked against a hundred thousand thin steps, exactly one line going wrong at its slip's own line; ${arcSlipNotes.holds.toLocaleString()} lines that hold checked)`);
-console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, ${strikeNotes.flipRounds.toLocaleString()} transposes as the Mirror Ward, ${strikeNotes.wallRounds.toLocaleString()} right angle riddles as the Shield Wall, ${strikeNotes.temperRounds.toLocaleString()} unit vectors as the Temper, ${strikeNotes.guardRounds.toLocaleString()} 3×3 determinants as the Fallen Guard, ${strikeNotes.shadowRounds.toLocaleString()} projections as the Sun Shadow, ${strikeNotes.crossRounds3.toLocaleString()} cross products as Crossed Blades in three, ${strikeNotes.lengthRounds.toLocaleString()} scalar projections as the shadow's length, ${strikeNotes.comboRounds.toLocaleString()} linear combinations as the Banner March, ${strikeNotes.doubleRounds.toLocaleString()} second derivatives as the Double Strike, ${strikeNotes.limRounds.toLocaleString()} polynomial limits as the Siege by Disguise, ${strikeNotes.gateRounds.toLocaleString()} 0/0 limits as the Siege of the gate, ${strikeNotes.endlessRounds.toLocaleString()} limits at infinity as the Endless March, ${strikeNotes.twinStrikeRounds.toLocaleString()} L'Hôpital limits as the Twin Strike, ${strikeNotes.musterRounds.toLocaleString()} geometric series as the Muster, ${strikeNotes.arcRounds.toLocaleString()} angles as the Arc Slash, ${strikeNotes.sandRounds.toLocaleString()} average values as Level the Sand, ${strikeNotes.repeatRounds.toLocaleString()} matrix powers as the Repeat Charge, ${strikeNotes.scoutRounds.toLocaleString()} Euler walks as the Scout Steps, ${strikeNotes.disguiseRounds.toLocaleString()} 2×2 systems by Cramer's Disguise, ${strikeNotes.notchRounds.toLocaleString()} characteristic polynomials as Notch and Crossed Blades, ${strikeNotes.steadRounds.toLocaleString()} eigenvectors as Steadfast, ${strikeNotes.lanceRounds.toLocaleString()} linear approximations as the Lance on the Curve, ${strikeNotes.banishRounds.toLocaleString()} null spaces as the Banish, ${strikeNotes.scaleRounds.toLocaleString()} rank–nullity riddles as the Balance Scale, ${strikeNotes.parallelRounds.toLocaleString()} mean value riddles as the Parallel Lance, ${strikeNotes.wardRounds.toLocaleString()} radii of convergence as the Ward Circle, ${strikeNotes.honeRounds.toLocaleString()} Gram–Schmidt steps as the Hone, ${strikeNotes.compassRounds.toLocaleString()} gradients as the Compass, ${strikeNotes.duelDRounds.toLocaleString()} directional derivatives as the Compass Duel, ${strikeNotes.bendRounds.toLocaleString()} inflection points as the Turning Bend, ${strikeNotes.summitRounds.toLocaleString()} optimisations as the Summit Flag, ${strikeNotes.gearRounds.toLocaleString()} related rates as the Linked Gears, ${strikeNotes.armyRounds.toLocaleString()} growth riddles as the Rising Army, ${strikeNotes.castleRounds.toLocaleString()} logistic riddles as the Castle Wall, ${strikeNotes.exchangeRounds.toLocaleString()} integrations by parts as the Exchange of Arms, ${strikeNotes.shieldSplitRounds.toLocaleString()} partial fractions as the Split Shield, ${strikeNotes.roadRounds.toLocaleString()} improper integrals as the Endless Road, ${strikeNotes.bannerRounds.toLocaleString()} volumes as the Spinning Banner, ${strikeNotes.tileRounds.toLocaleString()} Riemann sums as the Shield Tiles, ${strikeNotes.sweepRounds.toLocaleString()} double integrals as the Two Sweeps, ${strikeNotes.portraitRounds.toLocaleString()} Taylor polynomials as the Portrait, ${strikeNotes.arrowRounds.toLocaleString()} Newton steps as the Tangent Arrow, ${strikeNotes.riderRounds.toLocaleString()} implicit derivatives as the Masked Rider, ${strikeNotes.pavilionRounds.toLocaleString()} trapezoid estimates as the Pavilions, ${strikeNotes.archRounds.toLocaleString()} Simpson estimates as the Stone Arches, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
+console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, ${strikeNotes.flipRounds.toLocaleString()} transposes as the Mirror Ward, ${strikeNotes.wallRounds.toLocaleString()} right angle riddles as the Shield Wall, ${strikeNotes.temperRounds.toLocaleString()} unit vectors as the Temper, ${strikeNotes.guardRounds.toLocaleString()} 3×3 determinants as the Fallen Guard, ${strikeNotes.shadowRounds.toLocaleString()} projections as the Sun Shadow, ${strikeNotes.crossRounds3.toLocaleString()} cross products as Crossed Blades in three, ${strikeNotes.lengthRounds.toLocaleString()} scalar projections as the shadow's length, ${strikeNotes.comboRounds.toLocaleString()} linear combinations as the Banner March, ${strikeNotes.doubleRounds.toLocaleString()} second derivatives as the Double Strike, ${strikeNotes.limRounds.toLocaleString()} polynomial limits as the Siege by Disguise, ${strikeNotes.gateRounds.toLocaleString()} 0/0 limits as the Siege of the gate, ${strikeNotes.endlessRounds.toLocaleString()} limits at infinity as the Endless March, ${strikeNotes.twinStrikeRounds.toLocaleString()} L'Hôpital limits as the Twin Strike, ${strikeNotes.musterRounds.toLocaleString()} geometric series as the Muster, ${strikeNotes.arcRounds.toLocaleString()} angles as the Arc Slash, ${strikeNotes.sandRounds.toLocaleString()} average values as Level the Sand, ${strikeNotes.repeatRounds.toLocaleString()} matrix powers as the Repeat Charge, ${strikeNotes.scoutRounds.toLocaleString()} Euler walks as the Scout Steps, ${strikeNotes.disguiseRounds.toLocaleString()} 2×2 systems by Cramer's Disguise, ${strikeNotes.notchRounds.toLocaleString()} characteristic polynomials as Notch and Crossed Blades, ${strikeNotes.steadRounds.toLocaleString()} eigenvectors as Steadfast, ${strikeNotes.lanceRounds.toLocaleString()} linear approximations as the Lance on the Curve, ${strikeNotes.banishRounds.toLocaleString()} null spaces as the Banish, ${strikeNotes.scaleRounds.toLocaleString()} rank–nullity riddles as the Balance Scale, ${strikeNotes.parallelRounds.toLocaleString()} mean value riddles as the Parallel Lance, ${strikeNotes.wardRounds.toLocaleString()} radii of convergence as the Ward Circle, ${strikeNotes.honeRounds.toLocaleString()} Gram–Schmidt steps as the Hone, ${strikeNotes.compassRounds.toLocaleString()} gradients as the Compass, ${strikeNotes.duelDRounds.toLocaleString()} directional derivatives as the Compass Duel, ${strikeNotes.bendRounds.toLocaleString()} inflection points as the Turning Bend, ${strikeNotes.summitRounds.toLocaleString()} optimisations as the Summit Flag, ${strikeNotes.gearRounds.toLocaleString()} related rates as the Linked Gears, ${strikeNotes.armyRounds.toLocaleString()} growth riddles as the Rising Army, ${strikeNotes.castleRounds.toLocaleString()} logistic riddles as the Castle Wall, ${strikeNotes.exchangeRounds.toLocaleString()} integrations by parts as the Exchange of Arms, ${strikeNotes.shieldSplitRounds.toLocaleString()} partial fractions as the Split Shield, ${strikeNotes.roadRounds.toLocaleString()} improper integrals as the Endless Road, ${strikeNotes.bannerRounds.toLocaleString()} volumes as the Spinning Banner, ${strikeNotes.tileRounds.toLocaleString()} Riemann sums as the Shield Tiles, ${strikeNotes.sweepRounds.toLocaleString()} double integrals as the Two Sweeps, ${strikeNotes.portraitRounds.toLocaleString()} Taylor polynomials as the Portrait, ${strikeNotes.arrowRounds.toLocaleString()} Newton steps as the Tangent Arrow, ${strikeNotes.riderRounds.toLocaleString()} implicit derivatives as the Masked Rider, ${strikeNotes.pavilionRounds.toLocaleString()} trapezoid estimates as the Pavilions, ${strikeNotes.archRounds.toLocaleString()} Simpson estimates as the Stone Arches, ${strikeNotes.ranksRounds.toLocaleString()} separable equations as the Parted Ranks, ${strikeNotes.chainRounds2.toLocaleString()} logarithmic derivatives as the Unchained Power, ${strikeNotes.decreeRounds.toLocaleString()} determinant rules as the Royal Decree, ${strikeNotes.arcRounds2.toLocaleString()} inverse trig derivatives as the Crescent Arc, ${strikeNotes.reinRounds.toLocaleString()} parametric derivatives as the Twin Reins, ${strikeNotes.hillRounds.toLocaleString()} tangent planes as the Shield on the Hill, ${strikeNotes.roadRounds2.toLocaleString()} multivariable chain rules as the Two Roads, ${strikeNotes.volleyRounds.toLocaleString()} quadratic forms as the Volley, ${strikeNotes.steedRounds.toLocaleString()} linear differential equations as the Settling Steed, ${strikeNotes.bannerRounds2.toLocaleString()} Lagrange multipliers as the Aligned Banners, ${strikeNotes.colourRounds.toLocaleString()} changes of basis as the New Colours, ${strikeNotes.fairRounds.toLocaleString()} least-squares lines as the Fair Line, ${strikeNotes.keyRounds.toLocaleString()} diagonalisability riddles as the Two Keys, ${strikeNotes.dirRounds.toLocaleString()} column spaces as the True Directions, ${strikeNotes.heraldRounds.toLocaleString()} transformation matrices as the Two Heralds, ${strikeNotes.walkRounds.toLocaleString()} arc lengths as the Long Walk, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);

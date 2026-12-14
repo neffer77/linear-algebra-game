@@ -705,7 +705,64 @@ module.exports = {
       ['simpson', 'Stone Arches', 'Width ▶', ({ ys, h, a }) => {
         const n = ys.length - 1, gd = (x, y) => y ? gd(y, x % y) : x, fr = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; }, b = fr(a * h[1] + n * h[0], h[1]);
         return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} f(x) dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${fr(h[0], h[1])}`, ys.map((_, j) => j === 0 || j === n ? 1 : j % 2 ? 4 : 2).join(', ')]];
-      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1']]) {
+      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1'],
+      ['separable', 'Parted Ranks', 'Part ▶', ({ k, m, Y0 }) => {
+        const POW = ['', '', '²', '³', '⁴'], xp = e => e === 0 ? '' : 'x' + POW[e], kc = k === 1 ? '' : k === -1 ? '−' : nm(k), y0 = Y0[1] === 1 ? nm(Y0[0]) : `${nm(Y0[0])}/${Y0[1]}`;
+        return [`y′ = ${kc}${xp(m)}y²,  y(0) = ${y0}`, [`dy/y² = ${m === 0 ? nm(k) : kc + xp(m)} dx`]];
+      }, 'the y camp and the x camp part, each integrates its own, and y(0) fixes the constant'],
+      ['logDiff', 'Unchained Power', 'Take ln ▶', ({ k }) => {
+        const kc = k === 1 ? '' : String(k), X = `x${k === 1 ? '' : '¹²³'[k - 1]}ˣ`;
+        return [`y = ${X}`, [`ln y = ${kc}x ln(x)`, `y′/y = ${kc}(ln(x) + 1)`, `y′ = y·${kc}(ln(x) + 1)`, `${kc}${X}(ln(x) + 1)`]];
+      }, 'ln brings the exponent down, both sides are differentiated, and y is multiplied back in'],
+      ['detRules', 'Royal Decree', 'Scalar ▶', ({ n, k, fs }) => {
+        const SP = { 2: '²', 3: '³' }, P = v => v < 0 ? `(${nm(v)})` : nm(v), expr = (k === -1 ? '−' : nm(k)) + fs.map(f => f.M + (f.t ? 'ᵀ' : '') + (f.p === -1 ? '⁻¹' : SP[f.p] || '')).join('');
+        return [`det(${expr}),  ${n}×${n}`, [`${P(k)}${SP[n]} = ${nm(k ** n)}`]];
+      }, 'the scalar leaves once per row, each factor gives up its determinant by its rule, and the decree multiplies them'],
+      ['invTrigDeriv', 'Crescent Arc', 'Draw out u ▶', ({ k, fn }) => {
+        return [`d/dx ${{ asin: 'arcsin', acos: 'arccos', atan: 'arctan' }[fn]}(${k}x)`, [`u = ${k}x,  u′ = ${k}`, { asin: 'u′/√(1 − u²)', acos: '−u′/√(1 − u²)', atan: 'u′/(1 + u²)' }[fn], `u² = (${k}x)² = ${k * k}x²`]];
+      }, 'the inner u is drawn out, the arc names its own rule, and u is squared into its place'],
+      ['paramDeriv', 'Twin Reins', 'Rein x ▶', ({ X, Y }) => {
+        const P = terms => terms.filter(([c]) => c).map(([c, p], j) => `${c < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${p ? 't' + (p > 1 ? '¹²³⁴'[p - 1] : '') : ''}`).join('') || '0';
+        const D = terms => terms.filter(([, p]) => p > 0).map(([c, p]) => [c * p, p - 1]);
+        return [`x = ${P(X)},  y = ${P(Y)}`, [`dx/dt = ${P(D(X))}`, `dy/dt = ${P(D(Y))}`]];
+      }, 'x and y each ride on t, both reins are pulled to their rates, and dy/dx is the y rate over the x rate'],
+      ['tangentPlane', 'Shield on the Hill', 'Rest ▶', ({ a, b, x0, y0 }) => {
+        const ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
+        return [`f(x, y) = ${a < 0 ? '−' : ''}${ab(a)}x² ${b < 0 ? '−' : '+'} ${ab(b)}y²`, [`f(${nm(x0)}, ${nm(y0)}) = ${nm(a * x0 * x0 + b * y0 * y0)}`, `f_x = ${nm(2 * a)}x = ${nm(2 * a * x0)}`, `f_y = ${nm(2 * b)}y = ${nm(2 * b * y0)}`]];
+      }, 'the shield rests at the surface height, tilts with f_x and with f_y, and lies flat as the tangent plane'],
+      ['chainMulti', 'Two Roads', 'Ride x ▶', ({ m, n, pp, qq }) => {
+        const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', up = k => String(k).split('').map(c => SP[c]).join(''), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : up(p));
+        const mono = (c, px, py) => ((c === 1 && (px || py)) ? '' : String(c)) + pw('x', px) + pw('y', py) || '1', tp = (c, p) => p === 0 ? String(c) : (c === 1 ? '' : String(c)) + pw('t', p), K = m * pp + n * qq;
+        return [`z = ${mono(1, m, n)},  x = ${tp(1, pp)},  y = ${tp(1, qq)}`, [`(∂z/∂x)(dx/dt) = ${mono(m, m - 1, n)}·${tp(pp, pp - 1)} = ${tp(m * pp, K - 1)}`, `(∂z/∂y)(dy/dt) = ${mono(n, m, n - 1)}·${tp(qq, qq - 1)} = ${tp(n * qq, K - 1)}`, `${tp(m * pp, K - 1)} + ${tp(n * qq, K - 1)}`]];
+      }, 'each road from t to z is ridden, its partial times its rate, and the two shares are added'],
+      ['quadForm', 'The Volley', 'Diagonal ▶', ({ A, x }) => {
+        const P = v => v < 0 ? `(${nm(v)})` : nm(v), dg = x.reduce((t, v, r) => t + A[r][r] * v * v, 0);
+        return [`Q = ½ xᵀAx,  x = ⟨${x.map(nm).join(', ')}⟩`, [`${x.map((v, r) => `${P(A[r][r])}·${P(v)}²`).join(' + ')} = ${nm(dg)}`]];
+      }, 'the diagonal looses at each square, every pair looses twice, and Q keeps half of the volley'],
+      ['linODE', 'Settling Steed', 'Rest ▶', ({ a, b, c, y0 }) => {
+        const co = v => v === 1 ? '' : String(v);
+        return [`${co(a)}y′ + ${co(b)}y = ${nm(c)},  y(0) = ${nm(y0)}`, [`y′ = 0:  ${co(b)}y = ${nm(c)}`]];
+      }, 'the steed comes to rest where y′ = 0, every path fades to that rest, and y(0) fixes how far off it began'],
+      ['lagrange', 'Aligned Banners', 'Align ▶', ({ a, b, p, q, s }) => {
+        const co = v => v === 1 ? '' : String(v), ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
+        return [`f = ${co(a)}x² + ${co(b)}y²  on  ${p < 0 ? '−' : ''}${ab(p)}x ${q < 0 ? '−' : '+'} ${ab(q)}y = ${nm(s)}`, [`(${2 * a}x, ${2 * b}y) = λ(${nm(p)}, ${nm(q)})`]];
+      }, 'the two gradients are aligned, x and y are read in λ, and the line fixes λ'],
+      ['changeBasis', 'New Colours', 'Two rows ▶', ({ p, q, r, s, v }) => {
+        const eq = (x, y, t) => [[x, 'c₁'], [y, 'c₂']].filter(([z]) => z).map(([z, c], j) => `${z < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(z) === 1 ? '' : Math.abs(z)}${c}`).join('').replace(/^ \+ /, '').replace(/^ − /, '−') + ` = ${nm(t)}`;
+        return [`(${nm(v[0])}, ${nm(v[1])}) = c₁(${nm(p)}, ${nm(q)}) + c₂(${nm(r)}, ${nm(s)})`, [`${eq(p, r, v[0])},  ${eq(q, s, v[1])}`]];
+      }, 'v is dressed in the basis, one equation per row, and v is swapped into the column whose weight is asked'],
+      ['leastSq', 'The Fair Line', 'Tally ▶', ({ P }) => {
+        const t = f => P.reduce((a, p) => a + f(p), 0);
+        return [P.map(([x, y]) => `(${x}, ${nm(y)})`).join('  '), [`n = ${P.length},  Σx = ${t(p => p[0])},  Σy = ${nm(t(p => p[1]))},  Σxy = ${nm(t(([x, y]) => x * y))},  Σx² = ${t(([x]) => x * x)}`]];
+      }, 'the sums are tallied, the slope is weighed from them, and for c the line is hung through the middle point'],
+      ['diagonalisable', 'Two Keys', 'Trace ▶', ({ m }) => [`[${nm(m[0][0])}, ${nm(m[0][1])}; ${nm(m[1][0])}, ${nm(m[1][1])}]`, [`trace = ${nm(m[0][0] + m[1][1])},  det = ${nm(m[0][0] * m[1][1] - m[0][1] * m[1][0])}`]],
+        'trace and determinant give the discriminant, a repeated root is tested on A − λI, and two keys open it'],
+      ['colSpace', 'True Directions', st => ['Ride ▶', 'Cross ▶', 'Determinant ▶'][st.r - 1], ({ A }) => [A.map((x, i) => `r${'₁₂₃'[i]} = (${x.map(nm).join(', ')})`).join(',  '), []],
+        'the rows are ridden one by one, a follower adds no direction, and the count of true directions is the dimension'],
+      ['transMatrix', 'Two Heralds', 'Send î ▶', ({ m, nm: name }) => [name.replace(/^a /, 'A '), [`î = (1, 0) → (${nm(m[0][0])}, ${nm(m[1][0])})`, `î → (${nm(m[0][0])}, ${nm(m[1][0])}),  ĵ = (0, 1) → (${nm(m[0][1])}, ${nm(m[1][1])})`]],
+        'î rides to where the move sends it, ĵ follows, and the two posts stand side by side as the columns'],
+      ['arcLength', 'The Long Walk', 'Slope ▶', ({ fs, a, b }) => [`y = ${fs},  ${a[1] === 1 ? nm(a[0]) : `${nm(a[0])}/${a[1]}`} ≤ x ≤ ${b[1] === 1 ? nm(b[0]) : `${nm(b[0])}/${b[1]}`}`, []],
+        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -716,7 +773,7 @@ module.exports = {
       const [label, seen] = expect(st);
       const hd = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
         label: document.getElementById('skStage').getAttribute('aria-label') }));
-      t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === go && hd.label === label, JSON.stringify(hd));
+      t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === (typeof go === 'function' ? go(st) : go) && hd.label === label, JSON.stringify(hd));
       const got = [];
       for (let i = 1; i <= seen.length; i++) {
         await tap(t); await sleep(60);
