@@ -1,13 +1,13 @@
-{"change":"Shield Tiles",
+{"change":"Two Sweeps",
 "mutations":[
-{"name":"the limits run to n","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₀ⁿ x${P} dx`, 'num gold')","run":"verify"},
-{"name":"the limits start at 1","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₁¹ x${P} dx`, 'num gold')","run":"verify"},
-{"name":"the power is lost","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk('∫₀¹ x dx', 'num gold')","run":"verify"},
-{"name":"the dx is lost","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₀¹ x${P}`, 'num gold')","run":"verify"},
-{"name":"the width becomes x","find":"{act:'rsW', toks:tk('1/n → dx')","replace":"{act:'rsW', toks:tk('1/n → x')","run":"verify"},
-{"name":"the place sweeps 1 to n","find":"{act:'rsX', toks:tk('i/n → x, from 0 to 1')","replace":"{act:'rsX', toks:tk('i/n → x, from 1 to n')","run":"verify"},
-{"name":"the height keeps one power too many","find":"{act:'rsF', toks:tk(`(i/n)${P} → x${P}`)","replace":"{act:'rsF', toks:tk(`(i/n)${P} → x${sup(k+1)}`)","run":"verify"},
-{"name":"the height caption reads the wrong curve","find":"cap:`The height becomes x${P}.`","replace":"cap:'The height becomes x.'","run":"verify"},
-{"name":"the place and the height swap","find":"{act:'rsX', toks:","replace":"{act:'rsF', toks:","run":"verify"},
-{"name":"the Riemann sum posts no tiles","find":"    strike:{kind:'rs', k},   // the shield tiles\n","replace":"","run":"verify"}
+{"name":"the y sweep forgets to raise the power","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=a**(m+1), B=b**n, f=","run":"verify"},
+{"name":"the x sweep forgets to raise the power","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=a**m, B=b**(n+1), f=","run":"verify"},
+{"name":"the limits swap between the variables","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=b**(m+1), B=a**(n+1), f=","run":"verify"},
+{"name":"the denominators are added","find":"P=A*B, Q=(m+1)*(n+1), gq=gcd(P, Q);","replace":"P=A*B, Q=m+n+1, gq=gcd(P, Q);","run":"verify"},
+{"name":"the stack adds instead of multiplying","find":"P=A*B, Q=(m+1)*(n+1), gq=gcd(P, Q);","replace":"P=A*(n+1)+B*(m+1), Q=(m+1)*(n+1), gq=gcd(P, Q);","run":"verify"},
+{"name":"a sweep of 1 lands on 1","find":"k===0 ? `∫₀^${lim} 1 d${v} = ${lim}`","replace":"k===0 ? `∫₀^${lim} 1 d${v} = 1`","run":"verify"},
+{"name":"the forge divides by the old power","find":"`∫₀^${lim} ${F} d${v} = ${lim}${sup(k+1)}/${k+1} = ${sh(N, k+1)}`","replace":"`∫₀^${lim} ${F} d${v} = ${lim}${sup(k+1)}/${k} = ${sh(N, k)}`","run":"verify"},
+{"name":"the first caption reads the x sweep","find":"cap:`First sweep, across y: ${sh(B, n+1)}.`","replace":"cap:`First sweep, across y: ${sh(A, m+1)}.`","run":"verify"},
+{"name":"the sweeps come out of order","find":"{act:'dsY', toks:","replace":"{act:'dsX', toks:","run":"verify"},
+{"name":"the double integral posts no sweeps","find":"    strike:{kind:'dbl', m, n, a, b},   // the two sweeps\n","replace":"","run":"verify"}
 ]}
