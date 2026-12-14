@@ -2214,7 +2214,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ARC LENGTH WORKSHOP ============ -->
   <div class="screen" id="s-arclen">
     <div class="panel"><h2>🧵 Arc Length Workshop</h2><div class="sub">How long is a curve? Lay straight chords along it, measure each by Pythagoras, √(run² + rise²), and add them up. More chords hug the curve closer, and the total climbs toward the true length, ∫ √(1 + f′(x)²) dx.</div></div>
-    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, or call whether a claimed length is longer, exact or shorter"></div>
+    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, call whether a claimed length is longer, exact or shorter, or find the slip"></div>
     <div class="panel">
       <div id="alqBox"></div>
       <div id="arcwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -22187,7 +22187,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧵 Arc Length Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Lay straight chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double the chords and watch the total climb toward the true length, ∫ √(1 + f′²) dx, and measure π/2 with nothing but right triangles. Then turn it round: see a curve, and pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Lay chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double them and watch the total climb to the true length, ∫ √(1 + f′²) dx, and measure π/2 with right triangles alone. Then turn it round: see a curve, and pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter. Or find the slip in a length set up.</div>
          <button class="btn sm" id="tomeArcLen" style="width:auto;margin-top:8px" onclick="ArcLen.open()">Open the arc length workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -51260,6 +51260,115 @@ const ArcTurn = {
     return out;
   }
 };
+/* ---------- Find the slip: a curve's length set up in four lines ----------
+   The arc length workshop's fourth mode. A curve f(x) = c·xᵖ and an interval,
+   and its length set up in four lines: f′ found, f′ squared, the 1 added,
+   and the root taken under the integral, with the length worked out to two
+   places. One line has a slip people make, and every line after it follows
+   from it: the power left where it was, the number squared but not the
+   power, the 1 dropped, or the root left off. Tap the line that goes wrong.
+   A line that holds is shut and says why; the slip found is named and put
+   right, with the length. Nothing is saved, and there is no clock. */
+const ArcSlip = {
+  SLIPS:['noLow','coefOnly','noOne','noRoot'],
+  RULE:'A tiny step along y = f(x) runs dx and rises f′(x) dx, so by Pythagoras it is √(1 + f′(x)²) dx long, and the length from a to b is ∫ₐᵇ √(1 + f′(x)²) dx. Find f′, square all of it, add 1 and take the root. The length is set up line by line, and one line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  MAX:300,
+  at(s){ return {noLow:0, coefOnly:1, noOne:2, noRoot:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d*d, E=s==='coefOnly' ? q : 2*q, one=s!=='noOne', root=s!=='noRoot';
+    const g=x=>{ const u=(one?1:0)+K*x**E; return root ? Math.sqrt(u) : u; };
+    // Simpson's rule with 2000 strips: far finer than the two places shown
+    const N=2000, h=(S.b-S.a)/N; let sum=g(S.a)+g(S.b);
+    for(let i=1;i<N;i++) sum+=(i%2 ? 4 : 2)*g(S.a+i*h);
+    return {d, q, K, E, one, root, V:sum*h/3};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  two(v){ return neg(Number(v.toFixed(2))).replace(/^(−?\\d+)$/,'$1.00').replace(/^(−?\\d+\\.\\d)$/,'$10'); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(c.V>this.MAX || r.V>this.MAX) return false;
+    return this.two(c.V)!==this.two(r.V);                               // the slip lands on another length
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [c,p]=ArcPick.CURVES[R.i(0,ArcPick.CURVES.length-1)], a=R.i(0,1), S={c, p, a, b:a+R.i(1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{noLow:{c:1,p:2,a:0,b:1}, coefOnly:{c:1,p:2,a:0,b:2}, noOne:{c:1,p:3,a:0,b:1}, noRoot:{c:1,p:2,a:0,b:1}},
+  same(A,B){ return [A.c,A.p,A.a,A.b].join()===[B.c,B.p,B.a,B.b].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  t(k,e){ return ArcPick.term(k,e); },
+  ends(S){ return \`∫\${ArcPick.SB[S.a]}\${sup(S.b)}\`; },
+  l1(S,v){ return \`f′(x) = \${this.t(v.d,v.q)}\`; },
+  l2(S,v){ return \`f′(x)² = (\${this.t(v.d,v.q)})² = \${this.t(v.K,v.E)}\`; },
+  l3(S,v){ return \`1 + f′(x)² = \${v.one ? '1 + ' : ''}\${this.t(v.K,v.E)}\`; },
+  l4(S,v){ const u=(v.one ? '1 + ' : '')+this.t(v.K,v.E);
+    return \`L = \${this.ends(S)} \${v.root ? \`√(\${u})\` : \`(\${u})\`} dx ≈ \${this.two(v.V)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: f(x) = \${ArcPick.fs(S)} brings the \${S.p} down in front and lowers the power by one: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: squaring squares the number and doubles the power: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: it keeps the 1 that the run dx brings: \${L[2]}.\`;
+    return \`Line 4 holds: each step is √(1 + f′(x)²) dx long, root and all: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_);
+    if(S.slip==='noLow') return \`Line 1 is the slip: it leaves the power at \${S.p}. f(x) = \${ArcPick.fs(S)} brings the \${S.p} down and lowers the power to \${S.p-1}, so \${this.l1(R_,r)}.\`;
+    if(S.slip==='coefOnly') return \`Line 2 is the slip: it squares the number but not the power. Squaring doubles the power too, so \${this.l2(R_,r)}.\`;
+    if(S.slip==='noOne') return \`Line 3 is the slip: it drops the 1. A step runs dx across as well as f′(x) dx up, so \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it leaves off the root. Each step is √(1 + f′(x)²) dx long, so \${this.l4(R_,r).replace(/ ≈ .*$/,'')}.\`;
+  },
+  worked(S){ return \`\${this.named(S)} Done right, the curve is about \${this.two(this.carry(this.right(S)).V)} long. Here is a new curve.\`; },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('ARC MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    ArcLen.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="alsQ" style="text-align:center;font-size:16px;margin-bottom:2px">How long is the curve f(x) = \${ArcPick.fs(S)}, from x = \${S.a} to x = \${S.b}?</div>\`;
+    out+=\`<div id="alsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ArcSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="alsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The arc length workshop: measuring a curve with chords ----------
    Lay straight chords along a curve, measure each one by Pythagoras,
    √(run² + rise²), and add them up. A line (3/4)x from 0 to 4, the cubic
@@ -51362,11 +51471,11 @@ const ArcLen = {
   tab:'hand', // chords by hand, or which integral
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length'],['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter']]
+    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length'],['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter'],['slip','🔎 Find the slip','See a curve\\'s length set up in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="ArcLen.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['arcwSets','arcwFig','arcwMoveRow','arcwRead','arcwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : ArcTurn.html();
+    document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : this.tab==='turn' ? ArcTurn.html() : ArcSlip.html();
     if(pick) return;
     document.getElementById('arcwSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="ArcLen.pick(\${i})" aria-label="Measure \${s.name}">\${s.btn}</button>\`).join('');

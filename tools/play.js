@@ -356,6 +356,7 @@ const SUITES = [
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
   require('./play/pathslip'), // find the slip: the line where dz/dt worked out goes wrong
   require('./play/arcturn'),       // the arc length workshop's Longer or shorter? mode, played through its buttons
+  require('./play/arcslip'),       // a curve's length set up in four lines, find the line that goes wrong
   require('./play/reckon'),      // under every open fight, the blows that fell it and the blows that would fell you
   require('./play/arms'),        // the knight in the fight is drawn in the blade and armour they wear
   require('./play/scars'),       // a crack opens across the foe for each quarter of its health lost

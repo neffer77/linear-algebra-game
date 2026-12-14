@@ -46,7 +46,7 @@ module.exports = {
     await t.tap('tomeArcLen');
     t.eq('the arc length workshop opens', await t.screen(), 's-arclen');
     await t.tapText(/Longer or shorter\?/);
-    t.eq('longer or shorter is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('longer or shorter is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('laying chords by hand steps aside', away);
 
