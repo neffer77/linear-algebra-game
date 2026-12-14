@@ -1,70 +1,64 @@
 {
- "change": "Crossed Blades for 2×2 determinants, and the tangent's disguise",
+ "change": "The Cavalry Charge for a matrix times a vector",
  "mutations": [
   {
-   "name": "the gold slash crosses the wrong diagonal",
-   "find": "const [[a, b], [c, d]]=s.m, ad=a*d, bc=b*c,",
-   "replace": "const [[a, b], [c, d]]=s.m, ad=b*c, bc=a*d,",
+   "name": "the rows ride down the columns",
+   "find": "R=[[a, b], [c, d]], S=R.map(",
+   "replace": "R=[[a, c], [b, d]], S=R.map(",
    "run": "verify"
   },
   {
-   "name": "the cleave adds the red product",
-   "find": "toks:[...M, eq, {...g, t:neg(ad-bc)}], cap:",
-   "replace": "toks:[...M, eq, {...g, t:neg(ad+bc)}], cap:",
+   "name": "the second pair meets the first entry",
+   "find": "S=R.map(([p, q])=>p*x+q*y);",
+   "replace": "S=R.map(([p, q])=>p*x+q*x);",
    "run": "verify"
   },
   {
-   "name": "a negative red product loses its brackets",
-   "find": "r={k:'r', t:bc<0 ? `(${neg(bc)})` : neg(bc), cls:'num redm'}",
-   "replace": "r={k:'r', t:neg(bc), cls:'num redm'}",
+   "name": "the clash adds the wrong products",
+   "find": "cap:`Clash: ${neg(p*x)} + ${P(q*y)} = ${neg(S[r])}.`",
+   "replace": "cap:`Clash: ${neg(p*y)} + ${P(q*x)} = ${neg(S[r])}.`",
    "run": "verify"
   },
   {
-   "name": "the red slash names the gold numbers",
-   "find": "cap:`Red slash: ${neg(b)} × ${P(c)} = ${neg(bc)}.`",
-   "replace": "cap:`Red slash: ${neg(a)} × ${P(d)} = ${neg(bc)}.`",
+   "name": "the wrong row glows",
+   "find": "cls:'num'+(Math.floor(i/2)===r ? ' link' : '')",
+   "replace": "cls:'num'+(i%2===r ? ' link' : '')",
    "run": "verify"
   },
   {
-   "name": "the red slash is drawn with the gold",
-   "find": "{act:'slashG', slash:['g'], toks:[...M, eq, g]",
-   "replace": "{act:'slashG', slash:['g', 'r'], toks:[...M, eq, g]",
+   "name": "a landed entry is forgotten",
+   "find": "const cell=(r, done)=>r<done ?",
+   "replace": "const cell=(r, done)=>r<done-1 ?",
    "run": "verify"
   },
   {
-   "name": "the minus is not red",
-   "find": "mi={k:'mi', t:' − ', cls:'sgn redm'}",
-   "replace": "mi={k:'mi', t:' − ', cls:'sgn'}",
+   "name": "a negative partner loses its brackets",
+   "find": "`${P(R[r][0])}·${P(x)} + ${P(R[r][1])}·${P(y)}`",
+   "replace": "`${P(R[r][0])}·${neg(x)} + ${P(R[r][1])}·${P(y)}`",
    "run": "verify"
   },
   {
-   "name": "the blades skip the cleave",
-   "find": "      {act:'cleave', slash:['g', 'r'],",
-   "replace": "      {act:'slashR', slash:['g', 'r'],",
+   "name": "the bottom row never charges",
+   "find": "    [0, 1].forEach(r=>{\n      const [p, q]=R[r];",
+   "replace": "    [0].forEach(r=>{\n      const [p, q]=R[r];",
    "run": "verify"
   },
   {
-   "name": "the matrix is read in columns",
-   "find": "M=[a, b, c, d].map((v, i)=>({k:'m'+i,",
-   "replace": "M=[a, c, b, d].map((v, i)=>({k:'m'+i,",
+   "name": "the answer column is read bottom first",
+   "find": ", O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell).map(k=>k.t);",
+   "replace": ", O=T.filter(k=>k.row==='O').sort((p, q)=>q.cell-p.cell).map(k=>k.t);",
    "run": "verify"
   },
   {
-   "name": "the determinant riddle carries no blades",
-   "find": "    strike:{kind:'det', m:A},\n",
+   "name": "the matrix-vector riddle carries no charge",
+   "find": "    strike:{kind:'mv', m:A, v},",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "the panel draws the determinant as a plain strike",
-   "find": " : s.kind==='det' ? this.crossed(s) : this.beats(s.t)",
+   "name": "the charge is played as a plain strike",
+   "find": " : s.kind==='mv' ? this.cavalry(s) : this.beats(s.t)",
    "replace": " : this.beats(s.t)",
-   "run": "verify"
-  },
-  {
-   "name": "the tangent loses its disguise",
-   "find": "    strike:{kind:'at', t, a},   // the slope",
-   "replace": "    strike:{kind:'power', t},   // the slope",
    "run": "verify"
   }
  ]
