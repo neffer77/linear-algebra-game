@@ -1,63 +1,63 @@
 {
-  "change": "Level Ground: critical points come alive",
+  "change": "The Third Field: area under a curve comes alive",
   "mutations": [
     {
-      "name": "bracket sign flipped",
-      "find": "const {a, b}=s, br=r=>`(x ${r<0 ? '+' : '−'} ${Math.abs(r)})`",
-      "replace": "const {a, b}=s, br=r=>`(x ${r<0 ? '−' : '+'} ${Math.abs(r)})`",
+      "name": "cube is a squared",
+      "find": "const {a}=s, c=a*a*a, g=c%3===0",
+      "replace": "const {a}=s, c=a*a, g=c%3===0",
       "run": "verify"
     },
     {
-      "name": "root sign flipped",
-      "find": "tk(`${br(a).slice(1, -1)} = 0,  x = ${neg(a)}`, 'la')",
-      "replace": "tk(`${br(a).slice(1, -1)} = 0,  x = ${neg(-a)}`, 'la')",
+      "name": "whole test flipped",
+      "find": "toks:g ? [tk(String(c/3), 'tf', 'num gold')]",
+      "replace": "toks:!g ? [tk(String(c/3), 'tf', 'num gold')]",
       "run": "verify"
     },
     {
-      "name": "second root is first",
-      "find": "tk(`${br(b).slice(1, -1)} = 0,  x = ${neg(b)}`, 'lb')",
-      "replace": "tk(`${br(b).slice(1, -1)} = 0,  x = ${neg(a)}`, 'lb')",
+      "name": "divide by 2",
+      "find": "{k:'fb', t:'3', cls:'num gold', row:'b'}",
+      "replace": "{k:'fb', t:'2', cls:'num gold', row:'b'}",
       "run": "verify"
     },
     {
-      "name": "3 called a root",
-      "find": "{act:'crT', toks:[tk('3 ≠ 0', 'l3')]",
-      "replace": "{act:'crT', toks:[tk('x = 3', 'l3')]",
+      "name": "antiderivative wrong",
+      "find": "toks:[tk('F(x) = x³/3', 'tR')]",
+      "replace": "toks:[tk('F(x) = x³', 'tR')]",
       "run": "verify"
     },
     {
-      "name": "blow adds roots",
-      "find": "toks:[tk(`x = ${neg(a)} and x = ${neg(b)}`, 'lg', 'num gold')]",
-      "replace": "toks:[tk(`x = ${neg(a+b)}`, 'lg', 'num gold')]",
+      "name": "upper bound off by one",
+      "find": "toks:[tk(`∫₀${sup(a)} x² dx`)]",
+      "replace": "toks:[tk(`∫₀${sup(a+1)} x² dx`)]",
       "run": "verify"
     },
     {
-      "name": "caption first",
-      "find": "cap:`First bracket falls: x = ${neg(a)}.`",
-      "replace": "cap:`First bracket falls: x = ${neg(b)}.`",
+      "name": "edge names wrong bound",
+      "find": "toks:[tk(`F(${a}) − F(0) = ${a}³/3 − 0`, 'tE')]",
+      "replace": "toks:[tk(`F(${a}) − F(0) = ${a}²/3 − 0`, 'tE')]",
       "run": "verify"
     },
     {
-      "name": "caption second",
-      "find": "cap:`Second bracket falls: x = ${neg(b)}.`",
-      "replace": "cap:`Second bracket falls: x = ${neg(-b)}.`",
+      "name": "cube token wrong",
+      "find": "toks:[tk(`${a}³ = ${c}`, 'tC')]",
+      "replace": "toks:[tk(`${a}³ = ${c+1}`, 'tC')]",
       "run": "verify"
     },
     {
-      "name": "crB dropped",
-      "find": "      {act:'crB', toks:",
-      "replace": "      ...[]&&{act:'crB', toks:",
+      "name": "cube caption wrong",
+      "find": "cap:`${a} cubed is ${c}.`",
+      "replace": "cap:`${a} cubed is ${3*a}.`",
       "run": "verify"
     },
     {
       "name": "kind label",
-      "find": "crit:'⛳ Level Ground'",
-      "replace": "crit:'⛳ Flat Ground'",
+      "find": "area:'🌾 The Third Field'",
+      "replace": "area:'🌾 Third Field'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='crit' ? this.levelGround(s) : ",
+      "find": "s.kind==='area' ? this.thirdField(s) : ",
       "replace": "",
       "run": "verify"
     }
