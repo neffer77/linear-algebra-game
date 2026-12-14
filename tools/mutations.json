@@ -1,64 +1,64 @@
 {
-  "change": "Stone Arches",
+  "change": "Parted Ranks",
   "mutations": [
     {
-      "name": "the arches go missing",
-      "find": "      strike:{kind:'simp', ys, h, a},   // the stone arches",
-      "replace": "      strike:null,   // the stone arches",
+      "name": "the ranks go missing",
+      "find": "      strike:{kind:'sep', k, m, a, Y0},   // the parted ranks",
+      "replace": "      strike:null,   // the parted ranks",
       "run": "verify"
     },
     {
-      "name": "keystones and joints swap",
-      "find": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 4 : 2, W=ys.reduce",
-      "replace": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 2 : 4, W=ys.reduce",
+      "name": "the integral forgets to divide",
+      "find": "const c=F(k, m+1), cs=",
+      "replace": "const c=F(k, 1), cs=",
       "run": "verify"
     },
     {
-      "name": "the ends weigh 2",
-      "find": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 4 : 2, W=ys.reduce",
-      "replace": "const wt=i=>i===0 || i===n ? 2 : i%2 ? 4 : 2, W=ys.reduce",
+      "name": "the march forgets to divide",
+      "find": "W=F(k*a**(m+1), m+1), invY",
+      "replace": "W=F(k*a**(m+1), 1), invY",
       "run": "verify"
     },
     {
-      "name": "h/3 becomes h/2",
-      "find": "th=sh(h[0], 3*h[1]), A=[h[0]*W, 3*h[1]]",
-      "replace": "th=sh(h[0], 2*h[1]), A=[h[0]*W, 2*h[1]]",
+      "name": "the constant keeps its sign",
+      "find": "invY=sub(inv0, W), ans=F(invY[1], invY[0]);",
+      "replace": "invY=F(inv0[0]*W[1]+W[0]*inv0[1], inv0[1]*W[1]), ans=F(invY[1], invY[0]);",
       "run": "verify"
     },
     {
-      "name": "the 1/3 is dropped from the blow",
-      "find": "th=sh(h[0], 3*h[1]), A=[h[0]*W, 3*h[1]]",
-      "replace": "th=sh(h[0], 3*h[1]), A=[h[0]*W, h[1]]",
+      "name": "1/y is never turned over",
+      "find": "ans=F(invY[1], invY[0]);",
+      "replace": "ans=invY;",
       "run": "verify"
     },
     {
-      "name": "the end of the field forgets the start",
-      "find": "bt=a*h[1]+n*h[0], b=sh(bt, h[1]), hs",
-      "replace": "bt=n*h[0], b=sh(bt, h[1]), hs",
+      "name": "y(0) is used for 1/y(0)",
+      "find": "const inv0=F(Y0[1], Y0[0]), W",
+      "replace": "const inv0=F(Y0[0], Y0[1]), W",
       "run": "verify"
     },
     {
-      "name": "the weighted sum skips the last height",
-      "find": "W=ys.reduce((t, y, i)=>t+wt(i)*y, 0), bt",
-      "replace": "W=ys.slice(0, -1).reduce((t, y, i)=>t+wt(i)*y, 0), bt",
+      "name": "the left camp integrates to +1/y",
+      "find": "{act:'seI', toks:tk(`−1/y = ${Wx} + c`)",
+      "replace": "{act:'seI', toks:tk(`1/y = ${Wx} + c`)",
       "run": "verify"
     },
     {
-      "name": "the weighted heights caption shows the first height",
-      "find": "cap:`The weighted heights: ${W}.`",
-      "replace": "cap:`The weighted heights: ${ys[0]}.`",
+      "name": "the separated equation keeps y²",
+      "find": "{act:'seP', toks:tk(`dy/y² = ${m===0 ? neg(k) : kc+xp(m)} dx`)",
+      "replace": "{act:'seP', toks:tk(`dy = ${m===0 ? neg(k) : kc+xp(m)}y² dx`)",
       "run": "verify"
     },
     {
-      "name": "the h/3 beat is left out",
-      "find": "      {act:'spM', toks:tk(`${th} × ${W}`), cap:'Multiply by h/3.',",
-      "replace": "      {act:'spM', toks:tk(`${W}`), cap:'Multiply by h/3.',",
+      "name": "the march caption names x = 0",
+      "find": "cap:`March to x = ${neg(a)}.`",
+      "replace": "cap:'March to x = 0.'",
       "run": "verify"
     },
     {
-      "name": "the arches are dispatched as pavilions",
-      "find": "s.kind==='simp' ? this.stoneArches(s)",
-      "replace": "s.kind==='simp' ? this.pavilions(s)",
+      "name": "the ranks are dispatched as arches",
+      "find": "s.kind==='sep' ? this.partedRanks(s)",
+      "replace": "s.kind==='sep' ? this.stoneArches(s)",
       "run": "verify"
     }
   ]
