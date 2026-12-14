@@ -1,64 +1,76 @@
 {
-  "change": "The victory card names each new knight skill a fight teaches",
+  "change": "Call the moves: a Tome replay played as a quiz",
   "mutations": [
     {
-      "name": "every topic fresh",
-      "find": "this.learned[key]={from:this.lastMastery.was, fresh:!met0}",
-      "replace": "this.learned[key]={from:this.lastMastery.was, fresh:true}",
+      "name": "right move left out",
+      "find": "return mix([right, ...wrong]);",
+      "replace": "return mix([...wrong, wrong[0]]);",
       "run": "verify"
     },
     {
-      "name": "met read after the answer",
-      "find": "    const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill\n    Elite.dustArm(this);",
-      "replace": "    Elite.dustArm(this);",
+      "name": "decoys from anywhere first",
+      "find": "const wrong=mix(own).slice(0, 2);",
+      "replace": "const wrong=[];",
       "run": "verify"
     },
     {
-      "name": "won ignores fresh",
-      "find": "const fresh=Object.keys(L).filter(k=>L[k] && L[k].fresh && GEN[k]);",
-      "replace": "const fresh=Object.keys(L).filter(k=>L[k] && GEN[k]);",
+      "name": "decoy may be the right move",
+      "find": ".filter(x=>x!==right && !own.includes(x));",
+      "replace": ".filter(x=>!own.includes(x));",
       "run": "verify"
     },
     {
-      "name": "held skills new again",
-      "find": "if(!held.has(n) && !out.includes(n)) out.push(n);",
-      "replace": "if(!out.includes(n)) out.push(n);",
+      "name": "right always first",
+      "find": "return mix([right, ...wrong]);",
+      "replace": "return [right, ...wrong];",
       "run": "verify"
     },
     {
-      "name": "a skill named twice",
-      "find": "if(!held.has(n) && !out.includes(n)) out.push(n);",
-      "replace": "if(!held.has(n)) out.push(n);",
+      "name": "a miss still counts first try",
+      "find": "if(!r.call.slip) r.call.first++;",
+      "replace": "r.call.first++;",
       "run": "verify"
     },
     {
-      "name": "fresh counted as held",
-      "find": "(ts[k].seen||0)>0 && !fresh.includes(k)) this.kinds(k)",
-      "replace": "(ts[k].seen||0)>0) this.kinds(k)",
+      "name": "a wrong call plays the beat",
+      "find": "r.call.slip=true; b.disabled=true;",
+      "replace": "r.call.slip=true; Strike.next(); b.disabled=true;",
       "run": "verify"
     },
     {
-      "name": "no count on the card",
-      "find": "${t.got} of ${t.all} learned · replay",
-      "replace": "replay",
+      "name": "slip carries to the next beat",
+      "find": "go.hidden=true; c.slip=false;",
+      "replace": "go.hidden=true;",
       "run": "verify"
     },
     {
-      "name": "way does not open the list",
-      "find": "onclick=\"SkillBook.open=true;UI.go('s-tome')\"",
-      "replace": "onclick=\"UI.go('s-tome')\"",
+      "name": "Again keeps the old count",
+      "find": "    if(r.i===0) c.first=0;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "victory card silent",
-      "find": "          ${this.learnedHtml()}\n          ${SkillBook.wonHtml(this.learned)}\n          ${this.mode==='campaign'",
-      "replace": "          ${this.learnedHtml()}\n          ${this.mode==='campaign'",
+      "name": "calls land mid-beat",
+      "find": "if(Strike.run!==r || r.busy || !r.call || b.disabled) return;",
+      "replace": "if(Strike.run!==r || !r.call || b.disabled) return;",
       "run": "verify"
     },
     {
-      "name": "plural always",
-      "find": "New knight skill${w.length>1?'s':''}:",
-      "replace": "New knight skills:",
+      "name": "no quiz offered",
+      "find": "(Strike.run && Strike.run.B.length>1 ? `<button",
+      "replace": "(Strike.run && Strike.run.B.length>99 ? `<button",
+      "run": "verify"
+    },
+    {
+      "name": "step button stays at the end",
+      "find": "if(!nx){ go.hidden=false;",
+      "replace": "if(!nx){",
+      "run": "verify"
+    },
+    {
+      "name": "strike never hands over",
+      "find": "    if(r.onSay) r.onSay(nx);   // a replay",
+      "replace": "    // a replay",
       "run": "verify"
     }
   ]
