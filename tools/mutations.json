@@ -1,89 +1,18 @@
-{
-  "change": "Find the slip in the arc length workshop",
-  "mutations": [
-    {
-      "name": "arcslip: noLow and coefOnly at each other's line",
-      "find": "at(s){ return {noLow:0, coefOnly:1, noOne:2, noRoot:3}[s]; },",
-      "replace": "at(s){ return {noLow:1, coefOnly:0, noOne:2, noRoot:3}[s]; },",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the noLow slip lowers the power anyway",
-      "find": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1,",
-      "replace": "const s=S.slip, d=S.c*S.p, q=S.p-1,",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the power never doubled",
-      "find": "K=d*d, E=s==='coefOnly' ? q : 2*q,",
-      "replace": "K=d*d, E=q,",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the number not squared",
-      "find": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d*d,",
-      "replace": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d,",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the 1 always dropped",
-      "find": "one=s!=='noOne', root=s!=='noRoot';",
-      "replace": "one=false, root=s!=='noRoot';",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the root never taken",
-      "find": "one=s!=='noOne', root=s!=='noRoot';",
-      "replace": "one=s!=='noOne', root=false;",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: Simpson weights swapped",
-      "find": "for(let i=1;i<N;i++) sum+=(i%2 ? 4 : 2)*g(S.a+i*h);",
-      "replace": "for(let i=1;i<N;i++) sum+=(i%2 ? 2 : 4)*g(S.a+i*h);",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the same slip twice in a row",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [c,p]=ArcPick.CURVES",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [c,p]=ArcPick.CURVES",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: line 3 never shows the 1",
-      "find": "l3(S,v){ return `1 + f′(x)² = ${v.one ? '1 + ' : ''}${this.t(v.K,v.E)}`; },",
-      "replace": "l3(S,v){ return `1 + f′(x)² = ${this.t(v.K,v.E)}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the question shows the wrong end",
-      "find": "How long is the curve f(x) = ${ArcPick.fs(S)}, from x = ${S.a} to x = ${S.b}?",
-      "replace": "How long is the curve f(x) = ${ArcPick.fs(S)}, from x = ${S.a} to x = ${S.b+1}?",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the banner never comes",
-      "find": "Celebrate.banner('ARC MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
-      "replace": "UI.toast('found');",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: the slip is not put right",
-      "find": "return `${this.named(S)} Done right, the curve is about ${this.two(this.carry(this.right(S)).V)} long. Here is a new curve.`;",
-      "replace": "return `${this.named(S)} Here is a new curve.`;",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: a line that holds is not shut",
-      "find": "onclick=\"ArcSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"ArcSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    },
-    {
-      "name": "arcslip: big lengths allowed",
-      "find": "if(c.V>this.MAX || r.V>this.MAX) return false;",
-      "replace": "if(false) return false;",
-      "run": "verify"
-    }
-  ]
-}
+{"change":"The Exponent Strike","mutations":[
+{"name":"caption adds instead of multiplying","find":"`Bring the ${n} down: ${n} × ${neg(c)} = ${neg(c*n)}.`","replace":"`Bring the ${n} down: ${n} × ${neg(c)} = ${neg(c+n)}.`","run":"verify"},
+{"name":"the power never drops","find":"line[i]={id, c:c*n, p:n-1};","replace":"line[i]={id, c:c*n, p:n};","run":"verify"},
+{"name":"the coefficient is never multiplied","find":"line[i]={id, c:c*n, p:n-1};","replace":"line[i]={id, c:c, p:n-1};","run":"verify"},
+{"name":"a lone number is kept","find":"        line.splice(i,1);\n","replace":"","run":"verify"},
+{"name":"the blow keeps its faint helpers","find":"B.push({act:'blow', line:now(), plain:true,","replace":"B.push({act:'blow', line:now(), plain:false,","run":"verify"},
+{"name":"the line reads its faint helpers","find":"  text(b){ return this.tokens(b.line, false)","replace":"  text(b){ return this.tokens(b.line, true)","run":"verify"},
+{"name":"a minus drawn as a plus","find":"s = i===0 ? (x.c<0?'−':'') : (x.c<0?' − ':' + ');","replace":"s = i===0 ? (x.c<0?'−':'') : (x.c<0?' + ':' + ');","run":"verify"},
+{"name":"reduced motion ignored","find":"    if(!Prefs.d.motion)\n      return `<div class=\"strike still\"","replace":"    if(!Prefs.d.motion && false)\n      return `<div class=\"strike still\"","run":"verify"},
+{"name":"the why is open at once","find":"`<div class=\"skWhyT\" id=\"skWhyT\" hidden></div></div>`;","replace":"`<div class=\"skWhyT\" id=\"skWhyT\"></div></div>`;","run":"verify"},
+{"name":"a miss strikes home too","find":"last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';","replace":"last.cap = 'Rally, and strike home!';","run":"verify"},
+{"name":"the full working is lost","find":"    last.why = st.ex;\n","replace":"","run":"verify"},
+{"name":"a ladder step plays the strike","find":"if(inRite || !s || s.kind!=='power')","replace":"if(!s || s.kind!=='power')","run":"verify"},
+{"name":"the panel never mounts the strike","find":"    Strike.mount();   // the worked answer's beats, one tap each\n","replace":"","run":"verify"},
+{"name":"buildQuestion drops the strike","find":"    strike:p.strike   // the worked answer as moving symbols, where the topic has one","replace":"    strike:null   // the worked answer as moving symbols, where the topic has one","run":"verify"},
+{"name":"the strike plays on a timer","find":"    this.play(to).then(done, done);","replace":"    setTimeout(()=>this.play(to).then(done, done), 0);","run":"verify"},
+{"name":"the strike plays another riddle","find":"    strike:{kind:'power', t},","replace":"    strike:{kind:'power', t:t.map(([c,p])=>[c,p+1])},","run":"verify"}
+]}
