@@ -36,11 +36,11 @@ module.exports = {
       /Then turn it round: pick which of four vectors is Aⁿv, or which of four matrices drew the arrows of x′ = Ax\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeDiag');
     t.eq('the diagonal workshop opens', await t.screen(), 's-diag');
-    t.eq('building P by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('building P by hand is the pressed mode', await pressed(t), 'true,false,false,false');
 
     await t.ev(() => R.seed(5858));
     await t.tapText(/Which Aⁿv\?/);
-    t.eq('which Aⁿv is now the pressed mode', await pressed(t), 'false,true,false');
+    t.eq('which Aⁿv is now the pressed mode', await pressed(t), 'false,true,false,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the matrices, drawing, columns of P, readout and goals step aside', away);
     t.ok('the rule is stated before anything is asked', (await t.ev(() => document.getElementById('pwBox').innerText)).startsWith(

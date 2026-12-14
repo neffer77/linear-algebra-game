@@ -36,9 +36,9 @@ module.exports = {
       /or which of four matrices drew the arrows of x′ = Ax\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeDiag');
     t.eq('the diagonal workshop opens', await t.screen(), 's-diag');
-    t.eq('building P by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('building P by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Match the flow/);
-    t.eq('match the flow is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('match the flow is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the matrices, drawing, columns of P, readout and goals step aside', away);
 

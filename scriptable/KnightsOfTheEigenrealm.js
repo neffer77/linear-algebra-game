@@ -1996,7 +1996,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DIAGONAL WORKSHOP ============ -->
   <div class="screen" id="s-diag">
     <div class="panel"><h2>🔑 Diagonal Workshop</h2><div class="sub">To diagonalise A, build P from eigenvectors: then P⁻¹AP is a diagonal D. Choose P's two columns by hand and watch P⁻¹AP worked out, column by column.</div></div>
-    <div id="dgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build P by hand, pick a power, or match a flow"></div>
+    <div id="dgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build P by hand, pick a power, match a flow, or find the slip"></div>
     <div class="panel">
       <div id="pwBox"></div>
       <div id="dgSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -22137,7 +22137,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔑 Diagonal Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Build P from two arrows and watch P⁻¹AP turn diagonal once both are eigenvectors. Clear one column at a time, swap the order and watch D follow, put two arrows on one line, and meet a shear that no P can diagonalise. Then turn it round: pick which of four vectors is Aⁿv, or which of four matrices drew the arrows of x′ = Ax.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Build P from two arrows and watch P⁻¹AP turn diagonal once both are eigenvectors. Clear one column at a time, swap the order and watch D follow, put two arrows on one line, and meet a shear that no P can diagonalise. Then turn it round: pick which of four vectors is Aⁿv, or which of four matrices drew the arrows of x′ = Ax. Or find the slip in Aⁿv worked out.</div>
          <button class="btn sm" id="tomeDiag" style="width:auto;margin-top:8px" onclick="Diag.open()">Open the diagonal workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -44847,6 +44847,129 @@ const FlowMatch = {
   }
 };
 
+/* ---------- Find the slip: the diagonal workshop's fourth mode ----------
+   A 2×2 matrix A with whole eigenvectors p₁ and p₂, a vector v, and Aⁿv
+   worked out in four lines: v split into its eigenvector parts, each part
+   stretched by its eigenvalue n times, the powers worked out, and the parts
+   put back together. One line has a slip people make, and every line after
+   it follows from it: the two parts swapped, each eigenvalue paired with the
+   other eigenvector, an eigenvalue multiplied by n instead of raised to it,
+   or the eigenvectors read along their rows instead of down their columns.
+   Tap the line that goes wrong. A line that holds is shut and says why; the
+   slip found is named and put right, with Aⁿv. Every number is whole.
+   Nothing is saved. */
+const DiagSlip = {
+  SLIPS:['parts','swap','times','rows'],
+  RULE:'A only stretches its eigenvectors: A·p₁ = λ₁p₁ and A·p₂ = λ₂p₂. So split v into its eigenvector parts, stretch each part by its own eigenvalue n times, and put the parts back together. Aⁿv is worked out line by line, and one line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  MAX:200,
+  at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [p,q]=S.P;
+    const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;
+    const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;
+    const pw=l=>s==='times' ? S.n*l : l**S.n, k1=pw(L1), k2=pw(L2), c1=a*k1, c2=b*k2;
+    const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];
+    return {a, b, L1, L2, k1, k2, c1, c2, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if([...c.W, ...r.W].some(x=>Math.abs(x)>this.MAX)) return false;
+    if(r.W[0]===0 && r.W[1]===0) return false;
+    if(S.slip==='rows' && c.c1===c.c2) return false;                  // the slip must show in the line
+    return c.W.join()!==r.W.join();                                     // the slip lands on another vector
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const PP=PowPick.PP, LAM=PowPick.LAM, P=PP[R.i(0,PP.length-1)], l1=LAM[R.i(0,3)], l2=LAM[R.i(0,3)], sg=()=>R.i(0,1)?1:-1;
+      if(l1===l2) continue;
+      const S={P, l1, l2, a:R.i(1,2)*sg(), b:R.i(1,2)*sg(), n:R.i(2,3), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{parts:{P:[[1,1],[1,2]], l1:2, l2:-1, a:2, b:-1, n:3}, swap:{P:[[1,1],[1,2]], l1:2, l2:-1, a:2, b:-1, n:3},
+    times:{P:[[1,1],[1,2]], l1:3, l2:-1, a:1, b:2, n:2}, rows:{P:[[1,0],[1,1]], l1:-2, l2:2, a:1, b:-1, n:2}},
+  same(A,B){ return JSON.stringify([A.P,A.l1,A.l2,A.a,A.b,A.n])===JSON.stringify([B.P,B.l1,B.l2,B.a,B.b,B.n]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  vs(v){ return PowPick.vs(v); },
+  pn(n){ return PowPick.pn(n); },
+  e(S){ return PowPick.SUP[S.n]; },
+  An(S){ return PowPick.An(S); },
+  times(n){ return n===2 ? 'twice' : n===3 ? 'three times' : n+' times'; },
+  // c·p, with a minus sign kept outside the vector name
+  tm(c,nm,first){ const s=c<0 ? '−' : '+', m=Math.abs(c), t=(m===1 ? '' : m+'·')+nm; return first ? (c<0 ? '−'+t : t) : \` \${s} \${t}\`; },
+  l1(S,v){ return \`v = \${this.vs(PowPick.v(S))} = \${this.tm(v.a,'p₁',true)}\${this.tm(v.b,'p₂')}\`; },
+  l2(S,v){ return \`so \${this.An(S)} = \${neg(v.a)}·\${this.pn(v.L1)}\${this.e(S)}·p₁ + \${this.pn(v.b)}·\${this.pn(v.L2)}\${this.e(S)}·p₂\`; },
+  l3(S,v){ return \`= \${neg(v.a)}·\${this.pn(v.k1)}·p₁ + \${this.pn(v.b)}·\${this.pn(v.k2)}·p₂ = \${this.tm(v.c1,'p₁',true)}\${this.tm(v.c2,'p₂')}\`; },
+  l4(S,v){ const [p,q]=S.P, A=S.slip==='rows' ? [p[0],q[0]] : p, B=S.slip==='rows' ? [p[1],q[1]] : q;
+    return \`= \${neg(v.c1)}·\${this.vs(A)} + \${this.pn(v.c2)}·\${this.vs(B)} = \${this.vs(v.W)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S), [p,q]=S.P;
+    if(i===0) return \`Line 1 holds: \${neg(S.a)}·\${this.vs(p)} + \${this.pn(S.b)}·\${this.vs(q)} = \${this.vs(PowPick.v(S))}, which is v: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: A stretches p₁ by \${neg(S.l1)} and p₂ by \${neg(S.l2)}, and \${this.An(S)} stretches each part by its own eigenvalue \${this.times(S.n)}, \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: it raises each eigenvalue to the \${S.n}: \${this.An(S)} \${L[2]}.\`;
+    return \`Line 4 holds: it puts p₁ = \${this.vs(p)} and p₂ = \${this.vs(q)} back in, the columns of P: \${this.An(S)} \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip, [p,q]=S.P;
+    if(s==='parts') return \`Line 1 is the slip: it swaps the two parts. \${neg(S.b)}·\${this.vs(p)} + \${this.pn(S.a)}·\${this.vs(q)} is not v; \${this.l1(R_,r)}.\`;
+    if(s==='swap') return \`Line 2 is the slip: it pairs each eigenvalue with the other eigenvector. A stretches p₁ by \${neg(S.l1)} and p₂ by \${neg(S.l2)}, \${this.l2(R_,r)}.\`;
+    if(s==='times'){ const l=S.n*S.l1!==S.l1**S.n ? S.l1 : S.l2;
+      return \`Line 3 is the slip: it multiplies by \${S.n} instead of raising to the \${S.n}. Stretching by \${neg(l)} \${this.times(S.n)} multiplies by \${this.pn(l)}\${this.e(S)} = \${neg(l**S.n)}, so \${this.An(S)} \${this.l3(R_,r)}.\`; }
+    return \`Line 4 is the slip: it reads p₁ and p₂ along the rows of P. They are its columns, p₁ = \${this.vs(p)} and p₂ = \${this.vs(q)}, so \${this.An(S)} \${this.l4(R_,r)}.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, \${this.An(S)} = \${this.vs(r.W)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Diag.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), M=PowPick.A(S), [p,q]=S.P;
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="dgsQ" style="text-align:center;font-size:15px;margin-bottom:2px">A has rows \${this.vs(M[0])} and \${this.vs(M[1])}. p₁ = \${this.vs(p)} has eigenvalue \${neg(S.l1)}, and p₂ = \${this.vs(q)} has eigenvalue \${neg(S.l2)}. What is \${this.An(S)} for v = \${this.vs(PowPick.v(S))}?</div>\`;
+    out+=\`<div id="dgsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="DiagSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="dgsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 /* ---------- The diagonal workshop: eigenvectors make P⁻¹AP diagonal ----------
    Build P from two arrows by hand and watch P⁻¹AP worked out exactly. Each
    column of P that is an eigenvector clears its own column of P⁻¹AP down to
@@ -44939,11 +45062,11 @@ const Diag = {
   setTab(t){ this.tab=t; this.render(); },
   render(){
     if(!this.c) this.start();
-    document.getElementById('dgTab').innerHTML=[['hand','🔑 Build P by hand','Build P from two arrows by hand and watch P⁻¹AP worked out'],['pick','🎯 Which Aⁿv?','See A, its eigenvectors and a vector v, and pick which of four vectors is Aⁿv'],['flow','🌀 Match the flow','See the arrows of x′ = Ax and pick which of four matrices drew them']]
+    document.getElementById('dgTab').innerHTML=[['hand','🔑 Build P by hand','Build P from two arrows by hand and watch P⁻¹AP worked out'],['pick','🎯 Which Aⁿv?','See A, its eigenvectors and a vector v, and pick which of four vectors is Aⁿv'],['flow','🌀 Match the flow','See the arrows of x′ = Ax and pick which of four matrices drew them'],['slip','🔎 Find the slip','See Aⁿv worked out with eigenvectors, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Diag.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['dgSets','dgFig','dgCols','dgRead','dgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('pwBox').innerHTML=this.tab==='pick' ? PowPick.html() : this.tab==='flow' ? FlowMatch.html() : '';
+    document.getElementById('pwBox').innerHTML=this.tab==='pick' ? PowPick.html() : this.tab==='flow' ? FlowMatch.html() : this.tab==='slip' ? DiagSlip.html() : '';
     if(pick) return;
     document.getElementById('dgSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Diag.pick(\${i})" aria-label="\${s.btn}: A has rows \${this.vec(s.A[0])} and \${this.vec(s.A[1])}">\${s.btn}</button>\`).join('');

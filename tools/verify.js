@@ -21230,6 +21230,107 @@ const latheSlipNotes = (() => {
   return { rounds, holds };
 })();
 
+/* Find the slip. The diagonal workshop's fourth mode: Aⁿv worked out with
+   eigenvectors, in four lines, one with a slip. Every line is read back off
+   its button and worked again here from A's rows, its eigenvectors and v
+   alone: v split into its parts, each part stretched by its own eigenvalue n
+   times, and the parts put back together along the columns of P. Aⁿv is
+   also found the long way, by multiplying v by A n times. Exactly one line
+   goes wrong, at its slip's own line, the lines after it follow from it,
+   and it lands on another vector. Lines that hold are tapped and must be
+   shut with the reason they hold; the slip, found, must be named and put
+   right with Aⁿv. */
+const diagSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Diag = {render(){ env.renders++; }};" +
+    cut('const PowPick = {', '/* ---------- Match the flow') +
+    cut('const DiagSlip = {', '/* ---------- The diagonal workshop: eigenvectors') + 'return DiagSlip;')(R, env);
+  let rounds = 0, holds = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('diagslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : ng(n));
+  const vs = v => `(${ng(v[0])}, ${ng(v[1])})`;
+  const num = t => Number(t.replace('−', '-'));
+  const SUPS = { 2: '²', 3: '³' };
+  const tm = (c, nm, first) => { const m = Math.abs(c), t = (m === 1 ? '' : m + '·') + nm; return first ? (c < 0 ? '−' + t : t) : ` ${c < 0 ? '−' : '+'} ${t}`; };
+  // the four lines worked again from the parts, with the slip made at its line and followed after it
+  const work = (p, q, l1, l2, a, b, n, s) => {
+    const A1 = s === 'parts' ? b : a, B1 = s === 'parts' ? a : b, L1 = s === 'swap' ? l2 : l1, L2 = s === 'swap' ? l1 : l2;
+    const k1 = s === 'times' ? n * L1 : L1 ** n, k2 = s === 'times' ? n * L2 : L2 ** n, c1 = A1 * k1, c2 = B1 * k2;
+    const u = s === 'rows' ? [p[0], q[0]] : p, w = s === 'rows' ? [p[1], q[1]] : q, W = [c1 * u[0] + c2 * w[0], c1 * u[1] + c2 * w[1]];
+    const e = SUPS[n], An = `A${e}v`, v = [a * p[0] + b * q[0], a * p[1] + b * q[1]];
+    return { W, An, L: [
+      `v = ${vs(v)} = ${tm(A1, 'p₁', true)}${tm(B1, 'p₂')}`,
+      `so ${An} = ${ng(A1)}·${pn(L1)}${e}·p₁ + ${pn(B1)}·${pn(L2)}${e}·p₂`,
+      `= ${ng(A1)}·${pn(k1)}·p₁ + ${pn(B1)}·${pn(k2)}·p₂ = ${tm(c1, 'p₁', true)}${tm(c2, 'p₂')}`,
+      `= ${ng(c1)}·${vs(u)} + ${pn(c2)}·${vs(w)} = ${vs(W)}`] };
+  };
+  const KIND = ['parts', 'swap', 'times', 'rows'], AT = { parts: 0, swap: 1, times: 2, rows: 3 };
+  const V = '\\((−?\\d+), (−?\\d+)\\)';
+  const Q_RE = new RegExp(`^A has rows ${V} and ${V}\\. p₁ = ${V} has eigenvalue (−?\\d+), and p₂ = ${V} has eigenvalue (−?\\d+)\\. What is A([²³])v for v = ${V}\\?$`);
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  want(S.RULE.startsWith('A only stretches its eigenvectors: A·p₁ = λ₁p₁ and A·p₂ = λ₂p₂.') && S.RULE.endsWith('Tap the line that goes wrong.'), 'rule', 'the rule is not stated as it should be');
+  for (const k of KIND) want(S.ok(Object.assign({}, S.SPARE[k], { slip: k })), 'spare ' + k, `the spare round for the ${k} slip does not work`);
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    env.banners.length = 0; env.toasts.length = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const Q = S.round.S, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
+      if (prev) want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row');
+      prev = Q;
+      const page = S.html(), m = txt(page.split('id="dgsQ"')[1].replace(/^[^>]*>/, '').split('</div>')[0]).match(Q_RE);
+      want(!!m, key, 'the matrix, its eigenvectors and v are not shown as they should be');
+      if (!m) continue;
+      const [A0, A1] = [[num(m[1]), num(m[2])], [num(m[3]), num(m[4])]], p = [num(m[5]), num(m[6])], l1 = num(m[7]), q = [num(m[8]), num(m[9])], l2 = num(m[10]);
+      const n = m[11] === '²' ? 2 : 3, v = [num(m[12]), num(m[13])];
+      const mul = x => [A0[0] * x[0] + A0[1] * x[1], A1[0] * x[0] + A1[1] * x[1]];
+      want(mul(p).join() === [l1 * p[0], l1 * p[1]].join() && mul(q).join() === [l2 * q[0], l2 * q[1]].join() && l1 !== l2, key, 'p₁ and p₂ are not eigenvectors of A with the eigenvalues shown');
+      // v split into its parts, by Cramer's rule on the columns of P
+      const det = p[0] * q[1] - q[0] * p[1], a = (v[0] * q[1] - q[0] * v[1]) / det, b = (p[0] * v[1] - v[0] * p[1]) / det;
+      want(det !== 0 && Number.isInteger(a) && Number.isInteger(b) && a !== 0 && b !== 0, key, 'v does not split into whole parts along p₁ and p₂');
+      let long = v; for (let i = 0; i < n; i++) long = mul(long);
+      const right = work(p, q, l1, l2, a, b, n, ''), slipped = work(p, q, l1, l2, a, b, n, Q.slip);
+      want(right.W.join() === long.join(), key, `${right.An} = ${vs(right.W)} is not what A gives, multiplied in n times: ${vs(long)}`);
+      want(slipped.W.join() !== right.W.join(), key, 'the slip lands on the right vector');
+      want([...right.W, ...slipped.W].every(x => Math.abs(x) <= 200), key, 'a vector is too big to work by hand');
+      const shown = [...page.matchAll(/aria-label="Line (\d): ([^"]*)"/g)].map(x => x[2]);
+      want(shown.length === 4 && shown.every((l, i) => l === slipped.L[i]), key, `the lines are not worked as they should be: ${shown.join(' | ')} against ${slipped.L.join(' | ')}`);
+      const wrong = shown.map((l, i) => l !== right.L[i]);
+      want(wrong.indexOf(true) === AT[Q.slip], key, `the first line to go wrong is ${wrong.indexOf(true) + 1}, not the slip's own`);
+      if (r % 2 === 0) {
+        const fine = [0, 1, 2, 3].find(i => i !== AT[Q.slip]);
+        S.choose(fine); holds++;
+        const out = txt(S.html().split('id="dgsRead"')[1].replace(/^[^>]*>/, ''));
+        want(out.startsWith(`Line ${fine + 1} holds: `) && out.includes(shown[fine]), key, `a line that holds is not shut as it should be: ${out}`);
+        want(S.html().includes(`aria-label="Line ${fine + 1}: ${shown[fine]}. Holds"`) && /disabled/.test(S.html().split(`data-line="${fine + 1}"`)[1].slice(0, 20)), key, 'the line that holds is not shut');
+      }
+      const was = S.found;
+      S.choose(AT[Q.slip]);
+      want(S.found === was + 1, key, 'the slip found is not counted');
+      const out = txt(S.html().split('id="dgsRead"')[1].replace(/^[^>]*>/, ''));
+      want(out.startsWith(`Line ${AT[Q.slip] + 1} is the slip: `) && out.includes(`Done right, ${right.An} = ${vs(right.W)}. Here is a new one.`) && out.includes(right.L[AT[Q.slip]].replace(/^(so|=) /, '')), key, `the slip is not named and put right: ${out}`);
+    }
+    if (seed % 10 === 0) want(env.banners.join() === 'POWER MENDER / 5 slips found', `seed ${seed}`, `the fifth find brings ${env.banners.join() || 'no banner'}`);
+  }
+  for (const k of KIND) want((kinds[k] || 0) > rounds / 8, 'mix', `the ${k} slip comes too seldom: ${JSON.stringify(kinds)}`);
+  return { rounds, holds };
+})();
+
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
    on screen is read back off its button as an exact fraction and checked
    against the slip it is named as, worked out here from p, q, the point and
@@ -47224,6 +47325,7 @@ console.log(`  simpson strips ${pad(simpNotes.n.toLocaleString(), 17)}  (every c
 console.log(`  series terms       ${pad(seriesPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-coefficient in the Taylor workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching the series summed out to forty terms; ${seriesPickNotes.misses.toLocaleString()} wrong picks checked by Taylor's rule, ${seriesPickNotes.worked.toLocaleString()} readouts with every c × n! worked again)`);
 console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 12)}  (rounds of which-volume in the lathe workshop, every volume read back off its button as an exact fraction of π and checked against the slip it is named as, the right one alone matching the disks added up over thousands of slices; ${lathePickNotes.misses.toLocaleString()} wrong picks checked by their slope in b, ${lathePickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
