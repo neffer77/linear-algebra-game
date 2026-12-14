@@ -31,7 +31,7 @@ const answer = async (t, right, last, ehp, next) => {
     return { foe: e0 - Battle.ehp, knight: 1000 - Game.s.hp, redo: !!Battle.cur.redo };
   }, [right, last, ehp]);
   await sleep(1400);
-  await t.ev(next => { Game.s.maxHp = Game.s.hp = 1000; Battle.emax = 3000; Battle.ehp = next; const b = document.getElementById('contBtn') || document.querySelector('#explain button'); if (b) b.click(); }, next);
+  await t.ev(next => { Game.s.maxHp = Game.s.hp = 1000; if (next !== null) { Battle.emax = 3000; Battle.ehp = next; } const b = document.getElementById('contBtn') || document.querySelector('#explain button'); if (b) b.click(); }, next);
   await sleep(400);
   return r;
 };
@@ -81,7 +81,7 @@ module.exports = {
     r = await read(t);
     t.ok('at exactly half its pride is gone', r.said === GONE, JSON.stringify(r));
 
-    await answer(t, true, true, 1500, 1500);
+    await answer(t, true, true, 1500, null);
     for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
     t.eq('the blow that fells it wins the fight', await t.screen(), 's-result');
     await sleep(1800);
