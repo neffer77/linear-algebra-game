@@ -1,12 +1,12 @@
-{"change":"The Wheel Turn","mutations":[
-{"name":"cos turns without its minus","find":"sg=sin ? [] : [{k:'sg', t:'−', cls:'sgn redm'}];","replace":"sg=[];","run":"verify"},
-{"name":"the wheel turns the wrong way","find":"now={k:'fn', t:sin ? 'cos' : 'sin', cls:'fn'}","replace":"now={k:'fn', t:sin ? 'sin' : 'cos', cls:'fn'}","run":"verify"},
-{"name":"the inside is never struck","find":"{k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}],\n        cap:`Strike the inside: ${iT} gives ${k}.`","replace":"],\n        cap:`Strike the inside: ${iT} gives ${k}.`","run":"verify"},
-{"name":"the clasp puts the k inside","find":"{act:'clasp', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg]","replace":"{act:'clasp', toks:[...sg, now, ...arg, {k:'oc', t:String(k), cls:'num'}]","run":"verify"},
-{"name":"the minus is drawn plain","find":"[{k:'sg', t:'−', cls:'sgn redm'}]","replace":"[{k:'sg', t:'−', cls:'sgn'}]","run":"verify"},
-{"name":"the turn caption names another function","find":"cap:`The wheel turns: ${fn} becomes ${turned}.`","replace":"cap:`The wheel turns: ${fn} becomes ${fn}.`","run":"verify"},
-{"name":"the trig riddle carries no wheel","find":"    strike:{kind:'trig', k, fn:which},\n","replace":"","run":"verify"},
-{"name":"the wheel turns another riddle","find":"    strike:{kind:'trig', k, fn:which},","replace":"    strike:{kind:'trig', k:k+1, fn:which},","run":"verify"},
-{"name":"the wheel only ever holds sin","find":"    strike:{kind:'trig', k, fn:which},","replace":"    strike:{kind:'trig', k, fn:'sin'},","run":"verify"},
-{"name":"the trig slope plays as a plain strike","find":"s.kind==='trig' ? this.wheel(s) :","replace":"s.kind==='trig' ? this.beats([]) :","run":"verify"}
+{"change":"The Mirror Ward","mutations":[
+{"name":"the power is brought down as a power would be","find":"ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:String(k), cls:'num'};","replace":"ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:k+'x·', cls:'num'};","run":"verify"},
+{"name":"the inside of e is never struck","find":"{act:'inner', hit:'ex', toks:[e, ex, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}]","replace":"{act:'inner', hit:'ex', toks:[e, ex]","run":"verify"},
+{"name":"the mirror changes e","find":"{act:'mirror', toks:[e, ex],","replace":"{act:'mirror', toks:[e, {...ex, t:sup(k-1)+'ˣ'}],","run":"verify"},
+{"name":"ln unwraps to u, not 1 over u","find":"{act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)]","replace":"{act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, L, kc, kx, R]","run":"verify"},
+{"name":"the k's never cancel","find":"{act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)]","replace":"{act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)]","run":"verify"},
+{"name":"the cancel caption names another number","find":"cap:`The ${k}s cancel, leaving 1/x.`","replace":"cap:`The ${k+1}s cancel, leaving 1/x.`","run":"verify"},
+{"name":"the ln strike puts the slope below","find":"{act:'inner', hit:'in', toks:[{k:'ic', t:String(k), cls:'num clasp'}, ...[L, kc, kx, R].map(low)]","replace":"{act:'inner', hit:'in', toks:[{k:'ic', t:'1', cls:'num clasp'}, ...[L, kc, kx, R, {k:'k2', t:String(k), cls:'num'}].map(low)]","run":"verify"},
+{"name":"the e riddle carries no mirror","find":"    strike:{kind:'exp', k, fn:'e'},\n","replace":"","run":"verify"},
+{"name":"the ln riddle is held as e","find":"    strike:{kind:'exp', k, fn:'ln'},","replace":"    strike:{kind:'exp', k, fn:'e'},","run":"verify"},
+{"name":"the mirror plays as a plain strike","find":"s.kind==='exp' ? this.mirror(s) :","replace":"s.kind==='exp' ? this.beats([]) :","run":"verify"}
 ]}
