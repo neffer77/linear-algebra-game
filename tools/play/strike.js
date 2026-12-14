@@ -10,7 +10,8 @@
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
  * or a matrix as the Cavalry Charge, an integral in the Forge and a definite
- * integral as Forge and Siege. Nothing new is saved.
+ * integral as Forge and Siege and a substitution as Disguise and Forge. Nothing
+ * new is saved.
  */
 'use strict';
 
@@ -406,6 +407,28 @@ module.exports = {
     }
     t.eq('the terms are forged, the top bound fires 30, the bottom fires 0 in red, and the cleave leaves 30', sgSeen,
       ['[4x² − 2x]₀³', '[4x² − 2x]₀³ = 30', '[4x² − 2x]₀³ = 30 − 0*', '[4x² − 2x]₀³ = 30', '30']);
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
+    // ∫ 2x(x² + 3)² dx: the inside is cloaked as u, du is checked off, the Forge runs, the cloak falls
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      let q; do { q = buildQuestion('uSub', 1); } while (q.strike.n !== 2 || q.strike.a !== 3);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const usHead = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
+      label: document.getElementById('skStage').getAttribute('aria-label') }));
+    t.ok('a substitution plays as Disguise and Forge', usHead.head.includes('Disguise and Forge') && usHead.go === 'Cloak ▶' && usHead.label === '∫ 2x(x² + 3)² dx', JSON.stringify(usHead));
+    const usSeen = [];
+    for (let i = 1; i < 7; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      usSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+    }
+    t.eq('the inside becomes u, 2x dx becomes du, u³ goes over 3, and the cloak falls before the + C', usSeen,
+      ['∫ 2x·u² dx', '∫ u² du', 'u³/3', '((x² + 3)³)/3', '((x² + 3)³)/3 + C', '((x² + 3)³)/3 + C']);
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
 

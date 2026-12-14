@@ -3303,6 +3303,7 @@ uSub(){
   const n=R.i(2,4), a=R.i(1,5);
   return {topic:'u-Substitution',
     complexity:3,
+    strike:{kind:'usub', n, a},   // the inside cloaked as u, then the Forge
     codex:{rule:'Choose u so that its derivative already appears in the integrand; integrate in u, then substitute back.',
            eg:\`∫2x(x²+\${a})\${sup(n)}dx → u = x²+\${a}, du = 2x dx → ∫u\${sup(n)}du\`},
     motes:[
@@ -8805,7 +8806,7 @@ const Strike = {
     }
     if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
     const top=side('t');
-    return \`\${/ /.test(top) ? '('+top+')' : top}/\${side('b')}\`;   // a fraction reads top over bottom
+    return \`\${/ /.test(top) ? '('+top+')' : top}/\${side('b')}\${side('r')}\`;   // and whatever follows the fraction   // a fraction reads top over bottom
   },
   // a beat's tokens: its own, where it is not a sum of powers (the chain), else read off its line
   toks(b, ghosts){ return b.toks ? b.toks.filter(k=>ghosts || !/ghost/.test(k.cls)) : this.tokens(b.line, ghosts); },
@@ -9086,6 +9087,30 @@ const Strike = {
       {act:'blow', toks:[{k:'v1', t:neg(Fv), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the definite integral.'}
     ];
   },
+  /* ∫ 2x(x² + a)ⁿ dx as Disguise and Forge: the inside is cloaked as u, the
+     2x dx is checked off as du, the Forge runs on uⁿ, and the cloak falls
+     back to the inside before the + C settles on. */
+  usub(s){
+    const {n, a}=s, m=n+1, I={k:'int', t:'∫ ', cls:'sgn'}, PW=p=>({k:'pw', t:sup(p), cls:'pow'});
+    const IN={k:'in', t:\`x² + \${a}\`, cls:'link'}, U={k:'in', t:'u', cls:'link var'}, lp={k:'lp', t:'(', cls:'sgn'}, rp={k:'rp', t:')', cls:'sgn'};
+    const D={k:'d2', t:'2x', cls:'num gB'}, DX={k:'dx', t:' dx', cls:'sgn gB'}, q={k:'q', t:String(m), cls:'num link', row:'b'}, C={k:'pc', t:' + C', cls:'clasp', row:'r'};
+    const top=X=>X.map(k=>({...k, row:'t'}));
+    return [
+      {act:'line', toks:[I, D, lp, IN, rp, PW(n), DX], cap:'The inside wears a disguise.',
+        why:\`The inside, x² + \${a}, has slope 2x, and 2x is sitting right beside it. That is the sign to cloak the inside as u.\`},
+      {act:'wrap', toks:[I, D, {k:'dot', t:'·', cls:'sgn'}, U, PW(n), DX], cap:\`Cloak the inside: u = x² + \${a}.\`,
+        why:\`Let u = x² + \${a}. The bracket becomes a single u.\`},
+      {act:'checkoff', toks:[I, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}], cap:'Check off du = 2x dx.',
+        why:\`Strike u = x² + \${a} and du = 2x dx: exactly the 2x and the dx left over, so they are checked off together as du.\`},
+      {act:'forge', toks:[...top([U, PW(m)]), q], cap:\`Forge: u\${sup(m)} over \${m}.\`,
+        why:\`Now it is a plain Forge: the power \${n} rises to \${m}, and the new power \${m} goes below.\`},
+      {act:'unveil', toks:[...top([lp, IN, rp, PW(m)]), q], cap:\`The cloak falls: u = x² + \${a}.\`,
+        why:\`The answer must be in x, so the cloak falls and u is x² + \${a} again.\`},
+      {act:'shield', toks:[...top([lp, IN, rp, PW(m)]), q, C], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[...top([lp, IN, rp, PW(m)]), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9097,18 +9122,18 @@ const Strike = {
       return \`<span class="skMx\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
     // a fraction: the top over the shield below
-    return \`<span class="skFr"><span class="skFt">\${T.filter(k=>k.row!=='b').map(span).join('')}</span><span class="skFb">\${T.filter(k=>k.row==='b').map(span).join('')}</span></span>\`;
+    return \`<span class="skFr"><span class="skFt">\${T.filter(k=>k.row!=='b' && k.row!=='r').map(span).join('')}</span><span class="skFb">\${T.filter(k=>k.row==='b').map(span).join('')}</span></span>\`+T.filter(k=>k.row==='r').map(span).join('');
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9203,7 +9228,17 @@ const Strike = {
       if(e){ e.classList.remove('ghost'); this.impact(e, true);
         await this.anim(e, [{transform:'translateY(0)'},{transform:'translateY(-14px) scale(1.4)', color:'#ffb35c', offset:.4},{transform:'translateY(-4px)'}], {duration:300, easing:'ease-out'}); }
     } else if(to.act==='quench') Sfx.play(220,.16,'sine',.04);
-    else if(to.act==='forge'){
+    else if(to.act==='wrap' || to.act==='unveil'){
+      // a cloak drops over the inside, or lifts off it
+      Sfx.play(to.act==='wrap' ? 520 : 660,.1,'triangle',.04);
+      const el=st.querySelector('[data-k="in"]');
+      if(el) await this.anim(el, [{transform:'scaleY(1)', opacity:1},{transform:'scaleY(.1) translateY(-6px)', opacity:.2}], {duration:240, easing:'ease-in', fill:'forwards'});
+    } else if(to.act==='checkoff'){
+      // the 2x and the dx are ticked off together and fuse into du
+      Sfx.play(784,.08,'square',.035);
+      await Promise.all(['d2', 'dx'].map(k=>st.querySelector(\`[data-k="\${k}"]\`)).filter(Boolean).map(el=>this.anim(el,
+        [{transform:'scale(1)', opacity:1},{transform:'scale(1.3)', color:'#9fe0a8', offset:.4},{transform:'scale(.6)', opacity:.3}], {duration:300, easing:'ease-out', fill:'forwards'})));
+    } else if(to.act==='forge'){
       // every power rings under the hammer at once
       Sfx.hit();
       await Promise.all([...st.querySelectorAll('.pow, .var')].map(el=>this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-10px) scale(1.3)', color:'#ffb35c', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'})));
