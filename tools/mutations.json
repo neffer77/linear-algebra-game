@@ -1,64 +1,64 @@
 {
-  "change": "Portrait",
+  "change": "Tangent Arrow",
   "mutations": [
     {
-      "name": "the portrait goes missing",
-      "find": "    strike:{kind:'tay', k, fn},   // the portrait",
-      "replace": "    strike:null,   // the portrait",
+      "name": "the arrow goes missing",
+      "find": "      strike:{kind:'newt', pw, p, k, x0},   // the tangent arrow",
+      "replace": "      strike:null,   // the tangent arrow",
       "run": "verify"
     },
     {
-      "name": "cos keeps its slope",
-      "find": "fn==='cos' ? [1, 0, -K] : [0, k, -K];",
-      "replace": "fn==='cos' ? [1, k, -K] : [0, k, -K];",
+      "name": "the step is added",
+      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top=x0*sv-fv,",
+      "replace": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top=x0*sv+fv,",
       "run": "verify"
     },
     {
-      "name": "ln starts at 1",
-      "find": "fn==='cos' ? [1, 0, -K] : [0, k, -K];",
-      "replace": "fn==='cos' ? [1, 0, -K] : [1, k, -K];",
+      "name": "the slope drops its power",
+      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top",
+      "replace": "const fv=x0**pw+p*x0-k, sv=x0**(pw-1)+p, top",
       "run": "verify"
     },
     {
-      "name": "exp bends by k",
-      "find": "const [v0, v1, v2]=fn==='exp' ? [1, k, K]",
-      "replace": "const [v0, v1, v2]=fn==='exp' ? [1, k, k]",
+      "name": "the slope forgets the px term",
+      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top",
+      "replace": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1), top",
       "run": "verify"
     },
     {
-      "name": "the bend forgets 2!",
-      "find": "{act:'tayC', toks:tk(`f″(0)/2! = ${neg(v2)}/2`)",
-      "replace": "{act:'tayC', toks:tk(`f″(0) = ${neg(v2)}`)",
+      "name": "the height forgets k",
+      "find": "const fv=x0**pw+p*x0-k, sv=",
+      "replace": "const fv=x0**pw+p*x0, sv=",
       "run": "verify"
     },
     {
-      "name": "half of an odd square rounds",
-      "find": "c=K%2 ? `(${K}/2)` : String(K/2), tk=(x, cls='num')=>[{k:'pt'",
-      "replace": "c=K%2 ? String(Math.round(K/2)) : String(K/2), tk=(x, cls='num')=>[{k:'pt'",
+      "name": "the fraction is not reduced",
+      "find": "g=gcd(top, sv), T=top/g, B=sv/g;",
+      "replace": "g=1, T=top/g, B=sv/g;",
       "run": "verify"
     },
     {
-      "name": "cos bends up",
-      "find": "fn==='cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;\n    return",
-      "replace": "fn==='cos' ? `1 + ${c}x²` : `${kx} − ${c}x²`;\n    return",
+      "name": "the step shows the slope over the height",
+      "find": "{act:'nwS', toks:tk(`x₁ = ${x0} − ${par(fv)}/${sv}`)",
+      "replace": "{act:'nwS', toks:tk(`x₁ = ${x0} − ${sv}/${par(fv)}`)",
       "run": "verify"
     },
     {
-      "name": "value and slope strokes swap",
-      "find": "{act:'tayA', toks:tk(`f(0) = ${v0}`)",
-      "replace": "{act:'tayA', toks:tk(`f(0) = ${v1}`)",
+      "name": "the height caption says above when below",
+      "find": "the curve sits ${fv<0 ? 'below' : 'above'} the axis",
+      "replace": "the curve sits ${fv<0 ? 'above' : 'below'} the axis",
       "run": "verify"
     },
     {
-      "name": "the bend caption loses its sign",
-      "find": "cap:`Third stroke, the bend: ${v2<0 ? '−' : ''}${c}x².`",
-      "replace": "cap:`Third stroke, the bend: ${c}x².`",
+      "name": "the step caption flips its sign",
+      "find": "const st=sv/gcd(fv, sv)===1 ? neg(fv/sv) :",
+      "replace": "const st=sv/gcd(fv, sv)===1 ? neg(-fv/sv) :",
       "run": "verify"
     },
     {
-      "name": "the portrait is dispatched as a sweep",
-      "find": "s.kind==='tay' ? this.portrait(s)",
-      "replace": "s.kind==='tay' ? this.twoSweeps(s)",
+      "name": "the arrow is dispatched as a portrait",
+      "find": "s.kind==='newt' ? this.tangentArrow(s)",
+      "replace": "s.kind==='newt' ? this.portrait(s)",
       "run": "verify"
     }
   ]
