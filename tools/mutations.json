@@ -1,64 +1,64 @@
 {
-  "change": "True Directions: the column space comes alive",
+  "change": "Two Heralds: transformation matrices come alive",
   "mutations": [
     {
-      "name": "multiple from wrong row",
-      "find": "j=u.findIndex(x=>x!==0), ks=A.map(x=>x[j]/u[j]);",
-      "replace": "j=u.findIndex(x=>x!==0), ks=A.map(x=>x[j]/v[j]);",
+      "name": "î reads a row",
+      "find": "{act:'tmI', toks:[tk(`î = (1, 0) → ${pt(a, c)}`, 'ti')]",
+      "replace": "{act:'tmI', toks:[tk(`î = (1, 0) → ${pt(a, b)}`, 'ti')]",
       "run": "verify"
     },
     {
-      "name": "cross sign",
-      "find": "Y=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];",
-      "replace": "Y=[u[1]*v[2]-u[2]*v[1], u[0]*v[2]-u[2]*v[0], u[0]*v[1]-u[1]*v[0]];",
+      "name": "ĵ reads a row",
+      "find": "tk(`,  ĵ = (0, 1) → ${pt(b, d)}`, 'tj')]",
+      "replace": "tk(`,  ĵ = (0, 1) → ${pt(c, d)}`, 'tj')]",
       "run": "verify"
     },
     {
-      "name": "weights swapped",
-      "find": "const sc=(w[p]*v[q]-w[q]*v[p])/D, tc=(u[p]*w[q]-u[q]*w[p])/D,",
-      "replace": "const tc=(w[p]*v[q]-w[q]*v[p])/D, sc=(u[p]*w[q]-u[q]*w[p])/D,",
+      "name": "caption î",
+      "find": "cap:`î rides to ${pt(a, c)}.`",
+      "replace": "cap:`î rides to ${pt(c, a)}.`",
       "run": "verify"
     },
     {
-      "name": "weight sign",
-      "find": "const sc=(w[p]*v[q]-w[q]*v[p])/D,",
-      "replace": "const sc=(w[q]*v[p]-w[p]*v[q])/D,",
+      "name": "caption ĵ",
+      "find": "cap:`ĵ rides to ${pt(b, d)}.`",
+      "replace": "cap:`ĵ rides to ${pt(d, b)}.`",
       "run": "verify"
     },
     {
-      "name": "det wrong row",
-      "find": "det=u[0]*X[0]+u[1]*X[1]+u[2]*X[2];",
-      "replace": "det=v[0]*X[0]+v[1]*X[1]+v[2]*X[2];",
+      "name": "blow transposed",
+      "find": "toks:[a, b, c, d].map((v, i)=>({k:'A'+i, t:neg(v), cls:'num gold', row:'A'}))",
+      "replace": "toks:[a, c, b, d].map((v, i)=>({k:'A'+i, t:neg(v), cls:'num gold', row:'A'}))",
       "run": "verify"
     },
     {
-      "name": "blow rank off",
-      "find": "toks:[tk(String(r), 'num gold')], plain:true, cap:`${['One'",
-      "replace": "toks:[tk(String(3-r), 'num gold')], plain:true, cap:`${['One'",
+      "name": "tmJ drops î",
+      "find": "{act:'tmJ', toks:[tk(`î → ${pt(a, c)}`, 'ti'), ",
+      "replace": "{act:'tmJ', toks:[",
       "run": "verify"
     },
     {
-      "name": "plural wrong",
-      "find": "true ${r===1 ? 'direction' : 'directions'}, strike home!",
-      "replace": "true directions, strike home!",
+      "name": "line lowercase",
+      "find": "toks:[tk(nm.replace(/^a /, 'A '))]",
+      "replace": "toks:[tk(nm)]",
       "run": "verify"
     },
     {
-      "name": "rank 2 skips cross",
-      "find": "] : r===2 ? [\n      {act:'csX'",
-      "replace": "] : r===2 ? [\n      {act:'csK'",
+      "name": "rotation clockwise",
+      "find": "{nm:'a rotation by 90° anticlockwise', m:[[0,-1],[1,0]]",
+      "replace": "{nm:'a rotation by 90° anticlockwise', m:[[0,1],[-1,0]]",
       "run": "verify"
     },
     {
-      "name": "first term sign",
-      "find": "${c<0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(c)===1 ? '' : Math.abs(c)}${name}",
-      "replace": "${c<0 ? (first ? '' : ' − ') : first ? '' : ' + '}${Math.abs(c)===1 ? '' : Math.abs(c)}${name}",
+      "name": "shear the wrong way",
+      "find": "{nm:`a horizontal shear of ${k}`,      m:[[1,k],[0,1]]",
+      "replace": "{nm:`a horizontal shear of ${k}`,      m:[[1,0],[k,1]]",
       "run": "verify"
     },
     {
-      "name": "kind label",
-      "find": "col:'🧭 True Directions'",
-      "replace": "col:'🧭 True Paths'",
+      "name": "dispatch wrong",
+      "find": "s.kind==='tm' ? this.twoHeralds(s) : ",
+      "replace": "",
       "run": "verify"
     }
   ]
