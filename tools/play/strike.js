@@ -653,7 +653,11 @@ module.exports = {
         const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), F = (x, y = 1) => { const g = gd(x, y); return [x / g, y / g]; }, sh = u => u[1] === 1 ? String(u[0]) : `${u[0]}/${u[1]}`;
         const r = F(Math.round(+rs * 100), 100), fill = F(P, K), room = F(K - P, K), A = F(r[0] * P * room[0], r[1] * room[1]);
         return [`dP/dt = ${rs}P(1 − P/${K})`, [`${P}/${K} = ${sh(fill)}`, `1 − ${sh(fill)} = ${sh(room)}`, `dP/dt = ${rs} × ${P} × ${sh(room)}`, sh(A)]];
-      }, 'the share of the wall filled is read, the room left is found, and the rise slows by that room']]) {
+      }, 'the share of the wall filled is read, the room left is found, and the rise slows by that room'],
+      ['byParts', 'Exchange of Arms', 'Strike ▶', ({ a }) => {
+        const E = `e${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]}ˣ`;
+        return [`∫ x${E} dx`, ['u = x, du = dx', `dv = ${E} dx, v = (1/${a})${E}`, `(1/${a})x${E} − ∫ (1/${a})${E} dx`, `∫ (1/${a})${E} dx = (1/${a * a})${E}`, `(1/${a})x${E} − (1/${a * a})${E} + C`]];
+      }, 'x is struck to 1, the exponential is forged into v, the two trade places and the leftover integral is forged in turn']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
