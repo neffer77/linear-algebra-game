@@ -6457,7 +6457,7 @@ const arenaEliteNotes = (() => {
   const R = { pick: a => { picks++; return a[Math.floor(Math.random() * a.length)]; } };
   const WE = { foe: (w, c) => ({ nm: 'Foe ' + w, hp: 200 + 95 * w, atk: 30 + w, boss: w % c.championEvery === 0, gold: 50 + 18 * w, xp: 30 + 10 * w }) };
   const Ar = new Function('Game', 'Combat', 'Runes', 'Battle', 'Elite', 'R', 'WaveEngine', 'ARENA_WAVES', html.slice(as, ae + 3) + ';return Arena;')({ s: { hp: 100 } }, {}, {}, {}, E, R, WE, { championEvery: 5 });
-  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating' && k !== 'seething' && k !== 'stubborn' && k !== 'waning' && k !== 'bleeding' && k !== 'reeling' && k !== 'knowing' && k !== 'cornered' && k !== 'drowsy' && k !== 'patient' && k !== 'haunted' && k !== 'doubting' && k !== 'dusty' && k !== 'flitting' && k !== 'hoarding' && k !== 'superstitious' && k !== 'mocking' && k !== 'proud' && k !== 'weary').join(), 'kinds', Ar.eliteKinds().join());
+  want(Ar.ELITE_PAY === 1.5 && Ar.eliteKinds().join() === E.ORDER.filter(k => k !== 'cunning' && k !== 'climbing' && k !== 'twinned' && k !== 'regrowing' && k !== 'barbed' && k !== 'thieving' && k !== 'brittle' && k !== 'gloating' && k !== 'seething' && k !== 'stubborn' && k !== 'waning' && k !== 'bleeding' && k !== 'reeling' && k !== 'knowing' && k !== 'cornered' && k !== 'drowsy' && k !== 'patient' && k !== 'haunted' && k !== 'doubting' && k !== 'dusty' && k !== 'flitting' && k !== 'hoarding' && k !== 'superstitious' && k !== 'mocking' && k !== 'proud' && k !== 'weary' && k !== 'green').join(), 'kinds', Ar.eliteKinds().join());
   const seen = {};
   for (let w = 1; w <= 60; w++) {
     const elite = w % 5 === 3;
@@ -13395,7 +13395,7 @@ const bestEliteNotes = (() => {
     want(rows.map(r => r.match(/data-k="(\w+)"/)[1]).join() === E.ORDER.join(), 'order ' + n, rows.join());
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
-  want(E.ORDER.length === 38 && E.ORDER.every(k => E.KINDS[k]), 'thirty-eight', 'the twists the fight rolls moved; this check copies thirty-eight');
+  want(E.ORDER.length === 39 && E.ORDER.every(k => E.KINDS[k]), 'thirty-nine', 'the twists the fight rolls moved; this check copies thirty-nine');
   want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
@@ -44323,14 +44323,14 @@ const twistsFelledNotes = (() => {
   want(S.twists.length === 0 && S.twistLine(true) === '', 'none yet', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '' && S.twists.length === 0, 'plain foe', S.twistLine(true));
   want(win('veiled', 'arena') === false && S.twists.length === 0, 'arena', 'a win outside the campaign was kept');
-  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 38 felled.</div>', 'first', S.twistLine(true));
+  want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === head + 'A twist new to this sitting: 🌫️ Veiled, 1 of 39 felled.</div>', 'first', S.twistLine(true));
   want(S.twistLine(false) === '', 'not counted', 'a win the sitting did not count says it');
   want(win('veiled') && S.twists.join() === 'veiled' && S.twistLine(true) === '' && S.elites === 2, 'again', S.twistLine(true));
   want(win(undefined) && S.twistLine(true) === '', 'plain after', 'a plain win repeats the last twist');
-  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle', 'gloating', 'seething', 'stubborn', 'waning', 'bleeding', 'reeling', 'knowing', 'cornered', 'drowsy', 'patient', 'haunted', 'doubting', 'dusty', 'flitting', 'hoarding', 'superstitious', 'mocking', 'proud', 'weary'];
-  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 38 felled.</div>`, 'new ' + k, S.twistLine(true)); });
+  const order = ['shifting', 'armoured', 'vampiric', 'swift', 'frenzied', 'cunning', 'scholarly', 'hooded', 'echoing', 'exacting', 'climbing', 'twinned', 'regrowing', 'barbed', 'thieving', 'sealing', 'brittle', 'gloating', 'seething', 'stubborn', 'waning', 'bleeding', 'reeling', 'knowing', 'cornered', 'drowsy', 'patient', 'haunted', 'doubting', 'dusty', 'flitting', 'hoarding', 'superstitious', 'mocking', 'proud', 'weary', 'green'];
+  order.forEach((k, i) => { win(k); want(S.twistLine(true) === head + `A twist new to this sitting: ${Elite.KINDS[k].ic} ${Elite.KINDS[k].nm}, ${i + 2} of 39 felled.</div>`, 'new ' + k, S.twistLine(true)); });
   win('relentless');
-  want(S.twists.length === 38 && S.twistLine(true) === head + 'Every twist felled this sitting, all 38: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
+  want(S.twists.length === 39 && S.twistLine(true) === head + 'Every twist felled this sitting, all 39: the last was 🔂 Relentless. The full set: an epic find at the least.</div>', 'all', S.twistLine(true));
   want(S.twists.join() === ['veiled', ...order, 'relentless'].join(), 'kept in order', S.twists.join());
   // the Bestiary marks them
   const b0 = html.indexOf('  elitesHtml(beaten){'), body = html.slice(b0, html.indexOf('\n  },\n', b0) + 5);
@@ -44815,7 +44815,7 @@ const twinEliteNotes = (() => {
   want(html.includes("    this.climb=0; this.climbed=0; this.climbTop=0; this.climbRight=0;   // and a climbing elite starts at the bottom\n    this.twinUp=false;   // nor has any twin stepped in\n"), 'reset', 'a fight starts with a twin already up');
   want(html.includes('          ${Elite.climbLine(this)}\n          ${Elite.twinLine(this)}\n'), 'card wired', 'the victory card does not say the twin fell');
   want(html.includes("    const tw=Elite.twinTele(this);\n    if(tw){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+tw; tg.style.display='block'; }\n"), 'tele wired', 'the twin is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a twinned elite');
   want(!/Game\.s\.twin/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -44881,7 +44881,7 @@ const regrowEliteNotes = (() => {
   want(html.includes("    this.twinUp=false;   // nor has any twin stepped in\n    this.regrown=0; this.rootsCut=false;   // and a regrowing elite has regrown nothing, its roots whole\n"), 'reset', 'a fight starts with roots already cut');
   want(html.includes('          ${Elite.twinLine(this)}\n          ${Elite.regrowLine(this)}\n'), 'card wired', 'the victory card does not say what it regrew');
   want(html.includes("    const rg=Elite.regrowTele(this);\n    if(rg){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rg; tg.style.display='block'; }\n"), 'tele wired', 'its regrowth is not said above its riddles');
-  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
+  want(html.includes("eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a regrowing elite');
   want(!/Game\.s\.(regrown|rootsCut)/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -44956,7 +44956,7 @@ const barbEliteNotes = (() => {
   want(html.includes("    this.barbs=0; this.barbsIn=0; this.pulled=0; this.pricked=0;   // and no barb is in the knight\n"), 'reset', 'a fight starts with barbs in');
   want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n'), 'card wired', 'the victory card does not say what the barbs cost');
   want(html.includes("    const bb=Elite.barbTele(this);\n    if(bb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bb; tg.style.display='block'; }\n"), 'tele wired', 'its barbs are not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a barbed elite');
   want(!/Game\.s\.(barbs|barbsIn|pulled|pricked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45030,7 +45030,7 @@ const thiefEliteNotes = (() => {
   want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 4 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
   want(html.includes("    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n"), 'reset', 'a fight starts with handfuls held');
   want(html.includes("    const th=Elite.thiefTele(this);\n    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }\n"), 'tele wired', 'its grip is not said above its riddles');
-  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
+  want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
   want(!/Game\.s\.(hands|handsIn|handsBack|handRun)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45162,7 +45162,7 @@ const brittleEliteNotes = (() => {
   want(html.includes("    this.brRun=0; this.brCracks=0; this.brCracked=0;   // and a brittle elite is uncracked\n"), 'reset', 'a fight starts with a crack counted');
   want(html.includes("    const bt=Elite.brittleTele(this);\n    if(bt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bt; tg.style.display='block'; }\n"), 'tele wired', 'its run is not said above its riddles');
   want(html.includes('          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n'), 'card wired', 'the victory card does not say how it cracked');
-  want(html.includes("k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
+  want(html.includes("k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a brittle elite');
   want(!/Game\.s\.(brRun|brCracks|brCracked)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45181,7 +45181,7 @@ const gloatingEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.gloating;
-  want(E.ORDER[19] === 'gloating' && E.ORDER.length === 38 && K && K.nm === 'Gloating' && K.ic === '😏' && K.say === 'every miss sets it gloating, off its guard, so your next right answer lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '😏').length === 1, 'kind', 'the dice never bring a gloating elite, or its sign is another\'s');
+  want(E.ORDER[19] === 'gloating' && E.ORDER.length === 39 && K && K.nm === 'Gloating' && K.ic === '😏' && K.say === 'every miss sets it gloating, off its guard, so your next right answer lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '😏').length === 1, 'kind', 'the dice never bring a gloating elite, or its sign is another\'s');
   // an elite's usual health, and its kind's blow
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'gloating');
@@ -45237,7 +45237,7 @@ const gloatingEliteNotes = (() => {
   want(html.includes("    this.gloat=false; this.glHit=false; this.glGloats=0; this.glCaught=0;   // and a gloating elite is on its guard\n"), 'reset', 'a fight starts with a gloat counted');
   want(html.includes("    const gl=Elite.gloatTele(this);\n    if(gl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gl; tg.style.display='block'; }\n"), 'tele wired', 'its gloat is not said above its riddles');
   want(html.includes('          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n'), 'card wired', 'the victory card does not say how often it was caught');
-  want(html.includes("k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a gloating elite');
+  want(html.includes("k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a gloating elite');
   want(!/Game\.s\.(gloat|glHit|glGloats|glCaught)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45256,7 +45256,7 @@ const seethingEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.seething;
-  want(E.ORDER[20] === 'seething' && E.ORDER.length === 38 && K && K.nm === 'Seething' && K.ic === '😤' && K.say === 'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.' && E.ORDER.filter(k => E.KINDS[k].ic === '😤').length === 1, 'kind', 'the dice never bring a seething elite, or its sign is another\'s');
+  want(E.ORDER[20] === 'seething' && E.ORDER.length === 39 && K && K.nm === 'Seething' && K.ic === '😤' && K.say === 'every miss in a row stokes it, so its blows land a fifth harder, up to three fifths, until a right answer cools it all the way down.' && E.ORDER.filter(k => E.KINDS[k].ic === '😤').length === 1, 'kind', 'the dice never bring a seething elite, or its sign is another\'s');
   // an elite's usual health, and its kind's usual blow to start
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'seething');
@@ -45311,7 +45311,7 @@ const seethingEliteNotes = (() => {
   want(html.includes("    this.seHeat=0; this.seTop=0; this.seCooled=0; this.seBase=null;   // and a seething elite is cool\n"), 'reset', 'a fight starts with it stoked');
   want(html.includes("    const sh=Elite.seetheTele(this);\n    if(sh){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sh; tg.style.display='block'; }\n"), 'tele wired', 'how hot it runs is not said above its riddles');
   want(html.includes('          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n'), 'card wired', 'the victory card does not say how often it was cooled');
-  want(html.includes("k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a seething elite');
+  want(html.includes("k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a seething elite');
   want(!/Game\.s\.(seHeat|seTop|seCooled|seBase)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45329,7 +45329,7 @@ const stubbornEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.stubborn;
-  want(E.ORDER[21] === 'stubborn' && E.ORDER.length === 38 && K && K.nm === 'Stubborn' && K.ic === '🪨' && K.say === 'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.' && E.ORDER.filter(k => E.KINDS[k].ic === '🪨').length === 1, 'kind', 'the dice never bring a stubborn elite, or its sign is another\'s');
+  want(E.ORDER[21] === 'stubborn' && E.ORDER.length === 39 && K && K.nm === 'Stubborn' && K.ic === '🪨' && K.say === 'a riddle it asks again after a miss lands no blow on it, so only a first answer hurts it.' && E.ORDER.filter(k => E.KINDS[k].ic === '🪨').length === 1, 'kind', 'the dice never bring a stubborn elite, or its sign is another\'s');
   // an elite's usual health and blow
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'stubborn');
@@ -45372,7 +45372,7 @@ const stubbornEliteNotes = (() => {
   const tw = next.indexOf("    const sb=Elite.stubbornTele(this);\n    if(sb){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+sb; tg.style.display='block'; }\n");
   want(tw > 0 && tw > next.indexOf('this.cur = buildQuestion(key, diff);') && tw > next.indexOf('this.coup=Coup.ready(this);'), 'tele wired', 'it is not said above its riddles, or said before the second go is known');
   want(html.includes('          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n'), 'card wired', 'the victory card does not say how many blows it shrugged off');
-  want(html.includes("k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a stubborn elite');
+  want(html.includes("k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a stubborn elite');
   want(!/Game\.s\.stShrugs\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45391,7 +45391,7 @@ const waningEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.waning;
-  want(E.ORDER[22] === 'waning' && E.ORDER.length === 38 && K && K.nm === 'Waning' && K.ic === '🌒' && K.say === 'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌒').length === 1, 'kind', 'the dice never bring a waning elite, or its sign is another\'s');
+  want(E.ORDER[22] === 'waning' && E.ORDER.length === 39 && K && K.nm === 'Waning' && K.ic === '🌒' && K.say === 'every right answer saps it, so its blows land a tenth softer, down to half as hard, and every miss lets it win two tenths back.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌒').length === 1, 'kind', 'the dice never bring a waning elite, or its sign is another\'s');
   // an elite's usual health, and its kind's usual blow to start
   for (const f of [{ nm: 'A', hp: 40, atk: 8, gold: 10 }, { nm: 'B', hp: 333, atk: 17, gold: 90 }]) {
     const e = E.make(f, 'waning');
@@ -45458,7 +45458,7 @@ const waningEliteNotes = (() => {
   want(html.includes("    this.wnSap=0; this.wnTop=0; this.wnBack=0; this.wnBase=null;   // and a waning elite is unsapped\n"), 'reset', 'a fight starts with it sapped');
   want(html.includes("    const wn=Elite.waneTele(this);\n    if(wn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wn; tg.style.display='block'; }\n"), 'tele wired', 'how sapped it is is not said above its riddles');
   want(html.includes('          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n'), 'card wired', 'the victory card does not say how far it waned');
-  want(html.includes("k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a waning elite');
+  want(html.includes("k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a waning elite');
   want(!/Game\.s\.(wnSap|wnTop|wnBack|wnBase)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45479,7 +45479,7 @@ const bleedEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.bleeding;
-  want(E.ORDER[23] === 'bleeding' && E.ORDER.length === 38 && K && K.nm === 'Bleeding' && K.ic === '🔪' && K.say === 'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.' && E.ORDER.filter(k => E.KINDS[k].ic === '🔪').length === 1, 'kind', 'the dice never bring a bleeding elite, or its sign is another\'s');
+  want(E.ORDER[23] === 'bleeding' && E.ORDER.length === 39 && K && K.nm === 'Bleeding' && K.ic === '🔪' && K.say === 'every right answer opens a cut in it, up to three, that bleeds it after each riddle until a miss lets it bind one.' && E.ORDER.filter(k => E.KINDS[k].ic === '🔪').length === 1, 'kind', 'the dice never bring a bleeding elite, or its sign is another\'s');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'bleeding' }, mode: 'campaign', emax: 100, ehp: 60, cuts: 0, cutsIn: 0, bound: 0, bled: 0 }, o || {});
   // what a cut bleeds, by the foe's full health
   for (const [mx, b] of [[100, 3], [50, 2], [10, 1], [1, 1], [0, 1], [217, 7], [250, 8], [400, 12]]) want(E.bleedsBy(fight({ emax: mx })) === b, 'bleeds ' + mx, String(E.bleedsBy(fight({ emax: mx }))));
@@ -45533,7 +45533,7 @@ const bleedEliteNotes = (() => {
   want(html.includes("    this.cuts=0; this.cutsIn=0; this.bound=0; this.bled=0;   // and no cut is open in a bleeding elite\n"), 'reset', 'a fight starts with cuts open');
   want(html.includes("    const bl=Elite.bleedTele(this);\n    if(bl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+bl; tg.style.display='block'; }\n"), 'tele wired', 'its cuts are not said above its riddles');
   want(html.includes('          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n'), 'card wired', 'the victory card does not say what its cuts cost it');
-  want(html.includes("k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a bleeding elite');
+  want(html.includes("k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a bleeding elite');
   want(!/Game\.s\.(cuts|cutsIn|bound|bled)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45554,7 +45554,7 @@ const reelEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100 } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, {}, {}, 600);
   const K = E.KINDS.reeling;
-  want(E.ORDER[24] === 'reeling' && E.ORDER.length === 38 && K && K.nm === 'Reeling' && K.ic === '😵' && K.say === 'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.' && E.ORDER.filter(k => E.KINDS[k].ic === '😵').length === 1, 'kind', 'the dice never bring a reeling elite, or its sign is another\'s');
+  want(E.ORDER[24] === 'reeling' && E.ORDER.length === 39 && K && K.nm === 'Reeling' && K.ic === '😵' && K.say === 'every three right answers in a row leave it reeling, so the blow it swings at your next miss goes wide.' && E.ORDER.filter(k => E.KINDS[k].ic === '😵').length === 1, 'kind', 'the dice never bring a reeling elite, or its sign is another\'s');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'reeling' }, mode: 'campaign', emax: 100, ehp: 60, reelRun: 0, reels: false, reeled: 0, wentWide: 0 }, o || {});
   // three right in a row leave it reeling; a miss breaks the run; a first meeting builds nothing
   { const B = fight(), f0 = floats.length;
@@ -45605,7 +45605,7 @@ const reelEliteNotes = (() => {
   want(html.includes("    this.reelRun=0; this.reels=false; this.reeled=0; this.wentWide=0;   // and a reeling elite stands steady\n"), 'reset', 'a fight starts with it reeling');
   want(html.includes("    const rl=Elite.reelTele(this);\n    if(rl){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+rl; tg.style.display='block'; }\n"), 'tele wired', 'how near it is to reeling is not said above its riddles');
   want(html.includes('          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n'), 'card wired', 'the victory card does not say how often it reeled');
-  want(html.includes("k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a reeling elite');
+  want(html.includes("k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a reeling elite');
   want(!/Game\.s\.(reelRun|reels|reeled|wentWide)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45628,7 +45628,7 @@ const knowEliteNotes = (() => {
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, M, {}, 600);
   want(M.label(0.85) === 'solid' && M.label(0.84) === 'steady', 'bands', 'the band of a topic moved; this check reads solid from 0.85');
   const K = E.KINDS.knowing;
-  want(E.ORDER[25] === 'knowing' && E.ORDER.length === 38 && K && K.nm === 'Knowing' && K.ic === '🦉' && K.say === 'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦉').length === 1, 'kind', 'the dice never bring a knowing elite, or its sign is another\'s');
+  want(E.ORDER[25] === 'knowing' && E.ORDER.length === 39 && K && K.nm === 'Knowing' && K.ic === '🦉' && K.say === 'it knows what you know: a right answer on a topic you have made solid lands half again as hard, but a miss on one lets its blow land half again as hard too.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦉').length === 1, 'kind', 'the dice never bring a knowing elite, or its sign is another\'s');
   const fight = (was, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'knowing' }, mode: 'campaign', lastMastery: was === null ? null : { mastered: false, was }, lessonIs: () => false, kHits: 0, kBites: 0 }, o || {});
   want(E.KNOW === 1.5, 'half again', 'a known riddle no longer lands half again as hard');
   // solid before the answer: half again both ways
@@ -45667,7 +45667,7 @@ const knowEliteNotes = (() => {
     want(E.knowLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.knowLine(fight(0, o)));
   // wired into the fight: the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);');
   want(rec > 0 && hit > rec, 'sharp wired', 'a right answer on a solid topic does not land half again as hard, or is weighed before the answer is recorded');
   const bit = html.indexOf("      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard\n      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'bite wired', 'its blow at a miss on a solid topic does not land half again as hard, or before a second wind can hold it');
@@ -45676,7 +45676,7 @@ const knowEliteNotes = (() => {
   want(html.includes("    this.kHits=0; this.kBites=0;   // and a knowing elite has fought nothing on a solid topic\n"), 'reset', 'a fight starts with riddles on solid topics already counted');
   want(html.includes("    const kn=Elite.knowTele(this);\n    if(kn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+kn; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle is on a solid topic is not said above it');
   want(html.includes('          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n'), 'card wired', 'the victory card does not count riddles on solid topics');
-  want(html.includes("k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a knowing elite');
+  want(html.includes("k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a knowing elite');
   want(!/Game\.s\.(kHits|kBites)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45697,7 +45697,7 @@ const cornerEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.cornered;
-  want(E.ORDER[26] === 'cornered' && E.ORDER.length === 38 && K && K.nm === 'Cornered' && K.ic === '🐗' && K.say === 'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.' && E.ORDER.filter(k => E.KINDS[k].ic === '🐗').length === 1, 'kind', 'the dice never bring a cornered elite, or its sign is another\'s');
+  want(E.ORDER[26] === 'cornered' && E.ORDER.length === 39 && K && K.nm === 'Cornered' && K.ic === '🐗' && K.say === 'once it is down to a third of its health it fights cornered: a right answer lands double, but so does its blow at a miss.' && E.ORDER.filter(k => E.KINDS[k].ic === '🐗').length === 1, 'kind', 'the dice never bring a cornered elite, or its sign is another\'s');
   want(E.CORNER === 3 && E.AT_BAY === 2, 'a third, double', 'it is no longer cornered at a third, or no longer lands double');
   const fight = (ehp, emax, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'cornered' }, mode: 'campaign', ehp, emax, cnNow: false, cnSaid: false, cnHits: 0, cnBites: 0 }, o || {});
   // down to a third or less, and standing: at bay
@@ -45747,7 +45747,7 @@ const cornerEliteNotes = (() => {
     want(E.cornerLine(fight(0, 300, o)) === line(t), 'card ' + JSON.stringify(o), E.cornerLine(fight(0, 300, o)));
   // wired into the fight: armed as the answer is recorded, the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);');
   want(rec > 0 && hit > rec, 'corner wired', 'a right answer while it is cornered does not land double, or is weighed before it is armed');
   const bit = html.indexOf("      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'gore wired', 'its blow at a miss while cornered does not land double, or before a second wind can hold it');
@@ -45756,7 +45756,7 @@ const cornerEliteNotes = (() => {
   want(html.includes("    this.cnNow=false; this.cnSaid=false; this.cnHits=0; this.cnBites=0;   // and a cornered elite is not cornered yet\n"), 'reset', 'a fight starts with its foe already cornered');
   want(html.includes("    const cn=Elite.cornerTele(this);\n    if(cn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+cn; tg.style.display='block'; }\n"), 'tele wired', 'whether it is cornered is not said above a riddle');
   want(html.includes('          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n'), 'card wired', 'the victory card does not count the riddles it lasted cornered');
-  want(html.includes("k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a cornered elite');
+  want(html.includes("k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a cornered elite');
   want(!/Game\.s\.(cnNow|cnSaid|cnHits|cnBites)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45777,7 +45777,7 @@ const drowsyEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.drowsy;
-  want(E.ORDER[27] === 'drowsy' && E.ORDER.length === 38 && K && K.nm === 'Drowsy' && K.ic === '😴' && K.say === 'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '😴').length === 1, 'kind', 'the dice never bring a drowsy elite, or its sign is another\'s');
+  want(E.ORDER[27] === 'drowsy' && E.ORDER.length === 39 && K && K.nm === 'Drowsy' && K.ic === '😴' && K.say === 'it starts the fight asleep: until your first miss wakes it, every right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '😴').length === 1, 'kind', 'the dice never bring a drowsy elite, or its sign is another\'s');
   want(E.ASLEEP === 1.5, 'half again', 'a right answer while it sleeps no longer lands half again as hard');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'drowsy' }, mode: 'campaign', ehp: 200, emax: 300, dzNow: false, dzWoke: false, dzHits: 0 }, o || {});
   // asleep until the first miss, and armed as each answer is given
@@ -45822,14 +45822,14 @@ const drowsyEliteNotes = (() => {
     want(E.dozeLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.dozeLine(fight(o)));
   // wired into the fight: armed as the answer is recorded, the strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n    Elite.dozeArm(this);   // and whether a drowsy elite still slept\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);');
   want(rec > 0 && hit > rec, 'doze wired', 'a right answer while it sleeps does not land half again as hard, or is weighed before it is armed');
   const noted = html.indexOf("    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is\n    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss\n");
   want(noted > hit, 'noted', 'the fight does not count a right answer it slept through after it');
   want(html.includes("    this.dzNow=false; this.dzWoke=false; this.dzHits=0;   // and a drowsy elite starts asleep\n"), 'reset', 'a fight starts with its foe already awake');
   want(html.includes("    const dz=Elite.dozeTele(this);\n    if(dz){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+dz; tg.style.display='block'; }\n"), 'tele wired', 'whether it sleeps is not said above a riddle');
   want(html.includes('          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n'), 'card wired', 'the victory card does not count the right answers it slept through');
-  want(html.includes("k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a drowsy elite');
+  want(html.includes("k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a drowsy elite');
   want(!/Game\.s\.(dzNow|dzWoke|dzHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45852,7 +45852,7 @@ const patientEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.patient;
-  want(E.ORDER[28] === 'patient' && E.ORDER.length === 38 && K && K.nm === 'Patient' && K.ic === '🧘' && K.say === 'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧘').length === 1, 'kind', 'the dice never bring a patient elite, or its sign is another\'s');
+  want(E.ORDER[28] === 'patient' && E.ORDER.length === 39 && K && K.nm === 'Patient' && K.ic === '🧘' && K.say === 'it lets your first miss on each topic go without a blow, but a second miss on a topic it has let go lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧘').length === 1, 'kind', 'the dice never bring a patient elite, or its sign is another\'s');
   want(E.LAPSE === 2, 'double', 'a miss on a topic it let go no longer lands double');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'patient' }, mode: 'campaign', cur: { key: 'dot' }, ptKey: null, ptOnce: false, ptLet: [], ptBites: 0 }, o || {});
   // answer the riddle on the topic in hand: armed, the blow at a miss weighed, then noted
@@ -45917,7 +45917,7 @@ const patientEliteNotes = (() => {
   want(html.includes("    this.ptKey=null; this.ptOnce=false; this.ptLet=[]; this.ptBites=0;   // and a patient elite has let no miss go yet\n"), 'reset', 'a fight starts with misses already let go');
   want(html.includes("    const pt=Elite.patienceTele(this);\n    if(pt){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pt; tg.style.display='block'; }\n"), 'tele wired', 'what a miss on this topic would do is not said above a riddle');
   want(html.includes('          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n'), 'card wired', 'the victory card does not count the misses it let go');
-  want(html.includes("k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a patient elite');
+  want(html.includes("k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a patient elite');
   want(!/Game\.s\.(ptKey|ptOnce|ptLet|ptBites)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45939,7 +45939,7 @@ const hauntedEliteNotes = (() => {
   const floats = [];
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, { s: {} }, { label: () => 'new' }, {}, 600);
   const K = E.KINDS.haunted;
-  want(E.ORDER[29] === 'haunted' && E.ORDER.length === 38 && K && K.nm === 'Haunted' && K.ic === '👻' && K.say === 'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.' && E.ORDER.filter(k => E.KINDS[k].ic === '👻').length === 1, 'kind', 'the dice never bring a haunted elite, or its sign is another\'s');
+  want(E.ORDER[29] === 'haunted' && E.ORDER.length === 39 && K && K.nm === 'Haunted' && K.ic === '👻' && K.say === 'every miss leaves a ghost of its topic behind, and your next right answer on that topic lands double and lays the ghost to rest.' && E.ORDER.filter(k => E.KINDS[k].ic === '👻').length === 1, 'kind', 'the dice never bring a haunted elite, or its sign is another\'s');
   want(E.LAY === 2, 'double', 'a right answer on a haunted topic no longer lands double');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'haunted' }, mode: 'campaign', cur: { key: 'dot' }, hnKey: null, hnOnce: false, hnGhosts: [], hnRaised: 0, hnLaid: 0 }, o || {});
   // answer the riddle on the topic in hand: armed, the strike's weight read, then noted
@@ -45999,14 +45999,14 @@ const hauntedEliteNotes = (() => {
     want(E.hauntLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.hauntLine(fight(o)));
   // wired into the fight: armed as the answer is recorded, weighed in a right answer's strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    Elite.patienceArm(this);   // and the topic, and whether a patient elite let a miss on it go already\n    Elite.hauntArm(this);   // and whether a ghost of the topic haunts a haunted elite\n');
-  const strike = html.indexOf(' * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(rec > 0 && strike > rec, 'lay wired', 'a right answer on a haunted topic is not weighed, or is weighed before the answer is armed');
   const noted = html.indexOf("    Elite.patienceNote(this, ok);   // and a patient elite lets a first miss on a topic go, or counts a miss it doubled\n    Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest\n");
   want(noted > strike, 'noted', 'the fight does not note a ghost after the strike');
   want(html.includes("    this.hnKey=null; this.hnOnce=false; this.hnGhosts=[]; this.hnRaised=0; this.hnLaid=0;   // and no ghost haunts a haunted elite yet\n"), 'reset', 'a fight starts haunted');
   want(html.includes("    const hn=Elite.hauntTele(this);\n    if(hn){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hn; tg.style.display='block'; }\n"), 'tele wired', 'whether a ghost of this topic haunts it is not said above a riddle');
   want(html.includes('          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n'), 'card wired', 'the victory card does not count the ghosts');
-  want(html.includes("k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a haunted elite');
+  want(html.includes("k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a haunted elite');
   want(!/Game\.s\.(hnKey|hnOnce|hnGhosts|hnRaised|hnLaid)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46029,7 +46029,7 @@ const doubtEliteNotes = (() => {
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, M, {}, 600);
   want(M.label(0.85) === 'solid' && M.label(0.84) === 'steady', 'bands', 'the band of a topic moved; this check reads solid from 0.85');
   const K = E.KINDS.doubting;
-  want(E.ORDER[30] === 'doubting' && E.ORDER.length === 38 && K && K.nm === 'Doubting' && K.ic === '🤨' && K.say === 'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🤨').length === 1, 'kind', 'the dice never bring a doubting elite, or its sign is another\'s');
+  want(E.ORDER[30] === 'doubting' && E.ORDER.length === 39 && K && K.nm === 'Doubting' && K.ic === '🤨' && K.say === 'it doubts what you are still learning and scoffs at what you know: a right answer on a topic you have not made solid lands half again as hard, but one on a solid topic lands only half as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🤨').length === 1, 'kind', 'the dice never bring a doubting elite, or its sign is another\'s');
   want(E.DOUBT === 1.5 && E.SCOFF === 0.5, 'weights', 'a doubted or scoffed-at right answer no longer lands half again or half as hard');
   const fight = (was, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'doubting' }, mode: 'campaign', lastMastery: was === null ? null : { mastered: false, was }, lessonIs: () => false, dbHits: 0, dbScoffs: 0 }, o || {});
   // not solid before the answer, even if the answer makes it solid: a right answer lands half again as hard, and only a right answer is counted
@@ -46079,14 +46079,14 @@ const doubtEliteNotes = (() => {
     want(E.doubtLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.doubtLine(fight(0, o)));
   // wired into the fight: weighed in a right answer's strike after the answer is recorded, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
-  const strike = html.indexOf(' * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(rec > 0 && strike > rec, 'doubt wired', 'a right answer is not weighed by its band, or is weighed before the answer is recorded');
   const noted = html.indexOf("    Elite.hauntNote(this, ok);   // and a haunted elite raises a ghost at a miss, or lays one to rest\n    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at\n");
   want(noted > strike, 'noted', 'the fight does not count a doubted right answer after the strike');
   want(html.includes("    this.dbHits=0; this.dbScoffs=0;   // and a doubting elite has doubted or scoffed at no right answer yet\n"), 'reset', 'a fight starts with right answers already doubted');
   want(html.includes("    const db=Elite.doubtTele(this);\n    if(db){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+db; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle is doubted or scoffed at is not said above it');
   want(html.includes('          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n'), 'card wired', 'the victory card does not count the doubted right answers');
-  want(html.includes("k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a doubting elite');
+  want(html.includes("k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a doubting elite');
   want(!/Game\.s\.(dbHits|dbScoffs)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46107,7 +46107,7 @@ const dustEliteNotes = (() => {
   const M = { label: () => 'steady', overdue: k => due.has(k) };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, M, {}, 600);
   const K = E.KINDS.dusty;
-  want(E.ORDER[31] === 'dusty' && E.ORDER.length === 38 && K && K.nm === 'Dusty' && K.ic === '🕸️' && K.say === 'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🕸️').length === 1, 'kind', 'the dice never bring a dusty elite, or its sign is another\'s');
+  want(E.ORDER[31] === 'dusty' && E.ORDER.length === 39 && K && K.nm === 'Dusty' && K.ic === '🕸️' && K.say === 'it hides in the topics you have let gather dust: a right answer on a topic due for review lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🕸️').length === 1, 'kind', 'the dice never bring a dusty elite, or its sign is another\'s');
   want(E.DUST === 2, 'weight', 'a right answer on a dusty topic no longer lands double');
   // the review's own clocks: the real overdue reads riddles since the topic was met and days since
   const od = html.indexOf('\n  overdue(key){'), odBody = html.slice(od, html.indexOf('\n  },', od) + 5);
@@ -46154,14 +46154,14 @@ const dustEliteNotes = (() => {
   // wired into the fight: armed just before the answer is recorded, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf('    Elite.dustArm(this);   // whether a dusty elite finds this riddle\'s topic due for review, before the answer sweeps it\n    Elite.flitArm(this);   // and whether a flitting elite\'s riddle flitted from the last one\'s topic\n    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n');
-  const strike = html.indexOf(' * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'dust wired', 'a right answer is not weighed by its dust, or the dust is read after the answer is recorded');
   const noted = html.indexOf("    Elite.doubtNote(this, ok);   // and a doubting elite counts a right answer it doubted or scoffed at\n    Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it\n");
   want(noted > strike, 'noted', 'the fight does not count a dusty riddle after the strike');
   want(html.includes("    this.dsDue=false; this.dsSeen=0; this.dsHits=0;   // and a dusty elite has dug up no riddle yet\n"), 'reset', 'a fight starts with riddles already dug up');
   want(html.includes("    const ds=Elite.dustTele(this);\n    if(ds){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ds; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle is dusty is not said above it');
   want(html.includes('          ${Elite.doubtLine(this)}\n          ${Elite.dustLine(this)}\n'), 'card wired', 'the victory card does not count the dusty riddles');
-  want(html.includes("k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a dusty elite');
+  want(html.includes("k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a dusty elite');
   want(!/Game\.s\.(dsDue|dsSeen|dsHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46182,7 +46182,7 @@ const flitEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.flitting;
-  want(E.ORDER[32] === 'flitting' && E.ORDER.length === 38 && K && K.nm === 'Flitting' && K.ic === '🦋' && K.say === 'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦋').length === 1, 'kind', 'the dice never bring a flitting elite, or its sign is another\'s');
+  want(E.ORDER[32] === 'flitting' && E.ORDER.length === 39 && K && K.nm === 'Flitting' && K.ic === '🦋' && K.say === 'it flits from topic to topic: a right answer on a topic other than the last riddle’s lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦋').length === 1, 'kind', 'the dice never bring a flitting elite, or its sign is another\'s');
   want(E.FLIT === 1.5, 'weight', 'a right answer on a riddle that flitted no longer lands half again as hard');
   const fight = (key, last, o) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'flitting' }, mode: 'campaign', cur: key === undefined ? undefined : { key }, lessonIs: () => false, shownWork: false, ftAway: false, ftSeen: 0, ftHits: 0, ftLast: last }, o || {});
   // armed before the answer: a topic other than the last riddle's flitted; the same topic, the first riddle, a first meeting or one worked out for you did not
@@ -46230,14 +46230,14 @@ const flitEliteNotes = (() => {
   // wired into the fight: armed just before the answer is recorded, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic\n    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n");
-  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'flit wired', 'a right answer is not weighed by its flit, or the flit is read after the answer is recorded');
   const noted = html.indexOf("    Elite.dustNote(this, ok);   // and a dusty elite counts a riddle it dug up, and a right answer on it\n    Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next\n");
   want(noted > strike, 'noted', 'the fight does not count a riddle that flitted after the strike');
   want(html.includes("    this.ftAway=false; this.ftSeen=0; this.ftHits=0; this.ftLast=null;   // and a flitting elite has flitted nowhere yet\n"), 'reset', 'a fight starts with a last topic already kept');
   want(html.includes("    const ft=Elite.flitTele(this);\n    if(ft){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+ft; tg.style.display='block'; }\n"), 'tele wired', 'whether a riddle flitted is not said above it');
   want(html.includes('          ${Elite.dustLine(this)}\n          ${Elite.flitLine(this)}\n'), 'card wired', 'the victory card does not count the riddles that flitted');
-  want(html.includes("k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a flitting elite');
+  want(html.includes("k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a flitting elite');
   want(!/Game\.s\.(ftAway|ftSeen|ftHits|ftLast)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46258,7 +46258,7 @@ const hoardEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.hoarding;
-  want(E.ORDER[33] === 'hoarding' && E.ORDER.length === 38 && K && K.nm === 'Hoarding' && K.ic === '🏆' && K.say === 'it hoards a trophy for every topic in the fight: your first right answer on each topic wins its trophy, and that blow lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🏆').length === 1, 'kind', 'the dice never bring a hoarding elite, or its sign is another\'s');
+  want(E.ORDER[33] === 'hoarding' && E.ORDER.length === 39 && K && K.nm === 'Hoarding' && K.ic === '🏆' && K.say === 'it hoards a trophy for every topic in the fight: your first right answer on each topic wins its trophy, and that blow lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🏆').length === 1, 'kind', 'the dice never bring a hoarding elite, or its sign is another\'s');
   want(E.HOARD === 2, 'weight', 'a first right answer on a topic no longer lands double');
   const fight = (key, won, o, redo) => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'hoarding' }, mode: 'campaign', cur: key === undefined ? undefined : (redo ? { key, redo: true } : { key }), lessonIs: () => false, shownWork: false, hdOpen: false, hdWon: won }, o || {});
   // armed before the strike: a fresh riddle on a topic whose trophy is not won; not a won topic, the riddle asked again, a first meeting or one worked out for you
@@ -46309,14 +46309,14 @@ const hoardEliteNotes = (() => {
   // wired into the fight: armed before the strike, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.hauntArm(this);   // and whether a ghost of the topic haunts a haunted elite\n    Elite.hoardArm(this);   // and whether a hoarding elite's trophy for the topic is up for grabs\n");
-  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'hoard wired', 'a right answer is not weighed by the hoard, or the hoard is read after the strike');
   const noted = html.indexOf("    Elite.flitNote(this, ok);   // and a flitting elite counts a riddle that flitted, and keeps this riddle's topic for the next\n    Elite.hoardNote(this, ok);   // and a hoarding elite gives up the topic's trophy to a first right answer\n");
   want(noted > strike, 'noted', 'the fight does not give up a trophy after the strike');
   want(html.includes("    this.hdOpen=false; this.hdWon=[];   // and a hoarding elite has given up no trophy yet\n"), 'reset', 'a fight starts with a trophy already won');
   want(html.includes("    const hr=Elite.hoardTele(this);\n    if(hr){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+hr; tg.style.display='block'; }\n"), 'tele wired', 'whether a trophy is up for grabs is not said above its riddle');
   want(html.includes('          ${Elite.flitLine(this)}\n          ${Elite.hoardLine(this)}\n'), 'card wired', 'the victory card does not count the trophies');
-  want(html.includes("k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a hoarding elite');
+  want(html.includes("k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a hoarding elite');
   want(!/Game\.s\.(hdOpen|hdWon)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46337,7 +46337,7 @@ const omenEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.superstitious;
-  want(E.ORDER[34] === 'superstitious' && E.ORDER.length === 38 && K && K.nm === 'Superstitious' && K.ic === '🧿' && K.say === 'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧿').length === 1, 'kind', 'the dice never bring a superstitious elite, or its sign is another\'s');
+  want(E.ORDER[34] === 'superstitious' && E.ORDER.length === 39 && K && K.nm === 'Superstitious' && K.ic === '🧿' && K.say === 'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.' && E.ORDER.filter(k => E.KINDS[k].ic === '🧿').length === 1, 'kind', 'the dice never bring a superstitious elite, or its sign is another\'s');
   want(E.OMEN === 3 && E.OMENX === 2, 'weight', 'a right answer on a third riddle no longer lands double');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'superstitious' }, mode: 'campaign', cur: { key: 'dot' }, lessonIs: () => false, shownWork: false, sxCount: 0, sxOn: false, sxSeen: 0, sxHits: 0 }, o || {});
   // a fight of ten riddles, right and wrong, redos and all: the third, sixth and ninth tremble
@@ -46384,14 +46384,14 @@ const omenEliteNotes = (() => {
   // wired into the fight: armed before the strike, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.hoardArm(this);   // and whether a hoarding elite's trophy for the topic is up for grabs\n    Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three\n");
-  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'omen wired', 'a right answer is not weighed by the trembling, or the trembling is read after the strike');
   const noted = html.indexOf("    Elite.hoardNote(this, ok);   // and a hoarding elite gives up the topic's trophy to a first right answer\n    Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled\n");
   want(noted > strike, 'noted', 'the fight does not count a right answer that landed double after the strike');
   want(html.includes("    this.sxCount=0; this.sxOn=false; this.sxSeen=0; this.sxHits=0;   // and a superstitious elite has counted no riddle yet\n"), 'reset', 'a fight starts with riddles already counted');
   want(html.includes("    const om=Elite.omenTele(this);\n    if(om){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+om; tg.style.display='block'; }\n"), 'tele wired', 'how far off the trembling is is not said above its riddle');
   want(html.includes('          ${Elite.hoardLine(this)}\n          ${Elite.omenLine(this)}\n'), 'card wired', 'the victory card does not count the trembling');
-  want(html.includes("k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a superstitious elite');
+  want(html.includes("k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a superstitious elite');
   want(!/Game\.s\.(sxCount|sxOn|sxSeen|sxHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46412,7 +46412,7 @@ const mockEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.mocking;
-  want(E.ORDER[35] === 'mocking' && E.ORDER.length === 38 && K && K.nm === 'Mocking' && K.ic === '🤡' && K.say === 'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🤡').length === 1, 'kind', 'the dice never bring a mocking elite, or its sign is another\'s');
+  want(E.ORDER[35] === 'mocking' && E.ORDER.length === 39 && K && K.nm === 'Mocking' && K.ic === '🤡' && K.say === 'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🤡').length === 1, 'kind', 'the dice never bring a mocking elite, or its sign is another\'s');
   want(E.MOCKX === 1.5, 'weight', 'a right answer while mocked no longer stings back half again as hard');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'mocking' }, mode: 'campaign', cur: { key: 'dot' }, lessonIs: () => false, shownWork: false, mkOn: false, mkSeen: 0, mkHits: 0 }, o || {});
   const at = (hp, max) => { G.s.hp = hp; G.s.maxHp = max || 100; };
@@ -46462,14 +46462,14 @@ const mockEliteNotes = (() => {
   // wired into the fight: armed before the strike, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.omenArm(this);   // and whether a superstitious elite trembles at this riddle, the third of three\n    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n");
-  const strike = html.indexOf(' * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'mock wired', 'a right answer is not weighed by the mocking, or the mocking is read after the strike');
   const noted = html.indexOf("    Elite.omenNote(this, ok);   // and a superstitious elite counts a right answer that landed double while it trembled\n    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n");
   want(noted > strike, 'noted', 'the fight does not count a right answer that stung back after the strike');
   want(html.includes("    this.mkOn=false; this.mkSeen=0; this.mkHits=0;   // and a mocking elite has mocked no riddle yet\n"), 'reset', 'a fight starts with riddles already mocked');
   want(html.includes("    const mq=Elite.mockTele(this);\n    if(mq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+mq; tg.style.display='block'; }\n"), 'tele wired', 'whether it mocks is not said above the riddle');
   want(html.includes('          ${Elite.omenLine(this)}\n          ${Elite.mockLine(this)}\n'), 'card wired', 'the victory card does not count the mocking');
-  want(html.includes("k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a mocking elite');
+  want(html.includes("k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a mocking elite');
   want(!/Game\.s\.(mkOn|mkSeen|mkHits)\b/.test(html), 'saved', 'it saves something');
   G.s.hp = 100; G.s.maxHp = 100;
   return { checks };
@@ -46491,7 +46491,7 @@ const proudEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.proud;
-  want(E.ORDER[36] === 'proud' && E.ORDER.length === 38 && K && K.nm === 'Proud' && K.ic === '🦚' && K.say === 'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦚').length === 1, 'kind', 'the dice never bring a proud elite, or its sign is another\'s');
+  want(E.ORDER[36] === 'proud' && E.ORDER.length === 39 && K && K.nm === 'Proud' && K.ic === '🦚' && K.say === 'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦚').length === 1, 'kind', 'the dice never bring a proud elite, or its sign is another\'s');
   want(E.PRIDEX === 1.5, 'weight', 'a right answer while it is proud no longer lands half again as hard');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'proud' }, mode: 'campaign', cur: { key: 'dot' }, lessonIs: () => false, shownWork: false, ehp: 100, emax: 100, prOn: false, prSeen: 0, prHits: 0 }, o || {});
   // a fight as the foe's health falls, and rises where the check sets it: above half it is proud
@@ -46542,14 +46542,14 @@ const proudEliteNotes = (() => {
   // wired into the fight: armed before the strike, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n    Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health\n");
-  const strike = html.indexOf(' * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'pride wired', 'a right answer is not weighed by the pride, or the pride is read after the strike');
   const noted = html.indexOf("    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n    Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride\n");
   want(noted > strike, 'noted', 'the fight does not count a right answer that pricked its pride after the strike');
   want(html.includes("    this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet\n"), 'reset', 'a fight starts with riddles already counted proud');
   want(html.includes("    const pq=Elite.prideTele(this);\n    if(pq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pq; tg.style.display='block'; }\n"), 'tele wired', 'whether it is proud is not said above the riddle');
   want(html.includes('          ${Elite.mockLine(this)}\n          ${Elite.prideLine(this)}\n'), 'card wired', 'the victory card does not count the pride');
-  want(html.includes("k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a proud elite');
+  want(html.includes("k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a proud elite');
   want(!/Game\.s\.(prOn|prSeen|prHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -46571,7 +46571,7 @@ const wearyEliteNotes = (() => {
   const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
   const a = html.indexOf('\nconst Elite = {'), E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600);
   const K = E.KINDS.weary;
-  want(E.ORDER[37] === 'weary' && E.ORDER.length === 38 && K && K.nm === 'Weary' && K.ic === '🥱' && K.say === 'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🥱').length === 1, 'kind', 'the dice never bring a weary elite, or its sign is another\'s');
+  want(E.ORDER[37] === 'weary' && E.ORDER.length === 39 && K && K.nm === 'Weary' && K.ic === '🥱' && K.say === 'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🥱').length === 1, 'kind', 'the dice never bring a weary elite, or its sign is another\'s');
   want(E.WEARY === 4 && E.WEARYX === 1.5, 'weight', 'a right answer from the fourth riddle on no longer lands half again as hard');
   const fight = o => Object.assign({ foe: { nm: 'Meadow Slime', elite: 'weary' }, mode: 'campaign', cur: { key: 'dot' }, lessonIs: () => false, shownWork: false, wyCount: 0, wyOn: false, wySeen: 0, wyHits: 0 }, o || {});
   // a fight of eight riddles, right and wrong, redos and all: from the fourth on it is weary
@@ -46624,18 +46624,124 @@ const wearyEliteNotes = (() => {
   // wired into the fight: armed before the strike, weighed in a right answer's strike, noted after the riddle,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health\n    Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later\n");
-  const strike = html.indexOf(' * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);\n');
+  const strike = html.indexOf(' * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
   want(arm > 0 && strike > arm, 'weary wired', 'a right answer is not weighed by the weariness, or the weariness is read after the strike');
   const noted = html.indexOf("    Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride\n    Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary\n");
   want(noted > strike, 'noted', 'the fight does not count a right answer that landed harder after the strike');
   want(html.includes("    this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet\n"), 'reset', 'a fight starts with riddles already counted');
   want(html.includes("    const wq=Elite.wearyTele(this);\n    if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }\n"), 'tele wired', 'how far off its tiring is is not said above the riddle');
   want(html.includes('          ${Elite.prideLine(this)}\n          ${Elite.wearyLine(this)}\n'), 'card wired', 'the victory card does not count the weariness');
-  want(html.includes("k!=='mocking' && k!=='proud' && k!=='weary'); },"), 'arena', 'the Arena or the Deep can send a weary elite');
+  want(html.includes("k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a weary elite');
   want(!/Game\.s\.(wyCount|wyOn|wySeen|wyHits)\b/.test(html), 'saved', 'it saves something');
   return { checks };
 })();
 console.log(`  weary elite        ${pad(wearyEliteNotes.checks.toLocaleString(), 12)}  (a thirty-eighth twist: from the fourth riddle of the fight on, a right answer lands half again as hard)`);
+/* A green elite: a thirty-ninth twist. In the campaign, it has never stood
+   against a seasoned knight skill: a right answer on a riddle whose topic
+   was struck true more than three times before it (the Tome's ⚡) lands half
+   again as hard. A riddle worked out for you never lands harder, a step of a
+   Rite has no skill, and misses are fought as usual. Above each riddle it
+   names the riddle's skill and whether it is seasoned, or how many true
+   strikes it still needs; the victory card counts the riddles with a
+   seasoned skill and the right answers that landed harder on them. Any
+   other foe or a fight outside the campaign is fought as usual, and the
+   Arena and the Deep never send one. Nothing is saved. */
+const greenEliteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('green', key, msg); };
+  const floats = [], G = { s: { hp: 100, maxHp: 100, topicStats: {} } };
+  const a = html.indexOf('\nconst Elite = {');
+  const KS = { dot: '⚔️ Paired Duels', chain: '⛓️ Chain Links' };
+  const E = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', 'Strike', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: (x, y, t, c, big) => floats.push([x, y, t, c, big]) }, { milestone: () => {} }, G, { label: () => 'steady', overdue: () => false }, {}, 600, { KINDS: KS });
+  const K = E.KINDS.green;
+  want(E.ORDER[38] === 'green' && E.ORDER.length === 39 && K && K.nm === 'Green' && K.ic === '🌱' && K.say === 'it is green to the knight skills: a right answer on a topic whose skill you have seasoned ⚡ lands half again as hard.' && E.ORDER.filter(k => E.KINDS[k].ic === '🌱').length === 1, 'kind', 'the dice never bring a green elite, or its sign is another\'s');
+  want(E.SEASON === 4 && E.GREENX === 1.5, 'weight', 'a right answer on a seasoned skill no longer lands half again as hard');
+  const q = (key, kind) => ({ key, strike: kind === null ? undefined : { kind: kind || key } });
+  const fight = o => { const B = Object.assign({ foe: { nm: 'Meadow Slime', elite: 'green' }, mode: 'campaign', cur: q('dot'), lesson: null, rite: null, lessonIs: () => false, shownWork: false, gnOn: false, gnSeen: 0, gnHits: 0 }, o || {});
+    B.step = function () { return (this.rite && this.rite.motes[this.rite.i]) || (this.lesson && this.lesson.step) || this.cur; }; return B; };
+  const setC = (k, c) => { G.s.topicStats = { [k]: { c, w: 1, m: 0.5, seen: 9 } }; };
+  // seasoned is the Tome's ⚡: struck true more than three times, part strikes counted as they are kept
+  for (const [c, sea, left] of [[0, false, 4], [undefined, false, 4], [1, false, 3], [2, false, 2], [2.5, false, 1], [3, false, 1], [3.0000001, true, 0], [3.5, true, 0], [4, true, 0], [9, true, 0], [-1, false, 5]]) {
+    if (c === undefined) G.s.topicStats = {}; else setC('dot', c);
+    const B = fight(); E.greenArm(B);
+    want(E.seasonedAt(B) === sea && E.toSeason(B) === left && B.gnOn === sea && E.green(B) === (sea ? 1.5 : 1) && B.gnSeen === (sea ? 1 : 0), 'season ' + c, JSON.stringify([E.seasonedAt(B), E.toSeason(B), B]));
+  }
+  // the count is the riddle's own topic's, read off the step in hand
+  setC('chain', 6);
+  { const B = fight(); E.greenArm(B); want(!B.gnOn && E.struckTrue(B) === 0, 'other topic', 'another topic\'s strikes season this one'); }
+  { const B = fight({ cur: q('chain') }); E.greenArm(B); want(B.gnOn && E.struckTrue(B) === 6, 'own topic', JSON.stringify(B)); }
+  { const B = fight({ cur: q('dot'), lesson: { step: Object.assign(q('chain'), {}) } }); E.greenArm(B); want(B.gnOn && E.skilled(B).key === 'chain', 'step', 'the lesson\'s step is not the riddle read'); }
+  { const B = fight({ cur: { key: 'chain', strike: { kind: 'chain' } }, lesson: { step: { strike: { kind: 'chain' } } } }); want(E.struckTrue(B) === 6, 'step key', 'a step with no key of its own reads no topic'); }
+  // no knight skill: no strike on the riddle, a strike of no kind, a Rite's step, no riddle at all
+  for (const [o, k] of [[{ cur: q('chain', null) }, 'no strike'], [{ cur: { key: 'chain', strike: {} } }, 'no kind'], [{ cur: q('chain'), rite: { i: 0, motes: [q('chain')] } }, 'rite'], [{ cur: undefined }, 'no riddle'], [{ cur: null }, 'null riddle']]) {
+    const B = fight(o); E.greenArm(B); E.greenNote(B, true);
+    want(!E.skilled(B) && !E.seasonedAt(B) && !B.gnOn && E.green(B) === 1 && B.gnSeen === 0 && B.gnHits === 0 && E.struckTrue(B) === 0, 'unskilled ' + k, JSON.stringify(B));
+  }
+  // a seasoned riddle met for the first time, or worked out for you, does not land harder, though it is met
+  for (const [o, d, k] of [[{}, true, 'plain'], [{ lessonIs: f => f === 'meet' }, false, 'meeting'], [{ lessonIs: f => f === 'review' }, true, 'other lesson'], [{ shownWork: true }, false, 'shown'], [{ cur: Object.assign(q('chain'), { redo: true }) }, true, 'redo']]) {
+    const B = fight(Object.assign({ cur: q('chain') }, o)); E.greenArm(B);
+    want(B.gnOn === d && E.green(B) === (d ? 1.5 : 1) && B.gnSeen === 1, 'arm ' + k, JSON.stringify([B.gnOn, E.green(B), B.gnSeen]));
+    E.greenNote(B, false); want(B.gnHits === 0, 'miss ' + k, 'a miss counted as landing harder');
+    const f0 = floats.length; E.greenNote(B, true); want(B.gnHits === (d ? 1 : 0) && floats.length === f0 + (d ? 1 : 0), 'hit ' + k, JSON.stringify(B));
+    if (d) want(floats[f0][2] === 'SEASONED ×1.5' && floats[f0][0] === 610 && floats[f0][1] === 300 && floats[f0][4] === true && floats[f0][3] === '#8fd96a', 'float look', JSON.stringify(floats[f0]));
+  }
+  // a fight of riddles: seasoning as it goes, the count read before the answer adds a strike
+  { setC('dot', 2); const B = fight(), on = [], left = [];
+    for (const ok of [true, true, true, false, true, true]) {
+      left.push(E.toSeason(B)); E.greenArm(B); on.push(E.green(B)); E.greenNote(B, ok);
+      if (ok) G.s.topicStats.dot.c += 1; else G.s.topicStats.dot.w += 1; }
+    want(left.join() === '2,1,0,0,0,0' && on.join() === '1,1,1.5,1.5,1.5,1.5' && B.gnSeen === 4 && B.gnHits === 3, 'run', left.join() + ' / ' + on.join() + ' ' + JSON.stringify(B)); }
+  // the knight's and the foe's health have nothing to do with it
+  setC('dot', 5);
+  for (const [hp, ehp] of [[1, 100], [100, 1], [50, 50]]) { G.s.hp = hp; const B = fight({ ehp, emax: 100 }); E.greenArm(B); want(E.green(B) === 1.5, 'health ' + hp + '/' + ehp, 'health changes it'); }
+  G.s.hp = 100;
+  // another foe, another mode, or nothing at all
+  for (const el of [...E.ORDER.filter(x => x !== 'green'), undefined]) {
+    const B = fight({ foe: { nm: 'X', elite: el }, gnSeen: 2, gnOn: true }); E.greenArm(B); E.greenNote(B, true);
+    want(!B.gnOn && E.green(B) === 1 && B.gnSeen === 2 && B.gnHits === 0 && E.greenTele(B) === '' && E.greenLine(B) === '', 'other ' + el, 'another foe is green');
+  }
+  for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
+    const B = fight({ mode, gnOn: true }); E.greenArm(B); E.greenNote(B, true);
+    want(!B.gnOn && E.green(B) === 1 && B.gnHits === 0 && E.greenTele(B) === '' && E.greenLine(B) === '', 'mode ' + mode, 'it was green outside the campaign');
+  }
+  for (const n of [null, undefined, {}, { foe: null }]) { E.greenArm(n); E.greenNote(n, true); want(!E.isGreen(n) && E.green(n) === 1 && E.greenTele(n) === '' && E.greenLine(n) === '', 'none', 'no foe is green'); }
+  // said above each riddle, with the skill named as the Tome keeps it
+  const tele = s => `<span id="eliteGreenTele" style="color:#8fd96a">🌱 <b>Green</b>: ${s}</span>`;
+  const sea = n => `this riddle's skill, ${n}, is seasoned ⚡: a right answer lands half again as hard.`;
+  const not = (n, m) => `this riddle's skill, ${n}, is not seasoned yet: ${m} on its topic will season it. A right answer lands as usual.`;
+  for (const [c, o, t] of [[5, {}, sea('⚔️ Paired Duels')], [3.5, {}, sea('⚔️ Paired Duels')], [3, {}, not('⚔️ Paired Duels', 'one more true strike')], [2.5, {}, not('⚔️ Paired Duels', 'one more true strike')],
+    [2, {}, not('⚔️ Paired Duels', '2 more true strikes')], [0, {}, not('⚔️ Paired Duels', '4 more true strikes')], [9, { cur: q('dot', 'mystery') }, sea('its knight skill')],
+    [9, { cur: q('dot', null) }, 'this riddle ends in no knight skill: a right answer lands as usual.'], [9, { rite: { i: 0, motes: [q('dot')] } }, 'this riddle ends in no knight skill: a right answer lands as usual.']]) {
+    setC('dot', c); want(E.greenTele(fight(o)) === tele(t), 'tele ' + c + JSON.stringify(o), E.greenTele(fight(o))); }
+  setC('chain', 0);
+  want(E.greenTele(fight({ cur: q('chain') })) === tele(not('⛓️ Chain Links', '4 more true strikes')), 'tele chain', E.greenTele(fight({ cur: q('chain') })));
+  // with no Strike in reach the skill is still named in plain words
+  { const E2 = new Function('R', 'Anim', 'Sfx', 'Game', 'Mastery', 'TOPIC_LABEL', 'H', html.slice(a, html.indexOf('\n};\n', a) + 3) + ';return Elite;')({}, { float: () => {} }, {}, G, {}, {}, 600);
+    setC('dot', 7); want(E2.skillName(fight()) === 'its knight skill', 'no Strike', E2.skillName(fight())); }
+  const line = s => `<div id="eliteGreenLine" style="color:#8fd96a;font-weight:800;margin-top:6px">🌱 ${s}</div>`;
+  for (const [n, h, t] of [[0, 0, 'It met no seasoned skill: strike a topic true four times to season its skill.'], [undefined, undefined, 'It met no seasoned skill: strike a topic true four times to season its skill.'],
+    [1, 0, 'It met one riddle with a seasoned skill, and no right answer on it landed half again as hard.'], [1, 1, 'It met one riddle with a seasoned skill, and your right answer on it landed half again as hard.'],
+    [2, 0, 'It met 2 riddles with a seasoned skill, and no right answer on them landed half again as hard.'], [2, 1, 'It met 2 riddles with a seasoned skill, and one right answer on them landed half again as hard.'],
+    [5, 3, 'It met 5 riddles with a seasoned skill, and 3 right answers on them landed half again as hard.']])
+    want(E.greenLine(fight({ gnSeen: n, gnHits: h })) === line(t), 'card ' + n + '/' + h, E.greenLine(fight({ gnSeen: n, gnHits: h })));
+  // wired into the fight: armed before the answer is recorded, weighed in a right answer's strike, noted after,
+  // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
+  const arm = html.indexOf("                 : Lesson.weight(this.lesson && this.lesson.format)) * (this.nudged ? 0.5 : 1);\n    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike\n");
+  const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n');
+  const strike = html.indexOf(' * Elite.pride(this) * Elite.weary(this) * Elite.green(this);\n');
+  want(arm > 0 && rec > arm && strike > rec, 'green wired', 'a right answer is not weighed by the seasoning, or it is read after the answer is counted');
+  const noted = html.indexOf("    Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary\n    Elite.greenNote(this, ok);   // and a green elite counts a right answer that landed harder on a seasoned skill\n");
+  want(noted > strike, 'noted', 'the fight does not count a right answer that landed harder after the strike');
+  want(html.includes("    this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet\n"), 'reset', 'a fight starts with seasoned skills already met');
+  want(html.includes("    const gq=Elite.greenTele(this);\n    if(gq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gq; tg.style.display='block'; }\n"), 'tele wired', 'the skill is not named above the riddle');
+  want(html.includes('          ${Elite.wearyLine(this)}\n          ${Elite.greenLine(this)}\n'), 'card wired', 'the victory card does not count the seasoned skills');
+  want(html.includes("k!=='proud' && k!=='weary' && k!=='green'); },"), 'arena', 'the Arena or the Deep can send a green elite');
+  want(html.includes('superstitious, mocking, proud, weary and green, since the blows'), 'arena note', 'the Arena\'s note leaves the green elite out');
+  want(!/Game\.s\.(gnOn|gnSeen|gnHits)\b/.test(html), 'saved', 'it saves something');
+  return { checks };
+})();
+console.log(`  green elite        ${pad(greenEliteNotes.checks.toLocaleString(), 12)}  (a thirty-ninth twist: a right answer on a seasoned knight skill lands half again as hard)`);
 /* Reach higher. A campaign riddle below the top step can be swapped, before it
    is answered, for one a step harder on the same topic, which strikes for
    double if right. These checks run the module over stubs: when the swap is
@@ -46708,9 +46814,9 @@ const reachNotes = (() => {
   // wired into the fight
   want(html.includes("    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n"), 'reset', 'a fight starts with reaches carried over');
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
-  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
+  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\) \* Elite\.green\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
-  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n          ${Elite.dustLine(this)}\n          ${Elite.flitLine(this)}\n          ${Elite.hoardLine(this)}\n          ${Elite.omenLine(this)}\n          ${Elite.mockLine(this)}\n          ${Elite.prideLine(this)}\n          ${Elite.wearyLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
+  want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n          ${Elite.dustLine(this)}\n          ${Elite.flitLine(this)}\n          ${Elite.hoardLine(this)}\n          ${Elite.omenLine(this)}\n          ${Elite.mockLine(this)}\n          ${Elite.prideLine(this)}\n          ${Elite.wearyLine(this)}\n          ${Elite.greenLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
   return { checks };
 })();

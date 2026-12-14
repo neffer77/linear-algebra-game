@@ -252,6 +252,14 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skWon .lrnGo{margin-top:4px;font-size:13px}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
+.skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCall{margin-top:6px}
+.skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
+.skCallRow{display:flex;flex-wrap:wrap;gap:6px}
+.skCallB{flex:1 1 30%;min-width:88px;padding:10px 8px;border-radius:10px;border:1px solid #6b5a96;background:#1d1630;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.skCallB.miss{opacity:.5;border-color:#a04848;color:#e08080;cursor:default}
+.skCallEnd{padding:8px 10px;border-radius:10px;background:#1d1630;border:1px solid var(--gold2);font-size:14px;font-weight:700;color:var(--gold)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
@@ -10881,6 +10889,7 @@ const Strike = {
     document.getElementById('skN').textContent=r.quick ? "⚡ final blow" : \`\${r.i+1} of \${r.B.length}\`;
     document.getElementById('skWhyT').innerHTML=b.why;
     document.getElementById('skGo').textContent = !nx ? (r.quick ? 'Watch it all ↺' : 'Again ↺') : this.GO[nx.act] || 'Strike ▶';
+    if(r.onSay) r.onSay(nx);   // a replay played as a quiz (the Tome's Call the moves)
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
@@ -12393,7 +12402,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary','green'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -12433,7 +12442,8 @@ const Elite = {
     superstitious: {ic:'🧿', nm:'Superstitious', say:'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.'},
     mocking:  {ic:'🤡', nm:'Mocking',  say:'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.'},
     proud:    {ic:'🦚', nm:'Proud',    say:'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.'},
-    weary:    {ic:'🥱', nm:'Weary',    say:'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.'}
+    weary:    {ic:'🥱', nm:'Weary',    say:'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.'},
+    green:    {ic:'🌱', nm:'Green',    say:'it is green to the knight skills: a right answer on a topic whose skill you have seasoned ⚡ lands half again as hard.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -13419,6 +13429,69 @@ const Elite = {
       : \`It was weary through \${n} riddles, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed half again as hard.\`;
     return \`<div id="eliteWearyLine" style="color:#d6b26e;font-weight:800;margin-top:6px">🥱 \${say}</div>\`;
   },
+  /* A green elite. It has never stood against a seasoned knight skill: a
+     right answer on a riddle whose topic's skill is seasoned (struck true
+     four times or more before this riddle, the Tome's ⚡) lands half again as
+     hard. It pays a knight back in the fight for the topics they have made
+     their own, and tells the rest how far each skill is from seasoned. Above
+     each riddle it names the riddle's skill and whether it is seasoned, or
+     how many true strikes it still needs. A riddle worked out for you never
+     lands harder, and a step of a Rite has no skill to season. Misses are
+     fought as usual. The victory card counts the riddles with a seasoned
+     skill and the right answers that landed harder on them. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  SEASON:4, GREENX:1.5,
+  isGreen(B){ return !!B && !!B.foe && B.foe.elite==='green' && B.mode==='campaign'; },
+  // the riddle in hand, if it ends in a knight skill
+  skilled(B){
+    if(!B || B.rite) return null;
+    const st=(B.step && B.step()) || B.cur;
+    return st && st.strike && st.strike.kind ? st : null;
+  },
+  // how many times its topic was struck true before this riddle (a lesson's step counts a part)
+  struckTrue(B){
+    const st=this.skilled(B), key=st && (st.key || (B.cur && B.cur.key));
+    return key ? (((Game.s && Game.s.topicStats || {})[key] || {}).c || 0) : 0;
+  },
+  // the Tome's ⚡: struck true more than three times
+  seasonedAt(B){ return !!this.skilled(B) && this.struckTrue(B)>this.SEASON-1; },
+  // whole true strikes still to land before it is seasoned
+  toSeason(B){ const c=this.struckTrue(B); return c>this.SEASON-1 ? 0 : Math.floor(this.SEASON-1-c)+1; },
+  greenArm(B){
+    if(!B) return;
+    if(!this.isGreen(B)){ B.gnOn=false; return; }
+    const sea=this.seasonedAt(B);
+    if(sea) B.gnSeen=(B.gnSeen||0)+1;
+    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+  },
+  green(B){ return this.isGreen(B) && B.gnOn ? this.GREENX : 1; },
+  greenNote(B, ok){
+    if(!ok || !this.isGreen(B) || !B.gnOn) return;
+    B.gnHits=(B.gnHits||0)+1;
+    Anim.float(610, H-300, 'SEASONED ×1.5', '#8fd96a', true);
+  },
+  // the skill's name, as the Tome keeps it
+  skillName(B){
+    const st=this.skilled(B), K=typeof Strike!=='undefined' && Strike.KINDS;
+    return st && K && K[st.strike.kind] ? K[st.strike.kind] : 'its knight skill';
+  },
+  greenTele(B){
+    if(!this.isGreen(B)) return '';
+    const st=this.skilled(B), left=this.toSeason(B), nm=this.skillName(B);
+    const say=!st ? 'this riddle ends in no knight skill: a right answer lands as usual.'
+      : left<=0 ? \`this riddle's skill, \${nm}, is seasoned ⚡: a right answer lands half again as hard.\`
+      : \`this riddle's skill, \${nm}, is not seasoned yet: \${left===1 ? 'one more true strike' : left+' more true strikes'} on its topic will season it. A right answer lands as usual.\`;
+    return \`<span id="eliteGreenTele" style="color:#8fd96a">🌱 <b>Green</b>: \${say}</span>\`;
+  },
+  greenLine(B){
+    if(!this.isGreen(B)) return '';
+    const n=B.gnSeen||0, h=B.gnHits||0;
+    const say=!n ? 'It met no seasoned skill: strike a topic true four times to season its skill.'
+      : n===1 ? \`It met one riddle with a seasoned skill, and \${h ? 'your right answer on it' : 'no right answer on it'} landed half again as hard.\`
+      : \`It met \${n} riddles with a seasoned skill, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed half again as hard.\`;
+    return \`<div id="eliteGreenLine" style="color:#8fd96a;font-weight:800;margin-top:6px">🌱 \${say}</div>\`;
+  },
 
 
   twinLine(B){
@@ -14242,6 +14315,7 @@ const SkillBook = {
     const t=this.tally(S);
     return \`<details class="tomeAll" id="skillBook"\${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: \${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned ⚡\`:''}</summary>\`+
       \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>\`+
+      (this.trialKeys().length>=3 && Prefs.d.motion ? \`<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of \${Math.min(5, this.trialKeys().length)} skills you have learned</button>\` : '')+
       S.map(x=>\`<div class="skBookStrand">\${x.name}</div>\`+x.rows.map(r=>r.learned
         ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></button>\`
         : \`<div class="skBookRow locked" data-k="\${r.k}"><b>🔒 \${r.names.join(' · ')}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></div>\`).join('')).join('')+
@@ -14268,17 +14342,92 @@ const SkillBook = {
     return \`<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill\${w.length>1?'s':''}:</b> \${w.join(', ')}</div>\`+
       \`<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">\${t.got} of \${t.all} learned · replay \${w.length>1?'them':'it'} in the Tome</button></div>\`;
   },
+  /* Skill Trial. Five learned skills, picked at random with no skill twice,
+     each played as Call the moves one after another, and the moves called
+     first try summed at the end. Offered once three topics are met, while
+     strikes play as motion. Nothing is kept. */
+  trialRun:null,
+  trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
+  trial(btn){
+    const ks=this.trialKeys(); if(ks.length<3) return false;
+    for(let i=ks.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [ks[i], ks[j]]=[ks[j], ks[i]]; }
+    const pick=[], seen=new Set();
+    for(const k of ks){ const n=this.kinds(k).map(x=>Strike.KINDS[x]).join(); if(seen.has(n)) continue; seen.add(n); pick.push(k); if(pick.length>=5) break; }
+    this.trialRun={ks:pick, at:0, first:0, moves:0, btn, run:null};
+    return this.trialStep();
+  },
+  trialStep(){
+    const T=this.trialRun; if(!T) return false;
+    this._inTrial=true; const q=this.play(T.ks[T.at], T.btn); this._inTrial=false;
+    if(!q || !Strike.run){ this.trialRun=null; return false; }
+    T.run=Strike.run; this.call();
+    return true;
+  },
+  trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
+  trialEnd(r, c){
+    const T=this.trialRun; if(!T || T.run!==r) return '';
+    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    return T.at<T.ks.length-1
+      ? \`<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (\${T.at+2} of \${T.ks.length})</button>\`
+      : \`<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: \${T.first} of \${T.moves} moves called first try, across \${T.ks.length} skills\${T.first===T.moves?'. Flawless!':'.'}</div>\`;
+  },
   // a fresh riddle of the topic, its strike played under the row tapped
   play(k, row){
+    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way
     let q=null;
     for(let g=0; g<12 && !q; g++){ try{ q=buildQuestion(k, 1); }catch(e){ q=null; } if(q && !(q.strike && Strike.KINDS[q.strike.kind])) q=null; }
     if(!q) return null;
     let box=document.getElementById('skillStage');
     if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
     if(row && row.after) row.after(box);
-    box.innerHTML=\`<div class="skBookQ">\${q.q}</div>\`+Strike.panel(q, true, false, 0);
+    box.innerHTML=\`<div class="skBookQ">\${q.q}</div>\`+Strike.panel(q, true, false, 0)+
+      (Strike.run && Strike.run.B.length>1 ? \`<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>\` : '')+
+      \`<button class="skPract" id="skPract" onclick="Competency.practise('\${k}')">⚔️ Practise \${TOPIC_LABEL[k]||k}</button>\`;   // watched it: now strike it yourself
     Strike.mount();
     return q;
+  },
+  /* Call the moves. A replay played as a quiz: before each beat the knight
+     calls which move comes next, from three, and the beat plays once it is
+     called right. The wrong ones are other moves of the same strike where it
+     has them, so the order of the moves is what is asked. A count of the
+     moves called first try comes at the end; nothing is saved. */
+  label(act){ return (Strike.GO[act] || 'Strike ▶').replace(/ ▶$/, ''); },
+  options(B, right){
+    const mix=a=>{ a=a.slice(); for(let i=a.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } return a; };
+    const own=[...new Set(B.slice(1).map(b=>this.label(b.act)))].filter(x=>x!==right);
+    const rest=[...new Set([...Object.values(Strike.GO), 'Strike ▶'].map(x=>x.replace(/ ▶$/, '')))].filter(x=>x!==right && !own.includes(x));
+    const wrong=mix(own).slice(0, 2);
+    for(const x of mix(rest)){ if(wrong.length>=2) break; wrong.push(x); }
+    return mix([right, ...wrong]);
+  },
+  call(){
+    const r=Strike.run; if(!r || r.B.length<2) return false;
+    r.call={first:0, slip:false, n:r.B.length-1};
+    r.onSay=nx=>this.callRow(r, nx);
+    r.i=0; r.quick=false;
+    const b=document.getElementById('skCallGo'); if(b) b.hidden=true;
+    Strike.draw();
+    return true;
+  },
+  callRow(r, nx){
+    const box=document.getElementById('skCall'), go=document.getElementById('skGo');
+    if(!box || !go || Strike.run!==r) return;
+    const c=r.call; box.hidden=false;
+    if(r.busy){ box.querySelectorAll('button').forEach(b=>b.disabled=true); return; }
+    if(r.i===0) c.first=0;
+    if(!nx){ go.hidden=false;
+      box.innerHTML=\`<div class="skCallEnd" id="skCallEnd">🎯 You called \${c.first} of \${c.n} move\${c.n>1?'s':''} first try\${c.first===c.n?'. Flawless!':'.'}</div>\`+this.trialEnd(r, c); return; }
+    go.hidden=true; c.slip=false;
+    const right=this.label(nx.act);
+    box.innerHTML=\`<div class="skCallQ">Call the next move:</div><div class="skCallRow">\`+
+      this.options(r.B, right).map(o=>\`<button class="skCallB" data-ok="\${o===right?1:0}">\${o}</button>\`).join('')+\`</div>\`;
+    box.querySelectorAll('.skCallB').forEach(b=>b.onclick=()=>this.pick(r, b));
+  },
+  pick(r, b){
+    if(Strike.run!==r || r.busy || !r.call || b.disabled) return;
+    if(b.dataset.ok==='1'){ if(!r.call.slip) r.call.first++; Strike.next(); return; }
+    r.call.slip=true; b.disabled=true; b.classList.add('miss'); b.textContent='✗ '+b.textContent;
+    Sfx.play(180,.1,'square',.03);
   }
 };
 
@@ -16610,6 +16759,7 @@ const Battle = {
     this.mkOn=false; this.mkSeen=0; this.mkHits=0;   // and a mocking elite has mocked no riddle yet
     this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
+    this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -16998,6 +17148,8 @@ const Battle = {
     if(pq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pq; tg.style.display='block'; }
     const wq=Elite.wearyTele(this);
     if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }
+    const gq=Elite.greenTele(this);
+    if(gq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gq; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -17250,6 +17402,7 @@ const Battle = {
     // fraction; the parent problem still counts in full.
     const weight = (this.rite ? 1/Math.max(2,this.rite.motes.length)
                  : Lesson.weight(this.lesson && this.lesson.format)) * (this.nudged ? 0.5 : 1);
+    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
@@ -17362,7 +17515,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -17492,6 +17645,7 @@ const Battle = {
     Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked
     Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride
     Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary
+    Elite.greenNote(this, ok);   // and a green elite counts a right answer that landed harder on a seasoned skill
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -17957,6 +18111,7 @@ const Battle = {
           \${Elite.mockLine(this)}
           \${Elite.prideLine(this)}
           \${Elite.wearyLine(this)}
+          \${Elite.greenLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -18124,7 +18279,12 @@ const TITLES = [
   {id:'crowned',  ic:'🎖️', nm:'Crowned',         ds:'Beat every foe of a realm at S',
     t:g=>REALMS.some((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
   {id:'paragon',  ic:'💎', nm:'Paragon',         ds:'Beat every foe in every realm at S',
-    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))}
+    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
+  // the knight skills the Tome keeps: learned by meeting a topic, seasoned by striking it true four times
+  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
+  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
+  {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -18134,6 +18294,7 @@ const TITLES = [
    from what the save already holds; nothing new is kept. */
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
+  skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -18148,6 +18309,9 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      case 'arms25':   return n(this.skills().got,25);
+      case 'season10': return n(this.skills().sea,10);
+      case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {
@@ -21033,11 +21197,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud and weary, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud, weary and green, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
