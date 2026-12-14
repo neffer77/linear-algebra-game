@@ -18376,7 +18376,10 @@ const TITLES = [
   {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
   {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
   {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
-    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }},
+  // a strand of the Tome with every skill in it seasoned; kept last, since a save code reads titles by place
+  {id:'warden',   ic:'🔱', nm:'Strand Warden',   ds:'Season every knight skill of one strand',
+    t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -18387,6 +18390,15 @@ const TITLES = [
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
   skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
+  /* The strand of the Tome nearest to all seasoned, by its share of skills
+     seasoned, the first on a tie, with its name so the count says where. */
+  strand(){
+    try{
+      let w=null;
+      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }
+      return w;
+    }catch(e){ return null; }
+  },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -18404,6 +18416,7 @@ const TitleWay = {
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
       case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
+      case 'warden':   return this.strand();
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {
@@ -18429,7 +18442,7 @@ const TitleWay = {
       default: return null;
     }
   },
-  text(w){ return w.pct ? w.n+'%' : w.n+'/'+w.of; },
+  text(w){ return w.pct ? w.n+'%' : w.n+'/'+w.of+(w.nm ? ' · '+w.nm : ''); },
   // the locked title furthest along, if any is more than started
   near(g){
     let best=null, f=0;

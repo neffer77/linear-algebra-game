@@ -1,7 +1,8 @@
 /* Skill titles.
  *
  * Three titles come from the knight skills the Tome keeps: Armsmaster for 25
- * learned, Seasoned Blade for 10 seasoned, Master of Arms for every one. These
+ * learned, Seasoned Blade for 10 seasoned, Master of Arms for every one, and
+ * Strand Warden for one strand of the Tome all seasoned. These
  * checks read the titles page on a phone as the skills come in: the counts,
  * then the first two earned with a banner, then the last. Only the titles
  * record the save already keeps gains them.
@@ -12,7 +13,7 @@ const { sleep } = require('./harness');
 
 const read = t => t.ev(() => {
   const m = {};
-  for (const id of ['arms25', 'season10', 'arms']) {
+  for (const id of ['arms25', 'season10', 'arms', 'warden']) {
     const e = document.querySelector(`#s-prefs .medal[data-title="${id}"]`), w = e && e.querySelector('.tway');
     m[id] = { here: !!e, got: !!e && e.classList.contains('got'), way: w ? w.innerText.trim() : null };
   }
@@ -30,6 +31,7 @@ module.exports = {
     await t.ev(() => { Game.s.topicStats = { powerRule: { c: 5, w: 0, seen: 3 }, vecAdd: { c: 1, w: 0, seen: 1 } }; Titles.check(); UI.go('s-prefs'); });
     await sleep(300);
     let r = await read(t);
+    t.ok('Strand Warden counts the strand nearest all seasoned, by name', r.m.warden.here && !r.m.warden.got && /^1\/\d+ · Limits & Derivatives$/.test(r.m.warden.way || ''), JSON.stringify(r.m.warden));
     t.ok('the titles page lists the three skill titles, each counting', r.m.arms25.here && r.m.season10.here && r.m.arms.here && !r.titles &&
       r.m.arms25.way === `${r.tally.got}/25` && r.m.season10.way === `${r.tally.sea}/10` && r.m.arms.way === `${r.tally.got}/${r.tally.all}` && r.wide, JSON.stringify(r));
 
@@ -53,6 +55,12 @@ module.exports = {
     await sleep(300);
     r = await read(t);
     t.ok('every knight skill learned earns Master of Arms', r.titles === 'arms,arms25,season10' && r.m.arms.got && r.tally.got === r.tally.all, JSON.stringify(r));
+
+    // every skill seasoned: Strand Warden earned too
+    await t.ev(() => { for (const k of Object.keys(GEN)) Game.s.topicStats[k] = { c: 5, w: 0, seen: 2 }; Titles.check(); UI.go('s-prefs'); });
+    await sleep(300);
+    r = await read(t);
+    t.ok('a strand all seasoned earns Strand Warden', r.m.warden.got && r.m.warden.way === null && !!(await t.ev(() => Game.s.titles.warden)), JSON.stringify(r.m.warden));
 
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }

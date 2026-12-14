@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -5294,7 +5294,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-3).map(t => t.id).join() === 'arms25,season10,arms', 'end', 'the skill titles are not the last three, so a save code would read them wrong');
+  want(T.slice(-4).map(t => t.id).join() === 'arms25,season10,arms,warden', 'end', 'the skill titles are not the last four, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -5310,17 +5310,35 @@ const skillTitleNotes = (() => {
       const got = W.medal(t, Object.assign({}, Game.s, { titles: { [t.id]: 1 } }));
       want(!got.includes('tway') && got.includes(t.ic), 'got', `round ${round}: earned ${t.id} still counts`);
     }
+    // Strand Warden: the strand with the largest share seasoned, the first on a tie, earned when one is whole
+    let best = null, whole = false;
+    for (const x of B.rows()) {
+      const all = new Set(), sea = new Set();
+      for (const r of x.rows) for (const nm of r.names) { all.add(nm); if (r.seasoned) sea.add(nm); }
+      if (all.size && sea.size === all.size) whole = true;
+      if (all.size && (!best || sea.size / all.size > best.n / best.of)) best = { n: sea.size, of: all.size, nm: x.name };
+    }
+    const wd = by('warden'), ww = W.of(wd, Game.s);
+    want(wd.t(Game.s) === whole, 'warden', `round ${round}: Strand Warden is ${wd.t(Game.s)} with a whole strand ${whole}`);
+    want(ww && best && ww.n === best.n && ww.of === best.of && ww.nm === best.nm, 'warden count', `round ${round}: Strand Warden counts ${JSON.stringify(ww)}, not ${JSON.stringify(best)}`);
+    want(W.medal(wd, Game.s).includes(`<span class="tway">${best.n}/${best.of} · ${best.nm}</span>`), 'warden medal', `round ${round}: Strand Warden's medal does not name its strand`);
   }
+  // one strand whole and the rest bare: earned, named by that strand
+  Game.s.topicStats = Object.fromEntries(STRANDS[1][1].map(k => [k, { seen: 1, c: 4 }]));
+  { const ww = W.of(by('warden'), Game.s);
+    want(by('warden').t(Game.s) && ww.nm === STRANDS[1][0] && ww.n === ww.of, 'warden one', `one strand all seasoned reads ${JSON.stringify(ww)}`);
+    for (const k of STRANDS[1][1]) Game.s.topicStats[k].c = 3;
+    want(!by('warden').t(Game.s) && W.of(by('warden'), Game.s).n === 0, 'warden three', 'a strand on three true strikes a skill earns Strand Warden'); }
   // all of one knight's skills: every title earned, Master of Arms full
   Game.s.topicStats = Object.fromEntries(keys.map(k => [k, { seen: 1, c: 5 }]));
   const k = B.tally();
-  want(k.got === k.all && k.all >= 80 && by('arms').t(Game.s) && by('season10').t(Game.s) && by('arms25').t(Game.s), 'all', `every topic met earns ${JSON.stringify(k)}`);
+  want(k.got === k.all && k.all >= 80 && by('warden').t(Game.s) && by('arms').t(Game.s) && by('season10').t(Game.s) && by('arms25').t(Game.s), 'all', `every topic met earns ${JSON.stringify(k)}`);
   // a fresh knight earns none; without the Tome the count is nothing, not an error
   Game.s.topicStats = {};
-  want(!by('arms25').t(Game.s) && !by('season10').t(Game.s) && !by('arms').t(Game.s), 'fresh', 'a fresh knight earns a skill title');
+  want(!by('arms25').t(Game.s) && !by('season10').t(Game.s) && !by('arms').t(Game.s) && !by('warden').t(Game.s) && W.of(by('warden'), Game.s).n === 0, 'fresh', 'a fresh knight earns a skill title');
   const [T2, W2] = mk(false);
   const s2 = W2.skills();
-  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
+  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false && W2.of(T2.find(t => t.id === 'warden'), Game.s) === null && T2.find(t => t.id === 'warden').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
   return checks;
 })();
 const sealFoldNotes = (() => {

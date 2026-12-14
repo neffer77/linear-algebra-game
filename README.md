@@ -741,6 +741,9 @@ The game is built so that losing teaches you as much as winning.
   *Seasoned Blade* for 10 seasoned ⚡, and *Master of Arms* for every skill in the game. They
   read the Tome's own count, show how far off they are on the titles page, and sit at the end
   of the list so a save code reads its older titles where they were.
+- **🔱 Strand Warden.** A fourth skill title, for one strand of the Tome with every skill in it
+  seasoned ⚡. Locked, it counts the strand nearest whole by name ("7/12 · Vectors"), so the
+  knight knows which strand to finish. It sits after the others for the same save-code reason.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse
