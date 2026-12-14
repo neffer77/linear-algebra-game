@@ -1,46 +1,28 @@
 {
-  "change": "Seasoned find",
+  "change": "Strands whole on the Tome line",
   "mutations": [
     {
-      "name": "not raised",
-      "find": "    if((ctx.satchel || ctx.mile || ctx.srun || ctx.seasoned) && (rar",
-      "replace": "    if((ctx.satchel || ctx.mile || ctx.srun) && (rar",
+      "name": "learned counted whole",
+      "find": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;",
+      "replace": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.got===u.all; }).length;",
       "run": "verify"
     },
     {
-      "name": "raised to epic",
-      "find": "    if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';",
-      "replace": "    if((ctx.march || ctx.vow || ctx.fullset || ctx.seasoned) && rar!=='legendary') rar='epic';",
+      "name": "one seasoned enough",
+      "find": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;",
+      "replace": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea>0; }).length;",
       "run": "verify"
     },
     {
-      "name": "not passed",
-      "find": "srun:sChest, dry, fullset, seasoned:seaFind}) : null;",
-      "replace": "srun:sChest, dry, fullset}) : null;",
+      "name": "never said",
+      "find": "${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>",
+      "replace": "</summary>",
       "run": "verify"
     },
     {
-      "name": "any fight",
-      "find": "    const seaFind=this.mode==='campaign' && SkillBook.seasoned",
-      "replace": "    const seaFind=SkillBook.seasoned",
-      "run": "verify"
-    },
-    {
-      "name": "learned not seasoned",
-      "find": "SkillBook.seasoned(this.learned).length>0;   // a knight",
-      "replace": "SkillBook.won(this.learned).length>0;   // a knight",
-      "run": "verify"
-    },
-    {
-      "name": "no line",
-      "find": "${SkillBook.findLine(seaFind)}",
-      "replace": "${SkillBook.findLine(false)}",
-      "run": "verify"
-    },
-    {
-      "name": "line always",
-      "find": "  findLine(on){ return on ? `",
-      "replace": "  findLine(on){ return true ? `",
+      "name": "always plural",
+      "find": "${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>",
+      "replace": "${whole?`, ${whole+' strands'} whole 🔱`:''}</summary>",
       "run": "verify"
     }
   ]
