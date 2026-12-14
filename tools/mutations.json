@@ -1,64 +1,64 @@
 {
-  "change": "The Fair Line: least squares comes alive",
+  "change": "Two Keys: diagonalisability comes alive",
   "mutations": [
     {
-      "name": "slope sign",
-      "find": "m=F(n*sxy-sx*sy, n*sxx-sx*sx), xb=F(sx, n)",
-      "replace": "m=F(sx*sy-n*sxy, n*sxx-sx*sx), xb=F(sx, n)",
+      "name": "trace subtracts",
+      "find": "const [[a, b], [c, d]]=s.m, tr=a+d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "replace": "const [[a, b], [c, d]]=s.m, tr=a-d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
       "run": "verify"
     },
     {
-      "name": "no square on Σx",
-      "find": "m=F(n*sxy-sx*sy, n*sxx-sx*sx), xb=F(sx, n)",
-      "replace": "m=F(n*sxy-sx*sy, n*sxx-sx), xb=F(sx, n)",
+      "name": "det adds",
+      "find": "tr=a+d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "replace": "tr=a+d, dt=a*d+b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
       "run": "verify"
     },
     {
-      "name": "mean of y off",
-      "find": "yb=F(sy, n), c=F(",
-      "replace": "yb=F(sy, n+1), c=F(",
+      "name": "discriminant 2",
+      "find": "disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "replace": "disc=tr*tr-2*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
       "run": "verify"
     },
     {
-      "name": "c adds",
-      "find": "c=F(yb[0]*m[1]*xb[1]-m[0]*xb[0]*yb[1]",
-      "replace": "c=F(yb[0]*m[1]*xb[1]+m[0]*xb[0]*yb[1]",
+      "name": "repeated always opens",
+      "find": "open=disc>0 || (disc===0 && b===0 && c===0);",
+      "replace": "open=disc>=0;",
       "run": "verify"
     },
     {
-      "name": "sum of squares tally",
-      "find": "Σx² = ${sxx}`), cap:'Tally the sums.'",
-      "replace": "Σx² = ${sx*sx}`), cap:'Tally the sums.'",
+      "name": "complex opens",
+      "find": "open=disc>0 || (disc===0 && b===0 && c===0);",
+      "replace": "open=disc!==0 || (b===0 && c===0);",
       "run": "verify"
     },
     {
-      "name": "Σxy shown wrong",
-      "find": "Σxy = ${neg(sxy)},  Σx²",
-      "replace": "Σxy = ${neg(sx*sy)},  Σx²",
+      "name": "lambda not halved",
+      "find": "LI=lam===1 ? 'I' : `${P(lam)}I`, open=",
+      "replace": "LI=lam===1 ? 'I' : `${P(tr)}I`, open=",
       "run": "verify"
     },
     {
-      "name": "c beat dropped",
-      "find": "...(askC ? [{act:'lsC'",
-      "replace": "...(false ? [{act:'lsC'",
+      "name": "no test beat",
+      "find": "...(disc===0 ? [{act:'dgC'",
+      "replace": "...(disc<0 ? [{act:'dgC'",
       "run": "verify"
     },
     {
-      "name": "answer always m",
-      "find": "ans=askC ? c : m;\n    return [\n      {act:'line', toks:tk(pts",
-      "replace": "ans=m;\n    return [\n      {act:'line', toks:tk(pts",
+      "name": "roots swapped",
+      "find": "two different real roots, ${neg(l)} and ${neg(h)}",
+      "replace": "two different real roots, ${neg(h)} and ${neg(l)}",
+      "run": "verify"
+    },
+    {
+      "name": "wrong no caption",
+      "find": "disc<0 ? 'No key fits, strike home!'",
+      "replace": "disc<0 ? 'Only one key fits, strike home!'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='lsq' ? this.fairLine(s) : ",
+      "find": "s.kind==='diag' ? this.twoKeys(s) : ",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "kind label",
-      "find": "lsq:'📏 The Fair Line'",
-      "replace": "lsq:'📏 Fair Line'",
       "run": "verify"
     }
   ]
