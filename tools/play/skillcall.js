@@ -115,6 +115,8 @@ module.exports = {
     const fin = await t.ev(() => ({ end: (document.getElementById('skTrialEnd') || {}).textContent || '', wide: document.documentElement.scrollWidth <= innerWidth + 1 }));
     t.ok('the trial ends on the sum of moves called first try', n >= 3 && fin.end === `🏆 Skill Trial: ${moves} of ${moves} moves called first try, across ${n} skills. Flawless!` && fin.wide, JSON.stringify([n, moves, fin]));
 
+    const ti = await t.ev(() => ({ got: !!(Game.s.titles || {}).trial, banner: (document.getElementById('bigBanner') || {}).innerText || '' }));
+    t.ok('a flawless trial of five skills earns Flawless Trial, with a banner', n < 5 || (ti.got && /Flawless Trial/.test(ti.banner)), JSON.stringify([n, ti]));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };

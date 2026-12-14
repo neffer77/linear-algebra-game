@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -5257,6 +5257,7 @@ const skillCallNotes = (() => {
     for (let round = 0; round < 120; round++) {
       G.s.topicStats = {}; for (const k of round % 3 === 0 ? twins : keys) if (round % 3 === 0 || R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
       const met = Object.keys(G.s.topicStats);
+      T.flawless = false;
       page = { skillStage: null, skCall: null, skGo: null };
       const btn = { after: () => {} };
       const ok = T.trial(btn);
@@ -5283,6 +5284,7 @@ const skillCallNotes = (() => {
         } else {
           want(end.includes(`id="skTrialEnd">🏆 Skill Trial: ${first} of ${moves} moves called first try, across ${ks.length} skills${first === moves ? '. Flawless!' : '.'}</div>`) && !end.includes('skTrialNext'), 'trial end', `round ${round}: the trial ends ${end} for ${first} of ${moves}`);
           want(T.trialNext() === false, 'trial end', `round ${round}: the trial goes past its last skill`);
+          want(T.flawless === (ks.length >= 5 && first === moves), 'trial flawless', `round ${round}: ${first} of ${moves} across ${ks.length} skills marks the trial flawless ${T.flawless}`);
         }
       }
       // a row tapped ends the trial
@@ -5317,7 +5319,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-4).map(t => t.id).join() === 'arms25,season10,arms,warden', 'end', 'the skill titles are not the last four, so a save code would read them wrong');
+  want(T.slice(-5).map(t => t.id).join() === 'arms25,season10,arms,warden,trial', 'end', 'the skill titles are not the last five, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -5359,9 +5361,12 @@ const skillTitleNotes = (() => {
   // a fresh knight earns none; without the Tome the count is nothing, not an error
   Game.s.topicStats = {};
   want(!by('arms25').t(Game.s) && !by('season10').t(Game.s) && !by('arms').t(Game.s) && !by('warden').t(Game.s) && W.of(by('warden'), Game.s).n === 0, 'fresh', 'a fresh knight earns a skill title');
+  // Flawless Trial: earned off the Tome's word that a five-skill trial went flawless, with no count
+  B.flawless = false; want(!by('trial').t(Game.s) && W.of(by('trial'), Game.s) === null, 'trial', 'Flawless Trial is earned with no flawless trial');
+  B.flawless = true; want(by('trial').t(Game.s) === true, 'trial', 'a flawless trial does not earn Flawless Trial'); B.flawless = false;
   const [T2, W2] = mk(false);
   const s2 = W2.skills();
-  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false && W2.of(T2.find(t => t.id === 'warden'), Game.s) === null && T2.find(t => t.id === 'warden').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
+  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false && W2.of(T2.find(t => t.id === 'warden'), Game.s) === null && T2.find(t => t.id === 'warden').t(Game.s) === false && T2.find(t => t.id === 'trial').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
   return checks;
 })();
 const sealFoldNotes = (() => {

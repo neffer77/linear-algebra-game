@@ -14468,7 +14468,7 @@ const SkillBook = {
      each played as Call the moves one after another, and the moves called
      first try summed at the end. Offered once three topics are met, while
      strikes play as motion. Nothing is kept. */
-  trialRun:null,
+  trialRun:null, flawless:false,
   trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
   trial(btn){
     const ks=this.trialKeys(); if(ks.length<3) return false;
@@ -14488,7 +14488,11 @@ const SkillBook = {
   trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
   trialEnd(r, c){
     const T=this.trialRun; if(!T || T.run!==r) return '';
-    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    if(!c.done){
+      c.done=true; T.first+=c.first; T.moves+=c.n;
+      // the last skill of five, every move called first try: Flawless Trial, its title kept
+      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }
+    }
     return T.at<T.ks.length-1
       ? \`<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (\${T.at+2} of \${T.ks.length})</button>\`
       : \`<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: \${T.first} of \${T.moves} moves called first try, across \${T.ks.length} skills\${T.first===T.moves?'. Flawless!':'.'}</div>\`;
@@ -18417,7 +18421,10 @@ const TITLES = [
     t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }},
   // a strand of the Tome with every skill in it seasoned; kept last, since a save code reads titles by place
   {id:'warden',   ic:'🔱', nm:'Strand Warden',   ds:'Season every knight skill of one strand',
-    t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }}
+    t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }},
+  // a Skill Trial of five skills with every move called first try; the trial keeps no record, the title does
+  {id:'trial',    ic:'🏆', nm:'Flawless Trial',  ds:'Call every move of a five-skill Skill Trial first try',
+    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
