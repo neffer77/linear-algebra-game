@@ -751,7 +751,8 @@ The game is built so that losing teaches you as much as winning.
 - **🔱 Strand Warden.** A fourth skill title, for one strand of the Tome with every skill in it
   seasoned ⚡. Locked, it counts the strand nearest whole by name ("7/12 · Vectors"), so the
   knight knows which strand to finish. It sits after the others for the same save-code reason. In
-  the Tome, a strand all seasoned wears the trident 🔱 in place of its tick.
+  the Tome, a strand all seasoned wears the trident 🔱 in place of its tick, and the Tome's own
+  line counts the strands whole ("…, 31 seasoned ⚡, one strand whole 🔱").
 - **🏆 Flawless Trial.** A fifth skill title, for a Skill Trial of five skills with every move
   called first try. The trial keeps no record; the title, once earned, is kept with the others.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2

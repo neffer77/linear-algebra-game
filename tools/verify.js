@@ -4969,7 +4969,8 @@ const skillBookNotes = (() => {
     const t = B.tally();
     want(t.got === want_.size && t.all === titles.size && t.sea === sea.size, 'tally', `with ${met.length} topics met and ${ripe.length} struck true four times, the tally reads ${t.got} of ${t.all}, ${t.sea} seasoned, not ${want_.size} and ${sea.size}`);
     h = B.html();
-    want(h.includes(`<summary>⚔️ Knight skills: ${want_.size} of ${titles.size} learned${sea.size ? `, ${sea.size} seasoned ⚡` : ''}</summary>`), 'tally', 'the line does not count the skills learned and seasoned');
+    const whole = B.rows().filter(x => { const al = new Set(x.rows.flatMap(r => r.names)), se = new Set(x.rows.filter(r => ripe.includes(r.k)).flatMap(r => r.names)); return al.size && se.size === al.size; }).length;
+    want(h.includes(`<summary>⚔️ Knight skills: ${want_.size} of ${titles.size} learned${sea.size ? `, ${sea.size} seasoned ⚡` : ''}${whole ? `, ${whole === 1 ? 'one strand' : whole + ' strands'} whole 🔱` : ''}</summary>`), 'tally', 'the line does not count the skills learned and seasoned');
     for (const k of keys) {
       const open = h.includes(`<button class="skBookRow" data-k="${k}" onclick="SkillBook.play('${k}', this)">`), shut = h.includes(`<div class="skBookRow locked" data-k="${k}">`);
       want(open === met.includes(k) && shut === !met.includes(k), 'rows', `${k} is ${open ? 'open' : 'locked'} with ${((ts[k] || {}).seen) || 0} meetings`);
@@ -4999,9 +5000,14 @@ const skillBookNotes = (() => {
   // a strand all learned is ticked; all seasoned, it wears the trident instead
   Game.s.topicStats = Object.fromEntries(STRANDS[0][1].map(k => [k, { seen: 1, c: 5 }]));
   { const hd = B.html().split('<div class="skBookStrand">').slice(1).map(x => x.slice(0, x.indexOf('</div>')));
+    want(B.html().includes(`learned, ${new Set(B.rows()[0].rows.flatMap(r => r.names)).size} seasoned ⚡, one strand whole 🔱</summary>`), 'whole', 'the Tome line does not count one strand whole');
     want(hd[0].startsWith(STRANDS[0][0]) && hd[0].endsWith(' 🔱</small>') && !hd[0].includes('✓') && hd.slice(1).every(x => !x.includes('🔱')), 'trident', `a strand all seasoned does not wear the trident alone: ${hd[0]}`);
     Game.s.topicStats[STRANDS[0][1][0]].c = 2;
     const h2 = B.html().split('<div class="skBookStrand">')[1];
+    Game.s.topicStats = Object.fromEntries(STRANDS.flatMap(x => x[1]).map(k => [k, { seen: 1, c: 4 }]));
+    want(B.html().includes(`, ${B.rows().length} strands whole 🔱</summary>`), 'whole', 'the Tome line does not count every strand whole');
+    Game.s.topicStats = Object.fromEntries(STRANDS[0][1].map(k => [k, { seen: 1, c: 5 }])); Game.s.topicStats[STRANDS[0][1][0]].c = 2;
+    want(!B.html().includes('whole 🔱'), 'whole', 'the Tome line counts a strand whole with a skill on two true strikes');
     want(h2.slice(0, h2.indexOf('</div>')).endsWith(' ✓</small>'), 'trident', 'a strand all learned and not all seasoned is not ticked'); }
   // a part strike counts up, as the dots do
   want(/\.skStrandN\{float:right;/.test(html), 'strand', 'the strand counts are not styled');

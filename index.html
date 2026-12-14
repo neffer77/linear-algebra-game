@@ -14368,8 +14368,8 @@ const SkillBook = {
   },
   html(){
     const S=this.rows(); if(!S.length) return '';
-    const t=this.tally(S);
-    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>`+
+    const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;   // strands all seasoned, each wearing the trident
+    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>`+
       `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow. The dots under a learned skill count its true strikes so far.</div>`+
       (this.trialKeys().length>=3 && Prefs.d.motion ? `<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of ${Math.min(5, this.trialKeys().length)} skills you have learned</button>` : '')+
       this.nextHtml(S)+

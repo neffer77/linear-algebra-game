@@ -63,7 +63,8 @@ module.exports = {
     await t.ev(() => UI.go('s-tome'));
     await sleep(300);
     const tr = await t.ev(() => [...document.querySelectorAll('#skillBook .skBookStrand .skStrandN')].map(e => e.innerText.trim()));
-    t.ok('and in the Tome every strand wears the trident', tr.length > 3 && tr.every(x => x.endsWith('🔱') && !x.includes('✓')), JSON.stringify(tr));
+    const sm = await t.ev(() => document.querySelector('#skillBook > summary').innerText.trim());
+    t.ok('and in the Tome every strand wears the trident, counted on its line', tr.length > 3 && tr.every(x => x.endsWith('🔱') && !x.includes('✓')) && sm.endsWith(`, ${tr.length} strands whole 🔱`), JSON.stringify([sm, tr]));
     await t.ev(() => UI.go('s-prefs'));
     await sleep(200);
     t.ok('a strand all seasoned earns Strand Warden', r.m.warden.got && r.m.warden.way === null && !!(await t.ev(() => Game.s.titles.warden)), JSON.stringify(r.m.warden));
