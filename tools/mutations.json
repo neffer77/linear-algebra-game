@@ -1,64 +1,64 @@
 {
-  "change": "Twin Reins",
+  "change": "Shield on the Hill",
   "mutations": [
     {
-      "name": "the reins go missing",
-      "find": "      strike:{kind:'par', X, Y, t0},   // the twin reins",
-      "replace": "      strike:null,   // the twin reins",
+      "name": "the shield goes missing",
+      "find": "    strike:{kind:'tpl', a, b, x0, y0},   // the shield on the hill",
+      "replace": "    strike:null,   // the shield on the hill",
       "run": "verify"
     },
     {
-      "name": "the slope is turned over",
-      "find": "g=gcd(Yv, Xv)*(Xv<0 ? -1 : 1), A=[Yv/g, Xv/g], T=neg(t0);",
-      "replace": "g=gcd(Yv, Xv)*(Yv<0 ? -1 : 1), A=[Xv/g, Yv/g], T=neg(t0);",
+      "name": "the height drops the y term",
+      "find": "const z0=a*x0*x0+b*y0*y0, fx=2*a*x0, fy=2*b*y0, pt=",
+      "replace": "const z0=a*x0*x0, fx=2*a*x0, fy=2*b*y0, pt=",
       "run": "verify"
     },
     {
-      "name": "x is reined as itself",
-      "find": "{act:'pmX', toks:tk(`dx/dt = ${poly(dX, 't')}`)",
-      "replace": "{act:'pmX', toks:tk(`dx/dt = ${poly(X, 't')}`)",
+      "name": "f_x loses its 2",
+      "find": "{act:'tpX', toks:tk(`f_x = ${neg(2*a)}x = ${neg(fx)}`)",
+      "replace": "{act:'tpX', toks:tk(`f_x = ${neg(a)}x = ${neg(a*x0)}`)",
       "run": "verify"
     },
     {
-      "name": "y is reined as x",
-      "find": "{act:'pmY', toks:tk(`dy/dt = ${poly(dY, 't')}`)",
-      "replace": "{act:'pmY', toks:tk(`dy/dt = ${poly(dX, 't')}`)",
+      "name": "f_y is read at x",
+      "find": "{act:'tpY', toks:tk(`f_y = ${neg(2*b)}y = ${neg(fy)}`)",
+      "replace": "{act:'tpY', toks:tk(`f_y = ${neg(2*b)}y = ${neg(2*b*x0)}`)",
       "run": "verify"
     },
     {
-      "name": "the x caption reads y's rate",
-      "find": "cap:`Rein x: at t = ${T}, dx/dt = ${neg(Xv)}.`",
-      "replace": "cap:`Rein x: at t = ${T}, dx/dt = ${neg(Yv)}.`",
+      "name": "the plane's brackets keep the point's sign",
+      "find": "const T=(c, v, at)=>`${c<0 ? '−' : '+'} ${Math.abs(c)===1 ? '' : Math.abs(c)}(${v} ${at<0 ? '+' : '−'} ${Math.abs(at)})`;\n    return [\n      {act:'line', toks:tk(`f(x, y) =",
+      "replace": "const T=(c, v, at)=>`${c<0 ? '−' : '+'} ${Math.abs(c)===1 ? '' : Math.abs(c)}(${v} ${at<0 ? '−' : '+'} ${Math.abs(at)})`;\n    return [\n      {act:'line', toks:tk(`f(x, y) =",
       "run": "verify"
     },
     {
-      "name": "the rates are read at t + 1",
-      "find": "Xv=at(dX, t0), Yv=at(dY, t0), g=gcd",
-      "replace": "Xv=at(dX, t0+1), Yv=at(dY, t0+1), g=gcd",
+      "name": "the slopes swap in the blow",
+      "find": "tk(`z = ${neg(z0)} ${T(fx, 'x', x0)} ${T(fy, 'y', y0)}`, 'num gold')",
+      "replace": "tk(`z = ${neg(z0)} ${T(fy, 'x', x0)} ${T(fx, 'y', y0)}`, 'num gold')",
       "run": "verify"
     },
     {
-      "name": "a negative x rate is left bare",
-      "find": "const amt=v=>v<0 ? `(${neg(v)})` : neg(v), put=",
-      "replace": "const amt=v=>neg(v), put=",
+      "name": "the height caption reads the slope",
+      "find": "cap:`It rests at height ${neg(z0)}.`,",
+      "replace": "cap:`It rests at height ${neg(fx)}.`,",
       "run": "verify"
     },
     {
-      "name": "the division multiplies",
-      "find": "{act:'pmD', toks:tk(`dy/dx = ${neg(Yv)}/${amt(Xv)}`)",
-      "replace": "{act:'pmD', toks:tk(`dy/dx = ${neg(Yv)}·${amt(Xv)}`)",
+      "name": "the y tilt caption reads x",
+      "find": "cap:`Tilt along y: ${neg(fy)}.`,",
+      "replace": "cap:`Tilt along y: ${neg(fx)}.`,",
       "run": "verify"
     },
     {
-      "name": "the blow names another instant",
-      "find": "why:`That is the slope of the curve at t = ${T}.`}",
-      "replace": "why:`That is the slope of the curve at t = 0.`}",
+      "name": "the height's why squares x for y",
+      "find": "Math.abs(b)===1 ? '' : Math.abs(b)}(${neg(y0)})² = ${neg(z0)}.`},",
+      "replace": "Math.abs(b)===1 ? '' : Math.abs(b)}(${neg(x0)})² = ${neg(z0)}.`},",
       "run": "verify"
     },
     {
-      "name": "the reins are dispatched as the arc",
-      "find": "s.kind==='par' ? this.twinReins(s)",
-      "replace": "s.kind==='par' ? this.crescentArc(s)",
+      "name": "the shield is dispatched as the reins",
+      "find": "s.kind==='tpl' ? this.hillShield(s)",
+      "replace": "s.kind==='tpl' ? this.twinReins(s)",
       "run": "verify"
     }
   ]
