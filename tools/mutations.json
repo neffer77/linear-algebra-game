@@ -1,70 +1,52 @@
 {
-  "change": "Draw three other boons once a run, and the Glass Edge trade",
+  "change": "An Arena run's end card names its boons and its longest streak",
   "mutations": [
     {
-      "name": "reroll twice",
-      "find": "    if(this.rerolled || !this.pending || !this.pending.length) return;",
-      "replace": "    if(!this.pending || !this.pending.length) return;",
+      "name": "end streak from one",
+      "find": "+ (n>=2 ? `<div id=\"arenaRunStreak\"",
+      "replace": "+ (n>=1 ? `<div id=\"arenaRunStreak\"",
       "run": "verify"
     },
     {
-      "name": "reroll shows same",
-      "find": "fresh=all.filter(b=>!shown.includes(b.nm));",
-      "replace": "fresh=all;",
+      "name": "end boons silent",
+      "find": "return (parts.length ? `<div id=\"arenaRunBoons\"",
+      "replace": "return (false ? `<div id=\"arenaRunBoons\"",
       "run": "verify"
     },
     {
-      "name": "reroll short not filled",
-      "find": "    if(pick.length<n) pick.push(",
-      "replace": "    if(false) pick.push(",
+      "name": "end streak not read",
+      "find": "    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);\n    const v=this.verdict();",
+      "replace": "    const v=this.verdict();",
       "run": "verify"
     },
     {
-      "name": "reroll not spent",
-      "find": "    this.rerolled=true; this.pending=pick;",
-      "replace": "    this.pending=pick;",
+      "name": "end combo ignored",
+      "find": "    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);\n    const v=this.verdict();",
+      "replace": "    this.streak=Math.max(this.streak||0, Battle.runBest||0);\n    const v=this.verdict();",
       "run": "verify"
     },
     {
-      "name": "reroll not redrawn",
-      "find": "    if(e) e.outerHTML=this.draftHtml(pick);",
-      "replace": "    if(e) e.outerHTML=this.draftHtml(this.pending.slice(0,0));",
+      "name": "cleared streak ignores carry",
+      "find": "Battle.runBest||0, this.carry);   // and the longest this run",
+      "replace": "Battle.runBest||0);   // and the longest this run",
       "run": "verify"
     },
     {
-      "name": "reroll way kept",
-      "find": "        ${this.rerolled?'':`<button class=\"btn ghost\" id=\"arenaReroll\"",
-      "replace": "        ${false?'':`<button class=\"btn ghost\" id=\"arenaReroll\"",
+      "name": "streak kept across runs",
+      "find": "this.rerolled=false; this.streak=0;",
+      "replace": "this.rerolled=false;",
       "run": "verify"
     },
     {
-      "name": "reroll kept across runs",
-      "find": "this.taken=[]; this.rerolled=false;",
-      "replace": "this.taken=[];",
+      "name": "end card silent",
+      "find": "        ${ArenaBoon.endHtml(this.taken, this.streak)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "reroll held drawn",
-      "find": "const shown=this.pending.map(b=>b.nm), all=ArenaBoon.offer(this.taken)",
-      "replace": "const shown=this.pending.map(b=>b.nm), all=BOONS",
-      "run": "verify"
-    },
-    {
-      "name": "glass health kept",
-      "find": "Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp();",
-      "replace": "Arena.mods.hpMul*=1; Game.s.maxHp=Game.maxHp();",
-      "run": "verify"
-    },
-    {
-      "name": "glass over full",
-      "find": "Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }}\n];",
-      "replace": "Game.s.hp=Game.s.hp; }}\n];",
-      "run": "verify"
-    },
-    {
-      "name": "glass blade",
-      "find": "   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul",
-      "replace": "   go(){ Arena.mods.dmg += .25; Arena.mods.hpMul",
+      "name": "end repeat uncounted",
+      "find": "return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`; });\n  },",
+      "replace": "return `${b.ic} ${b.nm}`; });\n  },",
       "run": "verify"
     }
   ]
