@@ -1,13 +1,13 @@
-{"change":"Endless Road",
+{"change":"Spinning Banner",
 "mutations":[
-{"name":"the wall sits at 1/p","find":"[{k:'er', t:'1', cls:'num gold', row:'t'}, {k:'eb', t:String(p-1), cls:'num gold', row:'b'}]","replace":"[{k:'er', t:'1', cls:'num gold', row:'t'}, {k:'eb', t:String(p), cls:'num gold', row:'b'}]","run":"verify"},
-{"name":"the power is raised the wrong way","find":"const k=1-p, top=p===2","replace":"const k=-1-p, top=p===2","run":"verify"},
-{"name":"the bounds fire with the wrong share","find":": `(1/${p-1})(1 − b${sup(k)})`;","replace":": `(1/${p})(1 − b${sup(k)})`;","run":"verify"},
-{"name":"1/x converges to 1","find":"{act:'blow', toks:tk('Diverges', 'num gold')","replace":"{act:'blow', toks:tk('1', 'num gold')","run":"verify"},
-{"name":"ln b is said to settle","find":"{act:'impL', toks:tk('b → ∞: ln b → ∞')","replace":"{act:'impL', toks:tk('b → ∞: ln b → 0')","run":"verify"},
-{"name":"the tail is said to grow","find":"{act:'impL', toks:tk(`b → ∞: b${sup(k)} → 0`)","replace":"{act:'impL', toks:tk(`b → ∞: b${sup(k)} → ∞`)","run":"verify"},
-{"name":"the line forgets the riddle's power","find":"{act:'line', toks:tk(`∫₁^∞ 1/x${sup(p)} dx`)","replace":"{act:'line', toks:tk(`∫₁^∞ 1/x${sup(p+1)} dx`)","run":"verify"},
-{"name":"the march caption says no wall for p > 1","find":"cap:'March b out: the tail dies.'","replace":"cap:'March b out: no wall stops it.'","run":"verify"},
-{"name":"the firing beat is skipped","find":"{act:'impS', toks:tk(top)","replace":"{act:'impL', toks:tk(top)","run":"verify"},
-{"name":"the improper integral posts no road","find":"    strike:{kind:'imp', p},   // the endless road\n","replace":"","run":"verify"}
+{"name":"y is not squared","find":"const {n, b}=s, p=2*n+1, y=","replace":"const {n, b}=s, p=n+1, y=","run":"verify"},
+{"name":"the π is lost from the blow","find":"toks:Bt===1 ? tk(`${T}π`, 'num gold')","replace":"toks:Bt===1 ? tk(`${T}`, 'num gold')","run":"verify"},
+{"name":"the power is not raised before dividing","find":"top=b**p, g=gcd(top, p), T=top/g, Bt=p/g,","replace":"top=b**(p-1), g=gcd(top, p-1), T=top/g, Bt=(p-1)/g,","run":"verify"},
+{"name":"the shell's 2 creeps in","find":"top=b**p, g=gcd(top, p), T=top/g, Bt=p/g,","replace":"top=2*b**p, g=gcd(top, p), T=top/g, Bt=p/g,","run":"verify"},
+{"name":"the fraction's π falls off","find":"{k:'sp', t:'π', cls:'num gold', row:'r'}","replace":"{k:'sp', t:'', cls:'num gold', row:'r'}","run":"verify"},
+{"name":"the disc forgets to square","find":"`πy² = π(${y})² = πx${sup(2*n)}`","replace":"`πy² = π(${y})² = πx${sup(n)}`","run":"verify"},
+{"name":"the forge forgets the π","find":"{act:'volF', toks:tk(`π∫₀^${b}","replace":"{act:'volF', toks:tk(`∫₀^${b}","run":"verify"},
+{"name":"the bounds caption names the wrong top","find":"cap:`Fire the bounds: ${b} and 0.`","replace":"cap:`Fire the bounds: ${b+1} and 0.`","run":"verify"},
+{"name":"the disc beat is skipped","find":"{act:'volD', toks:","replace":"{act:'volF', toks:","run":"verify"},
+{"name":"the volume posts no banner","find":"    strike:{kind:'vol', n, b},   // the spinning banner\n","replace":"","run":"verify"}
 ]}
