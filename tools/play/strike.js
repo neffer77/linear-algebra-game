@@ -750,7 +750,11 @@ module.exports = {
       ['changeBasis', 'New Colours', 'Two rows ▶', ({ p, q, r, s, v }) => {
         const eq = (x, y, t) => [[x, 'c₁'], [y, 'c₂']].filter(([z]) => z).map(([z, c], j) => `${z < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(z) === 1 ? '' : Math.abs(z)}${c}`).join('').replace(/^ \+ /, '').replace(/^ − /, '−') + ` = ${nm(t)}`;
         return [`(${nm(v[0])}, ${nm(v[1])}) = c₁(${nm(p)}, ${nm(q)}) + c₂(${nm(r)}, ${nm(s)})`, [`${eq(p, r, v[0])},  ${eq(q, s, v[1])}`]];
-      }, 'v is dressed in the basis, one equation per row, and v is swapped into the column whose weight is asked']]) {
+      }, 'v is dressed in the basis, one equation per row, and v is swapped into the column whose weight is asked'],
+      ['leastSq', 'The Fair Line', 'Tally ▶', ({ P }) => {
+        const t = f => P.reduce((a, p) => a + f(p), 0);
+        return [P.map(([x, y]) => `(${x}, ${nm(y)})`).join('  '), [`n = ${P.length},  Σx = ${t(p => p[0])},  Σy = ${nm(t(p => p[1]))},  Σxy = ${nm(t(([x, y]) => x * y))},  Σx² = ${t(([x]) => x * x)}`]];
+      }, 'the sums are tallied, the slope is weighed from them, and for c the line is hung through the middle point']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
