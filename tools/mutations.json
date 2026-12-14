@@ -1,64 +1,64 @@
 {
-  "change": "New Colours",
+  "change": "The Fair Line: least squares comes alive",
   "mutations": [
     {
-      "name": "the colours go missing",
-      "find": "      strike:{kind:'cob', p, q, r, s, v, k},   // the new colours",
-      "replace": "      strike:null,   // the new colours",
+      "name": "slope sign",
+      "find": "m=F(n*sxy-sx*sy, n*sxx-sx*sx), xb=F(sx, n)",
+      "replace": "m=F(sx*sy-n*sxy, n*sxx-sx*sx), xb=F(sx, n)",
       "run": "verify"
     },
     {
-      "name": "det P is taken the wrong way round",
-      "find": "const det=p*s-r*q, num=[v[0]*s-r*v[1], p*v[1]-q*v[0]], g=",
-      "replace": "const det=r*q-p*s, num=[v[0]*s-r*v[1], p*v[1]-q*v[0]], g=",
+      "name": "no square on Σx",
+      "find": "m=F(n*sxy-sx*sy, n*sxx-sx*sx), xb=F(sx, n)",
+      "replace": "m=F(n*sxy-sx*sy, n*sxx-sx), xb=F(sx, n)",
       "run": "verify"
     },
     {
-      "name": "the asked weight is the other one",
-      "find": "g=gcd(num[k], det)*(det<0 ? -1 : 1), A=[num[k]/g, det/g];",
-      "replace": "g=gcd(num[1-k], det)*(det<0 ? -1 : 1), A=[num[1-k]/g, det/g];",
+      "name": "mean of y off",
+      "find": "yb=F(sy, n), c=F(",
+      "replace": "yb=F(sy, n+1), c=F(",
       "run": "verify"
     },
     {
-      "name": "the division by det P is left out",
-      "find": "A=[num[k]/g, det/g];\n    const top=",
-      "replace": "A=[num[k], 1];\n    const top=",
+      "name": "c adds",
+      "find": "c=F(yb[0]*m[1]*xb[1]-m[0]*xb[0]*yb[1]",
+      "replace": "c=F(yb[0]*m[1]*xb[1]+m[0]*xb[0]*yb[1]",
       "run": "verify"
     },
     {
-      "name": "the second row reads b₁ twice",
-      "find": "{act:'cbE', toks:tk(`${side(p, r, v[0])},  ${side(q, s, v[1])}`)",
-      "replace": "{act:'cbE', toks:tk(`${side(p, r, v[0])},  ${side(q, r, v[1])}`)",
+      "name": "sum of squares tally",
+      "find": "Σx² = ${sxx}`), cap:'Tally the sums.'",
+      "replace": "Σx² = ${sx*sx}`), cap:'Tally the sums.'",
       "run": "verify"
     },
     {
-      "name": "the determinant beat multiplies the rows",
-      "find": "{act:'cbD', toks:tk(`det P = ${P(p)} × ${P(s)} − ${P(r)} × ${P(q)} = ${neg(det)}`)",
-      "replace": "{act:'cbD', toks:tk(`det P = ${P(p)} × ${P(q)} − ${P(r)} × ${P(s)} = ${neg(det)}`)",
+      "name": "Σxy shown wrong",
+      "find": "Σxy = ${neg(sxy)},  Σx²",
+      "replace": "Σxy = ${neg(sx*sy)},  Σx²",
       "run": "verify"
     },
     {
-      "name": "c₂'s top swaps the wrong column",
-      "find": "`${P(p)} × ${P(v[1])} − ${P(q)} × ${P(v[0])}`;\n    return [",
-      "replace": "`${P(v[0])} × ${P(q)} − ${P(p)} × ${P(v[1])}`;\n    return [",
+      "name": "c beat dropped",
+      "find": "...(askC ? [{act:'lsC'",
+      "replace": "...(false ? [{act:'lsC'",
       "run": "verify"
     },
     {
-      "name": "the swap caption names the other column",
-      "find": "cap:`Swap v into column ${k+1}.`,",
-      "replace": "cap:`Swap v into column ${2-k}.`,",
+      "name": "answer always m",
+      "find": "ans=askC ? c : m;\n    return [\n      {act:'line', toks:tk(pts",
+      "replace": "ans=m;\n    return [\n      {act:'line', toks:tk(pts",
       "run": "verify"
     },
     {
-      "name": "the blow's why names the other weight",
-      "find": "why:`That is ${C[k]}, the weight on b${k ? '₂' : '₁'}.`}",
-      "replace": "why:`That is ${C[k]}, the weight on b${k ? '₁' : '₂'}.`}",
+      "name": "dispatch wrong",
+      "find": "s.kind==='lsq' ? this.fairLine(s) : ",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "the colours are dispatched as the banners",
-      "find": "s.kind==='cob' ? this.newColours(s)",
-      "replace": "s.kind==='cob' ? this.alignedBanners(s)",
+      "name": "kind label",
+      "find": "lsq:'📏 The Fair Line'",
+      "replace": "lsq:'📏 Fair Line'",
       "run": "verify"
     }
   ]
