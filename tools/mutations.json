@@ -1,12 +1,12 @@
-{"change":"The Shield","mutations":[
-{"name":"the minus runs backwards","find":"{act:'bladeG', hit:'g', toks:[...one, ...two, ...G]","replace":"{act:'bladeG', hit:'g', toks:[...two, ...one, ...G]","run":"verify"},
-{"name":"the shield is never squared","find":"{act:'square', toks:[...one, ...two, ...G, sq]","replace":"{act:'square', toks:[...one, ...two, ...G]","run":"verify"},
-{"name":"the minus is drawn plain","find":"{k:'mi', t:' − ', cls:'sgn redm'}","replace":"{k:'mi', t:' − ', cls:'sgn'}","run":"verify"},
-{"name":"the x's never cancel","find":"{act:'cancel', toks:[top, ...G, sq]","replace":"{act:'cancel', toks:[...H, two[0], two[1], ...G, sq]","run":"verify"},
-{"name":"the top is read without its brackets","find":"return `${/ /.test(top) ? '('+top+')' : top}/${side('b')}`;","replace":"return `${top}/${side('b')}`;","run":"verify"},
-{"name":"the shield is drawn on top","find":"const G=[{k:'bl', t:'(', cls:'sgn'}, ...g('g').map(k=>({...k, cls:k.cls+' gB'})), {k:'br', t:')', cls:'sgn'}].map(low)","replace":"const G=[{k:'bl', t:'(', cls:'sgn'}, ...g('g').map(k=>({...k, cls:k.cls+' gB'})), {k:'br', t:')', cls:'sgn'}]","run":"verify"},
-{"name":"blade one strikes the shield","find":"{act:'bladeF', hit:'fx',","replace":"{act:'bladeF', hit:'g',","run":"verify"},
-{"name":"the quotient riddle carries no shield","find":"    strike:{kind:'quotient', a},\n","replace":"","run":"verify"},
-{"name":"the shield guards another quotient","find":"    strike:{kind:'quotient', a},","replace":"    strike:{kind:'quotient', a:a+1},","run":"verify"},
-{"name":"the quotient plays as a plain strike","find":"s.kind==='quotient' ? this.shield(s) :","replace":"s.kind==='quotient' ? this.beats([]) :","run":"verify"}
+{"change":"The Wheel Turn","mutations":[
+{"name":"cos turns without its minus","find":"sg=sin ? [] : [{k:'sg', t:'−', cls:'sgn redm'}];","replace":"sg=[];","run":"verify"},
+{"name":"the wheel turns the wrong way","find":"now={k:'fn', t:sin ? 'cos' : 'sin', cls:'fn'}","replace":"now={k:'fn', t:sin ? 'sin' : 'cos', cls:'fn'}","run":"verify"},
+{"name":"the inside is never struck","find":"{k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}],\n        cap:`Strike the inside: ${iT} gives ${k}.`","replace":"],\n        cap:`Strike the inside: ${iT} gives ${k}.`","run":"verify"},
+{"name":"the clasp puts the k inside","find":"{act:'clasp', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg]","replace":"{act:'clasp', toks:[...sg, now, ...arg, {k:'oc', t:String(k), cls:'num'}]","run":"verify"},
+{"name":"the minus is drawn plain","find":"[{k:'sg', t:'−', cls:'sgn redm'}]","replace":"[{k:'sg', t:'−', cls:'sgn'}]","run":"verify"},
+{"name":"the turn caption names another function","find":"cap:`The wheel turns: ${fn} becomes ${turned}.`","replace":"cap:`The wheel turns: ${fn} becomes ${fn}.`","run":"verify"},
+{"name":"the trig riddle carries no wheel","find":"    strike:{kind:'trig', k, fn:which},\n","replace":"","run":"verify"},
+{"name":"the wheel turns another riddle","find":"    strike:{kind:'trig', k, fn:which},","replace":"    strike:{kind:'trig', k:k+1, fn:which},","run":"verify"},
+{"name":"the wheel only ever holds sin","find":"    strike:{kind:'trig', k, fn:which},","replace":"    strike:{kind:'trig', k, fn:'sin'},","run":"verify"},
+{"name":"the trig slope plays as a plain strike","find":"s.kind==='trig' ? this.wheel(s) :","replace":"s.kind==='trig' ? this.beats([]) :","run":"verify"}
 ]}
