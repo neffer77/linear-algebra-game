@@ -1,13 +1,13 @@
-{"change":"Parallel Lance",
+{"change":"Ward Circle",
 "mutations":[
-{"name":"the chord runs upside down","find":"const fa=f(a), fb=f(b), m=div(sub(fb, fa), sub(b, a)), tk=","replace":"const fa=f(a), fb=f(b), m=div(sub(b, a), sub(fb, fa)), tk=","run":"verify"},
-{"name":"the chord's rise is turned round","find":"{act:'chord', toks:[{k:'pl', t:`${show(fb)} − ${inB(fa)}`","replace":"{act:'chord', toks:[{k:'pl', t:`${show(fa)} − ${inB(fb)}`","run":"verify"},
-{"name":"the parabola's slope forgets the 2","find":"const eqc=d===1 ? poly([[2*co.p, 1], [co.q, 0]], 'c')","replace":"const eqc=d===1 ? poly([[co.p, 1], [co.q, 0]], 'c')","run":"verify"},
-{"name":"the cubic's slope forgets the 3","find":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","replace":"d===2 ? poly([[1, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","run":"verify"},
-{"name":"n/x loses its minus","find":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","replace":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `${co.n}/c²`;","run":"verify"},
-{"name":"the pick keeps the end of the interval","find":"B.push({act:'pick', toks:tk(`c = ${show(c)}`)","replace":"B.push({act:'pick', toks:tk(`c = ${show(o)}`)","run":"verify"},
-{"name":"the parabola stops at c²","find":"if(d===1) B.push({act:'solveC'","replace":"if(d===0) B.push({act:'solveC'","run":"verify"},
-{"name":"c² is the root, not its square","find":"const c2=mul(c, c), o=mul(c, F(-1));","replace":"const c2=c, o=mul(c, F(-1));","run":"verify"},
-{"name":"the cubic's constant goes astray","find":"d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q)) : x=>div(F(co.n), x);\n    const fs=","replace":"d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q+1)) : x=>div(F(co.n), x);\n    const fs=","run":"verify"},
-{"name":"the generator posts the lance at a","find":"strike:{kind:'mvt', d, co, a, b, c},","replace":"strike:{kind:'mvt', d, co, a, b, c:a},","run":"verify"}
+{"name":"the ratio is turned upside down","find":"L=F(b, c), W=F(c, b), sq=m===2","replace":"L=F(c, b), W=F(c, b), sq=m===2","run":"verify"},
+{"name":"the ward keeps the ratio itself","find":"L=F(b, c), W=F(c, b), sq=m===2","replace":"L=F(b, c), W=F(b, c), sq=m===2","run":"verify"},
+{"name":"the root is never taken","find":"const R=m===2 ? F(Math.round(Math.sqrt(c)), Math.round(Math.sqrt(b))) : W, ax=","replace":"const R=W, ax=","run":"verify"},
+{"name":"the root beat is skipped","find":"    if(m===2) B.push({act:'rootW'","replace":"    if(m===3) B.push({act:'rootW'","run":"verify"},
+{"name":"the centre keeps its sign","find":"ax=a>0 ? `|x − ${a}|` : `|x + ${-a}|`, tk=t=>[{k:'wc'","replace":"ax=a>0 ? `|x − ${a}|` : `|x − ${a}|`, tk=t=>[{k:'wc'","run":"verify"},
+{"name":"the ward forgets the square","find":"{act:'wardW', toks:tk(`${ax}${sq} < ${show(W)}`)","replace":"{act:'wardW', toks:tk(`${ax} < ${show(W)}`)","run":"verify"},
+{"name":"the n factor is never mentioned","find":"${p ? `, times ((n + 1)/n)${SUP[p]}, which tends to 1` : ''}","replace":"","run":"verify"},
+{"name":"the generator stops posting the ward","find":"      strike:{kind:'ward', m, p, a, b, c, term},   // the ward circle","replace":"","run":"verify"},
+{"name":"the panel skips the ward circle","find":"s.kind==='ward' ? this.ward(s) : ","replace":"","run":"verify"},
+{"name":"the blow lands on the ward bound","find":"B.push({act:'blow', toks:R[1]===1 ? [{k:'wc', t:show(R)","replace":"B.push({act:'blow', toks:R[1]===1 ? [{k:'wc', t:show(W)","run":"verify"}
 ]}
