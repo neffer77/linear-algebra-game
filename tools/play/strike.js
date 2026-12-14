@@ -616,7 +616,12 @@ module.exports = {
       ['gramSchmidt', 'Hone', 'Reach ▶', ({ u, v }) => {
         const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], nn = u[0] * u[0] + u[1] * u[1], k = dp / nn, pr = u.map(x => k * x), w = v.map((x, j) => x - pr[j]);
         return [`${V(v)} against ${V(u)}`, [`${nm(dp)}/? · ${V(u)}`, `${nm(dp)}/${nn} · ${V(u)}`, `${nm(k)} · ${V(u)}`, `${nm(k)} · ${V(u)} = ${V(pr)}`, `${V(v)} − ${V(pr)} = ${V(w)}`, V(w)]];
-      }, 'u₂ leans along u₁, the shadow is measured and cast, then ground off to leave a square blade']]) {
+      }, 'u₂ leans along u₁, the shadow is measured and cast, then ground off to leave a square blade'],
+      ['gradient', 'Compass', 'Slope in x ▶', ({ a, b, c, x0, y0 }) => {
+        const Ln = (k, v) => k === 1 ? v : k === -1 ? '−' + v : nm(k) + v, Sg = (k, v) => ` ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${v}`;
+        const fx = 2 * a * x0 + b * y0, fy = b * x0 + 2 * c * y0, dx = `${Ln(2 * a, 'x')}${Sg(b, 'y')}`, dy = `${Ln(b, 'x')}${Sg(2 * c, 'y')}`, G = (X, Y) => `∇f = ⟨${X}, ${Y}⟩`;
+        return [`f = ${Ln(a, 'x²')}${Sg(b, 'xy')}${Sg(c, 'y²')} at (${nm(x0)}, ${nm(y0)})`, [G(dx, '?'), G(nm(fx), '?'), G(nm(fx), dy), G(nm(fx), nm(fy)), `⟨${nm(fx)}, ${nm(fy)}⟩`]];
+      }, 'the slope in x is taken and plugged in, then the slope in y, and the two stack into the arrow uphill']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
