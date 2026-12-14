@@ -1,28 +1,52 @@
 {
-  "change": "Seasoned in the yard",
+  "change": "Strand Warden",
   "mutations": [
     {
-      "name": "c0 read after",
-      "find": "      c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // its true strikes before",
-      "replace": "      c0=0;   // its true strikes before",
+      "name": "last on a tie",
+      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all >= w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
       "run": "verify"
     },
     {
-      "name": "note dropped",
-      "find": "${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}",
-      "replace": "${''}",
+      "name": "learned counted as seasoned",
+      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.got, of:t.all, nm:x.name}; }",
       "run": "verify"
     },
     {
-      "name": "held skill named again",
-      "find": "    const n=this.seasoned({[k]:{c0}});\n    if(!n.length) return '';",
-      "replace": "    const n=this.kinds(k).map(x=>Strike.KINDS[x]);\n    if(!n.length) return '';",
+      "name": "strand unnamed",
+      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:''}; }",
       "run": "verify"
     },
     {
-      "name": "no style",
-      "find": ".miss.seasoned{background:",
-      "replace": ".miss.seasonal{background:",
+      "name": "largest count, not share",
+      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea > w.n)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "run": "verify"
+    },
+    {
+      "name": "earned one short",
+      "find": "t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }}",
+      "replace": "t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of-1; }}",
+      "run": "verify"
+    },
+    {
+      "name": "no count",
+      "find": "      case 'warden':   return this.strand();\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "count unnamed",
+      "find": "w.n+'/'+w.of+(w.nm ? ' · '+w.nm : '')",
+      "replace": "w.n+'/'+w.of",
+      "run": "verify"
+    },
+    {
+      "name": "moved first",
+      "find": "  {id:'first',    ic:'⚔️',",
+      "replace": "  {id:'warden', ic:'🔱', nm:'x', ds:'x', t:()=>false},\n  {id:'first',    ic:'⚔️',",
       "run": "verify"
     }
   ]
