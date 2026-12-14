@@ -1,64 +1,64 @@
 {
-  "change": "Parted Ranks",
+  "change": "Unchained Power",
   "mutations": [
     {
-      "name": "the ranks go missing",
-      "find": "      strike:{kind:'sep', k, m, a, Y0},   // the parted ranks",
-      "replace": "      strike:null,   // the parted ranks",
+      "name": "the chain stays on",
+      "find": "    strike:{kind:'logd', k},   // the unchained power",
+      "replace": "    strike:null,   // the unchained power",
       "run": "verify"
     },
     {
-      "name": "the integral forgets to divide",
-      "find": "const c=F(k, m+1), cs=",
-      "replace": "const c=F(k, 1), cs=",
+      "name": "ln forgets to bring the power down",
+      "find": "{act:'ldL', toks:tk(`ln y = ${kc}x ln(x)`)",
+      "replace": "{act:'ldL', toks:tk(`ln y = ln(${X})`)",
       "run": "verify"
     },
     {
-      "name": "the march forgets to divide",
-      "find": "W=F(k*a**(m+1), m+1), invY",
-      "replace": "W=F(k*a**(m+1), 1), invY",
+      "name": "the product rule drops the +1",
+      "find": "{act:'ldD', toks:tk(`y′/y = ${kc}(ln(x) + 1)`)",
+      "replace": "{act:'ldD', toks:tk(`y′/y = ${kc}ln(x)`)",
       "run": "verify"
     },
     {
-      "name": "the constant keeps its sign",
-      "find": "invY=sub(inv0, W), ans=F(invY[1], invY[0]);",
-      "replace": "invY=F(inv0[0]*W[1]+W[0]*inv0[1], inv0[1]*W[1]), ans=F(invY[1], invY[0]);",
+      "name": "y is divided back in",
+      "find": "{act:'ldM', toks:tk(`y′ = y·${kc}(ln(x) + 1)`)",
+      "replace": "{act:'ldM', toks:tk(`y′ = ${kc}(ln(x) + 1)/y`)",
       "run": "verify"
     },
     {
-      "name": "1/y is never turned over",
-      "find": "ans=F(invY[1], invY[0]);",
-      "replace": "ans=invY;",
+      "name": "the blow loses the factor k",
+      "find": "{act:'blow', toks:tk(`${kc}${X}(ln(x) + 1)`, 'num gold')",
+      "replace": "{act:'blow', toks:tk(`${X}(ln(x) + 1)`, 'num gold')",
       "run": "verify"
     },
     {
-      "name": "y(0) is used for 1/y(0)",
-      "find": "const inv0=F(Y0[1], Y0[0]), W",
-      "replace": "const inv0=F(Y0[0], Y0[1]), W",
+      "name": "the exponent loses its k",
+      "find": "X=`x${k===1 ? '' : sup(k)}ˣ`;",
+      "replace": "X=`xˣ`;",
       "run": "verify"
     },
     {
-      "name": "the left camp integrates to +1/y",
-      "find": "{act:'seI', toks:tk(`−1/y = ${Wx} + c`)",
-      "replace": "{act:'seI', toks:tk(`1/y = ${Wx} + c`)",
+      "name": "k = 1 is written as 1",
+      "find": "kc=k===1 ? '' : String(k), X=`x${k===1",
+      "replace": "kc=String(k), X=`x${k===1",
       "run": "verify"
     },
     {
-      "name": "the separated equation keeps y²",
-      "find": "{act:'seP', toks:tk(`dy/y² = ${m===0 ? neg(k) : kc+xp(m)} dx`)",
-      "replace": "{act:'seP', toks:tk(`dy = ${m===0 ? neg(k) : kc+xp(m)}y² dx`)",
+      "name": "the product rule why forgets x·(1/x)",
+      "find": "+ ${kc}x·(1/x) = ${kc}(ln(x) + 1).`},",
+      "replace": "= ${kc}(ln(x) + 1).`},",
       "run": "verify"
     },
     {
-      "name": "the march caption names x = 0",
-      "find": "cap:`March to x = ${neg(a)}.`",
-      "replace": "cap:'March to x = 0.'",
+      "name": "the line puts x only in the exponent",
+      "find": "{act:'line', toks:tk(`y = ${X}`), cap:'x is chained top and bottom.',",
+      "replace": "{act:'line', toks:tk(`y = e${sup(k)}ˣ`), cap:'x is chained top and bottom.',",
       "run": "verify"
     },
     {
-      "name": "the ranks are dispatched as arches",
-      "find": "s.kind==='sep' ? this.partedRanks(s)",
-      "replace": "s.kind==='sep' ? this.stoneArches(s)",
+      "name": "the chain is dispatched as the ranks",
+      "find": "s.kind==='logd' ? this.unchained(s)",
+      "replace": "s.kind==='logd' ? this.partedRanks(s)",
       "run": "verify"
     }
   ]
