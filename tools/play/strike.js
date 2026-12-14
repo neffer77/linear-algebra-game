@@ -778,7 +778,11 @@ module.exports = {
       ['inv2', 'Sound the Retreat', 'Weigh ▶', ({ m: [[a, b], [c, d]], det }) => {
         const P = v => v < 0 ? `(${nm(v)})` : nm(v);
         return [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(d)}]⁻¹`, [`det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${nm(det)}`, `[${nm(d)}, ${nm(b)}; ${nm(c)}, ${nm(a)}]`]];
-      }, 'the matrix is weighed, its diagonal trades places, the other two turn about, and the ranks are divided by the weight']]) {
+      }, 'the matrix is weighed, its diagonal trades places, the other two turn about, and the ranks are divided by the weight'],
+      ['eigen2', 'Diagonal Watch', 'Take λ off ▶', ({ l1, l2, b }) => {
+        const f = l => `(${nm(l)} − λ)`;
+        return [`[${nm(l1)}, ${b}; 0, ${nm(l2)}]`, [`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, `${f(l1)}${f(l2)} = 0`]];
+      }, 'λ comes off each diagonal guard, the entry above meets a 0 and falls, and each guard stands at its own λ']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
