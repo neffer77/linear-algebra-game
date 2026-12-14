@@ -593,7 +593,13 @@ module.exports = {
         const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
         const x = add(a, h), step = mul(sl, h), fx = { '√x': `√${inB(x)}`, 'x²': `${inB(x)}²`, 'x³': `${inB(x)}³`, '∛x': `∛${inB(x)}` }[f];
         return [`${fx} ≈ ?`, [`f(${sh(a)}) = ${sh(fa)}`, `f′(${sh(a)}) = ${sh(sl)}`, `${sh(fa)} + ${inB(sl)} × ${inB(h)}`, `${sh(fa)} + ${inB(step)}`, sh(add(fa, step))]];
-      }, 'the lance is planted where f is easy, aimed along the slope and ridden out to x']]) {
+      }, 'the lance is planted where f is easy, aimed along the slope and ridden out to x'],
+      ['nullSpace', 'Banish', 'Echo ▶', ({ a, b, k }) => {
+        const box = `[${nm(a)}, ${nm(b)}; ${nm(k * a)}, ${nm(k * b)}]`;
+        return [`${box} v = 0`, [box, `${box}(${nm(-b)}, ${nm(a)}) = (0, 0)`, `⟨${nm(-b)}, ${nm(a)}⟩`]];
+      }, 'the bottom row echoes the top, and the top row turned a quarter is the arrow A banishes'],
+      ['rankNullity', 'Balance Scale', 'Weigh ▶', ({ n, r }) => [`${n} columns, rank ${r}`, [`${n} = ${r} + ?`, `${n} − ${r} = ${n - r}`, String(n - r)]],
+        'the columns are weighed, the rank carries the image and the rest balances into the null space']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
