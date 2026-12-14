@@ -545,7 +545,16 @@ module.exports = {
         const S_ = j => grow ? fr(a * (k ** (j + 1) - 1), k - 1) : fr(a * (k ** (j + 1) - sg ** (j + 1)), k ** j * (k - sg));
         const r = fr(sg, k), f = g(a * k, k - sg), ans = fr(a * k, k - sg);
         return [line, [line, ...[1, 2, 3].map(j => `${line} ⟶ ${S_(j)}`), ...(grow ? ['Diverges', 'Diverges'] : [`${a}/(1 − ${sg < 0 ? '(' + r + ')' : r})`, `${a}/(${k - sg}/${k})`, `${a * k}/${k - sg}`, ...(f > 1 ? [ans] : []), ans])]];
-      }, 'the terms march into the chest one by one, and the chest fills toward its wall or bursts']]) {
+      }, 'the terms march into the chest one by one, and the chest fills toward its wall or bursts'],
+      ['angleVec', 'Arc Slash', 'Duel ▶', ({ u, v, deg }) => {
+        const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], nu = u[0] ** 2 + u[1] ** 2, nv = v[0] ** 2 + v[1] ** 2, P = nu * nv;
+        const r1 = Math.round(Math.sqrt(P)), rt = r1 * r1 === P ? String(r1) : `${Math.round(Math.sqrt(P / 2))}√2`, c = { 0: '1', 45: '1/√2', 90: '0', 135: '−1/√2', 180: '−1' }[deg];
+        return [`${V(u)} ∠ ${V(v)}`, [`${nm(dp)}/?`, `${nm(dp)}/(√${nu} · √${nv})`, `${nm(dp)}/√${P}`, `${nm(dp)}/${rt}`, `cos θ = ${c}`, `θ = ${deg}°`, `${deg}°`]];
+      }, 'the slots duel, the lengths stand below, the roots cut down to a known cosine and the arc sweeps the angle'],
+      ['avgValue', 'Level the Sand', 'Pour ▶', ({ n, b }) => {
+        const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', g = (p, q) => q ? g(q, p % q) : p, bn = b ** n, f = g(bn, n + 1), ans = (n + 1) / f === 1 ? String(bn / f) : `${bn / f}/${(n + 1) / f}`;
+        return [`avg of x${SUP[n]} on [0, ${b}]`, [`(∫₀${SUP[b]} x${SUP[n]} dx)/${b}`, `(${b}${SUP[n + 1]}/${n + 1})/${b}`, `(${bn * b}/${n + 1})/${b}`, `${bn * b}/(${n + 1} · ${b})`, `${bn}/${n + 1}`, ...(f > 1 ? [ans] : []), ans]];
+      }, 'the sand under the curve is forged and weighed, then poured flat over the width']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);

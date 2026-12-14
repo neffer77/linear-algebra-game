@@ -3720,6 +3720,7 @@ angleVec(d){
   const COS={'0':1,'45':Math.SQRT1_2,'90':0,'135':-Math.SQRT1_2,'180':-1};
   const show=x=>(Math.round(x*100)/100).toFixed(2).replace('-','−');
   return {topic:'Angle Between Vectors',
+    strike:{kind:'angle', u, v, deg:kind, mul},   // the arc slash
     codex:{rule:'cos θ = (u·v)/(‖u‖‖v‖). The dot product alone gives the sign of the angle; the lengths turn it into a number between −1 and 1.',
            eg:'u·v = 0 means θ = 90°, whatever the lengths are.'},
     q:`u = ${vecR(u)}, v = ${vecR(v)}.<br>What is the angle between them?`,
@@ -4009,6 +4010,7 @@ avgValue(d){
   const n=R.i(2,3), b=R.i(2,4);
   const av=Math.pow(b,n)/(n+1);
   return {topic:'Average Value',
+    strike:{kind:'avg', n, b},   // level the sand
     codex:{rule:'The average value of f on [a,b] is (1/(b−a))∫ₐᵇ f — the total, divided by the width of the interval.',
            eg:'Average of x² on [0,3] is (1/3)(27/3) = 3.'},
     q:`What is the average value of y = x${sup(n)} on [0, ${b}]?`,
@@ -8933,6 +8935,56 @@ const Strike = {
       {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the wall the chest fills toward.'});
     return B;
   },
+  /* The angle between two vectors as the Arc Slash: the slots duel into a
+     dot product, the two lengths stand below it, the roots fuse and cut down
+     to a cosine everyone knows, and the arc sweeps that angle. */
+  arcSlash(s){
+    const {u, v, deg, mul}=s, n=v[0]*v[0]+v[1]*v[1], nu=u[0]*u[0]+u[1]*u[1], dp=u[0]*v[0]+u[1]*v[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);
+    const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? `${n}√2` : String(n);
+    const c={'0':'1', '45':'1/√2', '90':'0', '135':'−1/√2', '180':'−1'}[deg];
+    const fr=(b, cls='num')=>[{k:'dp', t:neg(dp), cls:'num gold', row:'t'}, {k:'nn', t:b, cls, row:'b'}];
+    const cosTok=t=>[{k:'th', t:'cos θ = ', cls:'sgn'}, {k:'dp', t, cls:'num gold'}];
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'an', t:' ∠ ', cls:'sgn'}, ...this.vt(v, 'v', -1)], cap:'What angle lies between u and v?',
+        why:'cos θ = (u · v)/(‖u‖‖v‖): the duel gives the top, the two lengths the bottom, and the cosine names the angle.'},
+      {act:'dotA', toks:fr('?', 'num dim'), cap:`Duel: u · v = ${neg(dp)}.`,
+        why:`First with first, second with second: ${neg(u[0])}·${P(v[0])} + ${P(u[1])}·${P(v[1])} = ${neg(dp)}.`},
+      {act:'measure', toks:fr(`√${nu} · √${n}`), cap:`Measure: ‖u‖‖v‖ = √${nu}·√${n}.`,
+        why:`‖u‖ = √(${P(u[0])}² + ${P(u[1])}²) = √${nu} and ‖v‖ = √(${P(v[0])}² + ${P(v[1])}²) = √${n}. They go below the duel.`},
+      {act:'fuse', toks:fr(`√${nu*n}`), cap:`Fuse the roots: √${nu*n}.`,
+        why:`Two roots multiply under one root: √${nu} · √${n} = √${nu*n}.`},
+      {act:'root', toks:fr(rt), cap:`√${nu*n} = ${rt}.`,
+        why:deg==='0' ? `${nu*n} is ${mul*n} squared, so the root is ${mul*n}.` : deg==='45' || deg==='135' ? `${nu*n} = ${n}² × 2, so its root is ${n}√2.` : `${nu*n} is ${n} squared, so the root is ${n}.`},
+      {act:'cut', toks:cosTok(c), cap:`Cut: cos θ = ${c}.`,
+        why:dp===0 ? `0 over anything is 0, so cos θ = 0.` : `${neg(dp)} over ${rt} cuts down to ${c}.`},
+      {act:'arc', toks:[{k:'th', t:'θ = ', cls:'sgn'}, {k:'dp', t:`${deg}°`, cls:'num gold'}], cap:`cos θ = ${c}, so θ = ${deg}°.`,
+        why:`The arc sweeps from u round to v and stops where the cosine is ${c}: that is ${deg}°.`},
+      {act:'blow', toks:[{k:'dp', t:`${deg}°`, cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the angle between them.'}
+    ];
+  },
+  /* The average value as Level the Sand: the sand under the curve is forged
+     and weighed, then poured flat over the width of the interval. */
+  sand(s){
+    const {n, b}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', bn=Math.pow(b, n), bn1=bn*b, g=gcd(bn, n+1), ans=(n+1)/g===1 ? String(bn/g) : `${bn/g}/${(n+1)/g}`;
+    const fr=(t, bt, cls='num')=>[{k:'st', t, cls, row:'t'}, {k:'sb', t:bt, cls, row:'b'}];
+    const end=(n+1)/g===1 ? [{k:'st', t:ans, cls:'num gold'}] : fr(String(bn/g), String((n+1)/g), 'num gold');
+    return [
+      {act:'line', toks:[{k:'av', t:'avg of ', cls:'sgn'}, {k:'st', t:`x${SUP[n]}`, cls:'var'}, {k:'sb', t:` on [0, ${b}]`, cls:'sgn'}], cap:'Level the sand under the curve.',
+        why:'The average height is the sand under the curve, poured out flat over the width of the interval.'},
+      {act:'pour', toks:fr(`∫₀${SUP[b]} x${SUP[n]} dx`, String(b), 'var'), cap:'Average = sand ÷ width.',
+        why:`The sand is the area ∫₀${SUP[b]} x${SUP[n]} dx, and the width of [0, ${b}] is ${b}.`},
+      {act:'forge', toks:fr(`(${b}${SUP[n+1]}/${n+1})`, String(b)), cap:`Forge: x${SUP[n]} becomes x${SUP[n+1]}/${n+1}.`,
+        why:`Lift the power to ${n+1} and set ${n+1} below, then fire in the bounds: ${b}${SUP[n+1]}/${n+1} − 0.`},
+      {act:'sand', toks:fr(`(${bn1}/${n+1})`, String(b)), cap:`Weigh the sand: ${bn1}/${n+1}.`,
+        why:`${b}${SUP[n+1]} = ${bn1}, so the sand under the curve is ${bn1}/${n+1}.`},
+      {act:'level', toks:fr(String(bn1), `${n+1} · ${b}`, 'num gold'), cap:`Spread it over width ${b}.`,
+        why:`Dividing ${bn1}/${n+1} by ${b} puts ${b} beside the ${n+1} below.`},
+      {act:'cancel', toks:fr(String(bn), String(n+1), 'num gold'), cap:`One ${b} cancels: ${bn}/${n+1}.`,
+        why:`${bn1} is ${b} × ${bn}, so one ${b} cancels from top and bottom.`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:`Cut by ${g}: ${ans}.`, why:`${bn} and ${n+1} share a factor of ${g}, so the level is ${ans}.`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the level the sand settles at.'}
+    ];
+  },
   /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
      swaps x for the value, each term fuses into a number and they rally. */
   limitAt(s){
@@ -9534,14 +9586,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9735,6 +9787,21 @@ const Strike = {
       Sfx.play(659,.1,'square',.035);
       const el=st.querySelector('[data-k="wb"]');
       if(el) await this.anim(el, [{transform:'rotateX(0)'},{transform:'rotateX(180deg)'},{transform:'rotateX(360deg)'}], {duration:300, easing:'ease-in-out'});
+    } else if(to.act==='dotA'){
+      // both pairs of slots duel at once
+      Sfx.hit();
+      await Promise.all([0, 1].map(i=>this.lunge(st.querySelector(`[data-k="u${i}"]`), st.querySelector(`[data-k="v${i}"]`), true)));
+    } else if(to.act==='arc'){
+      // the blade sweeps the arc open to the angle
+      Sfx.play(880,.16,'triangle',.04);
+      const el=st.querySelector('[data-k="dp"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:'rotate(-25deg) scale(1.2)', color:'#f2c14e', offset:.5},{transform:'rotate(0deg)'}], {duration:320, easing:'ease-out'});
+    } else if(to.act==='pour' || to.act==='sand') Sfx.play(to.act==='pour' ? 392 : 466,.12,'triangle',.04);
+    else if(to.act==='level'){
+      // the sand pours down and lies flat
+      Sfx.play(330,.18,'sine',.04);
+      const el=st.querySelector('[data-k="st"]');
+      if(el) await this.anim(el, [{transform:'translateY(0) scaleY(1)'},{transform:'translateY(4px) scaleY(.7)', offset:.5},{transform:'translateY(0) scaleY(1)'}], {duration:300, easing:'ease-out'});
     } else if(to.act==='burst'){
       Sfx.bad();
       await this.anim(st, [{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'scale(1)'}], {duration:340, easing:'ease-out'});
