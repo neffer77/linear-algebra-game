@@ -1,34 +1,130 @@
 {
-  "change": "Strand counts in the Tome",
+  "change": "Wary elites",
   "mutations": [
     {
-      "name": "strand counts whole list",
-      "find": "const t=this.tally([x]);",
-      "replace": "const t=this.tally();",
+      "name": "softer at raw",
+      "find": "wary(B){ return !this.isWary(B) || !B.wyOn ? 1 : B.wyOn==='sea' ? this.BRACEX : this.RAWX; },",
+      "replace": "wary(B){ return !this.isWary(B) || !B.wyOn ? 1 : B.wyOn==='raw' ? this.BRACEX : this.RAWX; },",
       "run": "verify"
     },
     {
-      "name": "tick on any",
-      "find": "${t.got===t.all?' ✓':''}",
-      "replace": "${t.got?' ✓':''}",
+      "name": "weights swapped",
+      "find": "RAWX:1.25, BRACEX:0.75,",
+      "replace": "RAWX:1.5, BRACEX:0.75,",
       "run": "verify"
     },
     {
-      "name": "seasoned dropped from strand",
-      "find": "${t.sea?` · ${t.sea} ⚡`:''}${t.got===t.all",
-      "replace": "${t.got===t.all",
+      "name": "outside campaign",
+      "find": "B.foe.elite==='wary' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='wary'; },",
       "run": "verify"
     },
     {
-      "name": "strand count dropped",
-      "find": "${x.name}${this.strandTally(x)}</div>",
-      "replace": "${x.name}</div>",
+      "name": "meeting braced",
+      "find": "const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "const on=!!this.skilled(B) && !B.shownWork;",
       "run": "verify"
     },
     {
-      "name": "no style",
-      "find": ".skStrandN{float:right;",
-      "replace": ".skStrandM{float:right;",
+      "name": "shown work braced",
+      "find": "const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet'));",
+      "run": "verify"
+    },
+    {
+      "name": "no skill counted raw",
+      "find": "const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "const on=!(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "run": "verify"
+    },
+    {
+      "name": "seasoned read wrong",
+      "find": "B.wyOn=on ? (this.seasonedAt(B) ? 'sea' : 'raw') : null;",
+      "replace": "B.wyOn=on ? (this.toSeason(B)<=1 ? 'sea' : 'raw') : null;",
+      "run": "verify"
+    },
+    {
+      "name": "miss counted",
+      "find": "if(!ok || !this.isWary(B) || !B.wyOn) return;\n    if(B.wyOn==='raw')",
+      "replace": "if(!this.isWary(B) || !B.wyOn) return;\n    if(B.wyOn==='raw')",
+      "run": "verify"
+    },
+    {
+      "name": "hits counted on the wrong side",
+      "find": "B.wyRaw=(B.wyRaw||0)+1; Anim.float(610, H-300, 'UNSEEN",
+      "replace": "B.wySea=(B.wySea||0)+1; Anim.float(610, H-300, 'UNSEEN",
+      "run": "verify"
+    },
+    {
+      "name": "float wrong",
+      "find": "'BRACED ×0.75', '#a9a9b8'",
+      "replace": "'BRACED ×0.5', '#a9a9b8'",
+      "run": "verify"
+    },
+    {
+      "name": "tele braced wrong",
+      "find": "this.seasonedAt(B) ? `this riddle's skill, ${nm}, is seasoned ⚡ and it is braced",
+      "replace": "!this.seasonedAt(B) ? `this riddle's skill, ${nm}, is seasoned ⚡ and it is braced",
+      "run": "verify"
+    },
+    {
+      "name": "card one said as 1",
+      "find": "x===1 ? 'one right answer' : x+' right answers';",
+      "replace": "x+' right answers';",
+      "run": "verify"
+    },
+    {
+      "name": "card counts swapped",
+      "find": "${n(r)} on a skill not yet seasoned",
+      "replace": "${n(sa)} on a skill not yet seasoned",
+      "run": "verify"
+    },
+    {
+      "name": "not reset",
+      "find": "this.wyOn=null; this.wyRaw=0; this.wySea=0;   //",
+      "replace": "this.wyOn=null;   //",
+      "run": "verify"
+    },
+    {
+      "name": "not armed",
+      "find": "    Elite.waryArm(this);   // and whether a wary elite is braced for this riddle's skill, read the same way\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "not weighed",
+      "find": "* Elite.green(this) * Elite.wary(this);",
+      "replace": "* Elite.green(this);",
+      "run": "verify"
+    },
+    {
+      "name": "not noted",
+      "find": "    Elite.waryNote(this, ok);   // and a wary elite one that landed harder or softer\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "no telegraph",
+      "find": "    const yq=Elite.waryTele(this);\n",
+      "replace": "    const yq='';\n",
+      "run": "verify"
+    },
+    {
+      "name": "no card line",
+      "find": "          ${Elite.waryLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "Arena sends it",
+      "find": "&& k!=='green' && k!=='wary'); },",
+      "replace": "&& k!=='green'); },",
+      "run": "verify"
+    },
+    {
+      "name": "dropped from the dice",
+      "find": "'proud','weary','green','wary'],",
+      "replace": "'proud','weary','green'],",
       "run": "verify"
     }
   ]
