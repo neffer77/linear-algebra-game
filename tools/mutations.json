@@ -1,13 +1,65 @@
-{"change":"Turning Bend",
-"mutations":[
-{"name":"the bend stops at the first strike","find":"const {t}=s, d1=dPoly(t), d2=dPoly(d1), [[A], [B]]=d2","replace":"const {t}=s, d1=dPoly(t), d2=dPoly(t), [[A], [B]]=d2","run":"verify"},
-{"name":"the root keeps the constant's sign","find":"[[A], [B]]=d2, x0=-B/A, tk=","replace":"[[A], [B]]=d2, x0=B/A, tk=","run":"verify"},
-{"name":"the solve moves the constant without its sign","find":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(-B)}`)","replace":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(B)}`)","run":"verify"},
-{"name":"the level beat is skipped","find":"      {act:'bendZ', toks:tk(`${poly(d2)} = 0`)","replace":"      {act:'bendS2', toks:tk(`${poly(d2)} = 0`)","run":"verify"},
-{"name":"the bend reads as f′","find":"{act:'bendS2', toks:tk(`f″ = ${poly(d2)}`)","replace":"{act:'bendS2', toks:tk(`f′ = ${poly(d2)}`)","run":"verify"},
-{"name":"the solve why divides the wrong way","find":"so x = ${neg(-B)} ÷ ${par(A)} = ${neg(x0)}.`},","replace":"so x = ${par(A)} ÷ ${neg(-B)} = ${neg(x0)}.`},","run":"verify"},
-{"name":"the level why names the wrong slope","find":"f″ is a straight line with slope ${neg(A)}, so","replace":"f″ is a straight line with slope ${neg(B)}, so","run":"verify"},
-{"name":"the blow answers with the slope","find":"{act:'blow', toks:tk(`x = ${neg(x0)}`, 'num gold')","replace":"{act:'blow', toks:tk(`x = ${neg(-x0)}`, 'num gold')","run":"verify"},
-{"name":"the generator stops posting the bend","find":"    strike:{kind:'bend', t},   // the turning bend\n","replace":"","run":"verify"},
-{"name":"the panel skips the turning bend","find":"s.kind==='bend' ? this.bend(s) : ","replace":"","run":"verify"}
-]}
+{
+  "change": "Stone Arches",
+  "mutations": [
+    {
+      "name": "the arches go missing",
+      "find": "      strike:{kind:'simp', ys, h, a},   // the stone arches",
+      "replace": "      strike:null,   // the stone arches",
+      "run": "verify"
+    },
+    {
+      "name": "keystones and joints swap",
+      "find": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 4 : 2, W=ys.reduce",
+      "replace": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 2 : 4, W=ys.reduce",
+      "run": "verify"
+    },
+    {
+      "name": "the ends weigh 2",
+      "find": "const wt=i=>i===0 || i===n ? 1 : i%2 ? 4 : 2, W=ys.reduce",
+      "replace": "const wt=i=>i===0 || i===n ? 2 : i%2 ? 4 : 2, W=ys.reduce",
+      "run": "verify"
+    },
+    {
+      "name": "h/3 becomes h/2",
+      "find": "th=sh(h[0], 3*h[1]), A=[h[0]*W, 3*h[1]]",
+      "replace": "th=sh(h[0], 2*h[1]), A=[h[0]*W, 2*h[1]]",
+      "run": "verify"
+    },
+    {
+      "name": "the 1/3 is dropped from the blow",
+      "find": "th=sh(h[0], 3*h[1]), A=[h[0]*W, 3*h[1]]",
+      "replace": "th=sh(h[0], 3*h[1]), A=[h[0]*W, h[1]]",
+      "run": "verify"
+    },
+    {
+      "name": "the end of the field forgets the start",
+      "find": "bt=a*h[1]+n*h[0], b=sh(bt, h[1]), hs",
+      "replace": "bt=n*h[0], b=sh(bt, h[1]), hs",
+      "run": "verify"
+    },
+    {
+      "name": "the weighted sum skips the last height",
+      "find": "W=ys.reduce((t, y, i)=>t+wt(i)*y, 0), bt",
+      "replace": "W=ys.slice(0, -1).reduce((t, y, i)=>t+wt(i)*y, 0), bt",
+      "run": "verify"
+    },
+    {
+      "name": "the weighted heights caption shows the first height",
+      "find": "cap:`The weighted heights: ${W}.`",
+      "replace": "cap:`The weighted heights: ${ys[0]}.`",
+      "run": "verify"
+    },
+    {
+      "name": "the h/3 beat is left out",
+      "find": "      {act:'spM', toks:tk(`${th} × ${W}`), cap:'Multiply by h/3.',",
+      "replace": "      {act:'spM', toks:tk(`${W}`), cap:'Multiply by h/3.',",
+      "run": "verify"
+    },
+    {
+      "name": "the arches are dispatched as pavilions",
+      "find": "s.kind==='simp' ? this.stoneArches(s)",
+      "replace": "s.kind==='simp' ? this.pavilions(s)",
+      "run": "verify"
+    }
+  ]
+}

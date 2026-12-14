@@ -3766,9 +3766,12 @@ transMatrix(d){
 /* ---------- Realm 7 : Infinite Expanse (advanced calculus) ---------- */
 implicitDiff(d){
   const a=R.i(1,4), b=R.i(1,4), c=R.i(6,30);
-  const nx = a===1?'x':a+'x', ny = b===1?'y':b+'y';
-  const noY = b===1 ? `−${nx}` : `−${frac(nx, String(b))}`;
+  // the slope in lowest terms: 2x² + 4y² gives −x/2y, not −2x/4y
+  const g=gcd(a,b), A=a/g, B=b/g;
+  const nx = A===1?'x':A+'x', ny = B===1?'y':B+'y';
+  const noY = B===1 ? `−${nx}` : `−${frac(nx, String(B))}`;
   return {topic:'Implicit Differentiation',
+    strike:{kind:'impl', a, b, c},   // the masked rider
     codex:{rule:'Differentiate both sides in x, writing dy/dx every time a y is differentiated, then solve for dy/dx.',
            eg:'x² + y² = 25 → 2x + 2y·dy/dx = 0 → dy/dx = −x/y'},
     q:`${a===1?'':a}x² + ${b===1?'':b}y² = ${c}.<br>Find ${frac('dy','dx')}.`,
@@ -3776,8 +3779,8 @@ implicitDiff(d){
     d:[[`${frac(nx, ny)}`,'the minus sign is lost — moving the x-term across the equals sign flips its sign'],
        [`−${frac(ny, nx)}`,'that is dx/dy; the fraction is upside down'],
        [noY,'differentiating y² gives 2y·dy/dx, so a y stays in the denominator'],
-       [`−${frac(String(a), ny)}`,'the x from differentiating x² was dropped along the way']],
-    ex:`Differentiate every term with respect to x, remembering that y is a function of x: ${2*a}x + ${2*b}y·${frac('dy','dx')} = 0. The y² term needs the chain rule, which is where the extra dy/dx comes from. Solving gives ${frac('dy','dx')} = −${frac(2*a+'x', 2*b+'y')} = −${frac(nx, ny)}. You never had to solve for y first.`};
+       [`−${frac(String(A), ny)}`,'the x from differentiating x² was dropped along the way']],
+    ex:`Differentiate every term with respect to x, remembering that y is a function of x: ${2*a}x + ${2*b}y·${frac('dy','dx')} = 0. The y² term needs the chain rule, which is where the extra dy/dx comes from. Solving gives ${frac('dy','dx')} = −${frac(2*a+'x', 2*b+'y')} = −${frac(nx, ny)}, in lowest terms. You never had to solve for y first.`};
 },
 lhopital(d){
   let k,m;
@@ -3813,6 +3816,7 @@ relatedRates(d){
              eg:'x² + y² = L² → 2x·x′ + 2y·y′ = 0'},
       q:`A ${L} m ladder leans on a wall. Its foot slides out at ${v} m/s.<br>When the foot is ${x} m from the wall, how fast is the top sliding down?`,
       a:`${rat(-x*v,y)} m/s`,
+      strike:{kind:'rates', ladder:true, x, y, L, v},   // the linked gears
       d:[[`${rat(x*v,y)} m/s`,'the top slides down while the foot slides out, so the rate has to come out negative'],
          [`${rat(-y*v,x)} m/s`,'x and y have swapped roles in x·x′ + y·y′ = 0'],
          [`${rat(-v,1)} m/s`,"that is the foot's given speed, not the top's"],
@@ -3825,6 +3829,7 @@ relatedRates(d){
            eg:'A = πr² → dA/dt = 2πr·dr/dt'},
     q:`A circular ripple's radius grows at ${v} cm/s.<br>How fast is its area growing when r = ${Rr} cm?`,
     a:`${2*Rr*v}π cm²/s`,
+    strike:{kind:'rates', ladder:false, r:Rr, v},   // the linked gears
     d:[[`${Rr*Rr*v}π cm²/s`,'that is πr² times the radius rate — the area formula has to be differentiated first'],
        [`${2*Rr}π cm²/s`,'the rate at which the radius grows was dropped'],
        [`${2*v}π cm²/s`,'the radius at that instant was dropped'],
@@ -3839,6 +3844,7 @@ optimisation(d){
              eg:'Three sides of fence: x + 2y = P, A = y(P − 2y), maximised at y = P/4.'},
       q:`You have ${P} m of fence for a rectangular pen against a straight river,<br>so only three sides need fencing. What is the largest possible area?`,
       a:`${P*P/8} m²`,
+      strike:{kind:'opt', fence:true, n:P},   // the summit flag
       d:[[`${P*P/16} m²`,`that is the best square with all four sides fenced; the free river side moves the optimum`],
          [`${P*P/4} m²`,`that is a square of side ${P/2} m, which would need ${2*P} m of fence`],
          [`${P/4} m²`,'that is the width that achieves the maximum, not the area it achieves'],
@@ -3851,6 +3857,7 @@ optimisation(d){
            eg:'x + y = S, P = x(S − x), maximised at x = S/2.'},
     q:`Two positive numbers add to ${S}.<br>What is the largest their product can be?`,
     a:String(S*S/4),
+    strike:{kind:'opt', fence:false, n:S},   // the summit flag
     d:[[String(S*S/2),'that is more than any pair adding to '+S+' can manage'],
        [String(S/2),'that is each of the two numbers, not their product'],
        [String(S*S/8),'that is half the true maximum — check the product at the balanced pair'],
@@ -3940,6 +3947,7 @@ byParts(d){
   const E=`e<sup>${a}x</sup>`;
   return {topic:'Integration by Parts',
     complexity:3,
+    strike:{kind:'parts', a},   // the exchange of arms
     codex:{rule:'∫u dv = uv − ∫v du. Choose u to be the part that gets simpler when you differentiate it.',
            eg:'∫x eˣ dx: u = x (becomes 1), dv = eˣdx (integrates easily).'},
     motes:[
@@ -3982,6 +3990,7 @@ partialFrac(d){
   while(a===b || a+b===0 || Math.abs(a-b)===1 || N===Math.abs(a-b));
   const den=`(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)})`;
   return {topic:'Partial Fractions',
+    strike:{kind:'pf', N, a, b},   // the split shield
     codex:{rule:'Cover up a factor and substitute its root into what is left; the number you get is that factor’s coefficient.',
            eg:'For N/((x−a)(x−b)), covering (x−a) and putting x = a gives A = N/(a−b).'},
     q:`${frac(N, den)} = ${frac('A',`x ${a<0?'+':'−'} ${Math.abs(a)}`)} + ${frac('B',`x ${b<0?'+':'−'} ${Math.abs(b)}`)}.<br>What is A?`,
@@ -3996,6 +4005,7 @@ improper(d){
   const p = R.chance(.3) ? 1 : R.i(2,5);
   const conv = p>1;
   return {topic:'Improper Integrals',
+    strike:{kind:'imp', p},   // the endless road
     codex:{rule:'∫₁^∞ x^(−p) dx converges to 1/(p−1) when p > 1 and diverges when p ≤ 1. Evaluate the limit, never the symbol ∞.',
            eg:'∫₁^∞ x⁻² dx = [−1/x]₁^∞ = 1'},
     q:`∫<sub>1</sub><sup>∞</sup> ${frac(1, 'x'+(p===1?'':sup(p)))} dx = ?`,
@@ -4032,6 +4042,7 @@ volRev(d){
   const n=R.i(1,2), b=R.i(2,4);
   const p=2*n+1;
   return {topic:'Volumes of Revolution',
+    strike:{kind:'vol', n, b},   // the spinning banner
     codex:{rule:'Rotating y = f(x) about the x-axis sweeps discs of area πy², so V = π∫ₐᵇ y² dx.',
            eg:'y = x on [0,3] sweeps a cone: π∫₀³x²dx = 9π.'},
     q:`y = x${n===1?'':sup(n)} on [0, ${b}] is rotated about the x-axis.<br>What is the volume swept out?`,
@@ -4045,6 +4056,7 @@ volRev(d){
 riemannToInt(d){
   const k=R.i(1,4);
   return {topic:'Riemann Sums',
+    strike:{kind:'rs', k},   // the shield tiles
     codex:{rule:'In a limit of sums, (b−a)/n is the dx and the sample point becomes x. Read off the interval from where the sample points run.',
            eg:'Σ(i/n)²(1/n) → ∫₀¹x²dx, because i/n sweeps [0,1] and 1/n is the width.'},
     q:`lim<sub>n→∞</sub> <span style="font-size:18px">Σ</span><sub>i=1</sub><sup>n</sup> ${frac(1,'n')}(${frac('i','n')})${supP(k)}<br>Which integral is this?`,
@@ -4180,6 +4192,7 @@ doubleInt(d){
   const pw=(v,p)=> p===0 ? '' : v+(p===1?'':sup(p));
   const integrand = (pw('x',m)+pw('y',n)) || '1';
   return {topic:'Double Integrals',
+    strike:{kind:'dbl', m, n, a, b},   // the two sweeps
     codex:{rule:'Over a rectangle, integrate one variable at a time; the other is a constant while you do. Order does not matter.',
            eg:'∫₀²∫₀³ xy dy dx = (∫₀² x dx)(∫₀³ y dy) = 2·4.5 = 9'},
     q:`∫<sub>0</sub><sup>${a}</sup> ∫<sub>0</sub><sup>${b}</sup> ${integrand} dy dx = ?`,
@@ -4235,6 +4248,7 @@ taylor(d){
           :              `${kx} − ${q2(rat(k*k,2))}`;
   const NM = fn==='exp' ? `e<sup>${kx}</sup>` : fn==='cos' ? `cos(${kx})` : `ln(1 + ${kx})`;
   return {topic:'Taylor Polynomials',
+    strike:{kind:'tay', k, fn},   // the portrait
     codex:{rule:'The degree-n Taylor polynomial at 0 is Σ f⁽ᵏ⁾(0)xᵏ/k! — it matches the function’s value and first n derivatives there.',
            eg:'eˣ ≈ 1 + x + x²/2, because every derivative of eˣ is 1 at x = 0.'},
     q:`What is the degree-2 Maclaurin polynomial of ${NM}?`,
@@ -4351,6 +4365,7 @@ growth(d){
              eg:'y(0) = 3 and y(2) = 6: the factor every 2 is 6 ÷ 3 = 2, so y(6) = 3 × 2³ = 24.'},
       q:`y′ = ky for some constant k, with y(0) = ${show(a)} and y(${T}) = ${show(b)}.<br>What is y(${t})?`,
       a:show(A),
+      strike:{kind:'army', a, b, T, t, mn, q},   // the rising army
       d:dist.map(([v,why])=>[show(v),why]),
       ex:`Every solution of y′ = ky is y = y(0)·eᵏᵗ, so each stretch of ${T} multiplies y by the same factor, y(${T}) ÷ y(0) = ${show(b)} ÷ ${show(a)} = ${show(r)}. `+
          `t = ${t} is ${mWords} of those stretches${mn%2===0?'':` (${mShow} of them)`}. ${half}So y(${t}) = ${show(a)} × ${pow}${pow===inB(rm)?'':` = ${show(a)} × ${inB(rm)}`} = ${show(A)}.`};
@@ -4616,10 +4631,10 @@ logistic(d){
     // at depth 2 rK/4 comes out whole for most round K, so K there also takes the odd tens
     const K=F(R.pick(d===2?[30,50,70,90,100,150,200,250,300,350,500]:[100,200,300,400,500,600,800,1000,1200])), Ks=show(K);
     const eq=`dP/dt = ${rs}P(1 − P/${Ks})`;
-    let q, ans, why, slips;
+    let q, ans, why, slips, st={kind:'cap', d, rs, K:K[0]};   // the castle wall
     if(d===1){
       const P=mul(K,F(R.i(1,9),10)), Ps=show(P), room=sub(one,dv(P,K));
-      ans=mul(mul(r,P),room);
+      ans=mul(mul(r,P),room); st.P=P[0];
       q=`${eq}. How fast is the population growing when P = ${Ps}?`;
       why=`Put P = ${Ps} into rP(1 − P/K): the room left is 1 − ${Ps}/${Ks} = ${show(room)}, so dP/dt = ${rs} × ${Ps} × ${show(room)} = ${show(ans)}`;
       slips=[
@@ -4643,6 +4658,7 @@ logistic(d){
       ];
     } else {
       const P0=mul(K,F(R.i(1,9),10)), E=F(R.pick([2,3,4,5,9])), A=dv(sub(K,P0),P0), Es=show(E), P0s=show(P0);
+      st.P0=P0[0]; st.E=E[0];
       const sol=a=>dv(K,add(one,a));
       ans=sol(dv(A,E));
       q=`${eq} with P(0) = ${P0s}. Find P at the moment e^(${rs}t) = ${Es}.`;
@@ -4662,6 +4678,7 @@ logistic(d){
     const same=dist.filter(s=>(s[0][1]===1)===(ans[1]===1)).length;
     if((dist.length<4 || ans[0]>9999 || ans[1]>999 || same<2 || (ans[1]===1)!==whole) && g<400) continue;
     return {topic:'Logistic Growth',
+      strike:st,
       codex:{rule:'dP/dt = rP(1 − P/K) slows to 0 as P nears the ceiling K, and is fastest at P = K/2, where it is rK/4. P(t) = K/(1 + A·e^(−rt)), with A = (K − P(0))/P(0).',
              eg:'dP/dt = 0.2P(1 − P/500) at P = 100: the room left is 1 − 100/500 = 4/5, so dP/dt = 0.2 × 100 × 4/5 = 16.'},
       q, a:show(ans),
@@ -4743,6 +4760,7 @@ trapezoid(d){
     const same=dist.filter(s=>(s[0][1]===1)===(ans[1]===1)).length;
     if((dist.length<4 || ans[0]<=0 || big(ans) || same<2 || (ans[1]===1)!==whole) && g<600) continue;
     return {topic:'Trapezoid Rule',
+      strike:{kind:'trap', c, k, p, n, h, a, over:d===3},   // the pavilions
       codex:{rule:'h = (b − a)/n. T = h/2 × (f(x₀) + 2f(x₁) + … + 2f(xₙ₋₁) + f(xₙ)): ends once, inside heights twice. Where f bends up T overshoots, by h²/12 × (f′(b) − f′(a)) for a quadratic or cubic.',
              eg:'∫₀² x² dx with n = 2: h = 1, heights 0, 1, 4, so T = 1/2 × (0 + 2 × 1 + 4) = 3, over the exact 8/3 by 1/3.'},
       q, a:show(ans),
@@ -4799,6 +4817,7 @@ simpson(d){
     const same=dist.filter(s=>(s[0][1]===1)===(ans[1]===1)).length;
     if((dist.length<4 || big(ans) || same<2 || (ans[1]===1)!==whole) && g<600) continue;
     return {topic:"Simpson's Rule",
+      strike:{kind:'simp', ys, h, a},   // the stone arches
       codex:{rule:'n even, h = (b − a)/n. S = h/3 × (f(x₀) + 4f(x₁) + 2f(x₂) + … + 4f(xₙ₋₁) + f(xₙ)): ends once, odd points four times, even inside points twice.',
              eg:'Heights 1, 3, 2 at x = 0, 1, 2: h = 1, so S = 1/3 × (1 + 4 × 3 + 2) = 1/3 × 15 = 5.'},
       q, a:show(ans),
@@ -4850,6 +4869,7 @@ newton(d){
     const same=dist.filter(s=>(s[0][1]===1)===(ans[1]===1)).length;
     if((dist.length<4 || same<2 || (ans[1]===1)!==whole) && g<600) continue;
     return {topic:"Newton's Method",
+      strike:{kind:'newt', pw, p, k, x0},   // the tangent arrow
       codex:{rule:'x₁ = x₀ − f(x₀)/f′(x₀): from a guess, follow the tangent at x₀ down to the axis. Where it lands is the next guess, nearer a root when the start is near one.',
              eg:'f(x) = x² − 2 from x₀ = 1: f(1) = −1 and f′(1) = 2, so x₁ = 1 − (−1)/2 = 3/2, already near √2 ≈ 1.414.'},
       q:`Take one step of Newton's method on f(x) = ${fs} from x₀ = ${x0}. What is x₁?`, a:show(ans),
@@ -9227,6 +9247,343 @@ const Strike = {
       {act:'blow', toks:tk(`x = ${neg(x0)}`, 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is where the curve turns its bend.'}
     ];
   },
+  /* Optimisation as the Summit Flag: the quantity is written in one
+     variable, spread out and struck, and the flag goes where the slope is level. */
+  summit(s){
+    const {fence, n}=s, v=fence ? 'y' : 'x', Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/(2*k), oth=n-k*top, best=top*oth, tk=(x, cls='num')=>[{k:'sf', t:x, cls}];
+    return [
+      {act:'line', toks:tk(`${Q} = ${v}(${n} − ${k===1 ? '' : k}${v})`), cap:`Climb to the summit of ${fence ? 'the area' : 'the product'}.`,
+        why:fence ? `With y for each side off the river, the side along it is ${n} − 2y, so the area is y(${n} − 2y).` : `If one number is x, the other is ${n} − x, so their product is x(${n} − x).`},
+      {act:'optE', toks:tk(`${Q} = ${n}${v} − ${k===1 ? '' : k}${v}²`), cap:`Spread: ${Q} = ${n}${v} − ${k===1 ? '' : k}${v}².`,
+        why:`Multiply ${v} into the bracket: ${v} × ${n} = ${n}${v} and ${v} × ${k===1 ? '' : k}${v} = ${k===1 ? '' : k}${v}².`},
+      {act:'optS', toks:tk(`${Q}′ = ${n} − ${2*k}${v}`), cap:`Strike: ${Q}′ = ${n} − ${2*k}${v}.`,
+        why:`Each power comes down: ${n}${v} gives ${n}, and −${k===1 ? '' : k}${v}² gives −${2*k}${v}. That is the slope of the climb.`},
+      {act:'optZ', toks:tk(`${v} = ${top}`, 'num gold'), cap:`Summit: ${Q}′ = 0 at ${v} = ${top}.`,
+        why:`The top is where the slope is level: ${n} − ${2*k}${v} = 0, so ${v} = ${n} ÷ ${2*k} = ${top}. ${Q}″ = −${2*k} is below 0, so it is a peak.`},
+      {act:'optF', toks:tk(`${Q} = ${oth} × ${top} = ${best}`), cap:'Plant the flag at the summit.',
+        why:fence ? `The river side is ${n} − 2·${top} = ${oth} m, so the area is ${oth} × ${top} = ${best} m².` : `The other number is ${n} − ${top} = ${oth}, so the product is ${oth} × ${top} = ${best}.`},
+      {act:'blow', toks:tk(fence ? `${best} m²` : String(best), 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is the summit, the largest it can be.'}
+    ];
+  },
+  /* Related rates as the Linked Gears: the relation is struck in time, the
+     instant is put in only afterwards, and the known rate turns the other gear. */
+  gears(s){
+    const tk=(x, cls='num')=>[{k:'lg', t:x, cls}];
+    if(!s.ladder){
+      const {r, v}=s, out=2*r*v;
+      return [
+        {act:'line', toks:tk('A = πr²'), cap:'Two gears: r turns, and A follows.',
+          why:'The area hangs on the radius by A = πr². Turn the radius gear and the area gear turns with it.'},
+        {act:'gearS', toks:tk('dA/dt = 2πr · dr/dt'), cap:'Strike in time: dA/dt = 2πr·dr/dt.',
+          why:'Differentiate in t: the power comes down to give 2πr, and the chain rule adds dr/dt because r moves with time.'},
+        {act:'gearR', toks:tk(`dA/dt = 2π·${r} · dr/dt`), cap:`The instant: r = ${r}.`,
+          why:`Only now put in the instant, r = ${r}. Putting it in before the strike would freeze A and give 0.`},
+        {act:'gearV', toks:tk(`dA/dt = 2π·${r} · ${v}`), cap:`Turn the gear: dr/dt = ${v}.`,
+          why:`The radius gear turns at ${v} cm/s, so that rate drives the area gear.`},
+        {act:'gearM', toks:tk(`dA/dt = ${out}π`), cap:`Mesh: 2 × ${r} × ${v} = ${out}.`,
+          why:`The numbers mesh: 2 × ${r} × ${v} = ${out}, and the π stays, so the area grows at ${out}π.`},
+        {act:'blow', toks:tk(`${out}π cm²/s`, 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is how fast the area gear turns.'}
+      ];
+    }
+    const {x, y, L, v}=s, g=gcd(x*v, y), p=x*v/g, q=y/g, ans=q===1 ? neg(-p) : `${neg(-p)}/${q}`;
+    return [
+      {act:'line', toks:tk(`x² + y² = ${L*L}`), cap:'Two gears: the foot turns the top.',
+        why:`The ladder stays ${L} m long, so with the foot x out and the top y up, x² + y² = ${L*L} at every moment.`},
+      {act:'gearS', toks:tk('2x·x′ + 2y·y′ = 0'), cap:'Strike in time: 2x·x′ + 2y·y′ = 0.',
+        why:'Differentiate in t: each square gives 2 times itself times its own rate, and the fixed length gives 0.'},
+      {act:'gearR', toks:tk(`y = √(${L*L} − ${x*x}) = ${y}`), cap:`The instant: x = ${x}, y = ${y}.`,
+        why:`At that instant x = ${x}, so the top is y = √(${L*L} − ${x*x}) = ${y} m up the wall.`},
+      {act:'gearV', toks:tk('y′ = −x·x′/y'), cap:'Free the top gear: y′ = −x·x′/y.',
+        why:'Take 2x·x′ across and divide both sides by 2y. The minus says the top falls while the foot slides out.'},
+      {act:'gearM', toks:tk(`y′ = −${x}·${v}/${y}`), cap:`Mesh: y′ = ${ans}.`,
+        why:`Put in x = ${x}, x′ = ${v} and y = ${y}: −${x} × ${v} ÷ ${y} = ${neg(-x*v)}/${y}${g>1 ? `, which is ${ans}` : ''}.`},
+      {act:'blow', toks:q===1 ? tk(`${ans} m/s`, 'num gold') : [{k:'lg', t:neg(-p), cls:'num gold', row:'t'}, {k:'lb', t:String(q), cls:'num gold', row:'b'}, {k:'lu', t:' m/s', cls:'num gold', row:'r'}],
+        plain:true, cap:'Rally, and strike home!', why:'That is how fast the top gear turns.'}
+    ];
+  },
+  /* Exponential growth as the Rising Army: the factor over one stretch is
+     read off, the stretches to t are counted, and the factor is raised. */
+  army(s){
+    const {a, b, T, t, mn, q}=s, F=(x, y=1)=>{ const g=gcd(x, y)*(y<0 ? -1 : 1); return [x/g, y/g]; }, mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]);
+    const sh=u=>u[1]===1 ? neg(u[0]) : `${neg(u[0])}/${u[1]}`, inB=u=>u[1]===1 ? sh(u) : `(${sh(u)})`, tk=(x, cls='num')=>[{k:'ra', t:x, cls}];
+    const r=F(b[0]*a[1], b[1]*a[0]), m=mn%2 ? (mn===1 ? '1/2' : '3/2') : String(mn/2), words={1:'half of one', 2:'one', 3:'one and a half', 4:'two', 6:'three'}[mn];
+    const rm=mn%2 ? (mn===1 ? q : mul(r, q)) : [r[0]**(mn/2), r[1]**(mn/2)], A=mul(a, rm), grow=r[0]>r[1];
+    const pow=mn===1 ? inB(q) : mn===3 ? `${inB(r)} × ${inB(q)}` : `${inB(r)}${sup(mn/2)}`;
+    return [
+      {act:'line', toks:tk(`y(0) = ${sh(a)}, y(${T}) = ${sh(b)}`), cap:`Muster the army: it ${grow ? 'grows' : 'shrinks'}.`,
+        why:`Under y′ = ky the army ${grow ? 'grows' : 'shrinks'} by the same factor over every stretch of time of the same length.`},
+      {act:'armyR', toks:tk(`r = ${sh(b)} ÷ ${sh(a)} = ${sh(r)}`), cap:`Factor every ${T}: ${sh(r)}.`,
+        why:`Over one stretch of ${T} the army goes from ${sh(a)} to ${sh(b)}, so each stretch multiplies it by ${sh(b)} ÷ ${sh(a)} = ${sh(r)}.`},
+      {act:'armyC', toks:tk(`${t} ÷ ${T} = ${m}`), cap:`Count the stretches: ${m}.`,
+        why:`t = ${t} is ${words} of those stretches.${mn%2 ? ` Half a stretch multiplies by ${sh(q)}, since ${inB(q)} × ${inB(q)} = ${sh(r)}.` : ''}`},
+      {act:'armyP', toks:tk(`y(${t}) = ${sh(a)} × ${pow}`), cap:'Raise the factor, rally the army.',
+        why:`${mn===1 ? 'The half stretch multiplies once' : 'Each stretch multiplies again'}, so y(${t}) = ${sh(a)} × ${pow}${pow===inB(rm) ? '' : ` = ${sh(a)} × ${inB(rm)}`} = ${sh(A)}.`},
+      {act:'blow', toks:A[1]===1 ? tk(sh(A), 'num gold') : [{k:'ra', t:neg(A[0]), cls:'num gold', row:'t'}, {k:'rb', t:String(A[1]), cls:'num gold', row:'b'}],
+        plain:true, cap:'Rally, and strike home!', why:'That is the army at the time asked.'}
+    ];
+  },
+  /* Logistic growth as the Castle Wall: the army fills toward the wall K,
+     and the room left, 1 − P/K, is what slows its rise. */
+  castle(s){
+    const {d, rs, K, P, P0, E}=s, F=(x, y=1)=>{ const g=gcd(x, y)*(y<0 ? -1 : 1); return [x/g, y/g]; };
+    const mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]), sh=u=>u[1]===1 ? neg(u[0]) : `${neg(u[0])}/${u[1]}`, inB=u=>u[1]===1 ? sh(u) : `(${sh(u)})`;
+    const tk=(x, cls='num')=>[{k:'cw', t:x, cls}], r=F(Math.round(+rs*100), 100), eq=`dP/dt = ${rs}P(1 − P/${K})`;
+    const blow=A=>({act:'blow', toks:A[1]===1 ? tk(sh(A), 'num gold') : [{k:'cw', t:neg(A[0]), cls:'num gold', row:'t'}, {k:'cx', t:String(A[1]), cls:'num gold', row:'b'}],
+      plain:true, cap:'Over the wall, strike home!', why:'That is the answer the riddle asks for.'});
+    if(d===1){
+      const fill=F(P, K), room=F(K-P, K), A=mul(mul(r, F(P)), room);
+      return [
+        {act:'line', toks:tk(eq), cap:`Man the walls: they hold ${K}.`, why:`The army grows like ${rs}P while it is small, and the factor 1 − P/${K} slows it as it nears the wall at ${K}.`},
+        {act:'capF', toks:tk(`${P}/${K} = ${sh(fill)}`), cap:`Filled: ${sh(fill)} of the wall.`, why:`At P = ${P} the army already fills ${P} ÷ ${K} = ${sh(fill)} of the room inside the walls.`},
+        {act:'capR', toks:tk(`1 − ${sh(fill)} = ${sh(room)}`), cap:`Room left: ${sh(room)}.`, why:`The room left is 1 − P/K = 1 − ${sh(fill)} = ${sh(room)}, the share of the castle still empty.`},
+        {act:'capU', toks:tk(`dP/dt = ${rs} × ${P} × ${sh(room)}`), cap:'Rise: r × P × room left.', why:`dP/dt = rP(1 − P/K) = ${rs} × ${P} × ${sh(room)} = ${sh(A)}.`},
+        blow(A)
+      ];
+    }
+    if(d===2){
+      const half=F(K, 2), A=mul(mul(r, half), F(1, 2));
+      return [
+        {act:'line', toks:tk(eq), cap:`Man the walls: they hold ${K}.`, why:`rP(1 − P/${K}) is a hump: it is 0 with no army and 0 again at the wall, P = ${K}.`},
+        {act:'capF', toks:tk(`P = ${K} ÷ 2 = ${sh(half)}`), cap:'Fastest half way to the wall.', why:`A hump that is 0 at P = 0 and at P = ${K} peaks half way, at P = ${sh(half)}.`},
+        {act:'capR', toks:tk(`1 − ${sh(half)}/${K} = 1/2`), cap:'Room left: 1/2.', why:`Half way up, the room left is 1 − P/K = 1 − 1/2 = 1/2 of the castle.`},
+        {act:'capU', toks:tk(`dP/dt = ${rs} × ${sh(half)} × 1/2`), cap:'Rise: r × P × room left.', why:`dP/dt = ${rs} × ${sh(half)} × 1/2 = rK/4 = ${sh(A)}.`},
+        blow(A)
+      ];
+    }
+    const A=F(K-P0, P0), lo=mul(A, F(1, E)), den=F(lo[0]+lo[1], lo[1]), Pt=mul(F(K), F(den[1], den[0]));
+    return [
+      {act:'line', toks:tk(`${eq}, P(0) = ${P0}`), cap:`Man the walls: they hold ${K}.`, why:`The army climbs as P(t) = K/(1 + A·e^(−rt)), filling toward the wall at K = ${K}.`},
+      {act:'capF', toks:tk(`A = (${K} − ${P0})/${P0} = ${sh(A)}`), cap:`The gap to the wall: A = ${sh(A)}.`, why:`A = (K − P(0))/P(0) = ${K - P0}/${P0} = ${sh(A)}, so that P(0) = ${K}/(1 + ${inB(A)}) = ${P0} at the start.`},
+      {act:'capR', toks:tk(`e^(−${rs}t) = 1/${E}`), cap:`The gap shrinks to 1/${E}.`, why:`When e^(${rs}t) = ${E}, its flip e^(−${rs}t) is 1/${E}, so the gap term A·e^(−rt) shrinks to ${sh(A)} ÷ ${E} = ${sh(lo)}.`},
+      {act:'capU', toks:tk(`P = ${K}/(1 + ${sh(lo)})`), cap:'Climb: K over 1 + the gap.', why:`1 + ${sh(lo)} = ${sh(den)}, so P = ${K} ÷ ${sh(den)} = ${sh(Pt)}.`},
+      blow(Pt)
+    ];
+  },
+  /* Integration by parts as the Exchange of Arms: x is struck down to 1,
+     e^(ax) is forged into v, the two trade places as uv, and the leftover
+     integral ∫v du is handed back and forged in its turn. */
+  exchange(s){
+    const {a}=s, E=`e${sup(a)}ˣ`, v=`(1/${a})${E}`, w=`(1/${a*a})${E}`, tk=(x, cls='num')=>[{k:'ex', t:x, cls}];
+    return [
+      {act:'line', toks:tk(`∫ x${E} dx`), cap:`Two arms: x and ${E}.`,
+        why:`x and ${E} are multiplied, so integration by parts lets them trade roles: ∫u dv = uv − ∫v du.`},
+      {act:'partU', toks:tk('u = x, du = dx'), cap:'Strike x: it falls to 1.',
+        why:`x gets simpler when it is struck (differentiated), so it takes the u role and du = dx. ${E} never gets simpler, so it is dv.`},
+      {act:'partV', toks:tk(`dv = ${E} dx, v = ${v}`), cap:`Forge ${E}: v = ${v}.`,
+        why:`Integrating ${E} divides by the ${a} that the chain rule would bring down, so v = ${v}.`},
+      {act:'partX', toks:tk(`(1/${a})x${E} − ∫ ${v} dx`), cap:'Exchange arms: uv − ∫v du.',
+        why:`uv = x × ${v} = (1/${a})x${E}, and the leftover ∫v du = ∫ ${v} dx is handed back to be forged.`},
+      {act:'partF', toks:tk(`∫ ${v} dx = ${w}`), cap:`Forge the leftover: ${w}.`,
+        why:`Integrating ${v} divides by ${a} once more, so it forges to ${w}.`},
+      {act:'blow', toks:tk(`(1/${a})x${E} − ${w} + C`, 'num gold'), plain:true, cap:'Arms exchanged, strike home!', why:'That is the integral.'}
+    ];
+  },
+  /* Partial fractions as the Split Shield: A's shield is covered, x is set
+     to its root so that B's banner falls away, and what is left is A. */
+  splitShield(s){
+    const {N, a, b}=s, fx=r=>`(x ${r<0 ? '+' : '−'} ${Math.abs(r)})`, tk=(x, cls='num')=>[{k:'ps', t:x, cls}];
+    const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g, A=bot===1 ? neg(top) : `${neg(top)}/${bot}`;
+    return [
+      {act:'line', toks:tk(`${N}/(${fx(a)}${fx(b)}) = A/${fx(a)} + B/${fx(b)}`), cap:'One shield, two banners.',
+        why:`The fraction splits into two simpler ones, one over each factor, and A is the weight over ${fx(a)}.`},
+      {act:'pfC', toks:tk(`${N}/${fx(b)} = A + B·${fx(a)}/${fx(b)}`), cap:`Cover up ${fx(a)}.`,
+        why:`Multiply both sides by ${fx(a)}: A stands alone, and B's term keeps a factor ${fx(a)}.`},
+      {act:'pfP', toks:tk(`x = ${neg(a)}: A = ${N}/(${neg(a)} − ${par(b)})`), cap:`Set x = ${neg(a)}: B's banner falls.`,
+        why:`At x = ${neg(a)} the factor ${fx(a)} is 0, so B's whole term vanishes and only A is left.`},
+      {act:'pfS', toks:tk(`A = ${N}/${par(a-b)}`), cap:'Weigh what is left.',
+        why:`${neg(a)} − ${par(b)} = ${neg(a-b)}, so A = ${N}/${par(a-b)}${g===1 ? '' : ` = ${A}`}.`},
+      {act:'blow', toks:bot===1 ? tk(A, 'num gold') : [{k:'ps', t:neg(top), cls:'num gold', row:'t'}, {k:'pt', t:String(bot), cls:'num gold', row:'b'}],
+        plain:true, cap:'The shield splits, strike home!', why:`That is A, the weight over ${fx(a)}.`}
+    ];
+  },
+  /* An improper integral as the Endless Road: the integral is forged to a
+     far post b, both bounds are fired, and b marches off to ∞ to see
+     whether the total stops at a wall or climbs for ever. */
+  endlessRoad(s){
+    const {p}=s, tk=(x, cls='num')=>[{k:'er', t:x, cls}], xp=`x${sup(-p)}`;
+    if(p===1) return [
+      {act:'line', toks:tk('∫₁^∞ 1/x dx'), cap:'The road runs on for ever.', why:'An integral to ∞ is a limit: forge it up to a far post b, then let b march off.'},
+      {act:'impF', toks:tk('∫₁^b 1/x dx = [ln x]₁^b'), cap:'Forge up to a far post b.', why:'1/x is the one power the power rule cannot forge: its antiderivative is ln x.'},
+      {act:'impS', toks:tk('ln b − ln 1 = ln b'), cap:'Fire both bounds: ln b.', why:'The top bound gives ln b and the bottom gives ln 1 = 0, so the area up to b is ln b.'},
+      {act:'impL', toks:tk('b → ∞: ln b → ∞'), cap:'March b out: no wall stops it.', why:'ln b keeps climbing as b grows, slowly but without any ceiling, so the area never settles.'},
+      {act:'blow', toks:tk('Diverges', 'num gold'), plain:true, cap:'The road never ends!', why:'The integral diverges.'}
+    ];
+    const k=1-p, top=p===2 ? `1 − b${sup(k)}` : `(1/${p-1})(1 − b${sup(k)})`;
+    return [
+      {act:'line', toks:tk(`∫₁^∞ 1/x${sup(p)} dx`), cap:'The road runs on for ever.', why:'An integral to ∞ is a limit: forge it up to a far post b, then let b march off.'},
+      {act:'impF', toks:tk(`∫₁^b ${xp} dx = [x${sup(k)}/(${neg(k)})]₁^b`), cap:'Forge up to a far post b.',
+        why:`1/x${sup(p)} is ${xp}, and the power rule raises −${p} to ${neg(k)} and divides by ${neg(k)}, so the antiderivative is x${sup(k)}/(${neg(k)}).`},
+      {act:'impS', toks:tk(top), cap:'Fire both bounds.', why:`The top bound gives b${sup(k)}/(${neg(k)}) and the bottom gives 1/(${neg(k)}); taking one from the other leaves ${top}.`},
+      {act:'impL', toks:tk(`b → ∞: b${sup(k)} → 0`), cap:'March b out: the tail dies.', why:`b${sup(k)} is 1/b${sup(p-1)}, which shrinks to 0 as b grows because ${p} > 1, so the total stops at a wall.`},
+      {act:'blow', toks:p===2 ? tk('1', 'num gold') : [{k:'er', t:'1', cls:'num gold', row:'t'}, {k:'eb', t:String(p-1), cls:'num gold', row:'b'}],
+        plain:true, cap:'The wall holds, strike home!', why:'That is the whole area out to ∞.'}
+    ];
+  },
+  /* A volume of revolution as the Spinning Banner: the curve spins round
+     the axis, each slice leaves a disc of area πy², and the discs are
+     forged into one volume. */
+  spinBanner(s){
+    const {n, b}=s, p=2*n+1, y=n===1 ? 'x' : `x${sup(n)}`, top=b**p, g=gcd(top, p), T=top/g, Bt=p/g, tk=(x, cls='num')=>[{k:'sb', t:x, cls}];
+    return [
+      {act:'line', toks:tk(`y = ${y} on [0, ${b}]`), cap:'Spin the banner round the axis.',
+        why:`Turned about the x-axis, the curve y = ${y} sweeps out a solid, like clay on a potter's wheel.`},
+      {act:'volD', toks:tk(n===1 ? 'πy² = πx²' : `πy² = π(${y})² = πx${sup(2*n)}`), cap:'Each slice leaves a disc: πy².',
+        why:`A thin slice at x spins into a disc of radius y = ${y}, so its area is πy² = πx${sup(2*n)}.`},
+      {act:'volF', toks:tk(`π∫₀^${b} x${sup(2*n)} dx = π[x${sup(p)}/${p}]₀^${b}`), cap:'Forge the stack of discs.',
+        why:`Adding the discs from 0 to ${b} is π∫ x${sup(2*n)} dx, and the power rule forges x${sup(2*n)} into x${sup(p)}/${p}.`},
+      {act:'volS', toks:tk(`π × ${b}${sup(p)}/${p} = π × ${top}/${p}`), cap:`Fire the bounds: ${b} and 0.`,
+        why:`The top bound gives ${b}${sup(p)}/${p} = ${top}/${p}, and the bottom gives 0.${g>1 ? ` ${top}/${p} = ${T}${Bt===1 ? '' : `/${Bt}`}.` : ''}`},
+      {act:'blow', toks:Bt===1 ? tk(`${T}π`, 'num gold') : [{k:'sb', t:String(T), cls:'num gold', row:'t'}, {k:'sv', t:String(Bt), cls:'num gold', row:'b'}, {k:'sp', t:'π', cls:'num gold', row:'r'}],
+        plain:true, cap:'The banner spun, strike home!', why:'That is the volume swept out.'}
+    ];
+  },
+  /* A Riemann sum as the Shield Tiles: the tiles of the sum are read as
+     width, place and height, and as n grows they melt into an integral. */
+  shieldTiles(s){
+    const {k}=s, P=supP(k), tk=(x, cls='num')=>[{k:'st', t:x, cls}];
+    return [
+      {act:'line', toks:tk(`lim Σ (1/n)(i/n)${P}`), cap:'A wall of n shield tiles.',
+        why:'Each term of the sum is one tile: a width times a height. As n grows the tiles thin into a smooth area.'},
+      {act:'rsW', toks:tk('1/n → dx'), cap:'Each tile is 1/n wide: dx.',
+        why:'The factor 1/n is the width of every tile. As n → ∞ it shrinks to the dx of an integral, and b − a = 1.'},
+      {act:'rsX', toks:tk('i/n → x, from 0 to 1'), cap:'The place i/n becomes x.',
+        why:'The tile at i stands at x = i/n. As i runs from 1 to n, i/n sweeps from near 0 up to 1, so the limits are 0 and 1.'},
+      {act:'rsF', toks:tk(`(i/n)${P} → x${P}`), cap:`The height becomes x${P}.`,
+        why:`Each tile's height is (i/n)${P}, the curve f(x) = x${P} at its place.`},
+      {act:'blow', toks:tk(`∫₀¹ x${P} dx`, 'num gold'), plain:true, cap:'The tiles melt, strike home!', why:'That is the integral the sum becomes.'}
+    ];
+  },
+  /* A double integral as the Two Sweeps: the first sweep runs across in y
+     with x held still, the second stacks the strips along x, and over a
+     rectangle the two results multiply. */
+  twoSweeps(s){
+    const {m, n, a, b}=s, tk=(x, cls='num')=>[{k:'ts', t:x, cls}], pw=(v, p)=>p===0 ? '' : v+(p===1 ? '' : sup(p));
+    const sh=(x, y)=>{ const g=gcd(x, y); return y/g===1 ? String(x/g) : `${x/g}/${y/g}`; }, inB=(x, y)=>{ const t=sh(x, y); return t.includes('/') ? `(${t})` : t; };
+    const A=a**(m+1), B=b**(n+1), f=(pw('x', m)+pw('y', n)) || '1', fy=pw('y', n) || '1', fx=pw('x', m) || '1', P=A*B, Q=(m+1)*(n+1), gq=gcd(P, Q);
+    const sweep=(v, lim, k, F, N)=>k===0 ? `∫₀^${lim} 1 d${v} = ${lim}` : `∫₀^${lim} ${F} d${v} = ${lim}${sup(k+1)}/${k+1} = ${sh(N, k+1)}`;
+    return [
+      {act:'line', toks:tk(`∫₀^${a} ∫₀^${b} ${f} dy dx`), cap:'A field to sweep twice.',
+        why:`The region is a rectangle, x from 0 to ${a} and y from 0 to ${b}. Sweep one way first, then stack the strips the other way.`},
+      {act:'dsY', toks:tk(sweep('y', b, n, fy, B)), cap:`First sweep, across y: ${sh(B, n+1)}.`,
+        why:`Hold x still and sweep y from 0 to ${b}: ${n ? `the power rule forges ${fy} into y${sup(n+1)}/${n+1}, and ${b}${sup(n+1)}/${n+1} = ${sh(B, n+1)}` : `1 sweeps to ${b}`}.${m ? ` The x part, ${fx}, waits outside as a constant.` : ''}`},
+      {act:'dsX', toks:tk(sweep('x', a, m, fx, A)), cap:`Second sweep, along x: ${sh(A, m+1)}.`,
+        why:`Now stack the strips from x = 0 to ${a}: ${m ? `${fx} forges into x${sup(m+1)}/${m+1}, and ${a}${sup(m+1)}/${m+1} = ${sh(A, m+1)}` : `1 sweeps to ${a}`}.`},
+      {act:'dsM', toks:tk(`${inB(B, n+1)} × ${inB(A, m+1)}`), cap:'Stack the strips: multiply.',
+        why:`Over a rectangle the two sweeps multiply: ${sh(B, n+1)} × ${sh(A, m+1)} = ${sh(P, Q)}.`},
+      {act:'blow', toks:Q/gq===1 ? tk(String(P/gq), 'num gold') : [{k:'ts', t:String(P/gq), cls:'num gold', row:'t'}, {k:'tb', t:String(Q/gq), cls:'num gold', row:'b'}],
+        plain:true, cap:'The field is swept, strike home!', why:'That is the double integral.'}
+    ];
+  },
+  /* A Taylor polynomial as the Portrait: each derivative at 0 adds one
+     brush stroke, and the polynomial hugs the curve a little further out. */
+  portrait(s){
+    const {k, fn}=s, kx=`${k}x`, K=k*k, c=K%2 ? `(${K}/2)` : String(K/2), tk=(x, cls='num')=>[{k:'pt', t:x, cls}];
+    const NM=fn==='exp' ? `e${sup(k)}ˣ` : fn==='cos' ? `cos(${kx})` : `ln(1 + ${kx})`;
+    const [v0, v1, v2]=fn==='exp' ? [1, k, K] : fn==='cos' ? [1, 0, -K] : [0, k, -K];
+    const d1=fn==='exp' ? `f′ = ${k}e${sup(k)}ˣ` : fn==='cos' ? `f′ = −${k}sin(${kx})` : `f′ = ${k}/(1 + ${kx})`;
+    const d2=fn==='exp' ? `f″ = ${K}e${sup(k)}ˣ` : fn==='cos' ? `f″ = −${K}cos(${kx})` : `f″ = −${K}/(1 + ${kx})²`;
+    const A=fn==='exp' ? `1 + ${kx} + ${c}x²` : fn==='cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;
+    return [
+      {act:'line', toks:tk(`${NM} near 0`), cap:'Paint its portrait at 0.',
+        why:'A Maclaurin polynomial copies the curve at 0 stroke by stroke: its value, then its slope, then its bend.'},
+      {act:'tayA', toks:tk(`f(0) = ${v0}`), cap:`First stroke, the value: ${v0}.`,
+        why:`At x = 0, ${NM} is ${v0}, so the portrait starts at height ${v0}.`},
+      {act:'tayB', toks:tk(`f′(0) = ${v1}`), cap:v1 ? `Second stroke, the slope: ${kx}.` : 'Second stroke: the slope is 0.',
+        why:`${d1}, which is ${v1} at x = 0${v1 ? `, so the portrait leans by ${kx}` : ', so there is no x term'}.`},
+      {act:'tayC', toks:tk(`f″(0)/2! = ${neg(v2)}/2`), cap:`Third stroke, the bend: ${v2<0 ? '−' : ''}${c}x².`,
+        why:`${d2}, which is ${neg(v2)} at x = 0. The x² stroke is divided by 2! = 2, so it is ${neg(v2)}/2${K%2 ? '' : ` = ${neg(v2/2)}`} times x².`},
+      {act:'blow', toks:tk(A, 'num gold'), plain:true, cap:'The portrait is done, strike home!', why:'That is the degree-2 Maclaurin polynomial.'}
+    ];
+  },
+  /* Newton's method as the Tangent Arrow: the arrow is loosed along the
+     tangent at x₀ and lands where the tangent meets the axis, at x₁. */
+  tangentArrow(s){
+    const {pw, p, k, x0}=s, tk=(x, cls='num')=>[{k:'nw', t:x, cls}], P=pw===2 ? '²' : '³';
+    const fs=`x${P}${p ? ` + ${p===1 ? '' : p}x` : ''} − ${k}`, dfs=`${pw}x${pw===3 ? '²' : ''}${p ? ` + ${p}` : ''}`;
+    const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top=x0*sv-fv, g=gcd(top, sv), T=top/g, B=sv/g;
+    const st=sv/gcd(fv, sv)===1 ? neg(fv/sv) : `${neg(fv/gcd(fv, sv))}/${sv/gcd(fv, sv)}`;
+    return [
+      {act:'line', toks:tk(`f(x) = ${fs},  x₀ = ${x0}`), cap:`Loose an arrow from x₀ = ${x0}.`,
+        why:"Newton's method rides the tangent at x₀ down to the x-axis. Where it lands is the next guess, x₁."},
+      {act:'nwF', toks:tk(`f(${x0}) = ${neg(fv)}`), cap:`The height at x₀: ${neg(fv)}.`,
+        why:`f(${x0}) = ${x0**pw}${p ? ` + ${p*x0}` : ''} − ${k} = ${neg(fv)}, so the curve sits ${fv<0 ? 'below' : 'above'} the axis there.`},
+      {act:'nwD', toks:tk(`f′(${x0}) = ${sv}`), cap:`The tangent's slope: ${sv}.`,
+        why:`f′(x) = ${dfs}, so at x = ${x0} the tangent climbs ${sv} for every step along x.`},
+      {act:'nwS', toks:tk(`x₁ = ${x0} − ${par(fv)}/${sv}`), cap:`Ride the tangent: step ${st}.`,
+        why:`The tangent meets the axis once it has made up the height f(x₀), which takes f(x₀)/f′(x₀) = ${st} along x. So x₁ = x₀ − f(x₀)/f′(x₀).`},
+      {act:'blow', toks:B===1 ? tk(neg(T), 'num gold') : [{k:'nw', t:neg(T), cls:'num gold', row:'t'}, {k:'nb', t:String(B), cls:'num gold', row:'b'}],
+        plain:true, cap:'The arrow lands, strike home!', why:'That is x₁, the next guess.'}
+    ];
+  },
+  /* Implicit differentiation as the Masked Rider: y rides on x unseen, and
+     differentiating y² pulls its mask off as a dy/dx, which is then solved for. */
+  maskedRider(s){
+    const {a, b, c}=s, tk=(x, cls='num')=>[{k:'id', t:x, cls}], cf=n=>n===1 ? '' : String(n);
+    const g=gcd(a, b), nx=`${cf(a/g)}x`, ny=`${cf(b/g)}y`;
+    return [
+      {act:'line', toks:tk(`${cf(a)}x² + ${cf(b)}y² = ${c}`), cap:'y rides on x, masked.',
+        why:'y is a function of x hidden in the equation. Differentiate each side in x, and every y wears a mask that the chain rule pulls off as dy/dx.'},
+      {act:'idX', toks:tk(`d/dx ${cf(a)}x² = ${2*a}x`), cap:`Strike the x²: ${2*a}x.`,
+        why:`The power rule brings the 2 down: ${a===1 ? 'x²' : `${a}x²`} differentiates to ${2*a}x.`},
+      {act:'idY', toks:tk(`d/dx ${cf(b)}y² = ${2*b}y·dy/dx`), cap:'Unmask the y²: dy/dx falls out.',
+        why:`y depends on x, so by the chain rule ${b===1 ? 'y²' : `${b}y²`} differentiates to ${2*b}y times dy/dx, the mask it wore.`},
+      {act:'idS', toks:tk(`dy/dx = −${2*a}x/${2*b}y`), cap:'Solve for dy/dx.',
+        why:`The ${c} on the right is constant, so it goes to 0: ${2*a}x + ${2*b}y·dy/dx = 0. Move ${2*a}x across and divide by ${2*b}y, then cancel the common ${2*g}.`},
+      {act:'blow', toks:[{k:'id', t:`−${nx}`, cls:'num gold', row:'t'}, {k:'ib', t:ny, cls:'num gold', row:'b'}],
+        plain:true, cap:'The rider is unmasked, strike home!', why:'That is dy/dx, the slope along the curve.'}
+    ];
+  },
+  /* The trapezoid rule as the Pavilions: the field is cut into strips, each
+     roofed by a slanted line between its two posts; the inside posts hold up
+     two roofs, so they count twice. */
+  pavilions(s){
+    const {c, k, p, n, h, a, over}=s, tk=(x, cls='num')=>[{k:'tr', t:x, cls}];
+    const F=(x, y=1)=>{ const g=gcd(x, y)*(y<0 ? -1 : 1); return [x/g, y/g]; }, add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]);
+    const sh=u=>u[1]===1 ? neg(u[0]) : `${neg(u[0])}/${u[1]}`, inB=u=>u[1]===1 ? sh(u) : `(${sh(u)})`, pw=(x, e)=>{ let v=F(1); for(let i=0; i<e; i++) v=mul(v, x); return v; };
+    const H=F(h[0], h[1]), b=add(F(a), mul(F(n), H)), xs=[...Array(n+1)].map((_, i)=>add(F(a), mul(F(i), H)));
+    const f=x=>add(mul(F(c), pw(x, p)), F(k)), ys=xs.map(f), half=mul(H, F(1, 2));
+    const T=mul(half, ys.reduce((t, y, i)=>add(t, i===0 || i===n ? y : mul(F(2), y)), F(0)));
+    const Fa=x=>add(mul(F(c, p+1), pw(x, p+1)), mul(F(k), x)), Ex=add(Fa(b), mul(F(-1), Fa(F(a)))), E=add(T, mul(F(-1), Ex));
+    const fs=`${c===1 ? '' : c}x${p===2 ? '²' : '³'}${k ? ` + ${k}` : ''}`, fw=k ? `(${fs})` : fs, top=b[1]===1 ? sh(b) : `(${sh(b)})`;
+    const inside=ys.map((y, i)=>i===0 || i===n ? sh(y) : `2 × ${inB(y)}`).join(' + '), ans=over ? E : T;
+    return [
+      {act:'line', toks:tk(`∫${'₀₁₂'[a]}^${top} ${fw} dx,  n = ${n}`), cap:'Roof the field with pavilions.',
+        why:`The trapezoid rule cuts the area into ${n} strips and roofs each one with a slanted line between its two posts.`},
+      {act:'trW', toks:tk(`h = (${sh(b)} − ${a})/${n} = ${sh(H)}`), cap:`Each strip is ${sh(H)} wide.`,
+        why:`${n} strips share the width ${sh(add(b, F(-a)))} from x = ${a} to ${sh(b)}, so each is (b − a)/n = ${sh(H)} wide.`},
+      {act:'trH', toks:tk(ys.map(sh).join(', ')), cap:`The heights of the ${n+1} posts.`,
+        why:`At x = ${xs.map(sh).join(', ')}, the curve ${fs} is ${ys.map(sh).join(', ')} high.`},
+      {act:'trT', toks:tk(`T = ${sh(half)} × (${inside})`), cap:'Ends once, inside posts twice.',
+        why:`Each inside post holds up two roofs, so its height counts twice, and the two end posts count once. Then multiply by h/2 = ${sh(half)}: T = ${sh(T)}.`},
+      ...(over ? [{act:'trE', toks:tk(`${sh(T)} − ${sh(Ex)} = ${sh(E)}`), cap:'Take away the true area.',
+        why:`The exact integral is ${sh(Ex)}. The curve bends up, so the straight roofs sit above it and T overshoots by the difference.`}] : []),
+      {act:'blow', toks:ans[1]===1 ? tk(sh(ans), 'num gold') : [{k:'tr', t:neg(ans[0]), cls:'num gold', row:'t'}, {k:'tq', t:String(ans[1]), cls:'num gold', row:'b'}],
+        plain:true, cap:'The pavilions stand, strike home!', why:over ? 'That is how far the trapezoids overshoot.' : 'That is the trapezoid estimate T.'}
+    ];
+  },
+  /* Simpson's rule as the Stone Arches: an arch, a parabola, spans each pair
+     of strips; its keystone in the middle weighs 4, a joint shared by two
+     arches 2, and the two ends 1. */
+  stoneArches(s){
+    const {ys, h, a}=s, n=ys.length-1, tk=(x, cls='num')=>[{k:'sa', t:x, cls}];
+    const sh=(x, y)=>{ const g=gcd(x, y); return y/g===1 ? neg(x/g) : `${neg(x/g)}/${y/g}`; };
+    const wt=i=>i===0 || i===n ? 1 : i%2 ? 4 : 2, W=ys.reduce((t, y, i)=>t+wt(i)*y, 0), bt=a*h[1]+n*h[0], b=sh(bt, h[1]), hs=sh(h[0], h[1]);
+    const terms=ys.map((y, i)=>wt(i)===1 ? String(y) : `${wt(i)} × ${y}`).join(' + '), th=sh(h[0], 3*h[1]), A=[h[0]*W, 3*h[1]], g=gcd(A[0], A[1]);
+    return [
+      {act:'line', toks:tk(`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} f(x) dx,  n = ${n}`), cap:'Raise stone arches over the field.',
+        why:`Simpson's rule lays an arch, a parabola, over each pair of strips, so ${n} strips take ${n===2 ? 'one arch that follows' : `${n/2} arches that follow`} the curve's bend.`},
+      {act:'spW', toks:tk(`h = (${b} − ${a})/${n} = ${hs}`), cap:`Each strip is ${hs} wide.`,
+        why:`${n} strips share the field from x = ${a} to ${b}, so each is (b − a)/n = ${hs} wide.`},
+      {act:'spK', toks:tk(ys.map((y, i)=>wt(i)).join(', ')), cap:'Keystones weigh 4, joints 2, ends 1.',
+        why:'Each arch spans two strips. Its middle point is the keystone and weighs 4, a joint shared by two arches weighs 2, and the two ends weigh 1.'},
+      {act:'spS', toks:tk(`${terms} = ${W}`), cap:`The weighted heights: ${W}.`,
+        why:`Each height from the table, ${ys.join(', ')}, times its weight, all added up: ${W}.`},
+      {act:'spM', toks:tk(`${th} × ${W}`), cap:'Multiply by h/3.',
+        why:`Simpson's rule is h/3 times the weighted heights, and h/3 = ${hs.includes('/') ? `(${hs})` : hs}/3${(hs.includes('/') ? `(${hs})` : hs)+'/3'===th ? '' : ` = ${th}`}.`},
+      {act:'blow', toks:A[1]/g===1 ? tk(String(A[0]/g), 'num gold') : [{k:'sa', t:String(A[0]/g), cls:'num gold', row:'t'}, {k:'sq', t:String(A[1]/g), cls:'num gold', row:'b'}],
+        plain:true, cap:'The arches stand, strike home!', why:'That is the Simpson estimate S.'}
+    ];
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -9905,14 +10262,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶', partU:'Strike ▶', partV:'Forge ▶', partX:'Exchange ▶', partF:'Forge ▶', pfC:'Cover ▶', pfP:'Set x ▶', pfS:'Weigh ▶', impF:'Forge ▶', impS:'Fire ▶', impL:'March ▶', volD:'Spin ▶', volF:'Forge ▶', volS:'Fire ▶', rsW:'Width ▶', rsX:'Place ▶', rsF:'Height ▶', dsY:'Sweep y ▶', dsX:'Sweep x ▶', dsM:'Stack ▶', tayA:'Value ▶', tayB:'Slope ▶', tayC:'Bend ▶', nwF:'Height ▶', nwD:'Slope ▶', nwS:'Loose ▶', idX:'Strike x ▶', idY:'Unmask ▶', idS:'Solve ▶', trW:'Width ▶', trH:'Posts ▶', trT:'Roof ▶', trE:'True area ▶', spW:'Width ▶', spK:'Keystones ▶', spS:'Weigh ▶', spM:'h/3 ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='parts' ? this.exchange(s) : s.kind==='pf' ? this.splitShield(s) : s.kind==='imp' ? this.endlessRoad(s) : s.kind==='vol' ? this.spinBanner(s) : s.kind==='rs' ? this.shieldTiles(s) : s.kind==='dbl' ? this.twoSweeps(s) : s.kind==='tay' ? this.portrait(s) : s.kind==='newt' ? this.tangentArrow(s) : s.kind==='impl' ? this.maskedRider(s) : s.kind==='trap' ? this.pavilions(s) : s.kind==='simp' ? this.stoneArches(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10168,6 +10525,100 @@ const Strike = {
       const el=st.querySelector('[data-k="bd"]');
       if(el) await this.anim(el, to.act==='bendZ' ? [{transform:'skewX(0deg)'},{transform:'skewX(-10deg)', offset:.33},{transform:'skewX(10deg)', offset:.66},{transform:'skewX(0deg)'}]
         : [{transform:'translateY(0)'},{transform:'translateY(-5px)', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='optE' || to.act==='optS' || to.act==='optZ' || to.act==='optF'){
+      // the rider climbs: each beat lifts the line a step, and the flag is planted at the top
+      Sfx.play({optE:392, optS:466, optZ:587, optF:784}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="sf"]'), h={optE:-2, optS:-4, optZ:-7, optF:-9}[to.act];
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:`translateY(${h}px)`, offset:.5},{transform:'translateY(0)'}], {duration:280, easing:'ease-out'});
+    }
+    else if(to.act==='gearS' || to.act==='gearR' || to.act==='gearV' || to.act==='gearM'){
+      // the gears turn a notch on each beat, and mesh with a clank at the end
+      Sfx.play({gearS:330, gearR:392, gearV:440, gearM:587}[to.act], .08, to.act==='gearM' ? 'square' : 'triangle', .03);
+      const el=st.querySelector('[data-k="lg"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:`rotate(${to.act==='gearM' ? 0 : 6}deg) scale(${to.act==='gearM' ? 1.12 : 1})`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='spW' || to.act==='spK' || to.act==='spS' || to.act==='spM'){
+      // the arches rise stone by stone, the keystone dropped in last
+      Sfx.play({spW:330, spK:523, spS:440, spM:392}[to.act], .09, to.act==='spK' ? 'square' : 'sine', .03);
+      const el=st.querySelector('[data-k="sa"]');
+      if(el) await this.anim(el, [{transform:'scaleY(1)'},{transform:`scaleY(${to.act==='spK' ? 1.25 : 1.1}) translateY(-3px)`, offset:.5},{transform:'scaleY(1)'}], {duration:280, easing:'ease-out'});
+    }
+    else if(to.act==='trW' || to.act==='trH' || to.act==='trT' || to.act==='trE'){
+      // the posts are driven in and the roofs drop onto them
+      Sfx.play({trW:330, trH:392, trT:494, trE:440}[to.act], .09, to.act==='trT' ? 'square' : 'triangle', .03);
+      const el=st.querySelector('[data-k="tr"]');
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:`translateY(${to.act==='trT' ? -8 : 4}px)`, offset:.5},{transform:'translateY(0)'}], {duration:280, easing:'ease-out'});
+    }
+    else if(to.act==='idX' || to.act==='idY' || to.act==='idS'){
+      // the rider's mask turns and drops
+      Sfx.play({idX:392, idY:523, idS:440}[to.act], .09, to.act==='idY' ? 'square' : 'triangle', .03);
+      const el=st.querySelector('[data-k="id"]');
+      if(el) await this.anim(el, [{transform:'rotateY(0deg)'},{transform:`rotateY(${to.act==='idY' ? 70 : 20}deg)`, offset:.5},{transform:'rotateY(0deg)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='nwF' || to.act==='nwD' || to.act==='nwS'){
+      // the arrow is drawn, aimed down the tangent, then loosed
+      Sfx.play({nwF:349, nwD:440, nwS:659}[to.act], .09, to.act==='nwS' ? 'sawtooth' : 'triangle', .03);
+      const el=st.querySelector('[data-k="nw"]');
+      if(el) await this.anim(el, [{transform:'translateX(0)'},{transform:`translateX(${to.act==='nwS' ? 10 : -4}px) rotate(${to.act==='nwD' ? -4 : 0}deg)`, offset:.5},{transform:'translateX(0)'}], {duration:280, easing:'ease-out'});
+    }
+    else if(to.act==='tayA' || to.act==='tayB' || to.act==='tayC'){
+      // a brush stroke sweeps across the portrait
+      Sfx.play({tayA:392, tayB:494, tayC:587}[to.act], .1, 'sine', .035);
+      const el=st.querySelector('[data-k="pt"]');
+      if(el) await this.anim(el, [{transform:'skewX(0)'},{transform:'skewX(-8deg)', offset:.5},{transform:'skewX(0)'}], {duration:320, easing:'ease-out'});
+    }
+    else if(to.act==='dsY' || to.act==='dsX' || to.act==='dsM'){
+      // a sweep across, a sweep along, then the strips stacked
+      Sfx.play({dsY:392, dsX:440, dsM:587}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="ts"]');
+      if(el) await this.anim(el, to.act==='dsM' ? [{transform:'scale(1)'},{transform:'scale(1.1)', offset:.5},{transform:'scale(1)'}]
+        : [{transform:'translate(0, 0)'},{transform:to.act==='dsY' ? 'translateY(-5px)' : 'translateX(6px)', offset:.5},{transform:'translate(0, 0)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='rsW' || to.act==='rsX' || to.act==='rsF'){
+      // the tiles thin and settle, a staircase smoothing into a ramp
+      Sfx.play({rsW:330, rsX:392, rsF:440}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="st"]');
+      if(el) await this.anim(el, [{transform:'scaleX(1)'},{transform:`scaleX(${to.act==='rsW' ? .92 : 1.05})`, offset:.5},{transform:'scaleX(1)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='volD' || to.act==='volF' || to.act==='volS'){
+      // the banner turns on its pole, a full spin for the disc
+      Sfx.play({volD:392, volF:349, volS:494}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="sb"]');
+      if(el) await this.anim(el, to.act==='volD' ? [{transform:'rotateX(0)'},{transform:'rotateX(360deg)'}]
+        : [{transform:'scale(1)'},{transform:'scale(1.07)', offset:.5},{transform:'scale(1)'}], {duration:to.act==='volD' ? 480 : 280, easing:'ease-out'});
+    }
+    else if(to.act==='impF' || to.act==='impS' || to.act==='impL'){
+      // a torch carried down the road, fading as b marches into the dark
+      Sfx.play({impF:349, impS:440, impL:220}[to.act], .1, 'sine', .035);
+      const el=st.querySelector('[data-k="er"]');
+      if(el) await this.anim(el, to.act==='impL' ? [{opacity:1, transform:'translateX(0)'},{opacity:.45, transform:'translateX(8px)', offset:.6},{opacity:1, transform:'translateX(0)'}]
+        : [{transform:'scale(1)'},{transform:'scale(1.07)', offset:.5},{transform:'scale(1)'}], {duration:to.act==='impL' ? 460 : 280, easing:'ease-out'});
+    }
+    else if(to.act==='pfC' || to.act==='pfP' || to.act==='pfS'){
+      // the shield cracks down the middle and one banner drops away
+      Sfx.play({pfC:262, pfP:392, pfS:523}[to.act], .1, 'square', .03);
+      const el=st.querySelector('[data-k="ps"]');
+      if(el) await this.anim(el, [{transform:'translateX(0)'},{transform:`translateX(${to.act==='pfP' ? 5 : -3}px)`, offset:.4},{transform:'translateX(0)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='partU' || to.act==='partV' || to.act==='partX' || to.act==='partF'){
+      // the two knights trade arms: a half turn on the exchange, a ring of the anvil on each forge
+      Sfx.play({partU:440, partV:349, partX:587, partF:349}[to.act], .1, to.act==='partX' ? 'sawtooth' : 'triangle', .035);
+      const el=st.querySelector('[data-k="ex"]');
+      if(el) await this.anim(el, to.act==='partX' ? [{transform:'rotateY(0)'},{transform:'rotateY(180deg)', offset:.5},{transform:'rotateY(360deg)'}]
+        : [{transform:'scale(1)'},{transform:'scale(1.08)', offset:.5},{transform:'scale(1)'}], {duration:to.act==='partX' ? 420 : 280, easing:'ease-out'});
+    }
+    else if(to.act==='capF' || to.act==='capR' || to.act==='capU'){
+      // the army climbs toward the wall, slower as the room runs out
+      Sfx.play({capF:330, capR:294, capU:523}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="cw"]');
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:`translateY(${to.act==='capU' ? -6 : -3}px)`, offset:.5},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='armyR' || to.act==='armyC' || to.act==='armyP'){
+      // the ranks swell (or thin) by the same share at each beat
+      Sfx.play({armyR:392, armyC:466, armyP:659}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="ra"]');
+      if(el) await this.anim(el, [{transform:'scale(1)'},{transform:`scale(${to.act==='armyP' ? 1.18 : 1.08})`, offset:.5},{transform:'scale(1)'}], {duration:280, easing:'ease-out'});
     }
     else if(to.act==='grind'){
       // the shadow is ground off u₂ in a shower of sparks, and the square blade is left

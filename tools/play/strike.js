@@ -632,7 +632,80 @@ module.exports = {
         const Po = ts => ts.filter(([c]) => c !== 0).map(([c, p], j) => j ? ` ${c < 0 ? '−' : '+'} ${term(c, p)}` : `${c < 0 ? '−' : ''}${term(c, p)}`).join('');
         const [a, b, c] = t.map(x => x[0]), A = 6 * a, B2 = 2 * b, d2 = Po([[A, 1], [B2, 0]]);
         return [`f = ${Po(t)}`, [`f′ = ${Po([[3 * a, 2], [2 * b, 1], [c, 0]])}`, `f″ = ${d2}`, `${d2} = 0`, `${Po([[A, 1]])} = ${nm(-B2)}`, `x = ${nm(-B2 / A)}`]];
-      }, 'two strikes bring down the bend f″, it is levelled at 0 and the root is where the curve turns']]) {
+      }, 'two strikes bring down the bend f″, it is levelled at 0 and the root is where the curve turns'],
+      ['optimisation', 'Summit Flag', 'Spread ▶', ({ fence, n }) => {
+        const k = fence ? 2 : 1, v = fence ? 'y' : 'x', Q = fence ? 'A' : 'P', c = k === 1 ? '' : String(k), top = n / (2 * k), oth = n - k * top, best = top * oth;
+        return [`${Q} = ${v}(${n} − ${c}${v})`, [`${Q} = ${n}${v} − ${c}${v}²`, `${Q}′ = ${n} − ${2 * k}${v}`, `${v} = ${top}`, `${Q} = ${oth} × ${top} = ${best}`, fence ? `${best} m²` : String(best)]];
+      }, 'the quantity is spread out and struck, and the flag goes where its slope is level'],
+      ['relatedRates', 'Linked Gears', 'Strike in time ▶', ({ ladder, x, y, L, v, r }) => {
+        if (!ladder) return ['A = πr²', ['dA/dt = 2πr · dr/dt', `dA/dt = 2π·${r} · dr/dt`, `dA/dt = 2π·${r} · ${v}`, `dA/dt = ${2 * r * v}π`, `${2 * r * v}π cm²/s`]];
+        const gd = (p, q) => q ? gd(q, p % q) : Math.abs(p), g = gd(x * v, y), ans = y / g === 1 ? nm(-x * v / g) : `${nm(-x * v / g)}/${y / g}`;
+        return [`x² + y² = ${L * L}`, ['2x·x′ + 2y·y′ = 0', `y = √(${L * L} − ${x * x}) = ${y}`, 'y′ = −x·x′/y', `y′ = −${x}·${v}/${y}`, `${ans} m/s`]];
+      }, 'the relation is struck in time, the instant goes in after, and the known rate turns the other gear'],
+      ['growth', 'Rising Army', 'Factor ▶', ({ a, b, T, t, mn, q }) => {
+        const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), F = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; };
+        const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 ? sh(u) : `(${sh(u)})`, r = F(b[0] * a[1], b[1] * a[0]);
+        const m = mn % 2 ? (mn === 1 ? '1/2' : '3/2') : String(mn / 2), rm = mn % 2 ? (mn === 1 ? q : F(r[0] * q[0], r[1] * q[1])) : [r[0] ** (mn / 2), r[1] ** (mn / 2)];
+        const A = F(a[0] * rm[0], a[1] * rm[1]), pow = mn === 1 ? inB(q) : mn === 3 ? `${inB(r)} × ${inB(q)}` : `${inB(r)}${'²³'[mn / 2 - 2]}`;
+        return [`y(0) = ${sh(a)}, y(${T}) = ${sh(b)}`, [`r = ${sh(b)} ÷ ${sh(a)} = ${sh(r)}`, `${t} ÷ ${T} = ${m}`, `y(${t}) = ${sh(a)} × ${pow}`, sh(A)]];
+      }, 'the factor over one stretch is read, the stretches are counted, and the factor is raised to rally the army'],
+      ['logistic', 'Castle Wall', 'Fill ▶', ({ rs, K, P }) => {
+        const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), F = (x, y = 1) => { const g = gd(x, y); return [x / g, y / g]; }, sh = u => u[1] === 1 ? String(u[0]) : `${u[0]}/${u[1]}`;
+        const r = F(Math.round(+rs * 100), 100), fill = F(P, K), room = F(K - P, K), A = F(r[0] * P * room[0], r[1] * room[1]);
+        return [`dP/dt = ${rs}P(1 − P/${K})`, [`${P}/${K} = ${sh(fill)}`, `1 − ${sh(fill)} = ${sh(room)}`, `dP/dt = ${rs} × ${P} × ${sh(room)}`, sh(A)]];
+      }, 'the share of the wall filled is read, the room left is found, and the rise slows by that room'],
+      ['byParts', 'Exchange of Arms', 'Strike ▶', ({ a }) => {
+        const E = `e${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]}ˣ`;
+        return [`∫ x${E} dx`, ['u = x, du = dx', `dv = ${E} dx, v = (1/${a})${E}`, `(1/${a})x${E} − ∫ (1/${a})${E} dx`, `∫ (1/${a})${E} dx = (1/${a * a})${E}`, `(1/${a})x${E} − (1/${a * a})${E} + C`]];
+      }, 'x is struck to 1, the exponential is forged into v, the two trade places and the leftover integral is forged in turn'],
+      ['partialFrac', 'Split Shield', 'Cover ▶', ({ N, a, b }) => {
+        const pr = x => x < 0 ? `(${nm(x)})` : String(x), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), fx = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+        const g = gd(N, a - b) * (a - b < 0 ? -1 : 1), top = N / g, bot = (a - b) / g;
+        return [`${N}/(${fx(a)}${fx(b)}) = A/${fx(a)} + B/${fx(b)}`, [`${N}/${fx(b)} = A + B·${fx(a)}/${fx(b)}`, `x = ${nm(a)}: A = ${N}/(${nm(a)} − ${pr(b)})`, `A = ${N}/${pr(a - b)}`, bot === 1 ? nm(top) : `${nm(top)}/${bot}`]];
+      }, 'the factor is covered, x is set to its root so the other banner falls, and what is left is weighed'],
+      ['improper', 'Endless Road', 'Forge ▶', ({ p }) => {
+        const sp = n => [...String(n)].map(c => ({ '-': '⁻' })[c] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''), k = 1 - p;
+        if (p === 1) return ['∫₁^∞ 1/x dx', ['∫₁^b 1/x dx = [ln x]₁^b', 'ln b − ln 1 = ln b', 'b → ∞: ln b → ∞', 'Diverges']];
+        return [`∫₁^∞ 1/x${sp(p)} dx`, [`∫₁^b x${sp(-p)} dx = [x${sp(k)}/(−${p - 1})]₁^b`, p === 2 ? `1 − b${sp(k)}` : `(1/${p - 1})(1 − b${sp(k)})`, `b → ∞: b${sp(k)} → 0`, p === 2 ? '1' : `1/${p - 1}`]];
+      }, 'the integral is forged to a far post b, both bounds fire, and b marches off to see if a wall stops the total'],
+      ['volRev', 'Spinning Banner', 'Spin ▶', ({ n, b }) => {
+        const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), p = 2 * n + 1, y = n === 1 ? 'x' : `x${SP[n]}`, top = b ** p, g = gd(top, p);
+        return [`y = ${y} on [0, ${b}]`, [n === 1 ? 'πy² = πx²' : `πy² = π(${y})² = πx${SP[2 * n]}`, `π∫₀^${b} x${SP[2 * n]} dx = π[x${SP[p]}/${p}]₀^${b}`, `π × ${b}${SP[p]}/${p} = π × ${top}/${p}`, p / g === 1 ? `${top / g}π` : `${top / g}/${p / g}π`]];
+      }, 'the curve spins round the axis, each slice leaves a disc of area πy², and the discs are forged into one volume'],
+      ['riemannToInt', 'Shield Tiles', 'Width ▶', ({ k }) => {
+        const P = k === 1 ? '' : '⁰¹²³⁴'[k];
+        return [`lim Σ (1/n)(i/n)${P}`, ['1/n → dx', 'i/n → x, from 0 to 1', `(i/n)${P} → x${P}`, `∫₀¹ x${P} dx`]];
+      }, 'each tile is read as a width, a place and a height, and as n grows the tiles melt into an integral'],
+      ['doubleInt', 'Two Sweeps', 'Sweep y ▶', ({ m, n, a, b }) => {
+        const SP = '⁰¹²³⁴', gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), sh = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; };
+        const inB = (x, y) => sh(x, y).includes('/') ? `(${sh(x, y)})` : sh(x, y), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : SP[p]), A = a ** (m + 1), B = b ** (n + 1);
+        const sw = (v, lim, k, N) => k === 0 ? `∫₀^${lim} 1 d${v} = ${lim}` : `∫₀^${lim} ${pw(v, k)} d${v} = ${lim}${SP[k + 1]}/${k + 1} = ${sh(N, k + 1)}`;
+        return [`∫₀^${a} ∫₀^${b} ${(pw('x', m) + pw('y', n)) || '1'} dy dx`, [sw('y', b, n, B), sw('x', a, m, A), `${inB(B, n + 1)} × ${inB(A, m + 1)}`, sh(A * B, (m + 1) * (n + 1))]];
+      }, 'the first sweep runs across y, the second stacks the strips along x, and the two multiply'],
+      ['taylor', 'Portrait', 'Value ▶', ({ k, fn }) => {
+        const K = k * k, kx = `${k}x`, c = K % 2 ? `(${K}/2)` : String(K / 2), [v0, v1, v2] = fn === 'exp' ? [1, k, K] : fn === 'cos' ? [1, 0, -K] : [0, k, -K];
+        const NM = fn === 'exp' ? `e${'⁰¹²³'[k]}ˣ` : fn === 'cos' ? `cos(${kx})` : `ln(1 + ${kx})`, A = fn === 'exp' ? `1 + ${kx} + ${c}x²` : fn === 'cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;
+        return [`${NM} near 0`, [`f(0) = ${v0}`, `f′(0) = ${v1}`, `f″(0)/2! = ${nm(v2)}/2`, A]];
+      }, 'the value, the slope and the bend at 0 each add a stroke, and the portrait hugs the curve'],
+      ['newton', 'Tangent Arrow', 'Height ▶', ({ pw, p, k, x0 }) => {
+        const fs = `x${pw === 2 ? '²' : '³'}${p ? ` + ${p === 1 ? '' : p}x` : ''} − ${k}`, fv = x0 ** pw + p * x0 - k, sv = pw * x0 ** (pw - 1) + p;
+        const t = x0 * sv - fv, g = (function gg(a, c) { return c ? gg(c, a % c) : Math.abs(a); })(t, sv), T = t / g, B = sv / g;
+        return [`f(x) = ${fs},  x₀ = ${x0}`, [`f(${x0}) = ${nm(fv)}`, `f′(${x0}) = ${sv}`, `x₁ = ${x0} − ${fv < 0 ? `(${nm(fv)})` : fv}/${sv}`, B === 1 ? nm(T) : `${nm(T)}/${B}`]];
+      }, 'the height at x₀ and the slope there aim the arrow, and it lands where the tangent meets the axis'],
+      ['implicitDiff', 'Masked Rider', 'Strike x ▶', ({ a, b, c }) => {
+        const cf = n => n === 1 ? '' : String(n);
+        const gr = (p, q) => q ? gr(q, p % q) : p, G = gr(a, b);
+        return [`${cf(a)}x² + ${cf(b)}y² = ${c}`, [`d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, `−${cf(a / G)}x/${cf(b / G)}y`]];
+      }, 'the x² is struck, the y² is unmasked as 2by·dy/dx by the chain rule, and dy/dx is solved for'],
+      ['trapezoid', 'Pavilions', 'Width ▶', ({ c, k, p, n, h, a }) => {
+        const fs = `${c === 1 ? '' : c}x${p === 2 ? '²' : '³'}${k ? ` + ${k}` : ''}`, fw = k ? `(${fs})` : fs, bt = a * h[1] + n * h[0], g = (function gg(x, y) { return y ? gg(y, x % y) : x; })(bt, h[1]);
+        const b = h[1] / g === 1 ? String(bt / g) : `${bt / g}/${h[1] / g}`, hs = h[1] === 1 ? String(h[0]) : `${h[0]}/${h[1]}`;
+        return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} ${fw} dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${hs}`]];
+      }, 'the strips are measured, the posts stand at their heights, and the roofs average them, inside posts counted twice'],
+      ['simpson', 'Stone Arches', 'Width ▶', ({ ys, h, a }) => {
+        const n = ys.length - 1, gd = (x, y) => y ? gd(y, x % y) : x, fr = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; }, b = fr(a * h[1] + n * h[0], h[1]);
+        return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} f(x) dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${fr(h[0], h[1])}`, ys.map((_, j) => j === 0 || j === n ? 1 : j % 2 ? 4 : 2).join(', ')]];
+      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
