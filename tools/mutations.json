@@ -1,13 +1,13 @@
-{"change":"Steadfast and the Lance on the Curve",
+{"change":"Banish and the Balance Scale",
 "mutations":[
-{"name":"the notch adds λ back","find":"N=[[A[0][0]-lam, A[0][1]], [A[1][0], A[1][1]-lam]];","replace":"N=[[A[0][0]+lam, A[0][1]], [A[1][0], A[1][1]+lam]];","run":"verify"},
-{"name":"the top row is not turned","find":"...col([ps, qs], 'gB'), eq, ...out([0, 0])]","replace":"...col([r0, r1], 'gB'), eq, ...out([0, 0])]","run":"verify"},
-{"name":"the shortening is skipped","find":"if(sc!==1) B.push({act:'shorten'","replace":"if(sc>1) B.push({act:'shorten'","run":"verify"},
-{"name":"the arrow lands unstretched","find":"eq, ...out([lam*p, lam*q])]","replace":"eq, ...out([p, q])]","run":"verify"},
-{"name":"the notch lights the off-diagonal","find":"cls:'num'+(lit && i%3===0 ? ' gold' : top && i<2 ? ' link' : ''), row:'A'}","replace":"cls:'num'+(lit && i%3!==0 ? ' gold' : top && i<2 ? ' link' : ''), row:'A'}","run":"verify"},
-{"name":"the lance rides from x, not a","find":"const x=add(a, h), step=mul(sl, h), ans=add(fa, step);\n    const fx=","replace":"const x=add(a, h), step=mul(sl, x), ans=add(fa, step);\n    const fx=","run":"verify"},
-{"name":"the lance forgets where it was planted","find":"{act:'rise', toks:tk(`${show(fa)} + ${inB(step)}`)","replace":"{act:'rise', toks:tk(`${show(sl)} + ${inB(step)}`)","run":"verify"},
-{"name":"the lance squares the wrong side","find":"'x²':`${inB(x)}²`, 'x³':`${inB(x)}³`, '∛x':`∛${inB(x)}`}[f];\n    const tk=","replace":"'x²':`${inB(h)}²`, 'x³':`${inB(x)}³`, '∛x':`∛${inB(x)}`}[f];\n    const tk=","run":"verify"},
-{"name":"the generator posts the lance's step from 0","find":"strike:{kind:'lance', f:fs, a, fa, sl, h},","replace":"strike:{kind:'lance', f:fs, a, fa, sl, h:x},","run":"verify"},
-{"name":"the steadfast arrow is posted swapped","find":"strike:{kind:'eig', m:A, lam, p, q, sc:s},","replace":"strike:{kind:'eig', m:A, lam, p:q, q:p, sc:s},","run":"verify"}
+{"name":"the banish keeps the top row as the answer","find":"...col([-b, a]), {k:'eq', t:' = ', cls:'sgn'}, ...out([0, 0])]","replace":"...col([a, b]), {k:'eq', t:' = ', cls:'sgn'}, ...out([0, 0])]","run":"verify"},
+{"name":"the banish swaps without a sign flip","find":"{act:'blow', toks:this.vt([-b, a], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is banished","replace":"{act:'blow', toks:this.vt([b, a], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is banished","run":"verify"},
+{"name":"the echo names the wrong multiple","find":"cap:`Row 2 is ${neg(k)} × row 1.`","replace":"cap:`Row 2 is ${neg(-k)} × row 1.`","run":"verify"},
+{"name":"the echo dims the top row","find":"cls:'num'+(top && i<2 ? ' link' : dim && i>1 ? ' dim' : ''), row:'A'}","replace":"cls:'num'+(top && i>1 ? ' link' : dim && i<2 ? ' dim' : ''), row:'A'}","run":"verify"},
+{"name":"the banish faces a matrix whose rows do not echo","find":"const {a, b, k}=s, A=[[a, b], [k*a, k*b]]","replace":"const {a, b, k}=s, A=[[a, b], [k*a, k*b+1]]","run":"verify"},
+{"name":"the scale counts rows","find":"{act:'balance', toks:tk(`${n} − ${r} = ${n-r}`)","replace":"{act:'balance', toks:tk(`${m} − ${r} = ${m-r}`)","run":"verify"},
+{"name":"the scale adds the rank","find":"{act:'weigh', toks:tk(`${n} = ${r} + ?`)","replace":"{act:'weigh', toks:tk(`${n} + ${r} = ?`)","run":"verify"},
+{"name":"the scale counts one column as columns","find":"cs=c=>c===1 ? '1 column' : `${c} columns`;","replace":"cs=c=>`${c} columns`;","run":"verify"},
+{"name":"the generator posts the banish with the wrong multiple","find":"strike:{kind:'null', a, b, k},","replace":"strike:{kind:'null', a, b, k:-k},","run":"verify"},
+{"name":"the generator posts the scale with rows for columns","find":"strike:{kind:'rank', m, n, r},","replace":"strike:{kind:'rank', m:n, n:m, r},","run":"verify"}
 ]}
