@@ -1,64 +1,64 @@
 {
-  "change": "Tangent Arrow",
+  "change": "Masked Rider",
   "mutations": [
     {
-      "name": "the arrow goes missing",
-      "find": "      strike:{kind:'newt', pw, p, k, x0},   // the tangent arrow",
-      "replace": "      strike:null,   // the tangent arrow",
+      "name": "the rider goes missing",
+      "find": "    strike:{kind:'impl', a, b, c},   // the masked rider",
+      "replace": "    strike:null,   // the masked rider",
       "run": "verify"
     },
     {
-      "name": "the step is added",
-      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top=x0*sv-fv,",
-      "replace": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top=x0*sv+fv,",
+      "name": "the x² keeps its power",
+      "find": "{act:'idX', toks:tk(`d/dx ${cf(a)}x² = ${2*a}x`)",
+      "replace": "{act:'idX', toks:tk(`d/dx ${cf(a)}x² = ${a}x`)",
       "run": "verify"
     },
     {
-      "name": "the slope drops its power",
-      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top",
-      "replace": "const fv=x0**pw+p*x0-k, sv=x0**(pw-1)+p, top",
+      "name": "the y² loses its mask",
+      "find": "{act:'idY', toks:tk(`d/dx ${cf(b)}y² = ${2*b}y·dy/dx`)",
+      "replace": "{act:'idY', toks:tk(`d/dx ${cf(b)}y² = ${2*b}y`)",
       "run": "verify"
     },
     {
-      "name": "the slope forgets the px term",
-      "find": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1)+p, top",
-      "replace": "const fv=x0**pw+p*x0-k, sv=pw*x0**(pw-1), top",
+      "name": "the solve loses its minus",
+      "find": "{act:'idS', toks:tk(`dy/dx = −${2*a}x/${2*b}y`)",
+      "replace": "{act:'idS', toks:tk(`dy/dx = ${2*a}x/${2*b}y`)",
       "run": "verify"
     },
     {
-      "name": "the height forgets k",
-      "find": "const fv=x0**pw+p*x0-k, sv=",
-      "replace": "const fv=x0**pw+p*x0, sv=",
+      "name": "the solve turns upside down",
+      "find": "{act:'idS', toks:tk(`dy/dx = −${2*a}x/${2*b}y`)",
+      "replace": "{act:'idS', toks:tk(`dy/dx = −${2*b}y/${2*a}x`)",
       "run": "verify"
     },
     {
-      "name": "the fraction is not reduced",
-      "find": "g=gcd(top, sv), T=top/g, B=sv/g;",
-      "replace": "g=1, T=top/g, B=sv/g;",
+      "name": "the blow drops the x",
+      "find": "{k:'id', t:`−${nx}`, cls:'num gold', row:'t'}",
+      "replace": "{k:'id', t:`−${cf(a)}`, cls:'num gold', row:'t'}",
       "run": "verify"
     },
     {
-      "name": "the step shows the slope over the height",
-      "find": "{act:'nwS', toks:tk(`x₁ = ${x0} − ${par(fv)}/${sv}`)",
-      "replace": "{act:'nwS', toks:tk(`x₁ = ${x0} − ${sv}/${par(fv)}`)",
+      "name": "the blow swaps the coefficients",
+      "find": "const nx=`${cf(a)}x`, ny=`${cf(b)}y`;",
+      "replace": "const nx=`${cf(b)}x`, ny=`${cf(a)}y`;",
       "run": "verify"
     },
     {
-      "name": "the height caption says above when below",
-      "find": "the curve sits ${fv<0 ? 'below' : 'above'} the axis",
-      "replace": "the curve sits ${fv<0 ? 'above' : 'below'} the axis",
+      "name": "the constant is left in the sum",
+      "find": "The ${c} on the right is constant, so it goes to 0: ${2*a}x + ${2*b}y·dy/dx = 0.",
+      "replace": "The ${c} on the right stays: ${2*a}x + ${2*b}y·dy/dx = ${c}.",
       "run": "verify"
     },
     {
-      "name": "the step caption flips its sign",
-      "find": "const st=sv/gcd(fv, sv)===1 ? neg(fv/sv) :",
-      "replace": "const st=sv/gcd(fv, sv)===1 ? neg(-fv/sv) :",
+      "name": "the x² caption halves",
+      "find": "cap:`Strike the x²: ${2*a}x.`",
+      "replace": "cap:`Strike the x²: ${a}x.`",
       "run": "verify"
     },
     {
-      "name": "the arrow is dispatched as a portrait",
-      "find": "s.kind==='newt' ? this.tangentArrow(s)",
-      "replace": "s.kind==='newt' ? this.portrait(s)",
+      "name": "the rider is dispatched as an arrow",
+      "find": "s.kind==='impl' ? this.maskedRider(s)",
+      "replace": "s.kind==='impl' ? this.tangentArrow(s)",
       "run": "verify"
     }
   ]
