@@ -136,6 +136,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .skMx.skBr{border-color:#cfd6e6;border-radius:5px}
 .skStage .skVc{display:inline-grid;grid-template-columns:auto;gap:2px;padding:2px 8px;justify-items:center;border-left:2px solid #cfd6e6;border-right:2px solid #cfd6e6;border-radius:5px}
 .skStage .skOut{margin-left:4px}
+.skStage .skMx.skOut{grid-template-columns:auto auto}
 .skStage .rd{font-size:.6em;align-self:center}
 .skStage .dim{opacity:.4}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
@@ -2773,6 +2774,7 @@ matMul(d){
   const W=[[A[0][0]*B[0][0],A[0][1]*B[0][1]],[A[1][0]*B[1][0],A[1][1]*B[1][1]]];
   return {topic:'Matrix Multiplication',
     complexity:3,
+    strike:{kind:'mm', m:A, n:B},   // each row charges each column: the Cavalry Charge, one cell per tap
     codex:{rule:'Entry (row i, column j) is row i of the left matrix dotted with column j of the right. It is never entrywise.',
            eg:'top-left = (row 1)·(column 1)'},
     motes:[
@@ -8776,7 +8778,9 @@ const Strike = {
     if(M.length) return `det[${M[0].t}, ${M[1].t}; ${M[2].t}, ${M[3].t}]` + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
     if(T.some(k=>k.row==='O' || k.row==='A')){
       const A=T.filter(k=>k.row==='A'), V=T.filter(k=>k.row==='V'), O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell).map(k=>k.t);
-      return (A.length ? `[${A[0].t}, ${A[1].t}; ${A[2].t}, ${A[3].t}](${V.map(k=>k.t).join(', ')})` : '')+T.filter(k=>!k.row).map(k=>k.t).join('')+(O.length ? `(${O.join(', ')})` : '');
+      const Bm=T.filter(k=>k.row==='B'), sq=X=>`[${X[0]}, ${X[1]}; ${X[2]}, ${X[3]}]`;
+      return (A.length ? sq(A.map(k=>k.t))+(V.length ? `(${V.map(k=>k.t).join(', ')})` : '')+(Bm.length ? sq(Bm.map(k=>k.t)) : '') : '')+T.filter(k=>!k.row).map(k=>k.t).join('')
+        +(O.length===4 ? sq(O) : O.length ? `(${O.join(', ')})` : '');
     }
     if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
     const top=side('t');
@@ -8991,12 +8995,37 @@ const Strike = {
     B.push({act:'blow', toks:out(2, -1), plain:true, cap:'Rally, and strike home!', why:'Both rows have charged: that column is the answer.'});
     return B;
   },
+  /* Matrix times matrix as the Cavalry Charge, one cell per tap: row i of the
+     left rides down column j of the right and their sum lands in cell (i, j).
+     The first cell is shown in two beats, the ride and the clash; the other
+     three charge in one beat each. */
+  charge(s){
+    const L=s.m, Rt=s.n, P=v=>v<0 ? `(${neg(v)})` : neg(v), C=[0, 1].map(i=>[0, 1].map(j=>L[i][0]*Rt[0][j]+L[i][1]*Rt[1][j]));
+    const name=['Top left', 'Top right', 'Bottom left', 'Bottom right'];
+    const A=i=>L.flat().map((v, n)=>({k:'a'+n, t:neg(v), cls:'num'+(Math.floor(n/2)===i ? ' link' : ''), row:'A'}));
+    const Bm=j=>Rt.flat().map((v, n)=>({k:'b'+n, t:neg(v), cls:'num'+(n%2===j ? ' gB' : ''), row:'B'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'};
+    const expr=(i, j)=>`${P(L[i][0])}·${P(Rt[0][j])} + ${P(L[i][1])}·${P(Rt[1][j])}`;
+    const out=(done, ride)=>[0, 1, 2, 3].map(n=>n===ride ? {k:'o'+n, t:expr(n>>1, n&1), cls:'num rd', row:'O', cell:n}
+      : n<done ? {k:'o'+n, t:neg(C[n>>1][n&1]), cls:'num gold', row:'O', cell:n} : {k:'o'+n, t:'?', cls:'num dim', row:'O', cell:n});
+    const why=n=>{ const i=n>>1, j=n&1, p=L[i][0]*Rt[0][j], q=L[i][1]*Rt[1][j];
+      return `Row ${i+1} of the left rides down column ${j+1} of the right: ${neg(L[i][0])} × ${P(Rt[0][j])} = ${neg(p)} and ${neg(L[i][1])} × ${P(Rt[1][j])} = ${neg(q)}, so the ${name[n].toLowerCase()} is ${neg(p)} + ${P(q)} = ${neg(p+q)}.`; };
+    const B=[{act:'line', toks:[...A(-1), ...Bm(-1)], cap:'Each row charges each column.',
+        why:'A matrix times a matrix: entry (row i, column j) is row i of the left matrix ridden down column j of the right, first meeting first and second meeting second, the two clashes summed. It is never entry by entry.'},
+      {act:'ride', row:0, toks:[...A(0), ...Bm(0), eq, ...out(0, 0)], cap:`Top left: ${expr(0, 0)}.`,
+        why:`Row 1 of the left, ${neg(L[0][0])}, ${neg(L[0][1])}, rides down column 1 of the right, ${neg(Rt[0][0])}, ${neg(Rt[1][0])}: first meets first, second meets second.`},
+      {act:'clash', row:0, toks:[...A(-1), ...Bm(-1), eq, ...out(1, -1)], cap:`Clash: ${neg(L[0][0]*Rt[0][0])} + ${P(L[0][1]*Rt[1][0])} = ${neg(C[0][0])}.`, why:why(0)}];
+    [1, 2, 3].forEach(n=>{ const i=n>>1, j=n&1, p=L[i][0]*Rt[0][j], q=L[i][1]*Rt[1][j];
+      B.push({act:'charge', row:n, toks:[...A(i), ...Bm(j), eq, ...out(n+1, -1)], cap:`${name[n]}: ${neg(p)} + ${P(q)} = ${neg(p+q)}.`, why:why(n)}); });
+    B.push({act:'blow', toks:out(4, -1), plain:true, cap:'Rally, and strike home!', why:'Every row has charged every column: that matrix is the answer.'});
+    return B;
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
       const col=(r, cls)=>T.some(k=>k.row===r) ? `<span class="${cls}">${T.filter(k=>k.row===r).map(span).join('')}</span>` : '';
       const O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell);
-      return col('A', 'skMx skBr')+col('V', 'skVc')+T.filter(k=>!k.row).map(span).join('')+(O.length ? `<span class="skVc skOut">${O.map(span).join('')}</span>` : '');
+      return col('A', 'skMx skBr')+col('V', 'skVc')+col('B', 'skMx skBr')+T.filter(k=>!k.row).map(span).join('')+(O.length ? `<span class="${O.length===4 ? 'skMx skBr' : 'skVc'} skOut">${O.map(span).join('')}</span>` : '');
     }
     if(T.some(k=>k.row==='m'))   // a 2×2 between determinant bars, its slashes drawn over it
       return `<span class="skMx${(b.slash||[]).map(x=>' s'+x).join('')}">${T.filter(k=>k.row==='m').map(span).join('')}</span>`+T.filter(k=>k.row!=='m').map(span).join('');
@@ -9006,14 +9035,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9090,7 +9119,12 @@ const Strike = {
     } else if(to.act==='ride'){
       // the vector gallops across the row: each entry lunges into its partner in turn
       Sfx.play(392,.1,'triangle',.04);
-      for(const i of [0, 1]) await this.lunge(st.querySelector(`[data-k="v${i}"]`), st.querySelector(`[data-k="a${2*to.row+i}"]`), true);
+      if(st.querySelector('[data-k="v0"]')) for(const i of [0, 1]) await this.lunge(st.querySelector(`[data-k="v${i}"]`), st.querySelector(`[data-k="a${2*to.row+i}"]`), true);
+      else for(const i of [0, 1]) await this.lunge(st.querySelector(`[data-k="a${2*(to.row>>1)+i}"]`), st.querySelector(`[data-k="b${2*i+(to.row&1)}"]`), true);
+    } else if(to.act==='charge'){
+      // a later cell charges in one stroke: its row lunges down its column, and the sum lands
+      Sfx.play(440,.08,'triangle',.035);
+      await this.lunge(st.querySelector(`[data-k="a${2*(to.row>>1)}"]`), st.querySelector(`[data-k="b${to.row&1}"]`), true);
     } else if(to.act==='clash'){
       const o=st.querySelector(`[data-k="o${to.row}"]`);
       if(o) this.impact(o, false);

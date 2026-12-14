@@ -9,7 +9,7 @@
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
- * as the Cavalry Charge. Nothing new is saved.
+ * or a matrix as the Cavalry Charge. Nothing new is saved.
  */
 'use strict';
 
@@ -332,6 +332,34 @@ module.exports = {
       t.eq('each row rides the vector and its clash lands one entry, then the column flies', cvSeen,
         [`${mx} = (${ride(0)}, ?)`, `${mx} = (${nm(S2[0])}, ?)`, `${mx} = (${nm(S2[0])}, ${ride(1)})`, `${mx} = (${nm(S2[0])}, ${nm(S2[1])})`, `(${nm(S2[0])}, ${nm(S2[1])})`]);
       t.eq('the riding row glows, and only while it rides', cvLit, ['a0,a1', '', 'a2,a3', '', '']);
+    }
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
+    // a matrix times a matrix: the same charge, one cell per tap
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion('matMul', 1); Battle.renderStep(); Battle.answer(null, Battle.cur.a);
+    });
+    await sleep(300);
+    const gr = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', L: Battle.cur.strike.m, Rt: Battle.cur.strike.n, n: Strike.run.B.length }));
+    const grSeen = [], grLit = [];
+    for (let i = 1; i < 7; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      grSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      grLit.push(await t.ev(() => [...document.querySelectorAll('#skStage .link, #skStage .gB')].map(e => e.dataset.k).join()));
+    }
+    {
+      const nm = v => String(v).replace('-', '−'), { L, Rt } = gr, sq = X => `[${X.join(', ').replace(/, (\S+), /, ', $1; ')}]`;
+      const C = [0, 1].map(r => [0, 1].map(j => L[r][0] * Rt[0][j] + L[r][1] * Rt[1][j])).flat().map(nm);
+      const m = sq(L.flat().map(nm)) + sq(Rt.flat().map(nm)), at = d => sq(C.map((v, n) => n < d ? v : '?'));
+      t.ok('a matrix times a matrix plays as the Cavalry Charge in seven beats', gr.head.includes('Cavalry Charge') && gr.n === 7, JSON.stringify(gr));
+      t.eq('the top left lands after its clash, then one cell lands per tap, then the matrix flies', grSeen.slice(1),
+        [`${m} = ${at(1)}`, `${m} = ${at(2)}`, `${m} = ${at(3)}`, `${m} = ${at(4)}`, at(4)]);
+      t.eq('each later cell lights its own row of the left and column of the right', grLit.slice(2),
+        ['a0,a1,b1,b3', 'a2,a3,b0,b2', 'a2,a3,b1,b3', '']);
     }
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
