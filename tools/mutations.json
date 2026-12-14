@@ -1,13 +1,13 @@
-{"change":"Split Shield",
+{"change":"Endless Road",
 "mutations":[
-{"name":"the roots are subtracted the wrong way","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, b-a)*(b-a<0 ? -1 : 1), top=N/g, bot=(b-a)/g,","run":"verify"},
-{"name":"the roots are added","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, a+b)*(a+b<0 ? -1 : 1), top=N/g, bot=(a+b)/g,","run":"verify"},
-{"name":"the fraction is upside down","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, a-b)*(N<0 ? -1 : 1), top=(a-b)/g, bot=N/g,","run":"verify"},
-{"name":"x is set to the sign-flipped root","find":"{act:'pfP', toks:tk(`x = ${neg(a)}: A = ${N}/(${neg(a)} − ${par(b)})`)","replace":"{act:'pfP', toks:tk(`x = ${neg(-a)}: A = ${N}/(${neg(-a)} − ${par(b)})`)","run":"verify"},
-{"name":"the wrong factor is covered","find":"cap:`Cover up ${fx(a)}.`","replace":"cap:`Cover up ${fx(b)}.`","run":"verify"},
-{"name":"the weighing loses its sign","find":"{act:'pfS', toks:tk(`A = ${N}/${par(a-b)}`)","replace":"{act:'pfS', toks:tk(`A = ${N}/${Math.abs(a-b)}`)","run":"verify"},
-{"name":"a factor's sign is flipped","find":"fx=r=>`(x ${r<0 ? '+' : '−'} ${Math.abs(r)})`, tk=(x, cls='num')=>[{k:'ps'","replace":"fx=r=>`(x ${r<0 ? '−' : '+'} ${Math.abs(r)})`, tk=(x, cls='num')=>[{k:'ps'","run":"verify"},
-{"name":"the cover beat keeps the covered factor","find":"{act:'pfC', toks:tk(`${N}/${fx(b)} = A","replace":"{act:'pfC', toks:tk(`${N}/(${fx(a)}${fx(b)}) = A","run":"verify"},
-{"name":"the setting beat is skipped","find":"{act:'pfP', toks:","replace":"{act:'pfS', toks:","run":"verify"},
-{"name":"partial fractions post no shield","find":"    strike:{kind:'pf', N, a, b},   // the split shield\n","replace":"","run":"verify"}
+{"name":"the wall sits at 1/p","find":"[{k:'er', t:'1', cls:'num gold', row:'t'}, {k:'eb', t:String(p-1), cls:'num gold', row:'b'}]","replace":"[{k:'er', t:'1', cls:'num gold', row:'t'}, {k:'eb', t:String(p), cls:'num gold', row:'b'}]","run":"verify"},
+{"name":"the power is raised the wrong way","find":"const k=1-p, top=p===2","replace":"const k=-1-p, top=p===2","run":"verify"},
+{"name":"the bounds fire with the wrong share","find":": `(1/${p-1})(1 − b${sup(k)})`;","replace":": `(1/${p})(1 − b${sup(k)})`;","run":"verify"},
+{"name":"1/x converges to 1","find":"{act:'blow', toks:tk('Diverges', 'num gold')","replace":"{act:'blow', toks:tk('1', 'num gold')","run":"verify"},
+{"name":"ln b is said to settle","find":"{act:'impL', toks:tk('b → ∞: ln b → ∞')","replace":"{act:'impL', toks:tk('b → ∞: ln b → 0')","run":"verify"},
+{"name":"the tail is said to grow","find":"{act:'impL', toks:tk(`b → ∞: b${sup(k)} → 0`)","replace":"{act:'impL', toks:tk(`b → ∞: b${sup(k)} → ∞`)","run":"verify"},
+{"name":"the line forgets the riddle's power","find":"{act:'line', toks:tk(`∫₁^∞ 1/x${sup(p)} dx`)","replace":"{act:'line', toks:tk(`∫₁^∞ 1/x${sup(p+1)} dx`)","run":"verify"},
+{"name":"the march caption says no wall for p > 1","find":"cap:'March b out: the tail dies.'","replace":"cap:'March b out: no wall stops it.'","run":"verify"},
+{"name":"the firing beat is skipped","find":"{act:'impS', toks:tk(top)","replace":"{act:'impL', toks:tk(top)","run":"verify"},
+{"name":"the improper integral posts no road","find":"    strike:{kind:'imp', p},   // the endless road\n","replace":"","run":"verify"}
 ]}
