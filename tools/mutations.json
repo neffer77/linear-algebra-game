@@ -1,64 +1,64 @@
 {
-  "change": "Seasoned skills are marked and counted in the Tome",
+  "change": "The victory card names each new knight skill a fight teaches",
   "mutations": [
     {
-      "name": "seasoned at three",
-      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
-      "replace": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>2}",
+      "name": "every topic fresh",
+      "find": "this.learned[key]={from:this.lastMastery.was, fresh:!met0}",
+      "replace": "this.learned[key]={from:this.lastMastery.was, fresh:true}",
       "run": "verify"
     },
     {
-      "name": "seasoned at five",
-      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
-      "replace": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>4}",
+      "name": "met read after the answer",
+      "find": "    const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill\n    Elite.dustArm(this);",
+      "replace": "    Elite.dustArm(this);",
       "run": "verify"
     },
     {
-      "name": "seasoned unmet",
-      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
-      "replace": "seasoned:((ts[k]||{}).c||0)>3}",
+      "name": "won ignores fresh",
+      "find": "const fresh=Object.keys(L).filter(k=>L[k] && L[k].fresh && GEN[k]);",
+      "replace": "const fresh=Object.keys(L).filter(k=>L[k] && GEN[k]);",
       "run": "verify"
     },
     {
-      "name": "seasoned is learned",
-      "find": "seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}",
-      "replace": "seasoned:((ts[k]||{}).seen||0)>0}",
+      "name": "held skills new again",
+      "find": "if(!held.has(n) && !out.includes(n)) out.push(n);",
+      "replace": "if(!out.includes(n)) out.push(n);",
       "run": "verify"
     },
     {
-      "name": "seasoned counted as learned",
-      "find": "if(r.seasoned) sea.add(n);",
-      "replace": "if(r.learned) sea.add(n);",
+      "name": "a skill named twice",
+      "find": "if(!held.has(n) && !out.includes(n)) out.push(n);",
+      "replace": "if(!held.has(n)) out.push(n);",
       "run": "verify"
     },
     {
-      "name": "seasoned never counted",
-      "find": "if(r.seasoned) sea.add(n);",
-      "replace": "",
+      "name": "fresh counted as held",
+      "find": "(ts[k].seen||0)>0 && !fresh.includes(k)) this.kinds(k)",
+      "replace": "(ts[k].seen||0)>0) this.kinds(k)",
       "run": "verify"
     },
     {
-      "name": "line drops the seasoned",
-      "find": "learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>",
-      "replace": "learned</summary>",
+      "name": "no count on the card",
+      "find": "${t.got} of ${t.all} learned · replay",
+      "replace": "replay",
       "run": "verify"
     },
     {
-      "name": "line shows none seasoned",
-      "find": "learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>",
-      "replace": "learned, ${t.sea} seasoned ⚡</summary>",
+      "name": "way does not open the list",
+      "find": "onclick=\"SkillBook.open=true;UI.go('s-tome')\"",
+      "replace": "onclick=\"UI.go('s-tome')\"",
       "run": "verify"
     },
     {
-      "name": "row unmarked",
-      "find": "<b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b>",
-      "replace": "<b>${r.names.join(' · ')}</b>",
+      "name": "victory card silent",
+      "find": "          ${this.learnedHtml()}\n          ${SkillBook.wonHtml(this.learned)}\n          ${this.mode==='campaign'",
+      "replace": "          ${this.learnedHtml()}\n          ${this.mode==='campaign'",
       "run": "verify"
     },
     {
-      "name": "every row marked",
-      "find": "<b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b>",
-      "replace": "<b>${r.names.join(' · ')} ⚡</b>",
+      "name": "plural always",
+      "find": "New knight skill${w.length>1?'s':''}:",
+      "replace": "New knight skills:",
       "run": "verify"
     }
   ]

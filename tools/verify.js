@@ -5022,6 +5022,13 @@ const skillBookNotes = (() => {
     want(wh.includes(`⚔️ <b>New knight skill${exp.length > 1 ? 's' : ''}:</b> ${got.join(', ')}</div>`) && wh.includes(`>${t.got} of ${t.all} learned · replay ${exp.length > 1 ? 'them' : 'it'} in the Tome</button>`)
       && wh.includes(`onclick="SkillBook.open=true;UI.go('s-tome')"`), 'won', 'the card does not name the new skills, the count, or the way to the Tome');
   }
+  // one skill alone is named in the singular, and one held already through a twin topic is not new
+  Game.s.topicStats = { powerRule: { seen: 1, c: 1 } };
+  want(B.wonHtml({ powerRule: { fresh: true } }).includes(`⚔️ <b>New knight skill:</b> ${KINDS.power}</div>`) && B.wonHtml({ powerRule: { fresh: true } }).includes('>1 of '), 'won', 'one new skill is not named alone, in the singular');
+  const twins = keys.filter(k => B.kinds(k).length === 1).reduce((m, k) => { const n = KINDS[B.kinds(k)[0]]; (m[n] = m[n] || []).push(k); return m; }, {});
+  const pair = Object.values(twins).find(v => v.length > 1);
+  want(!!pair, 'won', 'no two topics share a skill to check');
+  if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 4, c: 2 }, [pair[1]]: { seen: 1, c: 1 } }; want(B.won({ [pair[1]]: { fresh: true } }).length === 0, 'won', `${pair[1]} names a skill already held through ${pair[0]}`); }
   // the fight marks a topic met there for the first time, and both its endings say what it taught
   const bt = html.slice(html.indexOf('const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;'));
   want(bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') > 0 && bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') < 500 && html.includes('this.learned[key]={from:this.lastMastery.was, fresh:!met0}'), 'won', 'a fight does not mark the topics it met for the first time');
