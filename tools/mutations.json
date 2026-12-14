@@ -1,64 +1,64 @@
 {
-  "change": "The Volley",
+  "change": "Settling Steed",
   "mutations": [
     {
-      "name": "the volley goes missing",
-      "find": "      strike:{kind:'qf', A, x},   // the volley",
-      "replace": "      strike:null,   // the volley",
+      "name": "the steed goes missing",
+      "find": "      strike:{kind:'lode', a, b, c, y0, k},   // the settling steed",
+      "replace": "      strike:null,   // the settling steed",
       "run": "verify"
     },
     {
-      "name": "each pair looses once",
-      "find": "const full=dg+2*cr, g=gcd(full, 2), top=full/g, bot=2/g;",
-      "replace": "const full=dg+cr, g=gcd(full, 2), top=full/g, bot=2/g;",
+      "name": "the rest is turned upside down",
+      "find": "L=F(c, b), C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
+      "replace": "L=F(b, c), C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
       "run": "verify"
     },
     {
-      "name": "the diagonal is not squared",
-      "find": "dg+=A[i][i]*x[i]*x[i]; dt.push(",
-      "replace": "dg+=A[i][i]*x[i]; dt.push(",
+      "name": "C is taken the wrong way round",
+      "find": "C=F(y0*L[1]-L[0], L[1]), p=F(b, a)",
+      "replace": "C=F(L[0]-y0*L[1], L[1]), p=F(b, a)",
       "run": "verify"
     },
     {
-      "name": "the half is left off",
-      "find": "const full=dg+2*cr, g=gcd(full, 2), top=full/g, bot=2/g;\n    return [\n      {act:'line', toks:tk(`Q = ½",
-      "replace": "const full=dg+2*cr, g=1, top=full, bot=1;\n    return [\n      {act:'line', toks:tk(`Q = ½",
+      "name": "the fade forgets to divide by a",
+      "find": "p=F(b, a), ps=p[1]===1",
+      "replace": "p=F(b), ps=p[1]===1",
       "run": "verify"
     },
     {
-      "name": "a pair's sign is turned",
-      "find": "cr+=A[i][j]*x[i]*x[j]; ct.push(",
-      "replace": "cr-=A[i][j]*x[i]*x[j]; ct.push(",
+      "name": "the C beat adds the rest",
+      "find": "{act:'leC', toks:tk(`C = ${neg(y0)} − ${P(L)} = ${sh(C)}`)",
+      "replace": "{act:'leC', toks:tk(`C = ${neg(y0)} + ${P(L)} = ${sh(C)}`)",
       "run": "verify"
     },
     {
-      "name": "the pairs beat shows them once",
-      "find": "{act:'qfC', toks:tk(`${ct.join(' + ')} = ${neg(2*cr)}`)",
-      "replace": "{act:'qfC', toks:tk(`${ct.join(' + ')} = ${neg(cr)}`)",
+      "name": "the rest keeps the y′ term",
+      "find": "{act:'leZ', toks:tk(`y′ = 0:  ${co(b)}y = ${neg(c)}`)",
+      "replace": "{act:'leZ', toks:tk(`y′ = 0:  ${co(a+b)}y = ${neg(c)}`)",
       "run": "verify"
     },
     {
-      "name": "a pair term drops its 2",
-      "find": "ct.push(`2·${P(A[i][j])}·${P(x[i])}·${P(x[j])}`)",
-      "replace": "ct.push(`${P(A[i][j])}·${P(x[i])}·${P(x[j])}`)",
+      "name": "the answer is always the rest",
+      "find": "const ans=k ? C : L, eq=",
+      "replace": "const ans=L, eq=",
       "run": "verify"
     },
     {
-      "name": "the halve caption reads the diagonal",
-      "find": "cap:`xᵀAx = ${neg(full)}; Q keeps half.`,",
-      "replace": "cap:`xᵀAx = ${neg(dg)}; Q keeps half.`,",
+      "name": "the rest caption reads C",
+      "find": "cap:`It comes to rest at y = ${sh(L)}.`,",
+      "replace": "cap:`It comes to rest at y = ${sh(C)}.`,",
       "run": "verify"
     },
     {
-      "name": "the diagonal caption reads the pairs",
-      "find": "cap:`The diagonal looses: ${neg(dg)}.`,",
-      "replace": "cap:`The diagonal looses: ${neg(2*cr)}.`,",
+      "name": "the blow's why swaps the questions",
+      "find": "why:k ? 'That is C, how far from rest the steed set out.' : 'That is the steady value, where y comes to rest.'}",
+      "replace": "why:k ? 'That is the steady value, where y comes to rest.' : 'That is C, how far from rest the steed set out.'}",
       "run": "verify"
     },
     {
-      "name": "the volley is dispatched as the roads",
-      "find": "s.kind==='qf' ? this.volley(s)",
-      "replace": "s.kind==='qf' ? this.twoRoads(s)",
+      "name": "the steed is dispatched as the volley",
+      "find": "s.kind==='lode' ? this.settlingSteed(s)",
+      "replace": "s.kind==='lode' ? this.volley(s)",
       "run": "verify"
     }
   ]
