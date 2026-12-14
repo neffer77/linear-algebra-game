@@ -1,64 +1,64 @@
 {
-  "change": "Unchained Power",
+  "change": "Royal Decree",
   "mutations": [
     {
-      "name": "the chain stays on",
-      "find": "    strike:{kind:'logd', k},   // the unchained power",
-      "replace": "    strike:null,   // the unchained power",
+      "name": "the decree goes missing",
+      "find": "      strike:{kind:'detr', n, k, dv, fs},   // the royal decree",
+      "replace": "      strike:null,   // the royal decree",
       "run": "verify"
     },
     {
-      "name": "ln forgets to bring the power down",
-      "find": "{act:'ldL', toks:tk(`ln y = ${kc}x ln(x)`)",
-      "replace": "{act:'ldL', toks:tk(`ln y = ln(${X})`)",
+      "name": "k leaves only once",
+      "find": "return F(t[0]*v[0], t[1]*v[1]); }, F(k**n));",
+      "replace": "return F(t[0]*v[0], t[1]*v[1]); }, F(k));",
       "run": "verify"
     },
     {
-      "name": "the product rule drops the +1",
-      "find": "{act:'ldD', toks:tk(`y′/y = ${kc}(ln(x) + 1)`)",
-      "replace": "{act:'ldD', toks:tk(`y′/y = ${kc}ln(x)`)",
+      "name": "the inverse is read as a minus",
+      "find": "const val=f=>f.p===-1 ? F(1, dv[f.M]) :",
+      "replace": "const val=f=>f.p===-1 ? F(-dv[f.M]) :",
       "run": "verify"
     },
     {
-      "name": "y is divided back in",
-      "find": "{act:'ldM', toks:tk(`y′ = y·${kc}(ln(x) + 1)`)",
-      "replace": "{act:'ldM', toks:tk(`y′ = ${kc}(ln(x) + 1)/y`)",
+      "name": "a power multiplies instead of raising",
+      "find": "const val=f=>f.p===-1 ? F(1, dv[f.M]) : F(dv[f.M]**f.p),",
+      "replace": "const val=f=>f.p===-1 ? F(1, dv[f.M]) : F(dv[f.M]*f.p),",
       "run": "verify"
     },
     {
-      "name": "the blow loses the factor k",
-      "find": "{act:'blow', toks:tk(`${kc}${X}(ln(x) + 1)`, 'num gold')",
-      "replace": "{act:'blow', toks:tk(`${X}(ln(x) + 1)`, 'num gold')",
+      "name": "the scalar beat shows k times n",
+      "find": "{act:'drK', toks:tk(`${P(k)}${SUP[n]} = ${neg(k**n)}`)",
+      "replace": "{act:'drK', toks:tk(`${P(k)}${SUP[n]} = ${neg(k*n)}`)",
       "run": "verify"
     },
     {
-      "name": "the exponent loses its k",
-      "find": "X=`x${k===1 ? '' : sup(k)}ˣ`;",
-      "replace": "X=`xˣ`;",
+      "name": "the product drops the scalar",
+      "find": "    const terms=[`${P(k)}${SUP[n]}`, ...fs.map(f=>f.p===-1 ? `1/${P(dv[f.M])}` : `${P(dv[f.M])}${SUP[f.p] || ''}`)].join(' × ');\n    const rule",
+      "replace": "    const terms=[...fs.map(f=>f.p===-1 ? `1/${P(dv[f.M])}` : `${P(dv[f.M])}${SUP[f.p] || ''}`)].join(' × ');\n    const rule",
       "run": "verify"
     },
     {
-      "name": "k = 1 is written as 1",
-      "find": "kc=k===1 ? '' : String(k), X=`x${k===1",
-      "replace": "kc=String(k), X=`x${k===1",
+      "name": "a transpose turns the sign",
+      "find": "({act:'drF', toks:tk(`det ${nm(f)} = ${sh(val(f))}`)",
+      "replace": "({act:'drF', toks:tk(`det ${nm(f)} = ${sh(f.t ? F(-val(f)[0], val(f)[1]) : val(f))}`)",
       "run": "verify"
     },
     {
-      "name": "the product rule why forgets x·(1/x)",
-      "find": "+ ${kc}x·(1/x) = ${kc}(ln(x) + 1).`},",
-      "replace": "= ${kc}(ln(x) + 1).`},",
+      "name": "the scalar caption names the wrong power",
+      "find": "cap:`${neg(k)} leaves once per row: ${P(k)}${SUP[n]}.`,",
+      "replace": "cap:`${neg(k)} leaves once per row: ${P(k)}².`,",
       "run": "verify"
     },
     {
-      "name": "the line puts x only in the exponent",
-      "find": "{act:'line', toks:tk(`y = ${X}`), cap:'x is chained top and bottom.',",
-      "replace": "{act:'line', toks:tk(`y = e${sup(k)}ˣ`), cap:'x is chained top and bottom.',",
+      "name": "a factor's why names the other matrix",
+      "find": "why:`${rule(f)}, and det ${f.M} = ${neg(dv[f.M])}.`})),",
+      "replace": "why:`${rule(f)}, and det ${f.M} = ${neg(dv[f.M==='A' ? 'B' : 'A'])}.`})),",
       "run": "verify"
     },
     {
-      "name": "the chain is dispatched as the ranks",
-      "find": "s.kind==='logd' ? this.unchained(s)",
-      "replace": "s.kind==='logd' ? this.partedRanks(s)",
+      "name": "the decree is dispatched as the chain",
+      "find": "s.kind==='detr' ? this.royalDecree(s)",
+      "replace": "s.kind==='detr' ? this.unchained(s)",
       "run": "verify"
     }
   ]
