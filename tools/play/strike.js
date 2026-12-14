@@ -14,7 +14,8 @@
  * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards,
  * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
  * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
- * as the Temper and a 3×3 determinant as the Fallen Guard.
+ * as the Temper, a 3×3 determinant as the Fallen Guard, a projection as the Sun Shadow and a
+ * cross product as Crossed Blades in three.
  * Nothing new is saved.
  */
 'use strict';
@@ -496,7 +497,15 @@ module.exports = {
         const mn = j => { const c = [0, 1, 2].filter(k => k !== j); return A[1][c[0]] * A[2][c[1]] - A[1][c[1]] * A[2][c[0]]; }, M = [0, 1, 2].map(mn), t = M.map((m, j) => A[0][j] * m), sum = t[0] - t[1] + t[2];
         const box = `det[${A.map(r => r.map(nm).join(', ')).join('; ')}]`, terms = [`${nm(A[0][0])}·${Pn(M[0])}`, ` − ${Pn(A[0][1])}·${Pn(M[1])}`, ` + ${Pn(A[0][2])}·${Pn(M[2])}`];
         return [box, [`${box} = ${terms[0]}`, `${box} = ${terms[0]}${terms[1]}`, `${box} = ${terms.join('')}`, `${box} = ${nm(sum)}`, nm(sum)]];
-      }, 'each guard on the top row falls with its row and column, its 2×2 is cut, and the terms cleave together']]) {
+      }, 'each guard on the top row falls with its row and column, its 2×2 is cut, and the terms cleave together'],
+      ['vecProj', 'Sun Shadow', 'Reach ▶', ({ u, v }) => {
+        const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], nn = v[0] * v[0] + v[1] * v[1], k = dp / nn, pr = v.map(x => k * x);
+        return [`${V(u)} onto ${V(v)}`, [`${nm(dp)}/? · ${V(v)}`, `${nm(dp)}/${nn} · ${V(v)}`, `${nm(k)} · ${V(v)}`, `${nm(k)} · ${V(v)} = ${V(pr)}`, V(pr)]];
+      }, 'u reaches along v, v lays its ground, their ratio counts the copies of v and the shadow is cast'],
+      ['cross', 'Crossed Blades, in three', 'Cross ▶', ({ u, v }) => {
+        const V = w => `⟨${w.map(x => x === null ? '?' : nm(x)).join(', ')}⟩`, o = [0, 1, 2].map(j => u[(j + 1) % 3] * v[(j + 2) % 3] - u[(j + 2) % 3] * v[(j + 1) % 3]), line = `${V(u)} × ${V(v)}`;
+        return [line, [`${line} = ${V([o[0], null, null])}`, `${line} = ${V([o[0], o[1], null])}`, `${line} = ${V(o)}`, V(o)]];
+      }, 'each slot of the answer crosses the other two, one slot at a time']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);

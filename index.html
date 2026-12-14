@@ -2917,6 +2917,7 @@ cross(){
   return {topic:'Cross Product',
     q:`${vecR(u)} × ${vecR(v)} = ?`,
     a:vecR(s),
+    strike:{kind:'cross', u, v},   // crossed blades, in three
     d:[[vecR([-s[0],-s[1],-s[2]]),'that is v × u — swapping the order reverses the sign'],
        [vecR([u[0]*v[0],u[1]*v[1],u[2]*v[2]]),'componentwise multiplication is not the cross product'],
        [neg(u[0]*v[0]+u[1]*v[1]+u[2]*v[2]),'that is the dot product — a single number, not a vector'],
@@ -3668,6 +3669,7 @@ vecProj(d){
            eg:'u·v measures reach along v; dividing by v·v turns it into a multiple of v.'},
     q:`u = ${vecR(u)}, v = ${vecR(v)}.<br>proj<sub>v</sub>(u) = ?`,
     a:vecR(pr),
+    strike:{kind:'vproj', u, v},   // the sun shadow
     figAnswer:{kind:'plane', proj:true, caption:'Gold is the projection — it always lies along v.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     d:[[vecR([-m*b,m*a]),'that is the part of u perpendicular to v — what is left after projecting, not the projection'],
@@ -9267,6 +9269,46 @@ const Strike = {
     B.push({act:'blow', toks:[{k:'t0', t:neg(sum), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the determinant.'});
     return B;
   },
+  /* A vector projection as the Sun Shadow: u's reach along v over v's own
+     ground gives how many copies of v the shadow is, and the shadow is cast. */
+  sunShadow(s){
+    const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=v[0]*v[0]+v[1]*v[1], k=Math.round(dp/nn), pr=v.map(x=>k*x), P=x=>x<0 ? `(${neg(x)})` : neg(x);
+    const tail=[{k:'dt', t:' · ', cls:'sgn', row:'r'}, ...this.vt(v, 'v', -1).map(x=>({...x, row:'r'}))];
+    const frac=(top, bot)=>[{k:'dp', t:neg(dp), cls:'num'+(top ? ' gold' : ''), row:'t'}, {k:'nn', t:bot ? String(nn) : '?', cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}, ...tail];
+    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', -1)];
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'on', t:' onto ', cls:'sgn'}, ...this.vt(v, 'v', -1, 'gold')], cap:'Cast u\'s shadow onto v.',
+        why:'The sun shines straight down onto the line through v. Where u\'s shadow falls is the projection, and it is always some number of copies of v.'},
+      {act:'reach', toks:frac(true, false), cap:`Reach: u · v = ${neg(dp)}.`,
+        why:`u · v measures how far u reaches along v: ${neg(u[0])}·${P(v[0])} + ${P(u[1])}·${P(v[1])} = ${neg(dp)}.`},
+      {act:'ground', toks:frac(true, true), cap:`Ground: v · v = ${nn}.`,
+        why:`v · v is v's length squared: ${P(v[0])}² + ${P(v[1])}² = ${nn}. Dividing by it turns the reach into a count of v's.`},
+      {act:'shade', toks:scaled, cap:`Shadow: ${neg(dp)}/${nn} = ${neg(k)}.`,
+        why:`The reach over the ground is ${neg(dp)}/${nn} = ${neg(k)}, so the shadow is ${neg(k)} copies of v${k<0 ? ', pointing back the other way' : ''}.`},
+      {act:'cast', toks:[...scaled, {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:`Cast: ${neg(k)} × v = ${vecR(pr)}.`,
+        why:`${neg(k)} strikes each slot of v: ${neg(k)}·${P(v[0])} = ${neg(pr[0])} and ${neg(k)}·${P(v[1])} = ${neg(pr[1])}. The shadow lies along v.`},
+      {act:'blow', toks:this.vt(pr, 'o', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is the shadow.'}
+    ];
+  },
+  /* The cross product as Crossed Blades in three: each slot of the answer
+     leaves its own place out and crosses the other two, gold down, red up. */
+  crossBlades(s){
+    const {u, v}=s, out=[0, 1, 2].map(i=>{ const j=(i+1)%3, l=(i+2)%3; return u[j]*v[l]-u[l]*v[j]; }), P=x=>x<0 ? `(${neg(x)})` : neg(x);
+    const W=(w, n, i)=>[{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, m)=>{ const j=(i+1)%3, l=(i+2)%3;
+      const c=i<0 ? '' : m===i ? ' dim' : (n==='u' ? m===j : m===l) ? ' gold' : ' redm';
+      return [...(m ? [{k:n+'c'+m, t:', ', cls:'sgn'}] : []), {k:n+m, t:neg(x), cls:'num'+c}]; }).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
+    const head=i=>[...W(u, 'u', i), {k:'x', t:' × ', cls:'sgn'}, ...W(v, 'v', i)], eq={k:'eq', t:' = ', cls:'sgn'};
+    const res=n=>this.vt(out.map((x, i)=>i<n ? x : null), 'o', -1, 'gold');
+    const nth=['First', 'Second', 'Third'];
+    return [
+      {act:'line', toks:head(-1), cap:'Each slot crosses the other two.',
+        why:'A cross product is built slot by slot. Each slot of the answer leaves its own place out and crosses the other two, gold down minus red up, like a 2×2 determinant.'},
+      ...[0, 1, 2].map(i=>{ const j=(i+1)%3, l=(i+2)%3;
+        return {act:'cross', at:i, toks:[...head(i), eq, ...res(i+1)], cap:`${nth[i]}: ${neg(u[j])}·${P(v[l])} − ${P(u[l])}·${P(v[j])} = ${neg(out[i])}.`,
+          why:`The ${nth[i].toLowerCase()} slot leaves the ${nth[i].toLowerCase()} entries out. Gold down: ${neg(u[j])} times ${neg(v[l])}. Red up: ${neg(u[l])} times ${neg(v[j])}. Their difference is ${neg(out[i])}.`}; }),
+      {act:'blow', toks:res(3), plain:true, cap:'Rally, and strike home!', why:'That arrow stands at right angles to both.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9282,14 +9324,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9427,6 +9469,21 @@ const Strike = {
       Sfx.play(300+to.at*90,.1,'triangle',.04);
       const down=[...st.querySelectorAll('[data-k^="m"]')].filter(el=>{ const i=+el.dataset.k.slice(1); return i<3 || i%3===to.at; }).filter(el=>el.dataset.k!=='m'+to.at);
       await Promise.all(down.map(el=>this.anim(el, [{transform:'rotate(0) translateY(0)', opacity:1},{transform:'rotate(70deg) translateY(6px)', opacity:.35}], {duration:260, easing:'ease-in', fill:'forwards'})));
+    }
+    else if(to.act==='reach'){
+      // u reaches along v
+      await this.lunge(st.querySelector('[data-k="dp"]'), st.querySelector('[data-k="vl"]'), true);
+    } else if(to.act==='ground') Sfx.play(330,.14,'sine',.04);
+    else if(to.act==='shade' || to.act==='cast'){
+      // the light drops: the shadow settles along v
+      Sfx.play(to.act==='shade' ? 587 : 880,.12,'triangle',.04);
+      const el=st.querySelector(to.act==='shade' ? '[data-k="c"]' : '[data-k="ol"]');
+      if(el) await this.anim(el, [{transform:'translateY(-14px)', opacity:.3},{transform:'translateY(0)', opacity:1}], {duration:300, easing:'ease-out'});
+    } else if(to.act==='cross'){
+      // the gold pair slashes down, then the red pair slashes up
+      const j=(to.at+1)%3, l=(to.at+2)%3;
+      await this.lunge(st.querySelector(`[data-k="u${j}"]`), st.querySelector(`[data-k="v${l}"]`), true);
+      await this.lunge(st.querySelector(`[data-k="u${l}"]`), st.querySelector(`[data-k="v${j}"]`), false);
     }
     else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
     else if(to.act==='swing'){
