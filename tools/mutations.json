@@ -1,28 +1,58 @@
 {
-  "change": "Strands whole on the Tome line",
+  "change": "Drill the nearly seasoned",
   "mutations": [
     {
-      "name": "learned counted whole",
-      "find": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;",
-      "replace": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.got===u.all; }).length;",
+      "name": "one strike short only",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>2 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "one seasoned enough",
-      "find": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;",
-      "replace": "const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea>0; }).length;",
+      "name": "three short too",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>0 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "never said",
-      "find": "${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>",
-      "replace": "</summary>",
+      "name": "held kept",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "always plural",
-      "find": "${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>",
-      "replace": "${whole?`, ${whole+' strands'} whole 🔱`:''}</summary>",
+      "name": "unlearned kept",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>!r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "run": "verify"
+    },
+    {
+      "name": "farthest first",
+      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
+      "replace": "      .sort((a,b)=>a.c-b.c).slice(0,6).map(r=>r.k);",
+      "run": "verify"
+    },
+    {
+      "name": "eight",
+      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
+      "replace": "      .sort((a,b)=>b.c-a.c).slice(0,8).map(r=>r.k);",
+      "run": "verify"
+    },
+    {
+      "name": "one alone offered",
+      "find": "    const ks=this.nearKeys(S); if(ks.length<2) return '';",
+      "replace": "    const ks=this.nearKeys(S); if(ks.length<1) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "not offered",
+      "find": "${this.nearHtml(S)}</div>`;",
+      "replace": "</div>`;",
+      "run": "verify"
+    },
+    {
+      "name": "drill of one",
+      "find": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys();",
+      "replace": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys().slice(0,1);",
       "run": "verify"
     }
   ]
