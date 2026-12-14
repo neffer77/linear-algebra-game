@@ -12405,7 +12405,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary','green'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary','green','wary'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -12446,7 +12446,8 @@ const Elite = {
     mocking:  {ic:'🤡', nm:'Mocking',  say:'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.'},
     proud:    {ic:'🦚', nm:'Proud',    say:'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.'},
     weary:    {ic:'🥱', nm:'Weary',    say:'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.'},
-    green:    {ic:'🌱', nm:'Green',    say:'it is green to the knight skills: a right answer on a topic whose skill you have seasoned ⚡ lands half again as hard.'}
+    green:    {ic:'🌱', nm:'Green',    say:'it is green to the knight skills: a right answer on a topic whose skill you have seasoned ⚡ lands half again as hard.'},
+    wary:     {ic:'🦔', nm:'Wary',     say:'it is wary of your seasoned knight skills ⚡: a right answer on one lands a quarter softer, but one on a skill not yet seasoned lands a quarter harder.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -13494,6 +13495,45 @@ const Elite = {
       : n===1 ? \`It met one riddle with a seasoned skill, and \${h ? 'your right answer on it' : 'no right answer on it'} landed half again as hard.\`
       : \`It met \${n} riddles with a seasoned skill, and \${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed half again as hard.\`;
     return \`<div id="eliteGreenLine" style="color:#8fd96a;font-weight:800;margin-top:6px">🌱 \${say}</div>\`;
+  },
+  /* A wary elite. It knows your seasoned knight skills (the Tome's ⚡) and
+     braces for them, so a right answer on a riddle whose skill is seasoned
+     lands a quarter softer; a skill not yet seasoned it does not see coming,
+     and a right answer on one lands a quarter harder. A fight against one
+     pays most to a knight still learning, and tells a seasoned knight which
+     skills are next. Above each riddle it names the riddle's skill and
+     whether it is braced for it. A riddle worked out for you, a lesson's
+     first step and a step of a Rite land as usual, as do misses. The victory
+     card counts the right answers that landed harder and softer. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  RAWX:1.25, BRACEX:0.75,
+  isWary(B){ return !!B && !!B.foe && B.foe.elite==='wary' && B.mode==='campaign'; },
+  waryArm(B){
+    if(!B) return;
+    if(!this.isWary(B)){ B.wyOn=null; return; }
+    const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+    B.wyOn=on ? (this.seasonedAt(B) ? 'sea' : 'raw') : null;
+  },
+  wary(B){ return !this.isWary(B) || !B.wyOn ? 1 : B.wyOn==='sea' ? this.BRACEX : this.RAWX; },
+  waryNote(B, ok){
+    if(!ok || !this.isWary(B) || !B.wyOn) return;
+    if(B.wyOn==='raw'){ B.wyRaw=(B.wyRaw||0)+1; Anim.float(610, H-300, 'UNSEEN ×1.25', '#e0a65a', true); }
+    else { B.wySea=(B.wySea||0)+1; Anim.float(610, H-300, 'BRACED ×0.75', '#a9a9b8', true); }
+  },
+  waryTele(B){
+    if(!this.isWary(B)) return '';
+    const st=this.skilled(B), nm=this.skillName(B);
+    const say=!st ? 'this riddle ends in no knight skill: a right answer lands as usual.'
+      : this.seasonedAt(B) ? \`this riddle's skill, \${nm}, is seasoned ⚡ and it is braced for it: a right answer lands a quarter softer.\`
+      : \`this riddle's skill, \${nm}, is not seasoned yet, so it will not see it coming: a right answer lands a quarter harder.\`;
+    return \`<span id="eliteWaryTele" style="color:#e0a65a">🦔 <b>Wary</b>: \${say}</span>\`;
+  },
+  waryLine(B){
+    if(!this.isWary(B)) return '';
+    const r=B.wyRaw||0, sa=B.wySea||0, n=x=>!x ? 'no right answer' : x===1 ? 'one right answer' : x+' right answers';
+    const say=\`It was wary of your seasoned skills: \${n(r)} on a skill not yet seasoned landed a quarter harder, and \${n(sa)} on a seasoned one landed a quarter softer.\`;
+    return \`<div id="eliteWaryLine" style="color:#e0a65a;font-weight:800;margin-top:6px">🦔 \${say}</div>\`;
   },
 
 
@@ -16810,6 +16850,7 @@ const Battle = {
     this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
     this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
+    this.wyOn=null; this.wyRaw=0; this.wySea=0;   // and a wary elite has braced for no skill yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -17200,6 +17241,8 @@ const Battle = {
     if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }
     const gq=Elite.greenTele(this);
     if(gq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gq; tg.style.display='block'; }
+    const yq=Elite.waryTele(this);
+    if(yq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+yq; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -17453,6 +17496,7 @@ const Battle = {
     const weight = (this.rite ? 1/Math.max(2,this.rite.motes.length)
                  : Lesson.weight(this.lesson && this.lesson.format)) * (this.nudged ? 0.5 : 1);
     Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike
+    Elite.waryArm(this);   // and whether a wary elite is braced for this riddle's skill, read the same way
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
@@ -17567,7 +17611,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -17698,6 +17742,7 @@ const Battle = {
     Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride
     Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary
     Elite.greenNote(this, ok);   // and a green elite counts a right answer that landed harder on a seasoned skill
+    Elite.waryNote(this, ok);   // and a wary elite one that landed harder or softer
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -18164,6 +18209,7 @@ const Battle = {
           \${Elite.prideLine(this)}
           \${Elite.wearyLine(this)}
           \${Elite.greenLine(this)}
+          \${Elite.waryLine(this)}
           \${Reach.line(this)}
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
@@ -21249,11 +21295,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud, weary and green, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud, weary, green and wary, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green' && k!=='wary'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];

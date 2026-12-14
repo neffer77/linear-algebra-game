@@ -179,6 +179,7 @@ const SUITES = [
   require('./play/proudelite'), // a thirty-seventh twist: while the foe has more than half its health, a right answer lands half again as hard
   require('./play/wearyelite'), // a thirty-eighth twist: from the fourth riddle of the fight on, a right answer lands half again as hard
   require('./play/greenelite'), // a thirty-ninth twist: a right answer on a seasoned knight skill lands half again as hard
+  require('./play/wary'), // a fortieth twist: a right answer on a seasoned skill lands a quarter softer, on one not yet seasoned a quarter harder
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
