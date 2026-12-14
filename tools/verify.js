@@ -9836,12 +9836,41 @@ const arenaBoonNotes = (() => {
       want(hz.includes('<button class="btn" id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)" onclick="Arena.take(0)">') && hz.includes('<b>✨ Golden Whetstone</b>') && hz.includes('<br>Twice over: +25% weapon damage for this run</span>') && (hz.match(/✨ Golden/g) || []).length === 1 && (hz.match(/arenaGolden/g) || []).length === 1, 'gold drawn', hz);
       want(!Z.draftHtml([B('Whetstone'), B('Fury'), B('Tempo')]).includes('Golden') && !Z.draftHtml([B('Whetstone')]).includes('Twice over'), 'gold plain', 'a plain boon drawn gold');
       const ts = html.indexOf('  take(i){', as), te = html.indexOf('\n  },', ts);
-      const T = new Function('Game', 'Sfx', 'UI', 'return {' + html.slice(ts, te + 5) + ' nextWave(){ this.went=true; }};')({ save() {} }, { win() {} }, { toast: m => { T.said = m; } });
+      const T = new Function('Game', 'Sfx', 'UI', 'ArenaBoon', 'return {' + html.slice(ts, te + 5) + ' nextWave(){ this.went=true; }};')({ save() {} }, { win() {} }, { toast: m => { T.said = m; } }, ArenaBoon);
       Ar.mods = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 };
-      T.taken = ['Fury']; T.pending = dz; T.take(0);
-      want(T.taken.join() === 'Fury,Whetstone,Whetstone' && Ar.mods.dmg === 1.5 && T.went && T.pending === null && T.said === '⚔️ Golden Whetstone claimed, twice over.', 'gold taken', T.taken.join() + ' ' + Ar.mods.dmg + ' ' + T.said);
+      T.taken = ['Tempo']; T.pending = dz; T.take(0);
+      want(T.taken.join() === 'Tempo,Whetstone,Whetstone' && Ar.mods.dmg === 1.5 && T.went && T.pending === null && T.said === '⚔️ Golden Whetstone claimed, twice over.', 'gold taken', T.taken.join() + ' ' + Ar.mods.dmg + ' ' + T.said);
       T.taken = []; T.pending = [B('Fury')]; T.take(0); want(T.taken.join() === 'Fury' && T.said === '🔥 Fury claimed.', 'plain taken', T.taken.join() + ' ' + T.said);
       const t1 = Ar.taken; Ar.taken = ['Fury', 'Whetstone', 'Whetstone']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🔥 ⚔️×2', 'gold counted', ArenaBoon.fightTag({ mode: 'arena' })); Ar.taken = t1; }
+    // pairs: the boon that completes one says so, and taking it adds the pair's bonus once a run
+    { const B = n => BOONS.find(b => b.nm === n), P = ArenaBoon.PAIRS;
+      want(P.length === 4 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
+      want(new Set(P.flatMap(p => [p.a, p.b])).size === 8, 'pairs apart', 'a boon is in two pairs');
+      want(new Set(P.map(p => p.ic)).size === 4 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
+      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3] };
+      for (const p of P) { Ar.mods = m0(); const [k, d] = want0[p.nm]; const v0 = Ar.mods[k]; p.go();
+        want(Math.abs(Ar.mods[k] - v0 - d) < 1e-9 && Object.keys(Ar.mods).every(x => x === k || Ar.mods[x] === m0()[x]), 'pair go ' + p.nm, JSON.stringify(Ar.mods)); }
+      want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], []) === P[0] && ArenaBoon.pairWith(B('Whetstone'), ['Fury'], []) === P[0], 'pair either way', 'a pair made only one way round');
+      want(ArenaBoon.pairWith(B('Fury'), [], []) === null && ArenaBoon.pairWith(B('Fury'), ['Bulwark'], []) === null && ArenaBoon.pairWith(B('Fury'), ['Fury'], []) === null, 'pair needs partner', 'a pair made with no partner held');
+      want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], ['Keen Edge']) === null && ArenaBoon.pairWith(null, ['Whetstone'], []) === null && ArenaBoon.pairWith(B('Fury'), undefined, undefined) === null, 'pair once', 'a pair made twice');
+      want(ArenaBoon.pairWith(B('Leech'), ['Momentum'], []) === P[2] && ArenaBoon.pairWith(B('Vigour'), ['Bulwark', 'Bulwark'], []) === P[1] && ArenaBoon.pairWith(B('Tempo'), ['Avarice'], ['Keen Edge']) === P[3], 'pair each', 'a pair not made');
+      want(ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []) === '<span class="small arenaPair" style="font-weight:400;color:#c9a7ff"><br>🔗 With your ⚔️ Whetstone: 🗡️ Keen Edge, +8% critical chance</span>' && ArenaBoon.pairHtml(B('Fury'), [], []) === '', 'pair said', ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []));
+      want(ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []).includes('🔗 With your 🦇 Leech: 🌙 Bloodtide, Leech heals 2% more'), 'pair said back', ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []));
+      want(ArenaBoon.pairsLine([]) === '' && ArenaBoon.pairsLine(undefined) === '' && ArenaBoon.pairsLine(['Keen Edge', 'Bastion', 'Nonesuch']) === ' · 🔗 🗡️ Keen Edge, 🏰 Bastion', 'pairs line', ArenaBoon.pairsLine(['Keen Edge', 'Bastion']));
+      const p0 = Ar.pairs; Ar.pairs = ['Keen Edge'];
+      want(ArenaBoon.held(['Whetstone', 'Fury'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone, 🔥 Fury · 🔗 🗡️ Keen Edge</div>', 'pairs held', ArenaBoon.held(['Whetstone', 'Fury'], 0));
+      Ar.pairs = p0;
+      // taking the boon that completes a pair adds it once, says it, and names it after
+      const ts = html.indexOf('  take(i){', as), te = html.indexOf('\n  },', ts);
+      const T = new Function('Game', 'Sfx', 'UI', 'ArenaBoon', 'return {' + html.slice(ts, te + 5) + ' nextWave(){ this.went=true; }};')({ save() {} }, { win() {} }, { toast: m => { T.said = m; } }, ArenaBoon);
+      Ar.mods = m0(); T.taken = ['Whetstone']; T.pairs = []; T.pending = [B('Fury')]; T.take(0);
+      want(T.pairs.join() === 'Keen Edge' && Math.abs(Ar.mods.crit - .20) < 1e-9 && T.said === '🔥 Fury claimed. 🔗 🗡️ Keen Edge: +8% critical chance.', 'pair taken', T.said + ' ' + Ar.mods.crit);
+      T.pending = [B('Fury')]; T.take(0); T.pending = [B('Whetstone')]; T.take(0);
+      want(T.pairs.join() === 'Keen Edge' && Math.abs(Ar.mods.crit - .32) < 1e-9 && T.said === '⚔️ Whetstone claimed.', 'pair taken once', T.said + ' ' + Ar.mods.crit);
+      Ar.mods = m0(); T.taken = ['Tempo']; T.pairs = undefined; T.pending = [Object.assign({}, B('Avarice'), { golden: true, go() { B('Avarice').go(); B('Avarice').go(); } })]; T.take(0);
+      want(T.pairs.join() === 'Patient Purse' && Math.abs(Ar.mods.gold - 2.5) < 1e-9 && T.said === '💰 Golden Avarice claimed, twice over. 🔗 🪙 Patient Purse: +30% gold.', 'pair golden', T.said + ' ' + Ar.mods.gold);
+      Z.mods = m0(); Z.taken = ['Whetstone']; Z.pairs = []; const hp = Z.draftHtml([B('Fury'), B('Bulwark'), B('Supplies')]); Z.taken = []; Z.mods = undefined; Z.pairs = undefined;
+      want((hp.match(/arenaPair/g) || []).length === 1 && hp.indexOf('arenaPair') > hp.indexOf('Fury') && hp.indexOf('arenaPair') < hp.indexOf('Bulwark'), 'pair on button', hp); }
     // where a boon leaves the run: now → after, off the run's own numbers, twice over for a golden one
     { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 };
       const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer' };
@@ -9950,7 +9979,7 @@ const arenaBoonNotes = (() => {
       want(es > 0 && el > es && el - es < 80 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
       const fr = html.indexOf('  fresh(){'); want(fr > 0 && !/stake/i.test(html.slice(fr, html.indexOf('\n  },', fr))), 'stake not saved', 'the stake is saved'); }
     const AA = html.slice(as, ae);
-    want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
+    want(AA.includes('this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll, or keeps its pairs');
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
@@ -47582,7 +47611,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
-console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, and a clean wave can be staked on)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, four pairs of boons add a bonus, and a clean wave can be staked on)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

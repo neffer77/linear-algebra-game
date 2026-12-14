@@ -21354,11 +21354,36 @@ const ArenaBoon = {
     const parts=this.parts(taken);
     if(!parts.length) return '';
     const go=(taken||[]).includes('Momentum') && carry>0 ? ` · 🌊 a streak of ${carry} carries into the next wave` : '';
-    return `<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ${parts.join(', ')}${go}</div>`;
+    const pairs=typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';
+    return `<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ${parts.join(', ')}${pairs}${go}</div>`;
   },
-  /* The boons in the fight. Between waves the card named the boons held,
-     and the fight itself said nothing of them. The line under the scene now
-     shows each by its mark, a repeat counted, in an Arena fight only. */
+  /* Pairs. Four pairs of boons work together: the boon that completes one
+     says so on its button, and taking it adds the pair's own bonus once a
+     run, said as it lands and named on every cleared card after. A pair is
+     made once however many of either are taken. Nothing is saved. */
+  PAIRS:[
+    {a:'Whetstone', b:'Fury',     ic:'🗡️', nm:'Keen Edge', ds:'+8% critical chance', go(){ Arena.mods.crit += .08; }},
+    {a:'Bulwark',   b:'Vigour',   ic:'🏰', nm:'Bastion',   ds:'+5 defence',          go(){ Arena.mods.def += 5; }},
+    {a:'Leech',     b:'Momentum', ic:'🌙', nm:'Bloodtide', ds:'Leech heals 2% more', go(){ Arena.mods.leech += .02; }},
+    {a:'Avarice',   b:'Tempo',    ic:'🪙', nm:'Patient Purse', ds:'+30% gold',       go(){ Arena.mods.gold += .3; }}
+  ],
+  // the pair a boon would complete: its partner already held, the pair not yet made
+  pairWith(b, taken, made){
+    if(!b) return null;
+    const t=taken||[], m=made||[];
+    return this.PAIRS.find(p=>!m.includes(p.nm) && ((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))) || null;
+  },
+  pairHtml(b, taken, made){
+    const p=this.pairWith(b, taken, made);
+    if(!p) return '';
+    const o=p.a===b.nm ? p.b : p.a, ob=BOONS.find(x=>x.nm===o);
+    return `<span class="small arenaPair" style="font-weight:400;color:#c9a7ff"><br>🔗 With your ${ob?ob.ic+' ':''}${o}: ${p.ic} ${p.nm}, ${p.ds}</span>`;
+  },
+  pairsLine(made){
+    const ps=(made||[]).map(n=>this.PAIRS.find(p=>p.nm===n)).filter(Boolean);
+    return ps.length ? ` · 🔗 ${ps.map(p=>p.ic+' '+p.nm).join(', ')}` : '';
+  },
+
   /* Where a boon leaves the run. A boon that moves one of the run's numbers
      says on its button where that number stands now and where taking it
      leaves it, read off the run's own mods (twice over for a golden one),
@@ -21403,6 +21428,9 @@ const ArenaBoon = {
     out[i]={ic:b.ic, nm:b.nm, ds:b.ds, golden:true, go(){ b.go(); b.go(); }};
     return out;
   },
+  /* The boons in the fight. Between waves the card named the boons held,
+     and the fight itself said nothing of them. The line under the scene now
+     shows each by its mark, a repeat counted, in an Arena fight only. */
   fightTag(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined') return '';
     const t=(Arena.taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
@@ -21437,7 +21465,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null;
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21675,7 +21703,7 @@ const Arena = {
         <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
         ${d.map((b,i)=>`<button class="btn"${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(${i})">
           <span style="font-size:18px">${b.ic}</span> <b>${b.golden?'✨ Golden ':''}${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}</button>`).join('')}
+          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>`).join('')}
         ${this.rerolled?'':`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>`}
       </div>`;
   },
@@ -21694,10 +21722,13 @@ const Arena = {
     const b=this.pending&&this.pending[i];
     if(!b) return;
     this.pending=null;
+    const pair=ArenaBoon.pairWith(b, this.taken, this.pairs);   // read before it is held
     (this.taken=this.taken||[]).push(b.nm);
     if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over
-    b.go(); Game.save(); Sfx.win();
-    UI.toast(`${b.ic} ${b.golden?'Golden ':''}${b.nm} claimed${b.golden?', twice over':''}.`);
+    b.go();
+    if(pair){ pair.go(); (this.pairs=this.pairs||[]).push(pair.nm); }
+    Game.save(); Sfx.win();
+    UI.toast(`${b.ic} ${b.golden?'Golden ':''}${b.nm} claimed${b.golden?', twice over':''}.${pair?` 🔗 ${pair.ic} ${pair.nm}: ${pair.ds}.`:''}`);
     this.nextWave();
   },
 

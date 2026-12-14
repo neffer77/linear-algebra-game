@@ -13,6 +13,7 @@
  * Five clean waves in a row, each without a miss, earn the Unbroken title.
  * One draft in four gilds a boon, taken twice over and counted twice.
  * A boon that moves a number says on its button where the run's number goes.
+ * Four pairs of boons add a bonus once a run; Momentum and Leech make Bloodtide.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  */
 'use strict';
@@ -53,14 +54,14 @@ module.exports = {
       Arena.pending = [B('Momentum'), B('Whetstone'), B('Fury')]; Arena.take(0);
       Arena.pending = [B('Leech'), B('Whetstone'), B('Fury')]; Arena.take(0);
       Battle.beastLeft = 0; Battle.nextQuestion();
-      return { taken: Arena.taken.join(), keep: Arena.mods.keep, leech: Arena.mods.leech, wave: Arena.wave, mode: Battle.mode };
+      return { taken: Arena.taken.join(), pairs: Arena.pairs.join(), keep: Arena.mods.keep, leech: Arena.mods.leech, wave: Arena.wave, mode: Battle.mode };
     });
-    t.ok('both boons are taken and held for the run', took.taken === 'Momentum,Leech' && took.keep === true && Math.abs(took.leech - .03) < 1e-9 && took.mode === 'arena', JSON.stringify(took));
+    t.ok('both boons are taken and held for the run, and together make the Bloodtide pair', took.taken === 'Momentum,Leech' && took.pairs === 'Bloodtide' && took.keep === true && Math.abs(took.leech - .05) < 1e-9 && took.mode === 'arena', JSON.stringify(took));
 
     const line = await t.ev(() => { const e = document.getElementById('comboTxt'); return { text: e ? e.textContent : '', fits: !!e && e.getBoundingClientRect().right <= innerWidth + 1 }; });
     t.ok('the line under the fight shows the boons held by their marks', line.text.includes('  ·  🎁 🌊 🦇') && line.fits, JSON.stringify(line));
     let h = await right(t, 100, 200);
-    t.ok('a right answer at half health heals 3% of maximum health', h.hp === 106 && h.max === 200, JSON.stringify(h));
+    t.ok('a right answer at half health heals 3% of maximum health, and 2% more with Bloodtide', h.hp === 110 && h.max === 200, JSON.stringify(h));
     h = await right(t, 199, 200);
     t.ok('one short of full heals only to full', h.hp === 200, JSON.stringify(h));
     h = await right(t, 200, 200);
@@ -76,7 +77,7 @@ module.exports = {
       return { text: e ? e.innerText.trim() : null, fits: !!e && b.right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1,
         draft: (Arena.pending || []).map(x => x.nm), held, leechOffered: ArenaBoon.offer(Arena.taken).some(x => x.nm === 'Leech') };
     });
-    t.ok('the cleared card names the boons taken and the streak Momentum carries, on a phone', card.text === '🎁 Your boons this run: 🌊 Momentum, 🦇 Leech · 🌊 a streak of 5 carries into the next wave' && card.fits && card.wide, JSON.stringify(card));
+    t.ok('the cleared card names the boons taken and the streak Momentum carries, on a phone', card.text === '🎁 Your boons this run: 🌊 Momentum, 🦇 Leech · 🔗 🌙 Bloodtide · 🌊 a streak of 5 carries into the next wave' && card.fits && card.wide, JSON.stringify(card));
     t.ok('Momentum is not offered again once held, and Leech is', card.draft.length === 3 && !card.draft.includes('Momentum') && card.held === 0 && card.leechOffered, JSON.stringify(card));
     const next = await t.ev(() => { Arena.pending = null; Arena.nextWave(); return { combo: Battle.combo, wave: Arena.wave }; });
     t.ok('the next wave starts on the streak the last one ended on', next.combo === 5 && next.wave === 4, JSON.stringify(next));
