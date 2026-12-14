@@ -1,58 +1,34 @@
 {
-  "change": "Nearest to seasoned in the Tome",
+  "change": "Strand counts in the Tome",
   "mutations": [
     {
-      "name": "ties go to the last",
-      "find": "(!best || r.c>best.c)) best=r;",
-      "replace": "(!best || r.c>=best.c)) best=r;",
+      "name": "strand counts whole list",
+      "find": "const t=this.tally([x]);",
+      "replace": "const t=this.tally();",
       "run": "verify"
     },
     {
-      "name": "seasoned named nearest",
-      "find": "if(r.learned && !r.seasoned && (!best",
-      "replace": "if(r.learned && (!best",
+      "name": "tick on any",
+      "find": "${t.got===t.all?' ✓':''}",
+      "replace": "${t.got?' ✓':''}",
       "run": "verify"
     },
     {
-      "name": "locked named nearest",
-      "find": "if(r.learned && !r.seasoned && (!best",
-      "replace": "if(!r.seasoned && (!best",
+      "name": "seasoned dropped from strand",
+      "find": "${t.sea?` · ${t.sea} ⚡`:''}${t.got===t.all",
+      "replace": "${t.got===t.all",
       "run": "verify"
     },
     {
-      "name": "least strikes named",
-      "find": "(!best || r.c>best.c)) best=r;",
-      "replace": "(!best || r.c<best.c)) best=r;",
-      "run": "verify"
-    },
-    {
-      "name": "part strike rounds down",
-      "find": "Object.assign({left:Math.floor(3-best.c)+1}, best)",
-      "replace": "Object.assign({left:Math.ceil(3-best.c)}, best)",
-      "run": "verify"
-    },
-    {
-      "name": "one more said as 1",
-      "find": "${n.left===1?'one more true strike':n.left+' more true strikes'}",
-      "replace": "${n.left+' more true strikes'}",
-      "run": "verify"
-    },
-    {
-      "name": "practise the wrong topic",
-      "find": "onclick=\"Competency.practise('${n.k}')\">⚔️ Practise ${nm}",
-      "replace": "onclick=\"Competency.practise('powerRule')\">⚔️ Practise ${nm}",
-      "run": "verify"
-    },
-    {
-      "name": "line dropped from the Tome",
-      "find": "      this.nextHtml(S)+\n",
-      "replace": "      ''+\n",
+      "name": "strand count dropped",
+      "find": "${x.name}${this.strandTally(x)}</div>",
+      "replace": "${x.name}</div>",
       "run": "verify"
     },
     {
       "name": "no style",
-      "find": ".skNext{margin:8px 0;",
-      "replace": ".skNxt{margin:8px 0;",
+      "find": ".skStrandN{float:right;",
+      "replace": ".skStrandM{float:right;",
       "run": "verify"
     }
   ]
