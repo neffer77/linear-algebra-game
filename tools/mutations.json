@@ -1,52 +1,64 @@
 {
- "change": "Disguise and Forge for u-substitution",
+ "change": "Wheel Turn and Mirror Ward, backwards",
  "mutations": [
   {
-   "name": "the power never rises",
-   "find": "const {n, a}=s, m=n+1, I=",
-   "replace": "const {n, a}=s, m=n, I=",
+   "name": "sin turns back to plain cos",
+   "find": "turned=fn==='sin' ? '−cos' : 'sin'",
+   "replace": "turned=fn==='sin' ? 'cos' : 'sin'",
    "run": "verify"
   },
   {
-   "name": "the 2x is kept after du",
-   "find": "{act:'checkoff', toks:[I, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}]",
-   "replace": "{act:'checkoff', toks:[I, D, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}]",
+   "name": "the red minus left off",
+   "find": "...(red ? [{k:'sg', t:'−', cls:'sgn redm'}] : [])",
+   "replace": "...(red ? [{k:'sg', t:'−', cls:'sgn'}] : [])",
    "run": "verify"
   },
   {
-   "name": "the cloak never falls",
-   "find": "{act:'unveil', toks:[...top([lp, IN, rp, PW(m)]), q]",
-   "replace": "{act:'unveil', toks:[...top([U, PW(m)]), q]",
+   "name": "the wheel does not turn",
+   "find": "const after=trig ? body(fn==='sin' ? 'cos' : 'sin', fn==='sin') : body()",
+   "replace": "const after=trig ? body(fn, false) : body()",
    "run": "verify"
   },
   {
-   "name": "the + C is drawn inside the fraction",
-   "find": "T.filter(k=>k.row!=='b' && k.row!=='r').map(span)",
-   "replace": "T.filter(k=>k.row!=='b').map(span)",
+   "name": "the slope multiplied in front",
+   "find": "const q={k:'q', t:String(k), cls:'num link', row:'b'}",
+   "replace": "const q={k:'q', t:String(k), cls:'num link', row:'t'}",
    "run": "verify"
   },
   {
-   "name": "the + C is lost from the words",
-   "find": "/${side('b')}${side('r')}`;",
-   "replace": "/${side('b')}`;",
+   "name": "divided by the next number",
+   "find": "const q={k:'q', t:String(k), cls:'num link', row:'b'}",
+   "replace": "const q={k:'q', t:String(k+1), cls:'num link', row:'b'}",
    "run": "verify"
   },
   {
-   "name": "the cloak names another u",
-   "find": "cap:`Cloak the inside: u = x² + ${a}.`",
-   "replace": "cap:`Cloak the inside: u = 2x.`",
+   "name": "the + C drawn inside the fraction",
+   "find": "C={k:'pc', t:' + C', cls:'clasp', row:'r'};\n    return [\n      trig",
+   "replace": "C={k:'pc', t:' + C', cls:'clasp'};\n    return [\n      trig",
    "run": "verify"
   },
   {
-   "name": "the substitution riddle wears no disguise",
-   "find": "    strike:{kind:'usub', n, a},",
+   "name": "the shield beat left out",
+   "find": "      {act:'shield', toks:[...top(after), q, C], cap:'The + C shield settles on.',\n        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},\n      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}",
+   "replace": "      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}",
+   "run": "verify"
+  },
+  {
+   "name": "the trig integral drops its strike",
+   "find": "    strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "the disguise is played as a plain forge",
-   "find": " : s.kind==='usub' ? this.usub(s) : this.beats(s.t)",
-   "replace": " : s.kind==='usub' ? this.forge({c:s.n+1, n:s.n}) : this.beats(s.t)",
+   "name": "the eˣ integral plays the wheel",
+   "find": "strike:{kind:'iexp', k},   // the mirror, run backwards",
+   "replace": "strike:{kind:'itrig', k, fn:'sin'},   // the mirror, run backwards",
+   "run": "verify"
+  },
+  {
+   "name": "the panel plays the forge instead",
+   "find": "s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : ",
+   "replace": "s.kind==='itrig' || s.kind==='iexp' ? this.forge({c:2, n:1}) : ",
    "run": "verify"
   }
  ]
