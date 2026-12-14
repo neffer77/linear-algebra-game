@@ -1,63 +1,63 @@
 {
-  "change": "Diagonal Watch: triangular eigenvalues come alive",
+  "change": "The Frozen Rider: partial derivatives come alive",
   "mutations": [
     {
-      "name": "lambda added",
-      "find": "f=l=>`(${neg(l)} − λ)`;",
-      "replace": "f=l=>`(${neg(l)} + λ)`;",
+      "name": "no double",
+      "find": "toks:[tk(`${a}x²y → ${2*a}xy`, 'fA')]",
+      "replace": "toks:[tk(`${a}x²y → ${a}xy`, 'fA')]",
       "run": "verify"
     },
     {
-      "name": "b counted",
-      "find": "toks:[tk(`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, 'dL')]",
-      "replace": "toks:[tk(`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·1`, 'dL')]",
+      "name": "y dropped",
+      "find": "toks:[tk(`${2*a}xy ${sg} ${lin(ac, 'y³')}`, 'fz', 'num gold')]",
+      "replace": "toks:[tk(`${2*a}x ${sg} ${lin(ac, 'y³')}`, 'fz', 'num gold')]",
       "run": "verify"
     },
     {
-      "name": "first root flipped",
-      "find": "toks:[tk(`${neg(l1)} − λ = 0,  λ = ${neg(l1)}`, 'dA')]",
-      "replace": "toks:[tk(`${neg(l1)} − λ = 0,  λ = ${neg(-l1)}`, 'dA')]",
+      "name": "struck in y",
+      "find": "toks:[tk(`${lin(ac, 'xy³')} → ${lin(ac, 'y³')}`, 'fB')]",
+      "replace": "toks:[tk(`${lin(ac, 'xy³')} → ${lin(3*ac, 'xy²')}`, 'fB')]",
       "run": "verify"
     },
     {
-      "name": "second root is first",
-      "find": "toks:[tk(`${neg(l2)} − λ = 0,  λ = ${neg(l2)}`, 'dB')]",
-      "replace": "toks:[tk(`${neg(l2)} − λ = 0,  λ = ${neg(l1)}`, 'dB')]",
+      "name": "sign lost",
+      "find": "const {a, c}=s, sg=c<0 ? '−' : '+', ac=Math.abs(c), tk=(x, k='fz'",
+      "replace": "const {a, c}=s, sg='+', ac=Math.abs(c), tk=(x, k='fz'",
       "run": "verify"
     },
     {
-      "name": "blow unsorted",
-      "find": "toks:[tk(`${neg(lo)} and ${neg(hi)}`, 'dw', 'num gold')]",
-      "replace": "toks:[tk(`${neg(l1)} and ${neg(l2)}`, 'dw', 'num gold')]",
+      "name": "frozen wrong",
+      "find": "toks:[tk(`(${a}y)·x² ${sg} (${lin(ac, 'y³')})·x`, 'fZ')]",
+      "replace": "toks:[tk(`(${a})·x²y ${sg} (${lin(ac, 'y³')})·x`, 'fZ')]",
       "run": "verify"
     },
     {
-      "name": "matrix below diagonal",
-      "find": "toks:[l1, b, 0, l2].map(",
-      "replace": "toks:[l1, 0, b, l2].map(",
+      "name": "line wrong",
+      "find": "toks:[tk(`f(x, y) = ${a}x²y ${sg} ${lin(ac, 'xy³')}`)]",
+      "replace": "toks:[tk(`f(x, y) = ${a}x²y ${sg} ${lin(ac, 'xy²')}`)]",
       "run": "verify"
     },
     {
-      "name": "falls caption",
-      "find": "cap:`The ${b} meets a 0 and falls.`",
-      "replace": "cap:`The ${b+1} meets a 0 and falls.`",
+      "name": "strike caption",
+      "find": "cap:`The 2 strikes: ${a}x² → ${2*a}x.`",
+      "replace": "cap:`The 2 strikes: ${a}x² → ${a+2}x.`",
       "run": "verify"
     },
     {
-      "name": "guard caption",
-      "find": "cap:`First guard stands: λ = ${neg(l1)}.`",
-      "replace": "cap:`First guard stands: λ = ${neg(l2)}.`",
+      "name": "strike coefficient",
+      "find": "strike:{kind:'pdx', a, c}",
+      "replace": "strike:{kind:'pdx', a, c:-c}",
       "run": "verify"
     },
     {
       "name": "kind label",
-      "find": "eig2:'⚓ Diagonal Watch'",
-      "replace": "eig2:'⚓ The Watch'",
+      "find": "pdx:'🧊 The Frozen Rider'",
+      "replace": "pdx:'🧊 Frozen Rider'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='eig2' ? this.diagonalWatch(s) : ",
+      "find": "s.kind==='pdx' ? this.frozenRider(s) : ",
       "replace": "",
       "run": "verify"
     }
