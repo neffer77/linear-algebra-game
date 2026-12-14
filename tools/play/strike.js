@@ -15,7 +15,7 @@
  * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
  * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
  * as the Temper, a 3×3 determinant as the Fallen Guard, a projection as the Sun Shadow and a
- * cross product as Crossed Blades in three.
+ * cross product as Crossed Blades in three, and a linear combination as the Banner March.
  * Nothing new is saved.
  */
 'use strict';
@@ -505,7 +505,15 @@ module.exports = {
       ['cross', 'Crossed Blades, in three', 'Cross ▶', ({ u, v }) => {
         const V = w => `⟨${w.map(x => x === null ? '?' : nm(x)).join(', ')}⟩`, o = [0, 1, 2].map(j => u[(j + 1) % 3] * v[(j + 2) % 3] - u[(j + 2) % 3] * v[(j + 1) % 3]), line = `${V(u)} × ${V(v)}`;
         return [line, [`${line} = ${V([o[0], null, null])}`, `${line} = ${V([o[0], o[1], null])}`, `${line} = ${V(o)}`, V(o)]];
-      }, 'each slot of the answer crosses the other two, one slot at a time']]) {
+      }, 'each slot of the answer crosses the other two, one slot at a time'],
+      ['vecCombo', 'Banner March', 'Scale ▶', ({ a, b, u, v }) => {
+        const V = w => `⟨${w.map(x => x === null ? '?' : nm(x)).join(', ')}⟩`, au = u.map(x => a * x), bv = v.map(x => b * x), o = au.map((x, j) => x - bv[j]), ln = `${V(au)} − ${V(bv)}`;
+        return [`${a}${V(u)} − ${b}${V(v)}`, [`${V(au)} − ${b}${V(v)}`, ln, `${ln} = ${V([o[0], null])}`, `${ln} = ${V(o)}`, V(o)]];
+      }, 'each banner is stretched by its number, then the slots march, the second taken away'],
+      ['proj', 'Sun Shadow, its length', 'Reach ▶', ({ u, v, n }) => {
+        const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], g = (p, q) => q ? g(q, p % q) : Math.abs(p), f = g(dp, n), ans = n / f === 1 ? nm(dp / f) : `${nm(dp / f)}/${n / f}`;
+        return [`${V(u)} onto ${V(v)}`, [`${nm(dp)}/?`, `${nm(dp)}/${n}`, ...(f > 1 ? [ans] : []), ans]];
+      }, 'u reaches along v and the reach is shared out over the length of v']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);

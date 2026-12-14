@@ -2675,6 +2675,7 @@ vecCombo(d){
   return {topic:'Linear Combination',
     q:\`u = \${vecR(u)}, v = \${vecR(v)}<br>\${a}u − \${b}v = ?\`,
     a:vecR(s),
+    strike:{kind:'combo', a, b, u, v},   // the banner march
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     figAnswer:{kind:'plane', caption:'Scale each arrow first, then add them tip to tail.',
       vecs:[{v:[a*u[0],a*u[1]],col:'#5aa9e6',label:a+'u'},
@@ -3018,6 +3019,7 @@ proj(){
     figAnswer:{kind:'plane', proj:true, caption:'Gold is u&rsquo;s shadow on the line through v.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     a: rat(dp,t[2]),
+    strike:{kind:'sproj', u, v, n:t[2]},   // the sun shadow's length
     d:[[rat(dp,t[2]*t[2]),'that divides by ‖v‖², which is the coefficient for the vector projection, not the scalar one'],
        [neg(dp),'that is just u·v — it still needs dividing by the length of v'],
        [rat(t[2],dp),'the fraction is upside down'],
@@ -9309,6 +9311,45 @@ const Strike = {
       {act:'blow', toks:this.vt(pr, 'o', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is the shadow.'}
     ];
   },
+  /* A scalar projection as the Sun Shadow's length: u's reach along v over
+     v's own length, cut down to lowest terms when it can be. */
+  shadowLength(s){
+    const {u, v, n}=s, dp=u[0]*v[0]+u[1]*v[1], g=gcd(Math.abs(dp), n), p=dp/g, q=n/g, P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const fr=(t, b, lit)=>b===null ? [{k:'dp', t:neg(t), cls:'num gold'}]
+      : [{k:'dp', t:neg(t), cls:'num gold', row:'t'}, {k:'nn', t:b===0 ? '?' : String(b), cls:'num '+(b===0 ? 'dim' : lit ? 'gold' : ''), row:'b'}];
+    const end=q===1 ? fr(p, null) : fr(p, q, true);
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'on', t:' onto ', cls:'sgn'}, ...this.vt(v, 'v', -1, 'gold')], cap:'How long is u\\'s shadow on v?',
+        why:'The sun shines straight down onto the line through v. The scalar projection is how long u\\'s shadow is there, and its sign says which way it falls.'},
+      {act:'reach', toks:fr(dp, 0), cap:\`Reach: u · v = \${neg(dp)}.\`,
+        why:\`u · v measures how far u reaches along v: \${neg(u[0])}·\${P(v[0])} + \${P(u[1])}·\${P(v[1])} = \${neg(dp)}.\`},
+      {act:'measure', toks:fr(dp, n, true), cap:\`Measure: ‖v‖ = \${n}.\`,
+        why:\`The reach is shared out over v's own length, √(\${P(v[0])}² + \${P(v[1])}²) = √\${n*n} = \${n}, so a long v does not stretch the shadow.\`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:\`Cut by \${g}: \${neg(dp)}/\${n} = \${q===1 ? neg(p) : neg(p)+'/'+q}.\`,
+        why:\`\${neg(dp)} and \${n} share a factor of \${g}, so the fraction cuts down to \${q===1 ? neg(p) : neg(p)+'/'+q}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the shadow\\'s signed length.'}
+    ];
+  },
+  /* A linear combination as the Banner March: each banner is stretched by its
+     number first, then the two march together slot by slot. */
+  combo(s){
+    const {a, b, u, v}=s, au=u.map(x=>a*x), bv=v.map(x=>b*x), out=au.map((x, i)=>x-bv[i]), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const nth=['First', 'Second'], eq={k:'eq', t:' = ', cls:'sgn'}, mn={k:'mn', t:' − ', cls:'sgn redm'};
+    const head=(n, lit)=>[...(n>0 ? this.vt(au, 'u', lit, n===1 ? 'gold' : '') : [{k:'ca', t:String(a), cls:'num gold'}, ...this.vt(u, 'u', -1)]), mn,
+      ...(n>1 ? this.vt(bv, 'v', lit, n===2 ? 'gold' : '') : [{k:'cb', t:String(b), cls:'num gold'}, ...this.vt(v, 'v', -1)])];
+    const res=k=>this.vt(out.map((x, i)=>i<k ? x : null), 'o', -1, 'gold');
+    return [
+      {act:'line', toks:head(0, -1), cap:'Stretch each banner, then march.',
+        why:\`A linear combination scales each arrow first, then marches them together slot by slot. Here \${b}v is taken away, so each of its slots is subtracted.\`},
+      {act:'scale', at:0, toks:head(1, -1), cap:\`Stretch u by \${a}: \${vecR(au)}.\`,
+        why:\`\${a} strikes each slot of u: \${a}·\${P(u[0])} = \${neg(au[0])} and \${a}·\${P(u[1])} = \${neg(au[1])}.\`},
+      {act:'scale', at:1, toks:head(2, -1), cap:\`Stretch v by \${b}: \${vecR(bv)}.\`,
+        why:\`\${b} strikes each slot of v: \${b}·\${P(v[0])} = \${neg(bv[0])} and \${b}·\${P(v[1])} = \${neg(bv[1])}.\`},
+      ...[0, 1].map(i=>({act:'march', at:i, toks:[...head(3, i), eq, ...res(i+1)], cap:\`\${nth[i]} slots: \${neg(au[i])} − \${P(bv[i])} = \${neg(out[i])}.\`,
+        why:\`The \${nth[i].toLowerCase()} slots march together, v's slot taken away: \${neg(au[i])} minus \${neg(bv[i])} is \${neg(out[i])}.\`})),
+      {act:'blow', toks:res(2), plain:true, cap:'Rally, and strike home!', why:'That arrow is the combination.'}
+    ];
+  },
   /* The cross product as Crossed Blades in three: each slot of the answer
      leaves its own place out and crosses the other two, gold down, red up. */
   crossBlades(s){
@@ -9343,14 +9384,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9490,14 +9531,21 @@ const Strike = {
       await Promise.all(down.map(el=>this.anim(el, [{transform:'rotate(0) translateY(0)', opacity:1},{transform:'rotate(70deg) translateY(6px)', opacity:.35}], {duration:260, easing:'ease-in', fill:'forwards'})));
     }
     else if(to.act==='reach'){
-      // u reaches along v
-      await this.lunge(st.querySelector('[data-k="dp"]'), st.querySelector('[data-k="vl"]'), true);
-    } else if(to.act==='ground') Sfx.play(330,.14,'sine',.04);
-    else if(to.act==='shade' || to.act==='cast'){
-      // the light drops: the shadow settles along v
-      Sfx.play(to.act==='shade' ? 587 : 880,.12,'triangle',.04);
-      const el=st.querySelector(to.act==='shade' ? '[data-k="c"]' : '[data-k="ol"]');
-      if(el) await this.anim(el, [{transform:'translateY(-14px)', opacity:.3},{transform:'translateY(0)', opacity:1}], {duration:300, easing:'ease-out'});
+      // u reaches along v: each slot of u leans into its partner
+      for(const i of [0, 1]) await this.lunge(st.querySelector(\`[data-k="u\${i}"]\`), st.querySelector(\`[data-k="v\${i}"]\`), true);
+    } else if(to.act==='ground' || to.act==='cut') Sfx.play(to.act==='cut' ? 440 : 330,.14,'sine',.04);
+    else if(to.act==='scale'){
+      // the number strikes its banner
+      await this.lunge(st.querySelector(\`[data-k="\${to.at ? 'cb' : 'ca'}"]\`), st.querySelector(\`[data-k="\${to.at ? 'vl' : 'ul'}"]\`), true);
+    }
+    else if(to.act==='shade'){
+      // the ground cleaves into the reach
+      Sfx.play(587,.12,'triangle',.04);
+      await this.lunge(st.querySelector('[data-k="nn"]'), st.querySelector('[data-k="dp"]'), false);
+    } else if(to.act==='cast'){
+      // the light drops and the count strikes v: the shadow is cast
+      Sfx.play(880,.12,'triangle',.04);
+      await this.lunge(st.querySelector('[data-k="c"]'), st.querySelector('[data-k="vl"]'), true);
     } else if(to.act==='cross'){
       // the gold pair slashes down, then the red pair slashes up
       const j=(to.at+1)%3, l=(to.at+2)%3;
