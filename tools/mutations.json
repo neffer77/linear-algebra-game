@@ -1,64 +1,64 @@
 {
- "change": "Temper and Fallen Guard: unit vectors and 3×3 determinants as moving symbols",
+ "change": "Sun Shadow and Crossed Blades in three: projections and cross products as moving symbols",
  "mutations": [
   {
-   "name": "the temper divides by the square instead of the length",
-   "find": "n=Math.round(Math.sqrt(q[0]+q[1])), P=x=>x<0",
-   "replace": "n=q[0]+q[1], P=x=>x<0",
+   "name": "the shadow divides by the length instead of v · v",
+   "find": "k=Math.round(dp/nn), pr=v.map(x=>k*x)",
+   "replace": "k=Math.round(dp/Math.sqrt(nn)), pr=v.map(x=>k*x)",
    "run": "verify"
   },
   {
-   "name": "the measure beat drops its closing bars",
-   "find": "{k:'nr', t:'‖', cls:'sgn'}, {k:'eq', t:' = ', cls:'sgn'}, {k:'n', t:String(n)",
-   "replace": "{k:'eq', t:' = ', cls:'sgn'}, {k:'n', t:String(n)",
+   "name": "the ground is laid before its beat",
+   "find": "cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}",
+   "replace": "cls:'num gold', row:'b'}",
    "run": "verify"
   },
   {
-   "name": "the temper puts the length on top of the fraction",
-   "find": "{k:'n', t:String(n), cls:'num gold', row:'b'}], cap:`Temper",
-   "replace": "{k:'n', t:String(n), cls:'num gold', row:'t'}], cap:`Temper",
+   "name": "the reach drops the minus off the dot product",
+   "find": "{k:'dp', t:neg(dp), cls:'num'+(top ? ' gold' : ''), row:'t'}",
+   "replace": "{k:'dp', t:String(Math.abs(dp)), cls:'num'+(top ? ' gold' : ''), row:'t'}",
    "run": "verify"
   },
   {
-   "name": "the guard's minor crosses the wrong pair",
-   "find": "return p*w-q*r; }), t=mv",
-   "replace": "return p*w+q*r; }), t=mv",
+   "name": "the shadow is cast along u",
+   "find": "{k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:`Cast",
+   "replace": "{k:'eq', t:' = ', cls:'sgn'}, ...this.vt(u.map(x=>k*x), 'o', -1, 'gold')], cap:`Cast",
    "run": "verify"
   },
   {
-   "name": "the guard's signs run + + +",
-   "find": "sum=t[0]-t[1]+t[2];\n    const M=j=>",
-   "replace": "sum=t[0]+t[1]+t[2];\n    const M=j=>",
+   "name": "the shadow never says it points back",
+   "find": "copies of v${k<0 ? ', pointing back the other way' : ''}",
+   "replace": "copies of v",
    "run": "verify"
   },
   {
-   "name": "the fallen column stays lit",
-   "find": "r===0 || c===j ? ' dim' : ' link'",
-   "replace": "r===0 ? ' dim' : ' link'",
+   "name": "each slot crosses the wrong way round",
+   "find": "return u[j]*v[l]-u[l]*v[j]; }), P=x=>x<0",
+   "replace": "return u[l]*v[j]-u[j]*v[l]; }), P=x=>x<0",
    "run": "verify"
   },
   {
-   "name": "the middle term is not taken away in red",
-   "find": "cls:j===1 ? 'sgn redm' : 'sgn'}] : [])",
-   "replace": "cls:'sgn'}] : [])",
+   "name": "the red pair is lit gold",
+   "find": "(n==='u' ? m===j : m===l) ? ' gold' : ' redm'",
+   "replace": "' gold'",
    "run": "verify"
   },
   {
-   "name": "the guard is drawn as a 2×2",
-   "find": "length===9 ? ' m3' : ''",
-   "replace": "length===99 ? ' m3' : ''",
+   "name": "the answer lands all at once",
+   "find": "toks:[...head(i), eq, ...res(i+1)], cap:`${nth[i]}:",
+   "replace": "toks:[...head(i), eq, ...res(3)], cap:`${nth[i]}:",
    "run": "verify"
   },
   {
-   "name": "only two guards fall",
-   "find": "[0, 1, 2].forEach(j=>{\n      const [p, q, r, w]=minor(j);",
-   "replace": "[0, 1].forEach(j=>{\n      const [p, q, r, w]=minor(j);",
+   "name": "the slot's own entries are not dimmed",
+   "find": "m===i ? ' dim' : (n==='u'",
+   "replace": "m===i ? '' : (n==='u'",
    "run": "verify"
   },
   {
-   "name": "the panel tempers the blade as a length",
-   "find": "s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : this.beats(s.t), last=B[B.length-1];\n    last.cap",
-   "replace": "s.kind==='unit' ? this.shields(s) : s.kind==='det3' ? this.guard(s) : this.beats(s.t), last=B[B.length-1];\n    last.cap",
+   "name": "the panel crosses the blades as a 2×2",
+   "find": "s.kind==='cross' ? this.crossBlades(s) : this.beats(s.t)",
+   "replace": "s.kind==='cross' ? this.duels(s) : this.beats(s.t)",
    "run": "verify"
   }
  ]
