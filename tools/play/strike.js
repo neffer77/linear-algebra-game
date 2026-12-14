@@ -768,7 +768,11 @@ module.exports = {
         return [`${row(a, b, p)},  ${row(c, e, q)}`, []];
       }, 'the x ranks are matched and clash away, y stands alone, and y is carried back for x'],
       ['rank', 'Two Riders', 'Cross ▶', ({ c1, c2 }) => [`col 1 = (${nm(c1[0])}, ${nm(c1[1])}),  col 2 = (${nm(c2[0])}, ${nm(c2[1])})`, []],
-        'the columns ride out, the blades cross to weigh the parallelogram they span, and a flat one shows a follower']]) {
+        'the columns ride out, the blades cross to weigh the parallelogram they span, and a flat one shows a follower'],
+      ['critical', 'Level Ground', 'The 3 ▶', ({ a, b }) => {
+        const br = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+        return [`f′(x) = 3${br(a)}${br(b)}`, ['3 ≠ 0', `${br(a).slice(1, -1)} = 0,  x = ${nm(a)}`]];
+      }, 'the 3 never falls, and each bracket falls at its own x, where the ground lies level']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
