@@ -5254,6 +5254,7 @@ const skillCallNotes = (() => {
     const byName = {}; for (const k of keys) (byName[T.kinds(k).map(x => KINDS[x]).join()] = byName[T.kinds(k).map(x => KINDS[x]).join()] || []).push(k);
     const twins = Object.values(byName).filter(g => g.length > 1).flat();
     want(twins.length >= 4, 'trial twins', 'no two topics share a skill to test the trial with');
+    const flaw = [0, 0];
     for (let round = 0; round < 120; round++) {
       G.s.topicStats = {}; for (const k of round % 3 === 0 ? twins : keys) if (round % 3 === 0 || R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
       const met = Object.keys(G.s.topicStats);
@@ -5272,7 +5273,7 @@ const skillCallNotes = (() => {
         for (let guard = 0; r.i < r.B.length - 1; guard++) {
           if (guard > 40) { want(false, 'trial stuck', `round ${round}: skill ${at + 1} never reaches its end`); break; }
           const bs = page.skCall.btns; let slip = false;
-          if (R() < 0.3) { T.pick(r, bs.find(b => b.dataset.ok === '0')); slip = true; }
+          if (round % 5 === 2 ? at === 0 && guard === 0 : round % 5 !== 1 && R() < 0.3) { T.pick(r, bs.find(b => b.dataset.ok === '0')); slip = true; }   // every fifth round called clean through, the next with one slip alone
           T.pick(r, bs.find(b => b.dataset.ok === '1')); moves++; if (!slip) first++;
         }
         const end = page.skCall.innerHTML;
@@ -5284,12 +5285,14 @@ const skillCallNotes = (() => {
         } else {
           want(end.includes(`id="skTrialEnd">🏆 Skill Trial: ${first} of ${moves} moves called first try, across ${ks.length} skills${first === moves ? '. Flawless!' : '.'}</div>`) && !end.includes('skTrialNext'), 'trial end', `round ${round}: the trial ends ${end} for ${first} of ${moves}`);
           want(T.trialNext() === false, 'trial end', `round ${round}: the trial goes past its last skill`);
+          if (round % 5 === 1) flaw[ks.length >= 5 ? 1 : 0]++;
           want(T.flawless === (ks.length >= 5 && first === moves), 'trial flawless', `round ${round}: ${first} of ${moves} across ${ks.length} skills marks the trial flawless ${T.flawless}`);
         }
       }
       // a row tapped ends the trial
       T.play(met[0], btn); want(T.trialRun === null, 'trial left', `round ${round}: a row tapped keeps the trial going`);
     }
+    want(flaw[0] > 0 && flaw[1] > 0, 'trial flawless', `the clean rounds did not cover both a short trial and one of five: ${flaw}`);
   }
   // a stale run cannot be called into
   const old = Strike.run; Strike.run = { B: [{ act: 'line' }, { act: 'blow' }], i: 0, busy: false }; const i0 = old.i;
