@@ -1,64 +1,64 @@
 {
-  "change": "Crescent Arc",
+  "change": "Twin Reins",
   "mutations": [
     {
-      "name": "the arc goes missing",
-      "find": "    strike:{kind:'itd', k, fn},   // the crescent arc",
-      "replace": "    strike:null,   // the crescent arc",
+      "name": "the reins go missing",
+      "find": "      strike:{kind:'par', X, Y, t0},   // the twin reins",
+      "replace": "      strike:null,   // the twin reins",
       "run": "verify"
     },
     {
-      "name": "u is drawn without its factor",
-      "find": "{act:'itU', toks:tk(`u = ${k}x,  u′ = ${k}`)",
-      "replace": "{act:'itU', toks:tk(`u = ${k}x,  u′ = 1`)",
+      "name": "the slope is turned over",
+      "find": "g=gcd(Yv, Xv)*(Xv<0 ? -1 : 1), A=[Yv/g, Xv/g], T=neg(t0);",
+      "replace": "g=gcd(Yv, Xv)*(Yv<0 ? -1 : 1), A=[Xv/g, Yv/g], T=neg(t0);",
       "run": "verify"
     },
     {
-      "name": "arccos loses its minus",
-      "find": "acos:['−u′/√(1 − u²)', 'The arccos rule",
-      "replace": "acos:['u′/√(1 − u²)', 'The arccos rule",
+      "name": "x is reined as itself",
+      "find": "{act:'pmX', toks:tk(`dx/dt = ${poly(dX, 't')}`)",
+      "replace": "{act:'pmX', toks:tk(`dx/dt = ${poly(X, 't')}`)",
       "run": "verify"
     },
     {
-      "name": "arctan takes a root",
-      "find": "atan:['u′/(1 + u²)', 'The arctan rule",
-      "replace": "atan:['u′/√(1 + u²)', 'The arctan rule",
+      "name": "y is reined as x",
+      "find": "{act:'pmY', toks:tk(`dy/dt = ${poly(dY, 't')}`)",
+      "replace": "{act:'pmY', toks:tk(`dy/dt = ${poly(dX, 't')}`)",
       "run": "verify"
     },
     {
-      "name": "u is squared without its k",
-      "find": "{act:'itS', toks:tk(`u² = (${k}x)² = ${k*k}x²`)",
-      "replace": "{act:'itS', toks:tk(`u² = (${k}x)² = ${k}x²`)",
+      "name": "the x caption reads y's rate",
+      "find": "cap:`Rein x: at t = ${T}, dx/dt = ${neg(Xv)}.`",
+      "replace": "cap:`Rein x: at t = ${T}, dx/dt = ${neg(Yv)}.`",
       "run": "verify"
     },
     {
-      "name": "the blow drops the minus",
-      "find": "t:`${fn==='acos' ? '−' : ''}${k}`, cls:'num gold', row:'t'}",
-      "replace": "t:`${k}`, cls:'num gold', row:'t'}",
+      "name": "the rates are read at t + 1",
+      "find": "Xv=at(dX, t0), Yv=at(dY, t0), g=gcd",
+      "replace": "Xv=at(dX, t0+1), Yv=at(dY, t0+1), g=gcd",
       "run": "verify"
     },
     {
-      "name": "the arctan bottom gets a minus",
-      "find": "const bot=fn==='atan' ? `1 + ${k*k}x²` : `√(1 − ${k*k}x²)`;",
-      "replace": "const bot=fn==='atan' ? `1 − ${k*k}x²` : `√(1 − ${k*k}x²)`;",
+      "name": "a negative x rate is left bare",
+      "find": "const amt=v=>v<0 ? `(${neg(v)})` : neg(v), put=",
+      "replace": "const amt=v=>neg(v), put=",
       "run": "verify"
     },
     {
-      "name": "the square caption keeps k",
-      "find": "cap:`Square u: ${k*k}x².`,",
-      "replace": "cap:`Square u: ${k}x².`,",
+      "name": "the division multiplies",
+      "find": "{act:'pmD', toks:tk(`dy/dx = ${neg(Yv)}/${amt(Xv)}`)",
+      "replace": "{act:'pmD', toks:tk(`dy/dx = ${neg(Yv)}·${amt(Xv)}`)",
       "run": "verify"
     },
     {
-      "name": "the blow's why names another arc",
-      "find": "why:`That is the derivative of ${NM}.`}\n    ];\n  },\n  /* The null space",
-      "replace": "why:`That is the derivative of arcsin(${k}x).`}\n    ];\n  },\n  /* The null space",
+      "name": "the blow names another instant",
+      "find": "why:`That is the slope of the curve at t = ${T}.`}",
+      "replace": "why:`That is the slope of the curve at t = 0.`}",
       "run": "verify"
     },
     {
-      "name": "the arc is dispatched as the decree",
-      "find": "s.kind==='itd' ? this.crescentArc(s)",
-      "replace": "s.kind==='itd' ? this.royalDecree(s)",
+      "name": "the reins are dispatched as the arc",
+      "find": "s.kind==='par' ? this.twinReins(s)",
+      "replace": "s.kind==='par' ? this.crescentArc(s)",
       "run": "verify"
     }
   ]
