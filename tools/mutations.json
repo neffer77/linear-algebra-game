@@ -1,10 +1,53 @@
-{"change":"Forge and Siege for a definite integral","mutations":[
-{"name":"the x² term is not divided by 2","find":"F=[{id:'f0', c:c/2, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi,","replace":"F=[{id:'f0', c, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi,","run":"verify"},
-{"name":"the top bound fires into the integrand","find":"Fv=c/2*hi*hi+b*hi, P=","replace":"Fv=c*hi+b, P=","run":"verify"},
-{"name":"the bounds fire bottom first","find":"cap:`The top bound fires: F(${hi}) = ${neg(Fv)}.`","replace":"cap:`The top bound fires: F(0) = ${neg(Fv)}.`","run":"verify"},
-{"name":"the bottom bound is added","find":"{k:'mi', t:' − ', cls:'sgn redm'}, {k:'v0', t:'0', cls:'num redm'}]","replace":"{k:'mi', t:' + ', cls:'sgn'}, {k:'v0', t:'0', cls:'num'}]","run":"verify"},
-{"name":"the bounds trade places","find":"const lo={k:'lo', t:'₀', cls:'gB'}, up={k:'hi', t:sup(hi), cls:'gB'}","replace":"const lo={k:'lo', t:sup(hi), cls:'gB'}, up={k:'hi', t:'₀', cls:'gB'}","run":"verify"},
-{"name":"the top bound's working forgets the linear term","find":"${lin(c/2, `(${hi})²`)} ${b<0 ? '−' : '+'} ${Math.abs(b)}(${hi}) = ${neg(c/2*hi*hi)} ${b<0 ? '−' : '+'} ${Math.abs(b*hi)} = ${neg(Fv)}.","replace":"${lin(c/2, `(${hi})²`)} = ${neg(c/2*hi*hi)}.","run":"verify"},
-{"name":"the definite integral riddle lays no siege","find":"    strike:{kind:'def', c, b, hi},","replace":"","run":"verify"},
-{"name":"the siege plays as an indefinite forge","find":" : s.kind==='def' ? this.siege(s) : this.beats(s.t)","replace":" : s.kind==='def' ? this.forge({c:s.c, n:1}) : this.beats(s.t)","run":"verify"}
-]}
+{
+ "change": "Disguise and Forge for u-substitution",
+ "mutations": [
+  {
+   "name": "the power never rises",
+   "find": "const {n, a}=s, m=n+1, I=",
+   "replace": "const {n, a}=s, m=n, I=",
+   "run": "verify"
+  },
+  {
+   "name": "the 2x is kept after du",
+   "find": "{act:'checkoff', toks:[I, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}]",
+   "replace": "{act:'checkoff', toks:[I, D, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}]",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak never falls",
+   "find": "{act:'unveil', toks:[...top([lp, IN, rp, PW(m)]), q]",
+   "replace": "{act:'unveil', toks:[...top([U, PW(m)]), q]",
+   "run": "verify"
+  },
+  {
+   "name": "the + C is drawn inside the fraction",
+   "find": "T.filter(k=>k.row!=='b' && k.row!=='r').map(span)",
+   "replace": "T.filter(k=>k.row!=='b').map(span)",
+   "run": "verify"
+  },
+  {
+   "name": "the + C is lost from the words",
+   "find": "/${side('b')}${side('r')}`;",
+   "replace": "/${side('b')}`;",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak names another u",
+   "find": "cap:`Cloak the inside: u = x² + ${a}.`",
+   "replace": "cap:`Cloak the inside: u = 2x.`",
+   "run": "verify"
+  },
+  {
+   "name": "the substitution riddle wears no disguise",
+   "find": "    strike:{kind:'usub', n, a},",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the disguise is played as a plain forge",
+   "find": " : s.kind==='usub' ? this.usub(s) : this.beats(s.t)",
+   "replace": " : s.kind==='usub' ? this.forge({c:s.n+1, n:s.n}) : this.beats(s.t)",
+   "run": "verify"
+  }
+ ]
+}
