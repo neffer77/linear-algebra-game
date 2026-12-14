@@ -1,136 +1,82 @@
 {
-  "change": "Weary elites: a thirty-eighth twist",
+  "change": "Find the slip in the diagonal workshop",
   "mutations": [
     {
-      "name": "weary: tires from the third riddle",
-      "find": "  WEARY:4, WEARYX:1.5,",
-      "replace": "  WEARY:3, WEARYX:1.5,",
+      "name": "diagslip: parts and swap at each other's line",
+      "find": "at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },",
+      "replace": "at(s){ return {parts:1, swap:0, times:2, rows:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "weary: lands double",
-      "find": "  WEARY:4, WEARYX:1.5,",
-      "replace": "  WEARY:4, WEARYX:2,",
+      "name": "diagslip: the parts slip swaps nothing",
+      "find": "const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;",
+      "replace": "const a=S.a, b=S.b;",
       "run": "verify"
     },
     {
-      "name": "weary: not only in the campaign",
-      "find": "B.foe.elite==='weary' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='weary'; },",
+      "name": "diagslip: the swap slip pairs nothing wrong",
+      "find": "const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;",
+      "replace": "const L1=S.l1, L2=S.l2;",
       "run": "verify"
     },
     {
-      "name": "weary: counts from 0",
-      "find": "wearyAt(B){ return (B.wyCount||0)+1; },",
-      "replace": "wearyAt(B){ return (B.wyCount||0); },",
+      "name": "diagslip: powers multiplied always",
+      "find": "const pw=l=>s==='times' ? S.n*l : l**S.n,",
+      "replace": "const pw=l=>S.n*l,",
       "run": "verify"
     },
     {
-      "name": "weary: never counts a riddle",
-      "find": "    B.wyCount=(B.wyCount||0)+1;\n    if(tired) B.wySeen",
-      "replace": "    if(tired) B.wySeen",
+      "name": "diagslip: the parts put back along the rows always",
+      "find": "const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];",
+      "replace": "const W=[c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]];",
       "run": "verify"
     },
     {
-      "name": "weary: a first meeting lands harder",
-      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.wyOn=tired && !B.shownWork;",
+      "name": "diagslip: a slip may land on the right vector",
+      "find": "    return c.W.join()!==r.W.join();                                     // the slip lands on another vector",
+      "replace": "    return true;",
       "run": "verify"
     },
     {
-      "name": "weary: a riddle worked out for you lands harder",
-      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet'));",
+      "name": "diagslip: the same slip twice in a row",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
       "run": "verify"
     },
     {
-      "name": "weary: a miss counts as landing harder",
-      "find": "    if(!ok || !this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
-      "replace": "    if(!this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
+      "name": "diagslip: line 2 drops the power",
+      "find": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}${this.e(S)}·p₁",
+      "replace": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}·p₁",
       "run": "verify"
     },
     {
-      "name": "weary: another float",
-      "find": "'WEARY ×1.5', '#d6b26e', true);",
-      "replace": "'WEARY ×2', '#d6b26e', true);",
+      "name": "diagslip: line 4 drops the second vector",
+      "find": "return `= ${neg(v.c1)}·${this.vs(A)} + ${this.pn(v.c2)}·${this.vs(B)} = ${this.vs(v.W)}`; },",
+      "replace": "return `= ${neg(v.c1)}·${this.vs(A)} = ${this.vs(v.W)}`; },",
       "run": "verify"
     },
     {
-      "name": "weary: two riddles off said as three",
-      "find": "left===2 ? 'it tires two riddles from now: a right answer on this one lands as usual.'",
-      "replace": "left===2 ? 'it tires three riddles from now: a right answer on this one lands as usual.'",
+      "name": "diagslip: the question shows the wrong eigenvalue for p₂",
+      "find": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l2)}. What is",
+      "replace": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l1)}. What is",
       "run": "verify"
     },
     {
-      "name": "weary: a first meeting told it lands harder",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
-      "replace": "      : false ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
+      "name": "diagslip: the banner never comes",
+      "find": "Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
+      "replace": "UI.toast('found');",
       "run": "verify"
     },
     {
-      "name": "weary: the card never counts one riddle",
-      "find": "      : n===1 ? `It was weary through one riddle, and",
-      "replace": "      : false ? `It was weary through one riddle, and",
+      "name": "diagslip: the slip is not put right",
+      "find": "return `${this.named(S)} Done right, ${this.An(S)} = ${this.vs(r.W)}. Here is a new one.`;",
+      "replace": "return `${this.named(S)} Here is a new one.`;",
       "run": "verify"
     },
     {
-      "name": "weary: the card counts misses as hits",
-      "find": "h+' right answers on them'} landed half again as hard.`;",
-      "replace": "n+' right answers on them'} landed half again as hard.`;",
-      "run": "verify"
-    },
-    {
-      "name": "weary: not reset as a fight starts",
-      "find": "    this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "weary: not said above the riddle",
-      "find": "    if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "weary: never armed",
-      "find": "    Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "weary: not weighed in the strike",
-      "find": "* Elite.mock(this) * Elite.pride(this) * Elite.weary(this);",
-      "replace": "* Elite.mock(this) * Elite.pride(this);",
-      "run": "verify"
-    },
-    {
-      "name": "weary: never noted",
-      "find": "    Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "weary: not on the card",
-      "find": "          ${Elite.wearyLine(this)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "weary: the Arena can send one",
-      "find": "k!=='mocking' && k!=='proud' && k!=='weary'); },",
-      "replace": "k!=='mocking' && k!=='proud'); },",
-      "run": "verify"
-    },
-    {
-      "name": "weary: not rolled by the dice",
-      "find": "'superstitious','mocking','proud','weary'],",
-      "replace": "'superstitious','mocking','proud'],",
-      "run": "verify"
-    },
-    {
-      "name": "weary: another sign",
-      "find": "    weary:    {ic:'🥱', nm:'Weary',",
-      "replace": "    weary:    {ic:'🦚', nm:'Weary',",
+      "name": "diagslip: a line that holds is not shut",
+      "find": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     }
   ]

@@ -1639,7 +1639,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LATHE WORKSHOP ============ -->
   <div class="screen" id="s-lathe">
     <div class="panel"><h2>🏺 Lathe Workshop</h2><div class="sub">Spin a curve around the x-axis and it sweeps out a solid. Cut the solid into thin slices: each one spins into a disk, and the disks add up to the volume, closer and closer as the slices thin.</div></div>
-    <div id="lhTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Measure a solid by hand, pick its volume, or weigh two solids against each other"></div>
+    <div id="lhTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Measure a solid by hand, pick its volume, weigh two solids against each other, or find the slip"></div>
     <div class="panel">
       <div id="vlBox"></div>
       <div id="lhSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -1977,7 +1977,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ DIAGONAL WORKSHOP ============ -->
   <div class="screen" id="s-diag">
     <div class="panel"><h2>🔑 Diagonal Workshop</h2><div class="sub">To diagonalise A, build P from eigenvectors: then P⁻¹AP is a diagonal D. Choose P's two columns by hand and watch P⁻¹AP worked out, column by column.</div></div>
-    <div id="dgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build P by hand, pick a power, or match a flow"></div>
+    <div id="dgTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Build P by hand, pick a power, match a flow, or find the slip"></div>
     <div class="panel">
       <div id="pwBox"></div>
       <div id="dgSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -22118,7 +22118,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🔑 Diagonal Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Build P from two arrows and watch P⁻¹AP turn diagonal once both are eigenvectors. Clear one column at a time, swap the order and watch D follow, put two arrows on one line, and meet a shear that no P can diagonalise. Then turn it round: pick which of four vectors is Aⁿv, or which of four matrices drew the arrows of x′ = Ax.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Build P from two arrows and watch P⁻¹AP turn diagonal once both are eigenvectors. Clear one column at a time, swap the order and watch D follow, put two arrows on one line, and meet a shear that no P can diagonalise. Then turn it round: pick which of four vectors is Aⁿv, or which of four matrices drew the arrows of x′ = Ax. Or find the slip in Aⁿv worked out.</div>
          <button class="btn sm" id="tomeDiag" style="width:auto;margin-top:8px" onclick="Diag.open()">Open the diagonal workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -22203,7 +22203,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🏺 Lathe Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Spin a curve into a solid and measure it with disks. Watch the cone and the ball land on their school formulas, and find the solid one disk measures exactly. Then turn it round: see a curve spun into a solid, and pick which of four numbers is its volume. Or call four pairs: does f's solid hold more than g's, the same, or less?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Spin a curve into a solid and measure it with disks. Watch the cone and the ball land on their school formulas, and find the solid one disk measures exactly. Then turn it round: see a curve spun into a solid, and pick which of four numbers is its volume. Or call four pairs: does f's solid hold more than g's, the same, or less? Or find the slip in a solid's volume worked out.</div>
          <button class="btn sm" id="tomeLathe" style="width:auto;margin-top:8px" onclick="Lathe.open()">Open the lathe workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -36343,6 +36343,130 @@ const LathePick = {
     return out;
   }
 };
+/* ---------- Find the slip: the lathe workshop's fourth mode ----------
+   y = a·xⁿ spun around the x-axis from 0 to b, and its volume worked out
+   in four lines: y² squared out, the disks set up as π∫ y² dx, the power
+   raised and divided by, and b put in. One line has a slip people make,
+   and every line after it follows from it: the a in front left unsquared,
+   y itself put in where y² belongs, the old power divided by, or b raised
+   to the old power. Tap the line that goes wrong. A line that holds is shut
+   and says why; the slip found is named and put right, with the volume.
+   Every number is an exact fraction of π. Nothing is saved. */
+const LatheSlip = {
+  SLIPS:['sqA','noSq','noUp','pow'],
+  RULE:'Spin y around the x-axis and each thin slice becomes a disk holding π y² Δx, so the volume is π∫ y² dx. It is worked out line by line: y squared out; the disks added up; the power raised and divided by; and b put in. One line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  MAX:400,
+  at(s){ return {sqA:0, noSq:1, noUp:2, pow:3}[s]; },
+  F(p,q){ return LathePick.frac(p,q); },
+  // b to the power e/2, b a square whenever e is odd
+  pw(S,e){ return LathePick.pw(S,e); },
+  // what the four lines hold, with the slip made at its line and followed after it:
+  // the number in front of the integrand, the integrand's power in halves, what is
+  // divided by (in halves), the power b is raised to (in halves), and the volume over π
+  carry(S){
+    const s=S.slip, a=S.a, h=S.h;
+    const c=s==='sqA' ? a : a*a;                                     // y²'s number in front
+    const p2=s==='noSq' ? h : 2*h;                                    // the integrand's power, in halves
+    const k=s==='noSq' ? a : c;                                       // the integrand's number in front
+    const up2=p2+2;                                                   // the power raised by one, in halves
+    const d2=s==='noUp' ? p2 : up2;                                   // what it is divided by, in halves
+    const e2=s==='pow' ? p2 : up2;                                    // the power b is raised to, in halves
+    return {c, p2, k, up2, d2, e2, V:this.F(k*this.pw(S,e2)*2, d2)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(c.d2<=0 || c.V[0]>this.MAX*c.V[1] || r.V[0]>this.MAX*r.V[1]) return false;
+    return LathePick.fs(c.V)!==LathePick.fs(r.V);                     // the slip lands on another volume
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const h=[1,2,4][R.i(0,2)], S={a:R.i(1,3), h, b:h===1 ? [4,9][R.i(0,1)] : R.i(2,3), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{sqA:{a:2,h:2,b:3}, noSq:{a:2,h:2,b:3}, noUp:{a:2,h:2,b:3}, pow:{a:2,h:2,b:3}},
+  same(A,B){ return [A.a,A.h,A.b].join()===[B.a,B.h,B.b].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  co(n){ return n===1 ? '' : String(n); },
+  // x to a power given in halves
+  xh(e2){ return e2===1 ? '√x' : e2%2 ? `x^(${e2}/2)` : e2===2 ? 'x' : `x${sup(e2/2)}`; },
+  // b to a power given in halves, written so it can be worked
+  bh(S,e2){ return e2%2 ? `${S.b}^(${e2}/2)` : e2===2 ? `${S.b}` : `${S.b}${sup(e2/2)}`; },
+  // a power given in halves, as a number
+  nh(e2){ return e2%2 ? `${e2}/2` : String(e2/2); },
+  dv(e2){ return e2%2 ? `(${e2}/2)` : String(e2/2); },
+  curve(S){ return `${this.co(S.a)}${this.xh(S.h)}`; },
+  l1(S,v){ return `y² = (${this.curve(S)})² = ${this.co(v.c)}${this.xh(2*S.h)}`; },
+  l2(S,v){ return S.slip==='noSq' ? `V = π∫₀${sup(S.b)} y dx = π∫₀${sup(S.b)} ${this.curve(S)} dx`
+    : `V = π∫₀${sup(S.b)} y² dx = π∫₀${sup(S.b)} ${this.co(v.k)}${this.xh(v.p2)} dx`; },
+  l3(S,v){ return `= π[${this.co(v.k)}${this.xh(v.up2)}/${this.dv(v.d2)}]₀${sup(S.b)}`; },
+  l4(S,v){ return `= π × ${v.k} × ${this.bh(S,v.e2)}/${this.dv(v.d2)} = ${LathePick.vol(v.V)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return `Line 1 holds: squaring a·xⁿ squares both parts, the a in front and the power of x: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: each slice spins into a disk of radius y, holding π y² Δx, so the disks add up to π∫ y² dx: ${L[1]}.`;
+    if(i===2) return `Line 3 holds: it raises the power by one and divides by the new power: ${L[2]}.`;
+    return `Line 4 holds: it puts x = ${S.b} into line 3, and x = 0 gives nothing: ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip;
+    if(s==='sqA') return `Line 1 is the slip: it squares the power of x but not the ${S.a} in front. ${S.a}² = ${S.a*S.a}, so ${this.l1(R_,r)}.`;
+    if(s==='noSq') return `Line 2 is the slip: it adds up y itself, the area under the curve, a flat shape. Each disk holds π y² Δx, so ${this.l2(R_,r)}.`;
+    if(s==='noUp') return `Line 3 is the slip: it raises the power but divides by the old one. Divide by the new power, ${this.nh(r.up2)}: V ${this.l3(R_,r)}.`;
+    return `Line 4 is the slip: it raises b to the power x had before it was raised. Line 3 holds ${this.xh(r.up2)}, so b goes to that power: V ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, the solid holds ${LathePick.vol(r.V)}. Here is a new solid.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('LATHE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Lathe.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="lhsQ" style="text-align:center;font-size:16px;margin-bottom:2px">Spin y = ${this.curve(S)} around the x-axis, from x = 0 to x = ${S.b}. How much does the solid hold?</div>`;
+    out+=`<div id="lhsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="LatheSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="lhsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
 const Lathe = {
   SETS:[
     {id:'cone', btn:'Cone', a:0, b:3, fs:'x', gs:'x²', Gs:'x³/3', f:x=>x, G:x=>x**3/3, V:'9π', v:9,
@@ -36411,11 +36535,11 @@ const Lathe = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('lhTab').innerHTML=[['hand','🏺 Measure it by hand','Cut a solid into disks by hand'],['pick','🎯 Which volume?','See a curve spun into a solid, and pick which of four numbers is its volume'],['turn','⚖️ Which holds more?','See four pairs of curves spun into solids, and call whether f\'s holds more than g\'s, the same, or less']]
+    document.getElementById('lhTab').innerHTML=[['hand','🏺 Measure it by hand','Cut a solid into disks by hand'],['pick','🎯 Which volume?','See a curve spun into a solid, and pick which of four numbers is its volume'],['turn','⚖️ Which holds more?','See four pairs of curves spun into solids, and call whether f\'s holds more than g\'s, the same, or less'],['slip','🔎 Find the slip','See a solid\'s volume worked out, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Lathe.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['lhSets','lhFig','lhStep','lhRead','lhGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('vlBox').innerHTML=!pick ? '' : this.tab==='pick' ? LathePick.html() : LatheTurn.html();
+    document.getElementById('vlBox').innerHTML=!pick ? '' : this.tab==='pick' ? LathePick.html() : this.tab==='turn' ? LatheTurn.html() : LatheSlip.html();
     if(pick) return;
     document.getElementById('lhSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Lathe.pick(${i})" aria-label="${s.btn}: spin f(x) = ${s.fs} over [${neg(s.a)}, ${s.b}]">${s.btn}</button>`).join('');
@@ -44704,6 +44828,129 @@ const FlowMatch = {
   }
 };
 
+/* ---------- Find the slip: the diagonal workshop's fourth mode ----------
+   A 2×2 matrix A with whole eigenvectors p₁ and p₂, a vector v, and Aⁿv
+   worked out in four lines: v split into its eigenvector parts, each part
+   stretched by its eigenvalue n times, the powers worked out, and the parts
+   put back together. One line has a slip people make, and every line after
+   it follows from it: the two parts swapped, each eigenvalue paired with the
+   other eigenvector, an eigenvalue multiplied by n instead of raised to it,
+   or the eigenvectors read along their rows instead of down their columns.
+   Tap the line that goes wrong. A line that holds is shut and says why; the
+   slip found is named and put right, with Aⁿv. Every number is whole.
+   Nothing is saved. */
+const DiagSlip = {
+  SLIPS:['parts','swap','times','rows'],
+  RULE:'A only stretches its eigenvectors: A·p₁ = λ₁p₁ and A·p₂ = λ₂p₂. So split v into its eigenvector parts, stretch each part by its own eigenvalue n times, and put the parts back together. Aⁿv is worked out line by line, and one line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  MAX:200,
+  at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, [p,q]=S.P;
+    const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;
+    const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;
+    const pw=l=>s==='times' ? S.n*l : l**S.n, k1=pw(L1), k2=pw(L2), c1=a*k1, c2=b*k2;
+    const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];
+    return {a, b, L1, L2, k1, k2, c1, c2, W};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if([...c.W, ...r.W].some(x=>Math.abs(x)>this.MAX)) return false;
+    if(r.W[0]===0 && r.W[1]===0) return false;
+    if(S.slip==='rows' && c.c1===c.c2) return false;                  // the slip must show in the line
+    return c.W.join()!==r.W.join();                                     // the slip lands on another vector
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const PP=PowPick.PP, LAM=PowPick.LAM, P=PP[R.i(0,PP.length-1)], l1=LAM[R.i(0,3)], l2=LAM[R.i(0,3)], sg=()=>R.i(0,1)?1:-1;
+      if(l1===l2) continue;
+      const S={P, l1, l2, a:R.i(1,2)*sg(), b:R.i(1,2)*sg(), n:R.i(2,3), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{parts:{P:[[1,1],[1,2]], l1:2, l2:-1, a:2, b:-1, n:3}, swap:{P:[[1,1],[1,2]], l1:2, l2:-1, a:2, b:-1, n:3},
+    times:{P:[[1,1],[1,2]], l1:3, l2:-1, a:1, b:2, n:2}, rows:{P:[[1,0],[1,1]], l1:-2, l2:2, a:1, b:-1, n:2}},
+  same(A,B){ return JSON.stringify([A.P,A.l1,A.l2,A.a,A.b,A.n])===JSON.stringify([B.P,B.l1,B.l2,B.a,B.b,B.n]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  vs(v){ return PowPick.vs(v); },
+  pn(n){ return PowPick.pn(n); },
+  e(S){ return PowPick.SUP[S.n]; },
+  An(S){ return PowPick.An(S); },
+  times(n){ return n===2 ? 'twice' : n===3 ? 'three times' : n+' times'; },
+  // c·p, with a minus sign kept outside the vector name
+  tm(c,nm,first){ const s=c<0 ? '−' : '+', m=Math.abs(c), t=(m===1 ? '' : m+'·')+nm; return first ? (c<0 ? '−'+t : t) : ` ${s} ${t}`; },
+  l1(S,v){ return `v = ${this.vs(PowPick.v(S))} = ${this.tm(v.a,'p₁',true)}${this.tm(v.b,'p₂')}`; },
+  l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}${this.e(S)}·p₁ + ${this.pn(v.b)}·${this.pn(v.L2)}${this.e(S)}·p₂`; },
+  l3(S,v){ return `= ${neg(v.a)}·${this.pn(v.k1)}·p₁ + ${this.pn(v.b)}·${this.pn(v.k2)}·p₂ = ${this.tm(v.c1,'p₁',true)}${this.tm(v.c2,'p₂')}`; },
+  l4(S,v){ const [p,q]=S.P, A=S.slip==='rows' ? [p[0],q[0]] : p, B=S.slip==='rows' ? [p[1],q[1]] : q;
+    return `= ${neg(v.c1)}·${this.vs(A)} + ${this.pn(v.c2)}·${this.vs(B)} = ${this.vs(v.W)}`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S), [p,q]=S.P;
+    if(i===0) return `Line 1 holds: ${neg(S.a)}·${this.vs(p)} + ${this.pn(S.b)}·${this.vs(q)} = ${this.vs(PowPick.v(S))}, which is v: ${L[0]}.`;
+    if(i===1) return `Line 2 holds: A stretches p₁ by ${neg(S.l1)} and p₂ by ${neg(S.l2)}, and ${this.An(S)} stretches each part by its own eigenvalue ${this.times(S.n)}, ${L[1]}.`;
+    if(i===2) return `Line 3 holds: it raises each eigenvalue to the ${S.n}: ${this.An(S)} ${L[2]}.`;
+    return `Line 4 holds: it puts p₁ = ${this.vs(p)} and p₂ = ${this.vs(q)} back in, the columns of P: ${this.An(S)} ${L[3]}.`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_), s=S.slip, [p,q]=S.P;
+    if(s==='parts') return `Line 1 is the slip: it swaps the two parts. ${neg(S.b)}·${this.vs(p)} + ${this.pn(S.a)}·${this.vs(q)} is not v; ${this.l1(R_,r)}.`;
+    if(s==='swap') return `Line 2 is the slip: it pairs each eigenvalue with the other eigenvector. A stretches p₁ by ${neg(S.l1)} and p₂ by ${neg(S.l2)}, ${this.l2(R_,r)}.`;
+    if(s==='times'){ const l=S.n*S.l1!==S.l1**S.n ? S.l1 : S.l2;
+      return `Line 3 is the slip: it multiplies by ${S.n} instead of raising to the ${S.n}. Stretching by ${neg(l)} ${this.times(S.n)} multiplies by ${this.pn(l)}${this.e(S)} = ${neg(l**S.n)}, so ${this.An(S)} ${this.l3(R_,r)}.`; }
+    return `Line 4 is the slip: it reads p₁ and p₂ along the rows of P. They are its columns, p₁ = ${this.vs(p)} and p₂ = ${this.vs(q)}, so ${this.An(S)} ${this.l4(R_,r)}.`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S));
+    return `${this.named(S)} Done right, ${this.An(S)} = ${this.vs(r.W)}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Diag.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), M=PowPick.A(S), [p,q]=S.P;
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="dgsQ" style="text-align:center;font-size:15px;margin-bottom:2px">A has rows ${this.vs(M[0])} and ${this.vs(M[1])}. p₁ = ${this.vs(p)} has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l2)}. What is ${this.An(S)} for v = ${this.vs(PowPick.v(S))}?</div>`;
+    out+=`<div id="dgsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="DiagSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="dgsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
 /* ---------- The diagonal workshop: eigenvectors make P⁻¹AP diagonal ----------
    Build P from two arrows by hand and watch P⁻¹AP worked out exactly. Each
    column of P that is an eigenvector clears its own column of P⁻¹AP down to
@@ -44796,11 +45043,11 @@ const Diag = {
   setTab(t){ this.tab=t; this.render(); },
   render(){
     if(!this.c) this.start();
-    document.getElementById('dgTab').innerHTML=[['hand','🔑 Build P by hand','Build P from two arrows by hand and watch P⁻¹AP worked out'],['pick','🎯 Which Aⁿv?','See A, its eigenvectors and a vector v, and pick which of four vectors is Aⁿv'],['flow','🌀 Match the flow','See the arrows of x′ = Ax and pick which of four matrices drew them']]
+    document.getElementById('dgTab').innerHTML=[['hand','🔑 Build P by hand','Build P from two arrows by hand and watch P⁻¹AP worked out'],['pick','🎯 Which Aⁿv?','See A, its eigenvectors and a vector v, and pick which of four vectors is Aⁿv'],['flow','🌀 Match the flow','See the arrows of x′ = Ax and pick which of four matrices drew them'],['slip','🔎 Find the slip','See Aⁿv worked out with eigenvectors, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Diag.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['dgSets','dgFig','dgCols','dgRead','dgGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('pwBox').innerHTML=this.tab==='pick' ? PowPick.html() : this.tab==='flow' ? FlowMatch.html() : '';
+    document.getElementById('pwBox').innerHTML=this.tab==='pick' ? PowPick.html() : this.tab==='flow' ? FlowMatch.html() : this.tab==='slip' ? DiagSlip.html() : '';
     if(pick) return;
     document.getElementById('dgSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Diag.pick(${i})" aria-label="${s.btn}: A has rows ${this.vec(s.A[0])} and ${this.vec(s.A[1])}">${s.btn}</button>`).join('');
