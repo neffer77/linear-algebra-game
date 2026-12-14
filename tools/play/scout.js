@@ -37,7 +37,7 @@ const answer = async (t) => {
     Combat.strike = cs;
   });
   await sleep(900);
-  await t.ev(() => { Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 const finish = async (t) => {
@@ -49,7 +49,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);
   await t.ev(() => { if (document.getElementById('chest').classList.contains('on')) document.getElementById('cbtn').click(); else if (Chest.pending) Chest.close(); });

@@ -32,7 +32,7 @@ const answer = async (t) => {
     Combat.strike = cs; Combat.foeHit = fh;
   });
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* A win over the foe given: the killing blow lands for just the health left, then the victory card. */
@@ -47,7 +47,7 @@ const win = async (t, fi) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1500);   // the gold counts up on the card
   return t.ev(() => {

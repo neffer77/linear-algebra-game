@@ -32,7 +32,7 @@ const answer = async (t, right) => {
     Combat.strike = cs; Combat.foeHit = fh;
   }, right);
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* The killing blow, levelling up or not; only sure chests drop; then the victory card. */
@@ -46,7 +46,7 @@ const finish = async (t, up) => {
     Combat.strike = cs;
   }, up);
   await sleep(1400);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);   // the gold counts up on the card
   const r = await t.ev(() => {

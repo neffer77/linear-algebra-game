@@ -37,7 +37,7 @@ const answer = async (t, right) => {
     const l = document.getElementById('parryLine');
     return { line: l ? l.innerText : null, streak: document.getElementById('comboTxt').textContent };
   });
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return Object.assign(r, seen, await t.ev(() => ({ combo: Battle.combo, after: document.getElementById('comboTxt').textContent })));
 };

@@ -32,7 +32,7 @@ module.exports = {
         return { text: el ? el.innerText.replace(/\s+/g, ' ').trim() : null, right: b ? b.right : 0, vw: innerWidth, w: document.documentElement.scrollWidth };
       });
       await sleep(1000);
-      await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+      await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
       await sleep(500);
       return r;
     };

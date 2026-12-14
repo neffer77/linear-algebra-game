@@ -37,7 +37,7 @@ const answer = async (t, right) => {
     return Game.s.gold - was;
   }, right);
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return paid;
 };
@@ -51,7 +51,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(900);
   const r = await t.ev(() => { const l = document.getElementById('gildWon');

@@ -41,7 +41,7 @@ const answer = async (t, right) => {
     const l = document.getElementById('corvinLine');
     return { line: l ? l.innerText : null, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
   });
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return Object.assign(r, seen, await t.ev(() => ({ after: document.getElementById('comboTxt').textContent })));
 };

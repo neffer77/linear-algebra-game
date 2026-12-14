@@ -30,7 +30,7 @@ const answer = async (t, right, win) => {
   }, [right, win]);
   await sleep(win ? 1400 : 900);
   const bonus = await t.ev(() => window.__bonus);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return bonus;
 };

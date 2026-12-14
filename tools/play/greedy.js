@@ -38,7 +38,7 @@ const answer = async (t) => {
   });
   await sleep(900);
   // the foe's own blows are the fight's, not the flight's: heal before going on
-  await t.ev(() => { Game.s.maxHp = Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* The killing blow with a right answer; then the victory card's word on the purse. */
@@ -51,7 +51,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(900);
   const r = await t.ev(() => { const l = document.getElementById('greedyWon');

@@ -25,7 +25,7 @@ const answer = async (t, last) => {
     Combat.strike = cs;
   }, last).catch(() => {});
   await sleep(1200);
-  await t.ev(() => { Game.s.maxHp = Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 const finish = async (t) => {
