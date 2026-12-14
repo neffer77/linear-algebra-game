@@ -1,82 +1,46 @@
 {
-  "change": "Golden boons in the Arena draft",
+  "change": "Boon buttons say where the run's number goes",
   "mutations": [
     {
-      "name": "gold always",
-      "find": "if(!ok.length || !R.chance(this.GOLD)) return d;",
-      "replace": "if(!ok.length) return d;",
+      "name": "after wrong step",
+      "find": "Whetstone:{k:'dmg', d:.25}, 'Glass Edge'",
+      "replace": "Whetstone:{k:'dmg', d:.2}, 'Glass Edge'",
       "run": "verify"
     },
     {
-      "name": "gold rate",
-      "find": "  GOLD:.25,",
-      "replace": "  GOLD:.5,",
+      "name": "after golden once",
+      "find": "then=now+a.d*(b.golden?2:1)",
+      "replace": "then=now+a.d",
       "run": "verify"
     },
     {
-      "name": "gold once boon",
-      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
-      "replace": "gildable(b){ return !!b && !b.golden && b.nm!=='Second Wind'; },",
+      "name": "after from zero",
+      "find": "const now=mods[a.k], then",
+      "replace": "const now=a.k==='dmg'||a.k==='gold'?1:0, then",
       "run": "verify"
     },
     {
-      "name": "gold wind",
-      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
-      "replace": "gildable(b){ return !!b && !b.once && !b.golden; },",
+      "name": "after turns plural",
+      "find": "${then===1?'turn':'turns'}",
+      "replace": "turns",
       "run": "verify"
     },
     {
-      "name": "gold regild",
-      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
-      "replace": "gildable(b){ return !!b && !b.once && b.nm!=='Second Wind'; },",
+      "name": "after unwired",
+      "find": "${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}</button>",
+      "replace": "${b.ds}</span></button>",
       "run": "verify"
     },
     {
-      "name": "gold once over",
-      "find": "go(){ b.go(); b.go(); }};",
-      "replace": "go(){ b.go(); }};",
+      "name": "after pouch said",
+      "find": "    if(!a || !mods || typeof mods[a.k]!=='number') return '';",
+      "replace": "    if(!mods) return '';\n    if(!a) return 'nothing moves';",
       "run": "verify"
     },
     {
-      "name": "gold in place",
-      "find": "const i=R.pick(ok), b=d[i], out=d.slice();",
-      "replace": "const i=R.pick(ok), b=d[i], out=d;",
-      "run": "verify"
-    },
-    {
-      "name": "gold first only",
-      "find": "const i=R.pick(ok), b=d[i]",
-      "replace": "const i=ok[0], b=d[i]",
-      "run": "verify"
-    },
-    {
-      "name": "gold counted once",
-      "find": "    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "gold unsaid",
-      "find": "<b>${b.golden?'✨ Golden ':''}${b.nm}</b>",
-      "replace": "<b>${b.nm}</b>",
-      "run": "verify"
-    },
-    {
-      "name": "gold twice unsaid",
-      "find": "<br>${b.golden?'Twice over: ':''}${b.ds}",
-      "replace": "<br>${b.ds}",
-      "run": "verify"
-    },
-    {
-      "name": "gold reroll plain",
-      "find": "    this.rerolled=true; this.pending=ArenaBoon.gild(pick);",
-      "replace": "    this.rerolled=true; this.pending=pick;",
-      "run": "verify"
-    },
-    {
-      "name": "gold toast",
-      "find": "claimed${b.golden?', twice over':''}.`);",
-      "replace": "claimed.`);",
+      "name": "after leech kind",
+      "find": "Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}",
+      "replace": "Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}",
       "run": "verify"
     }
   ]
