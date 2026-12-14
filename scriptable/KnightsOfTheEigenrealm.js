@@ -156,6 +156,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .skVc{display:inline-grid;grid-template-columns:auto;gap:2px;padding:2px 8px;justify-items:center;border-left:2px solid #cfd6e6;border-right:2px solid #cfd6e6;border-radius:5px}
 .skStage .skOut{margin-left:4px}
 .skStage .skMx.skOut{grid-template-columns:auto auto}
+.skStage .skMx.m3{grid-template-columns:auto auto auto;gap:2px 10px}
 .skStage .rd{font-size:.6em;align-self:center}
 .skStage .dim{opacity:.4}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
@@ -2920,6 +2921,7 @@ det3(){
     return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
   const s=A[0][0]*m(0,0)-A[0][1]*m(0,1)+A[0][2]*m(0,2);
   return {topic:'Determinant (3×3)',
+    strike:{kind:'det3', m:A},   // the fallen guard
     q:\`det \${mat(A)} = ?\`,
     a:neg(s),
     d:[[neg(-s),'the alternating signs ran the wrong way — the pattern is + − +'],
@@ -3698,6 +3700,7 @@ unitVec(d){
   const [x,y,n]=R.pick(T);
   const a=x*R.pick([1,-1]), b=y*R.pick([1,-1]);
   return {topic:'Unit Vectors',
+    strike:{kind:'unit', v:[a,b]},   // the temper
     codex:{rule:'A unit vector in the direction of v is v divided by its own length: v̂ = v/‖v‖. Direction survives, length becomes 1.',
            eg:'⟨3, 4⟩ has length 5, so its unit vector is (1/5)⟨3, 4⟩.'},
     q:\`v = \${vecR([a,b])}.<br>What is the unit vector in the direction of v?\`,
@@ -8806,7 +8809,7 @@ const Strike = {
   text(b){
     const T=this.toks(b, false), side=r=>T.filter(k=>(k.row||'t')===r).map(k=>k.t).join('');
     const M=T.filter(k=>k.row==='m');
-    if(M.length) return \`det[\${M[0].t}, \${M[1].t}; \${M[2].t}, \${M[3].t}]\` + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
+    if(M.length) return (M.length===9 ? \`det[\${[0, 3, 6].map(i=>M.slice(i, i+3).map(k=>k.t).join(', ')).join('; ')}]\` : \`det[\${M[0].t}, \${M[1].t}; \${M[2].t}, \${M[3].t}]\`) + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
     if(T.some(k=>k.row==='O' || k.row==='A')){
       const A=T.filter(k=>k.row==='A'), V=T.filter(k=>k.row==='V'), O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell).map(k=>k.t);
       const Bm=T.filter(k=>k.row==='B'), sq=X=>\`[\${X[0]}, \${X[1]}; \${X[2]}, \${X[3]}]\`;
@@ -9244,6 +9247,45 @@ const Strike = {
       {act:'blow', toks:M([0, 2, 1, 3], false), plain:true, cap:'Rally, and strike home!', why:'That is the transpose.'}
     ];
   },
+  /* A unit vector as the Temper: the blade is measured, then cut down by its
+     own length, so it keeps its direction and stands exactly 1 long. */
+  temper(s){
+    const {v}=s, q=v.map(x=>x*x), n=Math.round(Math.sqrt(q[0]+q[1])), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const blade=lit=>this.vt(v, 'v', -1, lit ? 'gB' : '');
+    return [
+      {act:'line', toks:blade(false), cap:'Temper the blade to length 1.',
+        why:'A unit vector points the same way as v but is exactly 1 long. To get it, measure v and cut it down by its own length.'},
+      {act:'measure', toks:[{k:'nl', t:'‖', cls:'sgn'}, ...blade(true), {k:'nr', t:'‖', cls:'sgn'}, {k:'eq', t:' = ', cls:'sgn'}, {k:'n', t:String(n), cls:'num gold'}],
+        cap:\`Measure: √(\${q[0]} + \${q[1]}) = \${n}.\`,
+        why:\`Pythagoras measures the blade: \${P(v[0])}² + \${P(v[1])}² = \${q[0]} + \${q[1]} = \${q[0]+q[1]}, and its root is \${n}.\`},
+      {act:'temper', toks:[...blade(false).map(k=>({...k, row:'t'})), {k:'n', t:String(n), cls:'num gold', row:'b'}], cap:\`Temper: divide by \${n}.\`,
+        why:\`Every slot is cut by \${n}, so the blade keeps its direction and its length becomes \${n}/\${n} = 1.\`},
+      {act:'blow', toks:[...blade(false).map(k=>({...k, row:'t'})), {k:'n', t:String(n), cls:'num gold', row:'b'}], plain:true, cap:'Rally, and strike home!', why:'That is the unit vector.'}
+    ];
+  },
+  /* A 3×3 determinant as the Fallen Guard: for each top entry its row and
+     column fall away, the 2×2 left behind is its minor, and the three terms
+     take the signs + − + before the cleave. */
+  guard(s){
+    const A=s.m, P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const minor=j=>{ const c=[0, 1, 2].filter(i=>i!==j); return [A[1][c[0]], A[1][c[1]], A[2][c[0]], A[2][c[1]]]; };
+    const mv=[0, 1, 2].map(j=>{ const [p, q, r, w]=minor(j); return p*w-q*r; }), t=mv.map((m, j)=>A[0][j]*m), sum=t[0]-t[1]+t[2];
+    const M=j=>A.flat().map((x, i)=>{ const r=Math.floor(i/3), c=i%3;
+      return {k:'m'+i, t:neg(x), cls:'num'+(j<0 ? '' : r===0 && c===j ? ' gold' : r===0 || c===j ? ' dim' : ' link'), row:'m'}; });
+    const term=j=>[...(j ? [{k:'s'+j, t:j===1 ? ' − ' : ' + ', cls:j===1 ? 'sgn redm' : 'sgn'}] : []), {k:'t'+j, t:\`\${j ? P(A[0][j]) : neg(A[0][j])}·\${P(mv[j])}\`, cls:'num'+(j===1 ? ' redm' : ' gold')}];
+    const eq={k:'eq', t:' = ', cls:'sgn'}, name=['first', 'middle', 'last'];
+    const B=[{act:'line', toks:M(-1), cap:'Three guards stand on the top row.',
+      why:'A 3×3 determinant is worked from its top row. Each top entry takes the 2×2 left when its row and column fall, and the three terms take the signs + − +.'}];
+    [0, 1, 2].forEach(j=>{
+      const [p, q, r, w]=minor(j);
+      B.push({act:'fall', at:j, toks:[...M(j), eq, ...[0, 1, 2].filter(i=>i<=j).flatMap(term)], cap:\`Guard \${neg(A[0][j])}: its minor is \${neg(mv[j])}.\`,
+        why:\`The \${name[j]} guard's row and column fall. The 2×2 left behind is \${neg(p)}·\${P(w)} − \${P(q)}·\${P(r)} = \${neg(mv[j])}.\${j===1 ? ' The middle term is taken away, so it is red.' : ''}\`});
+    });
+    B.push({act:'cleave', toks:[...M(-1), eq, {k:'t0', t:neg(sum), cls:'num gold'}], cap:\`Cleave: \${neg(t[0])} − \${P(t[1])} + \${P(t[2])} = \${neg(sum)}.\`,
+      why:\`Each guard times its minor: \${neg(t[0])}, \${neg(t[1])} and \${neg(t[2])}. With the signs + − +, they come to \${neg(sum)}.\`});
+    B.push({act:'blow', toks:[{k:'t0', t:neg(sum), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the determinant.'});
+    return B;
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9252,21 +9294,21 @@ const Strike = {
       return col('A', 'skMx skBr')+col('V', 'skVc')+col('B', 'skMx skBr')+T.filter(k=>!k.row).map(span).join('')+(O.length ? \`<span class="\${O.length===4 ? 'skMx skBr' : 'skVc'} skOut">\${O.map(span).join('')}</span>\` : '');
     }
     if(T.some(k=>k.row==='m'))   // a 2×2 between determinant bars, its slashes drawn over it
-      return \`<span class="skMx\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
+      return \`<span class="skMx\${T.filter(k=>k.row==='m').length===9 ? ' m3' : ''}\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
     // a fraction: the top over the shield below
     return \`<span class="skFr"><span class="skFt">\${T.filter(k=>k.row!=='b' && k.row!=='r').map(span).join('')}</span><span class="skFb">\${T.filter(k=>k.row==='b').map(span).join('')}</span></span>\`+T.filter(k=>k.row==='r').map(span).join('');
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9398,6 +9440,13 @@ const Strike = {
       if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.5)', color:'#ffb35c', offset:.45},{transform:'scale(1)'}], {duration:320, easing:'ease-out'});
     } else if(to.act==='root') Sfx.play(988,.12,'sine',.04);
     else if(to.act==='rally') Sfx.hit();
+    else if(to.act==='measure' || to.act==='temper') Sfx.play(to.act==='measure' ? 523 : 784,.12,'triangle',.04);
+    else if(to.act==='fall'){
+      // the guard's row and column are knocked down together
+      Sfx.play(300+to.at*90,.1,'triangle',.04);
+      const down=[...st.querySelectorAll('[data-k^="m"]')].filter(el=>{ const i=+el.dataset.k.slice(1); return i<3 || i%3===to.at; }).filter(el=>el.dataset.k!=='m'+to.at);
+      await Promise.all(down.map(el=>this.anim(el, [{transform:'rotate(0) translateY(0)', opacity:1},{transform:'rotate(70deg) translateY(6px)', opacity:.35}], {duration:260, easing:'ease-in', fill:'forwards'})));
+    }
     else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
     else if(to.act==='swing'){
       // the two entries off the diagonal swing across the mirror at once

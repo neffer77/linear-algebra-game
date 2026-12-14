@@ -13,7 +13,8 @@
  * integral as Forge and Siege, a substitution as Disguise and Forge, and a
  * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards,
  * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
- * the March, a length as Squared Shields and a transpose as the Mirror Ward.
+ * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
+ * as the Temper and a 3×3 determinant as the Fallen Guard.
  * Nothing new is saved.
  */
 'use strict';
@@ -486,7 +487,16 @@ module.exports = {
       ['orth', 'Shield Wall', 'Duel ▶', ({ u, v }) => {
         const line = `⟨${u.map(nm).join(', ')}⟩ · ⟨${v.map(nm).join(', ')}⟩`, p = [u[0] * v[0], u[1] * v[1]], t = p[0] + p[1];
         return [line, [`${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${Pn(p[1])}`, `${line} = ${nm(t)}`, `${line} = ${nm(t)} ${t === 0 ? '⟂' : '≠ 0'}`, t === 0 ? 'Perpendicular' : 'Not perpendicular']];
-      }, 'the slots duel, the products rally, and the wall locks only on 0']]) {
+      }, 'the slots duel, the products rally, and the wall locks only on 0'],
+      ['unitVec', 'Temper', 'Measure ▶', ({ v }) => {
+        const vv = `⟨${v.map(nm).join(', ')}⟩`, n = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
+        return [vv, [`‖${vv}‖ = ${n}`, `(${vv})/${n}`, `(${vv})/${n}`]];
+      }, 'the blade is measured, then divided by its length to temper it to length 1'],
+      ['det3', 'Fallen Guard', 'Next guard ▶', ({ m: A }) => {
+        const mn = j => { const c = [0, 1, 2].filter(k => k !== j); return A[1][c[0]] * A[2][c[1]] - A[1][c[1]] * A[2][c[0]]; }, M = [0, 1, 2].map(mn), t = M.map((m, j) => A[0][j] * m), sum = t[0] - t[1] + t[2];
+        const box = `det[${A.map(r => r.map(nm).join(', ')).join('; ')}]`, terms = [`${nm(A[0][0])}·${Pn(M[0])}`, ` − ${Pn(A[0][1])}·${Pn(M[1])}`, ` + ${Pn(A[0][2])}·${Pn(M[2])}`];
+        return [box, [`${box} = ${terms[0]}`, `${box} = ${terms[0]}${terms[1]}`, `${box} = ${terms.join('')}`, `${box} = ${nm(sum)}`, nm(sum)]];
+      }, 'each guard on the top row falls with its row and column, its 2×2 is cut, and the terms cleave together']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
