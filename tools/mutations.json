@@ -1,18 +1,203 @@
-{"change":"The Exponent Strike","mutations":[
-{"name":"caption adds instead of multiplying","find":"`Bring the ${n} down: ${n} × ${neg(c)} = ${neg(c*n)}.`","replace":"`Bring the ${n} down: ${n} × ${neg(c)} = ${neg(c+n)}.`","run":"verify"},
-{"name":"the power never drops","find":"line[i]={id, c:c*n, p:n-1};","replace":"line[i]={id, c:c*n, p:n};","run":"verify"},
-{"name":"the coefficient is never multiplied","find":"line[i]={id, c:c*n, p:n-1};","replace":"line[i]={id, c:c, p:n-1};","run":"verify"},
-{"name":"a lone number is kept","find":"        line.splice(i,1);\n","replace":"","run":"verify"},
-{"name":"the blow keeps its faint helpers","find":"B.push({act:'blow', line:now(), plain:true,","replace":"B.push({act:'blow', line:now(), plain:false,","run":"verify"},
-{"name":"the line reads its faint helpers","find":"  text(b){ return this.tokens(b.line, false)","replace":"  text(b){ return this.tokens(b.line, true)","run":"verify"},
-{"name":"a minus drawn as a plus","find":"s = i===0 ? (x.c<0?'−':'') : (x.c<0?' − ':' + ');","replace":"s = i===0 ? (x.c<0?'−':'') : (x.c<0?' + ':' + ');","run":"verify"},
-{"name":"reduced motion ignored","find":"    if(!Prefs.d.motion)\n      return `<div class=\"strike still\"","replace":"    if(!Prefs.d.motion && false)\n      return `<div class=\"strike still\"","run":"verify"},
-{"name":"the why is open at once","find":"`<div class=\"skWhyT\" id=\"skWhyT\" hidden></div></div>`;","replace":"`<div class=\"skWhyT\" id=\"skWhyT\"></div></div>`;","run":"verify"},
-{"name":"a miss strikes home too","find":"last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';","replace":"last.cap = 'Rally, and strike home!';","run":"verify"},
-{"name":"the full working is lost","find":"    last.why = st.ex;\n","replace":"","run":"verify"},
-{"name":"a ladder step plays the strike","find":"if(inRite || !s || s.kind!=='power')","replace":"if(!s || s.kind!=='power')","run":"verify"},
-{"name":"the panel never mounts the strike","find":"    Strike.mount();   // the worked answer's beats, one tap each\n","replace":"","run":"verify"},
-{"name":"buildQuestion drops the strike","find":"    strike:p.strike   // the worked answer as moving symbols, where the topic has one","replace":"    strike:null   // the worked answer as moving symbols, where the topic has one","run":"verify"},
-{"name":"the strike plays on a timer","find":"    this.play(to).then(done, done);","replace":"    setTimeout(()=>this.play(to).then(done, done), 0);","run":"verify"},
-{"name":"the strike plays another riddle","find":"    strike:{kind:'power', t},","replace":"    strike:{kind:'power', t:t.map(([c,p])=>[c,p+1])},","run":"verify"}
-]}
+{
+ "change": "Strike and Disguise, Chain Links and Twin Blades",
+ "mutations": [
+  {
+   "name": "the cloak puts in another value",
+   "find": "const d=B[B.length-1].line, v='('+neg(a)+')', at=neg(a);",
+   "replace": "const d=B[B.length-1].line, v='('+neg(-a)+')', at=neg(a);",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak skips the powers",
+   "find": "const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum",
+   "replace": "const vals=d.map(x=>x.c*a), sum",
+   "run": "verify"
+  },
+  {
+   "name": "the fuse forgets the minus",
+   "find": "line:d.map((x,i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.'",
+   "replace": "line:d.map((x,i)=>({id:x.id, c:Math.abs(vals[i]), p:0})), cap:'Each term fuses into a number.'",
+   "run": "verify"
+  },
+  {
+   "name": "the sum is thrown before the fuse is added",
+   "find": "B.push({act:'blow', line:[{id:'sum', c:sum, p:0}]",
+   "replace": "B.push({act:'blow', line:[{id:'sum', c:vals[0], p:0}]",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak falls on f, not on its slope",
+   "find": "const B=this.beats(t); B.pop();",
+   "replace": "const B=this.beats(t).slice(0,1);",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak caption says another value",
+   "find": "cap:`Cloak x as ${at}.`",
+   "replace": "cap:`Cloak x as ${neg(a+1)}.`",
+   "run": "verify"
+  },
+  {
+   "name": "the cloak drops its dot",
+   "find": "t:x.v ? '·'+x.v : 'x'",
+   "replace": "t:x.v ? x.v : 'x'",
+   "run": "verify"
+  },
+  {
+   "name": "the fuse why skips a term",
+   "find": "why:d.map((x,i)=>x.p ?",
+   "replace": "why:d.slice(1).map((x,i)=>x.p ?",
+   "run": "verify"
+  },
+  {
+   "name": "the disguise is played as a plain strike",
+   "find": "const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain'",
+   "replace": "const B=s.kind==='at' ? this.beats(s.t) : s.kind==='chain'",
+   "run": "verify"
+  },
+  {
+   "name": "the disguise loses its name",
+   "find": "at:'🎭 Strike and Disguise'",
+   "replace": "at:'⚔️ Exponent Strike'",
+   "run": "verify"
+  },
+  {
+   "name": "the slope at a point plays another riddle",
+   "find": "{topic:'Derivative at a Point', strike:{kind:'at', t, a},",
+   "replace": "{topic:'Derivative at a Point', strike:{kind:'at', t, a:a+1},",
+   "run": "verify"
+  },
+  {
+   "name": "a ladder step plays the strike",
+   "find": "if(inRite || !s || !this.KINDS[s.kind])",
+   "replace": "if(!s || !this.KINDS[s.kind])",
+   "run": "verify"
+  },
+  {
+   "name": "the outer power never drops",
+   "find": "{act:'outer', toks:[front(n), ...wrap, pow('on', n-1)]",
+   "replace": "{act:'outer', toks:[front(n), ...wrap, pow('on', n)]",
+   "run": "verify"
+  },
+  {
+   "name": "the inner slope is the constant",
+   "find": "{k:'ic', t:String(a), cls:'num clasp'}",
+   "replace": "{k:'ic', t:String(b), cls:'num clasp'}",
+   "run": "verify"
+  },
+  {
+   "name": "the clasp adds",
+   "find": "{act:'clasp', toks:[front(n*a), ...wrap, pow('on', n-1)]",
+   "replace": "{act:'clasp', toks:[front(n+a), ...wrap, pow('on', n-1)]",
+   "run": "verify"
+  },
+  {
+   "name": "the clasp caption multiplies wrong",
+   "find": "cap:`The clasp: ${n} × ${a} = ${n*a}.`",
+   "replace": "cap:`The clasp: ${n} × ${a} = ${n+a}.`",
+   "run": "verify"
+  },
+  {
+   "name": "the inside loses its glow",
+   "find": "map(k=>({...k, cls:k.cls+' link'}));",
+   "replace": "map(k=>({...k, cls:k.cls}));",
+   "run": "verify"
+  },
+  {
+   "name": "the inner keys collide with the clasp",
+   "find": "this.tokens([{id:'in1', c:a, p:1}, {id:'in2', c:b, p:0}], false)",
+   "replace": "this.tokens([{id:'i', c:a, p:1}, {id:'in2', c:b, p:0}], false)",
+   "run": "verify"
+  },
+  {
+   "name": "the inner beat forgets the dot",
+   "find": "{k:'dot', t:' · ', cls:'sgn'}, ",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the chain plays as a plain strike",
+   "find": "s.kind==='chain' ? this.chain(s) :",
+   "replace": "s.kind==='chain' ? this.beats([]) :",
+   "run": "verify"
+  },
+  {
+   "name": "the chain rule riddle carries no links",
+   "find": "    strike:{kind:'chain', n, a, b},\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the chain plays another bracket",
+   "find": "    strike:{kind:'chain', n, a, b},",
+   "replace": "    strike:{kind:'chain', n, a, b:-b},",
+   "run": "verify"
+  },
+  {
+   "name": "a beat's own tokens keep their faint helpers in its text",
+   "find": "b.toks ? b.toks.filter(k=>ghosts || !/ghost/.test(k.cls))",
+   "replace": "b.toks ? b.toks.filter(k=>true)",
+   "run": "verify"
+  },
+  {
+   "name": "the blades multiply the slopes",
+   "find": "{act:'blow', line:[{id:'x1', c:2*a*c, p:1}, {id:'c1', c:a*e+b*c, p:0}]",
+   "replace": "{act:'blow', line:[{id:'x1', c:a*c, p:1}, {id:'c1', c:b*e, p:0}]",
+   "run": "verify"
+  },
+  {
+   "name": "blade one strikes g instead",
+   "find": "fd={k:'fd', t:String(a), cls:'num link'}",
+   "replace": "fd={k:'fd', t:String(c), cls:'num link'}",
+   "run": "verify"
+  },
+  {
+   "name": "the second turn strikes f again",
+   "find": "{act:'bladeG', hit:'g2',",
+   "replace": "{act:'bladeG', hit:'f2',",
+   "run": "verify"
+  },
+  {
+   "name": "the spread loses a sign",
+   "find": "{id:'c2', c:b*c, p:0}];",
+   "replace": "{id:'c2', c:Math.abs(b*c), p:0}];",
+   "run": "verify"
+  },
+  {
+   "name": "the twin copy is left out",
+   "find": "toks:[...F(1), ...G(1), plus, ...F(2), ...G(2)], cap:'Twin blades: one turn for each factor.'",
+   "replace": "toks:[...F(1), ...G(1)], cap:'Twin blades: one turn for each factor.'",
+   "run": "verify"
+  },
+  {
+   "name": "g is drawn as f",
+   "find": "...lin('g'+id, c, e, 'gB')",
+   "replace": "...lin('g'+id, c, e, 'link')",
+   "run": "verify"
+  },
+  {
+   "name": "blade one caption names g",
+   "find": "cap:`Blade one strikes ${fT} to ${a}.`",
+   "replace": "cap:`Blade one strikes ${gT} to ${a}.`",
+   "run": "verify"
+  },
+  {
+   "name": "the product rule riddle carries no blades",
+   "find": "    strike:{kind:'product', a, b, c, e},\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the blades play another product",
+   "find": "    strike:{kind:'product', a, b, c, e},",
+   "replace": "    strike:{kind:'product', a, b:e, c, e:b},",
+   "run": "verify"
+  },
+  {
+   "name": "the product plays as a chain",
+   "find": "s.kind==='product' ? this.twin(s)",
+   "replace": "s.kind==='product' ? this.chain({n:2, a:s.a, b:s.b})",
+   "run": "verify"
+  }
+ ]
+}
