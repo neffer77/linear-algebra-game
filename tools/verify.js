@@ -9848,6 +9848,15 @@ const arenaBoonNotes = (() => {
       want(ub && ub.ic === '🎯' && ub.nm === 'Unbroken' && ub.ds === 'Clear five Arena waves in a row without a miss', 'title said', JSON.stringify(ub && ub.ds));
       for (const n of [0, 1, 4, 5, 6, 12]) { C.clean = n; want(ub.t() === (n >= 5), 'title ' + n, String(ub.t())); }
       C.clean = undefined; want(ub.t() === false, 'title none', 'earned with no run'); }
+    // the boons in the fight: each by its mark on the line under the scene, a repeat counted, in the Arena only
+    { const t0 = Ar.taken; Ar.taken = ['Whetstone', 'Leech', 'Whetstone', 'Nonesuch'];
+      want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 ⚔️×2 🦇', 'tag', ArenaBoon.fightTag({ mode: 'arena' }));
+      want(ArenaBoon.fightTag({ mode: 'campaign' }) === '' && ArenaBoon.fightTag({ mode: 'dungeon' }) === '' && ArenaBoon.fightTag(null) === '', 'tag elsewhere', 'boons named outside the Arena');
+      Ar.taken = []; want(ArenaBoon.fightTag({ mode: 'arena' }) === '', 'tag none', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = undefined; want(ArenaBoon.fightTag({ mode: 'arena' }) === '', 'tag no run', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = ['Momentum']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🌊', 'tag one', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = t0;
+      want(html.includes("    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n"), 'tag wired', 'the line under the scene does not name the boons'); }
     const AA = html.slice(as, ae);
     want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }

@@ -54,6 +54,8 @@ module.exports = {
     });
     t.ok('both boons are taken and held for the run', took.taken === 'Momentum,Leech' && took.keep === true && Math.abs(took.leech - .03) < 1e-9 && took.mode === 'arena', JSON.stringify(took));
 
+    const line = await t.ev(() => { const e = document.getElementById('comboTxt'); return { text: e ? e.textContent : '', fits: !!e && e.getBoundingClientRect().right <= innerWidth + 1 }; });
+    t.ok('the line under the fight shows the boons held by their marks', line.text.includes('  ·  🎁 🌊 🦇') && line.fits, JSON.stringify(line));
     let h = await right(t, 100, 200);
     t.ok('a right answer at half health heals 3% of maximum health', h.hp === 106 && h.max === 200, JSON.stringify(h));
     h = await right(t, 199, 200);

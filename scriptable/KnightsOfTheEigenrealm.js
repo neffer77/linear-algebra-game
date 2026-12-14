@@ -16975,6 +16975,7 @@ const Battle = {
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
+    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
     const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
@@ -21373,6 +21374,15 @@ const ArenaBoon = {
     if(!parts.length) return '';
     const go=(taken||[]).includes('Momentum') && carry>0 ? \` · 🌊 a streak of \${carry} carries into the next wave\` : '';
     return \`<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: \${parts.join(', ')}\${go}</div>\`;
+  },
+  /* The boons in the fight. Between waves the card named the boons held,
+     and the fight itself said nothing of them. The line under the scene now
+     shows each by its mark, a repeat counted, in an Arena fight only. */
+  fightTag(B){
+    if(!B || B.mode!=='arena' || typeof Arena==='undefined') return '';
+    const t=(Arena.taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
+    if(!t.length) return '';
+    return '  ·  🎁 '+t.filter((n,i)=>t.indexOf(n)===i).map(n=>{ const k=t.filter(x=>x===n).length; return BOONS.find(b=>b.nm===n).ic+(k>1?'×'+k:''); }).join(' ');
   },
   /* A run's end card said how deep it went and what it carried out, and not
      how it was played. It now names the boons the run held and its longest
