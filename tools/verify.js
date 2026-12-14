@@ -4980,7 +4980,23 @@ const skillBookNotes = (() => {
         want(h.includes(`<b>${names}${ripe.includes(k) ? ' ⚡' : ''}</b><span>${labels[k] || k}${dots}</span></button>`), 'dots', `${k}, struck true ${c} times, shows the wrong dots`);
       }
     }
+    // the skill nearest to seasoned: the most true strikes of the learned skills not seasoned, the first in the list on a tie
+    let best = null;
+    for (const r of B.rows().flatMap(x => x.rows)) if (met.includes(r.k) && !ripe.includes(r.k) && (!best || ts[r.k].c > ts[best].c)) best = r.k;
+    if (!best) want(!h.includes('id="skNext"') && B.next() === null, 'next', 'with every learned skill seasoned or none learned, a skill is named nearest to seasoned');
+    else {
+      const left = 4 - ts[best].c, nm = labels[best] || best, names = [...new Set(B.kinds(best).map(x => KINDS[x]))].join(' · ');
+      want(B.next().k === best && B.next().left === left, 'next', `${B.next() && B.next().k} is named nearest to seasoned, not ${best}`);
+      want(h.includes(`<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>${names}</b>, ${left === 1 ? 'one more true strike' : left + ' more true strikes'} on ${nm}.<button class="skPract" id="skNextGo" onclick="Competency.practise('${best}')">⚔️ Practise ${nm}</button></div>`), 'next', `the Tome does not name ${best} nearest to seasoned, with its strikes left and a way to practise it`);
+      want(h.indexOf('id="skNext"') < h.indexOf('class="skBookStrand"') && h.split('id="skNext"').length === 2, 'next', 'the nearest skill is not named once, above the list');
+    }
   }
+  // a part strike counts up, as the dots do
+  Game.s = { topicStats: { powerRule: { seen: 3, c: 2.5 } } };
+  want(B.next().k === 'powerRule' && B.next().left === 1 && B.html().includes('one more true strike on '), 'next', 'two and a half true strikes is not one more to season');
+  Game.s = { topicStats: { powerRule: { seen: 3, c: 3.5 } } };
+  want(B.next() === null && !B.html().includes('skNext'), 'next', 'a seasoned skill is named nearest to seasoned');
+  want(/\.skNext\{margin:8px 0;/.test(html), 'next', 'the nearest skill is not styled');
   Game.s = null;
   want(B.tally().got === 0 && B.html().includes(' 0 of '), 'none', 'with no knight at all, a skill is learned');
   Game.s = { topicStats: {} };

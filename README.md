@@ -711,6 +711,9 @@ The game is built so that losing teaches you as much as winning.
 - **●○○○ Seasoning dots.** Under each learned skill that is not seasoned yet, four small dots
   show how near it is: one lit for each true strike, a part strike counted up, so ●●○○ means two
   more right answers on its topic will season it. They go once the ⚡ comes.
+- **⚡ Nearest to seasoned.** Above the list, the Tome names the learned skill with the most true
+  strikes that is not seasoned yet, how many more it needs, and a button to practise its topic:
+  "⚡ Nearest to seasoned: Paired Duels, one more true strike on Dot Products."
 - **⚡ Skill seasoned.** The right answer that seasons a skill floats "SKILL SEASONED ⚡" over the
   fight, and the victory card names it: "⚡ Seasoned: Paired Duels. It now opens on the final
   blow." A skill seasoned already through another topic is not named again.

@@ -255,6 +255,7 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
 .skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCall{margin-top:6px}
+.skNext{margin:8px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
 .skCallRow{display:flex;flex-wrap:wrap;gap:6px}
@@ -14312,6 +14313,21 @@ const SkillBook = {
     const left=c>3 ? 0 : Math.floor(3-c)+1, done=4-left;
     return left ? \`<em class="skPips" aria-label="\${done} of 4 true strikes to season it">\${'●'.repeat(done)}\${'○'.repeat(left)}</em>\` : '';
   },
+  /* The skill nearest to seasoned: of the learned skills not seasoned yet,
+     the one with the most true strikes, the first in the list on a tie. The
+     Tome names it with the strikes still to land and a way to practise its
+     topic, so the next goal is one tap away. Read off the topic records. */
+  next(S){
+    let best=null;
+    for(const x of S||this.rows()) for(const r of x.rows) if(r.learned && !r.seasoned && (!best || r.c>best.c)) best=r;
+    return best ? Object.assign({left:Math.floor(3-best.c)+1}, best) : null;
+  },
+  nextHtml(S){
+    const n=this.next(S); if(!n) return '';
+    const nm=TOPIC_LABEL[n.k]||n.k;
+    return \`<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>\${n.names.join(' · ')}</b>, \${n.left===1?'one more true strike':n.left+' more true strikes'} on \${nm}.\`+
+      \`<button class="skPract" id="skNextGo" onclick="Competency.practise('\${n.k}')">⚔️ Practise \${nm}</button></div>\`;
+  },
   tally(S){
     const all=new Set(), got=new Set(), sea=new Set();
     for(const x of S||this.rows()) for(const r of x.rows) for(const n of r.names){ all.add(n); if(r.learned) got.add(n); if(r.seasoned) sea.add(n); }
@@ -14323,6 +14339,7 @@ const SkillBook = {
     return \`<details class="tomeAll" id="skillBook"\${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: \${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned ⚡\`:''}</summary>\`+
       \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow. The dots under a learned skill count its true strikes so far.</div>\`+
       (this.trialKeys().length>=3 && Prefs.d.motion ? \`<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of \${Math.min(5, this.trialKeys().length)} skills you have learned</button>\` : '')+
+      this.nextHtml(S)+
       S.map(x=>\`<div class="skBookStrand">\${x.name}</div>\`+x.rows.map(r=>r.learned
         ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}\${this.pips(r.c)}</span></button>\`
         : \`<div class="skBookRow locked" data-k="\${r.k}"><b>🔒 \${r.names.join(' · ')}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></div>\`).join('')).join('')+
