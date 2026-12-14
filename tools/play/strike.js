@@ -729,7 +729,12 @@ module.exports = {
       ['tangentPlane', 'Shield on the Hill', 'Rest ▶', ({ a, b, x0, y0 }) => {
         const ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
         return [`f(x, y) = ${a < 0 ? '−' : ''}${ab(a)}x² ${b < 0 ? '−' : '+'} ${ab(b)}y²`, [`f(${nm(x0)}, ${nm(y0)}) = ${nm(a * x0 * x0 + b * y0 * y0)}`, `f_x = ${nm(2 * a)}x = ${nm(2 * a * x0)}`, `f_y = ${nm(2 * b)}y = ${nm(2 * b * y0)}`]];
-      }, 'the shield rests at the surface height, tilts with f_x and with f_y, and lies flat as the tangent plane']]) {
+      }, 'the shield rests at the surface height, tilts with f_x and with f_y, and lies flat as the tangent plane'],
+      ['chainMulti', 'Two Roads', 'Ride x ▶', ({ m, n, pp, qq }) => {
+        const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', up = k => String(k).split('').map(c => SP[c]).join(''), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : up(p));
+        const mono = (c, px, py) => ((c === 1 && (px || py)) ? '' : String(c)) + pw('x', px) + pw('y', py) || '1', tp = (c, p) => p === 0 ? String(c) : (c === 1 ? '' : String(c)) + pw('t', p), K = m * pp + n * qq;
+        return [`z = ${mono(1, m, n)},  x = ${tp(1, pp)},  y = ${tp(1, qq)}`, [`(∂z/∂x)(dx/dt) = ${mono(m, m - 1, n)}·${tp(pp, pp - 1)} = ${tp(m * pp, K - 1)}`, `(∂z/∂y)(dy/dt) = ${mono(n, m, n - 1)}·${tp(qq, qq - 1)} = ${tp(n * qq, K - 1)}`, `${tp(m * pp, K - 1)} + ${tp(n * qq, K - 1)}`]];
+      }, 'each road from t to z is ridden, its partial times its rate, and the two shares are added']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
