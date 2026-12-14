@@ -754,7 +754,9 @@ module.exports = {
       ['leastSq', 'The Fair Line', 'Tally ▶', ({ P }) => {
         const t = f => P.reduce((a, p) => a + f(p), 0);
         return [P.map(([x, y]) => `(${x}, ${nm(y)})`).join('  '), [`n = ${P.length},  Σx = ${t(p => p[0])},  Σy = ${nm(t(p => p[1]))},  Σxy = ${nm(t(([x, y]) => x * y))},  Σx² = ${t(([x]) => x * x)}`]];
-      }, 'the sums are tallied, the slope is weighed from them, and for c the line is hung through the middle point']]) {
+      }, 'the sums are tallied, the slope is weighed from them, and for c the line is hung through the middle point'],
+      ['diagonalisable', 'Two Keys', 'Trace ▶', ({ m }) => [`[${nm(m[0][0])}, ${nm(m[0][1])}; ${nm(m[1][0])}, ${nm(m[1][1])}]`, [`trace = ${nm(m[0][0] + m[1][1])},  det = ${nm(m[0][0] * m[1][1] - m[0][1] * m[1][0])}`]],
+        'trace and determinant give the discriminant, a repeated root is tested on A − λI, and two keys open it']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
