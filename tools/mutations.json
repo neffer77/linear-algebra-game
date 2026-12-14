@@ -1,64 +1,64 @@
 {
- "change": "Double Strike and Siege by Disguise: second derivatives and polynomial limits as moving symbols",
+ "change": "Siege of the 0/0 Gate and Endless March",
  "mutations": [
   {
-   "name": "the double strike stops after the first pass",
-   "find": "    this.strikeAll(line, B);\n    B.push({act:'blow', line:line.map(x=>({...x})), plain:true",
-   "replace": "    B.push({act:'blow', line:line.map(x=>({...x})), plain:true",
+   "name": "the 0/0 limit posts no siege",
+   "find": "    strike:{kind:'gate0', a},   // the siege of the 0/0 gate",
+   "replace": "    strike:{kind:'gate0', a:a+1},   // the siege of the 0/0 gate",
    "run": "verify"
   },
   {
-   "name": "the second pass strikes the original f again",
-   "find": "const line=B[B.length-1].line.map(x=>({...x}));\n    B.push({act:'again'",
-   "replace": "const line=B[0].line.map(x=>({...x}));\n    B.push({act:'again'",
+   "name": "the gate cracks in plain ink",
+   "find": "{act:'crack', toks:[T('tc', '0', 'num redm'), Bt('bc', '0', 'num redm')]",
+   "replace": "{act:'crack', toks:[T('tc', '0', 'num'), Bt('bc', '0', 'num redm')]",
    "run": "verify"
   },
   {
-   "name": "the again beat says nothing of f′",
-   "find": "cap:'f′ stands. Strike again.'",
-   "replace": "cap:'Strike again.'",
+   "name": "the slash never falls",
+   "find": "T('f1', `(x − ${A})`, 'var '+(cut ? 'slashed redm' : 'link'))",
+   "replace": "T('f1', `(x − ${A})`, 'var '+(cut ? 'redm' : 'link'))",
    "run": "verify"
   },
   {
-   "name": "the panel strikes f″ only once",
-   "find": "s.kind==='power2' ? this.double(s)",
-   "replace": "s.kind==='power2' ? this.beats(s.t)",
+   "name": "the split shows x − a twice",
+   "find": "T('f2', `(x + ${A})`, 'var'), Bt('bf'",
+   "replace": "T('f2', `(x − ${A})`, 'var'), Bt('bf'",
    "run": "verify"
   },
   {
-   "name": "the blow of the double strike shows f′",
-   "find": "B.push({act:'blow', line:line.map(x=>({...x})), plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'});",
-   "replace": "B.push({act:'blow', line:B[B.length-1].line, plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'}); B.splice(B.length-2, 1);",
+   "name": "the cloak adds a to itself wrong",
+   "find": "cap:`Cloak x as ${A}: ${A} + ${A} = ${2*a}.`",
+   "replace": "cap:`Cloak x as ${A}: ${A} + ${A} = ${a*a}.`",
    "run": "verify"
   },
   {
-   "name": "the siege cloaks with the value's sign dropped",
-   "find": "v='('+neg(a)+')', at=neg(a);\n    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);\n    return [",
-   "replace": "v='('+Math.abs(a)+')', at=neg(a);\n    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);\n    return [",
+   "name": "the gate opens on a squared",
+   "find": "{act:'blow', toks:[{k:'f2', t:String(2*a), cls:'num gold'}]",
+   "replace": "{act:'blow', toks:[{k:'f2', t:String(a*a), cls:'num gold'}]",
    "run": "verify"
   },
   {
-   "name": "each term fuses without its power",
-   "find": "line:d.map((x, i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',\n        why:d.map((x, i)=>x.p ? `${lin(x.c, 'x'+supP(x.p))} at ${at}",
-   "replace": "line:d.map((x, i)=>({id:x.id, c:x.p ? x.c*a : x.c, p:0})), cap:'Each term fuses into a number.',\n        why:d.map((x, i)=>x.p ? `${lin(x.c, 'x'+supP(x.p))} at ${at}",
+   "name": "the small terms never fall behind",
+   "find": "{act:'outrun', toks:order(lead, tail(' dim'))",
+   "replace": "{act:'outrun', toks:order(lead, tail(''))",
    "run": "verify"
   },
   {
-   "name": "the siege skips the cloak",
-   "find": "      {act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:`Cloak x as ${at}.`,\n        why:`Put ${at}",
-   "replace": "      {act:'fuse', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:`Cloak x as ${at}.`,\n        why:`Put ${at}",
+   "name": "the leaders never cut down",
+   "find": "      if(g>1) B.push({act:'cut',",
+   "replace": "      if(g>2) B.push({act:'cut',",
    "run": "verify"
   },
   {
-   "name": "the panel lays the siege as a plain strike",
-   "find": "s.kind==='limp' ? this.limitAt(s)",
-   "replace": "s.kind==='limp' ? this.beats(s.t)",
+   "name": "the march is never crushed to 0",
+   "find": "      B.push({act:'crush', toks:[{k:'ta', t:'0', cls:'num gold'}]",
+   "replace": "      B.push({act:'crush', toks:[{k:'ta', t:String(a), cls:'num gold'}]",
    "run": "verify"
   },
   {
-   "name": "a bare 1 in front keeps its dot",
-   "find": "(a!==1 || ghosts ? '·' : '')+x.v",
-   "replace": "'·'+x.v",
+   "name": "the bottom of a fraction loses its brackets",
+   "find": "${/ /.test(bot) && !/^\\(/.test(bot) ? '('+bot+')' : bot}",
+   "replace": "${bot}",
    "run": "verify"
   }
  ]
