@@ -3813,6 +3813,7 @@ relatedRates(d){
              eg:'x² + y² = L² → 2x·x′ + 2y·y′ = 0'},
       q:`A ${L} m ladder leans on a wall. Its foot slides out at ${v} m/s.<br>When the foot is ${x} m from the wall, how fast is the top sliding down?`,
       a:`${rat(-x*v,y)} m/s`,
+      strike:{kind:'rates', ladder:true, x, y, L, v},   // the linked gears
       d:[[`${rat(x*v,y)} m/s`,'the top slides down while the foot slides out, so the rate has to come out negative'],
          [`${rat(-y*v,x)} m/s`,'x and y have swapped roles in x·x′ + y·y′ = 0'],
          [`${rat(-v,1)} m/s`,"that is the foot's given speed, not the top's"],
@@ -3825,6 +3826,7 @@ relatedRates(d){
            eg:'A = πr² → dA/dt = 2πr·dr/dt'},
     q:`A circular ripple's radius grows at ${v} cm/s.<br>How fast is its area growing when r = ${Rr} cm?`,
     a:`${2*Rr*v}π cm²/s`,
+    strike:{kind:'rates', ladder:false, r:Rr, v},   // the linked gears
     d:[[`${Rr*Rr*v}π cm²/s`,'that is πr² times the radius rate — the area formula has to be differentiated first'],
        [`${2*Rr}π cm²/s`,'the rate at which the radius grows was dropped'],
        [`${2*v}π cm²/s`,'the radius at that instant was dropped'],
@@ -9247,6 +9249,42 @@ const Strike = {
       {act:'blow', toks:tk(fence ? `${best} m²` : String(best), 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is the summit, the largest it can be.'}
     ];
   },
+  /* Related rates as the Linked Gears: the relation is struck in time, the
+     instant is put in only afterwards, and the known rate turns the other gear. */
+  gears(s){
+    const tk=(x, cls='num')=>[{k:'lg', t:x, cls}];
+    if(!s.ladder){
+      const {r, v}=s, out=2*r*v;
+      return [
+        {act:'line', toks:tk('A = πr²'), cap:'Two gears: r turns, and A follows.',
+          why:'The area hangs on the radius by A = πr². Turn the radius gear and the area gear turns with it.'},
+        {act:'gearS', toks:tk('dA/dt = 2πr · dr/dt'), cap:'Strike in time: dA/dt = 2πr·dr/dt.',
+          why:'Differentiate in t: the power comes down to give 2πr, and the chain rule adds dr/dt because r moves with time.'},
+        {act:'gearR', toks:tk(`dA/dt = 2π·${r} · dr/dt`), cap:`The instant: r = ${r}.`,
+          why:`Only now put in the instant, r = ${r}. Putting it in before the strike would freeze A and give 0.`},
+        {act:'gearV', toks:tk(`dA/dt = 2π·${r} · ${v}`), cap:`Turn the gear: dr/dt = ${v}.`,
+          why:`The radius gear turns at ${v} cm/s, so that rate drives the area gear.`},
+        {act:'gearM', toks:tk(`dA/dt = ${out}π`), cap:`Mesh: 2 × ${r} × ${v} = ${out}.`,
+          why:`The numbers mesh: 2 × ${r} × ${v} = ${out}, and the π stays, so the area grows at ${out}π.`},
+        {act:'blow', toks:tk(`${out}π cm²/s`, 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is how fast the area gear turns.'}
+      ];
+    }
+    const {x, y, L, v}=s, g=gcd(x*v, y), p=x*v/g, q=y/g, ans=q===1 ? neg(-p) : `${neg(-p)}/${q}`;
+    return [
+      {act:'line', toks:tk(`x² + y² = ${L*L}`), cap:'Two gears: the foot turns the top.',
+        why:`The ladder stays ${L} m long, so with the foot x out and the top y up, x² + y² = ${L*L} at every moment.`},
+      {act:'gearS', toks:tk('2x·x′ + 2y·y′ = 0'), cap:'Strike in time: 2x·x′ + 2y·y′ = 0.',
+        why:'Differentiate in t: each square gives 2 times itself times its own rate, and the fixed length gives 0.'},
+      {act:'gearR', toks:tk(`y = √(${L*L} − ${x*x}) = ${y}`), cap:`The instant: x = ${x}, y = ${y}.`,
+        why:`At that instant x = ${x}, so the top is y = √(${L*L} − ${x*x}) = ${y} m up the wall.`},
+      {act:'gearV', toks:tk('y′ = −x·x′/y'), cap:'Free the top gear: y′ = −x·x′/y.',
+        why:'Take 2x·x′ across and divide both sides by 2y. The minus says the top falls while the foot slides out.'},
+      {act:'gearM', toks:tk(`y′ = −${x}·${v}/${y}`), cap:`Mesh: y′ = ${ans}.`,
+        why:`Put in x = ${x}, x′ = ${v} and y = ${y}: −${x} × ${v} ÷ ${y} = ${neg(-x*v)}/${y}${g>1 ? `, which is ${ans}` : ''}.`},
+      {act:'blow', toks:q===1 ? tk(`${ans} m/s`, 'num gold') : [{k:'lg', t:neg(-p), cls:'num gold', row:'t'}, {k:'lb', t:String(q), cls:'num gold', row:'b'}, {k:'lu', t:' m/s', cls:'num gold', row:'r'}],
+        plain:true, cap:'Rally, and strike home!', why:'That is how fast the top gear turns.'}
+    ];
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -9925,14 +9963,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10194,6 +10232,12 @@ const Strike = {
       Sfx.play({optE:392, optS:466, optZ:587, optF:784}[to.act], .1, 'triangle', .035);
       const el=st.querySelector('[data-k="sf"]'), h={optE:-2, optS:-4, optZ:-7, optF:-9}[to.act];
       if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:`translateY(${h}px)`, offset:.5},{transform:'translateY(0)'}], {duration:280, easing:'ease-out'});
+    }
+    else if(to.act==='gearS' || to.act==='gearR' || to.act==='gearV' || to.act==='gearM'){
+      // the gears turn a notch on each beat, and mesh with a clank at the end
+      Sfx.play({gearS:330, gearR:392, gearV:440, gearM:587}[to.act], .08, to.act==='gearM' ? 'square' : 'triangle', .03);
+      const el=st.querySelector('[data-k="lg"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:`rotate(${to.act==='gearM' ? 0 : 6}deg) scale(${to.act==='gearM' ? 1.12 : 1})`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
     }
     else if(to.act==='grind'){
       // the shadow is ground off u₂ in a shower of sparks, and the square blade is left

@@ -636,7 +636,12 @@ module.exports = {
       ['optimisation', 'Summit Flag', 'Spread ▶', ({ fence, n }) => {
         const k = fence ? 2 : 1, v = fence ? 'y' : 'x', Q = fence ? 'A' : 'P', c = k === 1 ? '' : String(k), top = n / (2 * k), oth = n - k * top, best = top * oth;
         return [`${Q} = ${v}(${n} − ${c}${v})`, [`${Q} = ${n}${v} − ${c}${v}²`, `${Q}′ = ${n} − ${2 * k}${v}`, `${v} = ${top}`, `${Q} = ${oth} × ${top} = ${best}`, fence ? `${best} m²` : String(best)]];
-      }, 'the quantity is spread out and struck, and the flag goes where its slope is level']]) {
+      }, 'the quantity is spread out and struck, and the flag goes where its slope is level'],
+      ['relatedRates', 'Linked Gears', 'Strike in time ▶', ({ ladder, x, y, L, v, r }) => {
+        if (!ladder) return ['A = πr²', ['dA/dt = 2πr · dr/dt', `dA/dt = 2π·${r} · dr/dt`, `dA/dt = 2π·${r} · ${v}`, `dA/dt = ${2 * r * v}π`, `${2 * r * v}π cm²/s`]];
+        const gd = (p, q) => q ? gd(q, p % q) : Math.abs(p), g = gd(x * v, y), ans = y / g === 1 ? nm(-x * v / g) : `${nm(-x * v / g)}/${y / g}`;
+        return [`x² + y² = ${L * L}`, ['2x·x′ + 2y·y′ = 0', `y = √(${L * L} − ${x * x}) = ${y}`, 'y′ = −x·x′/y', `y′ = −${x}·${v}/${y}`, `${ans} m/s`]];
+      }, 'the relation is struck in time, the instant goes in after, and the known rate turns the other gear']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
