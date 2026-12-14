@@ -1,63 +1,63 @@
 {
-  "change": "Two Heralds: transformation matrices come alive",
+  "change": "The Long Walk: arc length comes alive",
   "mutations": [
     {
-      "name": "î reads a row",
-      "find": "{act:'tmI', toks:[tk(`î = (1, 0) → ${pt(a, c)}`, 'ti')]",
-      "replace": "{act:'tmI', toks:[tk(`î = (1, 0) → ${pt(a, b)}`, 'ti')]",
+      "name": "line length off",
+      "find": "ans=F(h*w, q);",
+      "replace": "ans=F(p*w, q);",
       "run": "verify"
     },
     {
-      "name": "ĵ reads a row",
-      "find": "tk(`,  ĵ = (0, 1) → ${pt(b, d)}`, 'tj')]",
-      "replace": "tk(`,  ĵ = (0, 1) → ${pt(c, d)}`, 'tj')]",
+      "name": "root shows run ratio",
+      "find": "`√(1 + f′²) = √(1 + ${p*p}/${q*q}) = ${sh(r)}`",
+      "replace": "`√(1 + f′²) = √(1 + ${p*p}/${q*q}) = ${sh(F(p, q))}`",
       "run": "verify"
     },
     {
-      "name": "caption î",
-      "find": "cap:`î rides to ${pt(a, c)}.`",
-      "replace": "cap:`î rides to ${pt(c, a)}.`",
+      "name": "slope sign lost",
+      "find": "const {p, q, h, sg, w}=s, m=F(sg*p, q), r=F(h, q);",
+      "replace": "const {p, q, h, sg, w}=s, m=F(p, q), r=F(h, q);",
       "run": "verify"
     },
     {
-      "name": "caption ĵ",
-      "find": "cap:`ĵ rides to ${pt(b, d)}.`",
-      "replace": "cap:`ĵ rides to ${pt(d, b)}.`",
+      "name": "two thirds dropped",
+      "find": "ans=F(2*(Bv**3-A**3), 3);",
+      "replace": "ans=F(Bv**3-A**3);",
       "run": "verify"
     },
     {
-      "name": "blow transposed",
-      "find": "toks:[a, b, c, d].map((v, i)=>({k:'A'+i, t:neg(v), cls:'num gold', row:'A'}))",
-      "replace": "toks:[a, c, b, d].map((v, i)=>({k:'A'+i, t:neg(v), cls:'num gold', row:'A'}))",
+      "name": "cubes swapped",
+      "find": "F1=[`(2/3)(${Bv}³ − ${A}³)`",
+      "replace": "F1=[`(2/3)(${A}³ − ${Bv}³)`",
       "run": "verify"
     },
     {
-      "name": "tmJ drops î",
-      "find": "{act:'tmJ', toks:[tk(`î → ${pt(a, c)}`, 'ti'), ",
-      "replace": "{act:'tmJ', toks:[",
+      "name": "antiderivative sign",
+      "find": "G=x=>add(F(x[0]**3, 3*c*x[1]**3), F(-c*x[1], 4*x[0]))",
+      "replace": "G=x=>add(F(x[0]**3, 3*c*x[1]**3), F(c*x[1], 4*x[0]))",
       "run": "verify"
     },
     {
-      "name": "line lowercase",
-      "find": "toks:[tk(nm.replace(/^a /, 'A '))]",
-      "replace": "toks:[tk(nm)]",
+      "name": "ends swapped",
+      "find": "ans=add(gb, [-ga[0], ga[1]]);",
+      "replace": "ans=add(ga, [-gb[0], gb[1]]);",
       "run": "verify"
     },
     {
-      "name": "rotation clockwise",
-      "find": "{nm:'a rotation by 90° anticlockwise', m:[[0,-1],[1,0]]",
-      "replace": "{nm:'a rotation by 90° anticlockwise', m:[[0,1],[-1,0]]",
+      "name": "root keeps minus",
+      "find": "R1=[`√(1 + f′²) = ${dp} + ${d2}`",
+      "replace": "R1=[`√(1 + f′²) = ${dp} − ${d2}`",
       "run": "verify"
     },
     {
-      "name": "shear the wrong way",
-      "find": "{nm:`a horizontal shear of ${k}`,      m:[[1,k],[0,1]]",
-      "replace": "{nm:`a horizontal shear of ${k}`,      m:[[1,0],[k,1]]",
+      "name": "run not walked",
+      "find": "F1=[`${sh(r)} × ${w}`",
+      "replace": "F1=[`${sh(r)} × ${w+1}`",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='tm' ? this.twoHeralds(s) : ",
+      "find": "s.kind==='arcl' ? this.longWalk(s) : ",
       "replace": "",
       "run": "verify"
     }
