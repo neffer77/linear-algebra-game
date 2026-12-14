@@ -1,34 +1,94 @@
 {
-  "change": "The Arena boons held, shown under the fight scene",
+  "change": "A stake on a clean Arena wave",
   "mutations": [
     {
-      "name": "tag everywhere",
-      "find": "  fightTag(B){\n    if(!B || B.mode!=='arena' ||",
-      "replace": "  fightTag(B){\n    if(!B ||",
+      "name": "stake from brought gold",
+      "find": "if(this.stake || (this.earned||0)<n || (Game.s.gold||0)<n) return '';",
+      "replace": "if(this.stake || (Game.s.gold||0)<n) return '';",
       "run": "verify"
     },
     {
-      "name": "tag repeat uncounted",
-      "find": "return BOONS.find(b=>b.nm===n).ic+(k>1?'×'+k:''); }).join(' ');",
-      "replace": "return BOONS.find(b=>b.nm===n).ic; }).join(' ');",
+      "name": "stake placed from brought gold",
+      "find": "if((this.earned||0)<n || (Game.s.gold||0)<n) return false;",
+      "replace": "if((Game.s.gold||0)<n) return false;",
       "run": "verify"
     },
     {
-      "name": "tag repeats listed",
-      "find": "return '  ·  🎁 '+t.filter((n,i)=>t.indexOf(n)===i).map(",
-      "replace": "return '  ·  🎁 '+t.map(",
+      "name": "stake taken twice",
+      "find": "    if(!a || this.stake || !Game.s) return false;",
+      "replace": "    if(!a || !Game.s) return false;",
       "run": "verify"
     },
     {
-      "name": "tag unwired",
-      "find": "    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n",
+      "name": "stake costs nothing",
+      "find": "Game.s.gold-=n; this.stake={w:a.w, n};",
+      "replace": "this.stake={w:a.w, n};",
+      "run": "verify"
+    },
+    {
+      "name": "stake flat price",
+      "find": "stakeFor(w){ return this.STAKE*Math.max(1, w|0); },",
+      "replace": "stakeFor(w){ return this.STAKE; },",
+      "run": "verify"
+    },
+    {
+      "name": "stake pays once",
+      "find": "if(clean){ Game.s.gold+=2*s.n; this.earned",
+      "replace": "if(clean){ Game.s.gold+=s.n; this.earned",
+      "run": "verify"
+    },
+    {
+      "name": "stake kept after paying",
+      "find": "    if(!s || s.w!==w) return null;\n    this.stake=null;",
+      "replace": "    if(!s || s.w!==w) return null;",
+      "run": "verify"
+    },
+    {
+      "name": "stake any wave",
+      "find": "    if(!s || s.w!==w) return null;",
+      "replace": "    if(!s) return null;",
+      "run": "verify"
+    },
+    {
+      "name": "stake loss free",
+      "find": "    else this.earned=Math.max(0, (this.earned||0)-s.n);",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "tag empty said",
-      "find": "    if(!t.length) return '';\n    return '  ·  🎁 '",
-      "replace": "    return '  ·  🎁 '",
+      "name": "stake miss pays",
+      "find": "const staked=this.settle(this.wave, Battle.missed===0);",
+      "replace": "const staked=this.settle(this.wave, true);",
+      "run": "verify"
+    },
+    {
+      "name": "stake not refunded",
+      "find": "    if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "stake outlives run",
+      "find": "this.streak=0; this.clean=0; this.stake=null;",
+      "replace": "this.streak=0; this.clean=0;",
+      "run": "verify"
+    },
+    {
+      "name": "stake not offered",
+      "find": "        ${this.stakeHtml(ahead)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "stake win said wrong",
+      "find": "a clean wave pays +${2*r.n} gold",
+      "replace": "a clean wave pays +${r.n} gold",
+      "run": "verify"
+    },
+    {
+      "name": "stake fall kept",
+      "find": "    const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost",
+      "replace": "    const lost=null;",
       "run": "verify"
     }
   ]

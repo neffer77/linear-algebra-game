@@ -9896,7 +9896,8 @@ const arenaBoonNotes = (() => {
       want(As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) > cs && As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) < As.indexOf('const ahead=this.roll();', cs) && As.includes('${this.settleHtml(staked)}'), 'stake settled', 'a cleared wave does not settle the stake');
       want(As.includes('        ${this.eliteNextHtml(ahead)}\n        ${this.stakeHtml(ahead)}\n'), 'stake card', 'the card does not offer the stake');
       const es = As.indexOf('  ended(foe){');
-      want(As.indexOf('const lost=this.settle(this.wave, false);', es) - es < 80 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
+      const el = As.indexOf('const lost=this.settle(this.wave, false);', es);
+      want(es > 0 && el > es && el - es < 80 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
       const fr = html.indexOf('  fresh(){'); want(fr > 0 && !/stake/i.test(html.slice(fr, html.indexOf('\n  },', fr))), 'stake not saved', 'the stake is saved'); }
     const AA = html.slice(as, ae);
     want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
