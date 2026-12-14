@@ -4975,6 +4975,10 @@ const skillBookNotes = (() => {
       want(open === met.includes(k) && shut === !met.includes(k), 'rows', `${k} is ${open ? 'open' : 'locked'} with ${((ts[k] || {}).seen) || 0} meetings`);
       const names = [...new Set(B.kinds(k).map(x => KINDS[x]))].join(' · ');
       want(h.includes(`data-k="${k}" onclick="SkillBook.play('${k}', this)"><b>${names}${ripe.includes(k) ? ' ⚡' : ''}</b>`) === met.includes(k), 'seasoned', `${k}, struck true ${(ts[k] || {}).c || 0} times, is ${ripe.includes(k) ? 'not ' : ''}marked seasoned`);
+      if (met.includes(k)) {
+        const c = ts[k].c, lit = Math.min(4, Math.ceil(c)), dots = ripe.includes(k) ? '' : `<em class="skPips" aria-label="${lit} of 4 true strikes to season it">${'●'.repeat(lit)}${'○'.repeat(4 - lit)}</em>`;
+        want(h.includes(`<b>${names}${ripe.includes(k) ? ' ⚡' : ''}</b><span>${labels[k] || k}${dots}</span></button>`), 'dots', `${k}, struck true ${c} times, shows the wrong dots`);
+      }
     }
   }
   Game.s = null;
@@ -5042,6 +5046,10 @@ const skillBookNotes = (() => {
   want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(src), 'save', 'the list saves something');
   want(html.includes("if(!r || !sc || !sc.offsetParent) return;"), 'blow', 'a strike replayed in the Tome flies its blow at a foe not on screen');
   want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{') && html.includes('.skPract{'), 'css', 'the rows are not styled');
+  // the dots: one lit for each true strike toward the four, a part strike counted up, none once seasoned
+  for (const [c, d] of [[0, '○○○○'], [1, '●○○○'], [2, '●●○○'], [2.5, '●●●○'], [3, '●●●○'], [0.25, '●○○○'], [3.5, ''], [4, ''], [11, '']])
+    want(B.pips(c) === (d ? `<em class="skPips" aria-label="${(d.match(/●/g) || []).length} of 4 true strikes to season it">${d}</em>` : ''), 'pips ' + c, B.pips(c));
+  want(html.includes('.skPips{display:block;') && html.includes('The dots under a learned skill count its true strikes so far.'), 'dots said', 'the dots are not styled or not explained');
   want(/  practise\(key\)\{ UI\.go\('s-train'\); Train\.startPool\(key\); \},/.test(html), 'practise', 'practising a topic does not open training on it');
   return checks;
 })();

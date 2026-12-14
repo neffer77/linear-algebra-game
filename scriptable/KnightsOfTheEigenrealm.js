@@ -248,6 +248,7 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skBookStrand{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
 .skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .skBookRow span{font-size:12px;color:var(--dim);text-align:right}
+.skPips{display:block;font-style:normal;font-size:10px;letter-spacing:2px;color:#f2c14e;margin-top:2px}
 .skBookRow.locked{opacity:.55;cursor:default;border-style:dashed}
 .skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skWon .lrnGo{margin-top:4px;font-size:13px}
@@ -14303,7 +14304,13 @@ const SkillBook = {
   rows(){
     const ts=(Game.s && Game.s.topicStats) || {};
     return STRANDS.map(([name, keys])=>({name, rows:keys.filter(k=>GEN[k] && this.kinds(k).length).map(k=>({k,
-      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}))})).filter(x=>x.rows.length);
+      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3, c:Math.max(0, (ts[k]||{}).c||0)}))})).filter(x=>x.rows.length);
+  },
+  /* How near a learned skill is to seasoned: four dots, one lit for each true
+     strike it has, a part strike counted up, as many as the four it needs. */
+  pips(c){
+    const left=c>3 ? 0 : Math.floor(3-c)+1, done=4-left;
+    return left ? \`<em class="skPips" aria-label="\${done} of 4 true strikes to season it">\${'●'.repeat(done)}\${'○'.repeat(left)}</em>\` : '';
   },
   tally(S){
     const all=new Set(), got=new Set(), sea=new Set();
@@ -14314,10 +14321,10 @@ const SkillBook = {
     const S=this.rows(); if(!S.length) return '';
     const t=this.tally(S);
     return \`<details class="tomeAll" id="skillBook"\${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: \${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned ⚡\`:''}</summary>\`+
-      \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>\`+
+      \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow. The dots under a learned skill count its true strikes so far.</div>\`+
       (this.trialKeys().length>=3 && Prefs.d.motion ? \`<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of \${Math.min(5, this.trialKeys().length)} skills you have learned</button>\` : '')+
       S.map(x=>\`<div class="skBookStrand">\${x.name}</div>\`+x.rows.map(r=>r.learned
-        ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></button>\`
+        ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}\${this.pips(r.c)}</span></button>\`
         : \`<div class="skBookRow locked" data-k="\${r.k}"><b>🔒 \${r.names.join(' · ')}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></div>\`).join('')).join('')+
       \`</details>\`;
   },

@@ -708,6 +708,9 @@ The game is built so that losing teaches you as much as winning.
 - **⚡ Seasoned skills.** Strike a topic true four times and its skill is seasoned: the Tome's
   row gains a ⚡ and the line counts them, "12 of 86 learned, 3 seasoned ⚡". It is the same count
   that has the strike open on its final blow in a fight, read off the topic's record.
+- **●○○○ Seasoning dots.** Under each learned skill that is not seasoned yet, four small dots
+  show how near it is: one lit for each true strike, a part strike counted up, so ●●○○ means two
+  more right answers on its topic will season it. They go once the ⚡ comes.
 - **⚔️ New knight skill.** A fight that meets a topic for the first time teaches its skill, and
   the victory card (or the fall) says so by name: "New knight skill: 🚩 March", with the new count
   and a tap that opens the Tome on its list of skills to replay it. A skill already held through

@@ -96,6 +96,9 @@ module.exports = {
     t.ok('opened, every row is in view and the page still fits a phone', r.open === true && r.shown === r.rows && r.wide, JSON.stringify(r));
     const row = await t.ev(() => { const b = document.querySelector('#skillBook button[data-k="powerRule"]'); return b ? b.innerText : ''; });
     t.ok('the power rule row names the Exponent Strike and its topic', /Exponent Strike/.test(row) && /Power Rule/i.test(row), row);
+    const dots = await t.ev(() => { const e = document.querySelector('#skillBook button[data-k="powerRule"] .skPips'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText : null, label: e ? e.getAttribute('aria-label') : null, fits: !!b && b.right <= innerWidth + 1 && b.height > 0 }; });
+    t.ok('struck true once, its row shows one dot lit of four, on a phone', dots.text === '●○○○' && dots.label === '1 of 4 true strikes to season it' && dots.fits, JSON.stringify(dots));
 
     // tap it: a fresh power rule riddle plays its strike under the row
     await t.ev(() => document.querySelector('#skillBook button[data-k="powerRule"]').click());
@@ -128,6 +131,7 @@ module.exports = {
     r = await read(t);
     const ripe = await t.ev(() => document.querySelector('#skillBook button[data-k="powerRule"] b').innerText);
     t.ok('four right answers season the skill: the row is marked and the line counts it', /⚡$/.test(ripe) && r.summary === `⚔️ Knight skills: 1 of ${r.all} learned, 1 seasoned ⚡`, JSON.stringify([ripe, r.summary]));
+    t.ok('and its dots are gone once it is seasoned', await t.ev(() => !document.querySelector('#skillBook button[data-k="powerRule"] .skPips')), 'the dots stay');
 
     // a second tap moves the one stage, rather than making another
     await t.ev(() => { Game.s.topicStats.vecAdd = { c: 1, w: 0, seen: 2 }; UI.go('s-map'); UI.go('s-tome'); });
