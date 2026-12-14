@@ -1,112 +1,46 @@
 {
-  "change": "Green elites: a right answer on a seasoned knight skill lands half again as hard",
+  "change": "Seasoning dots in the Tome",
   "mutations": [
     {
-      "name": "dice never roll green",
-      "find": ",'weary','green'],",
-      "replace": ",'weary'],",
-      "run": "verify"
-    },
-    {
-      "name": "lands a quarter harder",
-      "find": "  SEASON:4, GREENX:1.5,",
-      "replace": "  SEASON:4, GREENX:1.25,",
+      "name": "dots round down",
+      "find": "const left=c>3 ? 0 : Math.floor(3-c)+1, done=4-left;",
+      "replace": "const left=c>3 ? 0 : Math.ceil(3-c), done=4-left;",
       "run": "verify"
     },
     {
       "name": "seasoned at three",
-      "find": "  SEASON:4, GREENX:1.5,",
-      "replace": "  SEASON:3, GREENX:1.5,",
+      "find": "const left=c>3 ? 0 :",
+      "replace": "const left=c>=3 ? 0 :",
       "run": "verify"
     },
     {
-      "name": "seasoned at exactly three",
-      "find": "struckTrue(B)>this.SEASON-1; },",
-      "replace": "struckTrue(B)>=this.SEASON-1; },",
+      "name": "dots stay when seasoned",
+      "find": "return left ? `<em class=\"skPips\"",
+      "replace": "return true ? `<em class=\"skPips\"",
       "run": "verify"
     },
     {
-      "name": "strikes left one short",
-      "find": "Math.floor(this.SEASON-1-c)+1; },",
-      "replace": "Math.ceil(this.SEASON-1-c); },",
+      "name": "dots not on the row",
+      "find": "${TOPIC_LABEL[r.k]||r.k}${this.pips(r.c)}</span></button>`",
+      "replace": "${TOPIC_LABEL[r.k]||r.k}</span></button>`",
       "run": "verify"
     },
     {
-      "name": "a meeting lands harder",
-      "find": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "    B.gnOn=sea && !B.shownWork;",
+      "name": "lit and unlit swapped",
+      "find": "${'●'.repeat(done)}${'○'.repeat(left)}",
+      "replace": "${'●'.repeat(left)}${'○'.repeat(done)}",
       "run": "verify"
     },
     {
-      "name": "shown work lands harder",
-      "find": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet'));",
+      "name": "dots unexplained",
+      "find": " The dots under a learned skill count its true strikes so far.</div>",
+      "replace": "</div>",
       "run": "verify"
     },
     {
-      "name": "a rite step has a skill",
-      "find": "    if(!B || B.rite) return null;",
-      "replace": "    if(!B) return null;",
-      "run": "verify"
-    },
-    {
-      "name": "the riddle's topic, not the step's",
-      "find": "const st=this.skilled(B), key=st && (st.key || (B.cur && B.cur.key));",
-      "replace": "const st=this.skilled(B), key=st && B.cur && B.cur.key;",
-      "run": "verify"
-    },
-    {
-      "name": "every riddle met",
-      "find": "    if(sea) B.gnSeen=(B.gnSeen||0)+1;",
-      "replace": "    B.gnSeen=(B.gnSeen||0)+1;",
-      "run": "verify"
-    },
-    {
-      "name": "green in the Arena",
-      "find": "B.foe.elite==='green' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='green'; },",
-      "run": "verify"
-    },
-    {
-      "name": "a miss counted",
-      "find": "    if(!ok || !this.isGreen(B) || !B.gnOn) return;\n    B.gnHits",
-      "replace": "    if(!this.isGreen(B) || !B.gnOn) return;\n    B.gnHits",
-      "run": "verify"
-    },
-    {
-      "name": "strike not weighed",
-      "find": " * Elite.weary(this) * Elite.green(this);",
-      "replace": " * Elite.weary(this);",
-      "run": "verify"
-    },
-    {
-      "name": "never armed",
-      "find": "    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "one more said at two",
-      "find": "left===1 ? 'one more true strike'",
-      "replace": "left===2 ? 'one more true strike'",
-      "run": "verify"
-    },
-    {
-      "name": "Arena sends green",
-      "find": "k!=='weary' && k!=='green'); },",
-      "replace": "k!=='weary'); },",
-      "run": "verify"
-    },
-    {
-      "name": "not reset",
-      "find": "    this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "card counts hits as met",
-      "find": "`It met ${n} riddles with a seasoned skill",
-      "replace": "`It met ${h} riddles with a seasoned skill",
+      "name": "dots inline",
+      "find": ".skPips{display:block;",
+      "replace": ".skPips{display:inline;",
       "run": "verify"
     }
   ]
