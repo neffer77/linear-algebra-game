@@ -774,7 +774,11 @@ module.exports = {
         return [`f′(x) = 3${br(a)}${br(b)}`, ['3 ≠ 0', `${br(a).slice(1, -1)} = 0,  x = ${nm(a)}`]];
       }, 'the 3 never falls, and each bracket falls at its own x, where the ground lies level'],
       ['area', 'The Third Field', 'Raise ▶', ({ a }) => [`∫₀${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]} x² dx`, ['F(x) = x³/3', `F(${a}) − F(0) = ${a}³/3 − 0`]],
-        'the power climbs and is shared out, the far edge is weighed against the near, and the cube falls into thirds']]) {
+        'the power climbs and is shared out, the far edge is weighed against the near, and the cube falls into thirds'],
+      ['inv2', 'Sound the Retreat', 'Weigh ▶', ({ m: [[a, b], [c, d]], det }) => {
+        const P = v => v < 0 ? `(${nm(v)})` : nm(v);
+        return [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(d)}]⁻¹`, [`det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${nm(det)}`, `[${nm(d)}, ${nm(b)}; ${nm(c)}, ${nm(a)}]`]];
+      }, 'the matrix is weighed, its diagonal trades places, the other two turn about, and the ranks are divided by the weight']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
