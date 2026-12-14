@@ -1,64 +1,64 @@
 {
- "change": "Arc Slash and Level the Sand",
+ "change": "Repeat Charge and Scout Steps",
  "mutations": [
   {
-   "name": "the angle riddle posts no arc slash",
-   "find": "    strike:{kind:'angle', u, v, deg:kind, mul},   // the arc slash",
-   "replace": "    strike:{kind:'angle', u:v, v:u, deg:kind, mul},   // the arc slash",
+   "name": "the matrix power posts no repeat charge",
+   "find": "    strike:{kind:'mpow', m:A, n},   // the repeat charge",
+   "replace": "    strike:{kind:'mpow', m:A, n:2},   // the repeat charge",
    "run": "verify"
   },
   {
-   "name": "the duel adds where it should multiply",
-   "find": "dp=u[0]*v[0]+u[1]*v[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);\n    const rt=",
-   "replace": "dp=u[0]+v[0]+u[1]*v[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);\n    const rt=",
+   "name": "the cube never rides a second time",
+   "find": "    for(let w=1;w<n;w++){\n      const ride=this.charge({m:L, n:A})",
+   "replace": "    for(let w=1;w<2;w++){\n      const ride=this.charge({m:L, n:A})",
    "run": "verify"
   },
   {
-   "name": "the lengths show before the duel",
-   "find": "{act:'dotA', toks:fr('?', 'num dim')",
-   "replace": "{act:'dotA', toks:fr(`√${nu} · √${n}`)",
+   "name": "the second ride charges A into A again",
+   "find": "      L=mul(L, A);\n    }\n    B.push({act:'blow', toks:B[B.length-1].toks.filter",
+   "replace": "      L=A;\n    }\n    B.push({act:'blow', toks:B[B.length-1].toks.filter",
    "run": "verify"
   },
   {
-   "name": "the root of a right angle is wrong",
-   "find": "const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? `${n}√2` : String(n);",
-   "replace": "const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? `${n}√2` : String(n*n);",
+   "name": "the repeat shows the answer too soon",
+   "find": "toks:ride[0].toks.map(t=>t.row==='O' ? {...t, t:'?', cls:'num dim'}",
+   "replace": "toks:ride[0].toks.map(t=>t.row==='O' ? {...t}",
    "run": "verify"
   },
   {
-   "name": "the cosine of 135 loses its sign",
-   "find": "'135':'−1/√2', '180':'−1'}[deg];\n    const fr=",
-   "replace": "'135':'1/√2', '180':'−1'}[deg];\n    const fr=",
+   "name": "the power on the line is wrong",
+   "find": "{k:'pw', t:SUP[n], cls:'pow'}",
+   "replace": "{k:'pw', t:SUP[n+1], cls:'pow'}",
    "run": "verify"
   },
   {
-   "name": "the average riddle posts no sand",
-   "find": "    strike:{kind:'avg', n, b},   // level the sand",
-   "replace": "    strike:{kind:'avg', n:n+1, b},   // level the sand",
+   "name": "Euler's method posts no scout",
+   "find": "      strike:{kind:'euler', p, q, y0, hd, n},   // the scout steps",
+   "replace": "      strike:{kind:'euler', p:q, q:p, y0, hd, n},   // the scout steps",
    "run": "verify"
   },
   {
-   "name": "the forge never lifts the power",
-   "find": "{act:'forge', toks:fr(`(${b}${SUP[n+1]}/${n+1})`, String(b))",
-   "replace": "{act:'forge', toks:fr(`(${b}${SUP[n]}/${n+1})`, String(b))",
+   "name": "the scout steps the whole slope",
+   "find": "const sl=add(mul(F(p), x), mul(F(q), y)), hs=mul(h, sl), y1=add(y, hs)",
+   "replace": "const sl=add(mul(F(p), x), mul(F(q), y)), hs=sl, y1=add(y, hs)",
    "run": "verify"
   },
   {
-   "name": "the sand is never spread over the width",
-   "find": "{act:'level', toks:fr(String(bn1), `${n+1} · ${b}`, 'num gold')",
-   "replace": "{act:'level', toks:fr(String(bn1), `${n+1}`, 'num gold')",
+   "name": "the scout keeps the first slope",
+   "find": "      x=x1; y=y1;\n    }\n    B.push({act:'blow', toks:[{k:'py', t:show(y)",
+   "replace": "      x=x1; y=add(y, F(0));\n    }\n    B.push({act:'blow', toks:[{k:'py', t:show(y)",
    "run": "verify"
   },
   {
-   "name": "the cancel takes the wrong number away",
-   "find": "{act:'cancel', toks:fr(String(bn), String(n+1), 'num gold')",
-   "replace": "{act:'cancel', toks:fr(String(bn1), String(n+1), 'num gold')",
+   "name": "the scout reads the slope from x alone",
+   "find": "const sl=add(mul(F(p), x), mul(F(q), y)), hs",
+   "replace": "const sl=add(mul(F(p), x), mul(F(0), y)), hs",
    "run": "verify"
   },
   {
-   "name": "the level never cuts down",
-   "find": "      ...(g>1 ? [{act:'cut', toks:end, cap:`Cut by ${g}: ${ans}.`, why:`${bn} and ${n+1}",
-   "replace": "      ...(g>9 ? [{act:'cut', toks:end, cap:`Cut by ${g}: ${ans}.`, why:`${bn} and ${n+1}",
+   "name": "the scout stops a step short",
+   "find": "    for(let k=0;k<n;k++){\n      const sl=add(",
+   "replace": "    for(let k=0;k<n-1;k++){\n      const sl=add(",
    "run": "verify"
   }
  ]
