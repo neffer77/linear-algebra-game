@@ -5002,6 +5002,8 @@ const skillBookNotes = (() => {
       want(h.includes(`<div class="skBookStrand">${x.name}<small class="skStrandN" aria-label="${got.size} of ${all.size} skills learned${se.size ? `, ${se.size} seasoned` : ''}">${got.size} of ${all.size}${se.size ? ` · ${se.size} ⚡` : ''}${got.size === all.size ? (se.size === all.size ? ' 🔱' : ' ✓') : ''}</small></div>`), 'strand', `the ${x.name} heading does not count ${got.size} of ${all.size} learned and ${se.size} seasoned`);
     }
   }
+  Game.s.topicStats = { powerRule: { seen: 2, c: 3 } };
+  want(B.nearKeys().join() === 'powerRule' && B.nearHtml() === '' && !B.html().includes('skNearGo'), 'near', 'one topic alone is offered as a mixed drill');
   want(html.includes("    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }"), 'near', 'the Training Grounds do not drill the nearly seasoned');
   Game.s.topicStats = Object.fromEntries(Object.keys(GEN).slice(0, 12).map((k, i) => [k, { seen: 1, c: 2 + (i % 2) }]));
   want(B.nearKeys().length === Math.min(6, B.rows().flatMap(x => x.rows).filter(r => r.learned && r.names.some(n => !new Set(B.rows().flatMap(x => x.rows).filter(q => q.seasoned).flatMap(q => q.names)).has(n))).length) && B.nearKeys().length <= 6, 'near', `the nearly seasoned are not six at most: ${B.nearKeys().length}`);
