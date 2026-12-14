@@ -746,7 +746,11 @@ module.exports = {
       ['lagrange', 'Aligned Banners', 'Align ▶', ({ a, b, p, q, s }) => {
         const co = v => v === 1 ? '' : String(v), ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
         return [`f = ${co(a)}x² + ${co(b)}y²  on  ${p < 0 ? '−' : ''}${ab(p)}x ${q < 0 ? '−' : '+'} ${ab(q)}y = ${nm(s)}`, [`(${2 * a}x, ${2 * b}y) = λ(${nm(p)}, ${nm(q)})`]];
-      }, 'the two gradients are aligned, x and y are read in λ, and the line fixes λ']]) {
+      }, 'the two gradients are aligned, x and y are read in λ, and the line fixes λ'],
+      ['changeBasis', 'New Colours', 'Two rows ▶', ({ p, q, r, s, v }) => {
+        const eq = (x, y, t) => [[x, 'c₁'], [y, 'c₂']].filter(([z]) => z).map(([z, c], j) => `${z < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(z) === 1 ? '' : Math.abs(z)}${c}`).join('').replace(/^ \+ /, '').replace(/^ − /, '−') + ` = ${nm(t)}`;
+        return [`(${nm(v[0])}, ${nm(v[1])}) = c₁(${nm(p)}, ${nm(q)}) + c₂(${nm(r)}, ${nm(s)})`, [`${eq(p, r, v[0])},  ${eq(q, s, v[1])}`]];
+      }, 'v is dressed in the basis, one equation per row, and v is swapped into the column whose weight is asked']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
