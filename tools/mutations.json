@@ -1,64 +1,64 @@
 {
- "change": "Siege of the 0/0 Gate and Endless March",
+ "change": "Twin Strike and Muster",
  "mutations": [
   {
-   "name": "the 0/0 limit posts no siege",
-   "find": "    strike:{kind:'gate0', a},   // the siege of the 0/0 gate",
-   "replace": "    strike:{kind:'gate0', a:a+1},   // the siege of the 0/0 gate",
+   "name": "the 0/0 riddle posts no twin strike",
+   "find": "    strike:{kind:'lhop', form, k, m},   // the twin strike",
+   "replace": "    strike:{kind:'lhop', form, k:m, m:k},   // the twin strike",
    "run": "verify"
   },
   {
    "name": "the gate cracks in plain ink",
-   "find": "{act:'crack', toks:[T('tc', '0', 'num redm'), Bt('bc', '0', 'num redm')]",
-   "replace": "{act:'crack', toks:[T('tc', '0', 'num'), Bt('bc', '0', 'num redm')]",
+   "find": "const zero=fr('0', '0', 'num redm');",
+   "replace": "const zero=fr('0', '0', 'num');",
    "run": "verify"
   },
   {
-   "name": "the slash never falls",
-   "find": "T('f1', `(x − ${A})`, 'var '+(cut ? 'slashed redm' : 'link'))",
-   "replace": "T('f1', `(x − ${A})`, 'var '+(cut ? 'redm' : 'link'))",
+   "name": "the bottom is never struck",
+   "find": "low=two ? `${2*m}x` : String(m);",
+   "replace": "low=two ? `${2*m}x` : `${m}x`;",
    "run": "verify"
   },
   {
-   "name": "the split shows x − a twice",
-   "find": "T('f2', `(x + ${A})`, 'var'), Bt('bf'",
-   "replace": "T('f2', `(x − ${A})`, 'var'), Bt('bf'",
+   "name": "the second wave never comes",
+   "find": "    if(two) B.push(\n      {act:'crack', toks:zero",
+   "replace": "    if(false) B.push(\n      {act:'crack', toks:zero",
    "run": "verify"
   },
   {
-   "name": "the cloak adds a to itself wrong",
-   "find": "cap:`Cloak x as ${A}: ${A} + ${A} = ${2*a}.`",
-   "replace": "cap:`Cloak x as ${A}: ${A} + ${A} = ${a*a}.`",
+   "name": "the second wave squares the bottom",
+   "find": "const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=`e${SUP[k]}ˣ`, two=form==='cos', K=two ? k*k : k, M=two ? 2*m : m",
+   "replace": "const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=`e${SUP[k]}ˣ`, two=form==='cos', K=two ? k*k : k, M=two ? m*m : m",
    "run": "verify"
   },
   {
-   "name": "the gate opens on a squared",
-   "find": "{act:'blow', toks:[{k:'f2', t:String(2*a), cls:'num gold'}]",
-   "replace": "{act:'blow', toks:[{k:'f2', t:String(a*a), cls:'num gold'}]",
+   "name": "the convergent muster loses its sign",
+   "find": "    strike:{kind:'geo', a, k, sg:s, grow:false},   // the muster",
+   "replace": "    strike:{kind:'geo', a, k, sg:1, grow:false},   // the muster",
    "run": "verify"
   },
   {
-   "name": "the small terms never fall behind",
-   "find": "{act:'outrun', toks:order(lead, tail(' dim'))",
-   "replace": "{act:'outrun', toks:order(lead, tail(''))",
+   "name": "the chest forgets the last term",
+   "find": "for(let i=0;i<=j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; }",
+   "replace": "for(let i=0;i<j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; }",
    "run": "verify"
   },
   {
-   "name": "the leaders never cut down",
-   "find": "      if(g>1) B.push({act:'cut',",
-   "replace": "      if(g>2) B.push({act:'cut',",
+   "name": "the chest never bursts",
+   "find": "    if(grow){\n      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num redm'}]",
+   "replace": "    if(grow){\n      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num gold'}]",
    "run": "verify"
   },
   {
-   "name": "the march is never crushed to 0",
-   "find": "      B.push({act:'crush', toks:[{k:'ta', t:'0', cls:'num gold'}]",
-   "replace": "      B.push({act:'crush', toks:[{k:'ta', t:String(a), cls:'num gold'}]",
+   "name": "the wall adds r instead of taking it away",
+   "find": "{act:'fuse', toks:W(a, `(${k-sg}/${k})`)",
+   "replace": "{act:'fuse', toks:W(a, `(${k+sg}/${k})`)",
    "run": "verify"
   },
   {
-   "name": "the bottom of a fraction loses its brackets",
-   "find": "${/ /.test(bot) && !/^\\(/.test(bot) ? '('+bot+')' : bot}",
-   "replace": "${bot}",
+   "name": "the flip never multiplies the top",
+   "find": "{act:'flip', toks:W(a*k, String(k-sg))",
+   "replace": "{act:'flip', toks:W(a, String(k-sg))",
    "run": "verify"
   }
  ]
