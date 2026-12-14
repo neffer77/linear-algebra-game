@@ -3326,6 +3326,7 @@ intTrig(){
   const which=R.pick(['sin','cos']);
   const a = which==='sin' ? `−${frac(1,k)}cos(${k}x) + C` : `${frac(1,k)}sin(${k}x) + C`;
   return {topic:'Integrating Trig',
+    strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards
     q:`∫ ${which}(${k}x) dx = ?`,
     a,
     d:[[which==='sin'?`${frac(1,k)}cos(${k}x) + C`:`−${frac(1,k)}sin(${k}x) + C`,'the sign is wrong: ∫sin = −cos and ∫cos = +sin'],
@@ -3337,6 +3338,7 @@ intTrig(){
 intExp(){
   const k=R.i(2,6);
   return {topic:'Integrating eˣ',
+    strike:{kind:'iexp', k},   // the mirror, run backwards
     q:`∫ e<sup>${k}x</sup> dx = ?`,
     a:`${frac(1,k)}e<sup>${k}x</sup> + C`,
     d:[[`e<sup>${k}x</sup> + C`,`the ${k} from the inner function was never divided out`],
@@ -9092,6 +9094,33 @@ const Strike = {
       {act:'blow', toks:[...top([lp, IN, rp, PW(m)]), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
     ];
   },
+  /* ∫ sin(kx) dx and ∫ cos(kx) dx as the Wheel Turn run backwards, and
+     ∫ eᵏˣ dx as the Mirror Ward run backwards: the ∫ and dx are struck off as
+     the wheel turns the other way (or the mirror hands e back unchanged), the
+     inside's slope k is quenched below as a divisor, and the + C settles on. */
+  backward(s){
+    const {k}=s, trig=s.kind==='itrig', I={k:'int', t:'∫ ', cls:'sgn'}, DX={k:'dx', t:' dx', cls:'sgn'};
+    const fn=s.fn, turned=fn==='sin' ? '−cos' : 'sin';
+    const body=trig ? (f, red)=>[...(red ? [{k:'sg', t:'−', cls:'sgn redm'}] : []), {k:'fn', t:f, cls:'fn'}, {k:'lp', t:'(', cls:'sgn'}, {k:'in1', t:`${k}x`, cls:'link'}, {k:'rp', t:')', cls:'sgn'}]
+      : ()=>[{k:'fn', t:'e', cls:'fn'}, {k:'ex', t:sup(k)+'ˣ', cls:'pow link'}];
+    const after=trig ? body(fn==='sin' ? 'cos' : 'sin', fn==='sin') : body(), me=trig ? `${fn}(${k}x)` : `e${sup(k)}ˣ`, top=X=>X.map(t=>({...t, row:'t'}));
+    const q={k:'q', t:String(k), cls:'num link', row:'b'}, C={k:'pc', t:' + C', cls:'clasp', row:'r'};
+    return [
+      trig ? {act:'line', toks:[I, ...body(fn, false), DX], cap:'The wheel, run backwards.',
+          why:`Integrating undoes the slope, so the wheel turns the other way: sin goes back to −cos, and cos back to sin. The inside's slope, which a strike would multiply in, is divided out instead.`}
+        : {act:'line', toks:[I, ...body(), DX], cap:'The Mirror Ward, run backwards.',
+          why:'eᵘ is its own slope, so the mirror hands it back unchanged. The power\'s slope, which a strike would clasp in front, is divided out instead.'},
+      trig ? {act:'turn', toks:after, cap:`The wheel turns back: ${fn} to ${turned}.`,
+          why:`The slope of ${turned}(${k}x)'s outside is ${fn}, so ∫ ${fn} gives ${turned}. The ∫ and the dx are struck off.`}
+        : {act:'mirror', toks:after, cap:`${me} comes back unchanged.`,
+          why:`The ∫ and the dx are struck off, and ${me} meets the mirror and comes back as itself.`},
+      {act:'quench', toks:[...top(after), q], cap:`Quench: the inside's ${k} goes below.`,
+        why:`Strike ${trig ? `${turned}(${k}x)` : me} and the inside's slope, ${k}, would come out in front; dividing by ${k} now cancels it.`},
+      {act:'shield', toks:[...top(after), q, C], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9108,13 +9137,13 @@ const Strike = {
   /* the strike's stage */
   run:null,
   GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];

@@ -10,8 +10,9 @@
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
  * or a matrix as the Cavalry Charge, an integral in the Forge and a definite
- * integral as Forge and Siege and a substitution as Disguise and Forge. Nothing
- * new is saved.
+ * integral as Forge and Siege, a substitution as Disguise and Forge, and a
+ * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards.
+ * Nothing new is saved.
  */
 'use strict';
 
@@ -431,6 +432,31 @@ module.exports = {
       ['∫ 2x·u² dx', '∫ u² du', 'u³/3', '((x² + 3)³)/3', '((x² + 3)³)/3 + C', '((x² + 3)³)/3 + C']);
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
+
+    // ∫ sin(2x) dx and ∫ e³ˣ dx: the wheel and the mirror run backwards, the 2 and the 3 quenched below
+    for (const [topic, fit, head, label, seen, name] of [
+      ['intTrig', { fn: 'sin', k: 2 }, 'Wheel Turn, backwards', '∫ sin(2x) dx', ['−cos(2x)', '−cos(2x)/2', '−cos(2x)/2 + C', '−cos(2x)/2 + C'], 'sin turns back to −cos, and the 2 goes below before the + C'],
+      ['intExp', { k: 3 }, 'Mirror Ward, backwards', '∫ e³ˣ dx', ['e³ˣ', 'e³ˣ/3', 'e³ˣ/3 + C', 'e³ˣ/3 + C'], 'e³ˣ comes back as itself, and the 3 goes below before the + C']]) {
+      await t.ev(([topic, fit]) => {
+        Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+        let q; do { q = buildQuestion(topic, 1); } while (Object.keys(fit).some(f => q.strike[f] !== fit[f]));
+        Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+      }, [topic, fit]);
+      await sleep(300);
+      const bkHead = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
+        label: document.getElementById('skStage').getAttribute('aria-label') }));
+      t.ok(`${topic} plays as the ${head}`, bkHead.head.includes(head) && bkHead.label === label, JSON.stringify(bkHead));
+      const bkSeen = [];
+      for (let i = 1; i < 5; i++) {
+        await tap(t); await sleep(60);
+        await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+        for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+        bkSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      }
+      t.eq(name, bkSeen, seen);
+      await t.ev(() => document.getElementById('contBtn').click());
+      await sleep(700);
+    }
 
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
