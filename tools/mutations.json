@@ -1,52 +1,64 @@
 {
-  "change": "An Arena run's end card names its boons and its longest streak",
+  "change": "Clean Arena waves in a row, and the Unbroken title for five",
   "mutations": [
     {
-      "name": "end streak from one",
-      "find": "+ (n>=2 ? `<div id=\"arenaRunStreak\"",
-      "replace": "+ (n>=1 ? `<div id=\"arenaRunStreak\"",
+      "name": "clean never reset",
+      "find": "this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;",
+      "replace": "this.clean=(this.clean||0)+1;",
       "run": "verify"
     },
     {
-      "name": "end boons silent",
-      "find": "return (parts.length ? `<div id=\"arenaRunBoons\"",
-      "replace": "return (false ? `<div id=\"arenaRunBoons\"",
+      "name": "clean counts misses",
+      "find": "this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;",
+      "replace": "this.clean=Battle.missed<=1 ? (this.clean||0)+1 : 0;",
       "run": "verify"
     },
     {
-      "name": "end streak not read",
-      "find": "    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);\n    const v=this.verdict();",
-      "replace": "    const v=this.verdict();",
+      "name": "clean kept across runs",
+      "find": "this.streak=0; this.clean=0;",
+      "replace": "this.streak=0;",
       "run": "verify"
     },
     {
-      "name": "end combo ignored",
-      "find": "    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);\n    const v=this.verdict();",
-      "replace": "    this.streak=Math.max(this.streak||0, Battle.runBest||0);\n    const v=this.verdict();",
-      "run": "verify"
-    },
-    {
-      "name": "cleared streak ignores carry",
-      "find": "Battle.runBest||0, this.carry);   // and the longest this run",
-      "replace": "Battle.runBest||0);   // and the longest this run",
-      "run": "verify"
-    },
-    {
-      "name": "streak kept across runs",
-      "find": "this.rerolled=false; this.streak=0;",
-      "replace": "this.rerolled=false;",
-      "run": "verify"
-    },
-    {
-      "name": "end card silent",
-      "find": "        ${ArenaBoon.endHtml(this.taken, this.streak)}\n",
+      "name": "clean card silent",
+      "find": "        ${this.cleanLine()}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "end repeat uncounted",
-      "find": "return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`; });\n  },",
-      "replace": "return `${b.ic} ${b.nm}`; });\n  },",
+      "name": "clean four for title",
+      "find": "  UNBROKEN:5,",
+      "replace": "  UNBROKEN:4,",
+      "run": "verify"
+    },
+    {
+      "name": "title on one",
+      "find": "t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN}",
+      "replace": "t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=1}",
+      "run": "verify"
+    },
+    {
+      "name": "tail after held",
+      "find": "const tail=have || left<=0 ? '' :",
+      "replace": "const tail=left<=0 ? '' :",
+      "run": "verify"
+    },
+    {
+      "name": "tail one more",
+      "find": "left===1 ? ' · one more for 🎯 Unbroken'",
+      "replace": "left===0 ? ' · one more for 🎯 Unbroken'",
+      "run": "verify"
+    },
+    {
+      "name": "first wave plural",
+      "find": "${n===1 ? 'A clean wave, not one miss' :",
+      "replace": "${n===0 ? 'A clean wave, not one miss' :",
+      "run": "verify"
+    },
+    {
+      "name": "clean said at none",
+      "find": "    if(!n) return '';\n    const have=",
+      "replace": "    const have=",
       "run": "verify"
     }
   ]
