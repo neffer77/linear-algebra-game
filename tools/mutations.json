@@ -1,64 +1,64 @@
 {
-  "change": "Masked Rider",
+  "change": "Pavilions",
   "mutations": [
     {
-      "name": "the rider goes missing",
-      "find": "    strike:{kind:'impl', a, b, c},   // the masked rider",
-      "replace": "    strike:null,   // the masked rider",
+      "name": "the pavilions go missing",
+      "find": "      strike:{kind:'trap', c, k, p, n, h, a, over:d===3},   // the pavilions",
+      "replace": "      strike:null,   // the pavilions",
       "run": "verify"
     },
     {
-      "name": "the x² keeps its power",
-      "find": "{act:'idX', toks:tk(`d/dx ${cf(a)}x² = ${2*a}x`)",
-      "replace": "{act:'idX', toks:tk(`d/dx ${cf(a)}x² = ${a}x`)",
+      "name": "the inside posts count once",
+      "find": "const T=mul(half, ys.reduce((t, y, i)=>add(t, i===0 || i===n ? y : mul(F(2), y)), F(0)));",
+      "replace": "const T=mul(half, ys.reduce((t, y, i)=>add(t, y), F(0)));",
       "run": "verify"
     },
     {
-      "name": "the y² loses its mask",
-      "find": "{act:'idY', toks:tk(`d/dx ${cf(b)}y² = ${2*b}y·dy/dx`)",
-      "replace": "{act:'idY', toks:tk(`d/dx ${cf(b)}y² = ${2*b}y`)",
+      "name": "the roofs forget the half",
+      "find": "f=x=>add(mul(F(c), pw(x, p)), F(k)), ys=xs.map(f), half=mul(H, F(1, 2));",
+      "replace": "f=x=>add(mul(F(c), pw(x, p)), F(k)), ys=xs.map(f), half=H;",
       "run": "verify"
     },
     {
-      "name": "the solve loses its minus",
-      "find": "{act:'idS', toks:tk(`dy/dx = −${2*a}x/${2*b}y`)",
-      "replace": "{act:'idS', toks:tk(`dy/dx = ${2*a}x/${2*b}y`)",
+      "name": "the curve loses its constant",
+      "find": "f=x=>add(mul(F(c), pw(x, p)), F(k)), ys",
+      "replace": "f=x=>mul(F(c), pw(x, p)), ys",
       "run": "verify"
     },
     {
-      "name": "the solve turns upside down",
-      "find": "{act:'idS', toks:tk(`dy/dx = −${2*a}x/${2*b}y`)",
-      "replace": "{act:'idS', toks:tk(`dy/dx = −${2*b}y/${2*a}x`)",
+      "name": "the strip width ignores n",
+      "find": "const H=F(h[0], h[1]), b=add(F(a), mul(F(n), H))",
+      "replace": "const H=F(h[0], h[1]), b=add(F(a), H)",
       "run": "verify"
     },
     {
-      "name": "the blow drops the x",
-      "find": "{k:'id', t:`−${nx}`, cls:'num gold', row:'t'}",
-      "replace": "{k:'id', t:`−${cf(a)}`, cls:'num gold', row:'t'}",
+      "name": "the true area forgets to divide by p + 1",
+      "find": "const Fa=x=>add(mul(F(c, p+1), pw(x, p+1)), mul(F(k), x))",
+      "replace": "const Fa=x=>add(mul(F(c), pw(x, p+1)), mul(F(k), x))",
       "run": "verify"
     },
     {
-      "name": "the blow swaps the coefficients",
-      "find": "const g=gcd(a, b), nx=`${cf(a/g)}x`, ny=`${cf(b/g)}y`;",
-      "replace": "const g=gcd(a, b), nx=`${cf(b/g)}x`, ny=`${cf(a/g)}y`;",
+      "name": "the overshoot runs backwards",
+      "find": "Ex=add(Fa(b), mul(F(-1), Fa(F(a)))), E=add(T, mul(F(-1), Ex));",
+      "replace": "Ex=add(Fa(b), mul(F(-1), Fa(F(a)))), E=add(Ex, mul(F(-1), T));",
       "run": "verify"
     },
     {
-      "name": "the constant is left in the sum",
-      "find": "The ${c} on the right is constant, so it goes to 0: ${2*a}x + ${2*b}y·dy/dx = 0.",
-      "replace": "The ${c} on the right stays: ${2*a}x + ${2*b}y·dy/dx = ${c}.",
+      "name": "the overshoot riddle skips the true area",
+      "find": "      ...(over ? [{act:'trE',",
+      "replace": "      ...(false ? [{act:'trE',",
       "run": "verify"
     },
     {
-      "name": "the slope is left unreduced",
-      "find": "const g=gcd(a,b), A=a/g, B=b/g;",
-      "replace": "const g=1, A=a/g, B=b/g;",
+      "name": "the heights caption miscounts the posts",
+      "find": "cap:`The heights of the ${n+1} posts.`",
+      "replace": "cap:`The heights of the ${n} posts.`",
       "run": "verify"
     },
     {
-      "name": "the rider is dispatched as an arrow",
-      "find": "s.kind==='impl' ? this.maskedRider(s)",
-      "replace": "s.kind==='impl' ? this.tangentArrow(s)",
+      "name": "the pavilions are dispatched as a rider",
+      "find": "s.kind==='trap' ? this.pavilions(s)",
+      "replace": "s.kind==='trap' ? this.maskedRider(s)",
       "run": "verify"
     }
   ]
