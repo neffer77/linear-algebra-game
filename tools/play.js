@@ -529,6 +529,7 @@ const SUITES = [
   require('./play/seriesslip'), // find the slip: the line where a series term goes wrong
   require('./play/lathepick'), // see a curve spun into a solid, pick which of four numbers is its volume
   require('./play/latheturn'), // see four pairs of curves spun into solids, call whether f's holds more than g's, the same or less
+  require('./play/latheslip'), // a solid's volume worked out in four lines, find the line that goes wrong
   require('./play/hillpick'), // see a hill, a point and a heading, pick which of four numbers is the slope that way
   require('./play/hillfence'), // walk a fence across a hill to its lowest point, where ∇f lines up with ∇g
   require('./play/pathpick'), // see a hill, a path and a moment, pick which of four numbers is dz/dt
