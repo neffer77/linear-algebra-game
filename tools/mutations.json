@@ -1,64 +1,34 @@
 {
-  "change": "Three titles for the knight skills",
+  "change": "A Practise button under each Tome replay",
   "mutations": [
     {
-      "name": "armsmaster at 20",
-      "find": "t:()=>TitleWay.skills().got>=25}",
-      "replace": "t:()=>TitleWay.skills().got>=20}",
+      "name": "no practise button",
+      "find": "+\n      `<button class=\"skPract\" id=\"skPract\" onclick=\"Competency.practise('${k}')\">⚔️ Practise ${TOPIC_LABEL[k]||k}</button>`;",
+      "replace": ";",
       "run": "verify"
     },
     {
-      "name": "seasoned counts learned",
-      "find": "t:()=>TitleWay.skills().sea>=10}",
-      "replace": "t:()=>TitleWay.skills().got>=10}",
+      "name": "practise the wrong topic",
+      "find": "onclick=\"Competency.practise('${k}')\">⚔️ Practise",
+      "replace": "onclick=\"Competency.practise('powerRule')\">⚔️ Practise",
       "run": "verify"
     },
     {
-      "name": "master of arms one short",
-      "find": "return k.all>0 && k.got>=k.all;",
-      "replace": "return k.all>0 && k.got>=k.all-1;",
+      "name": "practise unnamed",
+      "find": "⚔️ Practise ${TOPIC_LABEL[k]||k}</button>",
+      "replace": "⚔️ Practise</button>",
       "run": "verify"
     },
     {
-      "name": "master of arms with no tome",
-      "find": "return k.all>0 && k.got>=k.all;",
-      "replace": "return k.got>=k.all;",
+      "name": "practise opens nothing",
+      "find": "  practise(key){ UI.go('s-train'); Train.startPool(key); },",
+      "replace": "  practise(key){ UI.go('s-train'); },",
       "run": "verify"
     },
     {
-      "name": "no tome throws",
-      "find": "skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },",
-      "replace": "skills(){ return SkillBook.tally(); },",
-      "run": "verify"
-    },
-    {
-      "name": "armsmaster way uncapped",
-      "find": "case 'arms25':   return n(this.skills().got,25);",
-      "replace": "case 'arms25':   return {n:this.skills().got, of:25};",
-      "run": "verify"
-    },
-    {
-      "name": "seasoned way counts learned",
-      "find": "case 'season10': return n(this.skills().sea,10);",
-      "replace": "case 'season10': return n(this.skills().got,10);",
-      "run": "verify"
-    },
-    {
-      "name": "master way of 86 fixed",
-      "find": "return k.all ? n(k.got,k.all) : null;",
-      "replace": "return n(k.got,86);",
-      "run": "verify"
-    },
-    {
-      "name": "titles out of order",
-      "find": "  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},\n  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},",
-      "replace": "  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},\n  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},",
-      "run": "verify"
-    },
-    {
-      "name": "seasoned way of 25",
-      "find": "case 'season10': return n(this.skills().sea,10);",
-      "replace": "case 'season10': return n(this.skills().sea,25);",
+      "name": "practise unstyled",
+      "find": ".skPract{display:block;",
+      "replace": ".skPractX{display:block;",
       "run": "verify"
     }
   ]
