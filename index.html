@@ -21359,6 +21359,22 @@ const ArenaBoon = {
   /* The boons in the fight. Between waves the card named the boons held,
      and the fight itself said nothing of them. The line under the scene now
      shows each by its mark, a repeat counted, in an Arena fight only. */
+  /* A golden boon. One draft in four gilds one of its boons at random: the
+     same boon taken twice over at once, said on its button and counted twice
+     wherever the run's boons are named. A boon taken once (Momentum) and one
+     that only fills the flask to the brim (Second Wind) are never gilded,
+     since twice over would be no more. The gilding is the draft's own, not
+     the boon's; nothing new is saved. */
+  GOLD:.25,
+  gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },
+  gild(d){
+    if(!d || !d.length) return d;
+    const ok=d.map((b,i)=>this.gildable(b)?i:-1).filter(i=>i>=0);
+    if(!ok.length || !R.chance(this.GOLD)) return d;
+    const i=R.pick(ok), b=d[i], out=d.slice();
+    out[i]={ic:b.ic, nm:b.nm, ds:b.ds, golden:true, go(){ b.go(); b.go(); }};
+    return out;
+  },
   fightTag(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined') return '';
     const t=(Arena.taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
@@ -21578,7 +21594,7 @@ const Arena = {
     const drop = R.chance(foe.boss || foe.elite ? 1 : .34)   // a champion and an elite wave always drop
       ? Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))}) : null;
     if(drop) setTimeout(()=>Chest.open(drop), 700);
-    const draft = this.wave%3===0 ? R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3) : null;
+    const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;
     this.pending = draft;
     const ahead=this.roll();
     UI.go('s-result');
@@ -21629,9 +21645,9 @@ const Arena = {
     if(!d || !d.length) return '';
     return `<div class="panel" id="arenaDraft"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
         <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
-        ${d.map((b,i)=>`<button class="btn" onclick="Arena.take(${i})">
-          <span style="font-size:18px">${b.ic}</span> <b>${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>${b.ds}</span></button>`).join('')}
+        ${d.map((b,i)=>`<button class="btn"${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(${i})">
+          <span style="font-size:18px">${b.ic}</span> <b>${b.golden?'✨ Golden ':''}${b.nm}</b>
+          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span></button>`).join('')}
         ${this.rerolled?'':`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>`}
       </div>`;
   },
@@ -21640,7 +21656,7 @@ const Arena = {
     const shown=this.pending.map(b=>b.nm), all=ArenaBoon.offer(this.taken), fresh=all.filter(b=>!shown.includes(b.nm));
     const n=this.pending.length, pick=R.shuffle(fresh).slice(0,n);
     if(pick.length<n) pick.push(...R.shuffle(all.filter(b=>!pick.includes(b))).slice(0,n-pick.length));
-    this.rerolled=true; this.pending=pick;
+    this.rerolled=true; this.pending=ArenaBoon.gild(pick);
     const e=document.getElementById('arenaDraft');
     if(e) e.outerHTML=this.draftHtml(pick);
     Sfx.coin(0);
@@ -21651,8 +21667,9 @@ const Arena = {
     if(!b) return;
     this.pending=null;
     (this.taken=this.taken||[]).push(b.nm);
+    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over
     b.go(); Game.save(); Sfx.win();
-    UI.toast(`${b.ic} ${b.nm} claimed.`);
+    UI.toast(`${b.ic} ${b.golden?'Golden ':''}${b.nm} claimed${b.golden?', twice over':''}.`);
     this.nextWave();
   },
 

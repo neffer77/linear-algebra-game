@@ -11,6 +11,7 @@
  * Edge trades a fifth of maximum health for half again the blade. Nothing new
  * is saved. A run's end card names the boons it held and its longest streak.
  * Five clean waves in a row, each without a miss, earn the Unbroken title.
+ * One draft in four gilds a boon, taken twice over and counted twice.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  */
 'use strict';
@@ -136,6 +137,22 @@ module.exports = {
     t.ok('a clean wave says so, with how many more for Unbroken, on a phone', clean[0].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && clean[1].text === '🎯 2 clean waves in a row · 3 more for 🎯 Unbroken' && clean.every(c => c.fits), JSON.stringify(clean));
     t.ok('a wave with a miss says nothing and starts the count over', clean[2].text === null && clean[3].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && !clean[6].title, JSON.stringify(clean));
     t.ok('five in a row earn the Unbroken title, and the line then counts on', clean[7].text === '🎯 5 clean waves in a row' && clean[7].title, JSON.stringify(clean));
+
+    // a golden boon: a gilded draft shows one boon twice over, and taking it counts it twice
+    const gold = await t.ev(() => {
+      const odds = R.chance, bump = Bounty.bump; R.chance = p => p === ArenaBoon.GOLD; Bounty.bump = () => {};   // only the gilding comes up
+      Arena.start(); Arena.wave = 3; Battle.missed = 0; Arena.cleared(Battle.foe);
+      const e = document.getElementById('arenaGolden'), i = (Arena.pending || []).findIndex(b => b.golden), b = Arena.pending && Arena.pending[i];
+      const out = { n: (Arena.pending || []).filter(x => x.golden).length, text: e ? e.innerText.replace(/\s+/g, ' ').trim() : null, nm: b && b.nm, ds: b && b.ds,
+        fits: !!e && e.getBoundingClientRect().right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+      R.chance = odds;
+      if (e) e.click();
+      out.taken = (Arena.taken || []).slice(); out.wave = Arena.wave;
+      Bounty.bump = bump;
+      return out;
+    });
+    t.ok('a gilded draft shows one golden boon, twice over, on a phone', gold.n === 1 && gold.text && gold.text.includes('✨ Golden ' + gold.nm) && gold.text.includes('Twice over: ' + gold.ds) && gold.fits && gold.wide, JSON.stringify(gold));
+    t.ok('taking a golden boon counts it twice and starts the next wave', gold.taken.join() === [gold.nm, gold.nm].join() && gold.wave === 4, JSON.stringify(gold));
 
     // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out
     const stake = await t.ev(() => {
