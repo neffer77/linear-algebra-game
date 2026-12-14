@@ -621,7 +621,12 @@ module.exports = {
         const Ln = (k, v) => k === 1 ? v : k === -1 ? '−' + v : nm(k) + v, Sg = (k, v) => ` ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${v}`;
         const fx = 2 * a * x0 + b * y0, fy = b * x0 + 2 * c * y0, dx = `${Ln(2 * a, 'x')}${Sg(b, 'y')}`, dy = `${Ln(b, 'x')}${Sg(2 * c, 'y')}`, G = (X, Y) => `∇f = ⟨${X}, ${Y}⟩`;
         return [`f = ${Ln(a, 'x²')}${Sg(b, 'xy')}${Sg(c, 'y²')} at (${nm(x0)}, ${nm(y0)})`, [G(dx, '?'), G(nm(fx), '?'), G(nm(fx), dy), G(nm(fx), nm(fy)), `⟨${nm(fx)}, ${nm(fy)}⟩`]];
-      }, 'the slope in x is taken and plugged in, then the slope in y, and the two stack into the arrow uphill']]) {
+      }, 'the slope in x is taken and plugged in, then the slope in y, and the two stack into the arrow uphill'],
+      ['dirDeriv', 'Compass Duel', 'Compass ▶', ({ a, b, x0, y0, p, q, n }) => {
+        const Ln = (k, v) => k === 1 ? v : k === -1 ? '−' + v : nm(k) + v, Sg = (k, v) => ` ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${v}`, gd = (x, y) => y ? gd(y, x % y) : Math.abs(x);
+        const V = w => `⟨${w.map(nm).join(', ')}⟩`, fx = 2 * a * x0, fy = 2 * b * y0, dp = fx * p + fy * q, g = gd(dp, n), ans = n / g === 1 ? nm(dp / g) : `${nm(dp / g)}/${n / g}`;
+        return [`f = ${Ln(a, 'x²')}${Sg(b, 'y²')} at (${nm(x0)}, ${nm(y0)}) toward ${V([p, q])}`, [`∇f = ${V([fx, fy])}`, `‖${V([p, q])}‖ = ${n}`, `${V([fx, fy])} · ${V([p, q])} = ${nm(dp)}`, `${nm(dp)}/${n}`, ans]];
+      }, 'the compass is read, the path is measured, the two duel and the length tempers the blow']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
