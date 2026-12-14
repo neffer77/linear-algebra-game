@@ -1,64 +1,64 @@
 {
-  "change": "Aligned Banners",
+  "change": "New Colours",
   "mutations": [
     {
-      "name": "the banners go missing",
-      "find": "      strike:{kind:'lag', a, b, p, q, s, k},   // the aligned banners",
-      "replace": "      strike:null,   // the aligned banners",
+      "name": "the colours go missing",
+      "find": "      strike:{kind:'cob', p, q, r, s, v, k},   // the new colours",
+      "replace": "      strike:null,   // the new colours",
       "run": "verify"
     },
     {
-      "name": "∇f drops its 2",
-      "find": "{act:'lgG', toks:tk(`(${2*a}x, ${2*b}y) = λ(${neg(p)}, ${neg(q)})`)",
-      "replace": "{act:'lgG', toks:tk(`(${a}x, ${b}y) = λ(${neg(p)}, ${neg(q)})`)",
+      "name": "det P is taken the wrong way round",
+      "find": "const det=p*s-r*q, num=[v[0]*s-r*v[1], p*v[1]-q*v[0]], g=",
+      "replace": "const det=r*q-p*s, num=[v[0]*s-r*v[1], p*v[1]-q*v[0]], g=",
       "run": "verify"
     },
     {
-      "name": "x is read with p and a swapped",
-      "find": "cx=F(p, 2*a), cy=F(q, 2*b), T=",
-      "replace": "cx=F(2*a, p), cy=F(q, 2*b), T=",
+      "name": "the asked weight is the other one",
+      "find": "g=gcd(num[k], det)*(det<0 ? -1 : 1), A=[num[k]/g, det/g];",
+      "replace": "g=gcd(num[1-k], det)*(det<0 ? -1 : 1), A=[num[1-k]/g, det/g];",
       "run": "verify"
     },
     {
-      "name": "the λ terms add without b",
-      "find": "T=F(p*p*b+q*q*a, 2*a*b);",
-      "replace": "T=F(p*p+q*q*a, 2*a*b);",
+      "name": "the division by det P is left out",
+      "find": "A=[num[k]/g, det/g];\n    const top=",
+      "replace": "A=[num[k], 1];\n    const top=",
       "run": "verify"
     },
     {
-      "name": "λ loses its 2",
-      "find": "L=F(2*c*a*b, D), M=F(c*c*a*b, D), cx=",
-      "replace": "L=F(c*a*b, D), M=F(c*c*a*b, D), cx=",
+      "name": "the second row reads b₁ twice",
+      "find": "{act:'cbE', toks:tk(`${side(p, r, v[0])},  ${side(q, s, v[1])}`)",
+      "replace": "{act:'cbE', toks:tk(`${side(p, r, v[0])},  ${side(q, r, v[1])}`)",
       "run": "verify"
     },
     {
-      "name": "the value forgets b",
-      "find": "{act:'lgP', toks:tk(`f = ${co(a)}${sq(X)} + ${co(b)}${sq(Y)}`)",
-      "replace": "{act:'lgP', toks:tk(`f = ${co(a)}${sq(X)} + ${sq(Y)}`)",
+      "name": "the determinant beat multiplies the rows",
+      "find": "{act:'cbD', toks:tk(`det P = ${P(p)} × ${P(s)} − ${P(r)} × ${P(q)} = ${neg(det)}`)",
+      "replace": "{act:'cbD', toks:tk(`det P = ${P(p)} × ${P(q)} − ${P(r)} × ${P(s)} = ${neg(det)}`)",
       "run": "verify"
     },
     {
-      "name": "the answers rotate",
-      "find": "fx=`${co(a)}x² + ${co(b)}y²`, line=`${term(p, 'x', true)}${term(q, 'y', false)} = ${neg(c)}`, ans=[X, L, M][k];",
-      "replace": "fx=`${co(a)}x² + ${co(b)}y²`, line=`${term(p, 'x', true)}${term(q, 'y', false)} = ${neg(c)}`, ans=[L, M, X][k];",
+      "name": "c₂'s top swaps the wrong column",
+      "find": "`${P(p)} × ${P(v[1])} − ${P(q)} × ${P(v[0])}`;\n    return [",
+      "replace": "`${P(v[0])} × ${P(q)} − ${P(p)} × ${P(v[1])}`;\n    return [",
       "run": "verify"
     },
     {
-      "name": "the λ caption reads x",
-      "find": "cap:`The line fixes λ = ${sh(L)}.`,",
-      "replace": "cap:`The line fixes λ = ${sh(X)}.`,",
+      "name": "the swap caption names the other column",
+      "find": "cap:`Swap v into column ${k+1}.`,",
+      "replace": "cap:`Swap v into column ${2-k}.`,",
       "run": "verify"
     },
     {
-      "name": "the blow's why names λ for x",
-      "find": "why:['That is x at the lowest point on the line.', 'That is λ",
-      "replace": "why:['That is y at the lowest point on the line.', 'That is λ",
+      "name": "the blow's why names the other weight",
+      "find": "why:`That is ${C[k]}, the weight on b${k ? '₂' : '₁'}.`}",
+      "replace": "why:`That is ${C[k]}, the weight on b${k ? '₁' : '₂'}.`}",
       "run": "verify"
     },
     {
-      "name": "the banners are dispatched as the steed",
-      "find": "s.kind==='lag' ? this.alignedBanners(s)",
-      "replace": "s.kind==='lag' ? this.settlingSteed(s)",
+      "name": "the colours are dispatched as the banners",
+      "find": "s.kind==='cob' ? this.newColours(s)",
+      "replace": "s.kind==='cob' ? this.alignedBanners(s)",
       "run": "verify"
     }
   ]
