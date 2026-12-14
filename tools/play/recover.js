@@ -47,7 +47,7 @@ const answer = (t, kind, hit = 40) => t.ev(([kind, hit]) => {
 }, [kind, hit]);
 /* Continue to the next question. */
 const next = async t => {
-  await t.ev(() => { window.__q = Battle.cur; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { window.__q = Battle.cur; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 60 && !(await t.ev(() => Battle.cur !== window.__q && !Battle.answered)); i++) await sleep(150);
   await sleep(200);
 };

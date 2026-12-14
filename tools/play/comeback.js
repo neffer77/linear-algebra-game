@@ -33,7 +33,7 @@ const answer = async (t, right, blow) => {
   }, [right, blow || 1]);
   await sleep(900);
   const hp = await t.ev(() => Game.s.hp);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return hp;
 };
@@ -47,7 +47,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1500);   // the gold counts up on the card
   const r = await t.ev(() => {

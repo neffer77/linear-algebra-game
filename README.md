@@ -680,6 +680,155 @@ without a pick is a dead end rather than a dead run.
 
 The game is built so that losing teaches you as much as winning.
 
+- **⚔️ The Exponent Strike.** A power rule answer is no longer a paragraph to read: it plays as
+  moving symbols under the verdict, one tap a beat. For d/dx(6x² + 3x) the terms line up with a
+  bare x's hidden power of 1 drawn faint; the 2 draws back, arcs up and slams into the 6 with sparks and a
+  jolt, 12 pops out with a squash and stretch, and the power is notched down to 1; the faint 1
+  strikes the 3 and the x drifts off as embers, since x⁰ is 1; a lone number is banished; then
+  12x + 3 rallies, glows and flies at the foe as the blow. A miss plays the same beats, and the
+  foe turns the blow back on the knight. Each beat has a caption of a few words, shown as the
+  symbols move ("Bring the 2 down: 2 × 6 = 12."), and a Why? button with the sentence behind it;
+  the last Why? is the whole working. A tap during a beat finishes it, the last beat offers
+  Again, and Continue is never held up. With reduced motion the beats are drawn as still frames
+  with every caption and why open. The beats are built from the riddle's own numbers, so every
+  random riddle plays its own. Nothing is saved.
+- **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
+  and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
+  squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse
+  into 36 + 20 − 8; and the sum, 48, flies at the foe. Each beat's caption says what moved, its why
+  says why (the fuse lists each term worked out), and with motion off the beats are still frames.
+- **⛓️ Chain Links.** A chain rule answer plays as two links and a clasp. For d/dx (3x + 2)⁴ the
+  inside glows as a link; the outer link is struck first, the 4 dropping from the power to the front
+  while the power is notched to 3 and the inside sits untouched; then the inside is struck where it
+  sits, flaring, and its slope · 3 is clasped on at the end; the 3 lunges into the 4 and 12 pops out;
+  and 12(3x + 2)³ flies at the foe. The inner link is its own beat, so the slip the riddle warns of,
+  forgetting the inside's slope, is the step the eye sees.
+- **🗡️ Twin Blades.** A product rule answer plays as two turns. For d/dx (2x + 1)(3x − 4), f glows
+  teal and g amber; the product splits into two copies joined by +; blade one strikes f where it
+  sits, 2x + 1 flaring into its slope 2 while g waits whole; blade two strikes g in the second copy,
+  3x − 4 into 3 while f waits; each blow is spread out, 6x − 8 + 6x + 3; and the like terms rally
+  into 12x − 5 and fly at the foe. The + between the turns stays on the stage the whole time, so
+  the rule is seen as adding two blows, never multiplying the two slopes.
+- **🛡️ The Shield.** A quotient rule answer plays as a fraction on the stage, the top over the
+  shield below. For d/dx x/(x + 3), blade one strikes the x on top to 1 and copies the shield's
+  x + 3 up beside it; the minus drops in red, because the order matters, and blade two strikes the
+  shield, its slope 1 joining the x on top; the shield doubles into its square; the top spreads to
+  x + 3 − x; the x's cancel, leaving 3; and 3/(x + 3)² flies at the foe.
+- **☸️ Wheel Turn.** A trig slope plays as a dial. For d/dx cos(4x) the inside glows; the wheel
+  turns a quarter, cos spinning over into sin as a minus drops in red (sin turns to cos with no
+  minus); the inside 4x is struck to 4 and clasped on, then lunges to the front; and −4sin(4x) flies
+  at the foe. The first beat's why names the whole wheel: sin, cos, −sin, −cos and back.
+- **🪞 Mirror Ward.** The slopes of e and ln play their own way. For d/dx e³ˣ the whole symbol
+  meets a mirror, flips and flashes, and comes back unchanged, since eᵘ is its own slope; then the
+  power 3x is struck to 3 (not brought down as a power would be, the riddle's classic slip) and the
+  3 is clasped in front: 3e³ˣ. For d/dx ln(4x), ln unwraps into a fraction, 1 over the inside;
+  the inside is struck and its 4 lands on top; and the 4s cancel, leaving 1/x.
+- **⚔️ Crossed Blades.** A 2×2 determinant plays as two slashes across the matrix. For
+  det[3, 2; 1, 4] a gold blade cuts down the main diagonal, 3 × 4 = 12; a red blade cuts up the
+  other, 2 × 1 = 2, with its minus in red since it is taken away; the cleave cuts 12 − 2 to 10;
+  and 10 flies at the foe. A negative product keeps its brackets, so 5 − (−3) is never misread,
+  and a zero determinant's why says the square was flattened. The slope of a tangent line now
+  plays as Strike and Disguise too.
+- **🐎 Cavalry Charge.** A matrix times a vector plays as a charge, row by row, which is where the
+  usual slip lives (dotting with columns instead of rows). For [2, 1; 3, 4](5, 6) the top row
+  glows and the vector gallops across it, 5 into the 2 and 6 into the 1, leaving 2·5 + 1·6 in the
+  answer's top slot; the pairs clash and 16 lands; the bottom row rides the same way and 39
+  lands; and the column (16, 39) flies at the foe.
+  A matrix times a matrix charges one cell per tap: row 1 of the left rides down column 1 of the
+  right and the top left lands after its clash, then each later cell lights its own row and column
+  and lands in one stroke, and the finished matrix flies.
+- **🔨 The Forge.** An indefinite integral plays as the Exponent Strike run backwards, so the same
+  symbols visibly undo the derivative. For ∫ 6x² dx the hammer strikes off the ∫ and dx and lifts
+  the power to 3; the quench sets that 3 below as the divisor; the cleave divides it into the 6,
+  leaving 2x³; and the + C shield settles on the end before 2x³ + C flies at the foe. A bare x's
+  hidden power of 1 is drawn faint until the hammer lifts it.
+- **🏰 Forge and Siege.** A definite integral is forged, then besieged. For ∫₀³ (8x − 2) dx every
+  power rings under the hammer and the bracket [4x² − 2x]₀³ is forged; the top bound fires into
+  it like a bolt at the gate and 30 lands; the bottom bound fires and 0 is taken away in red; the
+  cleave leaves 30, which flies at the foe. Its why says why no + C is needed: it would cancel.
+- **🎭 Disguise and Forge.** A u-substitution plays in four moves. For ∫ 2x(x² + 3)² dx the inside
+  glows; a cloak drops over it and it becomes u; the 2x and the dx are ticked off together and fuse
+  into du, leaving ∫ u² du; the Forge lifts u² to u³ over 3; the cloak falls and u is x² + 3 again;
+  and the + C settles on after the fraction.
+- **☸️ Wheel Turn and 🪞 Mirror Ward, backwards.** Integrating sin, cos and eˣ runs the slope
+  strikes the other way. For ∫ sin(2x) dx the ∫ and the dx are struck off as the wheel turns back,
+  sin to −cos with the minus in red; the inside's 2, which a strike would clasp in front, is
+  quenched below as a divisor; and the + C settles on. ∫ e³ˣ dx meets the mirror and comes back as
+  itself before its 3 goes below.
+- **🔥 Torch Line and ⚔️ Paired Duels.** A trace lights the main diagonal torch by torch, the two
+  off-diagonal entries faint, and the torches rally into their sum. A dot product pairs the vectors
+  slot by slot: the first slots charge each other and leave their product, then the second, and the
+  two products rally into one number.
+- **🚩 March, 🚩 Banner Stretch and 🛡️ Squared Shields.** A vector sum marches slot by slot, the
+  second vector's slot charging onto the first's and the answer filling in one slot at a time; a
+  number times a vector strikes each slot in turn, saying so when a negative flips the arrow; and a
+  length raises a shield on each slot, the squares rallying under a root that leaves the length.
+- **🪞 Mirror Ward and 🛡️ Shield Wall.** A transpose keeps its main diagonal lit as the mirror
+  while the two entries off it swing across into each other's places, and says so when they are
+  equal and the matrix is symmetric. Asking whether two arrows are perpendicular plays the Paired
+  Duels, then the shields lock square on a dot product of 0, or the sum is marked ≠ 0 in red with
+  a word on which way the arrows lean.
+- **🔥 Temper and 🛡️ Fallen Guard.** A unit vector first measures the blade, its slots squared
+  under a root, then tempers it: the whole vector set over its length so it comes out length 1.
+  A 3×3 determinant stands three guards on the top row; each falls in turn, its row and column
+  fading, the 2×2 left standing lit as its minor, and the terms cleave together with the middle
+  one taken away in red.
+- **☀️ Sun Shadow and ⚔️ Crossed Blades, in three.** A vector projection measures how far u
+  reaches along v, lays v's own ground under it as v · v, and the ratio says how many copies of v
+  the shadow is before it is cast. A cross product fills its answer one slot at a time: each slot
+  leaves its own entries dim and crosses the other two, gold down and red up.
+- **☀️ Sun Shadow, its length, and 🚩 Banner March.** A scalar projection reaches along v, then
+  shares the reach out over v's own length, cutting the fraction down when it can. A linear
+  combination stretches each banner by its number first, then marches them together slot by
+  slot with the second taken away.
+- **⚔️ Double Strike and 🏰 Siege, by Disguise.** A second derivative plays the Exponent Strike
+  through f, lets f′ stand, then strikes every term again, so the term that kept its number the
+  first time is banished the second. A polynomial's limit lays siege to the gate, then the cloak
+  swaps x for the value, each term fuses into a number and they rally into the limit.
+- **🏰 Siege of the 0/0 Gate and 🚩 Endless March.** A 0/0 limit plugs in first and the gate
+  cracks to 0/0 in red, then the top splits into its two factors, the shared x − a is slashed
+  through, and the cloak swaps x for the value. A limit at infinity marches on: the small terms
+  fall behind, the leaders face off, and their powers cancel to a ratio or leave an x below that
+  crushes the march to 0.
+- **⚔️ Twin Strike and 💰 Muster.** L'Hôpital's rule cracks the gate to 0/0, then the top and
+  the bottom each take their own strike at the same moment, a second wave when 1 − cos still
+  holds, and the cloak plugs in 0. A geometric series musters its terms into a chest one by one,
+  the chest's sum shown after each, until it fills toward a/(1 − r) or bursts when r is 2 or more.
+- **⚔️ Arc Slash and ⏳ Level the Sand.** The angle between two vectors duels the slots into a
+  dot product, stands the two lengths below it, fuses and cuts the roots down to a cosine you
+  know, and sweeps the arc to the angle. An average value forges the sand under x², or x³, weighs
+  it, and pours it flat over the width, so one b cancels and the level is left.
+- **🐎 Repeat Charge and 👣 Scout Steps.** A matrix power copies A beside itself and charges it
+  in row by column, cell by cell, and a cube sends the answer so far riding into A once more.
+  Euler's method sends a scout out from y(0): it reads the slope where it stands, steps h along
+  and h × slope up, and reads again, until it reaches the x the riddle asks about.
+- **🎭 Cramer's Disguise and ⚔️ Notch and Crossed Blades.** Cramer's rule fells the guard of A
+  with the crossed blades, then the unknown's column puts on the right-hand side as a disguise
+  and falls in turn, and the two guards stack one over the other. A characteristic polynomial
+  notches λ off each diagonal entry, the gold blade multiplies the notched diagonal and spreads
+  it out, and the red product is cleaved off the end, leaving λ² − (trace)λ + det.
+- **🧭 Steadfast and 🐎 Lance on the Curve.** An eigenvector notches λ off A's diagonal, turns
+  the top row of A − λI a quarter to find the arrow it sends to zero, and lets A charge that
+  arrow: it holds its line and only stretches by λ. A linear approximation plants the lance
+  where f is easy, aims it along the slope there, and rides it out to x, rising slope × step.
+- **🌀 Banish and ⚖️ Balance Scale.** A null space shows the bottom row echoing the top, so
+  one row is enough, and turns that row a quarter to the arrow A banishes, checked by A sending
+  it to zero. Rank–nullity weighs the columns: the rank's columns carry the image and the rest
+  balance into the null space, while the rows never weigh in.
+- **🐎 Parallel Lance.** The mean value theorem stretches the chord from end to end, measures
+  its slope, and lays the lance where f′(c) matches it: half way for a parabola, and for a
+  cubic or n/x through c², keeping the root that lies strictly inside the interval.
+- **⭕ Ward Circle.** A radius of convergence takes each term over the one before, lets an n
+  factor settle to 1, wards the ratio under 1, and reads the circle's radius off, taking the
+  root first when the power is 2n.
+- **🗡️ Hone.** Gram–Schmidt measures how far u₂ leans along u₁, casts that shadow, then grinds
+  it off in red to leave a blade square to u₁, with the zero dot product shown as the proof.
+- **🧭 Compass.** A gradient takes the slope in x holding y still and plugs the point in, then
+  does the same in y, and the two numbers stack into the arrow that points uphill.
+- **🧭 Compass Duel.** A directional derivative reads the compass at the point, measures the
+  path, lets the two duel slot by slot, and tempers the blow by the path's length.
+- **🛤️ Turning Bend.** An inflection point strikes the cubic twice to bring down the bend f″,
+  levels it at 0, and solves the straight line for where the curve turns.
 - **🏅 Battle grade.** Every victory over a realm's foe is graded on three marks the
   fight itself holds: no answer missed, a streak of five, and over half your health left
   as the foe falls. Three marks is an S, two an A, one a B and none a C, with each mark
@@ -4266,6 +4415,18 @@ The game is built so that losing teaches you as much as winning.
   clock. `npm test` checks every claim stays on one side of the length all
   along its stretch, that the side is the one its slip makes, measures every
   length against fine chords, and reads every pane back.
+  **🔎 Find the slip** shows a curve f(x) = c·xᵖ from x = a to x = b and
+  sets its length up in four lines: f′ by the power rule; f′ squared; 1
+  added; and the root taken under the integral, with the length worked to
+  two places. One line has a slip people make, and every line after it
+  follows from it: the power left where it was, the number squared but not
+  the power, the 1 dropped, or the root left off. Tap the line that goes
+  wrong. A line that holds is shut and says why; the slip found is named
+  and put right, with the length, and the fifth brings ARC MENDER. Nothing
+  is saved, and there is no clock. `npm test` reads every line back off its
+  button, works it again from the curve alone, checks every length shown
+  against a hundred thousand thin steps, and checks that exactly one line
+  goes wrong, at its slip's own line.
 
 - **🐇 Logistic Workshop** — growth with a ceiling, step by step. Start a population of
   dP/dt = 0.5P(1 − P/1000) small at 20, half way at 500 or above the ceiling at 1600, and
@@ -4961,6 +5122,8 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `arclen` | the Tome opens the arc length workshop on the line, one chord measured √(4² + 3²) = 5 beside the runs alone, 4; two chords still exactly 5; on the cubic one chord short of 17/12 by about 0.0601, four chords each worked, doubling from 2 to 4 cutting the gap from 0.01656 to 0.00421, about a quarter, and 16 chords within 0.001; the chords stop at 32, halving drops the note and starting over goes back to one; on the quarter circle 16 chords give 1.5685 and doubling cuts the gap only to about a third; all six goals and the banner, every button and the drawing named, a phone's width, and nothing saved |
 | `arcpick` | the Tome says the arc length workshop can be turned round; the workshop opens on laying chords by hand, and switching to which integral puts away the curves, the figure, the chord buttons, the readout and the goals and states the rule first; a curve and where it runs are shown and four integrals offered, each named by its integral; two wrong picks are each named as their slip and checked at one x, where the slope gives a tiny step's length, shut and told as not the length, and not counted; the right pick works 1 + f′² through, counts (not as a first try after a miss), toasts and deals a new curve; a first try counts as one, and the fifth brings CURVE MEASURER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
 | `arcturn` | the Tome says each claim can be called; the mode is pressed and the curves, the figure, the chord buttons, the readout and the goals step aside; the rule comes first; four panes write the curve, its stretch and the claim, and draw only the curve; the check stays shut until all four are called; a slip rings just that pane and weighs the two integrands at the middle of the stretch; fixed and checked again, √(1 + f′²) and the claim's integrand are drawn, the claim's line on, below, above and below as called, and both lengths written in; three first checks in a row find every goal and bring ARC MEASURER; every button is named, it fits a phone, laying chords by hand comes back, and the save is unchanged |
+| `arcslip` | the Tome says the slip can be found; the mode is pressed and laying chords by hand steps aside; the rule comes first, then a curve and its ends, and four numbered lines setting up its length, each named by its number and what it says; a line that holds is told so, shut and not counted; the slip is named and put right with the length, counted, toasted, and a new curve dealt with all four lines open; a first find is counted apart; the fifth brings ARC MENDER; every button is named, it fits a phone, laying chords by hand comes back and nothing is saved |
+| `strike` | a right answer to d/dx(6x² + 3x) on a phone opens the strike lined up, with the bare x's hidden power of 1 faint, fitting the phone with Continue ready; the why is shut until tapped; the caption comes as the beat starts; the 2 strikes the 6 and 12x pops out; a second tap finishes a beat at once; the final blow rallies 12x + 3, glows and flies off, its why the whole working, and it plays again from the top; a miss ends with the foe turning the blow; with motion off the four beats are still frames with every caption and why; a slope at a point plays as Strike and Disguise, x cloaked as the number, the terms fused to numbers and their sum thrown as the answer; a chain rule riddle plays as Chain Links with the inside glowing, the power coming down to the front, the inside struck to its slope and clasped on, and the clasp landing the answer; a product rule riddle plays as Twin Blades with f and g in their own colours, split in two and still fitting the phone, blade one striking f and blade two striking g, the two blows added into the answer; a quotient plays as the Shield with its top drawn over the shield, the minus in red, the shield squared, the x's cancelling and the blow landing the answer; a trig slope plays as the Wheel Turn, cos turning to −sin with a red minus, the inside struck and clasped in front; e to a power plays as the Mirror Ward, unchanged in the mirror then its power struck and clasped in front, and ln unwraps to one over its inside, the slope goes on top and the k cancels to 1/x; a 2×2 determinant plays as Crossed Blades, the gold slash down the main diagonal, the red slash up the other with its product bracketed, both drawn one at a time over the matrix, and the cleave leaving the determinant; a matrix times a vector plays as the Cavalry Charge, the top row glowing and riding the vector into the answer's top slot, its clash landing the entry, then the bottom row, then the column flying; a matrix times a matrix charges in seven beats, the top left landing after its clash and each later cell lighting its own row and column as it lands; ∫ 6x² dx plays as the Forge, the hammer lifting the power to 3, the quench setting 3 below, the cleave leaving 2x³ and the + C settling on; ∫₀³ (8x − 2) dx plays as Forge and Siege, the bracket forged, the top bound landing 30, the bottom taking away 0 in red and the cleave leaving 30; ∫ 2x(x² + 3)² dx plays as Disguise and Forge, the inside cloaked as u, 2x dx checked off as du, u³ over 3 forged, the cloak falling and the + C settling on; ∫ sin(2x) dx plays as the Wheel Turn backwards, sin turning back to −cos and the 2 going below before the + C, and ∫ e³ˣ dx as the Mirror Ward backwards, e³ˣ coming back as itself and the 3 going below; a trace plays as the Torch Line, the top left torch lit, then the bottom right, rallying into the trace; a dot product plays as Paired Duels, first with first, second with second, the products rallying into one number; a vector sum plays as the March, the first slots landing before the second; a length plays as Squared Shields, each slot squared, the squares rallied under a root and the root leaving the length; a transpose plays as the Mirror Ward, the entries off the diagonal swinging across it; a right angle riddle plays as the Shield Wall, duels then the lock on 0 or ≠ 0; a unit vector plays as the Temper, measured then set over its length; a 3×3 determinant plays as the Fallen Guard, each top row guard falling to its minor and the terms cleaving; a vector projection plays as the Sun Shadow, the reach over the ground cast along v; a cross product plays as Crossed Blades in three, one slot at a time; a linear combination plays as the Banner March, both banners stretched before the slots march; a polynomial's limit plays as the Siege by Disguise; a 0/0 limit plays as the Siege of the 0/0 Gate, cracking to 0/0, split, slashed and cloaked; a limit at infinity plays as the Endless March, the small terms falling behind and the leaders settling the limit; an L'Hôpital limit plays as the Twin Strike, top and bottom struck apart and the cloak opening the gate; a geometric series plays as the Muster, each term marching into the chest until it fills toward its wall or bursts; an angle between vectors plays as the Arc Slash, the cosine cut down before the arc sweeps; an average value plays as Level the Sand, the sand forged, weighed and poured flat; a matrix power plays as the Repeat Charge, A charged into itself cell by cell; Euler's method plays as the Scout Steps, a slope read and a step taken each time; Cramer's rule plays as Cramer's Disguise, a column dressed as the right-hand side and two guards stacked; a characteristic polynomial plays as Notch and Crossed Blades, λ notched off the diagonal before the blades fall; an eigenvector plays as Steadfast, the arrow A − λI sends to zero found and shown holding its line; a linear approximation plays as the Lance on the Curve, planted, aimed and ridden out; a null space plays as the Banish, the echoing row set aside and the top row turned; rank–nullity plays as the Balance Scale; the mean value theorem plays as the Parallel Lance, the chord measured and the tangent matched to it; a radius of convergence plays as the Ward Circle, the ratio warded under 1; Gram–Schmidt plays as the Hone, u₂'s shadow on u₁ ground away; a gradient plays as the Compass, each slope taken and plugged in; a directional derivative plays as the Compass Duel, tempered by the path's length; an inflection point plays as the Turning Bend, f″ levelled at 0; a second derivative plays as the Double Strike, f′ standing before every term is struck again and the blow landing f″; another topic keeps its sentence; nothing is saved |
 | `logistic` | the Tome opens the logistic workshop starting small at 20, A = 49 worked and the rate 0.5 × 20 × 0.98 = 9.8; one step grows P to 32.6, 1.6276 times as much, almost e^0.5, with the rate rising; P passes 500 at t = 8 with rK/4 = 125 told, and at t = 9 the rate falls from 124.6 to 114.1; by t = 17 P is within 1% of 1000; the steps stop at 20, stepping back drops the step note and starting over goes back to t = 0; half way the rate falls from 125; above the ceiling the rate is −480 and P falls to 1294.4; all six goals and the banner, every button and the drawing named, a phone's width, and nothing saved |
 | `logipick` | the Tome says the logistic workshop can be turned round; the workshop opens on stepping by hand, and switching to which rate puts away the starts, the figure, the step buttons, the readout and the goals and states the rule first; r, K and P are shown and four numbers offered, each named by its number; two wrong picks are each named as their slip and checked where their formula must fail, shut and told as not dP/dt, and not counted; the right pick works rP(1 − P/K) through, counts (not as a first try after a miss), toasts and deals a new population; a first try counts as one, and the fifth brings RATE READER; every button is named, nothing runs off a phone, the workshop comes back, and the save is unchanged |
 | `logiturn` | the Tome says each population can be called; the mode is pressed and stepping by hand steps aside; the task and the rule come first, with four lettered panes giving r, K and P, no rate curve drawn and the check shut until all four are called; a set of calls with a slip rings only that pane and works rP(1 − P/K) through, giving no curve away; changing it clears its ring, and the fix is explained with one above its ceiling, one on it, one at 0 and every dP/dt, draws each rate curve with its dot and mark, shuts the calls and is not a first check; two more populations above their ceilings are explained; three first checks in a row are counted; every goal can be found and the last brings a banner; every button and the drawing are named, it fits a phone, stepping by hand comes back, and nothing is saved |

@@ -33,7 +33,7 @@ const answer = async (t, right) => {
     Combat.strike = cs; Combat.foeHit = fh;
   }, right);
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* The killing blow with a right answer, for the damage given, on a foe with the health given; then the victory card. */
@@ -49,7 +49,7 @@ const finish = async (t, left, blow) => {
     window.__restore = () => { Anim.float = f; };
   }, [left, blow]);
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1500);   // the gold counts up on the card
   return t.ev(() => {

@@ -35,7 +35,7 @@ const answer = async (t, right, last, hp) => {
     Combat.strike = cs;
   }, [right, last, hp]).catch(() => null);
   await sleep(1200);
-  await t.ev(hp => { Game.s.maxHp = 1000; Game.s.hp = hp; const b = document.querySelector('#explain button'); if (b) b.click(); }, hp);
+  await t.ev(hp => { Game.s.maxHp = 1000; Game.s.hp = hp; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); }, hp);
   await sleep(400);
 };
 /* A fight won after some misses, ending at the health asked for. */

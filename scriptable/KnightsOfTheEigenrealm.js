@@ -129,6 +129,53 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 /* explain card */
 #explain{border-left:4px solid var(--gold);font-size:15px;line-height:1.6}
 #explain .head{font-weight:900;margin-bottom:6px;font-size:16px}
+/* the strike sequence: a worked answer played as knight skills, one tap a beat */
+.strike{position:relative;margin:8px 0;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(180deg,#221a36,#1a1428);border:1px solid #4a3a6e}
+.skTop{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim);margin-bottom:4px}
+.skTop b{color:var(--gold);font-size:14px;letter-spacing:.3px}
+.skStage{position:relative;min-height:58px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  font-size:30px;font-weight:800;line-height:1.2;padding:6px 2px;white-space:pre;color:var(--ink)}
+.skStage .tok{display:inline-block;position:relative}
+.skStage .pow{font-size:.95em;color:#ffd479}
+.skStage .ghost{opacity:.32;color:#9fd0ff}
+.skStage .var{color:#bfe3ff}
+.skStage .link{color:#8fe3d0;text-shadow:0 0 8px rgba(143,227,208,.5)}
+.skStage .clasp{color:#c9b6ff}
+.skStage .skFr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle}
+.skStage .skFt,.skStage .skFb{display:flex;white-space:pre;justify-content:center;padding:0 6px}
+.skStage .skFt{border-bottom:2px solid currentColor;padding-bottom:2px}
+.skStage .redm{color:#ff8a8a}
+.skStage .fn{color:#9fe0a8;font-style:italic}
+.skStage .skMx{position:relative;display:inline-grid;grid-template-columns:auto auto;gap:2px 16px;padding:2px 10px;margin-right:12px;
+  border-left:2px solid var(--gold);border-right:2px solid var(--gold);justify-items:center}
+.skStage .skMx::before,.skStage .skMx::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0}
+.skStage .skMx.sg::before{opacity:.9;background:linear-gradient(to bottom right,transparent calc(50% - 2px),#f2c14e calc(50% - 2px),#f2c14e calc(50% + 2px),transparent calc(50% + 2px))}
+.skStage .skMx.sr::after{opacity:.9;background:linear-gradient(to top right,transparent calc(50% - 2px),#ff6b6b calc(50% - 2px),#ff6b6b calc(50% + 2px),transparent calc(50% + 2px))}
+.skStage .gold{color:#f2c14e}
+.skStage .skMx.skBr{border-color:#cfd6e6;border-radius:5px}
+.skStage .skVc{display:inline-grid;grid-template-columns:auto;gap:2px;padding:2px 8px;justify-items:center;border-left:2px solid #cfd6e6;border-right:2px solid #cfd6e6;border-radius:5px}
+.skStage .skOut{margin-left:4px}
+.skStage .skMx.skOut{grid-template-columns:auto auto}
+.skStage .skMx.m3{grid-template-columns:auto auto auto;gap:2px 10px}
+.skStage .rd{font-size:.6em;align-self:center}
+.skStage .dim{opacity:.4}
+.skStage .slashed{text-decoration:line-through;text-decoration-color:#ff6b6b;text-decoration-thickness:2px;opacity:.55}
+.skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
+.skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
+.skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
+.skSpark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffe27a;box-shadow:0 0 6px #ffb84d;pointer-events:none}
+.skFly{position:fixed;z-index:60;pointer-events:none;font-size:30px;font-weight:800;color:#ffe7a6;white-space:pre;text-shadow:0 0 12px rgba(242,193,78,.9)}
+.skCap{text-align:center;font-weight:800;font-size:16px;min-height:24px;color:#ffe7a6}
+.skRow{display:flex;gap:8px;align-items:center;margin-top:6px}
+.skRow .skWhy{flex:0 0 auto;background:none;border:1px solid #6b5a96;color:var(--dim);border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;font-size:14px}
+.skRow .skWhy[aria-expanded="true"]{color:var(--gold);border-color:var(--gold2)}
+.skRow .btn{margin:0;flex:1 1 auto;padding:10px 12px}
+.skWhyT{margin-top:8px;font-size:14px;line-height:1.5;color:var(--ink);background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px}
+.skFrames{margin:0;padding:0 0 0 22px}
+.skFrames li{margin:4px 0 10px}
+.skFrames .skStage{justify-content:flex-start;font-size:24px;min-height:0;padding:2px 0}
+.skFrames .skCap{text-align:left;font-size:15px}
+.skFrames .skWhyT{margin-top:4px}
 #telegraph{background:rgba(229,72,77,.16);border:1px solid var(--red);border-radius:10px;
   padding:8px 10px;margin-bottom:8px;font-size:13px;font-weight:700;text-align:center;
   animation:pulse 1s ease-in-out infinite}
@@ -2214,7 +2261,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ARC LENGTH WORKSHOP ============ -->
   <div class="screen" id="s-arclen">
     <div class="panel"><h2>🧵 Arc Length Workshop</h2><div class="sub">How long is a curve? Lay straight chords along it, measure each by Pythagoras, √(run² + rise²), and add them up. More chords hug the curve closer, and the total climbs toward the true length, ∫ √(1 + f′(x)²) dx.</div></div>
-    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, or call whether a claimed length is longer, exact or shorter"></div>
+    <div id="arcwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Lay chords by hand, pick the integral that is the length, call whether a claimed length is longer, exact or shorter, or find the slip"></div>
     <div class="panel">
       <div id="alqBox"></div>
       <div id="arcwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which curve"></div>
@@ -2585,6 +2632,7 @@ vecAdd(d){
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=[u[0]+v[0],u[1]+v[1]];
   return {topic:'Vector Addition',
+    strike:{kind:'vadd', u, v},   // the march
     q:\`\${vecR(u)} + \${vecR(v)} = ?\`,
     a:vecR(s),
     // u and v only — drawing the resultant would answer the question.
@@ -2604,6 +2652,7 @@ vecScale(d){
   const v=[R.nz(-8,8),R.nz(-8,8)];
   const s=[c*v[0],c*v[1]];
   return {topic:'Scalar Multiplication',
+    strike:{kind:'vsc', c, v},   // the banner stretch
     q:\`\${neg(c)} · \${vecR(v)} = ?\`,
     a:vecR(s),
     fig:{kind:'plane', vecs:[{v:v,col:'#5aa9e6',label:'v'}]},
@@ -2627,6 +2676,7 @@ vecCombo(d){
   return {topic:'Linear Combination',
     q:\`u = \${vecR(u)}, v = \${vecR(v)}<br>\${a}u − \${b}v = ?\`,
     a:vecR(s),
+    strike:{kind:'combo', a, b, u, v},   // the banner march
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     figAnswer:{kind:'plane', caption:'Scale each arrow first, then add them tip to tail.',
       vecs:[{v:[a*u[0],a*u[1]],col:'#5aa9e6',label:a+'u'},
@@ -2643,6 +2693,7 @@ dot(d){
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=u[0]*v[0]+u[1]*v[1];
   return {topic:'Dot Product',
+    strike:{kind:'dot', u, v},   // paired duels
     q:\`\${vecR(u)} · \${vecR(v)} = ?\`,
     a:neg(s),
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
@@ -2660,6 +2711,7 @@ mag(){
   const sx=R.chance(.5)?1:-1, sy=R.chance(.5)?1:-1;
   const v=[t[0]*sx,t[1]*sy];
   return {topic:'Vector Length',
+    strike:{kind:'mag', v},   // squared shields
     q:\`‖\${vecR(v)}‖ = ?\`,
     a:String(t[2]),
     fig:{kind:'plane', vecs:[{v:v,col:'#5aa9e6',label:'v'}]},
@@ -2678,6 +2730,7 @@ orth(){
   const s=u[0]*v[0]+u[1]*v[1];
   const truth = s===0;
   return {topic:'Orthogonality',
+    strike:{kind:'orth', u, v},   // the shield wall: paired duels, then the lock
     q:\`Are u = \${vecR(u)} and v = \${vecR(v)} perpendicular?\`,
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     figAnswer:{kind:'plane', right:truth, proj:!truth,
@@ -2698,6 +2751,7 @@ matVec(d){
   const A=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]], v=[R.nz(-6,6),R.nz(-6,6)];
   const s=[A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]];
   return {topic:'Matrix × Vector',
+    strike:{kind:'mv', m:A, v},   // each row charges the vector: the Cavalry Charge
     q:\`\${mat(A)}\${vec(v)} = ?\`,
     a:vec(s),
     fig:{kind:'grid', m:A, vecs:[{v:v, raw:true, col:'#e5484d', label:'v'}],
@@ -2716,6 +2770,7 @@ det2(d){
   const A=[[R.nz(-k,k),R.i(-k,k)],[R.i(-k,k),R.nz(-k,k)]];
   const s=A[0][0]*A[1][1]-A[0][1]*A[1][0];
   return {topic:'Determinant (2×2)',
+    strike:{kind:'det', m:A},
     q:\`det \${mat(A)} = ?\`,
     a:neg(s),
     figAnswer:{kind:'grid', m:A, caption:detCaption(s)},
@@ -2729,6 +2784,7 @@ transpose(){
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const T=[[A[0][0],A[1][0]],[A[0][1],A[1][1]]];
   return {topic:'Transpose',
+    strike:{kind:'tp', m:A},   // the mirror ward
     q:\`\${mat(A)}<sup>T</sup> = ?\`,
     a:mat(T),
     d:[[mat([[A[1][1],A[0][1]],[A[1][0],A[0][0]]]),'that swapped the diagonal entries — transposing leaves those alone and swaps the other two'],
@@ -2746,6 +2802,7 @@ matMul(d){
   const W=[[A[0][0]*B[0][0],A[0][1]*B[0][1]],[A[1][0]*B[1][0],A[1][1]*B[1][1]]];
   return {topic:'Matrix Multiplication',
     complexity:3,
+    strike:{kind:'mm', m:A, n:B},   // each row charges each column: the Cavalry Charge, one cell per tap
     codex:{rule:'Entry (row i, column j) is row i of the left matrix dotted with column j of the right. It is never entrywise.',
            eg:'top-left = (row 1)·(column 1)'},
     motes:[
@@ -2787,6 +2844,7 @@ trace(){
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const s=A[0][0]+A[1][1];
   return {topic:'Trace',
+    strike:{kind:'tr', m:A},   // the torch line
     q:\`tr \${mat(A)} = ?\`,
     a:neg(s),
     d:[[neg(A[0][1]+A[1][0]),'that sums the off-diagonal entries — the trace uses the main diagonal'],
@@ -2865,6 +2923,7 @@ det3(){
     return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
   const s=A[0][0]*m(0,0)-A[0][1]*m(0,1)+A[0][2]*m(0,2);
   return {topic:'Determinant (3×3)',
+    strike:{kind:'det3', m:A},   // the fallen guard
     q:\`det \${mat(A)} = ?\`,
     a:neg(s),
     d:[[neg(-s),'the alternating signs ran the wrong way — the pattern is + − +'],
@@ -2879,6 +2938,7 @@ cross(){
   return {topic:'Cross Product',
     q:\`\${vecR(u)} × \${vecR(v)} = ?\`,
     a:vecR(s),
+    strike:{kind:'cross', u, v},   // crossed blades, in three
     d:[[vecR([-s[0],-s[1],-s[2]]),'that is v × u — swapping the order reverses the sign'],
        [vecR([u[0]*v[0],u[1]*v[1],u[2]*v[2]]),'componentwise multiplication is not the cross product'],
        [neg(u[0]*v[0]+u[1]*v[1]+u[2]*v[2]),'that is the dot product — a single number, not a vector'],
@@ -2960,6 +3020,7 @@ proj(){
     figAnswer:{kind:'plane', proj:true, caption:'Gold is u&rsquo;s shadow on the line through v.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     a: rat(dp,t[2]),
+    strike:{kind:'sproj', u, v, n:t[2]},   // the sun shadow's length
     d:[[rat(dp,t[2]*t[2]),'that divides by ‖v‖², which is the coefficient for the vector projection, not the scalar one'],
        [neg(dp),'that is just u·v — it still needs dividing by the length of v'],
        [rat(t[2],dp),'the fraction is upside down'],
@@ -2975,6 +3036,7 @@ limPoly(){
   return {topic:'Limit by Substitution',
     q:\`lim<sub>x→\${neg(a)}</sub> ( \${poly(t)} ) = ?\`,
     a:neg(s),
+    strike:{kind:'limp', t, a},   // the siege, opened by the disguise
     fig:{kind:'curve', f:{poly:t}, lo:a-2.5, hi:a+2.5, pts:[[a]],
       caption:'A polynomial has no gaps, so the limit is just the value there.'},
     d:[[neg(evalPoly(dPoly(t),a)),'that evaluates the derivative — a limit of a continuous function is plain substitution'],
@@ -2989,6 +3051,7 @@ limRational(){
   return {topic:'Limit (0/0 form)',
     q:\`lim<sub>x→\${neg(a)}</sub> \${frac(\`x² − \${a*a}\`,\`x − \${a}\`)} = ?\`,
     a:neg(s),
+    strike:{kind:'gate0', a},   // the siege of the 0/0 gate
     fig:{kind:'numberline', at:a, hole:true, span:2,
       caption:'The function is undefined at the hole — the limit asks where it is heading.'},
     d:[[neg(a),\`that is x itself; after cancelling you are left with x + \${a}, not x\`],
@@ -3003,18 +3066,22 @@ limInf(){
   do{ a=R.i(2,9); b=R.i(2,9); } while(a===b || a===b*(a-b));
   const k=R.pick([1,2]);
   if(k===1){
+    const p=R.i(1,9), q=R.i(1,9);   // drawn in the order they are written
     return {topic:'Limit at Infinity',
-      q:\`lim<sub>x→∞</sub> \${frac(\`\${a}x² + \${lin(R.i(1,9),'x')}\`,\`\${b}x² − \${R.i(1,9)}\`)} = ?\`,
+      q:\`lim<sub>x→∞</sub> \${frac(\`\${a}x² + \${lin(p,'x')}\`,\`\${b}x² − \${q}\`)} = ?\`,
       a:rat(a,b),
+      strike:{kind:'liminf', a, b, p, q, k},   // the endless march
       d:[['∞','top and bottom grow at the same rate, so the ratio stays finite'],
          ['0','the numerator does not vanish — both sides grow like x²'],
          [rat(b,a),'the ratio is upside down; it is the top leading coefficient over the bottom one'],
          neg(a-b)],
       ex:\`When top and bottom have the same highest power, the limit is the ratio of those leading coefficients: \${a}/\${b}\${gcd(a,b)>1 ? \` = \${rat(a,b)}\` : ''}. Everything of lower degree becomes negligible once x is enormous.\`};
   }
+  const p=R.i(1,9), q=R.i(1,9);
   return {topic:'Limit at Infinity',
-    q:\`lim<sub>x→∞</sub> \${frac(\`\${a}x + \${R.i(1,9)}\`,\`\${b}x² + \${R.i(1,9)}\`)} = ?\`,
+    q:\`lim<sub>x→∞</sub> \${frac(\`\${a}x + \${p}\`,\`\${b}x² + \${q}\`)} = ?\`,
     a:'0',
+    strike:{kind:'liminf', a, b, p, q, k},   // the endless march
     d:[['∞','the denominator grows faster, so the fraction shrinks rather than blows up'],
        [rat(a,b),'that would be right if the powers matched, but the bottom is a whole power higher'],
        ['1','the two sides grow at different rates, so the ratio never settles at 1'],
@@ -3032,12 +3099,13 @@ powerRule(d){
        [poly(t.map(([c,p])=>[c,p-1]).filter(x=>x[1]>=0)),'the exponents dropped but the coefficients were never multiplied by them'],
        [poly(dPoly(dt)),'that is the second derivative — differentiated once too often'],
        poly(t.map(([c,p])=>[c*(p+1),p+1]))],
+    strike:{kind:'power', t},
     ex:\`Bring the power down and drop it by one: \${t.filter(x=>x[0]).map(([c,p])=>p===0?\`the constant \${neg(c)} → 0\`:\`\${lin(c,'x'+(p===1?'':sup(p)))} → \${p-1===0?neg(c*p):lin(c*p,'x'+(p-1===1?'':sup(p-1)))}\`).join(', ')}. Result: \${poly(dt)}.\`};
 },
 evalDeriv(){
   const t=[[R.nz(1,4),3],[R.nz(-6,6),2],[R.nz(-8,8),1],[R.i(-9,9),0]];
   const dt=dPoly(t), a=R.nz(-3,3), s=evalPoly(dt,a);
-  return {topic:'Derivative at a Point',
+  return {topic:'Derivative at a Point', strike:{kind:'at', t, a},
     q:\`f(x) = \${poly(t)}<br>f′(\${neg(a)}) = ?\`,
     a:neg(s),
     fig:{kind:'curve', f:{poly:t}, lo:a-2.5, hi:a+2.5, pts:[[a]]},
@@ -3055,6 +3123,7 @@ trigDeriv(){
   const q = which==='sin' ? \`sin(\${k}x)\` : \`cos(\${k}x)\`;
   const a = which==='sin' ? \`\${k}cos(\${k}x)\` : \`−\${k}sin(\${k}x)\`;
   return {topic:'Derivative of Trig',
+    strike:{kind:'trig', k, fn:which},
     q:\`\${frac('d','dx')} \${q} = ?\`,
     a,
     d:[[which==='sin'?\`cos(\${k}x)\`:\`−sin(\${k}x)\`,\`the chain rule was skipped — the inner \${k}x contributes a factor of \${k}\`],
@@ -3066,6 +3135,7 @@ trigDeriv(){
 expLog(){
   const k=R.i(2,7);
   if(R.chance(.5)) return {topic:'Derivative of eˣ',
+    strike:{kind:'exp', k, fn:'e'},
     q:\`\${frac('d','dx')} e<sup>\${k}x</sup> = ?\`,
     a:\`\${k}e<sup>\${k}x</sup>\`,
     d:[[\`e<sup>\${k}x</sup>\`,\`the chain rule was skipped — the inner \${k}x contributes a factor of \${k}\`],
@@ -3074,6 +3144,7 @@ expLog(){
        \`e<sup>\${k}</sup>\`],
     ex:\`e<sup>u</sup> differentiates to e<sup>u</sup> times u′. With u = \${k}x, u′ = \${k}, so the answer is \${k}e<sup>\${k}x</sup>. The exponential is the one function that essentially reproduces itself.\`};
   return {topic:'Derivative of ln',
+    strike:{kind:'exp', k, fn:'ln'},
     q:\`\${frac('d','dx')} ln(\${k}x) = ?\`,
     a:frac(1,'x'),
     d:[[frac(1,k+'x'),\`the chain rule gives \${k} on top, and it cancels the \${k} underneath — leaving 1/x\`],
@@ -3091,6 +3162,7 @@ productRule(){
   const A=2*a*c, B=a*e+b*c;
   return {topic:'Product Rule',
     complexity:3,
+    strike:{kind:'product', a, b, c, e},
     codex:{rule:'(fg)′ = f′g + fg′. Differentiate one factor at a time and add — never multiply the two derivatives.',
            eg:'(2x+1)(3x−4) → 2(3x−4) + (2x+1)(3)'},
     motes:[
@@ -3125,6 +3197,7 @@ productRule(){
 quotient(){
   const a=R.nz(2,6);
   return {topic:'Quotient Rule',
+    strike:{kind:'quotient', a},
     q:\`\${frac('d','dx')} \${frac('x',\`x + \${a}\`)} = ?\`,
     a:frac(a,\`(x + \${a})²\`),
     d:[[frac(-a,\`(x + \${a})²\`),'the numerator ran backwards; it is f′g − fg′, in that order'],
@@ -3143,6 +3216,7 @@ chainRule(){
   const inner=poly([[a,1],[b,0]]);
   return {topic:'Chain Rule',
     complexity:3,
+    strike:{kind:'chain', n, a, b},
     codex:{rule:'Differentiate the outside, leaving the inside alone, then multiply by the derivative of the inside.',
            eg:\`(\${inner})\${sup(n)} → \${n}(\${inner})\${supP(n-1)} · \${a}\`},
     motes:[
@@ -3177,6 +3251,7 @@ tangent(){
   const t=[[R.nz(1,4),2],[R.nz(-7,7),1],[R.i(-7,7),0]];
   const a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a);
   return {topic:'Tangent Line',
+    strike:{kind:'at', t, a},   // the slope at the point is a strike and a disguise
     q:\`f(x) = \${poly(t)}<br>Slope of the tangent line at x = \${neg(a)}?\`,
     a:neg(m),
     fig:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]],
@@ -3194,6 +3269,7 @@ tangent(){
 indefPower(){
   const n=R.i(1,4), c=(n+1)*R.i(1,4);
   return {topic:'Indefinite Integral',
+    strike:{kind:'forge', c, n},   // the power rule run backwards: the Forge
     q:\`∫ \${poly([[c,n]])} dx = ?\`,
     a:\`\${poly([[c/(n+1),n+1]])} + C\`,
     d:[[\`\${poly([[c,n+1]])} + C\`,'the power went up but the coefficient was never divided by the new power'],
@@ -3209,6 +3285,7 @@ defPoly(){
   const s=evalPoly(F,hi)-evalPoly(F,0);
   return {topic:'Definite Integral',
     complexity:3,
+    strike:{kind:'def', c, b, hi},   // forge the antiderivative, then the bounds lay siege
     codex:{rule:'Antidifferentiate, evaluate at the top limit, then subtract the value at the bottom limit.',
            eg:'∫ₐᵇ f = F(b) − F(a)'},
     motes:[
@@ -3245,6 +3322,7 @@ uSub(){
   const n=R.i(2,4), a=R.i(1,5);
   return {topic:'u-Substitution',
     complexity:3,
+    strike:{kind:'usub', n, a},   // the inside cloaked as u, then the Forge
     codex:{rule:'Choose u so that its derivative already appears in the integrand; integrate in u, then substitute back.',
            eg:\`∫2x(x²+\${a})\${sup(n)}dx → u = x²+\${a}, du = 2x dx → ∫u\${sup(n)}du\`},
     motes:[
@@ -3286,6 +3364,7 @@ intTrig(){
   const which=R.pick(['sin','cos']);
   const a = which==='sin' ? \`−\${frac(1,k)}cos(\${k}x) + C\` : \`\${frac(1,k)}sin(\${k}x) + C\`;
   return {topic:'Integrating Trig',
+    strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards
     q:\`∫ \${which}(\${k}x) dx = ?\`,
     a,
     d:[[which==='sin'?\`\${frac(1,k)}cos(\${k}x) + C\`:\`−\${frac(1,k)}sin(\${k}x) + C\`,'the sign is wrong: ∫sin = −cos and ∫cos = +sin'],
@@ -3297,6 +3376,7 @@ intTrig(){
 intExp(){
   const k=R.i(2,6);
   return {topic:'Integrating eˣ',
+    strike:{kind:'iexp', k},   // the mirror, run backwards
     q:\`∫ e<sup>\${k}x</sup> dx = ?\`,
     a:\`\${frac(1,k)}e<sup>\${k}x</sup> + C\`,
     d:[[\`e<sup>\${k}x</sup> + C\`,\`the \${k} from the inner function was never divided out\`],
@@ -3329,6 +3409,7 @@ secondDeriv(){
   return {topic:'Second Derivative',
     q:\`f(x) = \${poly(t)}<br>f″(x) = ?\`,
     a:poly(d2),
+    strike:{kind:'power2', t},   // the double strike
     d:[[poly(d1),'that is the first derivative — differentiate once more'],
        [poly(dPoly(d2)),'that is the third derivative — one differentiation too many'],
        [poly(t),'that is the original function, undifferentiated'],
@@ -3402,6 +3483,7 @@ charPoly(d){
            eg:\`A = \${mat([[3,1],[2,4]])} → trace 7, det 10 → λ² − 7λ + 10 = (λ−2)(λ−5)\`},
     q:\`det(A − λI) for A = \${mat(A)}?\`,
     a:P(-tr, dt),
+    strike:{kind:'notch', m:A},   // notch and crossed blades
     d:[[P(tr,dt),'the trace enters with a minus sign — it is λ² − (trace)λ + det'],
        [P(-tr,-dt),'the determinant enters as itself, not negated'],
        [P(-dt,tr),'the trace and the determinant have swapped places'],
@@ -3427,6 +3509,7 @@ eigenvec(d){
            eg:'A − λI has determinant zero, so its rows are proportional — one row is all you need.'},
     q:\`A = \${mat(A)} has λ = \${neg(lam)}.<br>Which vector is an eigenvector for it?\`,
     a:vecR(ans),
+    strike:{kind:'eig', m:A, lam, p, q, sc:s},   // steadfast
     d:[[vecR(ds[0]),'the components are swapped — check it against Av = λv'],
        [vecR(ds[1]),'one sign is flipped, which turns it off the eigenline entirely'],
        [vecR(ds[2]),\`that is the eigenvector for the other eigenvalue, λ = \${neg(lam+q*s-p*t)}\`],
@@ -3484,6 +3567,7 @@ matPow(d){
   }while(a===c || new Set([ans,...ds].map(m=>mat(m))).size!==5);
   const A=[[a,b],[0,c]];
   return {topic:'Matrix Powers',
+    strike:{kind:'mpow', m:A, n},   // the repeat charge
     q:\`A = \${mat(A)}. A\${sup(n)} = ?\`,
     a:mat(ans),
     d:[[mat(ds[0]),'each entry was raised on its own — a matrix power is repeated matrix multiplication, not an entrywise one'],
@@ -3501,6 +3585,7 @@ nullSpace(d){
   return {topic:'Null Space',
     q:\`Which non-zero vector v has \${mat(A)}v = \${vec([0,0])}?\`,
     a:vecR([-b,a]),
+    strike:{kind:'null', a, b, k},   // the banish
     d:[[vecR([a,b]),'that is the first row of A, not the direction it annihilates'],
        [vecR([b,a]),'the components were swapped without the sign change that makes the dot product vanish'],
        [vecR([a,-b]),'only one component changed sign — check that the first row really dots to zero'],
@@ -3515,6 +3600,7 @@ rankNullity(d){
            eg:'A 4×7 matrix of rank 3 has nullity 7 − 3 = 4.'},
     q:\`A \${m}×\${n} matrix has rank \${r}.<br>What is the dimension of its null space?\`,
     a:String(n-r),
+    strike:{kind:'rank', m, n, r},   // the balance scale
     d:[[String(m-r),\`that subtracts from the \${m} rows; the theorem counts the \${n} columns\`],
        [String(n+r),'rank and nullity add to the number of columns, so nullity is a subtraction'],
        [String(r),'that is the rank again — the nullity is what the columns have left over'],
@@ -3599,6 +3685,7 @@ gramSchmidt(d){
     ],
     q:\`u₁ = \${vecR(u1)}, u₂ = \${vecR(u2)}.<br>Gram–Schmidt: what is u₂ − proj<sub>u₁</sub>(u₂)?\`,
     a:vecR(w),
+    strike:{kind:'gs', u:u1, v:u2},   // the hone
     d:[[vecR([k*a,k*b]),'that is the projection itself — the answer is what remains once you take it away'],
        [vecR(u2),'that is u₂ untouched; the projection still has to come off'],
        [vecR([k*b,k*a]),'the projection was built with the components of u₁ swapped'],
@@ -3617,6 +3704,7 @@ vecProj(d){
            eg:'u·v measures reach along v; dividing by v·v turns it into a multiple of v.'},
     q:\`u = \${vecR(u)}, v = \${vecR(v)}.<br>proj<sub>v</sub>(u) = ?\`,
     a:vecR(pr),
+    strike:{kind:'vproj', u, v},   // the sun shadow
     figAnswer:{kind:'plane', proj:true, caption:'Gold is the projection — it always lies along v.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     d:[[vecR([-m*b,m*a]),'that is the part of u perpendicular to v — what is left after projecting, not the projection'],
@@ -3630,6 +3718,7 @@ unitVec(d){
   const [x,y,n]=R.pick(T);
   const a=x*R.pick([1,-1]), b=y*R.pick([1,-1]);
   return {topic:'Unit Vectors',
+    strike:{kind:'unit', v:[a,b]},   // the temper
     codex:{rule:'A unit vector in the direction of v is v divided by its own length: v̂ = v/‖v‖. Direction survives, length becomes 1.',
            eg:'⟨3, 4⟩ has length 5, so its unit vector is (1/5)⟨3, 4⟩.'},
     q:\`v = \${vecR([a,b])}.<br>What is the unit vector in the direction of v?\`,
@@ -3656,6 +3745,7 @@ angleVec(d){
   const COS={'0':1,'45':Math.SQRT1_2,'90':0,'135':-Math.SQRT1_2,'180':-1};
   const show=x=>(Math.round(x*100)/100).toFixed(2).replace('-','−');
   return {topic:'Angle Between Vectors',
+    strike:{kind:'angle', u, v, deg:kind, mul},   // the arc slash
     codex:{rule:'cos θ = (u·v)/(‖u‖‖v‖). The dot product alone gives the sign of the angle; the lengths turn it into a number between −1 and 1.',
            eg:'u·v = 0 means θ = 90°, whatever the lengths are.'},
     q:\`u = \${vecR(u)}, v = \${vecR(v)}.<br>What is the angle between them?\`,
@@ -3718,6 +3808,7 @@ lhopital(d){
   const top = form==='cos' ? k*k : k;
   const bot = form==='cos' ? 2*m : m;
   return {topic:"L'Hôpital's Rule",
+    strike:{kind:'lhop', form, k, m},   // the twin strike
     codex:{rule:"When a limit gives 0/0 or ∞/∞, differentiate the top and the bottom separately — not as a quotient — and try again.",
            eg:'lim sin(3x)/(5x) → 3cos(3x)/5 → 3/5'},
     q:\`\${Q} = ?\`,
@@ -3795,6 +3886,7 @@ inflection(d){
            eg:'f″ = 6ax + 2b, and 6ax + 2b = 0 gives x = −b/(3a).'},
     q:\`f(x) = \${poly(t)}.<br>Where is its inflection point?\`,
     a:\`x = \${neg(x0)}\`,
+    strike:{kind:'bend', t},   // the turning bend
     d:[[\`x = \${neg(-x0)}\`,'a sign slipped — solving 6ax + 2b = 0 gives x = −b/(3a), not +b/(3a)'],
        [\`x = \${rat(3*x0,2)}\`,'that is −b/(2a), the vertex formula for a parabola, not where f″ vanishes'],
        ['x = 0','f″ vanishes at the origin only when b = 0, and here b = '+neg(b)],
@@ -3944,6 +4036,7 @@ avgValue(d){
   const n=R.i(2,3), b=R.i(2,4);
   const av=Math.pow(b,n)/(n+1);
   return {topic:'Average Value',
+    strike:{kind:'avg', n, b},   // level the sand
     codex:{rule:'The average value of f on [a,b] is (1/(b−a))∫ₐᵇ f — the total, divided by the width of the interval.',
            eg:'Average of x² on [0,3] is (1/3)(27/3) = 3.'},
     q:\`What is the average value of y = x\${sup(n)} on [0, \${b}]?\`,
@@ -3996,6 +4089,7 @@ gradient(d){
            eg:'f = x²y → ∇f = ⟨2xy, x²⟩'},
     q:\`f(x, y) = \${poly([[a,2]])}\${sgn(b,'xy')}\${sgn(c,'y²')}<br>What is ∇f at (\${neg(x0)}, \${neg(y0)})?\`,
     a:vecR([fx,fy]),
+    strike:{kind:'grad', a, b, c, x0, y0},   // the compass
     figAnswer:{kind:'plane', vecs:[{v:[fx,fy],col:'#f2c14e',label:'∇f'}],
       caption:'∇f points uphill — the direction f climbs fastest from that point.'},
     d:[[vecR([fy,fx]),'the two partials are in the wrong order — ∂f/∂x comes first'],
@@ -4018,6 +4112,7 @@ dirDeriv(d){
            eg:'∇f = ⟨3,4⟩ in direction ⟨3,4⟩: û = ⟨3/5,4/5⟩, so D_u f = (9+16)/5 = 5'},
     q:\`f(x, y) = \${poly([[a,2]])}\${sgn(b,'y²')}, at the point (\${neg(x0)}, \${neg(y0)}).<br>What is the derivative in the direction \${vecR([p,q])}?\`,
     a:rat(dp,n),
+    strike:{kind:'dird', a, b, x0, y0, p, q, n},   // the compass duel
     d:[[neg(dp),\`that is ∇f · \${vecR([p,q])}, but the direction has length \${n} and must be scaled to 1 first\`],
        [rat(fx*q+fy*p,n),'the direction components are paired with the wrong partials'],
        [rat(dp,n*n),\`divided by ‖v‖² = \${n*n} instead of ‖v‖ = \${n}\`],
@@ -4120,6 +4215,7 @@ geoSeries(d){
     do{ r=R.i(2,4); a=R.i(1,5); }
     while(new Set([rat(a,1-r),rat(a,r-1),String(a),'0']).size!==4);
     return {topic:'Geometric Series',
+      strike:{kind:'geo', a, k:r, sg:1, grow:true},   // the muster bursts
       codex:{rule:'Σ arⁿ from n = 0 converges to a/(1 − r) exactly when |r| < 1; otherwise the terms do not shrink and the sum runs away.',
              eg:'1 + ½ + ¼ + … = 1/(1 − ½) = 2'},
       q:\`\${a} + \${a*r} + \${a*r*r} + \${a*r*r*r} + ⋯ = ?\`,
@@ -4138,6 +4234,7 @@ geoSeries(d){
   const terms=[0,1,2,3].map(i=>rat(a, Math.pow(k,i)))
     .map((t,i)=> i===0 ? t : (s<0 && i%2 ? ' − ' : ' + ')+t);
   return {topic:'Geometric Series',
+    strike:{kind:'geo', a, k, sg:s, grow:false},   // the muster
     codex:{rule:'Σ arⁿ from n = 0 converges to a/(1 − r) exactly when |r| < 1; otherwise the terms do not shrink and the sum runs away.',
            eg:'1 + ½ + ¼ + … = 1/(1 − ½) = 2'},
     q:\`\${terms.join('')} + ⋯ = ?<br><span class="small">(ratio r = \${rat(s,k)})</span>\`,
@@ -4216,6 +4313,7 @@ euler(d){
     const work=W.map((st,k)=>
       \`At (\${show(st.x)}, \${show(st.y)}) the slope is \${neg(p)} × \${inB(st.x)} + \${inB(F(q))} × \${inB(st.y)} = \${show(st.s)}, so y(\${show(F(k+1,hd))}) ≈ \${show(st.y)} + \${show(h)} × \${inB(st.s)} = \${show(st.y1)}.\`);
     return {topic:'Euler\\'s Method',
+      strike:{kind:'euler', p, q, y0, hd, n},   // the scout steps
       codex:{rule:'Euler\\'s method walks y′ = f(x, y) forward in straight steps: read the slope where you stand, then move h along x and h × slope up. Repeat from the new point.',
              eg:'y′ = y from y(0) = 1 with h = 1/2: 1 → 1 + 1/2 × 1 = 3/2 → 3/2 + 1/2 × 3/2 = 9/4.'},
       q:\`Use Euler's method with step h = \${show(h)} on \${eq}, starting from y(0) = \${show(y0)}.<br>What is its estimate of y(\${show(F(n,hd))})?\`,
@@ -4294,9 +4392,9 @@ meanValue(d){
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), div=(u,v)=>F(u[0]*v[1],u[1]*v[0]);
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):\`(\${show(u)})\`;
   for(let g=0;;g++){
-    let fs, dfs, f, a, b, c, why, slips;
+    let fs, dfs, f, a, b, c, why, slips, co;
     if(d===1){
-      const p=R.pick([1,-1,2,-2,3]), q=R.i(-6,6), r=R.i(-5,5);
+      const p=R.pick([1,-1,2,-2,3]), q=R.i(-6,6), r=R.i(-5,5); co={p, q, r};
       const A=R.i(-3,3), B=A+R.pick([1,2,3,4,5]); a=F(A); b=F(B);
       f=x=>add(add(mul(F(p),mul(x,x)),mul(F(q),x)),F(r));
       fs=poly([[p,2],[q,1],[r,0]]); dfs=poly([[2*p,1],[q,0]]);
@@ -4311,7 +4409,7 @@ meanValue(d){
       ];
     } else if(d===2){
       const [A,B,C]=R.pick([[-8,4,-4],[-6,3,-3],[-4,2,-2],[-4,8,4],[-3,6,3],[-2,1,-1],[-2,4,2],[-1,2,1]]);
-      const h=R.pick([1,2]), p=R.i(-3,3), q=R.i(-5,5);
+      const h=R.pick([1,2]), p=R.i(-3,3), q=R.i(-5,5); co={p, q};
       a=F(A,h); b=F(B,h); c=F(C,h);
       f=x=>add(add(mul(x,mul(x,x)),mul(F(p),x)),F(q));
       fs=poly([[1,3],[p,1],[q,0]]); dfs=poly([[3,2],[p,0]]);
@@ -4328,7 +4426,7 @@ meanValue(d){
     } else {
       const [A,B,C]=R.chance(0.5)?R.pick([[[1,1],[4,1],[2,1]],[[1,1],[9,1],[3,1]],[[4,1],[9,1],[6,1]],[[2,1],[8,1],[4,1]],[[1,1],[16,1],[4,1]],[[3,1],[12,1],[6,1]],[[2,1],[18,1],[6,1]],[[9,1],[16,1],[12,1]],[[1,1],[25,1],[5,1]],[[4,1],[25,1],[10,1]]])
         :R.pick([[[1,4],[1,1],[1,2]],[[1,9],[1,1],[1,3]],[[1,4],[9,1],[3,2]],[[1,9],[4,1],[2,3]],[[4,9],[1,1],[2,3]],[[1,4],[4,9],[1,3]],[[1,9],[1,4],[1,6]],[[1,4],[25,1],[5,2]],[[1,16],[1,1],[1,4]],[[9,4],[4,1],[3,1]]]), n=R.pick([1,2,3,4,6,12]);
-      a=A; b=B; c=C;
+      a=A; b=B; c=C; co={n};
       f=x=>div(F(n),x);
       fs=\`\${n}/x\`; dfs=\`−\${n}/x²\`;
       const ab=mul(a,b), m=div(F(-n),ab);
@@ -4352,6 +4450,7 @@ meanValue(d){
              eg:'f(x) = x² on [1, 3]: the chord\\'s slope is (9 − 1)/(3 − 1) = 4, and f′(c) = 2c = 4 gives c = 2.'},
       q:\`f(x) = \${fs} on [\${show(a)}, \${show(b)}].<br>Where between \${show(a)} and \${show(b)} is the tangent parallel to the chord? What is c?\`,
       a:show(c),
+      strike:{kind:'mvt', d, co, a, b, c},   // the parallel lance
       d:dist.map(([v,w])=>[show(v),w]),
       ex:\`The chord from (\${show(a)}, \${show(fa)}) to (\${show(b)}, \${show(fb)}) has slope (\${show(fb)} − \${inB(fa)})/(\${show(b)} − \${inB(a)}) = \${show(div(rise,add(b,mul(a,F(-1)))))}. \`+why};
   }
@@ -4419,6 +4518,7 @@ linApprox(d){
              eg:'√x near 4: f(4) = 2 and f′(4) = 1/4, so √5 ≈ 2 + (1/4)(1) = 9/4.'},
       q:\`f(x) = \${fs}. Use its tangent line at x = \${show(a)} to estimate \${fname(x)}.\`,
       a:show(ans),
+      strike:{kind:'lance', f:fs, a, fa, sl, h},   // the lance on the curve
       d:dist.map(([v,w])=>[show(v),w]),
       ex:\`\${why}. The tangent line is L(x) = \${show(fa)} + \${inB(sl)}(x − \${inB(a)}), and x − a = \${show(x)} − \${inB(a)} = \${show(h)}, so \${fname(x)} ≈ \${show(fa)} + \${inB(sl)} × \${inB(h)} = \${show(ans)}.\`};
   }
@@ -4821,6 +4921,7 @@ radiusConv(d){
              eg:'Σ (x − 1)ⁿ/5ⁿ: L = 1/5, so R = 5, and it converges for −4 < x < 6.'},
       q:\`What is the radius of convergence of Σ (n = 1 to ∞) \${term}?\`,
       a:show(Rr),
+      strike:{kind:'ward', m, p, a, b, c, term},   // the ward circle
       d:dist.map(([v,w])=>[show(v),w]),
       ex:why};
   }
@@ -5257,6 +5358,7 @@ cramer(d){
       q:\`Use Cramer's rule to solve<br>\${A.map((r,i)=>eq(r,bv[i])).join('<br>')}<br>What is \${V[k]}?\`,
       a:show(ans),
       d:dist.map(([v,w])=>[show(v),w]),
+      ...(n===2 ? {strike:{kind:'cramer', m:A, b:bv, k}} : {}),   // the disguise, for a 2×2
       ex:\`The coefficient matrix is A = \${mat(A)}, and det A = \${dA}. Swap column \${k+1}, the \${V[k]} column, for the right-hand side: det \${mat(Ak)} = \${dK}. So \${V[k]} = \${neg(Dk)}/\${P(DA)} = \${show(ans)}.\`};
   }
 },
@@ -8699,6 +8801,1561 @@ const Anim = {
   stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } }
 };
 
+/* ---------- Math comes alive: the strike sequence ----------
+   A worked answer played as knight skills rather than read as a paragraph.
+   The question's own symbols are split into tokens on a small stage, and each
+   tap plays one beat: the power of a term draws back, arcs up and slams into
+   its coefficient (the Exponent Strike), the product pops out, the power is
+   notched down by one, a lone number is banished as embers, and the finished
+   slope flies at the foe as the blow. A miss plays the same beats, and the foe
+   turns the blow back on the knight.
+
+   Each beat has a caption of a few words, shown as the symbols move, and a
+   "Why?" with the sentence behind it, so the reading is one tap away rather
+   than in the way. The player sets the pace: one tap a beat, a tap during a
+   beat finishes it, and Continue is never held up.
+
+   The beats are data, built from the generated terms alone, so every random
+   question plays its own numbers and the checks can work every beat. Under
+   reduced motion the same beats are drawn as still frames, in order, with
+   every caption and every why open. Nothing is saved.                     */
+const Strike = {
+  // a line's tokens, keyed so each can be followed from one beat to the next;
+  // a bare x's hidden 1s are drawn faint until they are used
+  tokens(line, ghosts){
+    const out=[];
+    line.forEach((x,i)=>{
+      const a=Math.abs(x.c), s = i===0 ? (x.c<0?'−':'') : (x.c<0?' − ':' + ');
+      if(s) out.push({k:x.id+'s', t:s, cls:'sgn'});
+      if(x.p===0){ out.push({k:x.id+'c', t:String(a), cls:'num'}); return; }
+      if(a!==1) out.push({k:x.id+'c', t:String(a), cls:'num'});
+      else if(ghosts) out.push({k:x.id+'c', t:'1', cls:'num ghost'});
+      out.push({k:x.id+'x', t:x.v ? (a!==1 || ghosts ? '·' : '')+x.v : 'x', cls:'var'});   // x, or the value cloaked in its place (a bare 1 in front reads as nothing)
+      if(x.p>=2) out.push({k:x.id+'e', t:sup(x.p), cls:'pow'});
+      else if(ghosts) out.push({k:x.id+'e', t:'¹', cls:'pow ghost'});
+    });
+    return out;
+  },
+  // what a beat's line reads, the faint helpers left out
+  text(b){
+    const T=this.toks(b, false), side=r=>T.filter(k=>(k.row||'t')===r).map(k=>k.t).join('');
+    const M=T.filter(k=>k.row==='m');
+    if(M.length) return (M.length===9 ? \`det[\${[0, 3, 6].map(i=>M.slice(i, i+3).map(k=>k.t).join(', ')).join('; ')}]\` : \`det[\${M[0].t}, \${M[1].t}; \${M[2].t}, \${M[3].t}]\`) + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
+    if(T.some(k=>k.row==='O' || k.row==='A')){
+      const A=T.filter(k=>k.row==='A'), V=T.filter(k=>k.row==='V'), O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell).map(k=>k.t);
+      const Bm=T.filter(k=>k.row==='B'), sq=X=>\`[\${X[0]}, \${X[1]}; \${X[2]}, \${X[3]}]\`;
+      return (A.length ? sq(A.map(k=>k.t))+(V.length ? \`(\${V.map(k=>k.t).join(', ')})\` : '')+(Bm.length ? sq(Bm.map(k=>k.t)) : '') : '')+T.filter(k=>!k.row).map(k=>k.t).join('')
+        +(O.length===4 ? sq(O) : O.length ? \`(\${O.join(', ')})\` : '');
+    }
+    if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
+    const top=side('t');
+    const bot=side('b');
+    return \`\${/ /.test(top) ? '('+top+')' : top}/\${/ /.test(bot) && !/^\\(/.test(bot) ? '('+bot+')' : bot}\${side('r')}\`;   // and whatever follows the fraction   // a fraction reads top over bottom
+  },
+  // a beat's tokens: its own, where it is not a sum of powers (the chain), else read off its line
+  toks(b, ghosts){ return b.toks ? b.toks.filter(k=>ghosts || !/ghost/.test(k.cls)) : this.tokens(b.line, ghosts); },
+  /* The beats of d/dx of a polynomial: line up, one strike or banishing per
+     term in the order written, then the blow. Each beat's line is the whole
+     expression as it stands: struck terms differentiated, the rest as given. */
+  beats(t){
+    const line=t.filter(([c])=>c!==0).map(([c,p],i)=>({id:'k'+i, c, p}));
+    const B=[], now=()=>line.map(x=>({...x}));
+    B.push({act:'line', line:now(), cap:'Line up the terms.',
+      why:'The slope of a sum is the sum of the slopes, so each term takes its own strike. A bare x hides a power of 1, drawn faint.'});
+    this.strikeAll(line, B);
+    B.push({act:'blow', line:now(), plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'});
+    return B;
+  },
+  // one strike or banishing per term of the line, in the order written, each beat showing the whole line as it stands
+  strikeAll(line, B){
+    const now=()=>line.map(x=>({...x}));
+    for(const id of line.map(x=>x.id)){
+      const i=line.findIndex(x=>x.id===id), c=line[i].c, n=line[i].p;
+      if(n===0){
+        line.splice(i,1);
+        B.push({act:'banish', id, line:now(), cap:\`\${neg(c)} is banished.\`,
+          why:\`A number on its own never changes as x moves, so its slope is 0 and it drops out.\`});
+        continue;
+      }
+      line[i]={id, c:c*n, p:n-1};
+      B.push({act:'strike', id, n, c, line:now(),
+        cap: n===1 ? \`x⁰ is 1, so \${neg(c)} stays.\` : \`Bring the \${n} down: \${n} × \${neg(c)} = \${neg(c*n)}.\`,
+        why: n===1
+          ? \`\${lin(c,'x')} is \${lin(c,'x¹')}. The 1 comes down, 1 × \${neg(c)} = \${neg(c)}, and the power drops to 0. x⁰ is 1, so \${neg(c)} is left: a straight line's slope is the number in front of x.\`
+          : \`The power rule: the slope of c·xⁿ is n·c·xⁿ⁻¹. The \${n} comes down as a factor, \${n} × \${neg(c)} = \${neg(c*n)}, and the power drops from \${n} to \${n-1}.\`});
+    }
+  },
+  /* f″ as the Double Strike: the Exponent Strike plays through f to leave f′,
+     then f′ stands and every term is struck again. */
+  double(s){
+    const B=this.beats(s.t); B.pop();
+    const line=B[B.length-1].line.map(x=>({...x}));
+    B.push({act:'again', line:line.map(x=>({...x})), cap:'f′ stands. Strike again.',
+      why:'The second derivative is the slope of the slope: f′(x) is differentiated once more, term by term, with the same strike.'});
+    this.strikeAll(line, B);
+    B.push({act:'blow', line:line.map(x=>({...x})), plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'});
+    return B;
+  },
+  /* L'Hôpital as the Twin Strike: the gate cracks 0/0, top and bottom each
+     take their own strike at the same moment, a second wave if the gate still
+     holds, then the cloak plugs in 0 and the gate opens. */
+  lhop(s){
+    const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=\`e\${SUP[k]}ˣ\`, two=form==='cos', K=two ? k*k : k, M=two ? 2*m : m, g=gcd(K, M);
+    const fr=(t, b, cls='var')=>[{k:'nt', t, cls, row:'t'}, {k:'db', t:String(b), cls, row:'b'}];
+    const zero=fr('0', '0', 'num redm');
+    const top=form==='sin' ? \`sin(\${k}x)\` : form==='exp' ? \`\${ex} − 1\` : \`1 − cos(\${k}x)\`, bot=two ? \`\${m}x²\` : \`\${m}x\`;
+    const hit=form==='sin' ? \`\${k}cos(\${k}x)\` : form==='exp' ? \`\${k}\${ex}\` : \`\${k}sin(\${k}x)\`, low=two ? \`\${2*m}x\` : String(m);
+    const B=[
+      {act:'line', toks:fr(top, bot), cap:'Lay siege at x = 0.',
+        why:'The question is where the fraction heads as x closes in on 0, not its value at 0.'},
+      {act:'crack', toks:zero, cap:'Plug in 0: 0/0. The gate holds.',
+        why:\`\${form==='sin' ? 'sin(0) = 0' : form==='exp' ? 'e⁰ − 1 = 0' : '1 − cos(0) = 0'} and \${m}·0\${two ? '²' : ''} = 0. 0/0 is not a number, so a plain siege cannot open this gate.\`},
+      {act:'twinS', toks:fr(hit, low, 'var gold'), cap:'Twin Strike: top and bottom apart.',
+        why:\`Strike each side on its own: \${top} has slope \${hit} and \${bot} has slope \${low}. Never strike the fraction as one quotient.\`}
+    ];
+    if(two) B.push(
+      {act:'crack', toks:zero, cap:'Still 0/0. Strike again.',
+        why:\`\${k}sin(0) = 0 and \${2*m}·0 = 0. The gate still holds, so a second wave comes.\`},
+      {act:'twinS', toks:fr(\`\${K}cos(\${k}x)\`, M, 'var gold'), cap:'Second wave: strike both again.',
+        why:\`\${k}sin(\${k}x) has slope \${K}cos(\${k}x) and \${2*m}x has slope \${M}.\`});
+    const end=M/g===1 ? [{k:'nt', t:String(K/g), cls:'num gold'}] : fr(String(K/g), M/g, 'num gold'), ans=M/g===1 ? String(K/g) : \`\${K/g}/\${M/g}\`;
+    B.push(
+      {act:'cloak', toks:fr(form==='exp' ? \`\${k}e⁰\` : \`\${K}cos(0)\`, M), cap:\`Cloak x as 0: \${form==='exp' ? 'e⁰' : 'cos(0)'} = 1.\`,
+        why:\`Nothing is 0/0 any more, so plugging in works: \${form==='exp' ? 'e⁰' : 'cos(0)'} is 1, leaving \${K} over \${M}.\`},
+      {act:'fuse', toks:fr(String(K), M, 'num gold'), cap:\`Fuse: \${K}/\${M}.\`,
+        why:\`The top fuses to \${K} and the bottom is \${M}, so the gate opens on \${K}/\${M}.\`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:\`Cut by \${g}: \${ans}.\`, why:\`\${K} and \${M} share a factor of \${g}, so \${K}/\${M} cuts down to \${ans}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is where the fraction was heading.'});
+    return B;
+  },
+  /* A geometric series as the Muster: each term marches into the chest,
+     smaller by the ratio each time, and the chest fills toward a/(1 − r), or
+     bursts when the terms never shrink. */
+  muster(s){
+    const {a, k, sg, grow}=s, R0=(n, d)=>{ if(d<0){ n=-n; d=-d; } const f=gcd(n, d); return d/f===1 ? neg(n/f) : \`\${neg(n/f)}/\${d/f}\`; };
+    // the terms, each r times the last, and the chest after each one joins
+    const tn=grow ? [0, 1, 2, 3].map(i=>[a*Math.pow(k, i), 1]) : [0, 1, 2, 3].map(i=>[a*Math.pow(sg, i), Math.pow(k, i)]);
+    const sum=j=>{ let n=0, d=1; for(let i=0;i<=j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; } return R0(n, d); };
+    const rS=grow ? String(k) : R0(sg, k);
+    const line=(lit, done)=>[...tn.flatMap(([p, q], i)=>[...(i ? [{k:'p'+i, t:p<0 ? ' − ' : ' + ', cls:'sgn'+(i<=done ? ' dim' : '')}] : []),
+      {k:'t'+i, t:R0(Math.abs(p), q), cls:'num'+(i<=done ? ' dim' : i===lit ? ' gold' : '')}]), {k:'dt', t:' + ⋯', cls:'sgn'+(done>=0 ? ' dim' : '')}];
+    const chest=j=>[{k:'to', t:' ⟶ ', cls:'sgn'}, {k:'ch', t:sum(j), cls:'num gold'}];
+    const B=[
+      {act:'line', toks:line(-1, -1), cap:'Muster the terms into the chest.',
+        why:'An endless sum can still settle: when every term shrinks by the same ratio, the total creeps toward a wall it never passes.'},
+      {act:'ratio', toks:line(1, -1), cap:grow ? \`Each term is \${k} times the last.\` : \`Each term is \${rS} of the last.\`,
+        why:grow ? \`\${a*k} is \${k} × \${a}, so r = \${k}. |r| ≥ 1, so the terms never shrink.\` : \`\${R0(tn[1][0], tn[1][1])} is \${rS} × \${a}, so r = \${rS}. |r| < 1, so the terms shrink and the chest can fill.\`},
+      ...[1, 2, 3].map(j=>({act:'muster', toks:[...line(-1, j), ...chest(j)], cap:\`Muster \${R0(...tn[j])}: the chest holds \${sum(j)}.\`,
+        why:\`\${j===1 ? \`\${a} and \${R0(...tn[1])}\` : R0(...tn[j])} \${j===1 ? 'join' : 'joins'} the chest, so the sum so far is \${sum(j)}.\`}))
+    ];
+    if(grow){
+      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num redm'}], cap:'The chest bursts: no wall holds it.',
+          why:\`Every term is bigger than the last, so the sum passes any wall you name. a/(1 − r) would give \${R0(a, 1-k)}, and that is a lie here.\`},
+        {act:'blow', toks:[{k:'ch', t:'Diverges', cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'The sum runs away without end.'});
+      return B;
+    }
+    const f=gcd(a*k, k-sg), ans=R0(a*k, k-sg), rP=sg<0 ? \`(\${rS})\` : rS;
+    const W=(t, b, cls='num')=>[{k:'wa', t:String(t), cls, row:'t'}, {k:'wb', t:b, cls, row:'b'}];
+    const end=(k-sg)/f===1 ? [{k:'wa', t:ans, cls:'num gold'}] : W(a*k/f, String((k-sg)/f), 'num gold');
+    B.push(
+      {act:'wall', toks:W(a, \`1 − \${rP}\`), cap:'The chest fills toward a/(1 − r).',
+        why:\`However many terms join, the chest never passes a/(1 − r). Here a = \${a} and r = \${rS}.\`},
+      {act:'fuse', toks:W(a, \`(\${k-sg}/\${k})\`), cap:\`1 − \${rP} = \${k-sg}/\${k}.\`,
+        why:\`1 is \${k}/\${k}, and \${k}/\${k} − \${rP} = \${k-sg}/\${k}.\`},
+      {act:'flip', toks:W(a*k, String(k-sg)), cap:\`Flip and multiply: \${a}·\${k}/\${k-sg}.\`,
+        why:\`Dividing by \${k-sg}/\${k} is multiplying by \${k}/\${k-sg}: \${a} × \${k} = \${a*k} on top.\`},
+      ...(f>1 ? [{act:'cut', toks:end, cap:\`Cut by \${f}: \${ans}.\`, why:\`\${a*k} and \${k-sg} share a factor of \${f}, so the wall stands at \${ans}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the wall the chest fills toward.'});
+    return B;
+  },
+  /* The angle between two vectors as the Arc Slash: the slots duel into a
+     dot product, the two lengths stand below it, the roots fuse and cut down
+     to a cosine everyone knows, and the arc sweeps that angle. */
+  arcSlash(s){
+    const {u, v, deg, mul}=s, n=v[0]*v[0]+v[1]*v[1], nu=u[0]*u[0]+u[1]*u[1], dp=u[0]*v[0]+u[1]*v[1], P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? \`\${n}√2\` : String(n);
+    const c={'0':'1', '45':'1/√2', '90':'0', '135':'−1/√2', '180':'−1'}[deg];
+    const fr=(b, cls='num')=>[{k:'dp', t:neg(dp), cls:'num gold', row:'t'}, {k:'nn', t:b, cls, row:'b'}];
+    const cosTok=t=>[{k:'th', t:'cos θ = ', cls:'sgn'}, {k:'dp', t, cls:'num gold'}];
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'an', t:' ∠ ', cls:'sgn'}, ...this.vt(v, 'v', -1)], cap:'What angle lies between u and v?',
+        why:'cos θ = (u · v)/(‖u‖‖v‖): the duel gives the top, the two lengths the bottom, and the cosine names the angle.'},
+      {act:'dotA', toks:fr('?', 'num dim'), cap:\`Duel: u · v = \${neg(dp)}.\`,
+        why:\`First with first, second with second: \${neg(u[0])}·\${P(v[0])} + \${P(u[1])}·\${P(v[1])} = \${neg(dp)}.\`},
+      {act:'measure', toks:fr(\`√\${nu} · √\${n}\`), cap:\`Measure: ‖u‖‖v‖ = √\${nu}·√\${n}.\`,
+        why:\`‖u‖ = √(\${P(u[0])}² + \${P(u[1])}²) = √\${nu} and ‖v‖ = √(\${P(v[0])}² + \${P(v[1])}²) = √\${n}. They go below the duel.\`},
+      {act:'fuse', toks:fr(\`√\${nu*n}\`), cap:\`Fuse the roots: √\${nu*n}.\`,
+        why:\`Two roots multiply under one root: √\${nu} · √\${n} = √\${nu*n}.\`},
+      {act:'root', toks:fr(rt), cap:\`√\${nu*n} = \${rt}.\`,
+        why:deg==='0' ? \`\${nu*n} is \${mul*n} squared, so the root is \${mul*n}.\` : deg==='45' || deg==='135' ? \`\${nu*n} = \${n}² × 2, so its root is \${n}√2.\` : \`\${nu*n} is \${n} squared, so the root is \${n}.\`},
+      {act:'cut', toks:cosTok(c), cap:\`Cut: cos θ = \${c}.\`,
+        why:dp===0 ? \`0 over anything is 0, so cos θ = 0.\` : \`\${neg(dp)} over \${rt} cuts down to \${c}.\`},
+      {act:'arc', toks:[{k:'th', t:'θ = ', cls:'sgn'}, {k:'dp', t:\`\${deg}°\`, cls:'num gold'}], cap:\`cos θ = \${c}, so θ = \${deg}°.\`,
+        why:\`The arc sweeps from u round to v and stops where the cosine is \${c}: that is \${deg}°.\`},
+      {act:'blow', toks:[{k:'dp', t:\`\${deg}°\`, cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the angle between them.'}
+    ];
+  },
+  /* The average value as Level the Sand: the sand under the curve is forged
+     and weighed, then poured flat over the width of the interval. */
+  sand(s){
+    const {n, b}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', bn=Math.pow(b, n), bn1=bn*b, g=gcd(bn, n+1), ans=(n+1)/g===1 ? String(bn/g) : \`\${bn/g}/\${(n+1)/g}\`;
+    const fr=(t, bt, cls='num')=>[{k:'st', t, cls, row:'t'}, {k:'sb', t:bt, cls, row:'b'}];
+    const end=(n+1)/g===1 ? [{k:'st', t:ans, cls:'num gold'}] : fr(String(bn/g), String((n+1)/g), 'num gold');
+    return [
+      {act:'line', toks:[{k:'av', t:'avg of ', cls:'sgn'}, {k:'st', t:\`x\${SUP[n]}\`, cls:'var'}, {k:'sb', t:\` on [0, \${b}]\`, cls:'sgn'}], cap:'Level the sand under the curve.',
+        why:'The average height is the sand under the curve, poured out flat over the width of the interval.'},
+      {act:'pour', toks:fr(\`∫₀\${SUP[b]} x\${SUP[n]} dx\`, String(b), 'var'), cap:'Average = sand ÷ width.',
+        why:\`The sand is the area ∫₀\${SUP[b]} x\${SUP[n]} dx, and the width of [0, \${b}] is \${b}.\`},
+      {act:'forge', toks:fr(\`(\${b}\${SUP[n+1]}/\${n+1})\`, String(b)), cap:\`Forge: x\${SUP[n]} becomes x\${SUP[n+1]}/\${n+1}.\`,
+        why:\`Lift the power to \${n+1} and set \${n+1} below, then fire in the bounds: \${b}\${SUP[n+1]}/\${n+1} − 0.\`},
+      {act:'sand', toks:fr(\`(\${bn1}/\${n+1})\`, String(b)), cap:\`Weigh the sand: \${bn1}/\${n+1}.\`,
+        why:\`\${b}\${SUP[n+1]} = \${bn1}, so the sand under the curve is \${bn1}/\${n+1}.\`},
+      {act:'level', toks:fr(String(bn1), \`\${n+1} · \${b}\`, 'num gold'), cap:\`Spread it over width \${b}.\`,
+        why:\`Dividing \${bn1}/\${n+1} by \${b} puts \${b} beside the \${n+1} below.\`},
+      {act:'cancel', toks:fr(String(bn), String(n+1), 'num gold'), cap:\`One \${b} cancels: \${bn}/\${n+1}.\`,
+        why:\`\${bn1} is \${b} × \${bn}, so one \${b} cancels from top and bottom.\`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:\`Cut by \${g}: \${ans}.\`, why:\`\${bn} and \${n+1} share a factor of \${g}, so the level is \${ans}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the level the sand settles at.'}
+    ];
+  },
+  /* A matrix power as the Repeat Charge: A² is A charged into itself, row by
+     column, and A³ sends the answer so far riding into A once more. */
+  repeat(s){
+    const {m:A, n}=s, mul=(L, Rt)=>[0, 1].map(i=>[0, 1].map(j=>L[i][0]*Rt[0][j]+L[i][1]*Rt[1][j]));
+    const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', B=[{act:'line', toks:[...A.flat().map((v, k)=>({k:'a'+k, t:neg(v), cls:'num', row:'A'})), {k:'pw', t:SUP[n], cls:'pow'}], cap:\`Charge A into itself\${n===3 ? ' twice' : ''}.\`,
+      why:\`A\${SUP[n]} is A multiplied by itself \${n===2 ? 'once' : 'and then again'}: row by column, never each entry raised on its own.\`}];
+    let L=A;
+    for(let w=1;w<n;w++){
+      const ride=this.charge({m:L, n:A}).slice(1, -1);
+      B.push({act:'repeat', toks:ride[0].toks.map(t=>t.row==='O' ? {...t, t:'?', cls:'num dim'} : {...t, cls:t.cls.replace(/ (link|gB)/, '')}),
+        cap:w===1 ? 'A² = A · A: ride it into itself.' : 'A³ = A² · A: charge once more.',
+        why:w===1 ? 'Copy A beside itself. Each row of the left will ride down each column of the right.' : \`The answer so far, A², takes the left saddle and rides into A once more. Its top right, \${neg(L[0][1])}, collects from both diagonal entries again.\`});
+      B.push(...ride);
+      L=mul(L, A);
+    }
+    B.push({act:'blow', toks:B[B.length-1].toks.filter(t=>t.row==='O'), plain:true, cap:'Rally, and strike home!', why:\`Every row has charged every column: that is A\${SUP[n]}.\`});
+    return B;
+  },
+  /* Euler's method as the Scout Steps: the scout reads the slope where it
+     stands, then steps h along and h × slope up, and reads again. */
+  scout(s){
+    const {p, q, y0, hd, n}=s, F=(a, b=1)=>{ const g=gcd(a, b)*(b<0 ? -1 : 1); return [a/g, b/g]; };
+    const add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]);
+    const show=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, inB=u=>u[0]<0 ? \`(\${show(u)})\` : show(u), h=F(1, hd);
+    const pt=(x, y, lit)=>[{k:'lp', t:'(', cls:'sgn'}, {k:'px', t:show(x), cls:'num'}, {k:'cm', t:', ', cls:'sgn'}, {k:'py', t:show(y), cls:'num'+(lit ? ' gold' : '')}, {k:'rp', t:')', cls:'sgn'}];
+    const eq=\`y′ = \${p===1 ? '' : p===-1 ? '−' : neg(p)}x \${q<0 ? '−' : '+'} \${Math.abs(q)===1 ? '' : Math.abs(q)}y\`;
+    const B=[{act:'line', toks:[{k:'eq', t:eq+', from ', cls:'sgn'}, ...pt(F(0), y0)], cap:\`Scout out from y(0) = \${show(y0)}.\`,
+      why:\`Euler's method walks the slope field in straight steps of h = \${show(h)}: read the slope where you stand, then step.\`}];
+    let x=F(0), y=y0;
+    for(let k=0;k<n;k++){
+      const sl=add(mul(F(p), x), mul(F(q), y)), hs=mul(h, sl), y1=add(y, hs), x1=F(k+1, hd);
+      B.push({act:'scoutS', toks:[...pt(x, y), {k:'ar', t:': slope ', cls:'sgn'}, {k:'sl', t:show(sl), cls:'num gold'}], cap:\`Scout: slope \${show(sl)} here.\`,
+        why:\`Where the scout stands, y′ = \${neg(p)} × \${inB(x)} + \${inB(F(q))} × \${inB(y)} = \${show(sl)}.\`});
+      B.push({act:'stepS', toks:pt(x1, y1, true), cap:\`Step: \${show(y)} + \${show(h)}·\${inB(sl)} = \${show(y1)}.\`,
+        why:\`Move \${show(h)} along x and \${show(h)} × \${inB(sl)} = \${show(hs)} up, so y(\${show(x1)}) ≈ \${show(y1)}.\`});
+      x=x1; y=y1;
+    }
+    B.push({act:'blow', toks:[{k:'py', t:show(y), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is where the scout stands at the end.'});
+    return B;
+  },
+  /* Cramer's rule as the Disguise: the crossed blades fell the guard of A,
+     then the unknown's column dons the right-hand side's colours and falls in
+     turn, and the two guards stand one over the other. */
+  disguise(s){
+    const A=s.m, bv=s.b, k=s.k, V=['x', 'y'], name=\`A\${['₁', '₂'][k]}\`, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const Ak=A.map((r, i)=>r.map((a, c)=>c===k ? bv[i] : a)), D=X=>X[0][0]*X[1][1]-X[0][1]*X[1][0], DA=D(A), Dk=D(Ak);
+    const M=(X, lit)=>X.flat().map((v, i)=>({k:'m'+i, t:neg(v), cls:'num'+(lit && i%2===k ? ' gold' : ''), row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, cross=X=>\`\${neg(X[0][0])} × \${P(X[1][1])} − \${P(X[0][1])} × \${P(X[1][0])}\`;
+    const g=gcd(Dk, DA)*(DA<0 ? -1 : 1), top=Dk/g, bot=DA/g, ans=bot===1 ? neg(top) : \`\${neg(top)}/\${bot}\`;
+    const end=bot===1 ? [{k:'g', t:neg(top), cls:'num gold'}] : [{k:'g', t:neg(top), cls:'num gold', row:'t'}, {k:'d', t:String(bot), cls:'num gold', row:'b'}];
+    const B=[
+      {act:'line', toks:M(A), cap:\`Cramer: \${V[k]} = det \${name} / det A.\`,
+        why:\`Each unknown is a ratio of two guards: det A below, and above it det \${name}, which is A with column \${k+1} swapped for the right-hand side.\`},
+      {act:'blades', slash:['g', 'r'], toks:[...M(A), eq, {k:'g', t:neg(DA), cls:'num gold'}], cap:\`Blades fall: det A = \${neg(DA)}.\`,
+        why:\`Crossed blades on A: \${cross(A)} = \${neg(DA)}. It is not 0, so the system has one answer and the rule can find it.\`},
+      {act:'don', toks:M(Ak, true), cap:\`Column \${k+1} dons b: \${bv.map(neg).join(', ')}.\`,
+        why:\`The \${V[k]} column of A takes off its own numbers and puts on the right-hand side, \${bv.map(neg).join(' and ')}. The other column stays: that is \${name}.\`},
+      {act:'blades', slash:['g', 'r'], toks:[...M(Ak, true), eq, {k:'g', t:neg(Dk), cls:'num gold'}], cap:\`Blades fall: det \${name} = \${neg(Dk)}.\`,
+        why:\`Crossed blades on the disguised matrix: \${cross(Ak)} = \${neg(Dk)}.\`},
+      {act:'stack', toks:[{k:'g', t:neg(Dk), cls:'num gold', row:'t'}, {k:'d', t:neg(DA), cls:'num', row:'b'}], cap:\`Stack: \${V[k]} = \${neg(Dk)}/\${P(DA)}.\`,
+        why:\`det \${name} stands over det A, so \${V[k]} = \${neg(Dk)} ÷ \${P(DA)}.\`}
+    ];
+    if(top!==Dk || bot!==DA) B.push({act:'cut', toks:end, cap:\`Cut: \${V[k]} = \${ans}.\`,
+      why:\`Divide top and bottom by \${neg(g)}: \${neg(Dk)}/\${P(DA)} = \${ans}.\`});
+    B.push({act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:\`That is \${V[k]}.\`+' The disguise did its work.'});
+    return B;
+  },
+  /* An eigenvector as Steadfast: λ is notched off the diagonal, the top row
+     of A − λI is turned a quarter to find the arrow it sends to zero, and A
+     charges that arrow and only stretches it by λ. */
+  steadfast(s){
+    const {m:A, lam, p, q, sc}=s, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), N=[[A[0][0]-lam, A[0][1]], [A[1][0], A[1][1]-lam]];
+    const mx=(X, lit, top)=>X.flat().map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(lit && i%3===0 ? ' gold' : top && i<2 ? ' link' : ''), row:'A'}));
+    const col=(w, cls)=>w.map((v, i)=>({k:'v'+i, t:neg(v), cls:'num'+(cls ? ' '+cls : ''), row:'V'}));
+    const out=w=>w.map((v, i)=>({k:'o'+i, t:neg(v), cls:'num gold', row:'O', cell:i}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, ps=p*sc, qs=q*sc, [r0, r1]=N[0];
+    const B=[
+      {act:'line', toks:[...mx(A), {k:'lm', t:\`, λ = \${neg(lam)}\`, cls:'sgn'}], cap:'Which arrow holds its line?',
+        why:\`An eigenvector for λ = \${neg(lam)} is an arrow A only stretches: (A − λI)v = 0. Notch λ off the diagonal, then find what that matrix sends to zero.\`},
+      {act:'notch', toks:mx(N, true), cap:\`Notch λ = \${neg(lam)} off the diagonal.\`,
+        why:\`\${neg(A[0][0])} − \${P(lam)} = \${neg(N[0][0])} and \${neg(A[1][1])} − \${P(lam)} = \${neg(N[1][1])}. This matrix squashes the plane flat, so one line of arrows goes to zero.\`},
+      {act:'aim', toks:[...mx(N, false, true), ...col([ps, qs], 'gB'), eq, ...out([0, 0])], cap:\`Turn the top row: ⟨\${neg(ps)}, \${neg(qs)}⟩.\`,
+        why:\`The top row is \${neg(r0)}, \${neg(r1)}. Swap the two and flip a sign: \${neg(r0)}·\${P(ps)} + \${P(r1)}·\${P(qs)} = 0, and the bottom row is a multiple of the top, so it gives 0 too.\`}
+    ];
+    if(sc!==1) B.push({act:'shorten', toks:this.vt([p, q], 'w', -1, 'gold'), cap:\`Divide by \${neg(sc)}: ⟨\${neg(p)}, \${neg(q)}⟩.\`,
+      why:\`Any stretch of the arrow lies on the same line: ⟨\${neg(ps)}, \${neg(qs)}⟩ ÷ \${P(sc)} = ⟨\${neg(p)}, \${neg(q)}⟩.\`});
+    B.push({act:'hold', toks:[...mx(A), ...col([p, q]), eq, ...out([lam*p, lam*q])], cap:\`Steadfast: Av = \${neg(lam)}v.\`,
+      why:\`A charges ⟨\${neg(p)}, \${neg(q)}⟩ and lands on ⟨\${neg(lam*p)}, \${neg(lam*q)}⟩, which is \${neg(lam)} times it: the arrow holds its line and only stretches.\`});
+    B.push({act:'blow', toks:this.vt([p, q], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is steadfast: an eigenvector.'});
+    return B;
+  },
+  /* The mean value theorem as the Parallel Lance: the chord's slope is
+     measured end to end, and a lance is laid along the curve where the
+     tangent runs parallel to it. */
+  parallel(s){
+    const {d, co, a, b, c}=s, F=(m, n=1)=>{ const g=gcd(m, n)*(n<0 ? -1 : 1); return [m/g, n/g]; };
+    const add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]), div=(u, v)=>F(u[0]*v[1], u[1]*v[0]), sub=(u, v)=>add(u, mul(v, F(-1)));
+    const show=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, inB=u=>u[1]===1 && u[0]>=0 ? show(u) : \`(\${show(u)})\`;
+    const f=d===1 ? x=>add(add(mul(F(co.p), mul(x, x)), mul(F(co.q), x)), F(co.r)) : d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q)) : x=>div(F(co.n), x);
+    const fs=d===1 ? poly([[co.p, 2], [co.q, 1], [co.r, 0]]) : d===2 ? poly([[1, 3], [co.p, 1], [co.q, 0]]) : \`\${co.n}/x\`;
+    const fa=f(a), fb=f(b), m=div(sub(fb, fa), sub(b, a)), tk=t=>[{k:'pl', t, cls:'num'}];
+    const eqc=d===1 ? poly([[2*co.p, 1], [co.q, 0]], 'c') : d===2 ? poly([[3, 2], [co.p, 0]], 'c') : \`−\${co.n}/c²\`;
+    const B=[
+      {act:'line', toks:tk(\`f(x) = \${fs} on [\${show(a)}, \${show(b)}]\`), cap:'Lay a lance parallel to the chord.',
+        why:\`Somewhere strictly between \${show(a)} and \${show(b)} the tangent runs parallel to the chord joining the ends: f′(c) = (f(b) − f(a))/(b − a).\`},
+      {act:'chord', toks:[{k:'pl', t:\`\${show(fb)} − \${inB(fa)}\`, cls:'num', row:'t'}, {k:'pb', t:\`\${show(b)} − \${inB(a)}\`, cls:'num', row:'b'}], cap:'Stretch the chord end to end.',
+        why:\`The chord runs from (\${show(a)}, \${show(fa)}) to (\${show(b)}, \${show(fb)}): its rise over its run.\`},
+      {act:'slopeC', toks:tk(show(m)), cap:\`Chord slope: \${show(m)}.\`,
+        why:\`(\${show(fb)} − \${inB(fa)}) ÷ (\${show(b)} − \${inB(a)}) = \${show(sub(fb, fa))} ÷ \${inB(sub(b, a))} = \${show(m)}.\`},
+      {act:'match', toks:tk(\`\${eqc} = \${show(m)}\`), cap:\`Parallel: f′(c) = \${show(m)}.\`,
+        why:\`f′(x) = \${d===3 ? \`−\${co.n}/x²\` : eqc.replace(/c/g, 'x')}, and the lance at c must run at the chord's slope, \${show(m)}.\`}
+    ];
+    if(d===1) B.push({act:'solveC', toks:tk(\`c = \${show(c)}\`), cap:\`Solve: c = \${show(c)}.\`,
+      why:\`\${neg(2*co.p)}c = \${show(m)} − \${inB(F(co.q))} = \${show(sub(m, F(co.q)))}, so c = \${show(c)}: half way between \${show(a)} and \${show(b)}, as for every parabola.\`});
+    else {
+      const c2=mul(c, c), o=mul(c, F(-1));
+      B.push({act:'solveC', toks:tk(\`c² = \${show(c2)}\`), cap:\`Solve: c² = \${show(c2)}.\`,
+        why:d===2 ? \`3c² = \${show(m)} − \${inB(F(co.p))} = \${show(sub(m, F(co.p)))}, so c² = \${show(c2)}.\` : \`\${co.n}/c² = \${show(mul(m, F(-1)))}, so c² = \${co.n} ÷ \${inB(mul(m, F(-1)))} = \${show(c2)}.\`});
+      B.push({act:'pick', toks:tk(\`c = \${show(c)}\`), cap:\`Inside [\${show(a)}, \${show(b)}]: c = \${show(c)}.\`,
+        why:\`c² = \${show(c2)} gives c = \${show(c)} or \${show(o)}. \${d===2 ? \`\${show(o)} is an end of the interval, and the lance lies strictly inside\` : \`\${show(o)} lies outside [\${show(a)}, \${show(b)}]\`}, so c = \${show(c)}.\`});
+    }
+    B.push({act:'blow', toks:c[1]===1 ? [{k:'pl', t:show(c), cls:'num gold'}] : [{k:'pl', t:neg(c[0]), cls:'num gold', row:'t'}, {k:'pb', t:String(c[1]), cls:'num gold', row:'b'}],
+      plain:true, cap:'Rally, and strike home!', why:'There the lance runs parallel to the chord.'});
+    return B;
+  },
+  /* The radius of convergence as the Ward Circle: the ratio of each term
+     to the one before settles, the ward keeps it under 1, and the circle's
+     radius is read off, rooted first when the power is 2n. */
+  ward(s){
+    const {m, p, a, b, c, term}=s, F=(x, y=1)=>{ const g=gcd(x, y)*(y<0 ? -1 : 1); return [x/g, y/g]; };
+    const show=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, L=F(b, c), W=F(c, b), sq=m===2 ? '²' : '', SUP=['', '', '²', '³'];
+    const R=m===2 ? F(Math.round(Math.sqrt(c)), Math.round(Math.sqrt(b))) : W, ax=a>0 ? \`|x − \${a}|\` : \`|x + \${-a}|\`, tk=t=>[{k:'wc', t, cls:'num'}];
+    const B=[
+      {act:'line', toks:tk(\`Σ \${term}\`), cap:'Ward a circle round the centre.',
+        why:\`A power series converges inside a circle around its centre, here x = \${neg(a)}. The ratio test finds how wide the circle is.\`},
+      {act:'ratioW', toks:tk(\`\${show(L)}·\${ax}\${sq}\`), cap:\`Ratio of terms → \${show(L)}·\${ax}\${sq}.\`,
+        why:\`A term over the one before leaves \${b===1 ? '' : \`\${b} × \`}\${ax}\${sq} ÷ \${c}\${p ? \`, times ((n + 1)/n)\${SUP[p]}, which tends to 1\` : ''}. So the ratio settles at \${show(L)}·\${ax}\${sq}.\`},
+      {act:'wardW', toks:tk(\`\${ax}\${sq} < \${show(W)}\`), cap:'Ward: keep the ratio under 1.',
+        why:\`The series converges while \${show(L)}·\${ax}\${sq} < 1, that is, while \${ax}\${sq} < \${show(W)}.\`}
+    ];
+    if(m===2) B.push({act:'rootW', toks:tk(\`\${ax} < \${show(R)}\`), cap:\`Root: \${ax} < \${show(R)}.\`,
+      why:\`The power 2n squares the distance from the centre, so take the root: √(\${show(W)}) = \${show(R)}.\`});
+    B.push({act:'blow', toks:R[1]===1 ? [{k:'wc', t:show(R), cls:'num gold'}] : [{k:'wc', t:neg(R[0]), cls:'num gold', row:'t'}, {k:'wb', t:String(R[1]), cls:'num gold', row:'b'}],
+      plain:true, cap:'Rally, and strike home!', why:'That is the ward circle\\'s radius.'});
+    return B;
+  },
+  /* Gram–Schmidt as the Hone: u₂'s shadow on u₁ is measured and cast,
+     then ground away, leaving a blade square to u₁. */
+  hone(s){
+    const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i]), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const tail=[{k:'dt', t:' · ', cls:'sgn', row:'r'}, ...this.vt(u, 'v', -1).map(x=>({...x, row:'r'}))];
+    const frac=bot=>[{k:'dp', t:neg(dp), cls:'num gold', row:'t'}, {k:'nn', t:bot ? String(nn) : '?', cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}, ...tail];
+    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(u, 'v', -1)];
+    return [
+      {act:'line', toks:[...this.vt(v, 'u', -1), {k:'on', t:' against ', cls:'sgn'}, ...this.vt(u, 'v', -1, 'gold')], cap:'Hone u₂ square against u₁.',
+        why:'Gram–Schmidt keeps u₁ and grinds away the part of u₂ that leans along it. What is left is a blade square to u₁.'},
+      {act:'reach', toks:frac(false), cap:\`Reach: u₂ · u₁ = \${neg(dp)}.\`,
+        why:\`u₂ · u₁ measures how far u₂ leans along u₁: \${neg(v[0])}·\${P(u[0])} + \${P(v[1])}·\${P(u[1])} = \${neg(dp)}.\`},
+      {act:'ground', toks:frac(true), cap:\`Ground: u₁ · u₁ = \${nn}.\`,
+        why:\`u₁ · u₁ is u₁'s length squared: \${P(u[0])}² + \${P(u[1])}² = \${nn}. Dividing by it turns the lean into a count of u₁'s.\`},
+      {act:'shade', toks:scaled, cap:\`Shadow: \${neg(dp)}/\${nn} = \${neg(k)}.\`,
+        why:\`The lean over the ground is \${neg(dp)}/\${nn} = \${neg(k)}, so \${neg(k)} copies of u₁ hide inside u₂\${k<0 ? ', pointing back the other way' : ''}.\`},
+      {act:'cast', toks:[...scaled, {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:\`Cast: \${neg(k)} × u₁ = \${vecR(pr)}.\`,
+        why:\`\${neg(k)} strikes each slot of u₁: \${neg(k)}·\${P(u[0])} = \${neg(pr[0])} and \${neg(k)}·\${P(u[1])} = \${neg(pr[1])}. That is u₂'s shadow on u₁.\`},
+      {act:'grind', toks:[...this.vt(v, 'u', -1), {k:'mn', t:' − ', cls:'sgn'}, ...this.vt(pr, 's', -1, 'redm'), {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(w, 'w', -1, 'gold')], cap:\`Grind: u₂ − shadow = \${vecR(w)}.\`,
+        why:\`The shadow is ground off slot by slot: \${neg(v[0])} − \${P(pr[0])} = \${neg(w[0])} and \${neg(v[1])} − \${P(pr[1])} = \${neg(w[1])}. The sparks are the lean along u₁.\`},
+      {act:'blow', toks:this.vt(w, 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:\`That blade is square to u₁: \${P(w[0])}·\${P(u[0])} + \${P(w[1])}·\${P(u[1])} = 0.\`}
+    ];
+  },
+  /* The gradient as the Compass: f's slope in x and its slope in y, each
+     plugged in at the point, stack into the arrow that points uphill. */
+  compass(s){
+    const {a, b, c, x0, y0}=s, fx=2*a*x0+b*y0, fy=b*x0+2*c*y0, f=\`\${poly([[a, 2]])}\${sgn(b, 'xy')}\${sgn(c, 'y²')}\`, pt=\`(\${neg(x0)}, \${neg(y0)})\`;
+    const dx=\`\${lin(2*a, 'x')}\${sgn(b, 'y')}\`, dy=\`\${lin(b, 'x')}\${sgn(2*c, 'y')}\`;
+    const cmp=(X, Y, lx, ly)=>[{k:'nb', t:'∇f = ', cls:'sgn'}, {k:'gl', t:'⟨', cls:'sgn'}, {k:'g0', t:X, cls:'num'+(lx ? ' gold' : '')}, {k:'gc', t:', ', cls:'sgn'}, {k:'g1', t:Y, cls:'num'+(Y==='?' ? ' dim' : ly ? ' gold' : '')}, {k:'gr', t:'⟩', cls:'sgn'}];
+    return [
+      {act:'line', toks:[{k:'fn', t:\`f = \${f}\`, cls:'num'}, {k:'at', t:' at ', cls:'sgn'}, {k:'pt', t:pt, cls:'num gold'}], cap:'Find which way is uphill.',
+        why:\`The gradient stacks f's two slopes at \${pt}, x first and then y. Together they point the way f climbs fastest.\`},
+      {act:'compassX', toks:cmp(dx, '?', true), cap:\`Slope in x: \${dx}.\`,
+        why:\`Hold y still and take the slope in x: \${poly([[a, 2]])} gives \${lin(2*a, 'x')}, \${lin(b, 'xy')} gives \${lin(b, 'y')}, and \${lin(c, 'y²')} gives 0.\`},
+      {act:'settleX', toks:cmp(neg(fx), '?', true), cap:\`At \${pt}: ∂f/∂x = \${neg(fx)}.\`,
+        why:\`Plug in the point: \${neg(2*a)}·\${par(x0)} + \${par(b)}·\${par(y0)} = \${neg(fx)}.\`},
+      {act:'compassY', toks:cmp(neg(fx), dy, false, true), cap:\`Slope in y: \${dy}.\`,
+        why:\`Hold x still and take the slope in y: \${lin(b, 'xy')} gives \${lin(b, 'x')}, \${lin(c, 'y²')} gives \${lin(2*c, 'y')}, and \${poly([[a, 2]])} gives 0.\`},
+      {act:'settleY', toks:cmp(neg(fx), neg(fy), false, true), cap:\`At \${pt}: ∂f/∂y = \${neg(fy)}.\`,
+        why:\`Plug in the point: \${neg(b)}·\${par(x0)} + \${par(2*c)}·\${par(y0)} = \${neg(fy)}.\`},
+      {act:'blow', toks:this.vt([fx, fy], 'g', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow points uphill, the way f climbs fastest.'}
+    ];
+  },
+  /* A directional derivative as the Compass Duel: the compass is read at the
+     point, the path is measured, the two duel and the length tempers it. */
+  compassDuel(s){
+    const {a, b, x0, y0, p, q, n}=s, fx=2*a*x0, fy=2*b*y0, dp=fx*p+fy*q, g=gcd(Math.abs(dp), n), top=dp/g, bot=n/g, pt=\`(\${neg(x0)}, \${neg(y0)})\`;
+    const fr=(t, b2, cls)=>b2===1 ? [{k:'dv', t:neg(t), cls}] : [{k:'dv', t:neg(t), cls, row:'t'}, {k:'dn', t:String(b2), cls, row:'b'}];
+    const ans=bot===1 ? neg(top) : \`\${neg(top)}/\${bot}\`;
+    return [
+      {act:'line', toks:[{k:'fn', t:\`f = \${poly([[a, 2]])}\${sgn(b, 'y²')}\`, cls:'num'}, {k:'at', t:' at ', cls:'sgn'}, {k:'pt', t:pt, cls:'num'}, {k:'tw', t:' toward ', cls:'sgn'}, ...this.vt([p, q], 'v', -1, 'gold')],
+        cap:'How steep is f along this path?',
+        why:\`The compass at \${pt} points uphill. How steep the path \${vecR([p, q])} is depends on how far it heads the compass's way.\`},
+      {act:'gradD', toks:[{k:'nb', t:'∇f = ', cls:'sgn'}, ...this.vt([fx, fy], 'g', -1, 'gold')], cap:\`Compass: ∇f = \${vecR([fx, fy])}.\`,
+        why:\`The slope in x is \${lin(2*a, 'x')}, which is \${neg(fx)} at the point, and the slope in y is \${lin(2*b, 'y')}, which is \${neg(fy)}.\`},
+      {act:'lenD', toks:[{k:'nl', t:'‖', cls:'sgn'}, ...this.vt([p, q], 'v', -1), {k:'nr', t:'‖', cls:'sgn'}, {k:'eq', t:' = ', cls:'sgn'}, {k:'n', t:String(n), cls:'num gold'}], cap:\`Length: ‖v‖ = \${n}.\`,
+        why:\`A rate along a path counts one unit step, so measure the path: √(\${par(p)}² + \${par(q)}²) = √\${n*n} = \${n}.\`},
+      {act:'duelD', toks:[...this.vt([fx, fy], 'g', -1), {k:'dt', t:' · ', cls:'sgn'}, ...this.vt([p, q], 'v', -1), {k:'eq', t:' = ', cls:'sgn'}, {k:'dp', t:neg(dp), cls:'num gold'}], cap:\`Duel: ∇f · v = \${neg(dp)}.\`,
+        why:\`Slot duels slot and the blows add: \${neg(fx)}·\${par(p)} + \${par(fy)}·\${par(q)} = \${neg(dp)}.\`},
+      {act:'tempD', toks:[{k:'dv', t:neg(dp), cls:'num', row:'t'}, {k:'dn', t:String(n), cls:'num gold', row:'b'}], cap:\`Temper: \${neg(dp)} ÷ \${n} = \${ans}.\`,
+        why:\`Dividing by ‖v‖ = \${n} turns the path into a unit step, so the rate is \${neg(dp)}/\${n}\${g>1 ? \`, which is \${ans}\` : ''}.\`},
+      {act:'blow', toks:fr(top, bot, 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is how steeply f climbs along the path.'}
+    ];
+  },
+  /* An inflection point as the Turning Bend: two Exponent Strikes give the
+     bend f″, it is levelled at 0, and the root is where the curve turns. */
+  bend(s){
+    const {t}=s, d1=dPoly(t), d2=dPoly(d1), [[A], [B]]=d2, x0=-B/A, tk=(x, cls='num')=>[{k:'bd', t:x, cls}];
+    return [
+      {act:'line', toks:tk(\`f = \${poly(t)}\`), cap:'Find where the curve turns its bend.',
+        why:'An inflection point is where f″ changes sign: the curve stops cupping one way and starts cupping the other.'},
+      {act:'bendS1', toks:tk(\`f′ = \${poly(d1)}\`), cap:'Strike once: the slope f′.',
+        why:\`Each power comes down in front and drops by one, so f′(x) = \${poly(d1)}.\`},
+      {act:'bendS2', toks:tk(\`f″ = \${poly(d2)}\`), cap:'Strike again: the bend f″.',
+        why:\`Strike f′ once more: f″(x) = \${poly(d2)}. Its sign says which way the curve cups.\`},
+      {act:'bendZ', toks:tk(\`\${poly(d2)} = 0\`), cap:'Level the bend: f″ = 0.',
+        why:\`The bend switches where f″ crosses 0. f″ is a straight line with slope \${neg(A)}, so it truly changes sign there.\`},
+      {act:'bendX', toks:tk(\`\${lin(A, 'x')} = \${neg(-B)}\`), cap:\`Solve: x = \${neg(x0)}.\`,
+        why:\`Move \${neg(B)} across: \${lin(A, 'x')} = \${neg(-B)}, so x = \${neg(-B)} ÷ \${par(A)} = \${neg(x0)}.\`},
+      {act:'blow', toks:tk(\`x = \${neg(x0)}\`, 'num gold'), plain:true, cap:'Rally, and strike home!', why:'That is where the curve turns its bend.'}
+    ];
+  },
+  /* The null space as the Banish: the bottom row echoes the top, so one
+     row is enough, and turning it a quarter gives the arrow A banishes. */
+  banish(s){
+    const {a, b, k}=s, A=[[a, b], [k*a, k*b]], P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const mx=(top, dim)=>A.flat().map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(top && i<2 ? ' link' : dim && i>1 ? ' dim' : ''), row:'A'}));
+    const col=w=>w.map((v, i)=>({k:'v'+i, t:neg(v), cls:'num gB', row:'V'})), out=w=>w.map((v, i)=>({k:'o'+i, t:neg(v), cls:'num gold', row:'O', cell:i}));
+    return [
+      {act:'line', toks:[...mx(), {k:'zz', t:' v = 0', cls:'sgn'}], cap:'Which arrow does A banish?',
+        why:'The null space is every arrow A sends to zero. Each row of A must meet the arrow in a duel that comes to 0.'},
+      {act:'echo', toks:mx(true, true), cap:\`Row 2 is \${neg(k)} × row 1.\`,
+        why:\`\${neg(k*a)} = \${neg(k)} × \${P(a)} and \${neg(k*b)} = \${neg(k)} × \${P(b)}, so an arrow the top row banishes, the bottom row banishes too. One row is enough.\`},
+      {act:'aim', toks:[...mx(true), ...col([-b, a]), {k:'eq', t:' = ', cls:'sgn'}, ...out([0, 0])], cap:\`Turn the top row: ⟨\${neg(-b)}, \${neg(a)}⟩.\`,
+        why:\`Swap \${neg(a)} and \${neg(b)} and flip a sign: \${neg(a)}·\${P(-b)} + \${P(b)}·\${P(a)} = 0. A sends that arrow, and every stretch of it, to zero.\`},
+      {act:'blow', toks:this.vt([-b, a], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is banished: it spans the null space.'}
+    ];
+  },
+  /* Rank–nullity as the Balance Scale: the columns are weighed, the rank
+     carries the image, and the rest balances into the null space. */
+  scale(s){
+    const {m, n, r}=s, tk=t=>[{k:'rk', t, cls:'num'}], cs=c=>c===1 ? '1 column' : \`\${c} columns\`;
+    return [
+      {act:'line', toks:tk(\`\${n} columns, rank \${r}\`), cap:'Weigh the columns on the scale.',
+        why:\`Rank + nullity = the number of columns. A \${m}×\${n} matrix has \${n} columns, and each one goes on one side of the scale or the other.\`},
+      {act:'weigh', toks:tk(\`\${n} = \${r} + ?\`), cap:\`\${cs(r)} \${r===1 ? 'carries a new direction' : 'carry new directions'}.\`,
+        why:\`Rank \${r} means \${cs(r)} \${r===1 ? 'points in a new direction and fills' : 'point in new directions and fill'} the image. The \${m} rows never weigh in: the scale counts columns.\`},
+      {act:'balance', toks:tk(\`\${n} − \${r} = \${n-r}\`), cap:\`Balance: \${n} − \${r} = \${n-r}.\`,
+        why:\`\${n-r===1 ? 'The other column adds' : \`The other \${n-r} columns each add\`} a dimension of freedom to the null space, so the scale balances at \${r} + \${n-r} = \${n}.\`},
+      {act:'blow', toks:[{k:'rk', t:String(n-r), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the nullity, the null space\\'s dimension.'}
+    ];
+  },
+  /* A linear approximation as the Lance on the Curve: the lance is planted
+     at a, where f is easy, aimed along the slope there, and ridden out to x. */
+  lance(s){
+    const {f, a, fa, sl, h}=s, F=(m, n=1)=>{ const g=gcd(m, n)*(n<0 ? -1 : 1); return [m/g, n/g]; };
+    const add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]);
+    const show=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, inB=u=>u[1]===1 && u[0]>=0 ? show(u) : \`(\${show(u)})\`;
+    const x=add(a, h), step=mul(sl, h), ans=add(fa, step);
+    const fx={'√x':\`√\${inB(x)}\`, 'x²':\`\${inB(x)}²\`, 'x³':\`\${inB(x)}³\`, '∛x':\`∛\${inB(x)}\`}[f];
+    const tk=t=>[{k:'ln', t, cls:'num'}], end=ans[1]===1 ? [{k:'ln', t:neg(ans[0]), cls:'num gold'}] : [{k:'ln', t:neg(ans[0]), cls:'num gold', row:'t'}, {k:'lb', t:String(ans[1]), cls:'num gold', row:'b'}];
+    return [
+      {act:'line', toks:[{k:'ln', t:\`\${fx} ≈ ?\`, cls:'var'}], cap:\`Lay the lance at x = \${show(a)}.\`,
+        why:\`Near a the tangent stands in for the curve: f(x) ≈ f(a) + f′(a)(x − a). Plant it at \${show(a)}, where \${f} is easy, and ride out to \${show(x)}.\`},
+      {act:'plant', toks:tk(\`f(\${show(a)}) = \${show(fa)}\`), cap:\`Plant: f(\${show(a)}) = \${show(fa)}.\`,
+        why:\`The lance is planted on the curve where f is easy: \${f} at \${show(a)} is \${show(fa)}.\`},
+      {act:'aimL', toks:tk(\`f′(\${show(a)}) = \${show(sl)}\`), cap:\`Aim along the slope: \${show(sl)}.\`,
+        why:\`The lance points along the tangent, whose slope is f′(\${show(a)}) = \${show(sl)}.\`},
+      {act:'rideL', toks:tk(\`\${show(fa)} + \${inB(sl)} × \${inB(h)}\`), cap:\`Ride out x − a = \${show(h)}.\`,
+        why:\`x − a = \${show(x)} − \${inB(a)} = \${show(h)}: that is how far the lance rides, changing \${show(sl)} for every 1 it goes.\`},
+      {act:'rise', toks:tk(\`\${show(fa)} + \${inB(step)}\`), cap:\`Rise: \${inB(sl)} × \${inB(h)} = \${show(step)}.\`,
+        why:\`Over the ride the lance rises \${inB(sl)} × \${inB(h)} = \${show(step)}, added to where it was planted.\`},
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'Where the lance ends is the estimate.'}
+    ];
+  },
+  /* The characteristic polynomial as Notch and Crossed Blades: λ is notched
+     off each diagonal entry, the gold blade multiplies the notched diagonal
+     and spreads it out, and the red product is cleaved from its end. */
+  notch(s){
+    const [[a, b], [c, d]]=s.m, tr=a+d, ad=a*d, bc=b*c, dt=ad-bc, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), dg=v=>\`\${neg(v)} − λ\`;
+    const A0=[a, b, c, d].map((v, i)=>({k:'m'+i, t:neg(v), cls:'num', row:'A'}));
+    const M=[a, b, c, d].map((v, i)=>({k:'m'+i, t:i%3===0 ? dg(v) : neg(v), cls:'num'+(i%3===0 ? ' gold' : ''), row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, sp=poly([[1, 2], [-tr, 1], [ad, 0]], 'λ'), fin=poly([[1, 2], [-tr, 1], [dt, 0]], 'λ');
+    return [
+      {act:'line', toks:[...A0, {k:'li', t:' − λI', cls:'sgn'}], cap:'Notch λ off the diagonal.',
+        why:'det(A − λI) is a polynomial in λ whose roots are the eigenvalues. First take λ off each diagonal entry, then cross the blades.'},
+      {act:'notch', toks:M, cap:\`Notch: \${dg(a)} and \${dg(d)}.\`,
+        why:\`λI has λ down its diagonal and 0 elsewhere, so only \${neg(a)} and \${neg(d)} lose a λ; \${neg(b)} and \${neg(c)} stay as they are.\`},
+      {act:'slashG', slash:['g'], toks:[...M, eq, {k:'g', t:\`(\${dg(a)})(\${dg(d)})\`, cls:'num gold'}], cap:\`Gold slash: (\${dg(a)})(\${dg(d)}).\`,
+        why:\`The gold blade cuts down the main diagonal: (\${dg(a)}) times (\${dg(d)}).\`},
+      {act:'spread', slash:['g'], toks:[...M, eq, {k:'g', t:sp, cls:'num gold'}], cap:\`Spread: \${sp}.\`,
+        why:\`λ times λ is λ², the λ terms add to −(\${neg(a)} + \${P(d)})λ = \${poly([[-tr, 1]], 'λ')}, and \${neg(a)} × \${P(d)} = \${neg(ad)}.\`},
+      {act:'slashR', slash:['g', 'r'], toks:[...M, eq, {k:'g', t:sp, cls:'num gold'}, {k:'mi', t:' − ', cls:'sgn redm'}, {k:'r', t:P(bc), cls:'num redm'}], cap:\`Red slash: \${neg(b)} × \${P(c)} = \${neg(bc)}.\`,
+        why:\`The red blade cuts up the other diagonal: \${neg(c)} times \${neg(b)} is \${neg(bc)}. No λ sits there, so it comes off the end.\`},
+      {act:'cleave', slash:['g', 'r'], toks:[...M, eq, {k:'g', t:fin, cls:'num gold'}], cap:\`Cleave: \${fin}.\`,
+        why:\`\${neg(ad)} − \${P(bc)} = \${neg(dt)}, which is det A. The λ term carries minus the trace, \${neg(tr)}.\`},
+      {act:'blow', toks:[{k:'g', t:fin, cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the characteristic polynomial.'}
+    ];
+  },
+  /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
+     swaps x for the value, each term fuses into a number and they rally. */
+  limitAt(s){
+    const {t, a}=s, d=t.filter(([c])=>c!==0).map(([c, p], i)=>({id:'k'+i, c, p})), v='('+neg(a)+')', at=neg(a);
+    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);
+    return [
+      {act:'line', line:d.map(x=>({...x})), cap:\`Lay siege: x closes in on \${at}.\`,
+        why:\`A polynomial has no gaps or jumps, so as x closes in on \${at} its values close in on its value at \${at}. The gate opens to plain substitution.\`},
+      {act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:\`Cloak x as \${at}.\`,
+        why:\`Put \${at} in every place x stands. Brackets keep a negative value whole when it is squared.\`},
+      {act:'fuse', line:d.map((x, i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',
+        why:d.map((x, i)=>x.p ? \`\${lin(x.c, 'x'+supP(x.p))} at \${at} is \${neg(x.c)} × \${v}\${x.p>1 ? sup(x.p) : ''} = \${neg(vals[i])}\` : \`\${neg(x.c)} stays \${neg(x.c)}\`).join(', ')+'.'},
+      {act:'blow', line:[{id:'sum', c:sum, p:0}], plain:true, cap:'Rally, and strike home!', why:\`Added up: \${neg(sum)}. The siege holds at that value.\`}
+    ];
+  },
+  /* f′(a): the strikes give f′(x), then the Disguise. A cloak drops over each
+     x and lifts off the value in its place, each term fuses into one number,
+     and the numbers rally into f′(a), the blow. */
+  beatsAt(t, a){
+    const B=this.beats(t); B.pop();
+    const d=B[B.length-1].line, v='('+neg(a)+')', at=neg(a);
+    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u,w)=>u+w, 0);
+    B.push({act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:\`Cloak x as \${at}.\`,
+      why:\`f′(\${at}) is the slope at x = \${at}: put \${at} in every place x stands in f′(x).\`});
+    B.push({act:'fuse', line:d.map((x,i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',
+      why:d.map((x,i)=>x.p ? \`\${lin(x.c,'x'+supP(x.p))} at \${at} is \${neg(x.c)} × \${v}\${x.p>1?sup(x.p):''} = \${neg(vals[i])}\` : \`\${neg(x.c)} stays \${neg(x.c)}\`).join(', ')+'.'});
+    B.push({act:'blow', line:[{id:'sum', c:sum, p:0}], plain:true, cap:'Rally, and strike home!', why:\`Added up: \${neg(sum)}.\`});
+    return B;
+  },
+  /* d/dx (ax + b)ⁿ as Chain Links: the outer link is struck with the inside
+     glowing untouched (the power comes down to the front), then the inner link
+     is struck to its slope, then a clasp multiplies the two at the front. */
+  chain(s){
+    const {n, a, b}=s, inner=this.tokens([{id:'in1', c:a, p:1}, {id:'in2', c:b, p:0}], false).map(k=>({...k, cls:k.cls+' link'}));
+    const innerT=inner.map(k=>k.t).join(''), pow=(k, m)=>({k, t:m===1 ? '¹' : sup(m), cls:m===1 ? 'pow ghost' : 'pow'});
+    const wrap=[{k:'L', t:'(', cls:'sgn'}, ...inner, {k:'R', t:')', cls:'sgn'}];
+    const front=c=>({k:'oe', t:String(c), cls:'num'});
+    return [
+      {act:'line', toks:[...wrap, pow('oe', n)], cap:'Two links: a power around an inside.',
+        why:\`The chain rule: the slope of an outside wrapped round an inside is the outside's slope, with the inside left whole, times the inside's slope. Here the outside is a \${n}th power and the inside is \${innerT}.\`},
+      {act:'outer', toks:[front(n), ...wrap, pow('on', n-1)], cap:\`The \${n} comes down; the power drops to \${n-1}.\`,
+        why:\`Strike the outer link as if the inside were a single x: the slope of u\${sup(n)} is \${n}u\${supP(n-1)}. The inside, \${innerT}, glows untouched inside the bracket.\`},
+      {act:'inner', hit:'in', toks:[front(n), ...wrap, pow('on', n-1), {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(a), cls:'num clasp'}],
+        cap:\`Strike the inside: \${innerT} gives \${a}.\`,
+        why:\`\${innerT} is a straight line, so its slope is the number in front of x, \${a}; the \${neg(b)} on its own has slope 0.\`},
+      {act:'clasp', toks:[front(n*a), ...wrap, pow('on', n-1)], cap:\`The clasp: \${n} × \${a} = \${n*a}.\`,
+        why:\`The two slopes are multiplied: the outer \${n}(\${innerT})\${supP(n-1)} times the inner \${a} gives \${n*a}(\${innerT})\${supP(n-1)}. Forgetting the inner \${a} is the most common slip.\`},
+      {act:'blow', toks:[front(n*a), ...wrap, pow('on', n-1)], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
+  /* d/dx (ax + b)(cx + e) as Twin Blades: the product splits into two turns,
+     blade one strikes f while g waits, blade two strikes g while f waits, each
+     blow is spread out, and the like terms rally into the answer. */
+  twin(s){
+    const {a, b, c, e}=s, lin=(id, p, q, cls)=>this.tokens([{id:id+'a', c:p, p:1}, {id:id+'b', c:q, p:0}], false).map(k=>({...k, cls:k.cls+' '+cls}));
+    const F=id=>[{k:'L'+id, t:'(', cls:'sgn'}, ...lin('f'+id, a, b, 'link'), {k:'R'+id, t:')', cls:'sgn'}];
+    const G=id=>[{k:'M'+id, t:'(', cls:'sgn'}, ...lin('g'+id, c, e, 'gB'), {k:'N'+id, t:')', cls:'sgn'}];
+    const fT=this.text({line:[{id:'t', c:a, p:1}, {id:'u', c:b, p:0}]}), gT=this.text({line:[{id:'t', c, p:1}, {id:'u', c:e, p:0}]});
+    const plus={k:'plus', t:' + ', cls:'sgn'}, fd={k:'fd', t:String(a), cls:'num link'}, gd={k:'gd', t:String(c), cls:'num gB'};
+    const sp=[{id:'x1', c:a*c, p:1}, {id:'c1', c:a*e, p:0}, {id:'x2', c:a*c, p:1}, {id:'c2', c:b*c, p:0}];
+    return [
+      {act:'line', toks:[...F(1), ...G(1)], cap:'Two factors, f and g, side by side.',
+        why:\`f = \${fT} and g = \${gT}. The slope of a product is not the product of the slopes: each factor takes its own turn.\`},
+      {act:'twin', toks:[...F(1), ...G(1), plus, ...F(2), ...G(2)], cap:'Twin blades: one turn for each factor.',
+        why:'The product rule: (fg)′ = f′g + fg′. Two copies of the product, and in each one only one factor is struck.'},
+      {act:'bladeF', hit:'f1', toks:[fd, ...G(1), plus, ...F(2), ...G(2)], cap:\`Blade one strikes \${fT} to \${a}.\`,
+        why:\`In the first turn f is struck, \${fT} to its slope \${a}, while g = \${gT} waits whole: f′g = \${a}(\${gT}).\`},
+      {act:'bladeG', hit:'g2', toks:[fd, ...G(1), plus, ...F(2), {k:'dot', t:'·', cls:'sgn'}, gd], cap:\`Blade two strikes \${gT} to \${c}.\`,
+        why:\`In the second turn g is struck, \${gT} to its slope \${c}, while f = \${fT} waits whole: fg′ = (\${fT})·\${c}.\`},
+      {act:'spread', line:sp, cap:'Each blow is spread out.',
+        why:\`\${a}(\${gT}) = \${this.text({line:sp.slice(0,2)})}, and (\${fT})·\${c} = \${this.text({line:sp.slice(2)})}. The blades are added, never multiplied.\`},
+      {act:'blow', line:[{id:'x1', c:2*a*c, p:1}, {id:'c1', c:a*e+b*c, p:0}], plain:true, cap:'Rally, and strike home!', why:'Like terms rally together.'}
+    ];
+  },
+  /* d/dx x/(x + a) as the Shield: f′g comes first (blade one strikes x), then
+     the minus in red and fg′ (blade two strikes the shield below), the shield
+     doubles into its square, and the top spreads and cancels to a. */
+  shield(s){
+    const {a}=s, low=t=>({...t, row:'b'});
+    const g=pre=>this.tokens([{id:pre+'a', c:1, p:1}, {id:pre+'b', c:a, p:0}], false);
+    const G=[{k:'bl', t:'(', cls:'sgn'}, ...g('g').map(k=>({...k, cls:k.cls+' gB'})), {k:'br', t:')', cls:'sgn'}].map(low), sq={k:'sq', t:'²', cls:'pow', row:'b'};
+    const H=g('h'), gT=H.map(k=>k.t).join('');
+    const fx={k:'fx', t:'x', cls:'var link'}, fd={k:'fd', t:'1', cls:'num link'};
+    const one=[fd, {k:'d1', t:'·', cls:'sgn'}, {k:'L2', t:'(', cls:'sgn'}, ...H, {k:'R2', t:')', cls:'sgn'}];
+    const two=[{k:'mi', t:' − ', cls:'sgn redm'}, {k:'f2', t:'x', cls:'var'}, {k:'d2', t:'·', cls:'sgn'}, {k:'gd', t:'1', cls:'num gB'}];
+    const top=H.find(k=>k.t===String(a));
+    return [
+      {act:'line', toks:[fx, ...G], cap:'f on top, the shield g below.',
+        why:\`f = x on top and g = \${gT} below. The slope of a quotient is not the quotient of the slopes.\`},
+      {act:'bladeF', hit:'fx', toks:[...one, ...G], cap:\`Blade one: x gives 1, times \${gT}.\`,
+        why:\`The quotient rule: (f/g)′ = (f′g − fg′)/g². First f′g: x is struck to its slope 1, and the shield's \${gT} is copied up beside it.\`},
+      {act:'bladeG', hit:'g', toks:[...one, ...two, ...G], cap:'Minus blade two: x times 1.',
+        why:\`Then the minus, in red because the order matters, and fg′: the shield \${gT} is struck to its slope 1 and x waits whole. Swapping the two turns flips the sign.\`},
+      {act:'square', toks:[...one, ...two, ...G, sq], cap:'The shield doubles into its square.',
+        why:\`The bottom of the rule is g², so the shield \${gT} is squared.\`},
+      {act:'spread', toks:[...H, two[0], two[1], ...G, sq], cap:\`The top spreads: \${gT} − x.\`,
+        why:\`1·(\${gT}) is \${gT}, and x·1 is x.\`},
+      {act:'cancel', toks:[top, ...G, sq], cap:\`The x's cancel, leaving \${a}.\`,
+        why:\`x − x is 0, so only the \${a} is left on top.\`},
+      {act:'blow', toks:[top, ...G, sq], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
+  /* d/dx sin(kx) or cos(kx) as the Wheel Turn: the trig wheel turns a quarter
+     (sin to cos, cos to −sin) with the inside untouched, then the inside is
+     struck to k and clasped on in front. */
+  wheel(s){
+    const {k, fn}=s, sin=fn==='sin';
+    const inner=this.tokens([{id:'in1', c:k, p:1}], false).map(t=>({...t, cls:t.cls+' link'}));
+    const arg=[{k:'L', t:'(', cls:'sgn'}, ...inner, {k:'R', t:')', cls:'sgn'}];
+    const was={k:'fn', t:fn, cls:'fn'}, now={k:'fn', t:sin ? 'cos' : 'sin', cls:'fn'}, sg=sin ? [] : [{k:'sg', t:'−', cls:'sgn redm'}];
+    const turned=sin ? 'cos' : '−sin', iT=inner.map(t=>t.t).join('');
+    return [
+      {act:'line', toks:[was, ...arg], cap:'The wheel: sin, cos, −sin, −cos.',
+        why:'Each derivative of sin turns the wheel a quarter: sin to cos, cos to −sin, −sin to −cos, −cos back to sin. Here the wheel holds an inside, ' + iT + ', that is struck after.'},
+      {act:'turn', toks:[...sg, now, ...arg], cap:\`The wheel turns: \${fn} becomes \${turned}.\`,
+        why:sin ? \`The slope of sin is cos: where sin climbs fastest, at 0, cos is at its top, 1.\` : \`The slope of cos is −sin: cos falls just where sin is positive, so the turn brings a minus.\`},
+      {act:'inner', hit:'in', toks:[...sg, now, ...arg, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}],
+        cap:\`Strike the inside: \${iT} gives \${k}.\`, why:\`The chain rule: the inside \${iT} is struck to its slope \${k}, which multiplies the turn.\`},
+      {act:'clasp', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg], cap:\`The \${k} is clasped in front.\`,
+        why:\`\${turned}(\${iT}) times \${k} is written \${sin ? '' : '−'}\${k}\${now.t}(\${iT}).\`},
+      {act:'blow', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
+  /* d/dx e^(kx) or ln(kx) as the Mirror Ward: e to a power meets the mirror
+     and comes back as itself, then the power is struck and clasped in front;
+     ln unwraps to 1 over its inside, the inside's slope is struck on top, and
+     the k's cancel to 1/x. */
+  mirror(s){
+    const {k, fn}=s, iT=k+'x';
+    if(fn==='e'){
+      const e={k:'e', t:'e', cls:'fn'}, ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:String(k), cls:'num'};
+      return [
+        {act:'line', toks:[e, ex], cap:'e to a power, with an inside, ' + iT + '.',
+          why:\`e\${sup(k)}ˣ is e raised to the inside \${iT}. The rule for e to a power, then the chain rule for the inside.\`},
+        {act:'mirror', toks:[e, ex], cap:'The mirror: e to a power stays put.',
+          why:'The slope of eᵘ is eᵘ itself: e grows exactly as fast as it stands, so the mirror gives it back whole.'},
+        {act:'inner', hit:'ex', toks:[e, ex, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}], cap:\`Strike the power: \${iT} gives \${k}.\`,
+          why:\`The chain rule: the inside \${iT} is struck to its slope \${k}, which multiplies e\${sup(k)}ˣ. It is not brought down as a power would be.\`},
+        {act:'clasp', toks:[oc, e, ex], cap:\`The \${k} is clasped in front.\`, why:\`e\${sup(k)}ˣ times \${k} is written \${k}e\${sup(k)}ˣ.\`},
+        {act:'blow', toks:[oc, e, ex], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+      ];
+    }
+    const kc={k:'in1c', t:String(k), cls:'num link'}, kx={k:'in1x', t:'x', cls:'var link'}, L={k:'L', t:'(', cls:'sgn'}, R={k:'R', t:')', cls:'sgn'}, low=t=>({...t, row:'b'});
+    return [
+      {act:'line', toks:[{k:'ln', t:'ln', cls:'fn'}, L, kc, kx, R], cap:'ln wraps an inside, ' + iT + '.',
+        why:\`ln(\${iT}) is the natural log of the inside \${iT}. ln u turns into 1/u, then the chain rule for the inside.\`},
+      {act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)], cap:'ln u unwraps to 1 over u.',
+        why:\`The slope of ln u is 1/u: the log climbs slower the bigger u is. The inside \${iT} goes below, whole.\`},
+      {act:'inner', hit:'in', toks:[{k:'ic', t:String(k), cls:'num clasp'}, ...[L, kc, kx, R].map(low)], cap:\`Strike the inside: \${iT} gives \${k}.\`,
+        why:\`The chain rule: 1/(\${iT}) times the inside's slope \${k} puts \${k} on top.\`},
+      {act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)], cap:\`The \${k}s cancel, leaving 1/x.\`,
+        why:\`\${k} on top and \${k} below cancel: \${k}/(\${iT}) = 1/x. The \${k} never mattered, since ln(\${iT}) = ln \${k} + ln x and ln \${k} is a constant.\`},
+      {act:'blow', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
+  /* det of a 2×2 as Crossed Blades: a gold slash down the main diagonal
+     leaves ad, a red slash up the other leaves bc, and a Cleave gives ad − bc. */
+  crossed(s){
+    const [[a, b], [c, d]]=s.m, ad=a*d, bc=b*c, M=[a, b, c, d].map((v, i)=>({k:'m'+i, t:neg(v), cls:'num', row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, g={k:'g', t:neg(ad), cls:'num gold'}, mi={k:'mi', t:' − ', cls:'sgn redm'}, r={k:'r', t:bc<0 ? \`(\${neg(bc)})\` : neg(bc), cls:'num redm'};
+    const P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    return [
+      {act:'line', toks:M, cap:'Two diagonals, two blades.',
+        why:'The determinant of a 2×2 is ad − bc: the main diagonal\\'s product, minus the other diagonal\\'s.'},
+      {act:'slashG', slash:['g'], toks:[...M, eq, g], cap:\`Gold slash: \${neg(a)} × \${P(d)} = \${neg(ad)}.\`,
+        why:\`The gold blade cuts down the main diagonal, top left to bottom right: \${neg(a)} times \${neg(d)} is \${neg(ad)}.\`},
+      {act:'slashR', slash:['g', 'r'], toks:[...M, eq, g, mi, r], cap:\`Red slash: \${neg(b)} × \${P(c)} = \${neg(bc)}.\`,
+        why:\`The red blade cuts up the other diagonal, bottom left to top right: \${neg(c)} times \${neg(b)} is \${neg(bc)}. It is taken away, so it is red.\`},
+      {act:'cleave', slash:['g', 'r'], toks:[...M, eq, {...g, t:neg(ad-bc)}], cap:\`Cleave: \${neg(ad)} − \${P(bc)} = \${neg(ad-bc)}.\`,
+        why:\`The red product is cut from the gold: \${neg(ad)} − \${P(bc)} = \${neg(ad-bc)}. \${ad-bc===0 ? 'Zero: the columns lie on one line and the square is flattened.' : 'Its size is how much the matrix stretches area.'}\`},
+      {act:'blow', toks:[{...g, t:neg(ad-bc)}], plain:true, cap:'Rally, and strike home!', why:'What is left is the determinant.'}
+    ];
+  },
+  /* Matrix times vector as the Cavalry Charge: each row in turn rides across
+     the vector, its entries meeting the vector's in pairs, and the clash of
+     the pairs lands their sum as that row's entry of the answer. */
+  cavalry(s){
+    const [[a, b], [c, d]]=s.m, [x, y]=s.v, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), R=[[a, b], [c, d]], S=R.map(([p, q])=>p*x+q*y);
+    const A=r=>[a, b, c, d].map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(Math.floor(i/2)===r ? ' link' : ''), row:'A'}));
+    const V=r=>[x, y].map((v, i)=>({k:'v'+i, t:neg(v), cls:'num'+(r>=0 ? ' gB' : ''), row:'V'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'};
+    const cell=(r, done)=>r<done ? {k:'o'+r, t:neg(S[r]), cls:'num gold', row:'O', cell:r} : {k:'o'+r, t:'?', cls:'num dim', row:'O', cell:r};
+    const out=(done, ride)=>[0, 1].map(r=>r===ride ? {k:'o'+r, t:\`\${P(R[r][0])}·\${P(x)} + \${P(R[r][1])}·\${P(y)}\`, cls:'num rd', row:'O', cell:r} : cell(r, done));
+    const name=['Top', 'Bottom'], B=[
+      {act:'line', toks:[...A(-1), ...V(-1)], cap:'Each row charges the vector.',
+        why:'A matrix times a vector: each row rides across the vector, first entry meeting first, second meeting second, and the sum of the two clashes lands as that row\\'s entry of the answer.'}];
+    [0, 1].forEach(r=>{
+      const [p, q]=R[r];
+      B.push({act:'ride', row:r, toks:[...A(r), ...V(r), eq, ...out(r, r)], cap:\`\${name[r]} row: \${P(p)}·\${P(x)} + \${P(q)}·\${P(y)}.\`,
+        why:\`The \${name[r].toLowerCase()} row \${neg(p)}, \${neg(q)} rides across the vector \${neg(x)}, \${neg(y)}: \${neg(p)} meets \${neg(x)} and \${neg(q)} meets \${neg(y)}.\`});
+      B.push({act:'clash', row:r, toks:[...A(-1), ...V(-1), eq, ...out(r+1, -1)], cap:\`Clash: \${neg(p*x)} + \${P(q*y)} = \${neg(S[r])}.\`,
+        why:\`The pairs clash: \${neg(p)} × \${P(x)} = \${neg(p*x)} and \${neg(q)} × \${P(y)} = \${neg(q*y)}. Their sum, \${neg(S[r])}, lands as the \${name[r].toLowerCase()} entry.\`});
+    });
+    B.push({act:'blow', toks:out(2, -1), plain:true, cap:'Rally, and strike home!', why:'Both rows have charged: that column is the answer.'});
+    return B;
+  },
+  /* Matrix times matrix as the Cavalry Charge, one cell per tap: row i of the
+     left rides down column j of the right and their sum lands in cell (i, j).
+     The first cell is shown in two beats, the ride and the clash; the other
+     three charge in one beat each. */
+  charge(s){
+    const L=s.m, Rt=s.n, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), C=[0, 1].map(i=>[0, 1].map(j=>L[i][0]*Rt[0][j]+L[i][1]*Rt[1][j]));
+    const name=['Top left', 'Top right', 'Bottom left', 'Bottom right'];
+    const A=i=>L.flat().map((v, n)=>({k:'a'+n, t:neg(v), cls:'num'+(Math.floor(n/2)===i ? ' link' : ''), row:'A'}));
+    const Bm=j=>Rt.flat().map((v, n)=>({k:'b'+n, t:neg(v), cls:'num'+(n%2===j ? ' gB' : ''), row:'B'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'};
+    const expr=(i, j)=>\`\${P(L[i][0])}·\${P(Rt[0][j])} + \${P(L[i][1])}·\${P(Rt[1][j])}\`;
+    const out=(done, ride)=>[0, 1, 2, 3].map(n=>n===ride ? {k:'o'+n, t:expr(n>>1, n&1), cls:'num rd', row:'O', cell:n}
+      : n<done ? {k:'o'+n, t:neg(C[n>>1][n&1]), cls:'num gold', row:'O', cell:n} : {k:'o'+n, t:'?', cls:'num dim', row:'O', cell:n});
+    const why=n=>{ const i=n>>1, j=n&1, p=L[i][0]*Rt[0][j], q=L[i][1]*Rt[1][j];
+      return \`Row \${i+1} of the left rides down column \${j+1} of the right: \${neg(L[i][0])} × \${P(Rt[0][j])} = \${neg(p)} and \${neg(L[i][1])} × \${P(Rt[1][j])} = \${neg(q)}, so the \${name[n].toLowerCase()} is \${neg(p)} + \${P(q)} = \${neg(p+q)}.\`; };
+    const B=[{act:'line', toks:[...A(-1), ...Bm(-1)], cap:'Each row charges each column.',
+        why:'A matrix times a matrix: entry (row i, column j) is row i of the left matrix ridden down column j of the right, first meeting first and second meeting second, the two clashes summed. It is never entry by entry.'},
+      {act:'ride', row:0, toks:[...A(0), ...Bm(0), eq, ...out(0, 0)], cap:\`Top left: \${expr(0, 0)}.\`,
+        why:\`Row 1 of the left, \${neg(L[0][0])}, \${neg(L[0][1])}, rides down column 1 of the right, \${neg(Rt[0][0])}, \${neg(Rt[1][0])}: first meets first, second meets second.\`},
+      {act:'clash', row:0, toks:[...A(-1), ...Bm(-1), eq, ...out(1, -1)], cap:\`Clash: \${neg(L[0][0]*Rt[0][0])} + \${P(L[0][1]*Rt[1][0])} = \${neg(C[0][0])}.\`, why:why(0)}];
+    [1, 2, 3].forEach(n=>{ const i=n>>1, j=n&1, p=L[i][0]*Rt[0][j], q=L[i][1]*Rt[1][j];
+      B.push({act:'charge', row:n, toks:[...A(i), ...Bm(j), eq, ...out(n+1, -1)], cap:\`\${name[n]}: \${neg(p)} + \${P(q)} = \${neg(p+q)}.\`, why:why(n)}); });
+    B.push({act:'blow', toks:out(4, -1), plain:true, cap:'Rally, and strike home!', why:'Every row has charged every column: that matrix is the answer.'});
+    return B;
+  },
+  /* ∫ c·xⁿ dx as the Forge, the Exponent Strike run backwards: the hammer
+     strikes off the ∫ and dx and lifts the power by one, the quench sets the
+     new power below as the divisor, the cleave divides it into the
+     coefficient, and the + C shield settles on the end. */
+  forge(s){
+    const {c, n}=s, m=n+1, k=c/m, X={k:'x', t:'x', cls:'var'};
+    const C=(t, cls='num')=>({k:'c', t, cls}), E=(p, ghost)=>({k:'e', t:ghost ? '¹' : sup(p), cls:'pow'+(ghost ? ' ghost' : '')});
+    const top=[C(String(c)), X, E(m)];
+    return [
+      {act:'line', toks:[{k:'int', t:'∫ ', cls:'sgn'}, C(String(c)), X, E(n, n===1), {k:'dx', t:' dx', cls:'sgn'}], cap:'The Forge: the strike run backwards.',
+        why:\`Integrating undoes the power rule's strike. The strike brings the power down and lowers it by one; the Forge lifts the power by one and divides by the new power.\${n===1 ? ' A bare x has a hidden power of 1.' : ''}\`},
+      {act:'hammer', toks:top, cap:\`The hammer lifts the power to \${m}.\`,
+        why:\`The hammer strikes off the ∫ and the dx and raises the power by one: x\${n===1 ? '' : sup(n)} becomes x\${sup(m)}.\`},
+      {act:'quench', toks:[...top.map(t=>({...t, row:'t'})), {k:'q', t:String(m), cls:'num link', row:'b'}], cap:\`Quench: the new power \${m} goes below.\`,
+        why:\`The quench drops the new power, \${m}, underneath as the divisor. Strike the answer later and that \${m} comes down and cancels it, giving back \${c}x\${n===1 ? '' : sup(n)}.\`},
+      {act:'cleave', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m)], cap:\`Cleave: \${c} ÷ \${m} = \${k}.\`,
+        why:\`The divisor cleaves into the coefficient: \${c} ÷ \${m} = \${k}\${k===1 ? ', and a coefficient of 1 is left unwritten' : ''}.\`},
+      {act:'shield', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
+  /* ∫ from 0 to h of (cx + b) dx as the Forge, then the Siege: each term is
+     forged into the antiderivative F, then the bounds fire into F one after
+     the other, top first, and the cleave takes the bottom's value from the
+     top's: F(h) − F(0). */
+  siege(s){
+    const {c, b, hi}=s, F=[{id:'f0', c:c/2, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const lo={k:'lo', t:'₀', cls:'gB'}, up={k:'hi', t:sup(hi), cls:'gB'}, eq={k:'eq', t:' = ', cls:'sgn'};
+    const box=[{k:'lb', t:'[', cls:'sgn'}, ...this.tokens(F, false), {k:'rb', t:']', cls:'sgn'}, lo, up];
+    const fx=poly([[c/2, 2], [b, 1]]);
+    return [
+      {act:'line', toks:[{k:'int', t:'∫', cls:'sgn'}, lo, up, {k:'lp', t:' (', cls:'sgn'}, ...this.tokens([{id:'t0', c, p:1}, {id:'t1', c:b, p:0}], false), {k:'rp', t:') dx', cls:'sgn'}],
+        cap:'Forge first, then lay siege.', why:'A definite integral is an antiderivative F, taken at the top bound, minus F at the bottom bound: the area the curve sweeps between them.'},
+      {act:'forge', toks:box, cap:\`Forge each term: F = \${fx}.\`,
+        why:\`Each term is forged on its own: the power rises by one and the new power divides in, so \${lin(c, 'x')} becomes \${lin(c/2, 'x²')} and \${neg(b)} becomes \${lin(b, 'x')}. No + C is needed, since it would cancel.\`},
+      {act:'fireHi', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}], cap:\`The top bound fires: F(\${hi}) = \${neg(Fv)}.\`,
+        why:\`The top bound \${hi} fires into F: \${lin(c/2, \`(\${hi})²\`)} \${b<0 ? '−' : '+'} \${Math.abs(b)}(\${hi}) = \${neg(c/2*hi*hi)} \${b<0 ? '−' : '+'} \${Math.abs(b*hi)} = \${neg(Fv)}.\`},
+      {act:'fireLo', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}, {k:'mi', t:' − ', cls:'sgn redm'}, {k:'v0', t:'0', cls:'num redm'}], cap:'The bottom bound fires: F(0) = 0.',
+        why:'The bottom bound 0 fires into F, and every term of F has an x in it, so F(0) = 0. It is taken away, so it is red.'},
+      {act:'cleave', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}], cap:\`Cleave: \${neg(Fv)} − 0 = \${neg(Fv)}.\`,
+        why:\`F(top) − F(bottom) = \${neg(Fv)} − 0 = \${neg(Fv)}: the signed area under \${poly([[c, 1], [b, 0]])} from 0 to \${hi}.\`},
+      {act:'blow', toks:[{k:'v1', t:neg(Fv), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the definite integral.'}
+    ];
+  },
+  /* ∫ 2x(x² + a)ⁿ dx as Disguise and Forge: the inside is cloaked as u, the
+     2x dx is checked off as du, the Forge runs on uⁿ, and the cloak falls
+     back to the inside before the + C settles on. */
+  usub(s){
+    const {n, a}=s, m=n+1, I={k:'int', t:'∫ ', cls:'sgn'}, PW=p=>({k:'pw', t:sup(p), cls:'pow'});
+    const IN={k:'in', t:\`x² + \${a}\`, cls:'link'}, U={k:'in', t:'u', cls:'link var'}, lp={k:'lp', t:'(', cls:'sgn'}, rp={k:'rp', t:')', cls:'sgn'};
+    const D={k:'d2', t:'2x', cls:'num gB'}, DX={k:'dx', t:' dx', cls:'sgn gB'}, q={k:'q', t:String(m), cls:'num link', row:'b'}, C={k:'pc', t:' + C', cls:'clasp', row:'r'};
+    const top=X=>X.map(k=>({...k, row:'t'}));
+    return [
+      {act:'line', toks:[I, D, lp, IN, rp, PW(n), DX], cap:'The inside wears a disguise.',
+        why:\`The inside, x² + \${a}, has slope 2x, and 2x is sitting right beside it. That is the sign to cloak the inside as u.\`},
+      {act:'wrap', toks:[I, D, {k:'dot', t:'·', cls:'sgn'}, U, PW(n), DX], cap:\`Cloak the inside: u = x² + \${a}.\`,
+        why:\`Let u = x² + \${a}. The bracket becomes a single u.\`},
+      {act:'checkoff', toks:[I, U, PW(n), {k:'du', t:' du', cls:'sgn gB'}], cap:'Check off du = 2x dx.',
+        why:\`Strike u = x² + \${a} and du = 2x dx: exactly the 2x and the dx left over, so they are checked off together as du.\`},
+      {act:'forge', toks:[...top([U, PW(m)]), q], cap:\`Forge: u\${sup(m)} over \${m}.\`,
+        why:\`Now it is a plain Forge: the power \${n} rises to \${m}, and the new power \${m} goes below.\`},
+      {act:'unveil', toks:[...top([lp, IN, rp, PW(m)]), q], cap:\`The cloak falls: u = x² + \${a}.\`,
+        why:\`The answer must be in x, so the cloak falls and u is x² + \${a} again.\`},
+      {act:'shield', toks:[...top([lp, IN, rp, PW(m)]), q, C], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[...top([lp, IN, rp, PW(m)]), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
+  /* ∫ sin(kx) dx and ∫ cos(kx) dx as the Wheel Turn run backwards, and
+     ∫ eᵏˣ dx as the Mirror Ward run backwards: the ∫ and dx are struck off as
+     the wheel turns the other way (or the mirror hands e back unchanged), the
+     inside's slope k is quenched below as a divisor, and the + C settles on. */
+  backward(s){
+    const {k}=s, trig=s.kind==='itrig', I={k:'int', t:'∫ ', cls:'sgn'}, DX={k:'dx', t:' dx', cls:'sgn'};
+    const fn=s.fn, turned=fn==='sin' ? '−cos' : 'sin';
+    const body=trig ? (f, red)=>[...(red ? [{k:'sg', t:'−', cls:'sgn redm'}] : []), {k:'fn', t:f, cls:'fn'}, {k:'lp', t:'(', cls:'sgn'}, {k:'in1', t:\`\${k}x\`, cls:'link'}, {k:'rp', t:')', cls:'sgn'}]
+      : ()=>[{k:'fn', t:'e', cls:'fn'}, {k:'ex', t:sup(k)+'ˣ', cls:'pow link'}];
+    const after=trig ? body(fn==='sin' ? 'cos' : 'sin', fn==='sin') : body(), me=trig ? \`\${fn}(\${k}x)\` : \`e\${sup(k)}ˣ\`, top=X=>X.map(t=>({...t, row:'t'}));
+    const q={k:'q', t:String(k), cls:'num link', row:'b'}, C={k:'pc', t:' + C', cls:'clasp', row:'r'};
+    return [
+      trig ? {act:'line', toks:[I, ...body(fn, false), DX], cap:'The wheel, run backwards.',
+          why:\`Integrating undoes the slope, so the wheel turns the other way: sin goes back to −cos, and cos back to sin. The inside's slope, which a strike would multiply in, is divided out instead.\`}
+        : {act:'line', toks:[I, ...body(), DX], cap:'The Mirror Ward, run backwards.',
+          why:'eᵘ is its own slope, so the mirror hands it back unchanged. The power\\'s slope, which a strike would clasp in front, is divided out instead.'},
+      trig ? {act:'turn', toks:after, cap:\`The wheel turns back: \${fn} to \${turned}.\`,
+          why:\`The slope of \${turned}(\${k}x)'s outside is \${fn}, so ∫ \${fn} gives \${turned}. The ∫ and the dx are struck off.\`}
+        : {act:'mirror', toks:after, cap:\`\${me} comes back unchanged.\`,
+          why:\`The ∫ and the dx are struck off, and \${me} meets the mirror and comes back as itself.\`},
+      {act:'quench', toks:[...top(after), q], cap:\`Quench: the inside's \${k} goes below.\`,
+        why:\`Strike \${trig ? \`\${turned}(\${k}x)\` : me} and the inside's slope, \${k}, would come out in front; dividing by \${k} now cancels it.\`},
+      {act:'shield', toks:[...top(after), q, C], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
+  /* The trace as the Torch Line: the main diagonal lights torch by torch,
+     and the two torches rally into their sum. */
+  torch(s){
+    const [[a, b], [c, d]]=s.m, t=a+d, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const M=lit=>[a, b, c, d].map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(lit.includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : ''), row:'A'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, g0={k:'g0', t:neg(a), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, g1={k:'g1', t:P(d), cls:'num gold'};
+    return [
+      {act:'line', toks:M([]), cap:'Torches stand on the diagonal.',
+        why:'The trace is the sum down the main diagonal, top left to bottom right. The other two entries play no part, so they are drawn faint.'},
+      {act:'torch', at:0, toks:[...M([0]), eq, g0], cap:\`First torch: \${neg(a)}.\`,
+        why:\`The top left entry, \${neg(a)}, is the first torch on the diagonal.\`},
+      {act:'torch', at:3, toks:[...M([0, 3]), eq, g0, pl, g1], cap:\`Second torch: \${neg(d)}.\`,
+        why:\`The bottom right entry, \${neg(d)}, is the second torch. The top right and bottom left are skipped.\`},
+      {act:'rally', toks:[...M([0, 3]), eq, {...g0, t:neg(t)}], cap:\`Rally: \${neg(a)} + \${P(d)} = \${neg(t)}.\`,
+        why:\`The two torches rally into one flame: \${neg(a)} + \${P(d)} = \${neg(t)}.\`},
+      {act:'blow', toks:[{...g0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That sum is the trace.'}
+    ];
+  },
+  /* The dot product as Paired Duels: first meets first and second meets
+     second, each duel leaves its product, and the products rally into one number. */
+  duels(s){
+    const {u, v}=s, p=u.map((x, i)=>x*v[i]), t=p[0]+p[1], P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const line=lit=>[...this.vt(u, 'u', lit), {k:'dot', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', lit)];
+    const eq={k:'eq', t:' = ', cls:'sgn'}, q0={k:'q0', t:neg(p[0]), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, q1={k:'q1', t:P(p[1]), cls:'num gold'};
+    const nth=['First', 'Second'];
+    return [
+      {act:'line', toks:line(-1), cap:'Pair off for the duels.',
+        why:'A dot product pairs the vectors slot by slot: first with first, second with second. Each pair duels, and the duels add into one number.'},
+      ...[0, 1].map(i=>({act:'duel', at:i, toks:[...line(i), eq, q0, ...(i ? [pl, q1] : [])], cap:\`\${nth[i]} duel: \${neg(u[i])} × \${P(v[i])} = \${neg(p[i])}.\`,
+        why:\`The \${nth[i].toLowerCase()} slots meet: \${neg(u[i])} times \${neg(v[i])} is \${neg(p[i])}.\`})),
+      {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:\`Rally: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}.\`,
+        why:\`The two duels add into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}. A dot product is never a vector.\`},
+      ...(s.kind==='orth' ? [
+        {act:'lock', toks:[...line(-1), eq, {...q0, t:neg(t)}, {k:'ra', t:t===0 ? ' ⟂' : ' ≠ 0', cls:t===0 ? 'num gold' : 'sgn redm'}],
+          cap:t===0 ? 'Zero: the shields lock square.' : \`\${neg(t)}, not 0: no right angle.\`,
+          why:t===0 ? 'A dot product of 0 means the two arrows meet at a right angle: they are perpendicular.'
+            : \`Only a dot product of 0 makes a right angle. \${t>0 ? 'Above 0, the arrows lean the same way.' : 'Below 0, the arrows lean apart.'}\`},
+        {act:'blow', toks:[{...q0, t:t===0 ? 'Perpendicular' : 'Not perpendicular'}], plain:true, cap:'Rally, and strike home!', why:'The dot product settles it.'}]
+      : [{act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}])
+    ];
+  },
+  // a vector in angle brackets as tokens n0, n1, the slot lit (or a '?' slot still to land) marked
+  vt(w, n, lit, cls){
+    return [{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, i)=>[...(i ? [{k:n+'c', t:', ', cls:'sgn'}] : []),
+      x===null ? {k:n+i, t:'?', cls:'num dim'} : {k:n+i, t:neg(x), cls:'num'+(i===lit ? ' link' : cls ? ' '+cls : '')}]).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
+  },
+  /* Vector addition as the March, scaling as the Banner Stretch: slot by slot
+     the answer's entries land, first with first and second with second. */
+  march(s){
+    const {u, v, c}=s, add=s.kind==='vadd', P=x=>x<0 ? \`(\${neg(x)})\` : neg(x), out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x);
+    const nth=['First', 'Second'], eq={k:'eq', t:' = ', cls:'sgn'};
+    const head=lit=>add ? [...this.vt(u, 'u', lit), {k:'pl', t:' + ', cls:'sgn'}, ...this.vt(v, 'v', lit)] : [{k:'c', t:neg(c), cls:'num'+(lit>=0 ? ' gold' : '')}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', lit)];
+    const res=n=>this.vt(out.map((x, i)=>i<n ? x : null), 'o', -1, 'gold');
+    return [
+      add ? {act:'line', toks:head(-1), cap:'March slot by slot.',
+          why:'Adding vectors walks along u, then along v from wherever u landed. Slot by slot, first adds to first and second to second.'}
+        : {act:'line', toks:head(-1), cap:\`Stretch the banner by \${neg(c)}.\`,
+          why:\`A number times a vector strikes every slot by that number. \${c<0 ? 'It is negative, so the arrow also flips to point the other way.' : 'The arrow keeps its direction and changes its length.'}\`},
+      ...[0, 1].map(i=>({act:add ? 'march' : 'stretch', at:i, toks:[...head(i), eq, ...res(i+1)],
+        cap:add ? \`\${nth[i]} slots: \${neg(u[i])} + \${P(v[i])} = \${neg(out[i])}.\` : \`\${nth[i]} slot: \${neg(c)} × \${P(v[i])} = \${neg(out[i])}.\`,
+        why:add ? \`The \${nth[i].toLowerCase()} slots march together: \${neg(u[i])} plus \${neg(v[i])} is \${neg(out[i])}.\` : \`The \${neg(c)} strikes the \${nth[i].toLowerCase()} slot: \${neg(c)} times \${neg(v[i])} is \${neg(out[i])}.\`})),
+      {act:'blow', toks:res(2), plain:true, cap:'Rally, and strike home!', why:add ? 'That arrow is the sum.' : 'That arrow is the stretched banner.'}
+    ];
+  },
+  /* A vector's length as Squared Shields: each slot is squared, the squares
+     rally into one area, and the root draws the hypotenuse. */
+  shields(s){
+    const {v}=s, q=v.map(x=>x*x), t=q[0]+q[1], r=Math.round(Math.sqrt(t)), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const head=lit=>[{k:'nl', t:'‖', cls:'sgn'}, ...this.vt(v, 'v', lit), {k:'nr', t:'‖', cls:'sgn'}], eq={k:'eq', t:' = ', cls:'sgn'};
+    const rt=body=>[eq, {k:'rt', t:'√', cls:'sgn gold'}, ...body];
+    const sq=n=>[{k:'lp', t:'(', cls:'sgn'}, {k:'q0', t:n ? String(q[0]) : '?', cls:'num '+(n ? 'gold' : 'dim')}, {k:'pl', t:' + ', cls:'sgn'}, {k:'q1', t:n>1 ? String(q[1]) : '?', cls:'num '+(n>1 ? 'gold' : 'dim')}, {k:'rp', t:')', cls:'sgn'}];
+    const nth=['First', 'Second'];
+    return [
+      {act:'line', toks:head(-1), cap:'Raise a shield on each slot.',
+        why:'The arrow is the long side of a right triangle whose legs are its slots, so Pythagoras gives its length: square each slot, add, and take the root.'},
+      ...[0, 1].map(i=>({act:'sq', at:i, toks:[...head(i), ...rt(sq(i+1))], cap:\`\${nth[i]} shield: \${P(v[i])}² = \${q[i]}.\`,
+        why:\`The \${nth[i].toLowerCase()} slot, \${neg(v[i])}, squared is \${q[i]}.\${v[i]<0 ? ' Squaring drops the minus: a length is never negative.' : ''}\`})),
+      {act:'rally', toks:[...head(-1), ...rt([{k:'q0', t:String(t), cls:'num gold'}])], cap:\`Rally: \${q[0]} + \${q[1]} = \${t}.\`,
+        why:\`The two shields join into one area: \${q[0]} + \${q[1]} = \${t}.\`},
+      {act:'root', toks:[...head(-1), eq, {k:'q0', t:String(r), cls:'num gold'}], cap:\`Root: √\${t} = \${r}.\`,
+        why:\`The root of the area is the hypotenuse: \${r} × \${r} = \${t}, so the arrow is \${r} long.\`},
+      {act:'blow', toks:[{k:'q0', t:String(r), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the arrow\\'s length.'}
+    ];
+  },
+  /* The transpose as the Mirror Ward: the diagonal stays lit as the mirror,
+     and the two entries off it swing across into each other's places. */
+  flip(s){
+    const [[a, b], [c, d]]=s.m;
+    const M=(order, lit)=>order.map(i=>({k:'a'+i, t:neg([a, b, c, d][i]), cls:'num'+(i===0 || i===3 ? ' gold' : lit ? ' link' : ''), row:'A'}));
+    return [
+      {act:'line', toks:M([0, 1, 2, 3], false), cap:'The diagonal is the mirror.',
+        why:'Transposing turns rows into columns. The main diagonal, top left to bottom right, is the mirror line: it stays put.'},
+      {act:'swing', toks:M([0, 2, 1, 3], true), cap:\`\${neg(b)} and \${neg(c)} swing across.\`,
+        why:\`The top right \${neg(b)} and the bottom left \${neg(c)} trade places across the mirror. \${b===c ? 'They are equal, so the matrix comes back as itself: it is symmetric.' : 'The diagonal entries ' + neg(a) + ' and ' + neg(d) + ' never move.'}\`},
+      {act:'blow', toks:M([0, 2, 1, 3], false), plain:true, cap:'Rally, and strike home!', why:'That is the transpose.'}
+    ];
+  },
+  /* A unit vector as the Temper: the blade is measured, then cut down by its
+     own length, so it keeps its direction and stands exactly 1 long. */
+  temper(s){
+    const {v}=s, q=v.map(x=>x*x), n=Math.round(Math.sqrt(q[0]+q[1])), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const blade=lit=>this.vt(v, 'v', -1, lit ? 'gB' : '');
+    return [
+      {act:'line', toks:blade(false), cap:'Temper the blade to length 1.',
+        why:'A unit vector points the same way as v but is exactly 1 long. To get it, measure v and cut it down by its own length.'},
+      {act:'measure', toks:[{k:'nl', t:'‖', cls:'sgn'}, ...blade(true), {k:'nr', t:'‖', cls:'sgn'}, {k:'eq', t:' = ', cls:'sgn'}, {k:'n', t:String(n), cls:'num gold'}],
+        cap:\`Measure: √(\${q[0]} + \${q[1]}) = \${n}.\`,
+        why:\`Pythagoras measures the blade: \${P(v[0])}² + \${P(v[1])}² = \${q[0]} + \${q[1]} = \${q[0]+q[1]}, and its root is \${n}.\`},
+      {act:'temper', toks:[...blade(false).map(k=>({...k, row:'t'})), {k:'n', t:String(n), cls:'num gold', row:'b'}], cap:\`Temper: divide by \${n}.\`,
+        why:\`Every slot is cut by \${n}, so the blade keeps its direction and its length becomes \${n}/\${n} = 1.\`},
+      {act:'blow', toks:[...blade(false).map(k=>({...k, row:'t'})), {k:'n', t:String(n), cls:'num gold', row:'b'}], plain:true, cap:'Rally, and strike home!', why:'That is the unit vector.'}
+    ];
+  },
+  /* A 3×3 determinant as the Fallen Guard: for each top entry its row and
+     column fall away, the 2×2 left behind is its minor, and the three terms
+     take the signs + − + before the cleave. */
+  guard(s){
+    const A=s.m, P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const minor=j=>{ const c=[0, 1, 2].filter(i=>i!==j); return [A[1][c[0]], A[1][c[1]], A[2][c[0]], A[2][c[1]]]; };
+    const mv=[0, 1, 2].map(j=>{ const [p, q, r, w]=minor(j); return p*w-q*r; }), t=mv.map((m, j)=>A[0][j]*m), sum=t[0]-t[1]+t[2];
+    const M=j=>A.flat().map((x, i)=>{ const r=Math.floor(i/3), c=i%3;
+      return {k:'m'+i, t:neg(x), cls:'num'+(j<0 ? '' : r===0 && c===j ? ' gold' : r===0 || c===j ? ' dim' : ' link'), row:'m'}; });
+    const term=j=>[...(j ? [{k:'s'+j, t:j===1 ? ' − ' : ' + ', cls:j===1 ? 'sgn redm' : 'sgn'}] : []), {k:'t'+j, t:\`\${j ? P(A[0][j]) : neg(A[0][j])}·\${P(mv[j])}\`, cls:'num'+(j===1 ? ' redm' : ' gold')}];
+    const eq={k:'eq', t:' = ', cls:'sgn'}, name=['first', 'middle', 'last'];
+    const B=[{act:'line', toks:M(-1), cap:'Three guards stand on the top row.',
+      why:'A 3×3 determinant is worked from its top row. Each top entry takes the 2×2 left when its row and column fall, and the three terms take the signs + − +.'}];
+    [0, 1, 2].forEach(j=>{
+      const [p, q, r, w]=minor(j);
+      B.push({act:'fall', at:j, toks:[...M(j), eq, ...[0, 1, 2].filter(i=>i<=j).flatMap(term)], cap:\`Guard \${neg(A[0][j])}: its minor is \${neg(mv[j])}.\`,
+        why:\`The \${name[j]} guard's row and column fall. The 2×2 left behind is \${neg(p)}·\${P(w)} − \${P(q)}·\${P(r)} = \${neg(mv[j])}.\${j===1 ? ' The middle term is taken away, so it is red.' : ''}\`});
+    });
+    B.push({act:'cleave', toks:[...M(-1), eq, {k:'t0', t:neg(sum), cls:'num gold'}], cap:\`Cleave: \${neg(t[0])} − \${P(t[1])} + \${P(t[2])} = \${neg(sum)}.\`,
+      why:\`Each guard times its minor: \${neg(t[0])}, \${neg(t[1])} and \${neg(t[2])}. With the signs + − +, they come to \${neg(sum)}.\`});
+    B.push({act:'blow', toks:[{k:'t0', t:neg(sum), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the determinant.'});
+    return B;
+  },
+  /* A vector projection as the Sun Shadow: u's reach along v over v's own
+     ground gives how many copies of v the shadow is, and the shadow is cast. */
+  sunShadow(s){
+    const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=v[0]*v[0]+v[1]*v[1], k=Math.round(dp/nn), pr=v.map(x=>k*x), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const tail=[{k:'dt', t:' · ', cls:'sgn', row:'r'}, ...this.vt(v, 'v', -1).map(x=>({...x, row:'r'}))];
+    const frac=(top, bot)=>[{k:'dp', t:neg(dp), cls:'num'+(top ? ' gold' : ''), row:'t'}, {k:'nn', t:bot ? String(nn) : '?', cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}, ...tail];
+    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', -1)];
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'on', t:' onto ', cls:'sgn'}, ...this.vt(v, 'v', -1, 'gold')], cap:'Cast u\\'s shadow onto v.',
+        why:'The sun shines straight down onto the line through v. Where u\\'s shadow falls is the projection, and it is always some number of copies of v.'},
+      {act:'reach', toks:frac(true, false), cap:\`Reach: u · v = \${neg(dp)}.\`,
+        why:\`u · v measures how far u reaches along v: \${neg(u[0])}·\${P(v[0])} + \${P(u[1])}·\${P(v[1])} = \${neg(dp)}.\`},
+      {act:'ground', toks:frac(true, true), cap:\`Ground: v · v = \${nn}.\`,
+        why:\`v · v is v's length squared: \${P(v[0])}² + \${P(v[1])}² = \${nn}. Dividing by it turns the reach into a count of v's.\`},
+      {act:'shade', toks:scaled, cap:\`Shadow: \${neg(dp)}/\${nn} = \${neg(k)}.\`,
+        why:\`The reach over the ground is \${neg(dp)}/\${nn} = \${neg(k)}, so the shadow is \${neg(k)} copies of v\${k<0 ? ', pointing back the other way' : ''}.\`},
+      {act:'cast', toks:[...scaled, {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:\`Cast: \${neg(k)} × v = \${vecR(pr)}.\`,
+        why:\`\${neg(k)} strikes each slot of v: \${neg(k)}·\${P(v[0])} = \${neg(pr[0])} and \${neg(k)}·\${P(v[1])} = \${neg(pr[1])}. The shadow lies along v.\`},
+      {act:'blow', toks:this.vt(pr, 'o', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is the shadow.'}
+    ];
+  },
+  /* A scalar projection as the Sun Shadow's length: u's reach along v over
+     v's own length, cut down to lowest terms when it can be. */
+  shadowLength(s){
+    const {u, v, n}=s, dp=u[0]*v[0]+u[1]*v[1], g=gcd(Math.abs(dp), n), p=dp/g, q=n/g, P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const fr=(t, b, lit)=>b===null ? [{k:'dp', t:neg(t), cls:'num gold'}]
+      : [{k:'dp', t:neg(t), cls:'num gold', row:'t'}, {k:'nn', t:b===0 ? '?' : String(b), cls:'num '+(b===0 ? 'dim' : lit ? 'gold' : ''), row:'b'}];
+    const end=q===1 ? fr(p, null) : fr(p, q, true);
+    return [
+      {act:'line', toks:[...this.vt(u, 'u', -1), {k:'on', t:' onto ', cls:'sgn'}, ...this.vt(v, 'v', -1, 'gold')], cap:'How long is u\\'s shadow on v?',
+        why:'The sun shines straight down onto the line through v. The scalar projection is how long u\\'s shadow is there, and its sign says which way it falls.'},
+      {act:'reach', toks:fr(dp, 0), cap:\`Reach: u · v = \${neg(dp)}.\`,
+        why:\`u · v measures how far u reaches along v: \${neg(u[0])}·\${P(v[0])} + \${P(u[1])}·\${P(v[1])} = \${neg(dp)}.\`},
+      {act:'measure', toks:fr(dp, n, true), cap:\`Measure: ‖v‖ = \${n}.\`,
+        why:\`The reach is shared out over v's own length, √(\${P(v[0])}² + \${P(v[1])}²) = √\${n*n} = \${n}, so a long v does not stretch the shadow.\`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:\`Cut by \${g}: \${neg(dp)}/\${n} = \${q===1 ? neg(p) : neg(p)+'/'+q}.\`,
+        why:\`\${neg(dp)} and \${n} share a factor of \${g}, so the fraction cuts down to \${q===1 ? neg(p) : neg(p)+'/'+q}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the shadow\\'s signed length.'}
+    ];
+  },
+  /* A linear combination as the Banner March: each banner is stretched by its
+     number first, then the two march together slot by slot. */
+  combo(s){
+    const {a, b, u, v}=s, au=u.map(x=>a*x), bv=v.map(x=>b*x), out=au.map((x, i)=>x-bv[i]), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const nth=['First', 'Second'], eq={k:'eq', t:' = ', cls:'sgn'}, mn={k:'mn', t:' − ', cls:'sgn redm'};
+    const head=(n, lit)=>[...(n>0 ? this.vt(au, 'u', lit, n===1 ? 'gold' : '') : [{k:'ca', t:String(a), cls:'num gold'}, ...this.vt(u, 'u', -1)]), mn,
+      ...(n>1 ? this.vt(bv, 'v', lit, n===2 ? 'gold' : '') : [{k:'cb', t:String(b), cls:'num gold'}, ...this.vt(v, 'v', -1)])];
+    const res=k=>this.vt(out.map((x, i)=>i<k ? x : null), 'o', -1, 'gold');
+    return [
+      {act:'line', toks:head(0, -1), cap:'Stretch each banner, then march.',
+        why:\`A linear combination scales each arrow first, then marches them together slot by slot. Here \${b}v is taken away, so each of its slots is subtracted.\`},
+      {act:'scale', at:0, toks:head(1, -1), cap:\`Stretch u by \${a}: \${vecR(au)}.\`,
+        why:\`\${a} strikes each slot of u: \${a}·\${P(u[0])} = \${neg(au[0])} and \${a}·\${P(u[1])} = \${neg(au[1])}.\`},
+      {act:'scale', at:1, toks:head(2, -1), cap:\`Stretch v by \${b}: \${vecR(bv)}.\`,
+        why:\`\${b} strikes each slot of v: \${b}·\${P(v[0])} = \${neg(bv[0])} and \${b}·\${P(v[1])} = \${neg(bv[1])}.\`},
+      ...[0, 1].map(i=>({act:'march', at:i, toks:[...head(3, i), eq, ...res(i+1)], cap:\`\${nth[i]} slots: \${neg(au[i])} − \${P(bv[i])} = \${neg(out[i])}.\`,
+        why:\`The \${nth[i].toLowerCase()} slots march together, v's slot taken away: \${neg(au[i])} minus \${neg(bv[i])} is \${neg(out[i])}.\`})),
+      {act:'blow', toks:res(2), plain:true, cap:'Rally, and strike home!', why:'That arrow is the combination.'}
+    ];
+  },
+  /* A 0/0 limit as the Siege: plugging in cracks the gate red with 0/0, the
+     top splits into factors, the factor shared with the bottom is slashed out
+     of both, and the cloak plugs in again to open the gate. */
+  gate(s){
+    const {a}=s, A=String(a), sq=String(a*a);
+    const T=(k, t, cls)=>({k, t, cls, row:'t'}), Bt=(k, t, cls)=>({k, t, cls, row:'b'});
+    const raw=[T('tx', 'x²', 'var'), T('tm', ' − ', 'sgn'), T('tc', sq, 'num'), Bt('bx', 'x', 'var'), Bt('bm', ' − ', 'sgn'), Bt('bc', A, 'num')];
+    const split=cut=>[T('f1', \`(x − \${A})\`, 'var '+(cut ? 'slashed redm' : 'link')), T('f2', \`(x + \${A})\`, 'var'), Bt('bf', \`x − \${A}\`, 'var '+(cut ? 'slashed redm' : 'link'))];
+    return [
+      {act:'line', toks:raw, cap:\`Lay siege at x = \${A}.\`,
+        why:\`The question is where the fraction is heading as x closes in on \${A}, not its value at \${A}.\`},
+      {act:'crack', toks:[T('tc', '0', 'num redm'), Bt('bc', '0', 'num redm')], cap:\`Plug in \${A}: 0/0. The gate cracks.\`,
+        why:\`At x = \${A} the top is \${A}² − \${sq} = 0 and the bottom is \${A} − \${A} = 0. 0/0 is not a number: plugging in came too soon, so the gate holds.\`},
+      {act:'split', toks:split(false), cap:\`Split: (x − \${A})(x + \${A}).\`,
+        why:\`x² − \${sq} is a difference of squares: x² − \${A}² = (x − \${A})(x + \${A}). Now the top and the bottom share a factor.\`},
+      {act:'slash', toks:split(true), cap:\`Slash the shared x − \${A}.\`,
+        why:\`x − \${A} sits on top and below. Near x = \${A} it is not 0, so it cancels: it only ever made the hole.\`},
+      {act:'cloak', toks:[{k:'f2', t:\`(\${A})\`, cls:'num'}, {k:'pl', t:' + ', cls:'sgn'}, {k:'c', t:A, cls:'num'}], cap:\`Cloak x as \${A}: \${A} + \${A} = \${2*a}.\`,
+        why:\`What is left, x + \${A}, has no hole, so plugging in works now: \${A} + \${A} = \${2*a}. The gate opens.\`},
+      {act:'blow', toks:[{k:'f2', t:String(2*a), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is where the fraction was heading.'}
+    ];
+  },
+  /* A limit at infinity as the Endless March: x runs on, the smaller terms
+     fall behind, only the two leaders reach the gate, and their ratio is the
+     limit, or a spare x below crushes it to 0. */
+  endless(s){
+    const {a, b, p, q, k}=s, g=gcd(a, b), same=k===1;
+    const T=(id, t, cls)=>({k:id, t, cls, row:'t'}), Bt=(id, t, cls)=>({k:id, t, cls, row:'b'});
+    const lead=same ? [T('ta', \`\${a}x²\`, 'var gold'), Bt('ba', \`\${b}x²\`, 'var gold')] : [T('ta', \`\${a}x\`, 'var gold'), Bt('ba', \`\${b}x²\`, 'var gold')];
+    const tail=fade=>same ? [T('ts', ' + ', 'sgn'+fade), T('tp', p===1 ? 'x' : \`\${p}x\`, 'var'+fade), Bt('bs', ' − ', 'sgn'+fade), Bt('bq', String(q), 'num'+fade)]
+      : [T('ts', ' + ', 'sgn'+fade), T('tp', String(p), 'num'+fade), Bt('bs', ' + ', 'sgn'+fade), Bt('bq', String(q), 'num'+fade)];
+    const order=(L, Tl)=>[L[0], ...Tl.filter(x=>x.row==='t'), L[1], ...Tl.filter(x=>x.row==='b')];
+    const B=[
+      {act:'line', toks:order(lead.map(x=>({...x, cls:x.cls.replace(' gold', '')})), tail('')), cap:'x marches on without end.',
+        why:'As x grows without bound, the highest power on each side outruns everything else on that side.'},
+      {act:'outrun', toks:order(lead, tail(' dim')), cap:'The small terms fall behind.',
+        why:same ? \`Once x is huge, \${a}x² dwarfs \${p===1 ? 'x' : p+'x'}, and \${b}x² dwarfs \${q}. Only the leaders count.\` : \`Once x is huge, \${a}x dwarfs \${p}, and \${b}x² dwarfs \${q}. Only the leaders count.\`},
+      {act:'leaders', toks:lead, cap:'Only the leaders reach the gate.',
+        why:same ? \`What is left is \${a}x² over \${b}x²: both sides grow at the same rate.\` : \`What is left is \${a}x over \${b}x²: the bottom has a whole power of x more.\`}
+    ];
+    if(same){
+      B.push({act:'cancel', toks:[T('ta', String(a), 'num gold'), Bt('ba', String(b), 'num gold')], cap:\`The x² cancel: \${a}/\${b}.\`,
+        why:\`x² sits on top and below, so it cancels, and the ratio of the leading numbers is left: \${a}/\${b}.\`});
+      if(g>1) B.push({act:'cut', toks:b/g===1 ? [{k:'ta', t:String(a/g), cls:'num gold'}] : [T('ta', String(a/g), 'num gold'), Bt('ba', String(b/g), 'num gold')], cap:\`Cut by \${g}: \${b/g===1 ? a/g : a/g+'/'+b/g}.\`,
+        why:\`\${a} and \${b} share a factor of \${g}, so \${a}/\${b} cuts down to \${b/g===1 ? a/g : a/g+'/'+b/g}.\`});
+    } else {
+      B.push({act:'cancel', toks:[T('ta', String(a), 'num gold'), Bt('ba', \`\${b}x\`, 'var gold')], cap:'One x cancels. One waits below.',
+        why:\`x cancels once from top and bottom, leaving \${a} over \${b}x. The x below keeps marching.\`});
+      B.push({act:'crush', toks:[{k:'ta', t:'0', cls:'num gold'}], cap:\`\${b}x runs on: it crushes to 0.\`,
+        why:\`A fixed \${a} over a bottom that grows without end gets as close to 0 as you like.\`});
+    }
+    B.push({act:'blow', toks:B[B.length-1].toks, plain:true, cap:'Rally, and strike home!', why:'That is where the fraction settles.'});
+    return B;
+  },
+  /* The cross product as Crossed Blades in three: each slot of the answer
+     leaves its own place out and crosses the other two, gold down, red up. */
+  crossBlades(s){
+    const {u, v}=s, out=[0, 1, 2].map(i=>{ const j=(i+1)%3, l=(i+2)%3; return u[j]*v[l]-u[l]*v[j]; }), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const W=(w, n, i)=>[{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, m)=>{ const j=(i+1)%3, l=(i+2)%3;
+      const c=i<0 ? '' : m===i ? ' dim' : (n==='u' ? m===j : m===l) ? ' gold' : ' redm';
+      return [...(m ? [{k:n+'c'+m, t:', ', cls:'sgn'}] : []), {k:n+m, t:neg(x), cls:'num'+c}]; }).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
+    const head=i=>[...W(u, 'u', i), {k:'x', t:' × ', cls:'sgn'}, ...W(v, 'v', i)], eq={k:'eq', t:' = ', cls:'sgn'};
+    const res=n=>this.vt(out.map((x, i)=>i<n ? x : null), 'o', -1, 'gold');
+    const nth=['First', 'Second', 'Third'];
+    return [
+      {act:'line', toks:head(-1), cap:'Each slot crosses the other two.',
+        why:'A cross product is built slot by slot. Each slot of the answer leaves its own place out and crosses the other two, gold down minus red up, like a 2×2 determinant.'},
+      ...[0, 1, 2].map(i=>{ const j=(i+1)%3, l=(i+2)%3;
+        return {act:'cross', at:i, toks:[...head(i), eq, ...res(i+1)], cap:\`\${nth[i]}: \${neg(u[j])}·\${P(v[l])} − \${P(u[l])}·\${P(v[j])} = \${neg(out[i])}.\`,
+          why:\`The \${nth[i].toLowerCase()} slot leaves the \${nth[i].toLowerCase()} entries out. Gold down: \${neg(u[j])} times \${neg(v[l])}. Red up: \${neg(u[l])} times \${neg(v[j])}. Their difference is \${neg(out[i])}.\`}; }),
+      {act:'blow', toks:res(3), plain:true, cap:'Rally, and strike home!', why:'That arrow stands at right angles to both.'}
+    ];
+  },
+  html(b){
+    const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
+    if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
+      const col=(r, cls)=>T.some(k=>k.row===r) ? \`<span class="\${cls}">\${T.filter(k=>k.row===r).map(span).join('')}</span>\` : '';
+      const O=T.filter(k=>k.row==='O').sort((p, q)=>p.cell-q.cell);
+      return col('A', 'skMx skBr')+col('V', 'skVc')+col('B', 'skMx skBr')+T.filter(k=>!k.row).map(span).join('')+(O.length ? \`<span class="\${O.length===4 ? 'skMx skBr' : 'skVc'} skOut">\${O.map(span).join('')}</span>\` : '');
+    }
+    if(T.some(k=>k.row==='m'))   // a 2×2 between determinant bars, its slashes drawn over it
+      return \`<span class="skMx\${T.filter(k=>k.row==='m').length===9 ? ' m3' : ''}\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
+    if(!T.some(k=>k.row==='b')) return T.map(span).join('');
+    // a fraction: the top over the shield below
+    return \`<span class="skFr"><span class="skFt">\${T.filter(k=>k.row!=='b' && k.row!=='r').map(span).join('')}</span><span class="skFb">\${T.filter(k=>k.row==='b').map(span).join('')}</span></span>\`+T.filter(k=>k.row==='r').map(span).join('');
+  },
+  /* the strike's stage */
+  run:null,
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend'},
+  // the panel's worked answer: the strike where the topic has one, else the sentence as before
+  panel(st, ok, inRite){
+    this.run=null;
+    const s=st && st.strike;
+    if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
+    last.why = st.ex;
+    const title=this.KINDS[s.kind];
+    if(!Prefs.d.motion)
+      return \`<div class="strike still"><div class="skTop"><b>\${title}</b><span>\${B.length} steps</span></div><ol class="skFrames">\`+
+        B.map(b=>\`<li><div class="skStage" role="img" aria-label="\${this.text(b)}">\${this.html(b)}</div><div class="skCap">\${b.cap}</div><div class="skWhyT">\${b.why}</div></li>\`).join('')+
+        \`</ol></div>\`;
+    this.run={B, i:0, ok, busy:false, skip:false, anims:[]};
+    return \`<div class="strike" id="strike">\`+
+      \`<div class="skTop"><b>\${title}</b><span id="skN"></span></div>\`+
+      \`<div class="skStage" id="skStage" role="img"></div>\`+
+      \`<div class="skCap" id="skCap" aria-live="polite"></div>\`+
+      \`<div class="skRow"><button class="skWhy" id="skWhy" aria-expanded="false" aria-controls="skWhyT">Why?</button>\`+
+      \`<button class="btn" id="skGo"></button></div>\`+
+      \`<div class="skWhyT" id="skWhyT" hidden></div></div>\`;
+  },
+  mount(){
+    const r=this.run, go=document.getElementById('skGo'), why=document.getElementById('skWhy');
+    if(!r || !go) return;
+    go.onclick=()=>this.next();
+    why.onclick=()=>{ const w=document.getElementById('skWhyT'), open=w.hidden;
+      w.hidden=!open; why.setAttribute('aria-expanded', String(open)); };
+    this.draw();
+  },
+  // the current beat as it stands, still
+  draw(){
+    const r=this.run, st=document.getElementById('skStage');
+    if(!r || !st) return;
+    const b=r.B[r.i];
+    st.innerHTML=this.html(b); st.classList.toggle('glow', b.act==='blow');
+    st.setAttribute('aria-label', this.text(b));
+    this.say();
+  },
+  say(){
+    const r=this.run, b=r.B[r.i], nx=r.B[r.i+1];
+    document.getElementById('skCap').textContent=b.cap;
+    document.getElementById('skN').textContent=\`\${r.i+1} of \${r.B.length}\`;
+    document.getElementById('skWhyT').innerHTML=b.why;
+    document.getElementById('skGo').textContent = !nx ? 'Again ↺' : this.GO[nx.act] || 'Strike ▶';
+  },
+  // one tap: the next beat, or the rest of the one playing, or from the top again
+  next(){
+    const r=this.run; if(!r) return;
+    if(r.busy){ r.skip=true; r.anims.forEach(a=>{ try{ a.finish(); }catch(e){} }); return; }
+    if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }
+    const to=r.B[++r.i];
+    r.busy=true; r.skip=false; r.anims=[];
+    this.say();   // the caption comes with the motion, not after it
+    const done=()=>{ if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); } };
+    this.play(to).then(done, done);
+  },
+  anim(el, kf, o){
+    const r=this.run;
+    if(!el.animate) return Promise.resolve();
+    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : {}));
+    if(r) r.anims.push(a);
+    return a.finished.catch(()=>{});
+  },
+  async play(to){
+    const st=document.getElementById('skStage');
+    if(!st) return;
+    if(to.act==='strike') await this.lunge(st.querySelector(\`[data-k="\${to.id}e"]\`), st.querySelector(\`[data-k="\${to.id}c"]\`), to.n===1);
+    else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]') || st.querySelector('[data-k="fn"]'), false);
+    else if(to.act==='slashG' || to.act==='slashR'){
+      // a blade cuts across the matrix, drawn from one corner to the other, and the corner it ends on takes the clash
+      const mx=st.querySelector('.skMx'), gold=to.act==='slashG';
+      if(mx){
+        mx.classList.add(gold ? 'sg' : 'sr');
+        try{ await this.anim(mx, [{clipPath:gold ? 'inset(0 100% 100% 0)' : 'inset(100% 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],
+          {duration:260, easing:'ease-in', pseudoElement:gold ? '::before' : '::after'}); }catch(e){}
+        const end=st.querySelector(\`[data-k="\${gold ? 'm3' : 'm1'}"]\`);
+        if(end) this.impact(end, !gold);
+      }
+    } else if(to.act==='ride'){
+      // the vector gallops across the row: each entry lunges into its partner in turn
+      Sfx.play(392,.1,'triangle',.04);
+      if(st.querySelector('[data-k="v0"]')) for(const i of [0, 1]) await this.lunge(st.querySelector(\`[data-k="v\${i}"]\`), st.querySelector(\`[data-k="a\${2*to.row+i}"]\`), true);
+      else for(const i of [0, 1]) await this.lunge(st.querySelector(\`[data-k="a\${2*(to.row>>1)+i}"]\`), st.querySelector(\`[data-k="b\${2*i+(to.row&1)}"]\`), true);
+    } else if(to.act==='charge'){
+      // a later cell charges in one stroke: its row lunges down its column, and the sum lands
+      Sfx.play(440,.08,'triangle',.035);
+      await this.lunge(st.querySelector(\`[data-k="a\${2*(to.row>>1)}"]\`), st.querySelector(\`[data-k="b\${to.row&1}"]\`), true);
+    } else if(to.act==='clash'){
+      const o=st.querySelector(\`[data-k="o\${to.row}"]\`);
+      if(o) this.impact(o, false);
+    } else if(to.act==='cleave'){
+      if(st.querySelector('[data-k="r"]')) await this.lunge(st.querySelector('[data-k="r"]'), st.querySelector('[data-k="g"]'), false);
+      else await this.lunge(st.querySelector('[data-k="q"]'), st.querySelector('[data-k="c"]'), false);   // the divisor cleaves into the coefficient
+    } else if(to.act==='hammer'){
+      // the hammer rings on the power and knocks it up a notch
+      const e=st.querySelector('[data-k="e"]');
+      if(e){ e.classList.remove('ghost'); this.impact(e, true);
+        await this.anim(e, [{transform:'translateY(0)'},{transform:'translateY(-14px) scale(1.4)', color:'#ffb35c', offset:.4},{transform:'translateY(-4px)'}], {duration:300, easing:'ease-out'}); }
+    } else if(to.act==='quench') Sfx.play(220,.16,'sine',.04);
+    else if(to.act==='wrap' || to.act==='unveil'){
+      // a cloak drops over the inside, or lifts off it
+      Sfx.play(to.act==='wrap' ? 520 : 660,.1,'triangle',.04);
+      const el=st.querySelector('[data-k="in"]');
+      if(el) await this.anim(el, [{transform:'scaleY(1)', opacity:1},{transform:'scaleY(.1) translateY(-6px)', opacity:.2}], {duration:240, easing:'ease-in', fill:'forwards'});
+    } else if(to.act==='checkoff'){
+      // the 2x and the dx are ticked off together and fuse into du
+      Sfx.play(784,.08,'square',.035);
+      await Promise.all(['d2', 'dx'].map(k=>st.querySelector(\`[data-k="\${k}"]\`)).filter(Boolean).map(el=>this.anim(el,
+        [{transform:'scale(1)', opacity:1},{transform:'scale(1.3)', color:'#9fe0a8', offset:.4},{transform:'scale(.6)', opacity:.3}], {duration:300, easing:'ease-out', fill:'forwards'})));
+    } else if(to.act==='forge'){
+      // every power rings under the hammer at once
+      Sfx.hit();
+      await Promise.all([...st.querySelectorAll('.pow, .var')].map(el=>this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-10px) scale(1.3)', color:'#ffb35c', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'})));
+    } else if(to.act==='fireHi' || to.act==='fireLo'){
+      // a bound fires into the bracket like a bolt at the gate
+      await this.lunge(st.querySelector(\`[data-k="\${to.act==='fireHi' ? 'hi' : 'lo'}"]\`), st.querySelector('[data-k="rb"]'), to.act==='fireLo');
+    }
+    else if(to.act==='shield') Sfx.play(880,.12,'triangle',.035);
+    else if(to.act==='torch'){
+      // a torch on the diagonal flares as it is lit
+      const el=st.querySelector(\`[data-k="a\${to.at}"]\`);
+      Sfx.play(to.at ? 698 : 587,.1,'triangle',.04);
+      if(el){ this.impact(el, true); await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.35)', color:'#ffb35c', offset:.4},{transform:'scale(1)'}], {duration:300, easing:'ease-out'}); }
+    } else if(to.act==='duel'){
+      // the two slots charge each other
+      await this.lunge(st.querySelector(\`[data-k="u\${to.at}"]\`), st.querySelector(\`[data-k="v\${to.at}"]\`), true);
+    } else if(to.act==='march' || to.act==='stretch'){
+      // the second arrow's slot marches onto the first, or the scalar strikes the slot
+      await this.lunge(st.querySelector(\`[data-k="\${to.act==='march' ? 'v' : 'c'}\${to.act==='march' ? to.at : ''}"]\`), st.querySelector(\`[data-k="\${to.act==='march' ? 'u' : 'v'}\${to.at}"]\`), true);
+    } else if(to.act==='sq'){
+      // a shield grows off the slot
+      const el=st.querySelector(\`[data-k="v\${to.at}"]\`);
+      Sfx.play(to.at ? 659 : 523,.1,'triangle',.04);
+      if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.5)', color:'#ffb35c', offset:.45},{transform:'scale(1)'}], {duration:320, easing:'ease-out'});
+    } else if(to.act==='root') Sfx.play(988,.12,'sine',.04);
+    else if(to.act==='rally') Sfx.hit();
+    else if(to.act==='measure' || to.act==='temper') Sfx.play(to.act==='measure' ? 523 : 784,.12,'triangle',.04);
+    else if(to.act==='fall'){
+      // the guard's row and column are knocked down together
+      Sfx.play(300+to.at*90,.1,'triangle',.04);
+      const down=[...st.querySelectorAll('[data-k^="m"]')].filter(el=>{ const i=+el.dataset.k.slice(1); return i<3 || i%3===to.at; }).filter(el=>el.dataset.k!=='m'+to.at);
+      await Promise.all(down.map(el=>this.anim(el, [{transform:'rotate(0) translateY(0)', opacity:1},{transform:'rotate(70deg) translateY(6px)', opacity:.35}], {duration:260, easing:'ease-in', fill:'forwards'})));
+    }
+    else if(to.act==='reach'){
+      // u reaches along v: each slot of u leans into its partner
+      for(const i of [0, 1]) await this.lunge(st.querySelector(\`[data-k="u\${i}"]\`), st.querySelector(\`[data-k="v\${i}"]\`), true);
+    } else if(to.act==='ground' || to.act==='cut') Sfx.play(to.act==='cut' ? 440 : 330,.14,'sine',.04);
+    else if(to.act==='scale'){
+      // the number strikes its banner
+      await this.lunge(st.querySelector(\`[data-k="\${to.at ? 'cb' : 'ca'}"]\`), st.querySelector(\`[data-k="\${to.at ? 'vl' : 'ul'}"]\`), true);
+    }
+    else if(to.act==='shade'){
+      // the ground cleaves into the reach
+      Sfx.play(587,.12,'triangle',.04);
+      await this.lunge(st.querySelector('[data-k="nn"]'), st.querySelector('[data-k="dp"]'), false);
+    } else if(to.act==='cast'){
+      // the light drops and the count strikes v: the shadow is cast
+      Sfx.play(880,.12,'triangle',.04);
+      await this.lunge(st.querySelector('[data-k="c"]'), st.querySelector('[data-k="vl"]'), true);
+    } else if(to.act==='cross'){
+      // the gold pair slashes down, then the red pair slashes up
+      const j=(to.at+1)%3, l=(to.at+2)%3;
+      await this.lunge(st.querySelector(\`[data-k="u\${j}"]\`), st.querySelector(\`[data-k="v\${l}"]\`), true);
+      await this.lunge(st.querySelector(\`[data-k="u\${l}"]\`), st.querySelector(\`[data-k="v\${j}"]\`), false);
+    }
+    else if(to.act==='again'){
+      // the blade comes round for a second notch
+      Sfx.play(659,.08,'square',.035);
+      await Promise.all([...st.querySelectorAll('.tok')].map(el=>this.anim(el, [{transform:'translateX(0)'},{transform:'translateX(-6px)', offset:.3},{transform:'translateX(0)'}], {duration:220, easing:'ease-out'})));
+    }
+    else if(to.act==='crack'){
+      // the gate shudders: plugging in came too soon
+      Sfx.bad();
+      await this.anim(st, [{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}], {duration:320, easing:'ease-out'});
+    } else if(to.act==='split' || to.act==='leaders' || to.act==='outrun') Sfx.play(to.act==='split' ? 587 : 494,.1,'triangle',.04);
+    else if(to.act==='slash'){
+      // one blade slashes the shared factor out of the top and the bottom together
+      Sfx.hit();
+      await Promise.all(['f1', 'bf'].map(k=>st.querySelector(\`[data-k="\${k}"]\`)).filter(Boolean).map(el=>this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.25) rotate(-6deg)', color:'#ff6b6b', offset:.4},{transform:'scale(1)'}], {duration:300, easing:'ease-out'})));
+    } else if(to.act==='crush'){
+      Sfx.play(196,.18,'sine',.04);
+      const el=st.querySelector('[data-k="ba"]');
+      if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.6)', opacity:.4}], {duration:300, easing:'ease-in', fill:'forwards'});
+    }
+    else if(to.act==='twinS'){
+      // the top and the bottom take their strikes at the same moment
+      Sfx.hit();
+      await Promise.all(['nt', 'db'].map(k=>st.querySelector(\`[data-k="\${k}"]\`)).filter(Boolean).map((el, i)=>this.anim(el, [{transform:'translateY(0)'},{transform:\`translateY(\${i ? 6 : -6}px) scale(1.15)\`, color:'#f2c14e', offset:.4},{transform:'translateY(0)'}], {duration:280, easing:'ease-out'})));
+    } else if(to.act==='muster'){
+      // the next term marches up into the chest, with a coin's ring
+      Sfx.play(988,.08,'triangle',.04);
+      const el=st.querySelector(\`[data-k="t\${to.toks.filter(t=>/^t\\d$/.test(t.k) && /dim/.test(t.cls)).length-1}"]\`);
+      if(el) await this.anim(el, [{transform:'translate(0,0) scale(1)'},{transform:'translate(10px,-10px) scale(.7)', opacity:.5}], {duration:260, easing:'ease-in'});
+    } else if(to.act==='ratio' || to.act==='wall') Sfx.play(to.act==='wall' ? 392 : 523,.12,'triangle',.04);
+    else if(to.act==='flip'){
+      Sfx.play(659,.1,'square',.035);
+      const el=st.querySelector('[data-k="wb"]');
+      if(el) await this.anim(el, [{transform:'rotateX(0)'},{transform:'rotateX(180deg)'},{transform:'rotateX(360deg)'}], {duration:300, easing:'ease-in-out'});
+    } else if(to.act==='dotA'){
+      // both pairs of slots duel at once
+      Sfx.hit();
+      await Promise.all([0, 1].map(i=>this.lunge(st.querySelector(\`[data-k="u\${i}"]\`), st.querySelector(\`[data-k="v\${i}"]\`), true)));
+    } else if(to.act==='arc'){
+      // the blade sweeps the arc open to the angle
+      Sfx.play(880,.16,'triangle',.04);
+      const el=st.querySelector('[data-k="dp"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:'rotate(-25deg) scale(1.2)', color:'#f2c14e', offset:.5},{transform:'rotate(0deg)'}], {duration:320, easing:'ease-out'});
+    } else if(to.act==='pour' || to.act==='sand') Sfx.play(to.act==='pour' ? 392 : 466,.12,'triangle',.04);
+    else if(to.act==='level'){
+      // the sand pours down and lies flat
+      Sfx.play(330,.18,'sine',.04);
+      const el=st.querySelector('[data-k="st"]');
+      if(el) await this.anim(el, [{transform:'translateY(0) scaleY(1)'},{transform:'translateY(4px) scaleY(.7)', offset:.5},{transform:'translateY(0) scaleY(1)'}], {duration:300, easing:'ease-out'});
+    } else if(to.act==='repeat') Sfx.play(587,.12,'triangle',.04);
+    else if(to.act==='scoutS'){
+      // the scout looks about and reads the ground's slope
+      Sfx.play(659,.08,'triangle',.035);
+      const el=st.querySelector('[data-k="py"]');
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-5px)', offset:.5},{transform:'translateY(0)'}], {duration:220, easing:'ease-out'});
+    } else if(to.act==='stepS'){
+      // a footstep along the slope
+      Sfx.play(392,.06,'square',.03);
+      const el=st.querySelector('[data-k="sl"]');
+      if(el) await this.anim(el, [{transform:'translate(0,0)'},{transform:'translate(8px,-6px) scale(.8)', opacity:.4}], {duration:240, easing:'ease-in'});
+    } else if(to.act==='blades'){
+      // both blades cross the matrix at once, and the guard's value lands
+      Sfx.play(523,.1,'square',.035);
+      const mx=st.querySelector('.skMx');
+      if(mx) for(const [pe, from] of [['::before', 'inset(0 100% 100% 0)'], ['::after', 'inset(100% 100% 0 0)']]){
+        try{ await this.anim(mx, [{clipPath:from},{clipPath:'inset(0 0 0 0)'}], {duration:220, easing:'ease-in', pseudoElement:pe}); }catch(e){}
+      }
+      const g=st.querySelector('[data-k="g"]');
+      if(g) this.impact(g, false);
+    } else if(to.act==='don' || to.act==='notch'){
+      // the lit entries turn about: a column puts on its disguise, or the diagonal loses a λ
+      Sfx.play(to.act==='don' ? 698 : 349,.1,'triangle',.04);
+      const lit=to.toks.filter(t=>/gold/.test(t.cls)).map(t=>st.querySelector(\`[data-k="\${t.k}"]\`)).filter(Boolean);
+      await Promise.all(lit.map(el=>this.anim(el, [{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)', offset:.5},{transform:'rotateY(0deg)'}], {duration:300, easing:'ease-in-out'})));
+    } else if(to.act==='stack') Sfx.play(587,.1,'triangle',.04);
+    else if(to.act==='shorten') Sfx.play(466,.1,'triangle',.04);
+    else if(to.act==='echo') Sfx.play(392,.14,'sine',.035);
+    else if(to.act==='compassX' || to.act==='settleX' || to.act==='compassY' || to.act==='settleY'){
+      // the compass needle swings to each slope in turn, then settles on its number
+      const y=to.act==='compassY' || to.act==='settleY', set=to.act.startsWith('settle');
+      Sfx.play(set ? 659 : 440, .08, 'triangle', .035);
+      const el=st.querySelector(\`[data-k="g\${y ? 1 : 0}"]\`);
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:\`rotate(\${set ? 0 : y ? -12 : 12}deg) scale(\${set ? 1.15 : 1})\`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='gradD' || to.act==='lenD' || to.act==='duelD' || to.act==='tempD'){
+      // the compass is read, the path is paced out, the two clash and the length tempers the blow
+      Sfx.play({gradD:440, lenD:523, duelD:587, tempD:784}[to.act], .1, 'triangle', .035);
+      if(to.act==='duelD') await this.lunge(st.querySelector('[data-k="gl"]'), st.querySelector('[data-k="vl"]'), true);
+      else if(to.act==='tempD') await this.lunge(st.querySelector('[data-k="dn"]'), st.querySelector('[data-k="dv"]'), false);
+    }
+    else if(to.act==='bendS1' || to.act==='bendS2' || to.act==='bendZ' || to.act==='bendX'){
+      // each strike knocks the powers down; at the level the line tilts one way and then the other
+      Sfx.play({bendS1:523, bendS2:587, bendZ:392, bendX:659}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="bd"]');
+      if(el) await this.anim(el, to.act==='bendZ' ? [{transform:'skewX(0deg)'},{transform:'skewX(-10deg)', offset:.33},{transform:'skewX(10deg)', offset:.66},{transform:'skewX(0deg)'}]
+        : [{transform:'translateY(0)'},{transform:'translateY(-5px)', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='grind'){
+      // the shadow is ground off u₂ in a shower of sparks, and the square blade is left
+      Sfx.play(784,.06,'square',.03);
+      await this.lunge(st.querySelector('[data-k="sl"]'), st.querySelector('[data-k="ul"]'), false);
+      Sfx.play(988,.08,'triangle',.035);
+    }
+    else if(to.act==='ratioW' || to.act==='wardW' || to.act==='rootW'){
+      // the ward circle is drawn: the line pulses out like a ring
+      Sfx.play({ratioW:392, wardW:523, rootW:659}[to.act],.1,'sine',.035);
+      const el=st.querySelector('[data-k="wc"]');
+      if(el) await this.anim(el, [{transform:'scale(1)', borderRadius:'50%'},{transform:'scale(1.08)', offset:.5},{transform:'scale(1)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='chord' || to.act==='slopeC' || to.act==='match' || to.act==='solveC' || to.act==='pick'){
+      // the chord is stretched, and the lance swings round until it lies parallel to it
+      Sfx.play({chord:294, slopeC:349, match:440, solveC:523, pick:659}[to.act],.08,'triangle',.035);
+      const el=st.querySelector('[data-k="pl"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:\`rotate(\${to.act==='match' ? -8 : 4}deg)\`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='weigh' || to.act==='balance'){
+      // the scale tips, then settles level
+      Sfx.play(to.act==='weigh' ? 330 : 494,.12,'triangle',.04);
+      const el=st.querySelector('[data-k="rk"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:\`rotate(\${to.act==='weigh' ? -6 : 6}deg)\`, offset:.4},{transform:'rotate(0deg)'}], {duration:320, easing:'ease-out'});
+    }
+    else if(to.act==='aim' || to.act==='hold'){
+      // the arrow charges the matrix; it lands on zero, or holds its line and stretches
+      Sfx.play(to.act==='hold' ? 784 : 330,.12,'triangle',.04);
+      for(const i of [0, 1]){ const o=st.querySelector(\`[data-k="o\${i}"]\`); if(o) this.impact(o, to.act==='aim'); }
+    } else if(to.act==='plant' || to.act==='aimL' || to.act==='rideL' || to.act==='rise'){
+      // the lance is planted, levelled and ridden: a step of hoofbeats and a lift for the rise
+      Sfx.play({plant:262, aimL:330, rideL:392, rise:523}[to.act],.08,'triangle',.035);
+      const el=st.querySelector('[data-k="ln"]');
+      if(el) await this.anim(el, [{transform:'translateX(0)'},{transform:to.act==='rise' ? 'translateY(-6px)' : 'translateX(6px)', offset:.5},{transform:'translate(0,0)'}], {duration:240, easing:'ease-out'});
+    }
+    else if(to.act==='burst'){
+      Sfx.bad();
+      await this.anim(st, [{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'scale(1)'}], {duration:340, easing:'ease-out'});
+    }
+    else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
+    else if(to.act==='swing'){
+      // the two entries off the diagonal swing across the mirror at once
+      Sfx.play(988,.12,'sine',.04);
+      const p=st.querySelector('[data-k="a1"]'), q=st.querySelector('[data-k="a2"]');
+      await Promise.all([this.lunge(p, q, true), this.lunge(q, p, true)]);
+    }
+    else if(to.act==='mirror'){
+      // the power meets the mirror and comes back as itself
+      Sfx.play(988,.12,'sine',.04);
+      await Promise.all([...st.querySelectorAll('.tok')].map(el=>this.anim(el, [{transform:'scaleX(1)', filter:'brightness(1)'},
+        {transform:'scaleX(-1)', filter:'brightness(1.8)', offset:.5},{transform:'scaleX(1)', filter:'brightness(1)'}], {duration:520, easing:'ease-in-out'})));
+    } else if(to.act==='turn'){
+      // the wheel turns a quarter: the name spins over like a dial
+      const f=st.querySelector('[data-k="fn"]');
+      Sfx.play(587,.09,'triangle',.04);
+      if(f) await this.anim(f, [{transform:'rotateX(0) scale(1)'},{transform:'rotateX(90deg) scale(1.2)'}], {duration:220, easing:'ease-in', fill:'forwards'});
+    }
+    else if(to.hit){
+      // a factor is struck where it sits: it flares, and its slope takes its place
+      const ins=[...st.querySelectorAll(\`[data-k^="\${to.hit}"]\`)];
+      if(ins.length) this.impact(ins[Math.floor(ins.length/2)], true);
+      await Promise.all(ins.map(el=>this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-7px) scale(1.15)', color:'#fff6c8', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'})));
+    } else if(to.act==='outer') Sfx.play(440,.1,'triangle',.04);
+    else if(to.act==='banish') Sfx.play(300,.12,'triangle',.04);
+    else if(to.act==='cloak'){
+      // a cloak drops over each x before the value is lifted out from under it
+      Sfx.play(520,.1,'triangle',.04);
+      await Promise.all([...st.querySelectorAll('.var')].map(el=>this.anim(el,
+        [{transform:'scaleY(1)', opacity:1},{transform:'scaleY(.1) translateY(-6px)', opacity:.2}],
+        {duration:240, easing:'ease-in', fill:'forwards'})));
+    } else if(to.act==='fuse') Sfx.play(740,.08,'square',.035);
+    await this.morph(st, to);
+    if(to.act==='blow') await this.blow(st);
+  },
+  // a symbol draws back and lunges in an arc into another, which takes the clash
+  async lunge(e, c, small){
+    if(!e || !c) return;
+    const a=e.getBoundingClientRect(), b=c.getBoundingClientRect();
+    const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+    e.classList.remove('ghost');   // a hidden power lights up as it is used
+    await this.anim(e, [
+      {transform:'translate(0,0) scale(1)'},
+      {transform:'translate(2px,-12px) scale(1.25) rotate(14deg)', offset:.25},
+      {transform:\`translate(\${dx*.5}px,\${dy-30}px) scale(1.2) rotate(-25deg)\`, offset:.6},
+      {transform:\`translate(\${dx}px,\${dy}px) scale(.7)\`}
+    ], {duration:small?340:420, easing:'ease-in', fill:'forwards'});
+    this.impact(c, small);
+  },
+  // the clash: sparks, a jolt of the stage and a sound, the bigger for a real power
+  impact(el, small){
+    const host=document.getElementById('strike');
+    if(!host) return;
+    if(small) Sfx.play(660,.08,'square',.04); else Sfx.hit();
+    Haptic.tap();
+    const h=host.getBoundingClientRect(), b=el.getBoundingClientRect();
+    const x=b.left+b.width/2-h.left, y=b.top+b.height/2-h.top;
+    for(let i=0;i<(small?6:12);i++){
+      const p=document.createElement('span'), a=Math.random()*Math.PI*2, d=(small?16:28)+Math.random()*26;
+      p.className='skSpark'; p.style.left=x+'px'; p.style.top=y+'px';
+      host.appendChild(p);
+      this.anim(p, [{transform:'translate(0,0) scale(1)', opacity:1},
+        {transform:\`translate(\${Math.cos(a)*d}px,\${Math.sin(a)*d}px) scale(.2)\`, opacity:0}],
+        {duration:420+Math.random()*200, easing:'ease-out'}).then(()=>p.remove());
+    }
+    this.anim(document.getElementById('skStage'), [{transform:'translate(0,0)'},{transform:'translate(-4px,1px)'},
+      {transform:'translate(3px,-1px)'},{transform:'translate(-2px,0)'},{transform:'translate(0,0)'}], {duration:small?120:180});
+  },
+  /* Move every token from where it was to where it now sits (FLIP): one whose
+     number changed pops out with a squash and stretch, a new one grows in,
+     and one that is gone drifts off as embers. */
+  async morph(st, to){
+    const host=document.getElementById('strike'), h=host.getBoundingClientRect(), first={};
+    st.querySelectorAll('[data-k]').forEach(el=>{ first[el.dataset.k]={r:el.getBoundingClientRect(), t:el.textContent}; });
+    st.innerHTML=this.html(to); st.classList.toggle('glow', to.act==='blow');
+    st.setAttribute('aria-label', this.text(to));
+    const all=[], seen=new Set(), size=getComputedStyle(st).fontSize;
+    st.querySelectorAll('[data-k]').forEach(el=>{
+      const k=el.dataset.k, f=first[k]; seen.add(k);
+      if(!f){ all.push(this.anim(el, [{opacity:0, transform:'scale(.4)'},{opacity:1, transform:'scale(1.15)', offset:.7},
+        {opacity:1, transform:'scale(1)'}], {duration:320, easing:'ease-out'})); return; }
+      const r2=el.getBoundingClientRect(), dx=f.r.left-r2.left, dy=f.r.top-r2.top;
+      if(f.t!==el.textContent) all.push(this.anim(el, [
+        {transform:\`translate(\${dx}px,\${dy}px) scale(1.7,.6)\`, color:'#fff6c8'},
+        {transform:'translate(0,0) scale(.85,1.25)', offset:.45},
+        {transform:'translate(0,0) scale(1.08,.95)', offset:.75},
+        {transform:'translate(0,0) scale(1)'}], {duration:440, easing:'ease-out'}));
+      else if(dx || dy) all.push(this.anim(el, [{transform:\`translate(\${dx}px,\${dy}px)\`},{transform:'translate(0,0)'}],
+        {duration:300, easing:'cubic-bezier(.2,.8,.3,1)'}));
+    });
+    for(const k in first) if(!seen.has(k)){
+      const f=first[k], em=document.createElement('span');
+      em.className='skEmber'; em.textContent=f.t; em.style.fontSize=size;
+      em.style.left=(f.r.left-h.left)+'px'; em.style.top=(f.r.top-h.top)+'px';
+      host.appendChild(em);
+      all.push(this.anim(em, [{opacity:1, transform:'translate(0,0) rotate(0)'},
+        {opacity:0, transform:\`translate(\${Math.random()*20-10}px,-34px) rotate(\${Math.random()*40-20}deg) scale(.7)\`}],
+        {duration:520, easing:'ease-out'}).then(()=>em.remove()));
+    }
+    await Promise.all(all);
+  },
+  // the finished slope flies at the foe as the hit; on a miss the foe turns it back
+  async blow(st){
+    const r=this.run, sc=document.getElementById('scene');
+    if(!r || !sc) return;
+    const a=st.getBoundingClientRect(), c=sc.getBoundingClientRect();
+    const fx=c.left+c.width*(610/W), fy=c.top+c.height*(230/H), kx=c.left+c.width*(190/W);
+    const fly=document.createElement('div');
+    fly.className='skFly'; fly.textContent=this.text(r.B[r.B.length-1]);
+    document.body.appendChild(fly);
+    const fr=fly.getBoundingClientRect(), x0=a.left+a.width/2-fr.width/2, y0=a.top+a.height/2-fr.height/2;
+    fly.style.left=x0+'px'; fly.style.top=y0+'px';
+    const at=(x,y,s)=>\`translate(\${x-(x0+fr.width/2)}px,\${y-(y0+fr.height/2)}px) scale(\${s})\`;
+    try{
+      await this.anim(fly, [{transform:'translate(0,0) scale(1)'},
+        {transform:at((x0+fx)/2, Math.min(y0,fy)-40, .8), offset:.55},
+        {transform:at(fx,fy,.35)}], {duration:520, easing:'ease-in', fill:'forwards'});
+      if(r.ok){
+        Anim.burst(610,230,'#ffd479',22); Anim.ring(610,230,'#ffd479',10,80,5);
+        Anim.freeze(.06); Anim.punch(610,230,1.05); Sfx.hit(); Haptic.hit();
+      } else {
+        Anim.ring(610,230,'#9fd0ff',10,60,4); Sfx.play(880,.08,'square',.04);
+        await this.anim(fly, [{transform:at(fx,fy,.35)},{transform:at(kx,fy+20,.35), opacity:.7}],
+          {duration:360, easing:'ease-out', fill:'forwards'});
+        Anim.ring(190,250,'#ff6b6b',10,60,4); Sfx.hurt(); Haptic.hurt();
+      }
+    } finally { fly.remove(); }
+  }
+};
+
 /* ------------------------------- questions -------------------------------- */
 /* A distractor is either a bare string or [text, "the mistake it represents"].
    The tagged ones let the game name the error a player actually made. */
@@ -8721,7 +10378,8 @@ function buildQuestion(key, diff){
     // one piece, the ladder it breaks into, its one-card summary, a figure
     // spec, and how the answer may be constructed rather than chosen.
     complexity:p.complexity, motes:p.motes, codex:p.codex || RULES[key],
-    fig:p.fig, figAnswer:p.figAnswer, input:p.input
+    fig:p.fig, figAnswer:p.figAnswer, input:p.input,
+    strike:p.strike   // the worked answer as moving symbols, where the topic has one
   };
 }
 
@@ -14733,10 +16391,11 @@ const Battle = {
       Parry.line(!inRite && this.parried)+
       Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
-      \`<div>\${st.ex}</div>\`+ rule +
+      Strike.panel(st, ok, inRite)+ rule +
       \`<div id="afig"></div>\`+
       \`<button class="btn gold" style="margin-top:10px" id="contBtn">\${inRite?'Next step ▶':'Continue ▶'}</button>\`;
     Figure.render(st.figAnswer || (st===this.cur ? this.cur.figAnswer : null), document.getElementById('afig'));
+    Strike.mount();   // the worked answer's beats, one tap each
     const btn=document.getElementById('contBtn');
     btn.onclick=()=>{ btn.onclick=null; btn.disabled=true; this.afterTurn(); };
     this.revealScroll(e);
@@ -22187,7 +23846,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧵 Arc Length Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Lay straight chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double the chords and watch the total climb toward the true length, ∫ √(1 + f′²) dx, and measure π/2 with nothing but right triangles. Then turn it round: see a curve, and pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Lay chords along a line, a cubic and a quarter circle, measure each by Pythagoras, and add them up. Double them and watch the total climb to the true length, ∫ √(1 + f′²) dx, and measure π/2 with right triangles alone. Then turn it round: see a curve, and pick which of four integrals is its length. Or call it: see four curves, each with an integral claimed as its length, and say whether each claim is longer than the curve, exact, or shorter. Or find the slip in a length set up.</div>
          <button class="btn sm" id="tomeArcLen" style="width:auto;margin-top:8px" onclick="ArcLen.open()">Open the arc length workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -51260,6 +52919,115 @@ const ArcTurn = {
     return out;
   }
 };
+/* ---------- Find the slip: a curve's length set up in four lines ----------
+   The arc length workshop's fourth mode. A curve f(x) = c·xᵖ and an interval,
+   and its length set up in four lines: f′ found, f′ squared, the 1 added,
+   and the root taken under the integral, with the length worked out to two
+   places. One line has a slip people make, and every line after it follows
+   from it: the power left where it was, the number squared but not the
+   power, the 1 dropped, or the root left off. Tap the line that goes wrong.
+   A line that holds is shut and says why; the slip found is named and put
+   right, with the length. Nothing is saved, and there is no clock. */
+const ArcSlip = {
+  SLIPS:['noLow','coefOnly','noOne','noRoot'],
+  RULE:'A tiny step along y = f(x) runs dx and rises f′(x) dx, so by Pythagoras it is √(1 + f′(x)²) dx long, and the length from a to b is ∫ₐᵇ √(1 + f′(x)²) dx. Find f′, square all of it, add 1 and take the root. The length is set up line by line, and one line has a slip, and every line after it follows from it. Tap the line that goes wrong.',
+  MAX:300,
+  at(s){ return {noLow:0, coefOnly:1, noOne:2, noRoot:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d*d, E=s==='coefOnly' ? q : 2*q, one=s!=='noOne', root=s!=='noRoot';
+    const g=x=>{ const u=(one?1:0)+K*x**E; return root ? Math.sqrt(u) : u; };
+    // Simpson's rule with 2000 strips: far finer than the two places shown
+    const N=2000, h=(S.b-S.a)/N; let sum=g(S.a)+g(S.b);
+    for(let i=1;i<N;i++) sum+=(i%2 ? 4 : 2)*g(S.a+i*h);
+    return {d, q, K, E, one, root, V:sum*h/3};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  two(v){ return neg(Number(v.toFixed(2))).replace(/^(−?\\d+)$/,'$1.00').replace(/^(−?\\d+\\.\\d)$/,'$10'); },
+  ok(S){
+    const c=this.carry(S), r=this.carry(this.right(S));
+    if(c.V>this.MAX || r.V>this.MAX) return false;
+    return this.two(c.V)!==this.two(r.V);                               // the slip lands on another length
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [c,p]=ArcPick.CURVES[R.i(0,ArcPick.CURVES.length-1)], a=R.i(0,1), S={c, p, a, b:a+R.i(1,2), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return Object.assign({}, this.SPARE[s], {slip:s});
+  },
+  SPARE:{noLow:{c:1,p:2,a:0,b:1}, coefOnly:{c:1,p:2,a:0,b:2}, noOne:{c:1,p:3,a:0,b:1}, noRoot:{c:1,p:2,a:0,b:1}},
+  same(A,B){ return [A.c,A.p,A.a,A.b].join()===[B.c,B.p,B.a,B.b].join(); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  t(k,e){ return ArcPick.term(k,e); },
+  ends(S){ return \`∫\${ArcPick.SB[S.a]}\${sup(S.b)}\`; },
+  l1(S,v){ return \`f′(x) = \${this.t(v.d,v.q)}\`; },
+  l2(S,v){ return \`f′(x)² = (\${this.t(v.d,v.q)})² = \${this.t(v.K,v.E)}\`; },
+  l3(S,v){ return \`1 + f′(x)² = \${v.one ? '1 + ' : ''}\${this.t(v.K,v.E)}\`; },
+  l4(S,v){ const u=(v.one ? '1 + ' : '')+this.t(v.K,v.E);
+    return \`L = \${this.ends(S)} \${v.root ? \`√(\${u})\` : \`(\${u})\`} dx ≈ \${this.two(v.V)}\`; },
+  lines(S){ const v=this.carry(S); return [this.l1(S,v), this.l2(S,v), this.l3(S,v), this.l4(S,v)]; },
+  holds(S,i){
+    const L=this.lines(S);
+    if(i===0) return \`Line 1 holds: f(x) = \${ArcPick.fs(S)} brings the \${S.p} down in front and lowers the power by one: \${L[0]}.\`;
+    if(i===1) return \`Line 2 holds: squaring squares the number and doubles the power: \${L[1]}.\`;
+    if(i===2) return \`Line 3 holds: it keeps the 1 that the run dx brings: \${L[2]}.\`;
+    return \`Line 4 holds: each step is √(1 + f′(x)²) dx long, root and all: \${L[3]}.\`;
+  },
+  named(S){
+    const R_=this.right(S), r=this.carry(R_);
+    if(S.slip==='noLow') return \`Line 1 is the slip: it leaves the power at \${S.p}. f(x) = \${ArcPick.fs(S)} brings the \${S.p} down and lowers the power to \${S.p-1}, so \${this.l1(R_,r)}.\`;
+    if(S.slip==='coefOnly') return \`Line 2 is the slip: it squares the number but not the power. Squaring doubles the power too, so \${this.l2(R_,r)}.\`;
+    if(S.slip==='noOne') return \`Line 3 is the slip: it drops the 1. A step runs dx across as well as f′(x) dx up, so \${this.l3(R_,r)}.\`;
+    return \`Line 4 is the slip: it leaves off the root. Each step is √(1 + f′(x)²) dx long, so \${this.l4(R_,r).replace(/ ≈ .*$/,'')}.\`;
+  },
+  worked(S){ return \`\${this.named(S)} Done right, the curve is about \${this.two(this.carry(this.right(S)).V)} long. Here is a new curve.\`; },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('ARC MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    ArcLen.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="alsQ" style="text-align:center;font-size:16px;margin-bottom:2px">How long is the curve f(x) = \${ArcPick.fs(S)}, from x = \${S.a} to x = \${S.b}?</div>\`;
+    out+=\`<div id="alsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="ArcSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="alsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The arc length workshop: measuring a curve with chords ----------
    Lay straight chords along a curve, measure each one by Pythagoras,
    √(run² + rise²), and add them up. A line (3/4)x from 0 to 4, the cubic
@@ -51362,11 +53130,11 @@ const ArcLen = {
   tab:'hand', // chords by hand, or which integral
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length'],['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter']]
+    document.getElementById('arcwTab').innerHTML=[['hand','🧵 Lay chords by hand','Lay chords along a curve by hand and measure them'],['pick','🎯 Which integral?','See a curve, and pick which of four integrals is its length'],['turn','📏 Longer or shorter?','See four curves, each with an integral claimed as its length, and call whether each claim is longer, exact, or shorter'],['slip','🔎 Find the slip','See a curve\\'s length set up in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="ArcLen.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['arcwSets','arcwFig','arcwMoveRow','arcwRead','arcwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : ArcTurn.html();
+    document.getElementById('alqBox').innerHTML=!pick ? '' : this.tab==='pick' ? ArcPick.html() : this.tab==='turn' ? ArcTurn.html() : ArcSlip.html();
     if(pick) return;
     document.getElementById('arcwSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="ArcLen.pick(\${i})" aria-label="Measure \${s.name}">\${s.btn}</button>\`).join('');

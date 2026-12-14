@@ -32,7 +32,7 @@ const win = async (t) => {
       Combat.strike = cs;
     }, i);
     await sleep(1200);
-    await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+    await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
     await sleep(400);
   }
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);

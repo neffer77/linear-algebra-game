@@ -43,7 +43,7 @@ const answer = (t, right) => t.ev(right => {
   Battle.answer(null, right ? Battle.cur.a : (wrong || '✗'));
   Combat.strike = cs; Combat.foeHit = fh;
   for (const [m, f] of held) m.bonus = f;
-  const b = document.querySelector('#explain button'); if (b) b.click();
+  const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click();
   return { bonus, lost: hp - Game.s.hp };
 }, right);
 /* The killing blow; then the victory card and the gold it paid. */
@@ -57,7 +57,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1200);
-  await t.ev(() => { Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);
   await t.ev(() => { if (document.getElementById('chest').classList.contains('on')) document.getElementById('cbtn').click(); else if (Chest.pending) Chest.close(); });

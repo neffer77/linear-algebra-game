@@ -30,7 +30,7 @@ module.exports = {
     }, right);
     const next = async () => {
       await sleep(1300);
-      await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+      await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
       await sleep(500);
     };
     await t.ev(() => {

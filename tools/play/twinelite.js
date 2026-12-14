@@ -24,7 +24,7 @@ const fell = async (t, last) => {
     Combat.strike = cs;
   }, last);
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 const TELE = '👯 Twinned: its twin has stepped in at half health. Fell this one and the fight is won.';

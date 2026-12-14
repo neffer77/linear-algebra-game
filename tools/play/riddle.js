@@ -32,7 +32,7 @@ const answer = async (t) => {
     Combat.strike = cs;
   });
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* A clean win, so a chest is sure, with its find drawn at the rarity given;
@@ -48,7 +48,7 @@ const win = async (t, rar) => {
     Combat.strike = cs;
   }, rar);
   await sleep(1400);
-  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);   // the chest opens a beat after the card
   return look(t);

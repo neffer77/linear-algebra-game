@@ -34,7 +34,7 @@ const win = async (t) => {
       Combat.strike = cs;
     }).catch(() => null);
     await sleep(1200);
-    await t.ev(() => { Game.s.hp = 1000; const b = document.querySelector('#explain button'); if (b) b.click(); });
+    await t.ev(() => { Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
     for (let j = 0; j < 12 && await t.screen() !== 's-result'; j++) await sleep(250);
   }
   await sleep(1800);

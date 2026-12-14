@@ -36,7 +36,7 @@ const answer = async (t, right) => {
   }, right);
   await sleep(700);
   const line = await t.ev(() => document.getElementById('parryLine') ? document.getElementById('parryLine').innerText : null);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return Object.assign(r, { line }, await t.ev(() => ({ combo: Battle.combo, after: document.getElementById('comboTxt').textContent })));
 };

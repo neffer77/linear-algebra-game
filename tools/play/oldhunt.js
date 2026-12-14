@@ -23,7 +23,7 @@ const answer = async (t, right) => {
     return { old, p: h.p, held: Game.s.bounties.includes(h), gold: Game.s.gold };
   }, right);
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return r;
 };

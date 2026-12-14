@@ -47,7 +47,7 @@ const answer = async (t, right) => {
     return { bonus, lost: hp - Game.s.hp };
   }, right);
   await sleep(700);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
   return r;
 };

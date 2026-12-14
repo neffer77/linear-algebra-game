@@ -1,83 +1,13 @@
-{
-  "change": "Find the slip in the diagonal workshop",
-  "mutations": [
-    {
-      "name": "diagslip: parts and swap at each other's line",
-      "find": "at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },",
-      "replace": "at(s){ return {parts:1, swap:0, times:2, rows:3}[s]; },",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the parts slip swaps nothing",
-      "find": "const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;",
-      "replace": "const a=S.a, b=S.b;",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the swap slip pairs nothing wrong",
-      "find": "const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;",
-      "replace": "const L1=S.l1, L2=S.l2;",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: powers multiplied always",
-      "find": "const pw=l=>s==='times' ? S.n*l : l**S.n,",
-      "replace": "const pw=l=>S.n*l,",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the parts put back along the rows always",
-      "find": "const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];",
-      "replace": "const W=[c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]];",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: a slip may land on the right vector",
-      "find": "    return c.W.join()!==r.W.join();                                     // the slip lands on another vector",
-      "replace": "    return true;",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the same slip twice in a row",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: line 2 drops the power",
-      "find": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}${this.e(S)}·p₁",
-      "replace": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}·p₁",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: line 4 drops the second vector",
-      "find": "return `= ${neg(v.c1)}·${this.vs(A)} + ${this.pn(v.c2)}·${this.vs(B)} = ${this.vs(v.W)}`; },",
-      "replace": "return `= ${neg(v.c1)}·${this.vs(A)} = ${this.vs(v.W)}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the question shows the wrong eigenvalue for p₂",
-      "find": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l2)}. What is",
-      "replace": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l1)}. What is",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the banner never comes",
-      "find": "Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
-      "replace": "UI.toast('found');",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: the slip is not put right",
-      "find": "return `${this.named(S)} Done right, ${this.An(S)} = ${this.vs(r.W)}. Here is a new one.`;",
-      "replace": "return `${this.named(S)} Here is a new one.`;",
-      "run": "verify"
-    },
-    {
-      "name": "diagslip: a line that holds is not shut",
-      "find": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
-      "run": "verify"
-    }
-  ]
-}
+{"change":"Turning Bend",
+"mutations":[
+{"name":"the bend stops at the first strike","find":"const {t}=s, d1=dPoly(t), d2=dPoly(d1), [[A], [B]]=d2","replace":"const {t}=s, d1=dPoly(t), d2=dPoly(t), [[A], [B]]=d2","run":"verify"},
+{"name":"the root keeps the constant's sign","find":"[[A], [B]]=d2, x0=-B/A, tk=","replace":"[[A], [B]]=d2, x0=B/A, tk=","run":"verify"},
+{"name":"the solve moves the constant without its sign","find":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(-B)}`)","replace":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(B)}`)","run":"verify"},
+{"name":"the level beat is skipped","find":"      {act:'bendZ', toks:tk(`${poly(d2)} = 0`)","replace":"      {act:'bendS2', toks:tk(`${poly(d2)} = 0`)","run":"verify"},
+{"name":"the bend reads as f′","find":"{act:'bendS2', toks:tk(`f″ = ${poly(d2)}`)","replace":"{act:'bendS2', toks:tk(`f′ = ${poly(d2)}`)","run":"verify"},
+{"name":"the solve why divides the wrong way","find":"so x = ${neg(-B)} ÷ ${par(A)} = ${neg(x0)}.`},","replace":"so x = ${par(A)} ÷ ${neg(-B)} = ${neg(x0)}.`},","run":"verify"},
+{"name":"the level why names the wrong slope","find":"f″ is a straight line with slope ${neg(A)}, so","replace":"f″ is a straight line with slope ${neg(B)}, so","run":"verify"},
+{"name":"the blow answers with the slope","find":"{act:'blow', toks:tk(`x = ${neg(x0)}`, 'num gold')","replace":"{act:'blow', toks:tk(`x = ${neg(-x0)}`, 'num gold')","run":"verify"},
+{"name":"the generator stops posting the bend","find":"    strike:{kind:'bend', t},   // the turning bend\n","replace":"","run":"verify"},
+{"name":"the panel skips the turning bend","find":"s.kind==='bend' ? this.bend(s) : ","replace":"","run":"verify"}
+]}

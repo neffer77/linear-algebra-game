@@ -65,10 +65,22 @@ async function until(page, fn, ms) {
   return false;
 }
 
-const build = page => page.evaluate(() => {
-  const m = document.querySelector('meta[name="test-build"]');
-  return m ? m.content : null;
-});
+/* The game reloads itself when a worker first takes control, so a read can
+   land in the middle of that reload. Wait for the new page and read again. */
+async function build(page) {
+  for (let i = 0; ; i++) {
+    try {
+      return await page.evaluate(() => {
+        const m = document.querySelector('meta[name="test-build"]');
+        return m ? m.content : null;
+      });
+    } catch (e) {
+      if (i >= 5 || !/context was destroyed|navigat/i.test(e.message)) throw e;
+      await page.waitForLoadState('load').catch(() => {});
+      await sleep(200);
+    }
+  }
+}
 const barOn = () => document.getElementById('updateBar').classList.contains('on');
 const controlled = () => !!navigator.serviceWorker.controller;
 const waiting = () => navigator.serviceWorker.getRegistration().then(r => !!(r && r.waiting));

@@ -143,7 +143,7 @@ module.exports = {
       });
       await answer(t, true);
       await sleep(1400);                       // the killing blow settles, then the knight steps on
-      await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+      await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
       for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
       return t.ev(() => Battle.paid);
     };

@@ -49,7 +49,7 @@ module.exports = {
       Combat.strike = cs; Combat.foeHit = fh;
     });
     await sleep(900);
-    await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+    await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
     await sleep(400);
     await t.ev(() => { Battle.rite = null; Battle.lesson = null; Battle.renderStep(); });
     r = await look(t);

@@ -30,7 +30,7 @@ const answer = async (t, right) => {
     Combat.strike = cs; Combat.foeHit = fh;
   }, right);
   await sleep(900);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
 /* The killing blow; then the victory card. Returns the gold it paid and the fight's best streak. */
@@ -43,7 +43,7 @@ const finish = async (t) => {
     Combat.strike = cs;
   });
   await sleep(1400);
-  await t.ev(() => { const b = document.querySelector('#explain button'); if (b) b.click(); });
+  await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(600);
   await t.ev(() => { const b = document.getElementById('cbtn'); if (b) b.click(); else if (Chest.pending) Chest.close(); });
