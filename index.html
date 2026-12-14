@@ -21359,6 +21359,34 @@ const ArenaBoon = {
   /* The boons in the fight. Between waves the card named the boons held,
      and the fight itself said nothing of them. The line under the scene now
      shows each by its mark, a repeat counted, in an Arena fight only. */
+  /* Where a boon leaves the run. A boon that moves one of the run's numbers
+     says on its button where that number stands now and where taking it
+     leaves it, read off the run's own mods (twice over for a golden one),
+     so a third Whetstone reads as what it is: ×1.50 → ×1.75. Boons that
+     fill a pouch or the health bar say nothing more. Nothing is saved. */
+  AFTER:{
+    Whetstone:{k:'dmg', d:.25}, 'Glass Edge':{k:'dmg', d:.5}, Bulwark:{k:'def', d:7}, Fury:{k:'crit', d:.12},
+    Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}
+  },
+  after(b, mods){
+    const a=b && this.AFTER[b.nm];
+    if(!a || !mods || typeof mods[a.k]!=='number') return '';
+    const now=mods[a.k], then=now+a.d*(b.golden?2:1), pc=x=>Math.round(x*100)+'%';
+    switch(a.k){
+      case 'dmg': return `blade ×${now.toFixed(2)} → ×${then.toFixed(2)}`;
+      case 'gold': return `gold ×${now.toFixed(2)} → ×${then.toFixed(2)}`;
+      case 'def': return `defence +${now} → +${then}`;
+      case 'crit': return `critical chance +${pc(now)} → +${pc(then)}`;
+      case 'charge': return `wind-up +${now} → +${then} ${then===1?'turn':'turns'}`;
+      case 'leech': return `heals ${pc(now)} → ${pc(then)} a right answer`;
+    }
+    return '';
+  },
+  afterHtml(b, mods){
+    const t=this.after(b, mods);
+    return t ? `<span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>${t}</span>` : '';
+  },
+
   /* A golden boon. One draft in four gilds one of its boons at random: the
      same boon taken twice over at once, said on its button and counted twice
      wherever the run's boons are named. A boon taken once (Momentum) and one
@@ -21647,7 +21675,7 @@ const Arena = {
         <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
         ${d.map((b,i)=>`<button class="btn"${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(${i})">
           <span style="font-size:18px">${b.ic}</span> <b>${b.golden?'✨ Golden ':''}${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span></button>`).join('')}
+          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}</button>`).join('')}
         ${this.rerolled?'':`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>`}
       </div>`;
   },

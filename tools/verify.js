@@ -9842,6 +9842,23 @@ const arenaBoonNotes = (() => {
       want(T.taken.join() === 'Fury,Whetstone,Whetstone' && Ar.mods.dmg === 1.5 && T.went && T.pending === null && T.said === '⚔️ Golden Whetstone claimed, twice over.', 'gold taken', T.taken.join() + ' ' + Ar.mods.dmg + ' ' + T.said);
       T.taken = []; T.pending = [B('Fury')]; T.take(0); want(T.taken.join() === 'Fury' && T.said === '🔥 Fury claimed.', 'plain taken', T.taken.join() + ' ' + T.said);
       const t1 = Ar.taken; Ar.taken = ['Fury', 'Whetstone', 'Whetstone']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🔥 ⚔️×2', 'gold counted', ArenaBoon.fightTag({ mode: 'arena' })); Ar.taken = t1; }
+    // where a boon leaves the run: now → after, off the run's own numbers, twice over for a golden one
+    { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 };
+      const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer' };
+      for (const b of BOONS) want(ArenaBoon.after(b, m0) === (said[b.nm] || ''), 'after ' + b.nm, ArenaBoon.after(b, m0));
+      // each line's step is the boon's own effect: take it, and the number lands where the line said
+      for (const nm of Object.keys(said)) { const m = Object.assign({}, m0), k = ArenaBoon.AFTER[nm].k; Ar.mods = m; g.s.hp = 50; g.s.maxHp = 100; g.maxHp = () => 100; const v0 = m[k]; B(nm).go(); delete g.maxHp;
+        want(Math.abs((m[k] - v0) - ArenaBoon.AFTER[nm].d) < 1e-9, 'after step ' + nm, nm + ' ' + v0 + ' → ' + m[k]); }
+      want(ArenaBoon.after(B('Whetstone'), Object.assign({}, m0, { dmg: 1.5 })) === 'blade ×1.50 → ×1.75' && ArenaBoon.after(B('Bulwark'), Object.assign({}, m0, { def: 14 })) === 'defence +14 → +21'
+        && ArenaBoon.after(B('Tempo'), Object.assign({}, m0, { charge: 1 })) === 'wind-up +1 → +2 turns' && ArenaBoon.after(B('Fury'), Object.assign({}, m0, { crit: .24 })) === 'critical chance +24% → +36%', 'after stacked', ArenaBoon.after(B('Fury'), Object.assign({}, m0, { crit: .24 })));
+      Rk.gold = true; Rk.at = 0;
+      for (const [nm, t] of [['Whetstone', 'blade ×1.00 → ×1.50'], ['Leech', 'heals 0% → 6% a right answer'], ['Tempo', 'wind-up +0 → +2 turns'], ['Fury', 'critical chance +0% → +24%']]) {
+        const gb = ArenaBoon.gild([B(nm)])[0]; want(gb.golden && ArenaBoon.after(gb, m0) === t, 'after golden ' + nm, ArenaBoon.after(gb, m0)); }
+      Rk.gold = false;
+      want(ArenaBoon.after(B('Whetstone'), null) === '' && ArenaBoon.after(null, m0) === '' && ArenaBoon.after(B('Whetstone'), {}) === '', 'after none', 'a line with no run');
+      want(ArenaBoon.afterHtml(B('Bulwark'), m0) === '<span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>defence +0 → +7</span>' && ArenaBoon.afterHtml(B('Supplies'), m0) === '', 'after drawn', ArenaBoon.afterHtml(B('Bulwark'), m0));
+      Z.mods = m0; const hd = Z.draftHtml([B('Whetstone'), B('Supplies'), B('Leech')]); Z.mods = undefined;
+      want((hd.match(/arenaAfter/g) || []).length === 2 && hd.includes('for this run</span><span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>blade ×1.00 → ×1.25</span></button>'), 'after on button', hd); }
     // the run's end card names the boons it held and its longest streak, from two in a row
     want(ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7) === '<div id="arenaRunBoons" class="small">🎁 The run held: ⚔️ Whetstone ×2, 🌊 Momentum</div><div id="arenaRunStreak" class="small">🔥 Longest streak this run: 7 right in a row</div>', 'end both', ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7));
     want(ArenaBoon.endHtml([], 2) === '<div id="arenaRunStreak" class="small">🔥 Longest streak this run: 2 right in a row</div>' && ArenaBoon.endHtml(undefined, 1) === '' && ArenaBoon.endHtml(['Fury'], 1) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🔥 Fury</div>' && ArenaBoon.endHtml([], 0) === '' && ArenaBoon.endHtml(['Nonesuch'], undefined) === '', 'end each', 'the end card says too much or too little');
@@ -47565,7 +47582,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
-console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, and a clean wave can be staked on)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, and a clean wave can be staked on)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

@@ -12,6 +12,7 @@
  * is saved. A run's end card names the boons it held and its longest streak.
  * Five clean waves in a row, each without a miss, earn the Unbroken title.
  * One draft in four gilds a boon, taken twice over and counted twice.
+ * A boon that moves a number says on its button where the run's number goes.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  */
 'use strict';
@@ -152,6 +153,14 @@ module.exports = {
       return out;
     });
     t.ok('a gilded draft shows one golden boon, twice over, on a phone', gold.n === 1 && gold.text && gold.text.includes('✨ Golden ' + gold.nm) && gold.text.includes('Twice over: ' + gold.ds) && gold.fits && gold.wide, JSON.stringify(gold));
+    // each boon that moves a number says where it goes, off the run's own numbers
+    const after = await t.ev(() => {
+      Arena.start(); Arena.mods.dmg = 1.5; Arena.pending = ['Whetstone', 'Supplies', 'Bulwark'].map(n => BOONS.find(b => b.nm === n));
+      document.getElementById('resultBody').innerHTML = Arena.draftHtml(Arena.pending); UI.go('s-result');
+      const ls = [...document.querySelectorAll('#arenaDraft .arenaAfter')];
+      return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok('each boon that moves a number says where it goes, from the run as it stands, on a phone', after.lines.join('|') === 'blade ×1.50 → ×1.75|defence +0 → +7' && after.fits && after.wide, JSON.stringify(after));
     t.ok('taking a golden boon counts it twice and starts the next wave', gold.taken.join() === [gold.nm, gold.nm].join() && gold.wave === 4, JSON.stringify(gold));
 
     // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out
