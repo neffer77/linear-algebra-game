@@ -14367,10 +14367,12 @@ const SkillBook = {
   },
   /* Each strand's own count, at the right of its heading: its skills
      learned of all it holds, and those seasoned, so a strand nearly done
-     reads as one. A skill shared with another strand counts in both. */
+     reads as one. A skill shared with another strand counts in both. A
+     strand all learned is ticked, and all seasoned wears the Strand Warden's
+     trident instead. */
   strandTally(x){
     const t=this.tally([x]);
-    return \`<small class="skStrandN" aria-label="\${t.got} of \${t.all} skills learned\${t.sea?\`, \${t.sea} seasoned\`:''}">\${t.got} of \${t.all}\${t.sea?\` · \${t.sea} ⚡\`:''}\${t.got===t.all?' ✓':''}</small>\`;
+    return \`<small class="skStrandN" aria-label="\${t.got} of \${t.all} skills learned\${t.sea?\`, \${t.sea} seasoned\`:''}">\${t.got} of \${t.all}\${t.sea?\` · \${t.sea} ⚡\`:''}\${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>\`;
   },
   nextHtml(S){
     const n=this.next(S); if(!n) return '';

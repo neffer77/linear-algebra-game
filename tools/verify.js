@@ -4993,14 +4993,21 @@ const skillBookNotes = (() => {
     // each strand's heading counts its own skills learned and seasoned, and ticks a strand whole
     for (const x of B.rows()) {
       const all = new Set(x.rows.flatMap(r => r.names)), got = new Set(x.rows.filter(r => met.includes(r.k)).flatMap(r => r.names)), se = new Set(x.rows.filter(r => ripe.includes(r.k)).flatMap(r => r.names));
-      want(h.includes(`<div class="skBookStrand">${x.name}<small class="skStrandN" aria-label="${got.size} of ${all.size} skills learned${se.size ? `, ${se.size} seasoned` : ''}">${got.size} of ${all.size}${se.size ? ` · ${se.size} ⚡` : ''}${got.size === all.size ? ' ✓' : ''}</small></div>`), 'strand', `the ${x.name} heading does not count ${got.size} of ${all.size} learned and ${se.size} seasoned`);
+      want(h.includes(`<div class="skBookStrand">${x.name}<small class="skStrandN" aria-label="${got.size} of ${all.size} skills learned${se.size ? `, ${se.size} seasoned` : ''}">${got.size} of ${all.size}${se.size ? ` · ${se.size} ⚡` : ''}${got.size === all.size ? (se.size === all.size ? ' 🔱' : ' ✓') : ''}</small></div>`), 'strand', `the ${x.name} heading does not count ${got.size} of ${all.size} learned and ${se.size} seasoned`);
     }
   }
+  // a strand all learned is ticked; all seasoned, it wears the trident instead
+  Game.s.topicStats = Object.fromEntries(STRANDS[0][1].map(k => [k, { seen: 1, c: 5 }]));
+  { const hd = B.html().split('<div class="skBookStrand">').slice(1).map(x => x.slice(0, x.indexOf('</div>')));
+    want(hd[0].startsWith(STRANDS[0][0]) && hd[0].endsWith(' 🔱</small>') && !hd[0].includes('✓') && hd.slice(1).every(x => !x.includes('🔱')), 'trident', `a strand all seasoned does not wear the trident alone: ${hd[0]}`);
+    Game.s.topicStats[STRANDS[0][1][0]].c = 2;
+    const h2 = B.html().split('<div class="skBookStrand">')[1];
+    want(h2.slice(0, h2.indexOf('</div>')).endsWith(' ✓</small>'), 'trident', 'a strand all learned and not all seasoned is not ticked'); }
   // a part strike counts up, as the dots do
   want(/\.skStrandN\{float:right;/.test(html), 'strand', 'the strand counts are not styled');
   { const x0 = B.rows()[0]; Game.s = { topicStats: Object.fromEntries(x0.rows.map(r => [r.k, { seen: 2, c: 5 }])) };
     const t0 = B.strandTally(B.rows()[0]), n = new Set(x0.rows.flatMap(r => r.names)).size;
-    want(t0.endsWith(`>${n} of ${n} · ${n} ⚡ ✓</small>`) && !B.strandTally(B.rows()[1]).includes('✓'), 'strand', `a whole strand is not ticked, or one untouched is: ${t0}`); }
+    want(t0.endsWith(`>${n} of ${n} · ${n} ⚡ 🔱</small>`) && !B.strandTally(B.rows()[1]).includes('✓') && !B.strandTally(B.rows()[1]).includes('🔱'), 'strand', `a whole strand seasoned does not wear the trident, or one untouched does: ${t0}`); }
   Game.s = { topicStats: { powerRule: { seen: 3, c: 2.5 } } };
   want(B.next().k === 'powerRule' && B.next().left === 1 && B.html().includes('one more true strike on '), 'next', 'two and a half true strikes is not one more to season');
   Game.s = { topicStats: { powerRule: { seen: 3, c: 3.5 } } };

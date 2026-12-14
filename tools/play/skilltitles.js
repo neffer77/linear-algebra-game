@@ -60,6 +60,12 @@ module.exports = {
     await t.ev(() => { for (const k of Object.keys(GEN)) Game.s.topicStats[k] = { c: 5, w: 0, seen: 2 }; Titles.check(); UI.go('s-prefs'); });
     await sleep(300);
     r = await read(t);
+    await t.ev(() => UI.go('s-tome'));
+    await sleep(300);
+    const tr = await t.ev(() => [...document.querySelectorAll('#skillBook .skBookStrand .skStrandN')].map(e => e.innerText.trim()));
+    t.ok('and in the Tome every strand wears the trident', tr.length > 3 && tr.every(x => x.endsWith('🔱') && !x.includes('✓')), JSON.stringify(tr));
+    await t.ev(() => UI.go('s-prefs'));
+    await sleep(200);
     t.ok('a strand all seasoned earns Strand Warden', r.m.warden.got && r.m.warden.way === null && !!(await t.ev(() => Game.s.titles.warden)), JSON.stringify(r.m.warden));
 
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
