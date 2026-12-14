@@ -686,7 +686,12 @@ module.exports = {
         const K = k * k, kx = `${k}x`, c = K % 2 ? `(${K}/2)` : String(K / 2), [v0, v1, v2] = fn === 'exp' ? [1, k, K] : fn === 'cos' ? [1, 0, -K] : [0, k, -K];
         const NM = fn === 'exp' ? `e${'⁰¹²³'[k]}ˣ` : fn === 'cos' ? `cos(${kx})` : `ln(1 + ${kx})`, A = fn === 'exp' ? `1 + ${kx} + ${c}x²` : fn === 'cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;
         return [`${NM} near 0`, [`f(0) = ${v0}`, `f′(0) = ${v1}`, `f″(0)/2! = ${nm(v2)}/2`, A]];
-      }, 'the value, the slope and the bend at 0 each add a stroke, and the portrait hugs the curve']]) {
+      }, 'the value, the slope and the bend at 0 each add a stroke, and the portrait hugs the curve'],
+      ['newton', 'Tangent Arrow', 'Height ▶', ({ pw, p, k, x0 }) => {
+        const fs = `x${pw === 2 ? '²' : '³'}${p ? ` + ${p === 1 ? '' : p}x` : ''} − ${k}`, fv = x0 ** pw + p * x0 - k, sv = pw * x0 ** (pw - 1) + p;
+        const t = x0 * sv - fv, g = (function gg(a, c) { return c ? gg(c, a % c) : Math.abs(a); })(t, sv), T = t / g, B = sv / g;
+        return [`f(x) = ${fs},  x₀ = ${x0}`, [`f(${x0}) = ${nm(fv)}`, `f′(${x0}) = ${sv}`, `x₁ = ${x0} − ${fv < 0 ? `(${nm(fv)})` : fv}/${sv}`, B === 1 ? nm(T) : `${nm(T)}/${B}`]];
+      }, 'the height at x₀ and the slope there aim the arrow, and it lands where the tangent meets the axis']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
