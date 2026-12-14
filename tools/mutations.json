@@ -1,12 +1,65 @@
-{"change":"March, Banner Stretch and Squared Shields","mutations":[
-{"name":"the march subtracts","find":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x)","replace":"out=add ? u.map((x, i)=>x-v[i]) : v.map(x=>c*x)","run":"verify"},
-{"name":"the banner adds the scalar","find":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x)","replace":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c+x)","run":"verify"},
-{"name":"the march lands both slots at once","find":"toks:[...head(i), eq, ...res(i+1)],","replace":"toks:[...head(i), eq, ...res(2)],","run":"verify"},
-{"name":"the banner never says it flips","find":"${c<0 ? 'It is negative, so the arrow also flips to point the other way.' : 'The arrow keeps its direction and changes its length.'}","replace":"The arrow keeps its direction and changes its length.","run":"verify"},
-{"name":"the march lights the wrong slot","find":"cls:'num'+(i===lit ? ' link' : cls ? ' '+cls : '')}","replace":"cls:'num'+(i===1-lit ? ' link' : cls ? ' '+cls : '')}","run":"verify"},
-{"name":"the shields keep the sign","find":"q=v.map(x=>x*x), t=q[0]+q[1]","replace":"q=v.map(x=>x*Math.abs(x)), t=q[0]+q[1]","run":"verify"},
-{"name":"the root left off","find":"r=Math.round(Math.sqrt(t)), P=x=>","replace":"r=t, P=x=>","run":"verify"},
-{"name":"the rally beat left out of the shields","find":"      {act:'rally', toks:[...head(-1), ...rt([{k:'q0', t:String(t), cls:'num gold'}])], cap:`Rally: ${q[0]} + ${q[1]} = ${t}.`,\n        why:`The two shields join into one area: ${q[0]} + ${q[1]} = ${t}.`},\n","replace":"","run":"verify"},
-{"name":"the sum riddle marches nowhere","find":"    strike:{kind:'vadd', u, v},   // the march\n","replace":"","run":"verify"},
-{"name":"the length riddle plays the march","find":"s.kind==='mag' ? this.shields(s) : ","replace":"s.kind==='mag' ? this.march({kind:'vsc', c:1, v:s.v}) : ","run":"verify"}
-]}
+{
+ "change": "Mirror Ward for the transpose and the Shield Wall",
+ "mutations": [
+  {
+   "name": "the mirror swaps the diagonal",
+   "find": "toks:M([0, 2, 1, 3], true), cap:",
+   "replace": "toks:M([3, 1, 2, 0], true), cap:",
+   "run": "verify"
+  },
+  {
+   "name": "the mirror never swings",
+   "find": "{act:'blow', toks:M([0, 2, 1, 3], false), plain:true",
+   "replace": "{act:'blow', toks:M([0, 1, 2, 3], false), plain:true",
+   "run": "verify"
+  },
+  {
+   "name": "the mirror line lit off the diagonal",
+   "find": "cls:'num'+(i===0 || i===3 ? ' gold' : lit ? ' link' : ''), row:'A'",
+   "replace": "cls:'num'+(i===1 || i===2 ? ' gold' : lit ? ' link' : ''), row:'A'",
+   "run": "verify"
+  },
+  {
+   "name": "every matrix called symmetric",
+   "find": "${b===c ? 'They are equal, so the matrix",
+   "replace": "${true ? 'They are equal, so the matrix",
+   "run": "verify"
+  },
+  {
+   "name": "the transpose riddle holds no mirror",
+   "find": "    strike:{kind:'tp', m:A},   // the mirror ward\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "the wall locks on any sum",
+   "find": "cap:t===0 ? 'Zero: the shields lock square.' : `${neg(t)}, not 0: no right angle.`,",
+   "replace": "cap:t<=0 ? 'Zero: the shields lock square.' : `${neg(t)}, not 0: no right angle.`,",
+   "run": "verify"
+  },
+  {
+   "name": "the lock played as a second rally",
+   "find": "      ...(s.kind==='orth' ? [\n        {act:'lock', toks:",
+   "replace": "      ...(s.kind==='orth' ? [\n        {act:'rally', toks:",
+   "run": "verify"
+  },
+  {
+   "name": "the wall verdict flipped",
+   "find": "{...q0, t:t===0 ? 'Perpendicular' : 'Not perpendicular'}",
+   "replace": "{...q0, t:t!==0 ? 'Perpendicular' : 'Not perpendicular'}",
+   "run": "verify"
+  },
+  {
+   "name": "the lean said the wrong way",
+   "find": "${t>0 ? 'Above 0, the arrows lean the same way.' : 'Below 0, the arrows lean apart.'}",
+   "replace": "${t<0 ? 'Above 0, the arrows lean the same way.' : 'Below 0, the arrows lean apart.'}",
+   "run": "verify"
+  },
+  {
+   "name": "the right angle riddle plays plain duels",
+   "find": "    strike:{kind:'orth', u, v},   // the shield wall: paired duels, then the lock",
+   "replace": "    strike:{kind:'dot', u, v},   // the shield wall: paired duels, then the lock",
+   "run": "verify"
+  }
+ ]
+}
