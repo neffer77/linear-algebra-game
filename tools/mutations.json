@@ -1,64 +1,64 @@
 {
- "change": "Twin Strike and Muster",
+ "change": "Arc Slash and Level the Sand",
  "mutations": [
   {
-   "name": "the 0/0 riddle posts no twin strike",
-   "find": "    strike:{kind:'lhop', form, k, m},   // the twin strike",
-   "replace": "    strike:{kind:'lhop', form, k:m, m:k},   // the twin strike",
+   "name": "the angle riddle posts no arc slash",
+   "find": "    strike:{kind:'angle', u, v, deg:kind, mul},   // the arc slash",
+   "replace": "    strike:{kind:'angle', u:v, v:u, deg:kind, mul},   // the arc slash",
    "run": "verify"
   },
   {
-   "name": "the gate cracks in plain ink",
-   "find": "const zero=fr('0', '0', 'num redm');",
-   "replace": "const zero=fr('0', '0', 'num');",
+   "name": "the duel adds where it should multiply",
+   "find": "dp=u[0]*v[0]+u[1]*v[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);\n    const rt=",
+   "replace": "dp=u[0]+v[0]+u[1]*v[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);\n    const rt=",
    "run": "verify"
   },
   {
-   "name": "the bottom is never struck",
-   "find": "low=two ? `${2*m}x` : String(m);",
-   "replace": "low=two ? `${2*m}x` : `${m}x`;",
+   "name": "the lengths show before the duel",
+   "find": "{act:'dotA', toks:fr('?', 'num dim')",
+   "replace": "{act:'dotA', toks:fr(`√${nu} · √${n}`)",
    "run": "verify"
   },
   {
-   "name": "the second wave never comes",
-   "find": "    if(two) B.push(\n      {act:'crack', toks:zero",
-   "replace": "    if(false) B.push(\n      {act:'crack', toks:zero",
+   "name": "the root of a right angle is wrong",
+   "find": "const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? `${n}√2` : String(n);",
+   "replace": "const rt=deg==='0' ? String(mul*n) : deg==='45' || deg==='135' ? `${n}√2` : String(n*n);",
    "run": "verify"
   },
   {
-   "name": "the second wave squares the bottom",
-   "find": "const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=`e${SUP[k]}ˣ`, two=form==='cos', K=two ? k*k : k, M=two ? 2*m : m",
-   "replace": "const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=`e${SUP[k]}ˣ`, two=form==='cos', K=two ? k*k : k, M=two ? m*m : m",
+   "name": "the cosine of 135 loses its sign",
+   "find": "'135':'−1/√2', '180':'−1'}[deg];\n    const fr=",
+   "replace": "'135':'1/√2', '180':'−1'}[deg];\n    const fr=",
    "run": "verify"
   },
   {
-   "name": "the convergent muster loses its sign",
-   "find": "    strike:{kind:'geo', a, k, sg:s, grow:false},   // the muster",
-   "replace": "    strike:{kind:'geo', a, k, sg:1, grow:false},   // the muster",
+   "name": "the average riddle posts no sand",
+   "find": "    strike:{kind:'avg', n, b},   // level the sand",
+   "replace": "    strike:{kind:'avg', n:n+1, b},   // level the sand",
    "run": "verify"
   },
   {
-   "name": "the chest forgets the last term",
-   "find": "for(let i=0;i<=j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; }",
-   "replace": "for(let i=0;i<j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; }",
+   "name": "the forge never lifts the power",
+   "find": "{act:'forge', toks:fr(`(${b}${SUP[n+1]}/${n+1})`, String(b))",
+   "replace": "{act:'forge', toks:fr(`(${b}${SUP[n]}/${n+1})`, String(b))",
    "run": "verify"
   },
   {
-   "name": "the chest never bursts",
-   "find": "    if(grow){\n      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num redm'}]",
-   "replace": "    if(grow){\n      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num gold'}]",
+   "name": "the sand is never spread over the width",
+   "find": "{act:'level', toks:fr(String(bn1), `${n+1} · ${b}`, 'num gold')",
+   "replace": "{act:'level', toks:fr(String(bn1), `${n+1}`, 'num gold')",
    "run": "verify"
   },
   {
-   "name": "the wall adds r instead of taking it away",
-   "find": "{act:'fuse', toks:W(a, `(${k-sg}/${k})`)",
-   "replace": "{act:'fuse', toks:W(a, `(${k+sg}/${k})`)",
+   "name": "the cancel takes the wrong number away",
+   "find": "{act:'cancel', toks:fr(String(bn), String(n+1), 'num gold')",
+   "replace": "{act:'cancel', toks:fr(String(bn1), String(n+1), 'num gold')",
    "run": "verify"
   },
   {
-   "name": "the flip never multiplies the top",
-   "find": "{act:'flip', toks:W(a*k, String(k-sg))",
-   "replace": "{act:'flip', toks:W(a, String(k-sg))",
+   "name": "the level never cuts down",
+   "find": "      ...(g>1 ? [{act:'cut', toks:end, cap:`Cut by ${g}: ${ans}.`, why:`${bn} and ${n+1}",
+   "replace": "      ...(g>9 ? [{act:'cut', toks:end, cap:`Cut by ${g}: ${ans}.`, why:`${bn} and ${n+1}",
    "run": "verify"
   }
  ]
