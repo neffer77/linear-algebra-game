@@ -608,7 +608,11 @@ module.exports = {
         const f = x => add(add(mul(F(co.p), mul(x, x)), mul(F(co.q), x)), F(co.r)), fs = [[co.p, 2], [co.q, 1], [co.r, 0]].filter(([k]) => k).map(([k, e], j) => term(k, e, 'x', j)).join('');
         const fa = f(a), fb = f(b), m = div(sub(fb, fa), sub(b, a)), eqc = [[2 * co.p, 1], [co.q, 0]].filter(([k]) => k).map(([k, e], j) => term(k, e, 'c', j)).join('');
         return [`f(x) = ${fs} on [${sh(a)}, ${sh(b)}]`, [`(${sh(fb)} − ${inB(fa)})/(${sh(b)} − ${inB(a)})`, sh(m), `${eqc} = ${sh(m)}`, `c = ${sh(c)}`, sh(c)]];
-      }, 'the chord is stretched end to end, and the lance laid where the tangent runs parallel to it']]) {
+      }, 'the chord is stretched end to end, and the lance laid where the tangent runs parallel to it'],
+      ['radiusConv', 'Ward Circle', 'Ratio ▶', ({ a, b, c, term }) => {
+        const g = (p, q) => q ? g(q, p % q) : Math.abs(p), f = g(b, c), ax = a > 0 ? `|x − ${a}|` : `|x + ${-a}|`, sh = (p, q) => q / g(p, q) === 1 ? String(p / g(p, q)) : `${p / g(p, q)}/${q / g(p, q)}`;
+        return [`Σ ${term}`, [`${sh(b, c)}·${ax}`, `${ax} < ${sh(c, b)}`, sh(c, b)]];
+      }, 'the ratio of terms settles, the ward keeps it under 1 and the radius is read off']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
