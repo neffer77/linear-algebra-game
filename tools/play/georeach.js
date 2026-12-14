@@ -39,9 +39,9 @@ module.exports = {
       /Or put x in the ratio: step it along a power series and find how far from the centre it still adds up\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeGeo');
     t.eq('the geometric series workshop opens', await t.screen(), 's-geo');
-    t.eq('adding by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('adding by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/How far\?/);
-    t.eq('how far is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('how far is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the staircase workshop steps aside', away);
 

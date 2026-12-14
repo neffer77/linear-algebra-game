@@ -1,148 +1,136 @@
 {
-  "change": "Mocking elites: a thirty-sixth twist",
+  "change": "Weary elites: a thirty-eighth twist",
   "mutations": [
     {
-      "name": "mocking: stings back double",
-      "find": "  MOCKX:1.5,\n",
-      "replace": "  MOCKX:2,\n",
+      "name": "weary: tires from the third riddle",
+      "find": "  WEARY:4, WEARYX:1.5,",
+      "replace": "  WEARY:3, WEARYX:1.5,",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks outside the campaign",
-      "find": "B.foe.elite==='mocking' && B.mode==='campaign'; },",
-      "replace": "B.foe.elite==='mocking'; },",
+      "name": "weary: lands double",
+      "find": "  WEARY:4, WEARYX:1.5,",
+      "replace": "  WEARY:4, WEARYX:2,",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks at half health",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*2<=Game.s.maxHp; },",
+      "name": "weary: not only in the campaign",
+      "find": "B.foe.elite==='weary' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='weary'; },",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks below a third",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*3<Game.s.maxHp; },",
+      "name": "weary: counts from 0",
+      "find": "wearyAt(B){ return (B.wyCount||0)+1; },",
+      "replace": "wearyAt(B){ return (B.wyCount||0); },",
       "run": "verify"
     },
     {
-      "name": "mocking: mocks the hale",
-      "find": "hurt(){ return Game.s.hp*2<Game.s.maxHp; },",
-      "replace": "hurt(){ return Game.s.hp*2>Game.s.maxHp; },",
+      "name": "weary: never counts a riddle",
+      "find": "    B.wyCount=(B.wyCount||0)+1;\n    if(tired) B.wySeen",
+      "replace": "    if(tired) B.wySeen",
       "run": "verify"
     },
     {
-      "name": "mocking: never counts a mocked riddle",
-      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
+      "name": "weary: a first meeting lands harder",
+      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.wyOn=tired && !B.shownWork;",
+      "run": "verify"
+    },
+    {
+      "name": "weary: a riddle worked out for you lands harder",
+      "find": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "B.wyOn=tired && !(B.lessonIs && B.lessonIs('meet'));",
+      "run": "verify"
+    },
+    {
+      "name": "weary: a miss counts as landing harder",
+      "find": "    if(!ok || !this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
+      "replace": "    if(!this.isWeary(B) || !B.wyOn) return;\n    B.wyHits",
+      "run": "verify"
+    },
+    {
+      "name": "weary: another float",
+      "find": "'WEARY ×1.5', '#d6b26e', true);",
+      "replace": "'WEARY ×2', '#d6b26e', true);",
+      "run": "verify"
+    },
+    {
+      "name": "weary: two riddles off said as three",
+      "find": "left===2 ? 'it tires two riddles from now: a right answer on this one lands as usual.'",
+      "replace": "left===2 ? 'it tires three riddles from now: a right answer on this one lands as usual.'",
+      "run": "verify"
+    },
+    {
+      "name": "weary: a first meeting told it lands harder",
+      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
+      "replace": "      : false ? 'it is weary from the long fight, but it is your first meeting with this topic: a right answer lands as usual.'\n",
+      "run": "verify"
+    },
+    {
+      "name": "weary: the card never counts one riddle",
+      "find": "      : n===1 ? `It was weary through one riddle, and",
+      "replace": "      : false ? `It was weary through one riddle, and",
+      "run": "verify"
+    },
+    {
+      "name": "weary: the card counts misses as hits",
+      "find": "h+' right answers on them'} landed half again as hard.`;",
+      "replace": "n+' right answers on them'} landed half again as hard.`;",
+      "run": "verify"
+    },
+    {
+      "name": "weary: not reset as a fight starts",
+      "find": "    this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mocking: counts every riddle as mocked",
-      "find": "    if(h) B.mkSeen=(B.mkSeen||0)+1;\n",
-      "replace": "    B.mkSeen=(B.mkSeen||0)+1;\n",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a first meeting stings back",
-      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.mkOn=h && !B.shownWork;",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a riddle worked out for you stings back",
-      "find": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
-      "replace": "B.mkOn=h && !(B.lessonIs && B.lessonIs('meet'));",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a miss counted as stinging back",
-      "find": "if(!ok || !this.mocks(B) || !B.mkOn) return;",
-      "replace": "if(!this.mocks(B) || !B.mkOn) return;",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: another call-out",
-      "find": "'STUNG ×1.5', '#f28fb8', true);",
-      "replace": "'MOCKED ×1.5', '#f28fb8', true);",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: said as mocking at full health",
-      "find": "const say=!this.hurt() ? 'you are at half your health or more, so it holds its tongue",
-      "replace": "const say=false ? 'you are at half your health or more, so it holds its tongue",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: a first meeting said as stinging",
-      "find": "      : B.lessonIs && B.lessonIs('meet') ? 'you are below half your health and it mocks you, but",
-      "replace": "      : false ? 'you are below half your health and it mocks you, but",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says none stung when one did",
-      "find": "${h ? 'your right answer on it' : 'no right answer on it'} stung back",
-      "replace": "${'no right answer on it'} stung back",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says one for any number of riddles",
-      "find": "`It mocked you through ${n} riddles, and",
-      "replace": "`It mocked you through one riddle, and",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says one sting for any number",
-      "find": "riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} stung back",
-      "replace": "riddles, and ${!h ? 'no right answer on them' : 'one right answer on them'} stung back",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: card says it never mocked",
-      "find": "    const say=!n ? 'It never got to mock you:",
-      "replace": "    const say=true ? 'It never got to mock you:",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: strike unweighed",
-      "find": " * Elite.omen(this) * Elite.mock(this);\n",
-      "replace": " * Elite.omen(this);\n",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: never armed",
-      "find": "    Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health\n",
+      "name": "weary: not said above the riddle",
+      "find": "    if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mocking: never noted",
-      "find": "    Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked\n",
+      "name": "weary: never armed",
+      "find": "    Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mocking: counts carried between fights",
-      "find": "this.mkOn=false; this.mkSeen=0; this.mkHits=0;",
-      "replace": "this.mkOn=false; this.mkHits=0;",
+      "name": "weary: not weighed in the strike",
+      "find": "* Elite.mock(this) * Elite.pride(this) * Elite.weary(this);",
+      "replace": "* Elite.mock(this) * Elite.pride(this);",
       "run": "verify"
     },
     {
-      "name": "mocking: sent by the Arena",
-      "find": "k!=='superstitious' && k!=='mocking'); },",
-      "replace": "k!=='superstitious'); },",
-      "run": "verify"
-    },
-    {
-      "name": "mocking: not on the card",
-      "find": "          ${Elite.mockLine(this)}\n",
+      "name": "weary: never noted",
+      "find": "    Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mocking: not said above riddles",
-      "find": "    const mq=Elite.mockTele(this);\n",
-      "replace": "    const mq='';\n",
+      "name": "weary: not on the card",
+      "find": "          ${Elite.wearyLine(this)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "weary: the Arena can send one",
+      "find": "k!=='mocking' && k!=='proud' && k!=='weary'); },",
+      "replace": "k!=='mocking' && k!=='proud'); },",
+      "run": "verify"
+    },
+    {
+      "name": "weary: not rolled by the dice",
+      "find": "'superstitious','mocking','proud','weary'],",
+      "replace": "'superstitious','mocking','proud'],",
+      "run": "verify"
+    },
+    {
+      "name": "weary: another sign",
+      "find": "    weary:    {ic:'🥱', nm:'Weary',",
+      "replace": "    weary:    {ic:'🦚', nm:'Weary',",
       "run": "verify"
     }
   ]

@@ -175,6 +175,8 @@ const SUITES = [
   require('./play/hoardingelite'), // a thirty-fourth twist: the first right answer on each topic in the fight lands double
   require('./play/omenelite'), // a thirty-fifth twist: every third riddle of the fight lands double
   require('./play/mockelite'), // a thirty-sixth twist: below half your health, a right answer stings back half again as hard
+  require('./play/proudelite'), // a thirty-seventh twist: while the foe has more than half its health, a right answer lands half again as hard
+  require('./play/wearyelite'), // a thirty-eighth twist: from the fourth riddle of the fight on, a right answer lands half again as hard
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -500,12 +502,14 @@ const SUITES = [
   require('./play/agslip'),  // find the line where an average value goes wrong
   require('./play/geopick'), // see a series, pick which of four numbers is its endless sum
   require('./play/georeach'), // step x along a power series and find how far it still adds up
+  require('./play/geoslip'), // see an endless geometric sum worked out, and find the line where it goes wrong
   require('./play/rowmoves'), // work a 3×3 matrix down with row moves and keep track of its determinant
   require('./play/cofslip'), // see a determinant worked along row 1, and find the line where it goes wrong
   require('./play/elimcramer'), // find each unknown of a 2×2 system as a ratio of two parallelogram areas
   require('./play/elimslip'), // see a system worked through, and find the line where it goes wrong
   require('./play/ladpick'), // see a ladder, pick which of four numbers is the top's speed
   require('./play/ladderturn'), // see four ladders, call each top faster, just as fast or slower than its foot
+  require('./play/ladslip'), // see a falling ladder's speed worked out, and find the line where it goes wrong
   require('./play/imppick'), // see a curve and a point, pick which of four numbers is the slope there
   require('./play/impturn'), // see four curves with a point each, call each tangent rising, falling, flat or upright
   require('./play/impslip'), // see y′ worked in four lines at a point on a curve, and find the line where it goes wrong
