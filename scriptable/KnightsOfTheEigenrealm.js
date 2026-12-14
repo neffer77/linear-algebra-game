@@ -10805,7 +10805,7 @@ const Strike = {
   GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶', partU:'Strike ▶', partV:'Forge ▶', partX:'Exchange ▶', partF:'Forge ▶', pfC:'Cover ▶', pfP:'Set x ▶', pfS:'Weigh ▶', impF:'Forge ▶', impS:'Fire ▶', impL:'March ▶', volD:'Spin ▶', volF:'Forge ▶', volS:'Fire ▶', rsW:'Width ▶', rsX:'Place ▶', rsF:'Height ▶', dsY:'Sweep y ▶', dsX:'Sweep x ▶', dsM:'Stack ▶', tayA:'Value ▶', tayB:'Slope ▶', tayC:'Bend ▶', nwF:'Height ▶', nwD:'Slope ▶', nwS:'Loose ▶', idX:'Strike x ▶', idY:'Unmask ▶', idS:'Solve ▶', trW:'Width ▶', trH:'Posts ▶', trT:'Roof ▶', trE:'True area ▶', spW:'Width ▶', spK:'Keystones ▶', spS:'Weigh ▶', spM:'h/3 ▶', seP:'Part ▶', seI:'Integrate ▶', seC:'Fix c ▶', seX:'March ▶', ldL:'Take ln ▶', ldD:'Differentiate ▶', ldM:'Multiply ▶', drK:'Scalar ▶', drF:'Next factor ▶', drP:'Seal ▶', itU:'Draw out u ▶', itR:'Name the rule ▶', itS:'Square u ▶', pmX:'Rein x ▶', pmY:'Rein y ▶', pmD:'Divide ▶', tpH:'Rest ▶', tpX:'Tilt in x ▶', tpY:'Tilt in y ▶', cmX:'Ride x ▶', cmY:'Ride y ▶', cmA:'Add ▶', qfD:'Diagonal ▶', qfC:'Pairs ▶', qfH:'Halve ▶', leZ:'Rest ▶', leS:'Fade ▶', leC:'Start ▶', lgG:'Align ▶', lgX:'Read in λ ▶', lgL:'Fix λ ▶', lgP:'Plant ▶', cbE:'Two rows ▶', cbD:'Determinant ▶', cbS:'Swap in v ▶', lsS:'Tally ▶', lsM:'Weigh m ▶', lsC:'Hang ▶', dgT:'Trace ▶', dgD:'Discriminant ▶', dgC:'Test λ ▶', csK:'Ride ▶', csX:'Cross ▶', csC:'Build r₃ ▶', csD:'Determinant ▶', tmI:'Send î ▶', tmJ:'Send ĵ ▶', alS:'Slope ▶', alR:'Step ▶', alF:'Walk ▶', s2M:'Match ▶', s2Y:'Solve y ▶', s2X:'Carry back ▶', liD:'Cross ▶', liK:'Follow ▶', crT:'The 3 ▶', crA:'First bracket ▶', crB:'Second bracket ▶', arR:'Raise ▶', arE:'Edges ▶', arC:'Cube ▶', ivD:'Weigh ▶', ivS:'Swap ▶', ivF:'Flip ▶', egL:'Take λ off ▶', egZ:'The b falls ▶', egA:'First guard ▶', egB:'Second guard ▶', frZ:'Freeze y ▶', frA:'Strike x² ▶', frB:'Strike x ▶'},
   KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches', sep:'⚔️ Parted Ranks', logd:'⛓️ Unchained Power', detr:'👑 Royal Decree', itd:'🌙 Crescent Arc', par:'🐎 Twin Reins', tpl:'🛡️ Shield on the Hill', cm:'🛤️ Two Roads', qf:'🏹 The Volley', lode:'🐴 Settling Steed', lag:'🎏 Aligned Banners', cob:'🏳️ New Colours', lsq:'📏 The Fair Line', diag:'🗝️ Two Keys', col:'🧭 True Directions', tm:'📯 Two Heralds', arcl:'🥾 The Long Walk', sys2:'⚔️ Matched Ranks', li:'🐎 Two Riders', crit:'⛳ Level Ground', area:'🌾 The Third Field', inv:'🔁 Sound the Retreat', eig2:'⚓ Diagonal Watch', pdx:'🧊 The Frozen Rider'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
-  panel(st, ok, inRite){
+  panel(st, ok, inRite, struck){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
@@ -10817,7 +10817,11 @@ const Strike = {
       return \`<div class="strike still"><div class="skTop"><b>\${title}</b><span>\${B.length} steps</span></div><ol class="skFrames">\`+
         B.map(b=>\`<li><div class="skStage" role="img" aria-label="\${this.text(b)}">\${this.html(b)}</div><div class="skCap">\${b.cap}</div><div class="skWhyT">\${b.why}</div></li>\`).join('')+
         \`</ol></div>\`;
-    this.run={B, i:0, ok, busy:false, skip:false, anims:[]};
+    // A topic already struck true more than three times (the caller counts) opens
+    // on the final blow, replayed in a second, with the whole strike a tap away;
+    // a miss always plays it all.
+    const quick=!!(ok && struck>3);
+    this.run={B, i:quick ? B.length-1 : 0, ok, quick, busy:false, skip:false, anims:[]};
     return \`<div class="strike" id="strike">\`+
       \`<div class="skTop"><b>\${title}</b><span id="skN"></span></div>\`+
       \`<div class="skStage" id="skStage" role="img"></div>\`+
@@ -10830,9 +10834,29 @@ const Strike = {
     const r=this.run, go=document.getElementById('skGo'), why=document.getElementById('skWhy');
     if(!r || !go) return;
     go.onclick=()=>this.next();
+    // hold the step button to rush the rest of the strike through at four times the speed
+    const let_=()=>{ clearTimeout(r.hold); if(r.eat) r.eat=Date.now(); };
+    go.onpointerdown=()=>{ let_(); r.hold=setTimeout(()=>this.rush(), 450); };
+    go.onpointerup=go.onpointerleave=go.onpointercancel=let_;
     why.onclick=()=>{ const w=document.getElementById('skWhyT'), open=w.hidden;
       w.hidden=!open; why.setAttribute('aria-expanded', String(open)); };
     this.draw();
+    if(r.quick){ const st=document.getElementById('skStage'); r.busy=true;
+      const done=()=>{ if(this.run===r) r.busy=false; };
+      r.cur=this.blow(st).then(done, done); }
+  },
+  // held down: every beat left plays at four times the speed, ending on the blow
+  async rush(){
+    const r=this.run; if(!r || r.i>=r.B.length-1) return;
+    r.eat=Date.now(); r.fast=true;   // the click that comes with letting go is eaten
+    r.anims.forEach(a=>{ try{ a.updatePlaybackRate(4); }catch(e){} });
+    if(r.busy) await r.cur;
+    while(this.run===r && r.i<r.B.length-1){
+      const to=r.B[++r.i]; r.busy=true; r.anims=[]; this.say();
+      try{ await this.play(to); }catch(e){}
+      if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); }
+    }
+    r.fast=false;
   },
   // the current beat as it stands, still
   draw(){
@@ -10846,25 +10870,26 @@ const Strike = {
   say(){
     const r=this.run, b=r.B[r.i], nx=r.B[r.i+1];
     document.getElementById('skCap').textContent=b.cap;
-    document.getElementById('skN').textContent=\`\${r.i+1} of \${r.B.length}\`;
+    document.getElementById('skN').textContent=r.quick ? "⚡ final blow" : \`\${r.i+1} of \${r.B.length}\`;
     document.getElementById('skWhyT').innerHTML=b.why;
-    document.getElementById('skGo').textContent = !nx ? 'Again ↺' : this.GO[nx.act] || 'Strike ▶';
+    document.getElementById('skGo').textContent = !nx ? (r.quick ? 'Watch it all ↺' : 'Again ↺') : this.GO[nx.act] || 'Strike ▶';
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
     const r=this.run; if(!r) return;
+    if(r.eat){ const held=Date.now()-r.eat<600; r.eat=0; if(held) return; }
     if(r.busy){ r.skip=true; r.anims.forEach(a=>{ try{ a.finish(); }catch(e){} }); return; }
-    if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }
+    if(r.i>=r.B.length-1){ r.i=0; r.quick=false; this.draw(); return; }
     const to=r.B[++r.i];
     r.busy=true; r.skip=false; r.anims=[];
     this.say();   // the caption comes with the motion, not after it
     const done=()=>{ if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); } };
-    this.play(to).then(done, done);
+    r.cur=this.play(to).then(done, done);
   },
   anim(el, kf, o){
     const r=this.run;
     if(!el.animate) return Promise.resolve();
-    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : {}));
+    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : r && r.fast ? {duration:(o.duration||300)/4} : {}));
     if(r) r.anims.push(a);
     return a.finished.catch(()=>{});
   },
@@ -17503,7 +17528,7 @@ const Battle = {
       Parry.line(!inRite && this.parried)+
       Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
-      Strike.panel(st, ok, inRite)+ rule +
+      Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +
       \`<div id="afig"></div>\`+
       \`<button class="btn gold" style="margin-top:10px" id="contBtn">\${inRite?'Next step ▶':'Continue ▶'}</button>\`;
     Figure.render(st.figAnswer || (st===this.cur ? this.cur.figAnswer : null), document.getElementById('afig'));

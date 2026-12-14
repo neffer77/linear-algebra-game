@@ -16,7 +16,9 @@
  * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
  * as the Temper, a 3×3 determinant as the Fallen Guard, a projection as the Sun Shadow and a
  * cross product as Crossed Blades in three, a linear combination as the Banner March, a
- * polynomial's limit as the Siege by Disguise and f″ as the Double Strike.
+ * polynomial's limit as the Siege by Disguise and f″ as the Double Strike. A topic
+ * struck true more than three times opens on its final blow, and holding the
+ * step button rushes the rest of a strike through.
  * Nothing new is saved.
  */
 'use strict';
@@ -134,6 +136,48 @@ module.exports = {
       still.still && still.frames === 4 && !still.go && still.text.includes('Bring the 2 down: 2 × 6 = 12.') && still.text.includes('Result: 12x + 3'), JSON.stringify(still));
 
     await t.ev(() => { document.getElementById('contBtn').click(); Prefs.d.motion = true; });
+    await sleep(700);
+    // a topic struck true more than three times opens on its final blow, the whole strike a tap away
+    await t.ev(() => { Game.s.topicStats.powerRule.c = 5; });
+    await ask(t);
+    await t.ev(() => Battle.answer(null, '12x + 3'));
+    await sleep(300);
+    r = await look(t);
+    t.eq('a seasoned topic opens on the final blow', [r.label, r.n, r.go, r.glow], ['12x + 3', '⚡ final blow', 'Watch it all ↺', true]);
+    for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+    r = await look(t);
+    t.ok('and its blow flies at the foe at once, then lands', !r.busy && r.flying === 0 && r.cont, JSON.stringify(r));
+    await tap(t);
+    r = await look(t);
+    t.eq('one tap watches it all from the top', [r.label, r.n, r.go], ['6x² + 3x', '1 of 4', 'Strike ▶']);
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // held down, the step button rushes the rest of the strike, and letting go steps nothing
+    await t.ev(() => { Game.s.topicStats.powerRule.c = 0; });
+    await ask(t);
+    await t.ev(() => Battle.answer(null, '12x + 3'));
+    await sleep(300);
+    const t0 = Date.now();
+    await t.ev(() => document.getElementById('skGo').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    let rushed = null;
+    for (let w = 0; w < 40; w++) {
+      await sleep(100);
+      rushed = await t.ev(() => ({ i: Strike.run.i, busy: Strike.run.busy, fast: !!Strike.run.fast }));
+      if (rushed.i === 3 && !rushed.busy && !rushed.fast) break;
+    }
+    const took = Date.now() - t0;
+    t.ok('a held press rushes every beat through to the final blow', rushed.i === 3 && !rushed.busy && took < 3500, JSON.stringify(rushed) + ' in ' + took + 'ms');
+    await t.ev(() => { const g = document.getElementById('skGo'); g.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); g.click(); });
+    await sleep(200);
+    r = await look(t);
+    t.eq('letting go does not start it over', [r.label, r.n, r.go], ['12x + 3', '4 of 4', 'Again ↺']);
+    await sleep(700);
+    await tap(t);
+    r = await look(t);
+    t.eq('the next tap plays it again from the top', [r.n], ['1 of 4']);
+
+    await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
     // f′(a): the strikes, then x cloaked as the number, the terms fused, and the sum thrown
     await t.ev(() => {

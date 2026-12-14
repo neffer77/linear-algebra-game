@@ -692,6 +692,12 @@ The game is built so that losing teaches you as much as winning.
   Again, and Continue is never held up. With reduced motion the beats are drawn as still frames
   with every caption and why open. The beats are built from the riddle's own numbers, so every
   random riddle plays its own. Nothing is saved.
+- **⚡ Seasoned strikes.** Once a topic has been struck true more than three times, its strike
+  opens on the final blow instead of the first beat: the answer flies at the foe at once, the
+  counter reads ⚡ final blow, and one tap on Watch it all ↺ plays the whole strike from the top.
+  A miss always plays every beat. Holding the step button down rushes the rest of any strike
+  through at four times the speed, ending on the blow, and letting go steps nothing. The count is
+  the topic's own right answers, so nothing new is saved.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse
