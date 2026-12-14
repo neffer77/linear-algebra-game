@@ -681,7 +681,12 @@ module.exports = {
         const inB = (x, y) => sh(x, y).includes('/') ? `(${sh(x, y)})` : sh(x, y), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : SP[p]), A = a ** (m + 1), B = b ** (n + 1);
         const sw = (v, lim, k, N) => k === 0 ? `∫₀^${lim} 1 d${v} = ${lim}` : `∫₀^${lim} ${pw(v, k)} d${v} = ${lim}${SP[k + 1]}/${k + 1} = ${sh(N, k + 1)}`;
         return [`∫₀^${a} ∫₀^${b} ${(pw('x', m) + pw('y', n)) || '1'} dy dx`, [sw('y', b, n, B), sw('x', a, m, A), `${inB(B, n + 1)} × ${inB(A, m + 1)}`, sh(A * B, (m + 1) * (n + 1))]];
-      }, 'the first sweep runs across y, the second stacks the strips along x, and the two multiply']]) {
+      }, 'the first sweep runs across y, the second stacks the strips along x, and the two multiply'],
+      ['taylor', 'Portrait', 'Value ▶', ({ k, fn }) => {
+        const K = k * k, kx = `${k}x`, c = K % 2 ? `(${K}/2)` : String(K / 2), [v0, v1, v2] = fn === 'exp' ? [1, k, K] : fn === 'cos' ? [1, 0, -K] : [0, k, -K];
+        const NM = fn === 'exp' ? `e${'⁰¹²³'[k]}ˣ` : fn === 'cos' ? `cos(${kx})` : `ln(1 + ${kx})`, A = fn === 'exp' ? `1 + ${kx} + ${c}x²` : fn === 'cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;
+        return [`${NM} near 0`, [`f(0) = ${v0}`, `f′(0) = ${v1}`, `f″(0)/2! = ${nm(v2)}/2`, A]];
+      }, 'the value, the slope and the bend at 0 each add a stroke, and the portrait hugs the curve']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
