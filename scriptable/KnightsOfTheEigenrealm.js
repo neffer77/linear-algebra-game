@@ -4640,10 +4640,10 @@ logistic(d){
     // at depth 2 rK/4 comes out whole for most round K, so K there also takes the odd tens
     const K=F(R.pick(d===2?[30,50,70,90,100,150,200,250,300,350,500]:[100,200,300,400,500,600,800,1000,1200])), Ks=show(K);
     const eq=\`dP/dt = \${rs}P(1 − P/\${Ks})\`;
-    let q, ans, why, slips;
+    let q, ans, why, slips, st={kind:'cap', d, rs, K:K[0]};   // the castle wall
     if(d===1){
       const P=mul(K,F(R.i(1,9),10)), Ps=show(P), room=sub(one,dv(P,K));
-      ans=mul(mul(r,P),room);
+      ans=mul(mul(r,P),room); st.P=P[0];
       q=\`\${eq}. How fast is the population growing when P = \${Ps}?\`;
       why=\`Put P = \${Ps} into rP(1 − P/K): the room left is 1 − \${Ps}/\${Ks} = \${show(room)}, so dP/dt = \${rs} × \${Ps} × \${show(room)} = \${show(ans)}\`;
       slips=[
@@ -4667,6 +4667,7 @@ logistic(d){
       ];
     } else {
       const P0=mul(K,F(R.i(1,9),10)), E=F(R.pick([2,3,4,5,9])), A=dv(sub(K,P0),P0), Es=show(E), P0s=show(P0);
+      st.P0=P0[0]; st.E=E[0];
       const sol=a=>dv(K,add(one,a));
       ans=sol(dv(A,E));
       q=\`\${eq} with P(0) = \${P0s}. Find P at the moment e^(\${rs}t) = \${Es}.\`;
@@ -4686,6 +4687,7 @@ logistic(d){
     const same=dist.filter(s=>(s[0][1]===1)===(ans[1]===1)).length;
     if((dist.length<4 || ans[0]>9999 || ans[1]>999 || same<2 || (ans[1]===1)!==whole) && g<400) continue;
     return {topic:'Logistic Growth',
+      strike:st,
       codex:{rule:'dP/dt = rP(1 − P/K) slows to 0 as P nears the ceiling K, and is fastest at P = K/2, where it is rK/4. P(t) = K/(1 + A·e^(−rt)), with A = (K − P(0))/P(0).',
              eg:'dP/dt = 0.2P(1 − P/500) at P = 100: the room left is 1 − 100/500 = 4/5, so dP/dt = 0.2 × 100 × 4/5 = 16.'},
       q, a:show(ans),
@@ -9326,6 +9328,43 @@ const Strike = {
         plain:true, cap:'Rally, and strike home!', why:'That is the army at the time asked.'}
     ];
   },
+  /* Logistic growth as the Castle Wall: the army fills toward the wall K,
+     and the room left, 1 − P/K, is what slows its rise. */
+  castle(s){
+    const {d, rs, K, P, P0, E}=s, F=(x, y=1)=>{ const g=gcd(x, y)*(y<0 ? -1 : 1); return [x/g, y/g]; };
+    const mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]), sh=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, inB=u=>u[1]===1 ? sh(u) : \`(\${sh(u)})\`;
+    const tk=(x, cls='num')=>[{k:'cw', t:x, cls}], r=F(Math.round(+rs*100), 100), eq=\`dP/dt = \${rs}P(1 − P/\${K})\`;
+    const blow=A=>({act:'blow', toks:A[1]===1 ? tk(sh(A), 'num gold') : [{k:'cw', t:neg(A[0]), cls:'num gold', row:'t'}, {k:'cx', t:String(A[1]), cls:'num gold', row:'b'}],
+      plain:true, cap:'Over the wall, strike home!', why:'That is the answer the riddle asks for.'});
+    if(d===1){
+      const fill=F(P, K), room=F(K-P, K), A=mul(mul(r, F(P)), room);
+      return [
+        {act:'line', toks:tk(eq), cap:\`Man the walls: they hold \${K}.\`, why:\`The army grows like \${rs}P while it is small, and the factor 1 − P/\${K} slows it as it nears the wall at \${K}.\`},
+        {act:'capF', toks:tk(\`\${P}/\${K} = \${sh(fill)}\`), cap:\`Filled: \${sh(fill)} of the wall.\`, why:\`At P = \${P} the army already fills \${P} ÷ \${K} = \${sh(fill)} of the room inside the walls.\`},
+        {act:'capR', toks:tk(\`1 − \${sh(fill)} = \${sh(room)}\`), cap:\`Room left: \${sh(room)}.\`, why:\`The room left is 1 − P/K = 1 − \${sh(fill)} = \${sh(room)}, the share of the castle still empty.\`},
+        {act:'capU', toks:tk(\`dP/dt = \${rs} × \${P} × \${sh(room)}\`), cap:'Rise: r × P × room left.', why:\`dP/dt = rP(1 − P/K) = \${rs} × \${P} × \${sh(room)} = \${sh(A)}.\`},
+        blow(A)
+      ];
+    }
+    if(d===2){
+      const half=F(K, 2), A=mul(mul(r, half), F(1, 2));
+      return [
+        {act:'line', toks:tk(eq), cap:\`Man the walls: they hold \${K}.\`, why:\`rP(1 − P/\${K}) is a hump: it is 0 with no army and 0 again at the wall, P = \${K}.\`},
+        {act:'capF', toks:tk(\`P = \${K} ÷ 2 = \${sh(half)}\`), cap:'Fastest half way to the wall.', why:\`A hump that is 0 at P = 0 and at P = \${K} peaks half way, at P = \${sh(half)}.\`},
+        {act:'capR', toks:tk(\`1 − \${sh(half)}/\${K} = 1/2\`), cap:'Room left: 1/2.', why:\`Half way up, the room left is 1 − P/K = 1 − 1/2 = 1/2 of the castle.\`},
+        {act:'capU', toks:tk(\`dP/dt = \${rs} × \${sh(half)} × 1/2\`), cap:'Rise: r × P × room left.', why:\`dP/dt = \${rs} × \${sh(half)} × 1/2 = rK/4 = \${sh(A)}.\`},
+        blow(A)
+      ];
+    }
+    const A=F(K-P0, P0), lo=mul(A, F(1, E)), den=F(lo[0]+lo[1], lo[1]), Pt=mul(F(K), F(den[1], den[0]));
+    return [
+      {act:'line', toks:tk(\`\${eq}, P(0) = \${P0}\`), cap:\`Man the walls: they hold \${K}.\`, why:\`The army climbs as P(t) = K/(1 + A·e^(−rt)), filling toward the wall at K = \${K}.\`},
+      {act:'capF', toks:tk(\`A = (\${K} − \${P0})/\${P0} = \${sh(A)}\`), cap:\`The gap to the wall: A = \${sh(A)}.\`, why:\`A = (K − P(0))/P(0) = \${K - P0}/\${P0} = \${sh(A)}, so that P(0) = \${K}/(1 + \${inB(A)}) = \${P0} at the start.\`},
+      {act:'capR', toks:tk(\`e^(−\${rs}t) = 1/\${E}\`), cap:\`The gap shrinks to 1/\${E}.\`, why:\`When e^(\${rs}t) = \${E}, its flip e^(−\${rs}t) is 1/\${E}, so the gap term A·e^(−rt) shrinks to \${sh(A)} ÷ \${E} = \${sh(lo)}.\`},
+      {act:'capU', toks:tk(\`P = \${K}/(1 + \${sh(lo)})\`), cap:'Climb: K over 1 + the gap.', why:\`1 + \${sh(lo)} = \${sh(den)}, so P = \${K} ÷ \${sh(den)} = \${sh(Pt)}.\`},
+      blow(Pt)
+    ];
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -10004,14 +10043,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10279,6 +10318,12 @@ const Strike = {
       Sfx.play({gearS:330, gearR:392, gearV:440, gearM:587}[to.act], .08, to.act==='gearM' ? 'square' : 'triangle', .03);
       const el=st.querySelector('[data-k="lg"]');
       if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:\`rotate(\${to.act==='gearM' ? 0 : 6}deg) scale(\${to.act==='gearM' ? 1.12 : 1})\`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='capF' || to.act==='capR' || to.act==='capU'){
+      // the army climbs toward the wall, slower as the room runs out
+      Sfx.play({capF:330, capR:294, capU:523}[to.act], .1, 'triangle', .035);
+      const el=st.querySelector('[data-k="cw"]');
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:\`translateY(\${to.act==='capU' ? -6 : -3}px)\`, offset:.5},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'});
     }
     else if(to.act==='armyR' || to.act==='armyC' || to.act==='armyP'){
       // the ranks swell (or thin) by the same share at each beat

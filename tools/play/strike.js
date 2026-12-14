@@ -648,7 +648,12 @@ module.exports = {
         const m = mn % 2 ? (mn === 1 ? '1/2' : '3/2') : String(mn / 2), rm = mn % 2 ? (mn === 1 ? q : F(r[0] * q[0], r[1] * q[1])) : [r[0] ** (mn / 2), r[1] ** (mn / 2)];
         const A = F(a[0] * rm[0], a[1] * rm[1]), pow = mn === 1 ? inB(q) : mn === 3 ? `${inB(r)} × ${inB(q)}` : `${inB(r)}${'²³'[mn / 2 - 2]}`;
         return [`y(0) = ${sh(a)}, y(${T}) = ${sh(b)}`, [`r = ${sh(b)} ÷ ${sh(a)} = ${sh(r)}`, `${t} ÷ ${T} = ${m}`, `y(${t}) = ${sh(a)} × ${pow}`, sh(A)]];
-      }, 'the factor over one stretch is read, the stretches are counted, and the factor is raised to rally the army']]) {
+      }, 'the factor over one stretch is read, the stretches are counted, and the factor is raised to rally the army'],
+      ['logistic', 'Castle Wall', 'Fill ▶', ({ rs, K, P }) => {
+        const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), F = (x, y = 1) => { const g = gd(x, y); return [x / g, y / g]; }, sh = u => u[1] === 1 ? String(u[0]) : `${u[0]}/${u[1]}`;
+        const r = F(Math.round(+rs * 100), 100), fill = F(P, K), room = F(K - P, K), A = F(r[0] * P * room[0], r[1] * room[1]);
+        return [`dP/dt = ${rs}P(1 − P/${K})`, [`${P}/${K} = ${sh(fill)}`, `1 − ${sh(fill)} = ${sh(room)}`, `dP/dt = ${rs} × ${P} × ${sh(room)}`, sh(A)]];
+      }, 'the share of the wall filled is read, the room left is found, and the rise slows by that room']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
