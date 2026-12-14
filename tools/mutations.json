@@ -1,100 +1,82 @@
 {
-  "change": "Find the slip in the lathe workshop",
+  "change": "Find the slip in the diagonal workshop",
   "mutations": [
     {
-      "name": "latheslip: sqA and noSq at each other's line",
-      "find": "at(s){ return {sqA:0, noSq:1, noUp:2, pow:3}[s]; },",
-      "replace": "at(s){ return {sqA:1, noSq:0, noUp:2, pow:3}[s]; },",
+      "name": "diagslip: parts and swap at each other's line",
+      "find": "at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },",
+      "replace": "at(s){ return {parts:1, swap:0, times:2, rows:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "latheslip: sqA slip squares the a",
-      "find": "const c=s==='sqA' ? a : a*a;",
-      "replace": "const c=a*a;",
+      "name": "diagslip: the parts slip swaps nothing",
+      "find": "const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;",
+      "replace": "const a=S.a, b=S.b;",
       "run": "verify"
     },
     {
-      "name": "latheslip: noSq slip keeps y²",
-      "find": "const p2=s==='noSq' ? h : 2*h;",
-      "replace": "const p2=2*h;",
+      "name": "diagslip: the swap slip pairs nothing wrong",
+      "find": "const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;",
+      "replace": "const L1=S.l1, L2=S.l2;",
       "run": "verify"
     },
     {
-      "name": "latheslip: noSq slip keeps a²",
-      "find": "const k=s==='noSq' ? a : c;",
-      "replace": "const k=c;",
+      "name": "diagslip: powers multiplied always",
+      "find": "const pw=l=>s==='times' ? S.n*l : l**S.n,",
+      "replace": "const pw=l=>S.n*l,",
       "run": "verify"
     },
     {
-      "name": "latheslip: noUp slip divides by the new power",
-      "find": "const d2=s==='noUp' ? p2 : up2;",
-      "replace": "const d2=up2;",
+      "name": "diagslip: the parts put back along the rows always",
+      "find": "const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];",
+      "replace": "const W=[c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]];",
       "run": "verify"
     },
     {
-      "name": "latheslip: pow slip raises b right",
-      "find": "const e2=s==='pow' ? p2 : up2;",
-      "replace": "const e2=up2;",
+      "name": "diagslip: a slip may land on the right vector",
+      "find": "    return c.W.join()!==r.W.join();                                     // the slip lands on another vector",
+      "replace": "    return true;",
       "run": "verify"
     },
     {
-      "name": "latheslip: volume halved",
-      "find": "V:this.F(k*this.pw(S,e2)*2, d2)};",
-      "replace": "V:this.F(k*this.pw(S,e2), d2)};",
+      "name": "diagslip: the same slip twice in a row",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
       "run": "verify"
     },
     {
-      "name": "latheslip: power raised by two",
-      "find": "const up2=p2+2;",
-      "replace": "const up2=p2+4;",
+      "name": "diagslip: line 2 drops the power",
+      "find": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}${this.e(S)}·p₁",
+      "replace": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}·p₁",
       "run": "verify"
     },
     {
-      "name": "latheslip: a slip may land on the right volume",
-      "find": "return LathePick.fs(c.V)!==LathePick.fs(r.V);                     // the slip lands on another volume",
-      "replace": "return true;",
+      "name": "diagslip: line 4 drops the second vector",
+      "find": "return `= ${neg(v.c1)}·${this.vs(A)} + ${this.pn(v.c2)}·${this.vs(B)} = ${this.vs(v.W)}`; },",
+      "replace": "return `= ${neg(v.c1)}·${this.vs(A)} = ${this.vs(v.W)}`; },",
       "run": "verify"
     },
     {
-      "name": "latheslip: no ceiling on the volume",
-      "find": "if(c.d2<=0 || c.V[0]>this.MAX*c.V[1] || r.V[0]>this.MAX*r.V[1]) return false;",
-      "replace": "if(c.d2<=0) return false;",
+      "name": "diagslip: the question shows the wrong eigenvalue for p₂",
+      "find": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l2)}. What is",
+      "replace": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l1)}. What is",
       "run": "verify"
     },
     {
-      "name": "latheslip: same slip twice",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const h=[1,2,4]",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const h=[1,2,4]",
+      "name": "diagslip: the banner never comes",
+      "find": "Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
+      "replace": "UI.toast('found');",
       "run": "verify"
     },
     {
-      "name": "latheslip: root curve ends anywhere",
-      "find": "b:h===1 ? [4,9][R.i(0,1)] : R.i(2,3), slip:s};",
-      "replace": "b:R.i(2,3), slip:s};",
+      "name": "diagslip: the slip is not put right",
+      "find": "return `${this.named(S)} Done right, ${this.An(S)} = ${this.vs(r.W)}. Here is a new one.`;",
+      "replace": "return `${this.named(S)} Here is a new one.`;",
       "run": "verify"
     },
     {
-      "name": "latheslip: line 3 divides shown wrong",
-      "find": "l3(S,v){ return `= π[${this.co(v.k)}${this.xh(v.up2)}/${this.dv(v.d2)}]₀${sup(S.b)}`; },",
-      "replace": "l3(S,v){ return `= π[${this.co(v.k)}${this.xh(v.up2)}/${this.dv(v.up2)}]₀${sup(S.b)}`; },",
-      "run": "verify"
-    },
-    {
-      "name": "latheslip: no banner at five",
-      "find": "Celebrate.banner('LATHE MENDER',",
-      "replace": "if(0) Celebrate.banner('LATHE MENDER',",
-      "run": "verify"
-    },
-    {
-      "name": "latheslip: worked names the slipped volume",
-      "find": "return `${this.named(S)} Done right, the solid holds ${LathePick.vol(r.V)}. Here is a new solid.`;",
-      "replace": "return `${this.named(S)} Done right, the solid holds ${LathePick.vol(this.carry(S).V)}. Here is a new solid.`;",
-      "run": "verify"
-    },
-    {
-      "name": "latheslip: a line that holds is left open",
-      "find": "return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" ${gone?'disabled ':''}onclick=\"LatheSlip.choose",
-      "replace": "return `<button class=\"btn sm ghost smOpt${gone?' miss':''}\" data-line=\"${i+1}\" onclick=\"LatheSlip.choose",
+      "name": "diagslip: a line that holds is not shut",
+      "find": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
       "run": "verify"
     }
   ]
