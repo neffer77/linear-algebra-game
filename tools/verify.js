@@ -4999,6 +4999,33 @@ const skillBookNotes = (() => {
   const made = box;
   B.play('powerRule', { after() {} });
   want(box === made, 'play', 'a second tap makes a second stage');
+  // skills won: a fight's first meetings name the skills they teach, less those already held
+  Game.s = { topicStats: {} };
+  want(B.won({}).length === 0 && B.won(null).length === 0 && B.wonHtml({}) === '', 'won', 'a fight that met nothing new names a skill');
+  for (let round = 0; round < 80; round++) {
+    const ts = {}, learned = {};
+    for (const k of keys) {
+      const p = R();
+      if (p < 0.25) ts[k] = { seen: 1 + Math.floor(R() * 6), c: 1 };
+      else if (p < 0.33) { ts[k] = { seen: 1, c: 1 }; learned[k] = { from: 0, to: 0.3, fresh: true }; }
+      else if (p < 0.4) learned[k] = { from: 0.5, to: 0.6, fresh: false };
+    }
+    for (const k of Object.keys(learned)) if (!ts[k]) ts[k] = { seen: 3, c: 2 };
+    Game.s.topicStats = ts;
+    const fresh = keys.filter(k => learned[k] && learned[k].fresh);
+    const held = new Set(keys.filter(k => ts[k] && ts[k].seen > 0 && !fresh.includes(k)).flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const exp = [...new Set(fresh.flatMap(k => B.kinds(k).map(x => KINDS[x])))].filter(n => !held.has(n));
+    const got = B.won(learned);
+    want(got.length === exp.length && exp.every(n => got.includes(n)), 'won', `${fresh.length} topics met for the first time name ${got.join(', ')} where ${exp.join(', ')} is new`);
+    const wh = B.wonHtml(learned), t = B.tally();
+    if (!exp.length) { want(wh === '', 'won', 'a fight that taught no new skill says it did'); continue; }
+    want(wh.includes(`⚔️ <b>New knight skill${exp.length > 1 ? 's' : ''}:</b> ${got.join(', ')}</div>`) && wh.includes(`>${t.got} of ${t.all} learned · replay ${exp.length > 1 ? 'them' : 'it'} in the Tome</button>`)
+      && wh.includes(`onclick="SkillBook.open=true;UI.go('s-tome')"`), 'won', 'the card does not name the new skills, the count, or the way to the Tome');
+  }
+  // the fight marks a topic met there for the first time, and both its endings say what it taught
+  const bt = html.slice(html.indexOf('const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;'));
+  want(bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') > 0 && bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') < 500 && html.includes('this.learned[key]={from:this.lastMastery.was, fresh:!met0}'), 'won', 'a fight does not mark the topics it met for the first time');
+  want(html.split('${this.learnedHtml()}\n          ${SkillBook.wonHtml(this.learned)}').length === 3, 'won', 'the victory card and the fall do not both name the skills won');
   // wired into the Tome after the mix, outside the fold; no save; the final blow flies only at a foe in view
   const s = html.indexOf('  renderTome(){'), tome = html.slice(s, html.indexOf('\n  }\n', s));
   const at = tome.indexOf('SkillBook.html() +');

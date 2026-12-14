@@ -230,6 +230,8 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .skBookRow span{font-size:12px;color:var(--dim);text-align:right}
 .skBookRow.locked{opacity:.55;cursor:default;border-style:dashed}
+.skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
+.skWon .lrnGo{margin-top:4px;font-size:13px}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
@@ -14226,6 +14228,27 @@ const SkillBook = {
         : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
       `</details>`;
   },
+  /* Skills won. A fight that meets a topic for the first time teaches its
+     knight skill, and the victory card or the fall says so by name, with the
+     new count and a way to replay it in the Tome. A skill already held through
+     another topic is not new. Read off the fight's own record of what moved,
+     which marks a topic met there for the first time; nothing new is saved. */
+  won(learned){
+    const L=learned || {}, ts=(Game.s && Game.s.topicStats) || {};
+    const fresh=Object.keys(L).filter(k=>L[k] && L[k].fresh && GEN[k]);
+    if(!fresh.length) return [];
+    const held=new Set();
+    for(const k of Object.keys(ts)) if(GEN[k] && (ts[k].seen||0)>0 && !fresh.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));
+    const out=[];
+    for(const k of fresh) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
+    return out;
+  },
+  wonHtml(learned){
+    const w=this.won(learned); if(!w.length) return '';
+    const t=this.tally();
+    return `<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>`+
+      `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned · replay ${w.length>1?'them':'it'} in the Tome</button></div>`;
+  },
   // a fresh riddle of the topic, its strike played under the row tapped
   play(k, row){
     let q=null;
@@ -17211,6 +17234,7 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
     Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
@@ -17224,7 +17248,7 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     if(this.lastMastery && this.learned){
-      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
+      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0});
       e.to=Game.s.topicStats[key].m;
     }
     const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
@@ -17940,6 +17964,7 @@ const Battle = {
           ${Sitting.road(counted)}
           ${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           ${this.learnedHtml()}
+          ${SkillBook.wonHtml(this.learned)}
           ${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}
@@ -18005,6 +18030,7 @@ const Battle = {
           ${Sitting.lostLine(sLost)}
           ${Rematch.html(kit)}
           ${this.learnedHtml()}
+          ${SkillBook.wonHtml(this.learned)}
           ${FellRule.html(fell[0])}
         </div>
         ${g.gold>=Game.restCost()

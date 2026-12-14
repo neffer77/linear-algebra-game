@@ -708,6 +708,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚡ Seasoned skills.** Strike a topic true four times and its skill is seasoned: the Tome's
   row gains a ⚡ and the line counts them, "12 of 86 learned, 3 seasoned ⚡". It is the same count
   that has the strike open on its final blow in a fight, read off the topic's record.
+- **⚔️ New knight skill.** A fight that meets a topic for the first time teaches its skill, and
+  the victory card (or the fall) says so by name: "New knight skill: 🚩 March", with the new count
+  and a tap that opens the Tome on its list of skills to replay it. A skill already held through
+  another topic is not new. It is read off the fight's own record of what moved, so nothing new
+  is saved.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse

@@ -7,7 +7,8 @@
  * These checks read the Tome on a phone as a fresh knight, meet the power rule,
  * open the list, play the Exponent Strike under its row to the end, and see
  * that its final blow flies at no foe off screen, then strike it true four
- * times to see it seasoned. Nothing new is saved.
+ * times to see it seasoned, then win a fight on topics never met to see the
+ * victory card name the skills it taught. Nothing new is saved.
  */
 'use strict';
 
@@ -24,6 +25,50 @@ const read = t => t.ev(() => {
     beforeFold: !!(d && document.getElementById('tomeAll') && (d.compareDocumentPosition(document.getElementById('tomeAll')) & Node.DOCUMENT_POSITION_FOLLOWING)),
     wide: document.documentElement.scrollWidth <= innerWidth + 1 };
 });
+
+/* A real fight, won in three answers on a phone, as the ballad's checks win one. */
+const fight = t => t.ev(() => {
+  Battle.flee();
+  Prefs.d.motion = false; Prefs.d.lessons = false;
+  Elite.force = null;
+  const odds = Elite.CHANCE; Elite.CHANCE = 0;
+  WarPath.n = 0;
+  Battle.begin(0, 0);
+  Elite.CHANCE = odds;
+  Game.s.maxHp = Game.s.hp = 1000; Game.s.lvl = 40; Game.s.xp = 0;
+  Battle.beastLeft = 0; Battle.wardUp = false; Battle.ehp = 1e6;
+  Satchel.n = 0; Boon.open = false; Boon.held = null;
+});
+const answer = async (t, right, last) => {
+  await t.ev(([right, last]) => {
+    const cs = Combat.strike; Combat.strike = () => 1;
+    Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false;
+    Battle.ehp = last ? 1 : 1e6;
+    Game.s.maxHp = 1000; Game.s.hp = 1000;
+    Battle.answer(null, right ? Battle.cur.a : Battle.cur.choices.find(c => c !== Battle.cur.a));
+    Combat.strike = cs;
+  }, [right, last]).catch(() => null);
+  await sleep(1200);
+  await t.ev(() => { Game.s.maxHp = 1000; Game.s.hp = 1000; const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
+  await sleep(400);
+};
+const won = async t => {
+  await fight(t);
+  await answer(t, false, false);
+  await answer(t, true, false);
+  await answer(t, true, true);
+  for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
+  const c = await t.ev(() => {
+    const el = document.getElementById('skWon'), go = document.getElementById('skWonGo');
+    const fresh = Object.keys(Battle.learned || {}).filter(k => Battle.learned[k].fresh);
+    return { screen: document.querySelector('.screen.on').id, here: !!el, text: el ? el.innerText : '', go: go ? go.innerText : '',
+      want: SkillBook.won(Battle.learned), fresh: fresh.length, met: Object.keys(Battle.learned || {}).length, tally: SkillBook.tally(),
+      wide: document.getElementById('resultBody').scrollWidth <= innerWidth + 1 };
+  });
+  await t.ev(() => { if (document.getElementById('chest').classList.contains('on')) document.getElementById('cbtn').click(); else if (Chest.pending) Chest.close(); });
+  await sleep(300);
+  return c;
+};
 
 module.exports = {
   name: 'skillbook',
@@ -93,6 +138,22 @@ module.exports = {
       under: document.querySelector('#skillBook button[data-k="vecAdd"]').nextElementSibling === document.getElementById('skillStage'),
       head: (document.querySelector('#strike .skTop') || {}).textContent || '' }));
     t.ok('back in the Tome it is still open, and another skill plays under its own row', two.stages === 1 && two.open && two.under && /March/.test(two.head), JSON.stringify(two));
+
+    // a fight that meets topics for the first time names the skills they teach
+    await t.ev(() => { Game.s.topicStats = {}; });
+    let c = await won(t);
+    t.ok('a fight won on topics never met before ends on the victory card', c.screen === 's-result' && c.fresh >= 1 && c.fresh === c.met, JSON.stringify(c));
+    t.ok('which names each new knight skill it taught', c.here && c.want.length >= 1 && c.text.includes('New knight skill') && c.want.every(n => c.text.includes(n)) && c.wide, JSON.stringify(c));
+    t.ok('with the new count and a way to replay them in the Tome', c.go === `${c.tally.got} of ${c.tally.all} learned · replay ${c.want.length > 1 ? 'them' : 'it'} in the Tome` && c.tally.got >= c.want.length, JSON.stringify(c));
+    await t.ev(() => { SkillBook.open = false; document.getElementById('skWonGo').click(); });
+    await sleep(300);
+    const tome = await t.ev(() => ({ screen: document.querySelector('.screen.on').id, open: !!(document.getElementById('skillBook') || {}).open }));
+    t.ok('the way opens the Tome on its list of skills', tome.screen === 's-tome' && tome.open, JSON.stringify(tome));
+
+    // a fight on topics all met before teaches nothing new, and says nothing
+    await t.ev(() => { for (const k of Object.keys(GEN)) Game.s.topicStats[k] = Game.s.topicStats[k] || { c: 1, w: 0, m: 0.3, seen: 2, last: 0 }; });
+    c = await won(t);
+    t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.here && c.want.length === 0, JSON.stringify(c));
 
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
