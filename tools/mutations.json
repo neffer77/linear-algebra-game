@@ -1,65 +1,12 @@
-{
- "change": "Wheel Turn and Mirror Ward, backwards",
- "mutations": [
-  {
-   "name": "sin turns back to plain cos",
-   "find": "turned=fn==='sin' ? '−cos' : 'sin'",
-   "replace": "turned=fn==='sin' ? 'cos' : 'sin'",
-   "run": "verify"
-  },
-  {
-   "name": "the red minus left off",
-   "find": "...(red ? [{k:'sg', t:'−', cls:'sgn redm'}] : [])",
-   "replace": "...(red ? [{k:'sg', t:'−', cls:'sgn'}] : [])",
-   "run": "verify"
-  },
-  {
-   "name": "the wheel does not turn",
-   "find": "const after=trig ? body(fn==='sin' ? 'cos' : 'sin', fn==='sin') : body()",
-   "replace": "const after=trig ? body(fn, false) : body()",
-   "run": "verify"
-  },
-  {
-   "name": "the slope multiplied in front",
-   "find": "const q={k:'q', t:String(k), cls:'num link', row:'b'}",
-   "replace": "const q={k:'q', t:String(k), cls:'num link', row:'t'}",
-   "run": "verify"
-  },
-  {
-   "name": "divided by the next number",
-   "find": "const q={k:'q', t:String(k), cls:'num link', row:'b'}",
-   "replace": "const q={k:'q', t:String(k+1), cls:'num link', row:'b'}",
-   "run": "verify"
-  },
-  {
-   "name": "the + C drawn inside the fraction",
-   "find": "C={k:'pc', t:' + C', cls:'clasp', row:'r'};\n    return [\n      trig",
-   "replace": "C={k:'pc', t:' + C', cls:'clasp'};\n    return [\n      trig",
-   "run": "verify"
-  },
-  {
-   "name": "the shield beat left out",
-   "find": "      {act:'shield', toks:[...top(after), q, C], cap:'The + C shield settles on.',\n        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},\n      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}",
-   "replace": "      {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}",
-   "run": "verify"
-  },
-  {
-   "name": "the trig integral drops its strike",
-   "find": "    strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "the eˣ integral plays the wheel",
-   "find": "strike:{kind:'iexp', k},   // the mirror, run backwards",
-   "replace": "strike:{kind:'itrig', k, fn:'sin'},   // the mirror, run backwards",
-   "run": "verify"
-  },
-  {
-   "name": "the panel plays the forge instead",
-   "find": "s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : ",
-   "replace": "s.kind==='itrig' || s.kind==='iexp' ? this.forge({c:2, n:1}) : ",
-   "run": "verify"
-  }
- ]
-}
+{"change":"Torch Line and Paired Duels","mutations":[
+{"name":"the torches light the other diagonal","find":"cls:'num'+(lit.includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : '')","replace":"cls:'num'+(lit.map(j=>j+1).includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : '')","run":"verify"},
+{"name":"the second torch reads the top right","find":"g1={k:'g1', t:P(d), cls:'num gold'}","replace":"g1={k:'g1', t:P(b), cls:'num gold'}","run":"verify"},
+{"name":"the torches multiply","find":"const [[a, b], [c, d]]=s.m, t=a+d, P=","replace":"const [[a, b], [c, d]]=s.m, t=a*d, P=","run":"verify"},
+{"name":"the rally beat left out of the torches","find":"      {act:'rally', toks:[...M([0, 3]), eq, {...g0, t:neg(t)}],","replace":"      {act:'rally', skip:1, toks:[...M([0, 3]), eq, {...g0, t:neg(a)}],","run":"verify"},
+{"name":"the trace riddle lights nothing","find":"    strike:{kind:'tr', m:A},   // the torch line\n","replace":"","run":"verify"},
+{"name":"the duels cross the slots","find":"p=u.map((x, i)=>x*v[i])","replace":"p=u.map((x, i)=>x*v[1-i])","run":"verify"},
+{"name":"the duels subtract","find":"t=p[0]+p[1], P=x=>","replace":"t=p[0]-p[1], P=x=>","run":"verify"},
+{"name":"a duel lights the wrong pair","find":"cls:'num'+(i===lit ? ' link' : '')}","replace":"cls:'num'+(i===1-lit ? ' link' : '')}","run":"verify"},
+{"name":"the dot product riddle holds no duels","find":"    strike:{kind:'dot', u, v},   // paired duels\n","replace":"","run":"verify"},
+{"name":"the panel plays the torches for a dot product","find":"s.kind==='dot' ? this.duels(s) : ","replace":"s.kind==='dot' ? this.torch({m:[[1, 0], [0, 1]]}) : ","run":"verify"}
+]}
