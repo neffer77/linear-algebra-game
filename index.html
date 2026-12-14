@@ -21340,14 +21340,25 @@ const ArenaBoon = {
   carry(mode){ return mode==='arena' && typeof Arena!=='undefined' && Arena.mods && Arena.mods.keep ? Math.max(0, Arena.carry||0) : 0; },
   // the boons a draft may offer: all but a once-only boon already held
   offer(taken){ const t=taken||[]; return BOONS.filter(b=>!(b.once && t.includes(b.nm))); },
-  // the boons held this run, in the order first taken, a repeat counted, and the streak Momentum carries on
-  held(taken, carry){
+  // the boons held this run, in the order first taken, a repeat counted
+  parts(taken){
     const t=(taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
-    if(!t.length) return '';
-    const names=t.filter((n,i)=>t.indexOf(n)===i);
-    const parts=names.map(n=>{ const b=BOONS.find(x=>x.nm===n), k=t.filter(x=>x===n).length; return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`; });
-    const go=names.includes('Momentum') && carry>0 ? ` · 🌊 a streak of ${carry} carries into the next wave` : '';
+    return t.filter((n,i)=>t.indexOf(n)===i).map(n=>{ const b=BOONS.find(x=>x.nm===n), k=t.filter(x=>x===n).length; return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`; });
+  },
+  // said on a cleared wave's card, with the streak Momentum carries on
+  held(taken, carry){
+    const parts=this.parts(taken);
+    if(!parts.length) return '';
+    const go=(taken||[]).includes('Momentum') && carry>0 ? ` · 🌊 a streak of ${carry} carries into the next wave` : '';
     return `<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ${parts.join(', ')}${go}</div>`;
+  },
+  /* A run's end card said how deep it went and what it carried out, and not
+     how it was played. It now names the boons the run held and its longest
+     streak, across waves where Momentum carried it, from two in a row. */
+  endHtml(taken, streak){
+    const parts=this.parts(taken), n=Math.max(0, streak|0);
+    return (parts.length ? `<div id="arenaRunBoons" class="small">🎁 The run held: ${parts.join(', ')}</div>` : '')
+      + (n>=2 ? `<div id="arenaRunStreak" class="small">🔥 Longest streak this run: ${n} right in a row</div>` : '');
   }
 };
 
@@ -21369,7 +21380,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[]; this.rerolled=false;
+    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21477,6 +21488,7 @@ const Arena = {
   // Called by Battle.win() when a wave falls.
   cleared(foe){
     this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
+    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
     const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
@@ -21576,6 +21588,7 @@ const Arena = {
      record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
+    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
     const fell=Battle.fell();   // what the last wave knocked down
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
@@ -21594,6 +21607,7 @@ const Arena = {
           <div class="coin">${this.earned} gold carried out</div>
           <div id="arenaVerdict"${v.record?' style="color:var(--green)"':' class="small"'}>${v.record?`🏅 A new record!${v.bar?` ${v.got} waves, past your ${v.bar}.`:''}`:`Best: wave ${Game.s.arenaBest}${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}`}</div>
         </div>
+        ${ArenaBoon.endHtml(this.taken, this.streak)}
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         ${FellRule.html(fell[0])}

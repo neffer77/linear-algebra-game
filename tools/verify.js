@@ -9308,7 +9308,7 @@ const arenaSlipNotes = (() => {
   const Battle = { fell: () => fell.slice() };
   const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
   const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
-  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} });
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '' });
   const keys = Object.keys(TOPIC_LABEL);
   const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
   for (let i = 0; i < keys.length; i++) {
@@ -9809,8 +9809,22 @@ const arenaBoonNotes = (() => {
     Z.rerolled = false; Z.pending = shown.slice(); Z.reroll();
     want(Z.pending.length === shown.length && new Set(Z.pending.map(b => b.nm)).size === shown.length && Z.pending.some(b => b.nm === few[few.length - 1].nm) && !Z.pending.some(b => b.nm === 'Momentum'), 'reroll short', Z.pending.map(b => b.nm).join());
     Z.rerolled = false; Z.pending = null; Z.reroll(); want(Z.rerolled === false, 'reroll nothing', 'a reroll spent with nothing on offer');
+    // the run's end card names the boons it held and its longest streak, from two in a row
+    want(ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7) === '<div id="arenaRunBoons" class="small">🎁 The run held: ⚔️ Whetstone ×2, 🌊 Momentum</div><div id="arenaRunStreak" class="small">🔥 Longest streak this run: 7 right in a row</div>', 'end both', ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7));
+    want(ArenaBoon.endHtml([], 2) === '<div id="arenaRunStreak" class="small">🔥 Longest streak this run: 2 right in a row</div>' && ArenaBoon.endHtml(undefined, 1) === '' && ArenaBoon.endHtml(['Fury'], 1) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🔥 Fury</div>' && ArenaBoon.endHtml([], 0) === '' && ArenaBoon.endHtml(['Nonesuch'], undefined) === '', 'end each', 'the end card says too much or too little');
+    { const bodyE = { innerHTML: '' }, Bt = { fell: () => [], runBest: 0, combo: 0 };
+      const E = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(as, ae + 3) + ';return Arena;')(
+        { s: { hp: 10, maxHp: 100, arenaBest: 9 }, maxHp: () => 100, save() {} }, Bt, { html: () => '' }, {}, { getElementById: id => (id === 'resultBody' ? bodyE : null) }, { go() {} }, ArenaBoon);
+      for (const [kept, best, combo, w] of [[0, 0, 0, 0], [3, 1, 0, 3], [2, 6, 0, 6], [4, 2, 5, 5], [1, 1, 1, 1], [8, 3, 0, 8]]) {
+        E.taken = ['Leech']; E.streak = kept; Bt.runBest = best; Bt.combo = combo; E.wave = 4; E.bar = 3; E.earned = 0; E.ended({ nm: 'Foe' });
+        const m = bodyE.innerHTML.match(/Longest streak this run: (\d+)/);
+        want(E.streak === w && (w >= 2 ? m && +m[1] === w : !m) && bodyE.innerHTML.includes('🎁 The run held: 🦇 Leech</div>'), `end streak ${kept} ${best} ${combo}`, bodyE.innerHTML.slice(0, 80) + ' ' + E.streak);
+        want(bodyE.innerHTML.indexOf('id="arenaRunBoons"') > bodyE.innerHTML.indexOf('id="arenaVerdict"') && bodyE.innerHTML.indexOf('id="arenaRunBoons"') < bodyE.innerHTML.indexOf('You keep every coin'), 'end order ' + kept, 'out of place');
+      } }
+    // a cleared wave keeps the longest streak so far: its own best, or the streak it ended on
+    want(html.includes('    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run\n'), 'streak kept', 'a cleared wave does not keep the longest streak');
     const AA = html.slice(as, ae);
-    want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false;'), 'reroll fresh run', 'a new run does not have its reroll');
+    want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));

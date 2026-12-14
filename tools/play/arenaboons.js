@@ -9,7 +9,7 @@
  * full and at full, clear a wave on a streak and start the next on it, and
  * run again without them. A draft can be drawn again once a run, and 💎 Glass
  * Edge trades a fifth of maximum health for half again the blade. Nothing new
- * is saved.
+ * is saved. A run's end card names the boons it held and its longest streak.
  */
 'use strict';
 
@@ -107,6 +107,14 @@ module.exports = {
     t.ok('Glass Edge trades a fifth of maximum health for half again the blade', glass.max === Math.round(glass.max0 * .8) && glass.hp <= glass.max && Math.abs(glass.d - glass.d0 - .5) < 1e-9 && glass.taken === 'Glass Edge', JSON.stringify(glass));
     const fresh = await t.ev(() => { Arena.start(); return Arena.rerolled; });
     t.ok('a new run can draw again', fresh === false, String(fresh));
+
+    const end = await t.ev(() => {
+      Arena.start(); Arena.pending = [BOONS.find(b => b.nm === 'Leech')]; Arena.take(0);
+      Battle.runBest = 4; Battle.combo = 0; Arena.ended(Battle.foe);
+      const b = document.getElementById('arenaRunBoons'), k = document.getElementById('arenaRunStreak');
+      return { boons: b ? b.innerText.trim() : null, streak: k ? k.innerText.trim() : null, fits: !!b && !!k && b.getBoundingClientRect().right <= innerWidth + 1 && k.getBoundingClientRect().right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok("a run's end card names the boons it held and its longest streak, on a phone", end.boons === '🎁 The run held: 🦇 Leech' && end.streak === '🔥 Longest streak this run: 4 right in a row' && end.fits && end.wide, JSON.stringify(end));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
