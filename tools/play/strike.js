@@ -12,8 +12,8 @@
  * or a matrix as the Cavalry Charge, an integral in the Forge and a definite
  * integral as Forge and Siege, a substitution as Disguise and Forge, and a
  * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards,
- * a trace as the Torch Line and a dot product as Paired Duels. Nothing new is
- * saved.
+ * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
+ * the March and a length as Squared Shields. Nothing new is saved.
  */
 'use strict';
 
@@ -469,7 +469,15 @@ module.exports = {
       ['dot', 'Paired Duels', 'Duel ▶', ({ u, v }) => {
         const line = `⟨${u.map(nm).join(', ')}⟩ · ⟨${v.map(nm).join(', ')}⟩`, p = [u[0] * v[0], u[1] * v[1]];
         return [line, [`${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${Pn(p[1])}`, `${line} = ${nm(p[0] + p[1])}`, nm(p[0] + p[1])]];
-      }, 'first meets first, second meets second, and the two products rally into one number']]) {
+      }, 'first meets first, second meets second, and the two products rally into one number'],
+      ['vecAdd', 'March', 'March ▶', ({ u, v }) => {
+        const V = (a, b) => `⟨${nm(a)}, ${b === null ? '?' : nm(b)}⟩`, line = `${V(...u)} + ${V(...v)}`, o = [u[0] + v[0], u[1] + v[1]];
+        return [line, [`${line} = ${V(o[0], null)}`, `${line} = ${V(...o)}`, V(...o)]];
+      }, 'the first slots march together, then the second, and the sum flies'],
+      ['mag', 'Squared Shields', 'Square ▶', ({ v }) => {
+        const head = `‖⟨${v.map(nm).join(', ')}⟩‖`, q = v.map(x => x * x), t = q[0] + q[1];
+        return [head, [`${head} = √(${q[0]} + ?)`, `${head} = √(${q[0]} + ${q[1]})`, `${head} = √${t}`, `${head} = ${Math.sqrt(t)}`, String(Math.sqrt(t))]];
+      }, 'each slot is squared, the squares rally, and the root is the length']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -482,7 +490,7 @@ module.exports = {
         label: document.getElementById('skStage').getAttribute('aria-label') }));
       t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === go && hd.label === label, JSON.stringify(hd));
       const got = [];
-      for (let i = 1; i < 5; i++) {
+      for (let i = 1; i <= seen.length; i++) {
         await tap(t); await sleep(60);
         await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
         for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);

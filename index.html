@@ -2611,6 +2611,7 @@ vecAdd(d){
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=[u[0]+v[0],u[1]+v[1]];
   return {topic:'Vector Addition',
+    strike:{kind:'vadd', u, v},   // the march
     q:`${vecR(u)} + ${vecR(v)} = ?`,
     a:vecR(s),
     // u and v only — drawing the resultant would answer the question.
@@ -2630,6 +2631,7 @@ vecScale(d){
   const v=[R.nz(-8,8),R.nz(-8,8)];
   const s=[c*v[0],c*v[1]];
   return {topic:'Scalar Multiplication',
+    strike:{kind:'vsc', c, v},   // the banner stretch
     q:`${neg(c)} · ${vecR(v)} = ?`,
     a:vecR(s),
     fig:{kind:'plane', vecs:[{v:v,col:'#5aa9e6',label:'v'}]},
@@ -2687,6 +2689,7 @@ mag(){
   const sx=R.chance(.5)?1:-1, sy=R.chance(.5)?1:-1;
   const v=[t[0]*sx,t[1]*sy];
   return {topic:'Vector Length',
+    strike:{kind:'mag', v},   // squared shields
     q:`‖${vecR(v)}‖ = ?`,
     a:String(t[2]),
     fig:{kind:'plane', vecs:[{v:v,col:'#5aa9e6',label:'v'}]},
@@ -9145,8 +9148,7 @@ const Strike = {
      second, each duel leaves its product, and the products rally into one number. */
   duels(s){
     const {u, v}=s, p=u.map((x, i)=>x*v[i]), t=p[0]+p[1], P=x=>x<0 ? `(${neg(x)})` : neg(x);
-    const vec=(w, n, lit)=>[{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, i)=>[...(i ? [{k:n+'c', t:', ', cls:'sgn'}] : []), {k:n+i, t:neg(x), cls:'num'+(i===lit ? ' link' : '')}]).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
-    const line=lit=>[...vec(u, 'u', lit), {k:'dot', t:' · ', cls:'sgn'}, ...vec(v, 'v', lit)];
+    const line=lit=>[...this.vt(u, 'u', lit), {k:'dot', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', lit)];
     const eq={k:'eq', t:' = ', cls:'sgn'}, q0={k:'q0', t:neg(p[0]), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, q1={k:'q1', t:P(p[1]), cls:'num gold'};
     const nth=['First', 'Second'];
     return [
@@ -9157,6 +9159,49 @@ const Strike = {
       {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:`Rally: ${neg(p[0])} + ${P(p[1])} = ${neg(t)}.`,
         why:`The two duels add into one number: ${neg(p[0])} + ${P(p[1])} = ${neg(t)}. A dot product is never a vector.`},
       {act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}
+    ];
+  },
+  // a vector in angle brackets as tokens n0, n1, the slot lit (or a '?' slot still to land) marked
+  vt(w, n, lit, cls){
+    return [{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, i)=>[...(i ? [{k:n+'c', t:', ', cls:'sgn'}] : []),
+      x===null ? {k:n+i, t:'?', cls:'num dim'} : {k:n+i, t:neg(x), cls:'num'+(i===lit ? ' link' : cls ? ' '+cls : '')}]).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
+  },
+  /* Vector addition as the March, scaling as the Banner Stretch: slot by slot
+     the answer's entries land, first with first and second with second. */
+  march(s){
+    const {u, v, c}=s, add=s.kind==='vadd', P=x=>x<0 ? `(${neg(x)})` : neg(x), out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x);
+    const nth=['First', 'Second'], eq={k:'eq', t:' = ', cls:'sgn'};
+    const head=lit=>add ? [...this.vt(u, 'u', lit), {k:'pl', t:' + ', cls:'sgn'}, ...this.vt(v, 'v', lit)] : [{k:'c', t:neg(c), cls:'num'+(lit>=0 ? ' gold' : '')}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', lit)];
+    const res=n=>this.vt(out.map((x, i)=>i<n ? x : null), 'o', -1, 'gold');
+    return [
+      add ? {act:'line', toks:head(-1), cap:'March slot by slot.',
+          why:'Adding vectors walks along u, then along v from wherever u landed. Slot by slot, first adds to first and second to second.'}
+        : {act:'line', toks:head(-1), cap:`Stretch the banner by ${neg(c)}.`,
+          why:`A number times a vector strikes every slot by that number. ${c<0 ? 'It is negative, so the arrow also flips to point the other way.' : 'The arrow keeps its direction and changes its length.'}`},
+      ...[0, 1].map(i=>({act:add ? 'march' : 'stretch', at:i, toks:[...head(i), eq, ...res(i+1)],
+        cap:add ? `${nth[i]} slots: ${neg(u[i])} + ${P(v[i])} = ${neg(out[i])}.` : `${nth[i]} slot: ${neg(c)} × ${P(v[i])} = ${neg(out[i])}.`,
+        why:add ? `The ${nth[i].toLowerCase()} slots march together: ${neg(u[i])} plus ${neg(v[i])} is ${neg(out[i])}.` : `The ${neg(c)} strikes the ${nth[i].toLowerCase()} slot: ${neg(c)} times ${neg(v[i])} is ${neg(out[i])}.`})),
+      {act:'blow', toks:res(2), plain:true, cap:'Rally, and strike home!', why:add ? 'That arrow is the sum.' : 'That arrow is the stretched banner.'}
+    ];
+  },
+  /* A vector's length as Squared Shields: each slot is squared, the squares
+     rally into one area, and the root draws the hypotenuse. */
+  shields(s){
+    const {v}=s, q=v.map(x=>x*x), t=q[0]+q[1], r=Math.round(Math.sqrt(t)), P=x=>x<0 ? `(${neg(x)})` : neg(x);
+    const head=lit=>[{k:'nl', t:'‖', cls:'sgn'}, ...this.vt(v, 'v', lit), {k:'nr', t:'‖', cls:'sgn'}], eq={k:'eq', t:' = ', cls:'sgn'};
+    const rt=body=>[eq, {k:'rt', t:'√', cls:'sgn gold'}, ...body];
+    const sq=n=>[{k:'lp', t:'(', cls:'sgn'}, {k:'q0', t:n ? String(q[0]) : '?', cls:'num '+(n ? 'gold' : 'dim')}, {k:'pl', t:' + ', cls:'sgn'}, {k:'q1', t:n>1 ? String(q[1]) : '?', cls:'num '+(n>1 ? 'gold' : 'dim')}, {k:'rp', t:')', cls:'sgn'}];
+    const nth=['First', 'Second'];
+    return [
+      {act:'line', toks:head(-1), cap:'Raise a shield on each slot.',
+        why:'The arrow is the long side of a right triangle whose legs are its slots, so Pythagoras gives its length: square each slot, add, and take the root.'},
+      ...[0, 1].map(i=>({act:'sq', at:i, toks:[...head(i), ...rt(sq(i+1))], cap:`${nth[i]} shield: ${P(v[i])}² = ${q[i]}.`,
+        why:`The ${nth[i].toLowerCase()} slot, ${neg(v[i])}, squared is ${q[i]}.${v[i]<0 ? ' Squaring drops the minus: a length is never negative.' : ''}`})),
+      {act:'rally', toks:[...head(-1), ...rt([{k:'q0', t:String(t), cls:'num gold'}])], cap:`Rally: ${q[0]} + ${q[1]} = ${t}.`,
+        why:`The two shields join into one area: ${q[0]} + ${q[1]} = ${t}.`},
+      {act:'root', toks:[...head(-1), eq, {k:'q0', t:String(r), cls:'num gold'}], cap:`Root: √${t} = ${r}.`,
+        why:`The root of the area is the hypotenuse: ${r} × ${r} = ${t}, so the arrow is ${r} long.`},
+      {act:'blow', toks:[{k:'q0', t:String(r), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the arrow\'s length.'}
     ];
   },
   html(b){
@@ -9174,14 +9219,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' ? this.duels(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9303,7 +9348,16 @@ const Strike = {
     } else if(to.act==='duel'){
       // the two slots charge each other
       await this.lunge(st.querySelector(`[data-k="u${to.at}"]`), st.querySelector(`[data-k="v${to.at}"]`), true);
-    } else if(to.act==='rally') Sfx.hit();
+    } else if(to.act==='march' || to.act==='stretch'){
+      // the second arrow's slot marches onto the first, or the scalar strikes the slot
+      await this.lunge(st.querySelector(`[data-k="${to.act==='march' ? 'v' : 'c'}${to.act==='march' ? to.at : ''}"]`), st.querySelector(`[data-k="${to.act==='march' ? 'u' : 'v'}${to.at}"]`), true);
+    } else if(to.act==='sq'){
+      // a shield grows off the slot
+      const el=st.querySelector(`[data-k="v${to.at}"]`);
+      Sfx.play(to.at ? 659 : 523,.1,'triangle',.04);
+      if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.5)', color:'#ffb35c', offset:.45},{transform:'scale(1)'}], {duration:320, easing:'ease-out'});
+    } else if(to.act==='root') Sfx.play(988,.12,'sine',.04);
+    else if(to.act==='rally') Sfx.hit();
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself
       Sfx.play(988,.12,'sine',.04);
