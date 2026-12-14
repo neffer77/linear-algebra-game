@@ -1,13 +1,13 @@
-{"change":"Spinning Banner",
+{"change":"Shield Tiles",
 "mutations":[
-{"name":"y is not squared","find":"const {n, b}=s, p=2*n+1, y=","replace":"const {n, b}=s, p=n+1, y=","run":"verify"},
-{"name":"the π is lost from the blow","find":"toks:Bt===1 ? tk(`${T}π`, 'num gold')","replace":"toks:Bt===1 ? tk(`${T}`, 'num gold')","run":"verify"},
-{"name":"the power is not raised before dividing","find":"top=b**p, g=gcd(top, p), T=top/g, Bt=p/g,","replace":"top=b**(p-1), g=gcd(top, p-1), T=top/g, Bt=(p-1)/g,","run":"verify"},
-{"name":"the shell's 2 creeps in","find":"top=b**p, g=gcd(top, p), T=top/g, Bt=p/g,","replace":"top=2*b**p, g=gcd(top, p), T=top/g, Bt=p/g,","run":"verify"},
-{"name":"the fraction's π falls off","find":"{k:'sp', t:'π', cls:'num gold', row:'r'}","replace":"{k:'sp', t:'', cls:'num gold', row:'r'}","run":"verify"},
-{"name":"the disc forgets to square","find":"`πy² = π(${y})² = πx${sup(2*n)}`","replace":"`πy² = π(${y})² = πx${sup(n)}`","run":"verify"},
-{"name":"the forge forgets the π","find":"{act:'volF', toks:tk(`π∫₀^${b}","replace":"{act:'volF', toks:tk(`∫₀^${b}","run":"verify"},
-{"name":"the bounds caption names the wrong top","find":"cap:`Fire the bounds: ${b} and 0.`","replace":"cap:`Fire the bounds: ${b+1} and 0.`","run":"verify"},
-{"name":"the disc beat is skipped","find":"{act:'volD', toks:","replace":"{act:'volF', toks:","run":"verify"},
-{"name":"the volume posts no banner","find":"    strike:{kind:'vol', n, b},   // the spinning banner\n","replace":"","run":"verify"}
+{"name":"the limits run to n","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₀ⁿ x${P} dx`, 'num gold')","run":"verify"},
+{"name":"the limits start at 1","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₁¹ x${P} dx`, 'num gold')","run":"verify"},
+{"name":"the power is lost","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk('∫₀¹ x dx', 'num gold')","run":"verify"},
+{"name":"the dx is lost","find":"toks:tk(`∫₀¹ x${P} dx`, 'num gold')","replace":"toks:tk(`∫₀¹ x${P}`, 'num gold')","run":"verify"},
+{"name":"the width becomes x","find":"{act:'rsW', toks:tk('1/n → dx')","replace":"{act:'rsW', toks:tk('1/n → x')","run":"verify"},
+{"name":"the place sweeps 1 to n","find":"{act:'rsX', toks:tk('i/n → x, from 0 to 1')","replace":"{act:'rsX', toks:tk('i/n → x, from 1 to n')","run":"verify"},
+{"name":"the height keeps one power too many","find":"{act:'rsF', toks:tk(`(i/n)${P} → x${P}`)","replace":"{act:'rsF', toks:tk(`(i/n)${P} → x${sup(k+1)}`)","run":"verify"},
+{"name":"the height caption reads the wrong curve","find":"cap:`The height becomes x${P}.`","replace":"cap:'The height becomes x.'","run":"verify"},
+{"name":"the place and the height swap","find":"{act:'rsX', toks:","replace":"{act:'rsF', toks:","run":"verify"},
+{"name":"the Riemann sum posts no tiles","find":"    strike:{kind:'rs', k},   // the shield tiles\n","replace":"","run":"verify"}
 ]}
