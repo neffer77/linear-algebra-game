@@ -701,7 +701,11 @@ module.exports = {
         const fs = `${c === 1 ? '' : c}x${p === 2 ? '²' : '³'}${k ? ` + ${k}` : ''}`, fw = k ? `(${fs})` : fs, bt = a * h[1] + n * h[0], g = (function gg(x, y) { return y ? gg(y, x % y) : x; })(bt, h[1]);
         const b = h[1] / g === 1 ? String(bt / g) : `${bt / g}/${h[1] / g}`, hs = h[1] === 1 ? String(h[0]) : `${h[0]}/${h[1]}`;
         return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} ${fw} dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${hs}`]];
-      }, 'the strips are measured, the posts stand at their heights, and the roofs average them, inside posts counted twice']]) {
+      }, 'the strips are measured, the posts stand at their heights, and the roofs average them, inside posts counted twice'],
+      ['simpson', 'Stone Arches', 'Width ▶', ({ ys, h, a }) => {
+        const n = ys.length - 1, gd = (x, y) => y ? gd(y, x % y) : x, fr = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; }, b = fr(a * h[1] + n * h[0], h[1]);
+        return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} f(x) dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${fr(h[0], h[1])}`, ys.map((_, j) => j === 0 || j === n ? 1 : j % 2 ? 4 : 2).join(', ')]];
+      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
