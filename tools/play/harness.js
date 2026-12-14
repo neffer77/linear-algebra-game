@@ -158,7 +158,8 @@ class Play {
       await this.ev(() => {                    // step past the explanation, if shown
         const ex = document.getElementById('explain');
         if (ex && ex.style.display !== 'none') {
-          const b = ex.querySelector('button'); if (b) b.click();
+          // Continue by its own button: a strike panel above it has buttons of its own
+          const b = document.getElementById('contBtn') || ex.querySelector('button'); if (b) b.click();
         }
       });
       await sleep(500);
