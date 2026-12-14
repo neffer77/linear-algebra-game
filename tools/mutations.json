@@ -1,82 +1,88 @@
 {
-  "change": "Find the slip in the diagonal workshop",
+  "change": "Find the slip in the arc length workshop",
   "mutations": [
     {
-      "name": "diagslip: parts and swap at each other's line",
-      "find": "at(s){ return {parts:0, swap:1, times:2, rows:3}[s]; },",
-      "replace": "at(s){ return {parts:1, swap:0, times:2, rows:3}[s]; },",
+      "name": "arcslip: noLow and coefOnly at each other's line",
+      "find": "at(s){ return {noLow:0, coefOnly:1, noOne:2, noRoot:3}[s]; },",
+      "replace": "at(s){ return {noLow:1, coefOnly:0, noOne:2, noRoot:3}[s]; },",
       "run": "verify"
     },
     {
-      "name": "diagslip: the parts slip swaps nothing",
-      "find": "const a=s==='parts' ? S.b : S.a, b=s==='parts' ? S.a : S.b;",
-      "replace": "const a=S.a, b=S.b;",
+      "name": "arcslip: the noLow slip lowers the power anyway",
+      "find": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1,",
+      "replace": "const s=S.slip, d=S.c*S.p, q=S.p-1,",
       "run": "verify"
     },
     {
-      "name": "diagslip: the swap slip pairs nothing wrong",
-      "find": "const L1=s==='swap' ? S.l2 : S.l1, L2=s==='swap' ? S.l1 : S.l2;",
-      "replace": "const L1=S.l1, L2=S.l2;",
+      "name": "arcslip: the power never doubled",
+      "find": "K=d*d, E=s==='coefOnly' ? q : 2*q,",
+      "replace": "K=d*d, E=q,",
       "run": "verify"
     },
     {
-      "name": "diagslip: powers multiplied always",
-      "find": "const pw=l=>s==='times' ? S.n*l : l**S.n,",
-      "replace": "const pw=l=>S.n*l,",
+      "name": "arcslip: the number not squared",
+      "find": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d*d,",
+      "replace": "const s=S.slip, d=S.c*S.p, q=s==='noLow' ? S.p : S.p-1, K=d,",
       "run": "verify"
     },
     {
-      "name": "diagslip: the parts put back along the rows always",
-      "find": "const W=s==='rows' ? [c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]] : [c1*p[0]+c2*q[0], c1*p[1]+c2*q[1]];",
-      "replace": "const W=[c1*p[0]+c2*p[1], c1*q[0]+c2*q[1]];",
+      "name": "arcslip: the 1 always dropped",
+      "find": "one=s!=='noOne', root=s!=='noRoot';",
+      "replace": "one=false, root=s!=='noRoot';",
       "run": "verify"
     },
     {
-      "name": "diagslip: a slip may land on the right vector",
-      "find": "    return c.W.join()!==r.W.join();                                     // the slip lands on another vector",
-      "replace": "    return true;",
+      "name": "arcslip: the root never taken",
+      "find": "one=s!=='noOne', root=s!=='noRoot';",
+      "replace": "one=s!=='noOne', root=false;",
       "run": "verify"
     },
     {
-      "name": "diagslip: the same slip twice in a row",
-      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
-      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const PP=PowPick.PP",
+      "name": "arcslip: Simpson weights swapped",
+      "find": "for(let i=1;i<N;i++) sum+=(i%2 ? 4 : 2)*g(S.a+i*h);",
+      "replace": "for(let i=1;i<N;i++) sum+=(i%2 ? 2 : 4)*g(S.a+i*h);",
       "run": "verify"
     },
     {
-      "name": "diagslip: line 2 drops the power",
-      "find": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}${this.e(S)}·p₁",
-      "replace": "l2(S,v){ return `so ${this.An(S)} = ${neg(v.a)}·${this.pn(v.L1)}·p₁",
+      "name": "arcslip: the same slip twice in a row",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [c,p]=ArcPick.CURVES",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [c,p]=ArcPick.CURVES",
       "run": "verify"
     },
     {
-      "name": "diagslip: line 4 drops the second vector",
-      "find": "return `= ${neg(v.c1)}·${this.vs(A)} + ${this.pn(v.c2)}·${this.vs(B)} = ${this.vs(v.W)}`; },",
-      "replace": "return `= ${neg(v.c1)}·${this.vs(A)} = ${this.vs(v.W)}`; },",
+      "name": "arcslip: line 3 never shows the 1",
+      "find": "l3(S,v){ return `1 + f′(x)² = ${v.one ? '1 + ' : ''}${this.t(v.K,v.E)}`; },",
+      "replace": "l3(S,v){ return `1 + f′(x)² = ${this.t(v.K,v.E)}`; },",
       "run": "verify"
     },
     {
-      "name": "diagslip: the question shows the wrong eigenvalue for p₂",
-      "find": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l2)}. What is",
-      "replace": "has eigenvalue ${neg(S.l1)}, and p₂ = ${this.vs(q)} has eigenvalue ${neg(S.l1)}. What is",
+      "name": "arcslip: the question shows the wrong end",
+      "find": "How long is the curve f(x) = ${ArcPick.fs(S)}, from x = ${S.a} to x = ${S.b}?",
+      "replace": "How long is the curve f(x) = ${ArcPick.fs(S)}, from x = ${S.a} to x = ${S.b+1}?",
       "run": "verify"
     },
     {
-      "name": "diagslip: the banner never comes",
-      "find": "Celebrate.banner('POWER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
+      "name": "arcslip: the banner never comes",
+      "find": "Celebrate.banner('ARC MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());",
       "replace": "UI.toast('found');",
       "run": "verify"
     },
     {
-      "name": "diagslip: the slip is not put right",
-      "find": "return `${this.named(S)} Done right, ${this.An(S)} = ${this.vs(r.W)}. Here is a new one.`;",
-      "replace": "return `${this.named(S)} Here is a new one.`;",
+      "name": "arcslip: the slip is not put right",
+      "find": "return `${this.named(S)} Done right, the curve is about ${this.two(this.carry(this.right(S)).V)} long. Here is a new curve.`;",
+      "replace": "return `${this.named(S)} Here is a new curve.`;",
       "run": "verify"
     },
     {
-      "name": "diagslip: a line that holds is not shut",
-      "find": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-      "replace": "onclick=\"DiagSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "name": "arcslip: a line that holds is not shut",
+      "find": "onclick=\"ArcSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+      "replace": "onclick=\"ArcSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+      "run": "verify"
+    },
+    {
+      "name": "arcslip: big lengths allowed",
+      "find": "if(c.V>this.MAX || r.V>this.MAX) return false;",
+      "replace": "if(false) return false;",
       "run": "verify"
     }
   ]
