@@ -554,7 +554,25 @@ module.exports = {
       ['avgValue', 'Level the Sand', 'Pour ▶', ({ n, b }) => {
         const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', g = (p, q) => q ? g(q, p % q) : p, bn = b ** n, f = g(bn, n + 1), ans = (n + 1) / f === 1 ? String(bn / f) : `${bn / f}/${(n + 1) / f}`;
         return [`avg of x${SUP[n]} on [0, ${b}]`, [`(∫₀${SUP[b]} x${SUP[n]} dx)/${b}`, `(${b}${SUP[n + 1]}/${n + 1})/${b}`, `(${bn * b}/${n + 1})/${b}`, `${bn * b}/(${n + 1} · ${b})`, `${bn}/${n + 1}`, ...(f > 1 ? [ans] : []), ans]];
-      }, 'the sand under the curve is forged and weighed, then poured flat over the width']]) {
+      }, 'the sand under the curve is forged and weighed, then poured flat over the width'],
+      ['matPow', 'Repeat Charge', 'Ride again ▶', ({ m: A, n }) => {
+        const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', P = v => v < 0 ? `(${nm(v)})` : nm(v), box = M => `[${nm(M[0][0])}, ${nm(M[0][1])}; ${nm(M[1][0])}, ${nm(M[1][1])}]`;
+        const mul = (L, R) => [0, 1].map(r => [0, 1].map(c => L[r][0] * R[0][c] + L[r][1] * R[1][c]));
+        let L = A; const seen = [];
+        for (let w = 1; w < n; w++) {
+          const C = mul(L, A), head = `${box(L)}${box(A)} = `, O = (k, ride) => `[${[0, 1, 2, 3].map(j => j === ride ? `${P(L[j >> 1][0])}·${P(A[0][j & 1])} + ${P(L[j >> 1][1])}·${P(A[1][j & 1])}` : j < k ? nm(C[j >> 1][j & 1]) : '?').join(', ').replace(/^([^,]+, [^,]+), /, '$1; ')}]`;
+          seen.push(head + O(0), head + O(0, 0), head + O(1), head + O(2), head + O(3), head + O(4));
+          L = C;
+        }
+        return [`${box(A)}${SUP[n]}`, [...seen, box(L)]];
+      }, 'A is charged into itself row by column, and for a cube the answer so far rides into A again'],
+      ['euler', 'Scout Steps', 'Scout ▶', ({ p, q, y0, hd, n }) => {
+        const g = (a, b) => b ? g(b, a % b) : Math.abs(a), F = (a, b = 1) => { const f = g(a, b) * (b < 0 ? -1 : 1); return [a / f, b / f]; };
+        const add = (u, v) => F(u[0] * v[1] + v[0] * u[1], u[1] * v[1]), mul = (u, v) => F(u[0] * v[0], u[1] * v[1]), sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`;
+        const h = F(1, hd), seen = []; let x = F(0), y = y0;
+        for (let k = 0; k < n; k++) { const sl = add(mul(F(p), x), mul(F(q), y)), y1 = add(y, mul(h, sl)), x1 = F(k + 1, hd); seen.push(`(${sh(x)}, ${sh(y)}): slope ${sh(sl)}`, `(${sh(x1)}, ${sh(y1)})`); x = x1; y = y1; }
+        return [`y′ = ${p === 1 ? '' : p === -1 ? '−' : nm(p)}x ${q < 0 ? '−' : '+'} ${Math.abs(q) === 1 ? '' : Math.abs(q)}y, from (0, ${sh(y0)})`, [...seen, sh(y)]];
+      }, 'the scout reads the slope where it stands, steps along it, and reads again']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);

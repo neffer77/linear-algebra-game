@@ -3565,6 +3565,7 @@ matPow(d){
   }while(a===c || new Set([ans,...ds].map(m=>mat(m))).size!==5);
   const A=[[a,b],[0,c]];
   return {topic:'Matrix Powers',
+    strike:{kind:'mpow', m:A, n},   // the repeat charge
     q:\`A = \${mat(A)}. A\${sup(n)} = ?\`,
     a:mat(ans),
     d:[[mat(ds[0]),'each entry was raised on its own — a matrix power is repeated matrix multiplication, not an entrywise one'],
@@ -4304,6 +4305,7 @@ euler(d){
     const work=W.map((st,k)=>
       \`At (\${show(st.x)}, \${show(st.y)}) the slope is \${neg(p)} × \${inB(st.x)} + \${inB(F(q))} × \${inB(st.y)} = \${show(st.s)}, so y(\${show(F(k+1,hd))}) ≈ \${show(st.y)} + \${show(h)} × \${inB(st.s)} = \${show(st.y1)}.\`);
     return {topic:'Euler\\'s Method',
+      strike:{kind:'euler', p, q, y0, hd, n},   // the scout steps
       codex:{rule:'Euler\\'s method walks y′ = f(x, y) forward in straight steps: read the slope where you stand, then move h along x and h × slope up. Repeat from the new point.',
              eg:'y′ = y from y(0) = 1 with h = 1/2: 1 → 1 + 1/2 × 1 = 3/2 → 3/2 + 1/2 × 3/2 = 9/4.'},
       q:\`Use Euler's method with step h = \${show(h)} on \${eq}, starting from y(0) = \${show(y0)}.<br>What is its estimate of y(\${show(F(n,hd))})?\`,
@@ -9004,6 +9006,46 @@ const Strike = {
       {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the level the sand settles at.'}
     ];
   },
+  /* A matrix power as the Repeat Charge: A² is A charged into itself, row by
+     column, and A³ sends the answer so far riding into A once more. */
+  repeat(s){
+    const {m:A, n}=s, mul=(L, Rt)=>[0, 1].map(i=>[0, 1].map(j=>L[i][0]*Rt[0][j]+L[i][1]*Rt[1][j]));
+    const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', B=[{act:'line', toks:[...A.flat().map((v, k)=>({k:'a'+k, t:neg(v), cls:'num', row:'A'})), {k:'pw', t:SUP[n], cls:'pow'}], cap:\`Charge A into itself\${n===3 ? ' twice' : ''}.\`,
+      why:\`A\${SUP[n]} is A multiplied by itself \${n===2 ? 'once' : 'and then again'}: row by column, never each entry raised on its own.\`}];
+    let L=A;
+    for(let w=1;w<n;w++){
+      const ride=this.charge({m:L, n:A}).slice(1, -1);
+      B.push({act:'repeat', toks:ride[0].toks.map(t=>t.row==='O' ? {...t, t:'?', cls:'num dim'} : {...t, cls:t.cls.replace(/ (link|gB)/, '')}),
+        cap:w===1 ? 'A² = A · A: ride it into itself.' : 'A³ = A² · A: charge once more.',
+        why:w===1 ? 'Copy A beside itself. Each row of the left will ride down each column of the right.' : \`The answer so far, A², takes the left saddle and rides into A once more. Its top right, \${neg(L[0][1])}, collects from both diagonal entries again.\`});
+      B.push(...ride);
+      L=mul(L, A);
+    }
+    B.push({act:'blow', toks:B[B.length-1].toks.filter(t=>t.row==='O'), plain:true, cap:'Rally, and strike home!', why:\`Every row has charged every column: that is A\${SUP[n]}.\`});
+    return B;
+  },
+  /* Euler's method as the Scout Steps: the scout reads the slope where it
+     stands, then steps h along and h × slope up, and reads again. */
+  scout(s){
+    const {p, q, y0, hd, n}=s, F=(a, b=1)=>{ const g=gcd(a, b)*(b<0 ? -1 : 1); return [a/g, b/g]; };
+    const add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]);
+    const show=u=>u[1]===1 ? neg(u[0]) : \`\${neg(u[0])}/\${u[1]}\`, inB=u=>u[0]<0 ? \`(\${show(u)})\` : show(u), h=F(1, hd);
+    const pt=(x, y, lit)=>[{k:'lp', t:'(', cls:'sgn'}, {k:'px', t:show(x), cls:'num'}, {k:'cm', t:', ', cls:'sgn'}, {k:'py', t:show(y), cls:'num'+(lit ? ' gold' : '')}, {k:'rp', t:')', cls:'sgn'}];
+    const eq=\`y′ = \${p===1 ? '' : p===-1 ? '−' : neg(p)}x \${q<0 ? '−' : '+'} \${Math.abs(q)===1 ? '' : Math.abs(q)}y\`;
+    const B=[{act:'line', toks:[{k:'eq', t:eq+', from ', cls:'sgn'}, ...pt(F(0), y0)], cap:\`Scout out from y(0) = \${show(y0)}.\`,
+      why:\`Euler's method walks the slope field in straight steps of h = \${show(h)}: read the slope where you stand, then step.\`}];
+    let x=F(0), y=y0;
+    for(let k=0;k<n;k++){
+      const sl=add(mul(F(p), x), mul(F(q), y)), hs=mul(h, sl), y1=add(y, hs), x1=F(k+1, hd);
+      B.push({act:'scoutS', toks:[...pt(x, y), {k:'ar', t:': slope ', cls:'sgn'}, {k:'sl', t:show(sl), cls:'num gold'}], cap:\`Scout: slope \${show(sl)} here.\`,
+        why:\`Where the scout stands, y′ = \${neg(p)} × \${inB(x)} + \${inB(F(q))} × \${inB(y)} = \${show(sl)}.\`});
+      B.push({act:'stepS', toks:pt(x1, y1, true), cap:\`Step: \${show(y)} + \${show(h)}·\${inB(sl)} = \${show(y1)}.\`,
+        why:\`Move \${show(h)} along x and \${show(h)} × \${inB(sl)} = \${show(hs)} up, so y(\${show(x1)}) ≈ \${show(y1)}.\`});
+      x=x1; y=y1;
+    }
+    B.push({act:'blow', toks:[{k:'py', t:show(y), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is where the scout stands at the end.'});
+    return B;
+  },
   /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
      swaps x for the value, each term fuses into a number and they rally. */
   limitAt(s){
@@ -9605,14 +9647,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9821,6 +9863,17 @@ const Strike = {
       Sfx.play(330,.18,'sine',.04);
       const el=st.querySelector('[data-k="st"]');
       if(el) await this.anim(el, [{transform:'translateY(0) scaleY(1)'},{transform:'translateY(4px) scaleY(.7)', offset:.5},{transform:'translateY(0) scaleY(1)'}], {duration:300, easing:'ease-out'});
+    } else if(to.act==='repeat') Sfx.play(587,.12,'triangle',.04);
+    else if(to.act==='scoutS'){
+      // the scout looks about and reads the ground's slope
+      Sfx.play(659,.08,'triangle',.035);
+      const el=st.querySelector('[data-k="py"]');
+      if(el) await this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-5px)', offset:.5},{transform:'translateY(0)'}], {duration:220, easing:'ease-out'});
+    } else if(to.act==='stepS'){
+      // a footstep along the slope
+      Sfx.play(392,.06,'square',.03);
+      const el=st.querySelector('[data-k="sl"]');
+      if(el) await this.anim(el, [{transform:'translate(0,0)'},{transform:'translate(8px,-6px) scale(.8)', opacity:.4}], {duration:240, easing:'ease-in'});
     } else if(to.act==='burst'){
       Sfx.bad();
       await this.anim(st, [{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'scale(1)'}], {duration:340, easing:'ease-out'});
