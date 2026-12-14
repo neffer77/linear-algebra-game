@@ -39,8 +39,8 @@
     },
     {
       "name": "the blow swaps the coefficients",
-      "find": "const nx=`${cf(a)}x`, ny=`${cf(b)}y`;",
-      "replace": "const nx=`${cf(b)}x`, ny=`${cf(a)}y`;",
+      "find": "const g=gcd(a, b), nx=`${cf(a/g)}x`, ny=`${cf(b/g)}y`;",
+      "replace": "const g=gcd(a, b), nx=`${cf(b/g)}x`, ny=`${cf(a/g)}y`;",
       "run": "verify"
     },
     {
@@ -50,9 +50,9 @@
       "run": "verify"
     },
     {
-      "name": "the x² caption halves",
-      "find": "cap:`Strike the x²: ${2*a}x.`",
-      "replace": "cap:`Strike the x²: ${a}x.`",
+      "name": "the slope is left unreduced",
+      "find": "const g=gcd(a,b), A=a/g, B=b/g;",
+      "replace": "const g=1, A=a/g, B=b/g;",
       "run": "verify"
     },
     {

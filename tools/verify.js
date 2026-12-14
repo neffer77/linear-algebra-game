@@ -23076,14 +23076,14 @@ const strikeNotes = (() => {
     if (!ms) continue;
     const { a, b, c } = ms, cf = n => n === 1 ? '' : String(n);
     seenRider.add(`${a}${b}`);
-    const A = `−${cf(a)}x/${cf(b)}y`;
+    const gr = (p, q) => q ? gr(q, p % q) : p, G = gr(a, b), A = `−${cf(a / G)}x/${cf(b / G)}y`;
     want(flat(mq.q) === `${cf(a)}x² + ${cf(b)}y² = ${c}. Find dy/dx.` && flat(mq.a) === A, mk, `the riddle is ${flat(mq.q)} = ${flat(mq.a)}, the rider unmasks ${A}`);
     const want5 = [`${cf(a)}x² + ${cf(b)}y² = ${c}`, `d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, A];
     const M = S.maskedRider(ms);
     beats += M.length;
     want(M.map(x => x.act).join() === 'line,idX,idY,idS,blow', mk, 'the rider rides out of order');
     M.forEach((x, j) => want(S.text(x) === want5[j], mk, `the ${x.act} reads ${S.text(x)}, worked again it is ${want5[j]}`));
-    want(M[1].cap === `Strike the x²: ${2 * a}x.` && M[2].why.includes(`differentiates to ${2 * b}y times dy/dx`) && M[3].why.includes(`${2 * a}x + ${2 * b}y·dy/dx = 0`) && M[3].why.includes(`The ${c} on the right`), mk, 'a rider caption rides another road');
+    want(M[1].cap === `Strike the x²: ${2 * a}x.` && M[2].why.includes(`differentiates to ${2 * b}y times dy/dx`) && M[3].why.includes(`${2 * a}x + ${2 * b}y·dy/dx = 0`) && M[3].why.includes(`The ${c} on the right`) && M[3].why.includes(`cancel the common ${2 * G}`), mk, 'a rider caption rides another road');
     M.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, mk, `the ${x.act} caption runs long or its why is thin`); });
     env.motion = true;
     const html = S.panel({ strike: ms, ex: mq.ex }, true, false);

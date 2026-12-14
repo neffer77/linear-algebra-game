@@ -694,7 +694,8 @@ module.exports = {
       }, 'the height at x₀ and the slope there aim the arrow, and it lands where the tangent meets the axis'],
       ['implicitDiff', 'Masked Rider', 'Strike x ▶', ({ a, b, c }) => {
         const cf = n => n === 1 ? '' : String(n);
-        return [`${cf(a)}x² + ${cf(b)}y² = ${c}`, [`d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, `−${cf(a)}x/${cf(b)}y`]];
+        const gr = (p, q) => q ? gr(q, p % q) : p, G = gr(a, b);
+        return [`${cf(a)}x² + ${cf(b)}y² = ${c}`, [`d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, `−${cf(a / G)}x/${cf(b / G)}y`]];
       }, 'the x² is struck, the y² is unmasked as 2by·dy/dx by the chain rule, and dy/dx is solved for']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;

@@ -3785,8 +3785,10 @@ transMatrix(d){
 /* ---------- Realm 7 : Infinite Expanse (advanced calculus) ---------- */
 implicitDiff(d){
   const a=R.i(1,4), b=R.i(1,4), c=R.i(6,30);
-  const nx = a===1?'x':a+'x', ny = b===1?'y':b+'y';
-  const noY = b===1 ? \`−\${nx}\` : \`−\${frac(nx, String(b))}\`;
+  // the slope in lowest terms: 2x² + 4y² gives −x/2y, not −2x/4y
+  const g=gcd(a,b), A=a/g, B=b/g;
+  const nx = A===1?'x':A+'x', ny = B===1?'y':B+'y';
+  const noY = B===1 ? \`−\${nx}\` : \`−\${frac(nx, String(B))}\`;
   return {topic:'Implicit Differentiation',
     strike:{kind:'impl', a, b, c},   // the masked rider
     codex:{rule:'Differentiate both sides in x, writing dy/dx every time a y is differentiated, then solve for dy/dx.',
@@ -3796,8 +3798,8 @@ implicitDiff(d){
     d:[[\`\${frac(nx, ny)}\`,'the minus sign is lost — moving the x-term across the equals sign flips its sign'],
        [\`−\${frac(ny, nx)}\`,'that is dx/dy; the fraction is upside down'],
        [noY,'differentiating y² gives 2y·dy/dx, so a y stays in the denominator'],
-       [\`−\${frac(String(a), ny)}\`,'the x from differentiating x² was dropped along the way']],
-    ex:\`Differentiate every term with respect to x, remembering that y is a function of x: \${2*a}x + \${2*b}y·\${frac('dy','dx')} = 0. The y² term needs the chain rule, which is where the extra dy/dx comes from. Solving gives \${frac('dy','dx')} = −\${frac(2*a+'x', 2*b+'y')} = −\${frac(nx, ny)}. You never had to solve for y first.\`};
+       [\`−\${frac(String(A), ny)}\`,'the x from differentiating x² was dropped along the way']],
+    ex:\`Differentiate every term with respect to x, remembering that y is a function of x: \${2*a}x + \${2*b}y·\${frac('dy','dx')} = 0. The y² term needs the chain rule, which is where the extra dy/dx comes from. Solving gives \${frac('dy','dx')} = −\${frac(2*a+'x', 2*b+'y')} = −\${frac(nx, ny)}, in lowest terms. You never had to solve for y first.\`};
 },
 lhopital(d){
   let k,m;
@@ -9534,7 +9536,7 @@ const Strike = {
      differentiating y² pulls its mask off as a dy/dx, which is then solved for. */
   maskedRider(s){
     const {a, b, c}=s, tk=(x, cls='num')=>[{k:'id', t:x, cls}], cf=n=>n===1 ? '' : String(n);
-    const nx=\`\${cf(a)}x\`, ny=\`\${cf(b)}y\`;
+    const g=gcd(a, b), nx=\`\${cf(a/g)}x\`, ny=\`\${cf(b/g)}y\`;
     return [
       {act:'line', toks:tk(\`\${cf(a)}x² + \${cf(b)}y² = \${c}\`), cap:'y rides on x, masked.',
         why:'y is a function of x hidden in the equation. Differentiate each side in x, and every y wears a mask that the chain rule pulls off as dy/dx.'},
@@ -9543,7 +9545,7 @@ const Strike = {
       {act:'idY', toks:tk(\`d/dx \${cf(b)}y² = \${2*b}y·dy/dx\`), cap:'Unmask the y²: dy/dx falls out.',
         why:\`y depends on x, so by the chain rule \${b===1 ? 'y²' : \`\${b}y²\`} differentiates to \${2*b}y times dy/dx, the mask it wore.\`},
       {act:'idS', toks:tk(\`dy/dx = −\${2*a}x/\${2*b}y\`), cap:'Solve for dy/dx.',
-        why:\`The \${c} on the right is constant, so it goes to 0: \${2*a}x + \${2*b}y·dy/dx = 0. Move \${2*a}x across and divide by \${2*b}y, and the 2s cancel.\`},
+        why:\`The \${c} on the right is constant, so it goes to 0: \${2*a}x + \${2*b}y·dy/dx = 0. Move \${2*a}x across and divide by \${2*b}y, then cancel the common \${2*g}.\`},
       {act:'blow', toks:[{k:'id', t:\`−\${nx}\`, cls:'num gold', row:'t'}, {k:'ib', t:ny, cls:'num gold', row:'b'}],
         plain:true, cap:'The rider is unmasked, strike home!', why:'That is dy/dx, the slope along the curve.'}
     ];
