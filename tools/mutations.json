@@ -1,65 +1,13 @@
-{
- "change": "Cramer's Disguise and Notch and Crossed Blades",
- "mutations": [
-  {
-   "name": "the disguise dresses the wrong column",
-   "find": "const Ak=A.map((r, i)=>r.map((a, c)=>c===k ? bv[i] : a)), D=X=>",
-   "replace": "const Ak=A.map((r, i)=>r.map((a, c)=>c!==k ? bv[i] : a)), D=X=>",
-   "run": "verify"
-  },
-  {
-   "name": "the disguise lights the other column",
-   "find": "cls:'num'+(lit && i%2===k ? ' gold' : ''), row:'m'}",
-   "replace": "cls:'num'+(lit && i%2!==k ? ' gold' : ''), row:'m'}",
-   "run": "verify"
-  },
-  {
-   "name": "the guards stack upside down",
-   "find": "{act:'stack', toks:[{k:'g', t:neg(Dk), cls:'num gold', row:'t'}, {k:'d', t:neg(DA), cls:'num', row:'b'}]",
-   "replace": "{act:'stack', toks:[{k:'g', t:neg(DA), cls:'num gold', row:'t'}, {k:'d', t:neg(Dk), cls:'num', row:'b'}]",
-   "run": "verify"
-  },
-  {
-   "name": "a whole answer skips the cut",
-   "find": "if(top!==Dk || bot!==DA) B.push({act:'cut'",
-   "replace": "if(bot!==1 && (top!==Dk || bot!==DA)) B.push({act:'cut'",
-   "run": "verify"
-  },
-  {
-   "name": "the cut leaves a minus below",
-   "find": "const g=gcd(Dk, DA)*(DA<0 ? -1 : 1), top=Dk/g",
-   "replace": "const g=gcd(Dk, DA), top=Dk/g",
-   "run": "verify"
-  },
-  {
-   "name": "the notch adds λ",
-   "find": "dg=v=>`${neg(v)} − λ`;",
-   "replace": "dg=v=>`${neg(v)} + λ`;",
-   "run": "verify"
-  },
-  {
-   "name": "the notch cuts down a column",
-   "find": "t:i%3===0 ? dg(v) : neg(v), cls:'num'+(i%3===0 ? ' gold' : ''), row:'m'}",
-   "replace": "t:i%2===0 ? dg(v) : neg(v), cls:'num'+(i%2===0 ? ' gold' : ''), row:'m'}",
-   "run": "verify"
-  },
-  {
-   "name": "the spread drops the trace's minus",
-   "find": "sp=poly([[1, 2], [-tr, 1], [ad, 0]], 'λ')",
-   "replace": "sp=poly([[1, 2], [tr, 1], [ad, 0]], 'λ')",
-   "run": "verify"
-  },
-  {
-   "name": "the cleave adds the red product",
-   "find": "fin=poly([[1, 2], [-tr, 1], [dt, 0]], 'λ');",
-   "replace": "fin=poly([[1, 2], [-tr, 1], [ad+bc, 0]], 'λ');",
-   "run": "verify"
-  },
-  {
-   "name": "a 3×3 system wears the disguise",
-   "find": "...(n===2 ? {strike:{kind:'cramer'",
-   "replace": "...(n>1 ? {strike:{kind:'cramer'",
-   "run": "verify"
-  }
- ]
-}
+{"change":"Steadfast and the Lance on the Curve",
+"mutations":[
+{"name":"the notch adds λ back","find":"N=[[A[0][0]-lam, A[0][1]], [A[1][0], A[1][1]-lam]];","replace":"N=[[A[0][0]+lam, A[0][1]], [A[1][0], A[1][1]+lam]];","run":"verify"},
+{"name":"the top row is not turned","find":"...col([ps, qs], 'gB'), eq, ...out([0, 0])]","replace":"...col([r0, r1], 'gB'), eq, ...out([0, 0])]","run":"verify"},
+{"name":"the shortening is skipped","find":"if(sc!==1) B.push({act:'shorten'","replace":"if(sc>1) B.push({act:'shorten'","run":"verify"},
+{"name":"the arrow lands unstretched","find":"eq, ...out([lam*p, lam*q])]","replace":"eq, ...out([p, q])]","run":"verify"},
+{"name":"the notch lights the off-diagonal","find":"cls:'num'+(lit && i%3===0 ? ' gold' : top && i<2 ? ' link' : ''), row:'A'}","replace":"cls:'num'+(lit && i%3!==0 ? ' gold' : top && i<2 ? ' link' : ''), row:'A'}","run":"verify"},
+{"name":"the lance rides from x, not a","find":"const x=add(a, h), step=mul(sl, h), ans=add(fa, step);\n    const fx=","replace":"const x=add(a, h), step=mul(sl, x), ans=add(fa, step);\n    const fx=","run":"verify"},
+{"name":"the lance forgets where it was planted","find":"{act:'rise', toks:tk(`${show(fa)} + ${inB(step)}`)","replace":"{act:'rise', toks:tk(`${show(sl)} + ${inB(step)}`)","run":"verify"},
+{"name":"the lance squares the wrong side","find":"'x²':`${inB(x)}²`, 'x³':`${inB(x)}³`, '∛x':`∛${inB(x)}`}[f];\n    const tk=","replace":"'x²':`${inB(h)}²`, 'x³':`${inB(x)}³`, '∛x':`∛${inB(x)}`}[f];\n    const tk=","run":"verify"},
+{"name":"the generator posts the lance's step from 0","find":"strike:{kind:'lance', f:fs, a, fa, sl, h},","replace":"strike:{kind:'lance', f:fs, a, fa, sl, h:x},","run":"verify"},
+{"name":"the steadfast arrow is posted swapped","find":"strike:{kind:'eig', m:A, lam, p, q, sc:s},","replace":"strike:{kind:'eig', m:A, lam, p:q, q:p, sc:s},","run":"verify"}
+]}
