@@ -14439,6 +14439,8 @@ const SkillBook = {
     if(typeof Sfx!=='undefined') Sfx.milestone();
     return \`<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: \${n.join(', ')}.</b> In a fight it now opens on the final blow.</div>\`;
   },
+  // a skill seasoned in a campaign fight drops a sure chest, rare at the least; the card says why
+  findLine(on){ return on ? \`<div id="skFind" style="color:#f2c14e;font-weight:800;margin-top:6px">⚡ A knight skill seasoned in this fight: a sure chest, rare at the least.</div>\` : ''; },
   /* On the edge. A fight that learned and seasoned nothing new, but struck
      a topic whose skill now stands one true strike from seasoned, says so on
      the victory card with a way to practise it, so the near miss is the next
@@ -18159,10 +18161,11 @@ const Battle = {
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
     const fullset=Sitting.fullSet(counted);   // the last of the thirteen twists felled this sitting: an epic find at the least
+    const seaFind=this.mode==='campaign' && SkillBook.seasoned(this.learned).length>0;   // a knight skill seasoned in this fight: a sure chest, rare at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
-    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
-      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset}) : null;
+    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest || seaFind ? 1 : Sweep.odds(this, .5))
+      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset, seasoned:seaFind}) : null;
     if(this.mode==='campaign') Loot.note(drop);   // and the run of plain finds is counted
     const loot = drop ? \`<span style="color:\${RARITY[drop.rar].col}">\${drop.ic} \${drop.nm}</span>\` : null;
     // now and then someone on the road asks a question for a small prize
@@ -18205,6 +18208,7 @@ const Battle = {
           \${Revenge.line(this.foe.nm, rGold)}
           \${Quarry.line(quarry && !this.foe.elite)}
           \${Sweep.line(sweep)}
+          \${SkillBook.findLine(seaFind)}
           \${Satchel.line(satchel)}
           \${Boon.line(boon, bGold)}
           \${March.line(march, this.realm.nm)}
@@ -19950,7 +19954,7 @@ const Loot = {
     const luck = (ctx.boss ? 2.6 : 1) * (ctx.sweep ? Sweep.LUCK : 1);
     let rar = this.rollRarity(luck);
     if((ctx.boss || ctx.sweep) && rar==='common') rar='uncommon';     // a boss, or a clean sweep, always gives something
-    if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
+    if((ctx.satchel || ctx.mile || ctx.srun || ctx.seasoned) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone, a third S in a row or a skill seasoned, a rare find at the least
     if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
     const turned=!!ctx.dry && (rar==='common' || rar==='uncommon');   // three plain finds in a row: fortune turns
     if(turned){ rar='rare'; this.turns++; }

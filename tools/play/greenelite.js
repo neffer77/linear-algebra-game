@@ -94,6 +94,9 @@ module.exports = {
     const sz = await t.ev(() => { const e = document.getElementById('skSeasoned'), b = e && e.getBoundingClientRect(), g = document.getElementById('skWonGo');
       return { text: e ? e.innerText : null, go: g ? g.innerText : null, fits: !e || b.right <= innerWidth + 1 }; });
     t.ok('the card names the skill this fight seasoned, and the Tome counts it, on a phone', sz.text === `⚡ Seasoned: ${r.skill}. It now opens on the final blow.` && /1 seasoned · replay it in the Tome/.test(sz.go || '') && sz.fits, JSON.stringify([sz, r.skill]));
+    const fd = await t.ev(() => { const e = document.getElementById('skFind'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText : null, fits: !!e && b.right <= innerWidth + 1, rar: Chest.pending ? Chest.pending.rar : (Battle.lastDrop || {}).rar || null }; });
+    t.ok('and says the seasoned skill makes the find a sure chest, rare at the least, on a phone', fd.text === '⚡ A knight skill seasoned in this fight: a sure chest, rare at the least.' && fd.fits, JSON.stringify(fd));
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; [Bounty.claim, Quarry.of] = window.__keep; const cb = document.getElementById('cbtn'); if (cb && document.getElementById('chest').classList.contains('on')) cb.click(); else if (Chest.pending) Chest.close(); });
     await sleep(300);
     await t.ev(() => UI.go('s-map'));

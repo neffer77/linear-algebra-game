@@ -721,6 +721,9 @@ The game is built so that losing teaches you as much as winning.
   blow." A skill seasoned already through another topic is not named again.
 - **⚡ Seasoned in the yard.** The Training Grounds say it too: the right answer that seasons a
   skill shows "⚡ Skill seasoned: Exponent Strike. In a fight it now opens on the final blow." under it.
+- **⚡ Seasoned find.** A campaign fight that seasons a knight skill drops a sure chest, rare at
+  the least, and the victory card says why: "⚡ A knight skill seasoned in this fight: a sure chest,
+  rare at the least." The milestone of learning pays like the milestones of play.
 - **⚡ One true strike from seasoned.** A fight that learns and seasons nothing new, but leaves a
   topic's skill one true strike short, says so on the victory card: "⚡ One true strike from
   seasoned: ⚔️ Paired Duels, on Dot Product." with a Practise button for that topic, so the near miss
