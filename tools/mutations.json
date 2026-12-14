@@ -1,63 +1,63 @@
 {
-  "change": "The Third Field: area under a curve comes alive",
+  "change": "Sound the Retreat: the 2×2 inverse comes alive",
   "mutations": [
     {
-      "name": "cube is a squared",
-      "find": "const {a}=s, c=a*a*a, g=c%3===0",
-      "replace": "const {a}=s, c=a*a, g=c%3===0",
+      "name": "no swap",
+      "find": "{act:'ivS', toks:mx([d, b, c, a], [0, 3])",
+      "replace": "{act:'ivS', toks:mx([a, b, c, d], [0, 3])",
       "run": "verify"
     },
     {
-      "name": "whole test flipped",
-      "find": "toks:g ? [tk(String(c/3), 'tf', 'num gold')]",
-      "replace": "toks:!g ? [tk(String(c/3), 'tf', 'num gold')]",
+      "name": "flip forgets b",
+      "find": "{act:'ivF', toks:mx([d, -b, -c, a], [1, 2])",
+      "replace": "{act:'ivF', toks:mx([d, b, -c, a], [1, 2])",
       "run": "verify"
     },
     {
-      "name": "divide by 2",
-      "find": "{k:'fb', t:'3', cls:'num gold', row:'b'}",
-      "replace": "{k:'fb', t:'2', cls:'num gold', row:'b'}",
+      "name": "blow unswapped",
+      "find": "toks:[...mx([d, -b, -c, a], [0, 1, 2, 3]), {k:'dv'",
+      "replace": "toks:[...mx([a, -b, -c, d], [0, 1, 2, 3]), {k:'dv'",
       "run": "verify"
     },
     {
-      "name": "antiderivative wrong",
-      "find": "toks:[tk('F(x) = x³/3', 'tR')]",
-      "replace": "toks:[tk('F(x) = x³', 'tR')]",
+      "name": "divide by minus det",
+      "find": "{k:'dv', t:` ÷ ${P(det)}`",
+      "replace": "{k:'dv', t:` ÷ ${P(-det)}`",
       "run": "verify"
     },
     {
-      "name": "upper bound off by one",
-      "find": "toks:[tk(`∫₀${sup(a)} x² dx`)]",
-      "replace": "toks:[tk(`∫₀${sup(a+1)} x² dx`)]",
+      "name": "det adds",
+      "find": "t:`det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${neg(det)}`",
+      "replace": "t:`det = ${P(a)}·${P(d)} + ${P(b)}·${P(c)} = ${neg(det)}`",
       "run": "verify"
     },
     {
-      "name": "edge names wrong bound",
-      "find": "toks:[tk(`F(${a}) − F(0) = ${a}³/3 − 0`, 'tE')]",
-      "replace": "toks:[tk(`F(${a}) − F(0) = ${a}²/3 − 0`, 'tE')]",
+      "name": "weigh caption",
+      "find": "cap:`Weigh it: det = ${neg(det)}.`",
+      "replace": "cap:`Weigh it: det = ${neg(a+d)}.`",
       "run": "verify"
     },
     {
-      "name": "cube token wrong",
-      "find": "toks:[tk(`${a}³ = ${c}`, 'tC')]",
-      "replace": "toks:[tk(`${a}³ = ${c+1}`, 'tC')]",
+      "name": "swap caption",
+      "find": "cap:`Swap the diagonal: ${neg(a)} and ${neg(d)}.`",
+      "replace": "cap:`Swap the diagonal: ${neg(b)} and ${neg(c)}.`",
       "run": "verify"
     },
     {
-      "name": "cube caption wrong",
-      "find": "cap:`${a} cubed is ${c}.`",
-      "replace": "cap:`${a} cubed is ${3*a}.`",
+      "name": "strike det wrong",
+      "find": "strike:{kind:'inv', m:A, det}",
+      "replace": "strike:{kind:'inv', m:A, det:-det}",
       "run": "verify"
     },
     {
       "name": "kind label",
-      "find": "area:'🌾 The Third Field'",
-      "replace": "area:'🌾 Third Field'",
+      "find": "inv:'🔁 Sound the Retreat'",
+      "replace": "inv:'🔁 The Retreat'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='area' ? this.thirdField(s) : ",
+      "find": "s.kind==='inv' ? this.retreat(s) : ",
       "replace": "",
       "run": "verify"
     }
