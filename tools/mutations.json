@@ -1,13 +1,65 @@
-{"change":"Ward Circle",
-"mutations":[
-{"name":"the ratio is turned upside down","find":"L=F(b, c), W=F(c, b), sq=m===2","replace":"L=F(c, b), W=F(c, b), sq=m===2","run":"verify"},
-{"name":"the ward keeps the ratio itself","find":"L=F(b, c), W=F(c, b), sq=m===2","replace":"L=F(b, c), W=F(b, c), sq=m===2","run":"verify"},
-{"name":"the root is never taken","find":"const R=m===2 ? F(Math.round(Math.sqrt(c)), Math.round(Math.sqrt(b))) : W, ax=","replace":"const R=W, ax=","run":"verify"},
-{"name":"the root beat is skipped","find":"    if(m===2) B.push({act:'rootW'","replace":"    if(m===3) B.push({act:'rootW'","run":"verify"},
-{"name":"the centre keeps its sign","find":"ax=a>0 ? `|x − ${a}|` : `|x + ${-a}|`, tk=t=>[{k:'wc'","replace":"ax=a>0 ? `|x − ${a}|` : `|x − ${a}|`, tk=t=>[{k:'wc'","run":"verify"},
-{"name":"the ward forgets the square","find":"{act:'wardW', toks:tk(`${ax}${sq} < ${show(W)}`)","replace":"{act:'wardW', toks:tk(`${ax} < ${show(W)}`)","run":"verify"},
-{"name":"the n factor is never mentioned","find":"${p ? `, times ((n + 1)/n)${SUP[p]}, which tends to 1` : ''}","replace":"","run":"verify"},
-{"name":"the generator stops posting the ward","find":"      strike:{kind:'ward', m, p, a, b, c, term},   // the ward circle","replace":"","run":"verify"},
-{"name":"the panel skips the ward circle","find":"s.kind==='ward' ? this.ward(s) : ","replace":"","run":"verify"},
-{"name":"the blow lands on the ward bound","find":"B.push({act:'blow', toks:R[1]===1 ? [{k:'wc', t:show(R)","replace":"B.push({act:'blow', toks:R[1]===1 ? [{k:'wc', t:show(W)","run":"verify"}
-]}
+{
+"change": "Hone",
+"mutations": [
+{
+"name": "the lean is crossed",
+"find": "const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"replace": "const {u, v}=s, dp=u[0]*v[1]+u[1]*v[0], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"run": "verify"
+},
+{
+"name": "the ground is u₂'s own",
+"find": "const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"replace": "const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=v[0]*v[0]+v[1]*v[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"run": "verify"
+},
+{
+"name": "the shadow is cast along u₂",
+"find": "const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"replace": "const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=v.map(x=>k*x), w=v.map((x, i)=>x-pr[i])",
+"run": "verify"
+},
+{
+"name": "the grind runs backwards",
+"find": "pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i]), P=x=>x<0",
+"replace": "pr=u.map(x=>k*x), w=v.map((x, i)=>pr[i]-x), P=x=>x<0",
+"run": "verify"
+},
+{
+"name": "the grind plays as a second cast",
+"find": "      {act:'grind', toks:[...this.vt(v, 'u', -1), {k:'mn'",
+"replace": "      {act:'cast', toks:[...this.vt(v, 'u', -1), {k:'mn'",
+"run": "verify"
+},
+{
+"name": "the shadow is not ground in red",
+"find": "...this.vt(pr, 's', -1, 'redm')",
+"replace": "...this.vt(pr, 's', -1, 'gold')",
+"run": "verify"
+},
+{
+"name": "the ground shows before its beat",
+"find": "{k:'nn', t:bot ? String(nn) : '?', cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}, ...tail];\n    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(u, 'v', -1)];\n    return [\n      {act:'line', toks:[...this.vt(v, 'u', -1), {k:'on', t:' against '",
+"replace": "{k:'nn', t:String(nn), cls:'num gold', row:'b'}, ...tail];\n    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(u, 'v', -1)];\n    return [\n      {act:'line', toks:[...this.vt(v, 'u', -1), {k:'on', t:' against '",
+"run": "verify"
+},
+{
+"name": "a backward shadow is not called out",
+"find": "hide inside u₂${k<0 ? ', pointing back the other way' : ''}.`},",
+"replace": "hide inside u₂.`},",
+"run": "verify"
+},
+{
+"name": "the generator stops posting the hone",
+"find": "    strike:{kind:'gs', u:u1, v:u2},   // the hone\n",
+"replace": "",
+"run": "verify"
+},
+{
+"name": "the panel skips the hone",
+"find": "s.kind==='gs' ? this.hone(s) : ",
+"replace": "",
+"run": "verify"
+}
+]
+}
