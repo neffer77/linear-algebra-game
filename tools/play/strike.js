@@ -696,7 +696,12 @@ module.exports = {
         const cf = n => n === 1 ? '' : String(n);
         const gr = (p, q) => q ? gr(q, p % q) : p, G = gr(a, b);
         return [`${cf(a)}x² + ${cf(b)}y² = ${c}`, [`d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, `−${cf(a / G)}x/${cf(b / G)}y`]];
-      }, 'the x² is struck, the y² is unmasked as 2by·dy/dx by the chain rule, and dy/dx is solved for']]) {
+      }, 'the x² is struck, the y² is unmasked as 2by·dy/dx by the chain rule, and dy/dx is solved for'],
+      ['trapezoid', 'Pavilions', 'Width ▶', ({ c, k, p, n, h, a }) => {
+        const fs = `${c === 1 ? '' : c}x${p === 2 ? '²' : '³'}${k ? ` + ${k}` : ''}`, fw = k ? `(${fs})` : fs, bt = a * h[1] + n * h[0], g = (function gg(x, y) { return y ? gg(y, x % y) : x; })(bt, h[1]);
+        const b = h[1] / g === 1 ? String(bt / g) : `${bt / g}/${h[1] / g}`, hs = h[1] === 1 ? String(h[0]) : `${h[0]}/${h[1]}`;
+        return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} ${fw} dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${hs}`]];
+      }, 'the strips are measured, the posts stand at their heights, and the roofs average them, inside posts counted twice']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
