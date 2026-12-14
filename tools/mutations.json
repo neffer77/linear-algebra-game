@@ -1,64 +1,64 @@
 {
- "change": "Repeat Charge and Scout Steps",
+ "change": "Cramer's Disguise and Notch and Crossed Blades",
  "mutations": [
   {
-   "name": "the matrix power posts no repeat charge",
-   "find": "    strike:{kind:'mpow', m:A, n},   // the repeat charge",
-   "replace": "    strike:{kind:'mpow', m:A, n:2},   // the repeat charge",
+   "name": "the disguise dresses the wrong column",
+   "find": "const Ak=A.map((r, i)=>r.map((a, c)=>c===k ? bv[i] : a)), D=X=>",
+   "replace": "const Ak=A.map((r, i)=>r.map((a, c)=>c!==k ? bv[i] : a)), D=X=>",
    "run": "verify"
   },
   {
-   "name": "the cube never rides a second time",
-   "find": "    for(let w=1;w<n;w++){\n      const ride=this.charge({m:L, n:A})",
-   "replace": "    for(let w=1;w<2;w++){\n      const ride=this.charge({m:L, n:A})",
+   "name": "the disguise lights the other column",
+   "find": "cls:'num'+(lit && i%2===k ? ' gold' : ''), row:'m'}",
+   "replace": "cls:'num'+(lit && i%2!==k ? ' gold' : ''), row:'m'}",
    "run": "verify"
   },
   {
-   "name": "the second ride charges A into A again",
-   "find": "      L=mul(L, A);\n    }\n    B.push({act:'blow', toks:B[B.length-1].toks.filter",
-   "replace": "      L=A;\n    }\n    B.push({act:'blow', toks:B[B.length-1].toks.filter",
+   "name": "the guards stack upside down",
+   "find": "{act:'stack', toks:[{k:'g', t:neg(Dk), cls:'num gold', row:'t'}, {k:'d', t:neg(DA), cls:'num', row:'b'}]",
+   "replace": "{act:'stack', toks:[{k:'g', t:neg(DA), cls:'num gold', row:'t'}, {k:'d', t:neg(Dk), cls:'num', row:'b'}]",
    "run": "verify"
   },
   {
-   "name": "the repeat shows the answer too soon",
-   "find": "toks:ride[0].toks.map(t=>t.row==='O' ? {...t, t:'?', cls:'num dim'}",
-   "replace": "toks:ride[0].toks.map(t=>t.row==='O' ? {...t}",
+   "name": "a whole answer skips the cut",
+   "find": "if(top!==Dk || bot!==DA) B.push({act:'cut'",
+   "replace": "if(bot!==1 && (top!==Dk || bot!==DA)) B.push({act:'cut'",
    "run": "verify"
   },
   {
-   "name": "the power on the line is wrong",
-   "find": "{k:'pw', t:SUP[n], cls:'pow'}",
-   "replace": "{k:'pw', t:SUP[n+1], cls:'pow'}",
+   "name": "the cut leaves a minus below",
+   "find": "const g=gcd(Dk, DA)*(DA<0 ? -1 : 1), top=Dk/g",
+   "replace": "const g=gcd(Dk, DA), top=Dk/g",
    "run": "verify"
   },
   {
-   "name": "Euler's method posts no scout",
-   "find": "      strike:{kind:'euler', p, q, y0, hd, n},   // the scout steps",
-   "replace": "      strike:{kind:'euler', p:q, q:p, y0, hd, n},   // the scout steps",
+   "name": "the notch adds λ",
+   "find": "dg=v=>`${neg(v)} − λ`;",
+   "replace": "dg=v=>`${neg(v)} + λ`;",
    "run": "verify"
   },
   {
-   "name": "the scout steps the whole slope",
-   "find": "const sl=add(mul(F(p), x), mul(F(q), y)), hs=mul(h, sl), y1=add(y, hs)",
-   "replace": "const sl=add(mul(F(p), x), mul(F(q), y)), hs=sl, y1=add(y, hs)",
+   "name": "the notch cuts down a column",
+   "find": "t:i%3===0 ? dg(v) : neg(v), cls:'num'+(i%3===0 ? ' gold' : ''), row:'m'}",
+   "replace": "t:i%2===0 ? dg(v) : neg(v), cls:'num'+(i%2===0 ? ' gold' : ''), row:'m'}",
    "run": "verify"
   },
   {
-   "name": "the scout keeps the first slope",
-   "find": "      x=x1; y=y1;\n    }\n    B.push({act:'blow', toks:[{k:'py', t:show(y)",
-   "replace": "      x=x1; y=add(y, F(0));\n    }\n    B.push({act:'blow', toks:[{k:'py', t:show(y)",
+   "name": "the spread drops the trace's minus",
+   "find": "sp=poly([[1, 2], [-tr, 1], [ad, 0]], 'λ')",
+   "replace": "sp=poly([[1, 2], [tr, 1], [ad, 0]], 'λ')",
    "run": "verify"
   },
   {
-   "name": "the scout reads the slope from x alone",
-   "find": "const sl=add(mul(F(p), x), mul(F(q), y)), hs",
-   "replace": "const sl=add(mul(F(p), x), mul(F(0), y)), hs",
+   "name": "the cleave adds the red product",
+   "find": "fin=poly([[1, 2], [-tr, 1], [dt, 0]], 'λ');",
+   "replace": "fin=poly([[1, 2], [-tr, 1], [ad+bc, 0]], 'λ');",
    "run": "verify"
   },
   {
-   "name": "the scout stops a step short",
-   "find": "    for(let k=0;k<n;k++){\n      const sl=add(",
-   "replace": "    for(let k=0;k<n-1;k++){\n      const sl=add(",
+   "name": "a 3×3 system wears the disguise",
+   "find": "...(n===2 ? {strike:{kind:'cramer'",
+   "replace": "...(n>1 ? {strike:{kind:'cramer'",
    "run": "verify"
   }
  ]
