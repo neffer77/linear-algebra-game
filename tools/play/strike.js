@@ -11,8 +11,9 @@
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
  * or a matrix as the Cavalry Charge, an integral in the Forge and a definite
  * integral as Forge and Siege, a substitution as Disguise and Forge, and a
- * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards.
- * Nothing new is saved.
+ * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards,
+ * a trace as the Torch Line and a dot product as Paired Duels. Nothing new is
+ * saved.
  */
 'use strict';
 
@@ -454,6 +455,40 @@ module.exports = {
         bkSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
       }
       t.eq(name, bkSeen, seen);
+      await t.ev(() => document.getElementById('contBtn').click());
+      await sleep(700);
+    }
+
+    // tr A as the Torch Line and u · v as Paired Duels, the stages read off the riddle each one answers
+    const Pn = v => v < 0 ? `(${nm(v)})` : nm(v);
+    for (const [topic, head, go, expect, name] of [
+      ['trace', 'Torch Line', 'Next torch ▶', ({ m: [[a, b], [c, d]] }) => {
+        const box = `[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(d)}]`;
+        return [box, [`${box} = ${nm(a)}`, `${box} = ${nm(a)} + ${Pn(d)}`, `${box} = ${nm(a + d)}`, nm(a + d)]];
+      }, 'the top left torch lights, then the bottom right, and they rally into the trace'],
+      ['dot', 'Paired Duels', 'Duel ▶', ({ u, v }) => {
+        const line = `⟨${u.map(nm).join(', ')}⟩ · ⟨${v.map(nm).join(', ')}⟩`, p = [u[0] * v[0], u[1] * v[1]];
+        return [line, [`${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${Pn(p[1])}`, `${line} = ${nm(p[0] + p[1])}`, nm(p[0] + p[1])]];
+      }, 'first meets first, second meets second, and the two products rally into one number']]) {
+      const st = await t.ev(topic => {
+        Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+        const q = buildQuestion(topic, 1);
+        Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+        return q.strike;
+      }, topic);
+      await sleep(300);
+      const [label, seen] = expect(st);
+      const hd = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
+        label: document.getElementById('skStage').getAttribute('aria-label') }));
+      t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === go && hd.label === label, JSON.stringify(hd));
+      const got = [];
+      for (let i = 1; i < 5; i++) {
+        await tap(t); await sleep(60);
+        await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+        for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+        got.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      }
+      t.eq(name, got, seen);
       await t.ev(() => document.getElementById('contBtn').click());
       await sleep(700);
     }

@@ -2688,6 +2688,7 @@ dot(d){
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=u[0]*v[0]+u[1]*v[1];
   return {topic:'Dot Product',
+    strike:{kind:'dot', u, v},   // paired duels
     q:\`\${vecR(u)} · \${vecR(v)} = ?\`,
     a:neg(s),
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
@@ -2835,6 +2836,7 @@ trace(){
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const s=A[0][0]+A[1][1];
   return {topic:'Trace',
+    strike:{kind:'tr', m:A},   // the torch line
     q:\`tr \${mat(A)} = ?\`,
     a:neg(s),
     d:[[neg(A[0][1]+A[1][0]),'that sums the off-diagonal entries — the trace uses the main diagonal'],
@@ -9140,6 +9142,42 @@ const Strike = {
       {act:'blow', toks:[...top(after), q, C], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
     ];
   },
+  /* The trace as the Torch Line: the main diagonal lights torch by torch,
+     and the two torches rally into their sum. */
+  torch(s){
+    const [[a, b], [c, d]]=s.m, t=a+d, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const M=lit=>[a, b, c, d].map((v, i)=>({k:'a'+i, t:neg(v), cls:'num'+(lit.includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : ''), row:'A'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, g0={k:'g0', t:neg(a), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, g1={k:'g1', t:P(d), cls:'num gold'};
+    return [
+      {act:'line', toks:M([]), cap:'Torches stand on the diagonal.',
+        why:'The trace is the sum down the main diagonal, top left to bottom right. The other two entries play no part, so they are drawn faint.'},
+      {act:'torch', at:0, toks:[...M([0]), eq, g0], cap:\`First torch: \${neg(a)}.\`,
+        why:\`The top left entry, \${neg(a)}, is the first torch on the diagonal.\`},
+      {act:'torch', at:3, toks:[...M([0, 3]), eq, g0, pl, g1], cap:\`Second torch: \${neg(d)}.\`,
+        why:\`The bottom right entry, \${neg(d)}, is the second torch. The top right and bottom left are skipped.\`},
+      {act:'rally', toks:[...M([0, 3]), eq, {...g0, t:neg(t)}], cap:\`Rally: \${neg(a)} + \${P(d)} = \${neg(t)}.\`,
+        why:\`The two torches rally into one flame: \${neg(a)} + \${P(d)} = \${neg(t)}.\`},
+      {act:'blow', toks:[{...g0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That sum is the trace.'}
+    ];
+  },
+  /* The dot product as Paired Duels: first meets first and second meets
+     second, each duel leaves its product, and the products rally into one number. */
+  duels(s){
+    const {u, v}=s, p=u.map((x, i)=>x*v[i]), t=p[0]+p[1], P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const vec=(w, n, lit)=>[{k:n+'l', t:'⟨', cls:'sgn'}, ...w.map((x, i)=>[...(i ? [{k:n+'c', t:', ', cls:'sgn'}] : []), {k:n+i, t:neg(x), cls:'num'+(i===lit ? ' link' : '')}]).flat(), {k:n+'r', t:'⟩', cls:'sgn'}];
+    const line=lit=>[...vec(u, 'u', lit), {k:'dot', t:' · ', cls:'sgn'}, ...vec(v, 'v', lit)];
+    const eq={k:'eq', t:' = ', cls:'sgn'}, q0={k:'q0', t:neg(p[0]), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, q1={k:'q1', t:P(p[1]), cls:'num gold'};
+    const nth=['First', 'Second'];
+    return [
+      {act:'line', toks:line(-1), cap:'Pair off for the duels.',
+        why:'A dot product pairs the vectors slot by slot: first with first, second with second. Each pair duels, and the duels add into one number.'},
+      ...[0, 1].map(i=>({act:'duel', at:i, toks:[...line(i), eq, q0, ...(i ? [pl, q1] : [])], cap:\`\${nth[i]} duel: \${neg(u[i])} × \${P(v[i])} = \${neg(p[i])}.\`,
+        why:\`The \${nth[i].toLowerCase()} slots meet: \${neg(u[i])} times \${neg(v[i])} is \${neg(p[i])}.\`})),
+      {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:\`Rally: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}.\`,
+        why:\`The two duels add into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}. A dot product is never a vector.\`},
+      {act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9155,14 +9193,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' ? this.duels(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9276,6 +9314,15 @@ const Strike = {
       await this.lunge(st.querySelector(\`[data-k="\${to.act==='fireHi' ? 'hi' : 'lo'}"]\`), st.querySelector('[data-k="rb"]'), to.act==='fireLo');
     }
     else if(to.act==='shield') Sfx.play(880,.12,'triangle',.035);
+    else if(to.act==='torch'){
+      // a torch on the diagonal flares as it is lit
+      const el=st.querySelector(\`[data-k="a\${to.at}"]\`);
+      Sfx.play(to.at ? 698 : 587,.1,'triangle',.04);
+      if(el){ this.impact(el, true); await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.35)', color:'#ffb35c', offset:.4},{transform:'scale(1)'}], {duration:300, easing:'ease-out'}); }
+    } else if(to.act==='duel'){
+      // the two slots charge each other
+      await this.lunge(st.querySelector(\`[data-k="u\${to.at}"]\`), st.querySelector(\`[data-k="v\${to.at}"]\`), true);
+    } else if(to.act==='rally') Sfx.hit();
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself
       Sfx.play(988,.12,'sine',.04);
