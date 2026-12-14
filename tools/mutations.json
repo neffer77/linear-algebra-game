@@ -1,64 +1,64 @@
 {
-  "change": "Seasoned strikes open on the final blow, and a held button rushes a strike",
+  "change": "The Tome keeps every knight skill: count them, unlock them, replay them",
   "mutations": [
     {
-      "name": "seasoned at three",
-      "find": "const quick=!!(ok && struck>3);",
-      "replace": "const quick=!!(ok && struck>2);",
+      "name": "a skill learned without meeting",
+      "find": "learned:((ts[k]||{}).seen||0)>0",
+      "replace": "learned:((ts[k]||{}).seen||0)>=0",
       "run": "verify"
     },
     {
-      "name": "seasoned on a miss",
-      "find": "const quick=!!(ok && struck>3);",
-      "replace": "const quick=!!(struck>3);",
+      "name": "a skill counted twice",
+      "find": "for(const n of r.names){ all.add(n); if(r.learned) got.add(n); }",
+      "replace": "for(const n of r.names){ all.add(n+r.k); if(r.learned) got.add(n+r.k); }",
       "run": "verify"
     },
     {
-      "name": "seasoned opens on beat one",
-      "find": "this.run={B, i:quick ? B.length-1 : 0, ok, quick,",
-      "replace": "this.run={B, i:0, ok, quick,",
+      "name": "a kind the strike lacks",
+      "find": ".map(x=>x.slice(6,-1)).filter(x=>Strike.KINDS[x])",
+      "replace": ".map(x=>x.slice(6,-1))",
       "run": "verify"
     },
     {
-      "name": "watching it all stays seasoned",
-      "find": "if(r.i>=r.B.length-1){ r.i=0; r.quick=false; this.draw(); return; }",
-      "replace": "if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }",
+      "name": "first skill only",
+      "find": "[...new Set((String(GEN[k]||'').match(/kind:'\\w+'/g)||[])",
+      "replace": "[...new Set((String(GEN[k]||'').match(/kind:'\\w+'/)||[])",
       "run": "verify"
     },
     {
-      "name": "counter forgets",
-      "find": "r.quick ? \"⚡ final blow\" : `${r.i+1} of ${r.B.length}`",
-      "replace": "`${r.i+1} of ${r.B.length}`",
+      "name": "lock shown open",
+      "find": "`<div class=\"skBookRow locked\" data-k=\"${r.k}\">",
+      "replace": "`<div class=\"skBookRow\" data-k=\"${r.k}\">",
       "run": "verify"
     },
     {
-      "name": "no watch it all",
-      "find": "(r.quick ? 'Watch it all ↺' : 'Again ↺')",
-      "replace": "'Again ↺'",
+      "name": "replay as a miss",
+      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
+      "replace": "Strike.panel(q, false, false, 0);\n    Strike.mount();",
       "run": "verify"
     },
     {
-      "name": "eat every tap",
-      "find": "const held=Date.now()-r.eat<600;",
-      "replace": "const held=true;",
+      "name": "replay seasoned",
+      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
+      "replace": "Strike.panel(q, true, false, 9);\n    Strike.mount();",
       "run": "verify"
     },
     {
-      "name": "eat nothing",
-      "find": "if(r.eat){ const held=Date.now()-r.eat<600; r.eat=0; if(held) return; }",
-      "replace": "",
+      "name": "never mounted",
+      "find": "Strike.panel(q, true, false, 0);\n    Strike.mount();",
+      "replace": "Strike.panel(q, true, false, 0);",
       "run": "verify"
     },
     {
-      "name": "panel uncounted",
-      "find": "Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +",
-      "replace": "Strike.panel(st, ok, inRite)+ rule +",
+      "name": "fold forgets",
+      "find": "ontoggle=\"if(this.isConnected) SkillBook.open=this.open\"",
+      "replace": "ontoggle=\"\"",
       "run": "verify"
     },
     {
-      "name": "rush at full speed",
-      "find": "r && r.fast ? {duration:(o.duration||300)/4} : {}",
-      "replace": "{}",
+      "name": "blow at nothing",
+      "find": "if(!r || !sc || !sc.offsetParent) return;",
+      "replace": "if(!r || !sc) return;",
       "run": "verify"
     }
   ]
