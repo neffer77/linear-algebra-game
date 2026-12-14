@@ -1,13 +1,13 @@
-{"change":"Compass",
+{"change":"Compass Duel",
 "mutations":[
-{"name":"the x slope forgets the 2","find":"const {a, b, c, x0, y0}=s, fx=2*a*x0+b*y0, fy=b*x0+2*c*y0, f=","replace":"const {a, b, c, x0, y0}=s, fx=a*x0+b*y0, fy=b*x0+2*c*y0, f=","run":"verify"},
-{"name":"the y slope pairs b with y","find":"const {a, b, c, x0, y0}=s, fx=2*a*x0+b*y0, fy=b*x0+2*c*y0, f=","replace":"const {a, b, c, x0, y0}=s, fx=2*a*x0+b*y0, fy=b*y0+2*c*y0, f=","run":"verify"},
-{"name":"the slopes swap slots","find":"{act:'blow', toks:this.vt([fx, fy], 'g', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow points uphill","replace":"{act:'blow', toks:this.vt([fy, fx], 'g', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow points uphill","run":"verify"},
-{"name":"the x slope drops the xy term","find":"const dx=`${lin(2*a, 'x')}${sgn(b, 'y')}`, dy=","replace":"const dx=`${lin(2*a, 'x')}`, dy=","run":"verify"},
-{"name":"the y slope forgets the 2","find":"dy=`${lin(b, 'x')}${sgn(2*c, 'y')}`;","replace":"dy=`${lin(b, 'x')}${sgn(c, 'y')}`;","run":"verify"},
-{"name":"the y slot shows before its beat","find":"cls:'num'+(Y==='?' ? ' dim' : ly ? ' gold' : '')}","replace":"cls:'num'+(ly ? ' gold' : '')}","run":"verify"},
-{"name":"the x plug-in why turns a sign","find":"why:`Plug in the point: ${neg(2*a)}·${par(x0)} + ${par(b)}·${par(y0)} = ${neg(fx)}.`},","replace":"why:`Plug in the point: ${neg(2*a)}·${par(x0)} − ${par(b)}·${par(y0)} = ${neg(fx)}.`},","run":"verify"},
-{"name":"the y slope why names the wrong term","find":"${lin(c, 'y²')} gives ${lin(2*c, 'y')}, and","replace":"${lin(c, 'y²')} gives ${lin(c, 'y')}, and","run":"verify"},
-{"name":"the generator stops posting the compass","find":"    strike:{kind:'grad', a, b, c, x0, y0},   // the compass\n","replace":"","run":"verify"},
-{"name":"the panel skips the compass","find":"s.kind==='grad' ? this.compass(s) : ","replace":"","run":"verify"}
+{"name":"the compass forgets the 2","find":"const {a, b, x0, y0, p, q, n}=s, fx=2*a*x0, fy=2*b*y0, dp=","replace":"const {a, b, x0, y0, p, q, n}=s, fx=a*x0, fy=2*b*y0, dp=","run":"verify"},
+{"name":"the duel crosses its slots","find":"fy=2*b*y0, dp=fx*p+fy*q, g=gcd(Math.abs(dp), n)","replace":"fy=2*b*y0, dp=fx*q+fy*p, g=gcd(Math.abs(dp), n)","run":"verify"},
+{"name":"the rate is never cut down","find":"dp=fx*p+fy*q, g=gcd(Math.abs(dp), n), top=dp/g","replace":"dp=fx*p+fy*q, g=1, top=dp/g","run":"verify"},
+{"name":"the temper divides by the length squared","find":"{k:'dn', t:String(n), cls:'num gold', row:'b'}], cap:`Temper:","replace":"{k:'dn', t:String(n*n), cls:'num gold', row:'b'}], cap:`Temper:","run":"verify"},
+{"name":"the blow keeps the whole fraction","find":"{act:'blow', toks:fr(top, bot, 'num gold'), plain:true","replace":"{act:'blow', toks:fr(dp, n, 'num gold'), plain:true","run":"verify"},
+{"name":"the length why skips the root","find":"measure the path: √(${par(p)}² + ${par(q)}²) = √${n*n} = ${n}.`},","replace":"measure the path: ${par(p)}² + ${par(q)}² = ${n}.`},","run":"verify"},
+{"name":"the duel why subtracts","find":"Slot duels slot and the blows add: ${neg(fx)}·${par(p)} + ${par(fy)}·${par(q)}","replace":"Slot duels slot and the blows add: ${neg(fx)}·${par(p)} − ${par(fy)}·${par(q)}","run":"verify"},
+{"name":"a cut rate is never named","find":"${g>1 ? `, which is ${ans}` : ''}.`},","replace":".`},","run":"verify"},
+{"name":"the generator stops posting the duel","find":"    strike:{kind:'dird', a, b, x0, y0, p, q, n},   // the compass duel\n","replace":"","run":"verify"},
+{"name":"the panel skips the compass duel","find":"s.kind==='dird' ? this.compassDuel(s) : ","replace":"","run":"verify"}
 ]}
