@@ -742,7 +742,11 @@ module.exports = {
       ['linODE', 'Settling Steed', 'Rest ▶', ({ a, b, c, y0 }) => {
         const co = v => v === 1 ? '' : String(v);
         return [`${co(a)}y′ + ${co(b)}y = ${nm(c)},  y(0) = ${nm(y0)}`, [`y′ = 0:  ${co(b)}y = ${nm(c)}`]];
-      }, 'the steed comes to rest where y′ = 0, every path fades to that rest, and y(0) fixes how far off it began']]) {
+      }, 'the steed comes to rest where y′ = 0, every path fades to that rest, and y(0) fixes how far off it began'],
+      ['lagrange', 'Aligned Banners', 'Align ▶', ({ a, b, p, q, s }) => {
+        const co = v => v === 1 ? '' : String(v), ab = v => Math.abs(v) === 1 ? '' : Math.abs(v);
+        return [`f = ${co(a)}x² + ${co(b)}y²  on  ${p < 0 ? '−' : ''}${ab(p)}x ${q < 0 ? '−' : '+'} ${ab(q)}y = ${nm(s)}`, [`(${2 * a}x, ${2 * b}y) = λ(${nm(p)}, ${nm(q)})`]];
+      }, 'the two gradients are aligned, x and y are read in λ, and the line fixes λ']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
