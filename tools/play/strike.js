@@ -720,7 +720,12 @@ module.exports = {
       }, 'the scalar leaves once per row, each factor gives up its determinant by its rule, and the decree multiplies them'],
       ['invTrigDeriv', 'Crescent Arc', 'Draw out u ▶', ({ k, fn }) => {
         return [`d/dx ${{ asin: 'arcsin', acos: 'arccos', atan: 'arctan' }[fn]}(${k}x)`, [`u = ${k}x,  u′ = ${k}`, { asin: 'u′/√(1 − u²)', acos: '−u′/√(1 − u²)', atan: 'u′/(1 + u²)' }[fn], `u² = (${k}x)² = ${k * k}x²`]];
-      }, 'the inner u is drawn out, the arc names its own rule, and u is squared into its place']]) {
+      }, 'the inner u is drawn out, the arc names its own rule, and u is squared into its place'],
+      ['paramDeriv', 'Twin Reins', 'Rein x ▶', ({ X, Y }) => {
+        const P = terms => terms.filter(([c]) => c).map(([c, p], j) => `${c < 0 ? (j ? ' − ' : '−') : j ? ' + ' : ''}${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${p ? 't' + (p > 1 ? '¹²³⁴'[p - 1] : '') : ''}`).join('') || '0';
+        const D = terms => terms.filter(([, p]) => p > 0).map(([c, p]) => [c * p, p - 1]);
+        return [`x = ${P(X)},  y = ${P(Y)}`, [`dx/dt = ${P(D(X))}`, `dy/dt = ${P(D(Y))}`]];
+      }, 'x and y each ride on t, both reins are pulled to their rates, and dy/dx is the y rate over the x rate']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
