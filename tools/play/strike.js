@@ -522,7 +522,16 @@ module.exports = {
         const cloak = live.map(([c, p], j) => term(j, c, p === 0 ? String(Math.abs(c)) : (Math.abs(c) === 1 ? '' : Math.abs(c) + '·') + `(${A})` + (p === 1 ? '' : sup(p)))).join('');
         const vals = live.map(([c, p]) => c * Math.pow(a, p)), fused = vals.map((w, j) => term(j, w, String(Math.abs(w)))).join('');
         return [line, [cloak, fused, nm(vals.reduce((u, w) => u + w, 0))]];
-      }, 'x is cloaked as the gate\'s value, each term fuses into a number and they rally']]) {
+      }, 'x is cloaked as the gate\'s value, each term fuses into a number and they rally'],
+      ['limRational', 'Siege of the 0/0 Gate', 'Plug in ▶', ({ a }) => {
+        const split = `((x − ${a})(x + ${a}))/(x − ${a})`;
+        return [`(x² − ${a * a})/(x − ${a})`, ['0/0', split, split, `(${a}) + ${a}`, String(2 * a)]];
+      }, 'plugging in cracks the gate to 0/0, the top splits, the shared factor is slashed and x is cloaked'],
+      ['limInf', 'Endless March', 'March on ▶', ({ a, b, p, q, k }) => {
+        const g = (m, n) => n ? g(n, m % n) : Math.abs(m), f = g(a, b), ans = k === 1 ? (b / f === 1 ? String(a / f) : `${a / f}/${b / f}`) : '0';
+        const top = k === 1 ? `${a}x² + ${p === 1 ? 'x' : p + 'x'}` : `${a}x + ${p}`, bot = k === 1 ? `${b}x² − ${q}` : `${b}x² + ${q}`, line = `(${top})/(${bot})`;
+        return [line, [line, k === 1 ? `${a}x²/${b}x²` : `${a}x/${b}x²`, ...(k === 1 ? [`${a}/${b}`, ...(f > 1 ? [ans] : []), ans] : [`${a}/${b}x`, '0', '0'])]];
+      }, 'the small terms fall behind, the leaders face off, and what is left settles']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
