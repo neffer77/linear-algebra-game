@@ -1,64 +1,64 @@
 {
- "change": "Sun Shadow's length and Banner March: scalar projections and linear combinations as moving symbols",
+ "change": "Double Strike and Siege by Disguise: second derivatives and polynomial limits as moving symbols",
  "mutations": [
   {
-   "name": "the shadow's length divides by v · v",
-   "find": "{k:'nn', t:b===0 ? '?' : String(b)",
-   "replace": "{k:'nn', t:b===0 ? '?' : String(b===n ? b*b : b)",
+   "name": "the double strike stops after the first pass",
+   "find": "    this.strikeAll(line, B);\n    B.push({act:'blow', line:line.map(x=>({...x})), plain:true",
+   "replace": "    B.push({act:'blow', line:line.map(x=>({...x})), plain:true",
    "run": "verify"
   },
   {
-   "name": "the cut never happens",
-   "find": "...(g>1 ? [{act:'cut'",
-   "replace": "...(g>99 ? [{act:'cut'",
+   "name": "the second pass strikes the original f again",
+   "find": "const line=B[B.length-1].line.map(x=>({...x}));\n    B.push({act:'again'",
+   "replace": "const line=B[0].line.map(x=>({...x}));\n    B.push({act:'again'",
    "run": "verify"
   },
   {
-   "name": "the reach is laid before the length is measured",
-   "find": "{act:'reach', toks:fr(dp, 0)",
-   "replace": "{act:'reach', toks:fr(dp, n, true)",
+   "name": "the again beat says nothing of f′",
+   "find": "cap:'f′ stands. Strike again.'",
+   "replace": "cap:'Strike again.'",
    "run": "verify"
   },
   {
-   "name": "the measure says the length squared",
-   "find": "cap:`Measure: ‖v‖ = ${n}.`",
-   "replace": "cap:`Measure: ‖v‖ = ${n*n}.`",
+   "name": "the panel strikes f″ only once",
+   "find": "s.kind==='power2' ? this.double(s)",
+   "replace": "s.kind==='power2' ? this.beats(s.t)",
    "run": "verify"
   },
   {
-   "name": "the panel measures the shadow as the vector shadow",
-   "find": "s.kind==='sproj' ? this.shadowLength(s)",
-   "replace": "s.kind==='sproj' ? this.sunShadow(s)",
+   "name": "the blow of the double strike shows f′",
+   "find": "B.push({act:'blow', line:line.map(x=>({...x})), plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'});",
+   "replace": "B.push({act:'blow', line:B[B.length-1].line, plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'}); B.splice(B.length-2, 1);",
    "run": "verify"
   },
   {
-   "name": "the banner march adds the second banner",
-   "find": "out=au.map((x, i)=>x-bv[i]), P=x",
-   "replace": "out=au.map((x, i)=>x+bv[i]), P=x",
+   "name": "the siege cloaks with the value's sign dropped",
+   "find": "v='('+neg(a)+')', at=neg(a);\n    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);\n    return [",
+   "replace": "v='('+Math.abs(a)+')', at=neg(a);\n    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);\n    return [",
    "run": "verify"
   },
   {
-   "name": "both banners stretch at once",
-   "find": "{act:'scale', at:0, toks:head(1, -1)",
-   "replace": "{act:'scale', at:0, toks:head(2, -1)",
+   "name": "each term fuses without its power",
+   "find": "line:d.map((x, i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',\n        why:d.map((x, i)=>x.p ? `${lin(x.c, 'x'+supP(x.p))} at ${at}",
+   "replace": "line:d.map((x, i)=>({id:x.id, c:x.p ? x.c*a : x.c, p:0})), cap:'Each term fuses into a number.',\n        why:d.map((x, i)=>x.p ? `${lin(x.c, 'x'+supP(x.p))} at ${at}",
    "run": "verify"
   },
   {
-   "name": "u is stretched by b",
-   "find": "au=u.map(x=>a*x), bv=v.map(x=>b*x)",
-   "replace": "au=u.map(x=>b*x), bv=v.map(x=>b*x)",
+   "name": "the siege skips the cloak",
+   "find": "      {act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:`Cloak x as ${at}.`,\n        why:`Put ${at}",
+   "replace": "      {act:'fuse', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:`Cloak x as ${at}.`,\n        why:`Put ${at}",
    "run": "verify"
   },
   {
-   "name": "the march caption forgets the minus",
-   "find": "cap:`${nth[i]} slots: ${neg(au[i])} − ${P(bv[i])}",
-   "replace": "cap:`${nth[i]} slots: ${neg(au[i])} + ${P(bv[i])}",
+   "name": "the panel lays the siege as a plain strike",
+   "find": "s.kind==='limp' ? this.limitAt(s)",
+   "replace": "s.kind==='limp' ? this.beats(s.t)",
    "run": "verify"
   },
   {
-   "name": "the panel marches the combination as a plain sum",
-   "find": "s.kind==='combo' ? this.combo(s)",
-   "replace": "s.kind==='combo' ? this.march({...s, kind:'vadd'})",
+   "name": "a bare 1 in front keeps its dot",
+   "find": "(a!==1 || ghosts ? '·' : '')+x.v",
+   "replace": "'·'+x.v",
    "run": "verify"
   }
  ]
