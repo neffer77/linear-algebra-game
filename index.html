@@ -225,6 +225,12 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
 details.tomeAll>summary::-webkit-details-marker{display:none}
 details.tomeAll[open]>summary{color:var(--dim)}
+.skBookSub{margin:0 0 8px;font-size:13px}
+.skBookStrand{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
+.skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.skBookRow span{font-size:12px;color:var(--dim);text-align:right}
+.skBookRow.locked{opacity:.55;cursor:default;border-style:dashed}
+.skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
@@ -11448,7 +11454,7 @@ const Strike = {
   // the finished slope flies at the foe as the hit; on a miss the foe turns it back
   async blow(st){
     const r=this.run, sc=document.getElementById('scene');
-    if(!r || !sc) return;
+    if(!r || !sc || !sc.offsetParent) return;   // no foe in view, as in the Tome
     const a=st.getBoundingClientRect(), c=sc.getBoundingClientRect();
     const fx=c.left+c.width*(610/W), fy=c.top+c.height*(230/H), kx=c.left+c.width*(190/W);
     const fly=document.createElement('div');
@@ -14179,6 +14185,56 @@ const TomeFold = {
     const n=(String(cards).match(/<div class="panel"/g)||[]).length;
     if(!n) return '';
     return `<details class="tomeAll" id="tomeAll"${this.open?' open':''} ontoggle="TomeFold.open=this.open"><summary>＋ What each of the ${n} workshops does</summary>${cards}</details>`;
+  }
+};
+
+/* Knight skills, kept. Every riddle in a fight ends in a knight skill, its
+   working out played as a strike, and once the fight moved on there was no way
+   to see one again, or to know how many there were to find. The Tome keeps
+   them folded under one line that counts the skills learned. Inside, strand by
+   strand, each topic shows its skill: learned once the topic has been met,
+   read off its own record so nothing new is saved, and played again on a
+   fresh riddle at a tap; one not yet met shows a lock and the topic it waits
+   on. A skill two topics share counts once. */
+const SkillBook = {
+  open:false,
+  // the skills a topic's riddles can end in, read off its own builder
+  kinds(k){
+    const m=this._m || (this._m={});
+    if(!m[k]) m[k]=[...new Set((String(GEN[k]||'').match(/kind:'\w+'/g)||[]).map(x=>x.slice(6,-1)).filter(x=>Strike.KINDS[x]))];
+    return m[k];
+  },
+  rows(){
+    const ts=(Game.s && Game.s.topicStats) || {};
+    return STRANDS.map(([name, keys])=>({name, rows:keys.filter(k=>GEN[k] && this.kinds(k).length).map(k=>({k,
+      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0}))})).filter(x=>x.rows.length);
+  },
+  tally(S){
+    const all=new Set(), got=new Set();
+    for(const x of S||this.rows()) for(const r of x.rows) for(const n of r.names){ all.add(n); if(r.learned) got.add(n); }
+    return {got:got.size, all:all.size};
+  },
+  html(){
+    const S=this.rows(); if(!S.length) return '';
+    const t=this.tally(S);
+    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned</summary>`+
+      `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle.</div>`+
+      S.map(x=>`<div class="skBookStrand">${x.name}</div>`+x.rows.map(r=>r.learned
+        ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></button>`
+        : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
+      `</details>`;
+  },
+  // a fresh riddle of the topic, its strike played under the row tapped
+  play(k, row){
+    let q=null;
+    for(let g=0; g<12 && !q; g++){ try{ q=buildQuestion(k, 1); }catch(e){ q=null; } if(q && !(q.strike && Strike.KINDS[q.strike.kind])) q=null; }
+    if(!q) return null;
+    let box=document.getElementById('skillStage');
+    if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
+    if(row && row.after) row.after(box);
+    box.innerHTML=`<div class="skBookQ">${q.q}</div>`+Strike.panel(q, true, false, 0);
+    Strike.mount();
+    return q;
   }
 };
 
@@ -24742,6 +24798,7 @@ const UI = {
          <div class="sub" style="margin-top:6px;font-size:14px">${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
          <button class="btn sm" id="tomeMix" style="width:auto;margin-top:8px" onclick="MixPick.open()">Mix them up</button>
        </div>` +
+      SkillBook.html() +
       TomeFold.wrap(`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛠 Matrix Workshop</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">Turn a matrix by hand and watch the plane bend, with its determinant and the directions it keeps. Then turn it round: see a shape, and pick which of four matrices makes it. Or rank the stretch: four matrices, from the biggest stretch of area to the smallest. Or call each of four matrices kept, flipped or flat.</div>

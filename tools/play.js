@@ -602,6 +602,7 @@ const SUITES = [
   require('./play/fightbar'),    // empty items shrink, the nudge and the working share a row
   require('./play/matwhere'),    // each Keep material chip names where it is gathered
   require('./play/tomefold'),    // the Tome folds its workshop cards
+  require('./play/skillbook'),   // the Tome counts and replays the knight skills
   require('./play/titleway'),    // each locked title says how far off it is
   require('./play/sealfold'),    // the map folds the sealed realms past the next
   require('./play/roadstep'),    // the campaign road's stones sit closer

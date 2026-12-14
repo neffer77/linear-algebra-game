@@ -4918,6 +4918,93 @@ const tomeFoldNotes = (() => {
   want(html.includes('details.tomeAll>summary{list-style:none;') && !/Game\.s\.tomeAll|Game\.s\.tomeFold/.test(html), 'css', 'the fold shows its marker, or is saved');
   return checks;
 })();
+/* Knight skills, kept. The Tome counts the knight skills learned and lists
+   each topic's skill by strand: every skill a topic's riddles end in, read off
+   its own builder, learned once the topic has been met and played again on a
+   fresh riddle at a tap, locked until then. A skill two topics share counts
+   once, and nothing new is saved. */
+const skillBookNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const SkillBook = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+  const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+  const STRANDS = new Function(html.slice(html.indexOf('const STRANDS = ['), html.indexOf('];', html.indexOf('const STRANDS = [')) + 2) + ';return STRANDS;')();
+  const labels = new Function(html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};', html.indexOf('const TOPIC_LABEL = {')) + 3) + ';return TOPIC_LABEL;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('knight skills', key, msg); };
+  const calls = [];
+  const Strike = { KINDS, panel(q, ok, inRite, struck) { calls.push([q, ok, inRite, struck]); return '<div class="strike">' + q.strike.kind + '</div>'; }, mount() { calls.push('mount'); } };
+  const Game = { s: { topicStats: {} } };
+  let box = null;
+  const doc = { getElementById: id => (id === 'skillStage' ? box : null), createElement: () => (box = { id: '', className: '', innerHTML: '' }) };
+  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', src + ';return SkillBook;')(GEN, Strike, STRANDS, labels, Game, buildQuestion, doc);
+  // every topic's skills: none it can end in is missing, and none it never ends in is claimed
+  const keys = Object.keys(GEN);
+  for (const k of keys) {
+    const ks = B.kinds(k), got = new Set();
+    want(ks.length > 0 && ks.every(x => KINDS[x]), 'kinds', `${k} lists no knight skill, or one the strike does not know`);
+    for (let i = 0; i < 40; i++) for (const d of [1, 2, 3]) { let q = null; try { q = GEN[k](d); } catch (e) { q = null; } if (q && q.strike) got.add(q.strike.kind); }
+    want([...got].every(x => ks.includes(x)), 'kinds', `${k} ends in ${[...got].filter(x => !ks.includes(x)).join(' ')}, which its skills leave out`);
+    want(ks.every(x => got.has(x)), 'kinds', `${k} is said to end in ${ks.filter(x => !got.has(x)).join(' ')}, and never does`);
+  }
+  // every topic sits in a strand, and every skill the strike knows is listed
+  const rows = B.rows(), flat = rows.flatMap(x => x.rows);
+  want(new Set(flat.map(r => r.k)).size === keys.length && flat.length === keys.length, 'cover', `the list holds ${flat.length} topics of ${keys.length}`);
+  const titles = new Set(Object.values(KINDS)), named = new Set(flat.flatMap(r => r.names));
+  want(named.size === titles.size && [...titles].every(t => named.has(t)), 'cover', `the list names ${named.size} skills of ${titles.size}`);
+  want(rows.every(x => STRANDS.some(s => s[0] === x.name)) && rows.length === STRANDS.length, 'strands', 'a strand is missing, or a heading is not a strand');
+  // a fresh knight has learned none, and every row is locked
+  let h = B.html();
+  want(h.includes(`⚔️ Knight skills: 0 of ${titles.size} learned`) && !h.includes('<button') && (h.match(/class="skBookRow locked"/g) || []).length === keys.length, 'fresh', 'a fresh knight is shown a skill learned, or a row open');
+  // what is learned is what has been met, a shared skill once
+  const R = (() => { let x = 7; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  for (let round = 0; round < 60; round++) {
+    const ts = {};
+    for (const k of keys) { const p = R(); if (p < 0.3) ts[k] = { seen: 1 + Math.floor(R() * 9), c: 1 }; else if (p < 0.4) ts[k] = { seen: 0, c: 3 }; }
+    Game.s.topicStats = ts;
+    const met = keys.filter(k => (ts[k] || {}).seen > 0), want_ = new Set(met.flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const t = B.tally();
+    want(t.got === want_.size && t.all === titles.size, 'tally', `with ${met.length} topics met, the tally reads ${t.got} of ${t.all}, not ${want_.size}`);
+    h = B.html();
+    want(h.includes(`⚔️ Knight skills: ${want_.size} of ${titles.size} learned`), 'tally', 'the line does not count the skills learned');
+    for (const k of keys) {
+      const open = h.includes(`<button class="skBookRow" data-k="${k}" onclick="SkillBook.play('${k}', this)">`), shut = h.includes(`<div class="skBookRow locked" data-k="${k}">`);
+      want(open === met.includes(k) && shut === !met.includes(k), 'rows', `${k} is ${open ? 'open' : 'locked'} with ${((ts[k] || {}).seen) || 0} meetings`);
+    }
+  }
+  Game.s = null;
+  want(B.tally().got === 0 && B.html().includes(' 0 of '), 'none', 'with no knight at all, a skill is learned');
+  Game.s = { topicStats: {} };
+  for (const open of [false, true]) {
+    B.open = open;
+    h = B.html();
+    want(h.startsWith('<details class="tomeAll" id="skillBook"') && h.includes('id="skillBook" open ') === open && h.includes('ontoggle="if(this.isConnected) SkillBook.open=this.open"'), 'open', 'the list does not stay as it was left');
+  }
+  B.open = false;
+  // a tap plays the skill on a fresh riddle of its topic, under the row tapped
+  for (const k of keys) for (let i = 0; i < 3; i++) {
+    calls.length = 0; box = null;
+    let after = null;
+    const q = B.play(k, { after: b => (after = b) });
+    want(q && q.key === k && q.strike && B.kinds(k).includes(q.strike.kind), 'play', `${k} played no riddle of its own`);
+    if (!q) continue;
+    want(calls.length === 2 && calls[0][0] === q && calls[0][1] === true && calls[0][2] === false && calls[0][3] === 0 && calls[1] === 'mount', 'play', `${k}'s strike is not played whole, as a right answer, and mounted`);
+    want(after === box && box.id === 'skillStage' && box.innerHTML === `<div class="skBookQ">${q.q}</div><div class="strike">${q.strike.kind}</div>`, 'play', `${k}'s strike is not shown under its row with its riddle`);
+  }
+  // the one stage moves to the row tapped, rather than another being made
+  const made = box;
+  B.play('powerRule', { after() {} });
+  want(box === made, 'play', 'a second tap makes a second stage');
+  // wired into the Tome after the mix, outside the fold; no save; the final blow flies only at a foe in view
+  const s = html.indexOf('  renderTome(){'), tome = html.slice(s, html.indexOf('\n  }\n', s));
+  const at = tome.indexOf('SkillBook.html() +');
+  want(at > tome.indexOf('MixPick.open()') && at < tome.indexOf('TomeFold.wrap(`') && tome.split('SkillBook.html()').length === 2, 'wired', 'the skills are not listed after the mix, outside the fold');
+  want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(src), 'save', 'the list saves something');
+  want(html.includes("if(!r || !sc || !sc.offsetParent) return;"), 'blow', 'a strike replayed in the Tome flies its blow at a foe not on screen');
+  want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{'), 'css', 'the rows are not styled');
+  return checks;
+})();
 const sealFoldNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const start = html.indexOf('const SealFold = {');
@@ -43267,6 +43354,7 @@ console.log(`  road folds                ${pad(roadNotes.toLocaleString(), 10)} 
 console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 10)}  (the scratch pad button leaves a strip under the bar, and only while it shows)`);
 console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 10)}  (in a fight the scratch pad is the bar's last chip; the corner button is for practice)`);
 console.log(`  tome fold                 ${pad(tomeFoldNotes.toLocaleString(), 10)}  (the Tome's workshop cards wait behind one counted line; the index, the mix and the lessons stay out)`);
+console.log(`  knight skills             ${pad(skillBookNotes.toLocaleString(), 10)}  (the Tome counts the knight skills learned, locks the ones not met and plays any learned one again)`);
 console.log(`  seal fold                 ${pad(sealFoldNotes.toLocaleString(), 10)}  (the sealed realms past the next fold behind one line that counts and names them; a stone opens it)`);
 console.log(`  road step                 ${pad(roadStepNotes.toLocaleString(), 10)}  (the campaign road's stones 54 apart, enough for a three-line label beside the glowing stone)`);
 console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10)}  (a won fight takes one short row with its name, best grade and gold; the fight to come keeps its card)`);

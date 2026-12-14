@@ -698,6 +698,13 @@ The game is built so that losing teaches you as much as winning.
   A miss always plays every beat. Holding the step button down rushes the rest of any strike
   through at four times the speed, ending on the blow, and letting go steps nothing. The count is
   the topic's own right answers, so nothing new is saved.
+- **⚔️ Knight skills, kept.** The Tome of Lore keeps every knight skill in one folded line that
+  counts the skills learned, "12 of 86 learned". Inside, strand by strand, each topic shows the
+  skill its riddles end in. A topic met in a fight unlocks its skill, and a tap plays it again on a
+  fresh riddle right under the row; one not yet met shows a lock and the topic that teaches it. A
+  skill two topics share counts once, and the count is read off each topic's own record, so
+  nothing new is saved. Replayed in the Tome, the final blow lands on the stage instead of flying
+  at a foe who isn't there.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse
