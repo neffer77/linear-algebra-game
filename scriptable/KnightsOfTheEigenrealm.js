@@ -3801,6 +3801,7 @@ lhopital(d){
   const top = form==='cos' ? k*k : k;
   const bot = form==='cos' ? 2*m : m;
   return {topic:"L'Hôpital's Rule",
+    strike:{kind:'lhop', form, k, m},   // the twin strike
     codex:{rule:"When a limit gives 0/0 or ∞/∞, differentiate the top and the bottom separately — not as a quotient — and try again.",
            eg:'lim sin(3x)/(5x) → 3cos(3x)/5 → 3/5'},
     q:\`\${Q} = ?\`,
@@ -4203,6 +4204,7 @@ geoSeries(d){
     do{ r=R.i(2,4); a=R.i(1,5); }
     while(new Set([rat(a,1-r),rat(a,r-1),String(a),'0']).size!==4);
     return {topic:'Geometric Series',
+      strike:{kind:'geo', a, k:r, sg:1, grow:true},   // the muster bursts
       codex:{rule:'Σ arⁿ from n = 0 converges to a/(1 − r) exactly when |r| < 1; otherwise the terms do not shrink and the sum runs away.',
              eg:'1 + ½ + ¼ + … = 1/(1 − ½) = 2'},
       q:\`\${a} + \${a*r} + \${a*r*r} + \${a*r*r*r} + ⋯ = ?\`,
@@ -4221,6 +4223,7 @@ geoSeries(d){
   const terms=[0,1,2,3].map(i=>rat(a, Math.pow(k,i)))
     .map((t,i)=> i===0 ? t : (s<0 && i%2 ? ' − ' : ' + ')+t);
   return {topic:'Geometric Series',
+    strike:{kind:'geo', a, k, sg:s, grow:false},   // the muster
     codex:{rule:'Σ arⁿ from n = 0 converges to a/(1 − r) exactly when |r| < 1; otherwise the terms do not shrink and the sum runs away.',
            eg:'1 + ½ + ¼ + … = 1/(1 − ½) = 2'},
     q:\`\${terms.join('')} + ⋯ = ?<br><span class="small">(ratio r = \${rat(s,k)})</span>\`,
@@ -8877,6 +8880,78 @@ const Strike = {
     B.push({act:'blow', line:line.map(x=>({...x})), plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'});
     return B;
   },
+  /* L'Hôpital as the Twin Strike: the gate cracks 0/0, top and bottom each
+     take their own strike at the same moment, a second wave if the gate still
+     holds, then the cloak plugs in 0 and the gate opens. */
+  lhop(s){
+    const {form, k, m}=s, SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', ex=\`e\${SUP[k]}ˣ\`, two=form==='cos', K=two ? k*k : k, M=two ? 2*m : m, g=gcd(K, M);
+    const fr=(t, b, cls='var')=>[{k:'nt', t, cls, row:'t'}, {k:'db', t:String(b), cls, row:'b'}];
+    const zero=fr('0', '0', 'num redm');
+    const top=form==='sin' ? \`sin(\${k}x)\` : form==='exp' ? \`\${ex} − 1\` : \`1 − cos(\${k}x)\`, bot=two ? \`\${m}x²\` : \`\${m}x\`;
+    const hit=form==='sin' ? \`\${k}cos(\${k}x)\` : form==='exp' ? \`\${k}\${ex}\` : \`\${k}sin(\${k}x)\`, low=two ? \`\${2*m}x\` : String(m);
+    const B=[
+      {act:'line', toks:fr(top, bot), cap:'Lay siege at x = 0.',
+        why:'The question is where the fraction heads as x closes in on 0, not its value at 0.'},
+      {act:'crack', toks:zero, cap:'Plug in 0: 0/0. The gate holds.',
+        why:\`\${form==='sin' ? 'sin(0) = 0' : form==='exp' ? 'e⁰ − 1 = 0' : '1 − cos(0) = 0'} and \${m}·0\${two ? '²' : ''} = 0. 0/0 is not a number, so a plain siege cannot open this gate.\`},
+      {act:'twinS', toks:fr(hit, low, 'var gold'), cap:'Twin Strike: top and bottom apart.',
+        why:\`Strike each side on its own: \${top} has slope \${hit} and \${bot} has slope \${low}. Never strike the fraction as one quotient.\`}
+    ];
+    if(two) B.push(
+      {act:'crack', toks:zero, cap:'Still 0/0. Strike again.',
+        why:\`\${k}sin(0) = 0 and \${2*m}·0 = 0. The gate still holds, so a second wave comes.\`},
+      {act:'twinS', toks:fr(\`\${K}cos(\${k}x)\`, M, 'var gold'), cap:'Second wave: strike both again.',
+        why:\`\${k}sin(\${k}x) has slope \${K}cos(\${k}x) and \${2*m}x has slope \${M}.\`});
+    const end=M/g===1 ? [{k:'nt', t:String(K/g), cls:'num gold'}] : fr(String(K/g), M/g, 'num gold'), ans=M/g===1 ? String(K/g) : \`\${K/g}/\${M/g}\`;
+    B.push(
+      {act:'cloak', toks:fr(form==='exp' ? \`\${k}e⁰\` : \`\${K}cos(0)\`, M), cap:\`Cloak x as 0: \${form==='exp' ? 'e⁰' : 'cos(0)'} = 1.\`,
+        why:\`Nothing is 0/0 any more, so plugging in works: \${form==='exp' ? 'e⁰' : 'cos(0)'} is 1, leaving \${K} over \${M}.\`},
+      {act:'fuse', toks:fr(String(K), M, 'num gold'), cap:\`Fuse: \${K}/\${M}.\`,
+        why:\`The top fuses to \${K} and the bottom is \${M}, so the gate opens on \${K}/\${M}.\`},
+      ...(g>1 ? [{act:'cut', toks:end, cap:\`Cut by \${g}: \${ans}.\`, why:\`\${K} and \${M} share a factor of \${g}, so \${K}/\${M} cuts down to \${ans}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is where the fraction was heading.'});
+    return B;
+  },
+  /* A geometric series as the Muster: each term marches into the chest,
+     smaller by the ratio each time, and the chest fills toward a/(1 − r), or
+     bursts when the terms never shrink. */
+  muster(s){
+    const {a, k, sg, grow}=s, R0=(n, d)=>{ if(d<0){ n=-n; d=-d; } const f=gcd(n, d); return d/f===1 ? neg(n/f) : \`\${neg(n/f)}/\${d/f}\`; };
+    // the terms, each r times the last, and the chest after each one joins
+    const tn=grow ? [0, 1, 2, 3].map(i=>[a*Math.pow(k, i), 1]) : [0, 1, 2, 3].map(i=>[a*Math.pow(sg, i), Math.pow(k, i)]);
+    const sum=j=>{ let n=0, d=1; for(let i=0;i<=j;i++){ const [p, q]=tn[i]; n=n*q+p*d; d*=q; } return R0(n, d); };
+    const rS=grow ? String(k) : R0(sg, k);
+    const line=(lit, done)=>[...tn.flatMap(([p, q], i)=>[...(i ? [{k:'p'+i, t:p<0 ? ' − ' : ' + ', cls:'sgn'+(i<=done ? ' dim' : '')}] : []),
+      {k:'t'+i, t:R0(Math.abs(p), q), cls:'num'+(i<=done ? ' dim' : i===lit ? ' gold' : '')}]), {k:'dt', t:' + ⋯', cls:'sgn'+(done>=0 ? ' dim' : '')}];
+    const chest=j=>[{k:'to', t:' ⟶ ', cls:'sgn'}, {k:'ch', t:sum(j), cls:'num gold'}];
+    const B=[
+      {act:'line', toks:line(-1, -1), cap:'Muster the terms into the chest.',
+        why:'An endless sum can still settle: when every term shrinks by the same ratio, the total creeps toward a wall it never passes.'},
+      {act:'ratio', toks:line(1, -1), cap:grow ? \`Each term is \${k} times the last.\` : \`Each term is \${rS} of the last.\`,
+        why:grow ? \`\${a*k} is \${k} × \${a}, so r = \${k}. |r| ≥ 1, so the terms never shrink.\` : \`\${R0(tn[1][0], tn[1][1])} is \${rS} × \${a}, so r = \${rS}. |r| < 1, so the terms shrink and the chest can fill.\`},
+      ...[1, 2, 3].map(j=>({act:'muster', toks:[...line(-1, j), ...chest(j)], cap:\`Muster \${R0(...tn[j])}: the chest holds \${sum(j)}.\`,
+        why:\`\${j===1 ? \`\${a} and \${R0(...tn[1])}\` : R0(...tn[j])} \${j===1 ? 'join' : 'joins'} the chest, so the sum so far is \${sum(j)}.\`}))
+    ];
+    if(grow){
+      B.push({act:'burst', toks:[{k:'ch', t:'Diverges', cls:'num redm'}], cap:'The chest bursts: no wall holds it.',
+          why:\`Every term is bigger than the last, so the sum passes any wall you name. a/(1 − r) would give \${R0(a, 1-k)}, and that is a lie here.\`},
+        {act:'blow', toks:[{k:'ch', t:'Diverges', cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'The sum runs away without end.'});
+      return B;
+    }
+    const f=gcd(a*k, k-sg), ans=R0(a*k, k-sg), rP=sg<0 ? \`(\${rS})\` : rS;
+    const W=(t, b, cls='num')=>[{k:'wa', t:String(t), cls, row:'t'}, {k:'wb', t:b, cls, row:'b'}];
+    const end=(k-sg)/f===1 ? [{k:'wa', t:ans, cls:'num gold'}] : W(a*k/f, String((k-sg)/f), 'num gold');
+    B.push(
+      {act:'wall', toks:W(a, \`1 − \${rP}\`), cap:'The chest fills toward a/(1 − r).',
+        why:\`However many terms join, the chest never passes a/(1 − r). Here a = \${a} and r = \${rS}.\`},
+      {act:'fuse', toks:W(a, \`(\${k-sg}/\${k})\`), cap:\`1 − \${rP} = \${k-sg}/\${k}.\`,
+        why:\`1 is \${k}/\${k}, and \${k}/\${k} − \${rP} = \${k-sg}/\${k}.\`},
+      {act:'flip', toks:W(a*k, String(k-sg)), cap:\`Flip and multiply: \${a}·\${k}/\${k-sg}.\`,
+        why:\`Dividing by \${k-sg}/\${k} is multiplying by \${k}/\${k-sg}: \${a} × \${k} = \${a*k} on top.\`},
+      ...(f>1 ? [{act:'cut', toks:end, cap:\`Cut by \${f}: \${ans}.\`, why:\`\${a*k} and \${k-sg} share a factor of \${f}, so the wall stands at \${ans}.\`}] : []),
+      {act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:'That is the wall the chest fills toward.'});
+    return B;
+  },
   /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
      swaps x for the value, each term fuses into a number and they rally. */
   limitAt(s){
@@ -9478,14 +9553,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9664,6 +9739,24 @@ const Strike = {
       Sfx.play(196,.18,'sine',.04);
       const el=st.querySelector('[data-k="ba"]');
       if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.6)', opacity:.4}], {duration:300, easing:'ease-in', fill:'forwards'});
+    }
+    else if(to.act==='twinS'){
+      // the top and the bottom take their strikes at the same moment
+      Sfx.hit();
+      await Promise.all(['nt', 'db'].map(k=>st.querySelector(\`[data-k="\${k}"]\`)).filter(Boolean).map((el, i)=>this.anim(el, [{transform:'translateY(0)'},{transform:\`translateY(\${i ? 6 : -6}px) scale(1.15)\`, color:'#f2c14e', offset:.4},{transform:'translateY(0)'}], {duration:280, easing:'ease-out'})));
+    } else if(to.act==='muster'){
+      // the next term marches up into the chest, with a coin's ring
+      Sfx.play(988,.08,'triangle',.04);
+      const el=st.querySelector(\`[data-k="t\${to.toks.filter(t=>/^t\\d$/.test(t.k) && /dim/.test(t.cls)).length-1}"]\`);
+      if(el) await this.anim(el, [{transform:'translate(0,0) scale(1)'},{transform:'translate(10px,-10px) scale(.7)', opacity:.5}], {duration:260, easing:'ease-in'});
+    } else if(to.act==='ratio' || to.act==='wall') Sfx.play(to.act==='wall' ? 392 : 523,.12,'triangle',.04);
+    else if(to.act==='flip'){
+      Sfx.play(659,.1,'square',.035);
+      const el=st.querySelector('[data-k="wb"]');
+      if(el) await this.anim(el, [{transform:'rotateX(0)'},{transform:'rotateX(180deg)'},{transform:'rotateX(360deg)'}], {duration:300, easing:'ease-in-out'});
+    } else if(to.act==='burst'){
+      Sfx.bad();
+      await this.anim(st, [{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'scale(1)'}], {duration:340, easing:'ease-out'});
     }
     else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
     else if(to.act==='swing'){

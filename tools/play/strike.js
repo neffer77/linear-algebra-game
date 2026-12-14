@@ -531,7 +531,21 @@ module.exports = {
         const g = (m, n) => n ? g(n, m % n) : Math.abs(m), f = g(a, b), ans = k === 1 ? (b / f === 1 ? String(a / f) : `${a / f}/${b / f}`) : '0';
         const top = k === 1 ? `${a}x² + ${p === 1 ? 'x' : p + 'x'}` : `${a}x + ${p}`, bot = k === 1 ? `${b}x² − ${q}` : `${b}x² + ${q}`, line = `(${top})/(${bot})`;
         return [line, [line, k === 1 ? `${a}x²/${b}x²` : `${a}x/${b}x²`, ...(k === 1 ? [`${a}/${b}`, ...(f > 1 ? [ans] : []), ans] : [`${a}/${b}x`, '0', '0'])]];
-      }, 'the small terms fall behind, the leaders face off, and what is left settles']]) {
+      }, 'the small terms fall behind, the leaders face off, and what is left settles'],
+      ['lhopital', 'Twin Strike', 'Plug in ▶', ({ form, k, m }) => {
+        const g = (p, q) => q ? g(q, p % q) : p, SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', two = form === 'cos', K = two ? k * k : k, M = two ? 2 * m : m, f = g(K, M), ans = M / f === 1 ? String(K / f) : `${K / f}/${M / f}`;
+        const top = form === 'sin' ? `sin(${k}x)` : form === 'exp' ? `(e${SUP[k]}ˣ − 1)` : `(1 − cos(${k}x))`;
+        const hit = form === 'sin' ? `${k}cos(${k}x)/${m}` : form === 'exp' ? `${k}e${SUP[k]}ˣ/${m}` : `${k}sin(${k}x)/${2 * m}x`;
+        return [`${top}/${m}x${two ? '²' : ''}`, ['0/0', hit, ...(two ? ['0/0', `${K}cos(${k}x)/${M}`] : []), `${form === 'exp' ? k + 'e⁰' : K + 'cos(0)'}/${M}`, `${K}/${M}`, ...(f > 1 ? [ans] : []), ans]];
+      }, 'the gate cracks to 0/0, top and bottom take their strikes apart, and the cloak opens the gate'],
+      ['geoSeries', 'Muster', 'Ratio ▶', ({ a, k, sg, grow }) => {
+        const g = (p, q) => q ? g(q, p % q) : Math.abs(p), fr = (p, q) => { const f = g(p, q); return (p < 0 ? '−' : '') + (q / f === 1 ? Math.abs(p / f) : `${Math.abs(p / f)}/${q / f}`); };
+        const tn = grow ? [0, 1, 2, 3].map(j => [a * k ** j, 1]) : [0, 1, 2, 3].map(j => [a * sg ** j, k ** j]);
+        const line = tn.map(([p, q], j) => (j ? (p < 0 ? ' − ' : ' + ') : '') + fr(Math.abs(p), q)).join('') + ' + ⋯';
+        const S_ = j => grow ? fr(a * (k ** (j + 1) - 1), k - 1) : fr(a * (k ** (j + 1) - sg ** (j + 1)), k ** j * (k - sg));
+        const r = fr(sg, k), f = g(a * k, k - sg), ans = fr(a * k, k - sg);
+        return [line, [line, ...[1, 2, 3].map(j => `${line} ⟶ ${S_(j)}`), ...(grow ? ['Diverges', 'Diverges'] : [`${a}/(1 − ${sg < 0 ? '(' + r + ')' : r})`, `${a}/(${k - sg}/${k})`, `${a * k}/${k - sg}`, ...(f > 1 ? [ans] : []), ans])]];
+      }, 'the terms march into the chest one by one, and the chest fills toward its wall or bursts']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
