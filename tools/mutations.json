@@ -1,64 +1,64 @@
 {
-  "change": "The Frozen Rider: partial derivatives come alive",
+  "change": "Seasoned strikes open on the final blow, and a held button rushes a strike",
   "mutations": [
     {
-      "name": "no double",
-      "find": "toks:[tk(`${a}x²y → ${2*a}xy`, 'fA')]",
-      "replace": "toks:[tk(`${a}x²y → ${a}xy`, 'fA')]",
+      "name": "seasoned at three",
+      "find": "const quick=!!(ok && struck>3);",
+      "replace": "const quick=!!(ok && struck>2);",
       "run": "verify"
     },
     {
-      "name": "y dropped",
-      "find": "toks:[tk(`${2*a}xy ${sg} ${lin(ac, 'y³')}`, 'fz', 'num gold')]",
-      "replace": "toks:[tk(`${2*a}x ${sg} ${lin(ac, 'y³')}`, 'fz', 'num gold')]",
+      "name": "seasoned on a miss",
+      "find": "const quick=!!(ok && struck>3);",
+      "replace": "const quick=!!(struck>3);",
       "run": "verify"
     },
     {
-      "name": "struck in y",
-      "find": "toks:[tk(`${lin(ac, 'xy³')} → ${lin(ac, 'y³')}`, 'fB')]",
-      "replace": "toks:[tk(`${lin(ac, 'xy³')} → ${lin(3*ac, 'xy²')}`, 'fB')]",
+      "name": "seasoned opens on beat one",
+      "find": "this.run={B, i:quick ? B.length-1 : 0, ok, quick,",
+      "replace": "this.run={B, i:0, ok, quick,",
       "run": "verify"
     },
     {
-      "name": "sign lost",
-      "find": "const {a, c}=s, sg=c<0 ? '−' : '+', ac=Math.abs(c), tk=(x, k='fz'",
-      "replace": "const {a, c}=s, sg='+', ac=Math.abs(c), tk=(x, k='fz'",
+      "name": "watching it all stays seasoned",
+      "find": "if(r.i>=r.B.length-1){ r.i=0; r.quick=false; this.draw(); return; }",
+      "replace": "if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }",
       "run": "verify"
     },
     {
-      "name": "frozen wrong",
-      "find": "toks:[tk(`(${a}y)·x² ${sg} (${lin(ac, 'y³')})·x`, 'fZ')]",
-      "replace": "toks:[tk(`(${a})·x²y ${sg} (${lin(ac, 'y³')})·x`, 'fZ')]",
+      "name": "counter forgets",
+      "find": "r.quick ? \"⚡ final blow\" : `${r.i+1} of ${r.B.length}`",
+      "replace": "`${r.i+1} of ${r.B.length}`",
       "run": "verify"
     },
     {
-      "name": "line wrong",
-      "find": "toks:[tk(`f(x, y) = ${a}x²y ${sg} ${lin(ac, 'xy³')}`)]",
-      "replace": "toks:[tk(`f(x, y) = ${a}x²y ${sg} ${lin(ac, 'xy²')}`)]",
+      "name": "no watch it all",
+      "find": "(r.quick ? 'Watch it all ↺' : 'Again ↺')",
+      "replace": "'Again ↺'",
       "run": "verify"
     },
     {
-      "name": "strike caption",
-      "find": "cap:`The 2 strikes: ${a}x² → ${2*a}x.`",
-      "replace": "cap:`The 2 strikes: ${a}x² → ${a+2}x.`",
+      "name": "eat every tap",
+      "find": "const held=Date.now()-r.eat<600;",
+      "replace": "const held=true;",
       "run": "verify"
     },
     {
-      "name": "strike coefficient",
-      "find": "strike:{kind:'pdx', a, c}",
-      "replace": "strike:{kind:'pdx', a, c:-c}",
-      "run": "verify"
-    },
-    {
-      "name": "kind label",
-      "find": "pdx:'🧊 The Frozen Rider'",
-      "replace": "pdx:'🧊 Frozen Rider'",
-      "run": "verify"
-    },
-    {
-      "name": "dispatch wrong",
-      "find": "s.kind==='pdx' ? this.frozenRider(s) : ",
+      "name": "eat nothing",
+      "find": "if(r.eat){ const held=Date.now()-r.eat<600; r.eat=0; if(held) return; }",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "panel uncounted",
+      "find": "Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +",
+      "replace": "Strike.panel(st, ok, inRite)+ rule +",
+      "run": "verify"
+    },
+    {
+      "name": "rush at full speed",
+      "find": "r && r.fast ? {duration:(o.duration||300)/4} : {}",
+      "replace": "{}",
       "run": "verify"
     }
   ]
