@@ -604,6 +604,7 @@ const SUITES = [
   require('./play/tomefold'),    // the Tome folds its workshop cards
   require('./play/skillbook'),   // the Tome counts and replays the knight skills
   require('./play/skillcall'),   // a Tome replay played as a quiz: call each move
+  require('./play/skilltitles'),   // three titles for the knight skills
   require('./play/titleway'),    // each locked title says how far off it is
   require('./play/sealfold'),    // the map folds the sealed realms past the next
   require('./play/roadstep'),    // the campaign road's stones sit closer

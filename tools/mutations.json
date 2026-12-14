@@ -1,76 +1,64 @@
 {
-  "change": "Call the moves: a Tome replay played as a quiz",
+  "change": "Three titles for the knight skills",
   "mutations": [
     {
-      "name": "right move left out",
-      "find": "return mix([right, ...wrong]);",
-      "replace": "return mix([...wrong, wrong[0]]);",
+      "name": "armsmaster at 20",
+      "find": "t:()=>TitleWay.skills().got>=25}",
+      "replace": "t:()=>TitleWay.skills().got>=20}",
       "run": "verify"
     },
     {
-      "name": "decoys from anywhere first",
-      "find": "const wrong=mix(own).slice(0, 2);",
-      "replace": "const wrong=[];",
+      "name": "seasoned counts learned",
+      "find": "t:()=>TitleWay.skills().sea>=10}",
+      "replace": "t:()=>TitleWay.skills().got>=10}",
       "run": "verify"
     },
     {
-      "name": "decoy may be the right move",
-      "find": ".filter(x=>x!==right && !own.includes(x));",
-      "replace": ".filter(x=>!own.includes(x));",
+      "name": "master of arms one short",
+      "find": "return k.all>0 && k.got>=k.all;",
+      "replace": "return k.all>0 && k.got>=k.all-1;",
       "run": "verify"
     },
     {
-      "name": "right always first",
-      "find": "return mix([right, ...wrong]);",
-      "replace": "return [right, ...wrong];",
+      "name": "master of arms with no tome",
+      "find": "return k.all>0 && k.got>=k.all;",
+      "replace": "return k.got>=k.all;",
       "run": "verify"
     },
     {
-      "name": "a miss still counts first try",
-      "find": "if(!r.call.slip) r.call.first++;",
-      "replace": "r.call.first++;",
+      "name": "no tome throws",
+      "find": "skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },",
+      "replace": "skills(){ return SkillBook.tally(); },",
       "run": "verify"
     },
     {
-      "name": "a wrong call plays the beat",
-      "find": "r.call.slip=true; b.disabled=true;",
-      "replace": "r.call.slip=true; Strike.next(); b.disabled=true;",
+      "name": "armsmaster way uncapped",
+      "find": "case 'arms25':   return n(this.skills().got,25);",
+      "replace": "case 'arms25':   return {n:this.skills().got, of:25};",
       "run": "verify"
     },
     {
-      "name": "slip carries to the next beat",
-      "find": "go.hidden=true; c.slip=false;",
-      "replace": "go.hidden=true;",
+      "name": "seasoned way counts learned",
+      "find": "case 'season10': return n(this.skills().sea,10);",
+      "replace": "case 'season10': return n(this.skills().got,10);",
       "run": "verify"
     },
     {
-      "name": "Again keeps the old count",
-      "find": "    if(r.i===0) c.first=0;\n",
-      "replace": "",
+      "name": "master way of 86 fixed",
+      "find": "return k.all ? n(k.got,k.all) : null;",
+      "replace": "return n(k.got,86);",
       "run": "verify"
     },
     {
-      "name": "calls land mid-beat",
-      "find": "if(Strike.run!==r || r.busy || !r.call || b.disabled) return;",
-      "replace": "if(Strike.run!==r || !r.call || b.disabled) return;",
+      "name": "titles out of order",
+      "find": "  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},\n  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},",
+      "replace": "  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},\n  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},",
       "run": "verify"
     },
     {
-      "name": "no quiz offered",
-      "find": "(Strike.run && Strike.run.B.length>1 ? `<button",
-      "replace": "(Strike.run && Strike.run.B.length>99 ? `<button",
-      "run": "verify"
-    },
-    {
-      "name": "step button stays at the end",
-      "find": "if(!nx){ go.hidden=false;",
-      "replace": "if(!nx){",
-      "run": "verify"
-    },
-    {
-      "name": "strike never hands over",
-      "find": "    if(r.onSay) r.onSay(nx);   // a replay",
-      "replace": "    // a replay",
+      "name": "seasoned way of 25",
+      "find": "case 'season10': return n(this.skills().sea,10);",
+      "replace": "case 'season10': return n(this.skills().sea,25);",
       "run": "verify"
     }
   ]
