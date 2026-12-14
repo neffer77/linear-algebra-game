@@ -1,82 +1,58 @@
 {
-  "change": "Skill seasoned on the victory card",
+  "change": "Nearest to seasoned in the Tome",
   "mutations": [
     {
-      "name": "seasoned at three",
-      "find": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },",
-      "replace": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>=3; },",
+      "name": "ties go to the last",
+      "find": "(!best || r.c>best.c)) best=r;",
+      "replace": "(!best || r.c>=best.c)) best=r;",
       "run": "verify"
     },
     {
-      "name": "seasoned already counts",
-      "find": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },",
-      "replace": "crossed(c0, c){ return (c0||0)<=4 && (c||0)>3; },",
+      "name": "seasoned named nearest",
+      "find": "if(r.learned && !r.seasoned && (!best",
+      "replace": "if(r.learned && (!best",
       "run": "verify"
     },
     {
-      "name": "held seasoned skills named again",
-      "find": "if(GEN[k] && (ts[k].seen||0)>0 && (ts[k].c||0)>3 && !now.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));",
-      "replace": "if(false) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));",
+      "name": "locked named nearest",
+      "find": "if(r.learned && !r.seasoned && (!best",
+      "replace": "if(!r.seasoned && (!best",
       "run": "verify"
     },
     {
-      "name": "held counts unseasoned",
-      "find": "&& (ts[k].c||0)>3 && !now.includes(k))",
-      "replace": "&& !now.includes(k))",
+      "name": "least strikes named",
+      "find": "(!best || r.c>best.c)) best=r;",
+      "replace": "(!best || r.c<best.c)) best=r;",
       "run": "verify"
     },
     {
-      "name": "seasoned line dropped",
-      "find": "(sz.length ? `<div id=\"skSeasoned\">",
-      "replace": "(false ? `<div id=\"skSeasoned\">",
+      "name": "part strike rounds down",
+      "find": "Object.assign({left:Math.floor(3-best.c)+1}, best)",
+      "replace": "Object.assign({left:Math.ceil(3-best.c)}, best)",
       "run": "verify"
     },
     {
-      "name": "plural wrong",
-      "find": "${sz.length>1?'They now open':'It now opens'}",
-      "replace": "${sz.length>0?'They now open':'It now opens'}",
+      "name": "one more said as 1",
+      "find": "${n.left===1?'one more true strike':n.left+' more true strikes'}",
+      "replace": "${n.left+' more true strikes'}",
       "run": "verify"
     },
     {
-      "name": "seasoned count off the button",
-      "find": "learned${t.sea?`, ${t.sea} seasoned`:''} · replay",
-      "replace": "learned · replay",
+      "name": "practise the wrong topic",
+      "find": "onclick=\"Competency.practise('${n.k}')\">⚔️ Practise ${nm}",
+      "replace": "onclick=\"Competency.practise('powerRule')\">⚔️ Practise ${nm}",
       "run": "verify"
     },
     {
-      "name": "replay counts only new",
-      "find": "n=w.length+sz.length;",
-      "replace": "n=w.length;",
+      "name": "line dropped from the Tome",
+      "find": "      this.nextHtml(S)+\n",
+      "replace": "      ''+\n",
       "run": "verify"
     },
     {
-      "name": "empty when only seasoned",
-      "find": "if(!w.length && !sz.length) return '';",
-      "replace": "if(!w.length) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "new line shows when none new",
-      "find": "(w.length ? `<div>⚔️ <b>New knight skill",
-      "replace": "(true ? `<div>⚔️ <b>New knight skill",
-      "run": "verify"
-    },
-    {
-      "name": "c0 not recorded",
-      "find": "fresh:!met0, c0});",
-      "replace": "fresh:!met0});",
-      "run": "verify"
-    },
-    {
-      "name": "c0 read after",
-      "find": "const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   //",
-      "replace": "const c0=0;   //",
-      "run": "verify"
-    },
-    {
-      "name": "float dropped",
-      "find": "Anim.float(220, H-395, 'SKILL SEASONED ⚡', '#f2c14e', true);",
-      "replace": "0;",
+      "name": "no style",
+      "find": ".skNext{margin:8px 0;",
+      "replace": ".skNxt{margin:8px 0;",
       "run": "verify"
     }
   ]
