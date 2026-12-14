@@ -1,52 +1,22 @@
 {
-  "change": "Strand Warden",
+  "change": "Strand trident",
   "mutations": [
     {
-      "name": "last on a tie",
-      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
-      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all >= w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
+      "name": "no trident",
+      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
+      "replace": "${t.got===t.all?' ✓':''}</small>`;",
       "run": "verify"
     },
     {
-      "name": "learned counted as seasoned",
-      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
-      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.got, of:t.all, nm:x.name}; }",
+      "name": "trident on one seasoned",
+      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
+      "replace": "${t.got===t.all?(t.sea?' 🔱':' ✓'):''}</small>`;",
       "run": "verify"
     },
     {
-      "name": "strand unnamed",
-      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
-      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:''}; }",
-      "run": "verify"
-    },
-    {
-      "name": "largest count, not share",
-      "find": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }",
-      "replace": "      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea > w.n)) w={n:t.sea, of:t.all, nm:x.name}; }",
-      "run": "verify"
-    },
-    {
-      "name": "earned one short",
-      "find": "t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }}",
-      "replace": "t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of-1; }}",
-      "run": "verify"
-    },
-    {
-      "name": "no count",
-      "find": "      case 'warden':   return this.strand();\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "count unnamed",
-      "find": "w.n+'/'+w.of+(w.nm ? ' · '+w.nm : '')",
-      "replace": "w.n+'/'+w.of",
-      "run": "verify"
-    },
-    {
-      "name": "moved first",
-      "find": "  {id:'first',    ic:'⚔️',",
-      "replace": "  {id:'warden', ic:'🔱', nm:'x', ds:'x', t:()=>false},\n  {id:'first',    ic:'⚔️',",
+      "name": "both marks",
+      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
+      "replace": "${t.got===t.all?(t.sea===t.all?' ✓ 🔱':' ✓'):''}</small>`;",
       "run": "verify"
     }
   ]
