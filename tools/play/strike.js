@@ -756,7 +756,9 @@ module.exports = {
         return [P.map(([x, y]) => `(${x}, ${nm(y)})`).join('  '), [`n = ${P.length},  Σx = ${t(p => p[0])},  Σy = ${nm(t(p => p[1]))},  Σxy = ${nm(t(([x, y]) => x * y))},  Σx² = ${t(([x]) => x * x)}`]];
       }, 'the sums are tallied, the slope is weighed from them, and for c the line is hung through the middle point'],
       ['diagonalisable', 'Two Keys', 'Trace ▶', ({ m }) => [`[${nm(m[0][0])}, ${nm(m[0][1])}; ${nm(m[1][0])}, ${nm(m[1][1])}]`, [`trace = ${nm(m[0][0] + m[1][1])},  det = ${nm(m[0][0] * m[1][1] - m[0][1] * m[1][0])}`]],
-        'trace and determinant give the discriminant, a repeated root is tested on A − λI, and two keys open it']]) {
+        'trace and determinant give the discriminant, a repeated root is tested on A − λI, and two keys open it'],
+      ['colSpace', 'True Directions', st => ['Ride ▶', 'Cross ▶', 'Determinant ▶'][st.r - 1], ({ A }) => [A.map((x, i) => `r${'₁₂₃'[i]} = (${x.map(nm).join(', ')})`).join(',  '), []],
+        'the rows are ridden one by one, a follower adds no direction, and the count of true directions is the dimension']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -767,7 +769,7 @@ module.exports = {
       const [label, seen] = expect(st);
       const hd = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
         label: document.getElementById('skStage').getAttribute('aria-label') }));
-      t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === go && hd.label === label, JSON.stringify(hd));
+      t.ok(`${topic} plays as ${head}`, hd.head.includes(head) && hd.go === (typeof go === 'function' ? go(st) : go) && hd.label === label, JSON.stringify(hd));
       const got = [];
       for (let i = 1; i <= seen.length; i++) {
         await tap(t); await sleep(60);
