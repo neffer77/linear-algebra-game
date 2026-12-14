@@ -1,64 +1,76 @@
 {
-  "change": "The Long Walk: arc length comes alive",
+  "change": "Skill Trial: five learned skills, called back to back",
   "mutations": [
     {
-      "name": "line length off",
-      "find": "ans=F(h*w, q);",
-      "replace": "ans=F(p*w, q);",
+      "name": "trial on two topics",
+      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
+      "replace": "this.trialKeys().length>=2 && Prefs.d.motion ?",
       "run": "verify"
     },
     {
-      "name": "root shows run ratio",
-      "find": "`√(1 + f′²) = √(1 + ${p*p}/${q*q}) = ${sh(r)}`",
-      "replace": "`√(1 + f′²) = √(1 + ${p*p}/${q*q}) = ${sh(F(p, q))}`",
+      "name": "trial while still",
+      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
+      "replace": "this.trialKeys().length>=3 ?",
       "run": "verify"
     },
     {
-      "name": "slope sign lost",
-      "find": "const {p, q, h, sg, w}=s, m=F(sg*p, q), r=F(h, q);",
-      "replace": "const {p, q, h, sg, w}=s, m=F(p, q), r=F(h, q);",
+      "name": "trial count uncapped",
+      "find": "call every move of ${Math.min(5, this.trialKeys().length)} skills",
+      "replace": "call every move of ${this.trialKeys().length} skills",
       "run": "verify"
     },
     {
-      "name": "two thirds dropped",
-      "find": "ans=F(2*(Bv**3-A**3), 3);",
-      "replace": "ans=F(Bv**3-A**3);",
+      "name": "a skill twice",
+      "find": "if(seen.has(n)) continue; seen.add(n);",
+      "replace": "seen.add(n);",
       "run": "verify"
     },
     {
-      "name": "cubes swapped",
-      "find": "F1=[`(2/3)(${Bv}³ − ${A}³)`",
-      "replace": "F1=[`(2/3)(${A}³ − ${Bv}³)`",
+      "name": "trial of six",
+      "find": "if(pick.length>=5) break;",
+      "replace": "if(pick.length>=6) break;",
       "run": "verify"
     },
     {
-      "name": "antiderivative sign",
-      "find": "G=x=>add(F(x[0]**3, 3*c*x[1]**3), F(-c*x[1], 4*x[0]))",
-      "replace": "G=x=>add(F(x[0]**3, 3*c*x[1]**3), F(c*x[1], 4*x[0]))",
+      "name": "trial counts twice on Again",
+      "find": "if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }",
+      "replace": "T.first+=c.first; T.moves+=c.n;",
       "run": "verify"
     },
     {
-      "name": "ends swapped",
-      "find": "ans=add(gb, [-ga[0], ga[1]]);",
-      "replace": "ans=add(ga, [-gb[0], gb[1]]);",
+      "name": "trial sums moves as first",
+      "find": "T.first+=c.first; T.moves+=c.n;",
+      "replace": "T.first+=c.n; T.moves+=c.n;",
       "run": "verify"
     },
     {
-      "name": "root keeps minus",
-      "find": "R1=[`√(1 + f′²) = ${dp} + ${d2}`",
-      "replace": "R1=[`√(1 + f′²) = ${dp} − ${d2}`",
+      "name": "trial skips a skill",
+      "find": "T.at++; return this.trialStep();",
+      "replace": "T.at+=2; return this.trialStep();",
       "run": "verify"
     },
     {
-      "name": "run not walked",
-      "find": "F1=[`${sh(r)} × ${w}`",
-      "replace": "F1=[`${sh(r)} × ${w+1}`",
+      "name": "trial not called",
+      "find": "    T.run=Strike.run; this.call();",
+      "replace": "    T.run=Strike.run;",
       "run": "verify"
     },
     {
-      "name": "dispatch wrong",
-      "find": "s.kind==='arcl' ? this.longWalk(s) : ",
+      "name": "row keeps trial",
+      "find": "    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "next count off",
+      "find": "Next skill ▶ (${T.at+2} of",
+      "replace": "Next skill ▶ (${T.at+1} of",
+      "run": "verify"
+    },
+    {
+      "name": "trial on few runs",
+      "find": "const ks=this.trialKeys(); if(ks.length<3) return false;",
+      "replace": "const ks=this.trialKeys(); if(!ks.length) return false;",
       "run": "verify"
     }
   ]

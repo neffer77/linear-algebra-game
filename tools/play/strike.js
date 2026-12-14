@@ -16,7 +16,9 @@
  * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
  * as the Temper, a 3×3 determinant as the Fallen Guard, a projection as the Sun Shadow and a
  * cross product as Crossed Blades in three, a linear combination as the Banner March, a
- * polynomial's limit as the Siege by Disguise and f″ as the Double Strike.
+ * polynomial's limit as the Siege by Disguise and f″ as the Double Strike. A topic
+ * struck true more than three times opens on its final blow, and holding the
+ * step button rushes the rest of a strike through.
  * Nothing new is saved.
  */
 'use strict';
@@ -134,6 +136,48 @@ module.exports = {
       still.still && still.frames === 4 && !still.go && still.text.includes('Bring the 2 down: 2 × 6 = 12.') && still.text.includes('Result: 12x + 3'), JSON.stringify(still));
 
     await t.ev(() => { document.getElementById('contBtn').click(); Prefs.d.motion = true; });
+    await sleep(700);
+    // a topic struck true more than three times opens on its final blow, the whole strike a tap away
+    await t.ev(() => { Game.s.topicStats.powerRule.c = 5; });
+    await ask(t);
+    await t.ev(() => Battle.answer(null, '12x + 3'));
+    await sleep(300);
+    r = await look(t);
+    t.eq('a seasoned topic opens on the final blow', [r.label, r.n, r.go, r.glow], ['12x + 3', '⚡ final blow', 'Watch it all ↺', true]);
+    for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+    r = await look(t);
+    t.ok('and its blow flies at the foe at once, then lands', !r.busy && r.flying === 0 && r.cont, JSON.stringify(r));
+    await tap(t);
+    r = await look(t);
+    t.eq('one tap watches it all from the top', [r.label, r.n, r.go], ['6x² + 3x', '1 of 4', 'Strike ▶']);
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // held down, the step button rushes the rest of the strike, and letting go steps nothing
+    await t.ev(() => { Game.s.topicStats.powerRule.c = 0; });
+    await ask(t);
+    await t.ev(() => Battle.answer(null, '12x + 3'));
+    await sleep(300);
+    const t0 = Date.now();
+    await t.ev(() => document.getElementById('skGo').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    let rushed = null;
+    for (let w = 0; w < 40; w++) {
+      await sleep(100);
+      rushed = await t.ev(() => ({ i: Strike.run.i, busy: Strike.run.busy, fast: !!Strike.run.fast }));
+      if (rushed.i === 3 && !rushed.busy && !rushed.fast) break;
+    }
+    const took = Date.now() - t0;
+    t.ok('a held press rushes every beat through to the final blow', rushed.i === 3 && !rushed.busy && took < 3500, JSON.stringify(rushed) + ' in ' + took + 'ms');
+    await t.ev(() => { const g = document.getElementById('skGo'); g.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); g.click(); });
+    await sleep(200);
+    r = await look(t);
+    t.eq('letting go does not start it over', [r.label, r.n, r.go], ['12x + 3', '4 of 4', 'Again ↺']);
+    await sleep(700);
+    await tap(t);
+    r = await look(t);
+    t.eq('the next tap plays it again from the top', [r.n], ['1 of 4']);
+
+    await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
     // f′(a): the strikes, then x cloaked as the number, the terms fused, and the sum thrown
     await t.ev(() => {
@@ -762,7 +806,31 @@ module.exports = {
       ['transMatrix', 'Two Heralds', 'Send î ▶', ({ m, nm: name }) => [name.replace(/^a /, 'A '), [`î = (1, 0) → (${nm(m[0][0])}, ${nm(m[1][0])})`, `î → (${nm(m[0][0])}, ${nm(m[1][0])}),  ĵ = (0, 1) → (${nm(m[0][1])}, ${nm(m[1][1])})`]],
         'î rides to where the move sends it, ĵ follows, and the two posts stand side by side as the columns'],
       ['arcLength', 'The Long Walk', 'Slope ▶', ({ fs, a, b }) => [`y = ${fs},  ${a[1] === 1 ? nm(a[0]) : `${nm(a[0])}/${a[1]}`} ≤ x ≤ ${b[1] === 1 ? nm(b[0]) : `${nm(b[0])}/${b[1]}`}`, []],
-        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b']]) {
+        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b'],
+      ['solve2', 'Matched Ranks', 'Match ▶', ({ a, b, c, e, p, q }) => {
+        const tx = (k, v) => `${k === 1 ? '' : k === -1 ? '−' : nm(k)}${v}`, row = (u, v, w) => `${tx(u, 'x')} ${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}y = ${nm(w)}`;
+        return [`${row(a, b, p)},  ${row(c, e, q)}`, []];
+      }, 'the x ranks are matched and clash away, y stands alone, and y is carried back for x'],
+      ['rank', 'Two Riders', 'Cross ▶', ({ c1, c2 }) => [`col 1 = (${nm(c1[0])}, ${nm(c1[1])}),  col 2 = (${nm(c2[0])}, ${nm(c2[1])})`, []],
+        'the columns ride out, the blades cross to weigh the parallelogram they span, and a flat one shows a follower'],
+      ['critical', 'Level Ground', 'The 3 ▶', ({ a, b }) => {
+        const br = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+        return [`f′(x) = 3${br(a)}${br(b)}`, ['3 ≠ 0', `${br(a).slice(1, -1)} = 0,  x = ${nm(a)}`]];
+      }, 'the 3 never falls, and each bracket falls at its own x, where the ground lies level'],
+      ['area', 'The Third Field', 'Raise ▶', ({ a }) => [`∫₀${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]} x² dx`, ['F(x) = x³/3', `F(${a}) − F(0) = ${a}³/3 − 0`]],
+        'the power climbs and is shared out, the far edge is weighed against the near, and the cube falls into thirds'],
+      ['inv2', 'Sound the Retreat', 'Weigh ▶', ({ m: [[a, b], [c, d]], det }) => {
+        const P = v => v < 0 ? `(${nm(v)})` : nm(v);
+        return [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(d)}]⁻¹`, [`det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${nm(det)}`, `[${nm(d)}, ${nm(b)}; ${nm(c)}, ${nm(a)}]`]];
+      }, 'the matrix is weighed, its diagonal trades places, the other two turn about, and the ranks are divided by the weight'],
+      ['eigen2', 'Diagonal Watch', 'Take λ off ▶', ({ l1, l2, b }) => {
+        const f = l => `(${nm(l)} − λ)`;
+        return [`[${nm(l1)}, ${b}; 0, ${nm(l2)}]`, [`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, `${f(l1)}${f(l2)} = 0`]];
+      }, 'λ comes off each diagonal guard, the entry above meets a 0 and falls, and each guard stands at its own λ'],
+      ['partial', 'Frozen Rider', 'Freeze y ▶', ({ a, c }) => {
+        const sg = c < 0 ? '−' : '+', L = v => (Math.abs(c) === 1 ? '' : Math.abs(c)) + v;
+        return [`f(x, y) = ${a}x²y ${sg} ${L('xy³')}`, [`(${a}y)·x² ${sg} (${L('y³')})·x`, `${a}x²y → ${2 * a}xy`]];
+      }, 'y is frozen into a number, the 2 strikes x² into 2x, and the lone x falls to 1 while the frozen y rides through']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -809,11 +877,13 @@ module.exports = {
 
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
-      Battle.cur = buildQuestion('rank', 1); Battle.renderStep();
+      // every topic ends in a strike now, so one is taken off to see the sentence stay
+      const q = buildQuestion('rank', 1); delete q.strike;
+      Battle.cur = q; Battle.renderStep();
       Battle.answer(null, Battle.cur.a);
       return { strike: !!document.getElementById('strike'), run: Strike.run, ex: [...document.querySelectorAll('#explain > div')].some(d => d.textContent.length > 30 && !d.className) };
     });
-    t.ok('another topic keeps its sentence and plays no strike', !other.strike && other.run === null && other.ex, JSON.stringify(other));
+    t.ok('a riddle with no strike keeps its sentence and plays none', !other.strike && other.run === null && other.ex, JSON.stringify(other));
 
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

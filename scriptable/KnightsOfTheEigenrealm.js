@@ -244,6 +244,22 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer}
 details.tomeAll>summary::-webkit-details-marker{display:none}
 details.tomeAll[open]>summary{color:var(--dim)}
+.skBookSub{margin:0 0 8px;font-size:13px}
+.skBookStrand{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
+.skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.skBookRow span{font-size:12px;color:var(--dim);text-align:right}
+.skBookRow.locked{opacity:.55;cursor:default;border-style:dashed}
+.skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
+.skWon .lrnGo{margin-top:4px;font-size:13px}
+.skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
+.skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCall{margin-top:6px}
+.skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
+.skCallRow{display:flex;flex-wrap:wrap;gap:6px}
+.skCallB{flex:1 1 30%;min-width:88px;padding:10px 8px;border-radius:10px;border:1px solid #6b5a96;background:#1d1630;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.skCallB.miss{opacity:.5;border-color:#a04848;color:#e08080;cursor:default}
+.skCallEnd{padding:8px 10px;border-radius:10px;background:#1d1630;border:1px solid var(--gold2);font-size:14px;font-weight:700;color:var(--gold)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
@@ -2860,6 +2876,7 @@ solve2(d){
   if(a*e-b*c===0) e=e+ (e>0?1:-1) + (a*(e+1)-b*c===0?1:0);
   const p=a*x+b*y, q2=c*x+e*y;
   return {topic:'Solving a 2×2 System',
+    strike:{kind:'sys2', a, b, c, e, p, q:q2},   // the matched ranks
     q:\`\${poly([[a,1]],'x')} \${b<0?'−':'+'} \${Math.abs(b)===1?'':Math.abs(b)}y = \${neg(p)}<br>\${poly([[c,1]],'x')} \${e<0?'−':'+'} \${Math.abs(e)===1?'':Math.abs(e)}y = \${neg(q2)}\`,
     a:\`x = \${neg(x)}, y = \${neg(y)}\`,
     d:[[\`x = \${neg(y)}, y = \${neg(x)}\`,'the right two numbers, but x and y are swapped'],
@@ -2886,6 +2903,7 @@ inv2(){
   // 1/det is written with its sign on top: −1/3, never 1/−3.
   const show=m=>\`\${rat(1,det)} \${mat(m)}\`;
   return {topic:'Inverse of a 2×2',
+    strike:{kind:'inv', m:A, det},   // sound the retreat
     complexity:3,
     codex:{rule:'Swap the diagonal entries, negate the other two, then divide the whole thing by the determinant.',
            eg:'[a b; c d]⁻¹ = 1/(ad−bc) · [d −b; −c a]'},
@@ -2959,6 +2977,7 @@ rank(){
   const det=A[0][0]*A[1][1]-A[0][1]*A[1][0];
   const truth=det!==0;
   return {topic:'Linear Independence',
+    strike:{kind:'li', c1, c2},   // the two riders
     q:\`Are the columns of \${mat(A)} linearly independent?\`,
     fig:{kind:'plane', vecs:[{v:c1,col:'#5aa9e6',label:'col 1'},{v:c2,col:'#57cc7a',label:'col 2'}]},
     figAnswer:{kind:'plane', para:truth,
@@ -2978,6 +2997,7 @@ eigen2(){
   const b=R.i(1,4);
   const A=[[l1,b],[0,l2]];                 // triangular ⇒ eigenvalues on diagonal
   return {topic:'Eigenvalues',
+    strike:{kind:'eig2', l1, l2, b},   // the diagonal watch
     complexity:3,
     codex:{rule:'Eigenvalues solve det(A − λI) = 0. For a triangular matrix they are simply the diagonal entries.',
            eg:'[a b; 0 d] has eigenvalues a and d'},
@@ -3390,6 +3410,7 @@ area(){
   const s=a*a*a/3;
   const nice = Number.isInteger(s) ? String(s) : frac(a*a*a,3);
   return {topic:'Area Under a Curve',
+    strike:{kind:'area', a},   // the third field
     q:\`Area between y = x² and the x-axis from 0 to \${a}?\`,
     a:nice,
     fig:{kind:'region', f:{poly:[[1,2]]}, lo:0, hi:a},
@@ -3423,6 +3444,7 @@ critical(){
   if(r2===r1||r2===0) r2 = r1===3?-3:3;
   const a=Math.min(r1,r2), b=Math.max(r1,r2);
   return {topic:'Critical Points',
+    strike:{kind:'crit', a, b},   // level ground
     q:\`f′(x) = 3(x \${a<0?'+':'−'} \${Math.abs(a)})(x \${b<0?'+':'−'} \${Math.abs(b)})<br>Where are the critical points?\`,
     a:\`x = \${neg(a)} and x = \${neg(b)}\`,
     d:[[\`x = \${neg(-a)} and x = \${neg(-b)}\`,'the signs are flipped — a factor (x − 3) vanishes at x = 3, not x = −3'],
@@ -3435,6 +3457,7 @@ partial(){
   const a=R.nz(2,5), b=R.nz(2,5), c=R.nz(-6,6);
   const sgn=c<0?'−':'+', ac=Math.abs(c);
   return {topic:'Partial Derivative',
+    strike:{kind:'pdx', a, c},   // the frozen rider
     complexity:3,
     codex:{rule:'For ∂/∂x, treat y as a frozen constant and differentiate as usual. y is held still, not set to zero.',
            eg:'∂/∂x of 3x²y is 6xy — the y just comes along'},
@@ -9980,6 +10003,143 @@ const Strike = {
         plain:true, cap:'The walk is done, strike home!', why:'That is the length of the curve.'}
     ];
   },
+  /* A 2×2 system as the Matched Ranks: the two equations are scaled until
+     their x ranks match, they clash and x falls away, y stands alone, and
+     y is carried back into the first rank to find x. */
+  matchedRanks(s){
+    const {a, b, c, e, p, q}=s, tk=(x, k='mr', cls='num')=>({k, t:x, cls}), D=a*e-b*c, x=(p*e-b*q)/D, y=(a*q-c*p)/D;
+    const row=(u, v, w)=>\`\${poly([[u, 1]], 'x')} \${v<0 ? '−' : '+'} \${Math.abs(v)===1 ? '' : Math.abs(v)}y = \${neg(w)}\`, times=k=>Math.abs(k)===1 ? '' : \`\${Math.abs(k)} × \`;
+    let how, cy, r;
+    if(c%a===0){ const k=c/a; cy=e-k*b; r=q-k*p;
+      how=k===1 ? 'Take the first rank from the second' : k===-1 ? 'Add the two ranks' : \`\${k>0 ? 'Take' : 'Add'} \${times(k)}the first rank \${k>0 ? 'from' : 'to'} the second\`; }
+    else if(a%c===0){ const k=a/c; cy=b-k*e; r=p-k*q;
+      how=\`\${k>0 ? 'Take' : 'Add'} \${times(k)}the second rank \${k>0 ? 'from' : 'to'} the first\`; }
+    else { cy=c*b-a*e; r=c*p-a*q; how=\`Scale the first rank by \${neg(c)} and the second by \${neg(a)}, then take one from the other\`; }
+    const by=b*y, ax=a*x;
+    return [
+      {act:'line', toks:[tk(\`\${row(a, b, p)},  \${row(c, e, q)}\`)], cap:'Two ranks hold x and y.',
+        why:'Both equations must hold at once. Match the x ranks so that they cancel, and y is left standing alone.'},
+      {act:'s2M', toks:[tk(\`\${poly([[cy, 1]], 'y')} = \${neg(r)}\`, 'my')], cap:'Match the x ranks, and clash.',
+        why:\`\${how}. The x terms are equal and opposite, so they cancel and leave \${poly([[cy, 1]], 'y')} = \${neg(r)}.\`},
+      {act:'s2Y', toks:[tk(\`y = \${neg(y)}\`, 'my')], cap:\`y stands alone: y = \${neg(y)}.\`,
+        why:cy===1 ? \`Nothing multiplies y, so y = \${neg(y)} at once.\` : \`Divide \${neg(r)} by \${neg(cy)}: y = \${neg(y)}.\`},
+      {act:'s2X', toks:[tk(\`y = \${neg(y)},  \${poly([[a, 1]], 'x')} \${by<0 ? '−' : '+'} \${Math.abs(by)} = \${neg(p)}\`, 'mx')], cap:\`Carry y back: x = \${neg(x)}.\`,
+        why:\`Put y = \${neg(y)} into the first rank: \${poly([[a, 1]], 'x')} = \${neg(p)} − \${par(by)} = \${neg(ax)}\${a===1 ? '' : \`, so x = \${neg(x)}\`}.\`},
+      {act:'blow', toks:[tk(\`x = \${neg(x)}, y = \${neg(y)}\`, 'mr', 'num gold')], plain:true, cap:'Both ranks hold, strike home!',
+        why:'That pair makes both equations true at once.'}
+    ];
+  },
+  /* Linear independence as the Two Riders: the columns ride out, the
+     blades cross to weigh the parallelogram they span, and a flat one
+     shows one rider following the other. */
+  twoRiders(s){
+    const {c1:[a, b], c2:[c, d]}=s, det=a*d-c*b, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v), tk=(x, k='lr', cls='num')=>({k, t:x, cls}), g=gcd(c, a)*(a<0 ? -1 : 1), kk=[c/g, a/g], k=kk[1]===1 ? neg(kk[0]) : \`\${neg(kk[0])}/\${kk[1]}\`, free=det!==0;
+    return [
+      {act:'line', toks:[tk(\`col 1 = (\${neg(a)}, \${neg(b)}),  col 2 = (\${neg(c)}, \${neg(d)})\`)], cap:'Do the riders head two ways?',
+        why:'Two columns are independent when neither is a stretch of the other, so they ride off in two different directions.'},
+      {act:'liD', toks:[tk(\`det = \${neg(a)} × \${P(d)} − \${P(c)} × \${P(b)} = \${neg(det)}\`, 'ld')], cap:\`Cross the blades: det = \${neg(det)}.\`,
+        why:free ? \`The determinant is the area of the parallelogram the two columns span. \${neg(det)} is not zero, so it has room, and they point two ways.\`
+          : 'The determinant is the area of the parallelogram the two columns span. It is zero, so the parallelogram lies flat on one line.'},
+      ...(free ? [] : [{act:'liK', toks:[tk(\`col 2 = \${k==='1' ? '' : k==='−1' ? '−' : k+' × '}col 1\`, 'lk')], cap:'col 2 rides behind col 1.',
+        why:\`\${neg(c)} = \${k} × \${P(a)} and \${neg(d)} = \${k} × \${P(b)}, so col 2 is only a stretch of col 1.\`}]),
+      {act:'blow', toks:[tk(free ? 'Yes' : 'No', 'lr', 'num gold')], plain:true, cap:free ? 'Two ways, strike home!' : 'One way only, strike home!',
+        why:free ? 'Yes, the columns are independent.' : 'No, the columns are dependent.'}
+    ];
+  },
+  /* Critical points as Level Ground: the slope is a product, and it lies
+     flat wherever one factor falls. The 3 out front never falls; each
+     bracket falls at its own x. */
+  levelGround(s){
+    const {a, b}=s, br=r=>\`(x \${r<0 ? '+' : '−'} \${Math.abs(r)})\`, tk=(x, k='lg', cls='num')=>({k, t:x, cls});
+    return [
+      {act:'line', toks:[tk(\`f′(x) = 3\${br(a)}\${br(b)}\`)], cap:'Find where the ground lies level.',
+        why:'f is flat, neither climbing nor falling, wherever f′(x) = 0. A product is zero exactly when one of its factors is.'},
+      {act:'crT', toks:[tk('3 ≠ 0', 'l3')], cap:'The 3 never falls.',
+        why:'3 is a number out front, not a factor in x. It is never zero, so it marks no level ground.'},
+      {act:'crA', toks:[tk(\`\${br(a).slice(1, -1)} = 0,  x = \${neg(a)}\`, 'la')], cap:\`First bracket falls: x = \${neg(a)}.\`,
+        why:\`\${br(a)} is zero when x = \${neg(a)}, since \${neg(a)} \${a<0 ? '+' : '−'} \${Math.abs(a)} = 0.\`},
+      {act:'crB', toks:[tk(\`\${br(b).slice(1, -1)} = 0,  x = \${neg(b)}\`, 'lb')], cap:\`Second bracket falls: x = \${neg(b)}.\`,
+        why:\`\${br(b)} is zero when x = \${neg(b)}, since \${neg(b)} \${b<0 ? '+' : '−'} \${Math.abs(b)} = 0.\`},
+      {act:'blow', toks:[tk(\`x = \${neg(a)} and x = \${neg(b)}\`, 'lg', 'num gold')], plain:true, cap:'Level ground found, strike home!',
+        why:'Those are the critical points, the candidates for peaks and valleys.'}
+    ];
+  },
+  /* Area under x² as the Third Field: raise the power and divide by it,
+     take the far edge minus the near, and the field is a cube shared out
+     in thirds. */
+  thirdField(s){
+    const {a}=s, c=a*a*a, g=c%3===0, tk=(x, k='tf', cls='num')=>({k, t:x, cls});
+    return [
+      {act:'line', toks:[tk(\`∫₀\${sup(a)} x² dx\`)], cap:'Measure the field under the curve.',
+        why:\`The area between y = x² and the x-axis from 0 to \${a} is the definite integral of x² over that stretch.\`},
+      {act:'arR', toks:[tk('F(x) = x³/3', 'tR')], cap:'Raise the power, then divide by 3.',
+        why:'Lift the power 2 to 3 and divide by the new power: x³/3. Its slope is 3x²/3 = x², so F is the antiderivative.'},
+      {act:'arE', toks:[tk(\`F(\${a}) − F(0) = \${a}³/3 − 0\`, 'tE')], cap:'Far edge minus near edge.',
+        why:\`The area is F at the far edge minus F at the near edge. F(0) = 0³/3 = 0, so the near edge takes nothing away.\`},
+      {act:'arC', toks:[tk(\`\${a}³ = \${c}\`, 'tC')], cap:\`\${a} cubed is \${c}.\`,
+        why:\`\${a} × \${a} × \${a} = \${c}, and the field is that cube shared out in thirds.\`},
+      {act:'blow', toks:g ? [tk(String(c/3), 'tf', 'num gold')] : [{k:'ft', t:String(c), cls:'num gold', row:'t'}, {k:'fb', t:'3', cls:'num gold', row:'b'}],
+        plain:true, cap:'The field is measured, strike home!',
+        why:'That is the area under the curve, a third of the box around it.'}
+    ];
+  },
+  /* The inverse as Sound the Retreat: weigh the matrix, swap its diagonal,
+     flip the other two, and divide the ranks by the weight, so every march
+     A makes is walked back. */
+  retreat(s){
+    const {m:[[a, b], [c, d]], det}=s, P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    const mx=(M, lit)=>M.map((v, i)=>({k:'A'+i, t:neg(v), cls:'num'+(lit.includes(i) ? ' gold' : ''), row:'A'}));
+    return [
+      {act:'line', toks:[...mx([a, b, c, d], []), {k:'iv', t:'⁻¹', cls:'sgn'}], cap:'Sound the retreat: undo A.',
+        why:'A⁻¹ walks back every march A makes, so A⁻¹A = I. For a 2×2 the recipe is set: weigh, swap, flip, divide.'},
+      {act:'ivD', toks:[{k:'dt', t:\`det = \${P(a)}·\${P(d)} − \${P(b)}·\${P(c)} = \${neg(det)}\`, cls:'num'}], cap:\`Weigh it: det = \${neg(det)}.\`,
+        why:\`ad − bc = \${neg(a*d)} − \${P(b*c)} = \${neg(det)}. It is not 0, so the retreat exists.\`},
+      {act:'ivS', toks:mx([d, b, c, a], [0, 3]), cap:\`Swap the diagonal: \${neg(a)} and \${neg(d)}.\`,
+        why:\`\${neg(a)} and \${neg(d)} trade places on the diagonal, and the other two wait their turn.\`},
+      {act:'ivF', toks:mx([d, -b, -c, a], [1, 2]), cap:\`Flip the other two: \${neg(-b)} and \${neg(-c)}.\`,
+        why:\`\${neg(b)} turns to \${neg(-b)} and \${neg(c)} turns to \${neg(-c)}. A times this matrix gives \${neg(det)}·I.\`},
+      {act:'blow', toks:[...mx([d, -b, -c, a], [0, 1, 2, 3]), {k:'dv', t:\` ÷ \${P(det)}\`, cls:'num gold'}], plain:true, cap:'Divide by det, and strike home!',
+        why:'Dividing by the determinant turns that into the identity, so the retreat is exact.'}
+    ];
+  },
+  /* Eigenvalues of a triangular matrix as the Diagonal Watch: λ comes off
+     each diagonal guard, the off-diagonal entry meets a 0 and falls, and
+     each guard stands at its own λ. */
+  diagonalWatch(s){
+    const {l1, l2, b}=s, lo=Math.min(l1, l2), hi=Math.max(l1, l2), tk=(x, k='dw', cls='num')=>({k, t:x, cls}), f=l=>\`(\${neg(l)} − λ)\`;
+    return [
+      {act:'line', toks:[l1, b, 0, l2].map((v, i)=>({k:'A'+i, t:neg(v), cls:'num', row:'A'})), cap:'Find the eigenvalues λ.',
+        why:'An eigenvalue λ makes det(A − λI) = 0: A − λI flattens some arrow to nothing.'},
+      {act:'egL', toks:[tk(\`det(A − λI) = \${f(l1)}\${f(l2)} − \${b}·0\`, 'dL')], cap:'Take λ off each diagonal guard.',
+        why:\`A − λI is A with λ taken off the diagonal: \${neg(l1)} − λ and \${neg(l2)} − λ. Its determinant is ad − bc as ever.\`},
+      {act:'egZ', toks:[tk(\`\${f(l1)}\${f(l2)} = 0\`, 'dZ')], cap:\`The \${b} meets a 0 and falls.\`,
+        why:\`\${b} × 0 = 0, so the entry above the diagonal plays no part. Only the diagonal product is left.\`},
+      {act:'egA', toks:[tk(\`\${neg(l1)} − λ = 0,  λ = \${neg(l1)}\`, 'dA')], cap:\`First guard stands: λ = \${neg(l1)}.\`,
+        why:\`A product is zero when a factor is. \${neg(l1)} − λ is zero at λ = \${neg(l1)}.\`},
+      {act:'egB', toks:[tk(\`\${neg(l2)} − λ = 0,  λ = \${neg(l2)}\`, 'dB')], cap:\`Second guard stands: λ = \${neg(l2)}.\`,
+        why:\`\${neg(l2)} − λ is zero at λ = \${neg(l2)}. The triangle wears its eigenvalues on the diagonal.\`},
+      {act:'blow', toks:[tk(\`\${neg(lo)} and \${neg(hi)}\`, 'dw', 'num gold')], plain:true, cap:'The watch is set, strike home!',
+        why:'Those are the eigenvalues, the stretches along the arrows A keeps on their own line.'}
+    ];
+  },
+  /* A partial derivative as the Frozen Rider: y is frozen into a plain
+     number, the 2 strikes x² into 2x, and the lone x falls to 1, while the
+     frozen y rides through untouched. */
+  frozenRider(s){
+    const {a, c}=s, sg=c<0 ? '−' : '+', ac=Math.abs(c), tk=(x, k='fz', cls='num')=>({k, t:x, cls});
+    return [
+      {act:'line', toks:[tk(\`f(x, y) = \${a}x²y \${sg} \${lin(ac, 'xy³')}\`)], cap:'Strike in x alone: ∂f/∂x.',
+        why:'∂f/∂x asks how f changes as x moves while y stands still. Only x is struck.'},
+      {act:'frZ', toks:[tk(\`(\${a}y)·x² \${sg} (\${lin(ac, 'y³')})·x\`, 'fZ')], cap:'Freeze y: it rides as a number.',
+        why:\`With y frozen, \${a}y and \${lin(ac, 'y³')} are constants that ride in front, like any number times x.\`},
+      {act:'frA', toks:[tk(\`\${a}x²y → \${2*a}xy\`, 'fA')], cap:\`The 2 strikes: \${a}x² → \${2*a}x.\`,
+        why:\`The power 2 comes down and drops to 1: \${a}x² → \${2*a}x. The frozen y rides along untouched.\`},
+      {act:'frB', toks:[tk(\`\${lin(ac, 'xy³')} → \${lin(ac, 'y³')}\`, 'fB')], cap:'The lone x falls to 1.',
+        why:\`x to the first power has slope 1, so the x falls away and \${lin(ac, 'y³')} is left.\`},
+      {act:'blow', toks:[tk(\`\${2*a}xy \${sg} \${lin(ac, 'y³')}\`, 'fz', 'num gold')], plain:true, cap:'Thawed and struck, strike home!',
+        why:'That is ∂f/∂x, the slope of f along x with y held still.'}
+    ];
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -10658,14 +10818,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶', partU:'Strike ▶', partV:'Forge ▶', partX:'Exchange ▶', partF:'Forge ▶', pfC:'Cover ▶', pfP:'Set x ▶', pfS:'Weigh ▶', impF:'Forge ▶', impS:'Fire ▶', impL:'March ▶', volD:'Spin ▶', volF:'Forge ▶', volS:'Fire ▶', rsW:'Width ▶', rsX:'Place ▶', rsF:'Height ▶', dsY:'Sweep y ▶', dsX:'Sweep x ▶', dsM:'Stack ▶', tayA:'Value ▶', tayB:'Slope ▶', tayC:'Bend ▶', nwF:'Height ▶', nwD:'Slope ▶', nwS:'Loose ▶', idX:'Strike x ▶', idY:'Unmask ▶', idS:'Solve ▶', trW:'Width ▶', trH:'Posts ▶', trT:'Roof ▶', trE:'True area ▶', spW:'Width ▶', spK:'Keystones ▶', spS:'Weigh ▶', spM:'h/3 ▶', seP:'Part ▶', seI:'Integrate ▶', seC:'Fix c ▶', seX:'March ▶', ldL:'Take ln ▶', ldD:'Differentiate ▶', ldM:'Multiply ▶', drK:'Scalar ▶', drF:'Next factor ▶', drP:'Seal ▶', itU:'Draw out u ▶', itR:'Name the rule ▶', itS:'Square u ▶', pmX:'Rein x ▶', pmY:'Rein y ▶', pmD:'Divide ▶', tpH:'Rest ▶', tpX:'Tilt in x ▶', tpY:'Tilt in y ▶', cmX:'Ride x ▶', cmY:'Ride y ▶', cmA:'Add ▶', qfD:'Diagonal ▶', qfC:'Pairs ▶', qfH:'Halve ▶', leZ:'Rest ▶', leS:'Fade ▶', leC:'Start ▶', lgG:'Align ▶', lgX:'Read in λ ▶', lgL:'Fix λ ▶', lgP:'Plant ▶', cbE:'Two rows ▶', cbD:'Determinant ▶', cbS:'Swap in v ▶', lsS:'Tally ▶', lsM:'Weigh m ▶', lsC:'Hang ▶', dgT:'Trace ▶', dgD:'Discriminant ▶', dgC:'Test λ ▶', csK:'Ride ▶', csX:'Cross ▶', csC:'Build r₃ ▶', csD:'Determinant ▶', tmI:'Send î ▶', tmJ:'Send ĵ ▶', alS:'Slope ▶', alR:'Step ▶', alF:'Walk ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches', sep:'⚔️ Parted Ranks', logd:'⛓️ Unchained Power', detr:'👑 Royal Decree', itd:'🌙 Crescent Arc', par:'🐎 Twin Reins', tpl:'🛡️ Shield on the Hill', cm:'🛤️ Two Roads', qf:'🏹 The Volley', lode:'🐴 Settling Steed', lag:'🎏 Aligned Banners', cob:'🏳️ New Colours', lsq:'📏 The Fair Line', diag:'🗝️ Two Keys', col:'🧭 True Directions', tm:'📯 Two Heralds', arcl:'🥾 The Long Walk'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶', partU:'Strike ▶', partV:'Forge ▶', partX:'Exchange ▶', partF:'Forge ▶', pfC:'Cover ▶', pfP:'Set x ▶', pfS:'Weigh ▶', impF:'Forge ▶', impS:'Fire ▶', impL:'March ▶', volD:'Spin ▶', volF:'Forge ▶', volS:'Fire ▶', rsW:'Width ▶', rsX:'Place ▶', rsF:'Height ▶', dsY:'Sweep y ▶', dsX:'Sweep x ▶', dsM:'Stack ▶', tayA:'Value ▶', tayB:'Slope ▶', tayC:'Bend ▶', nwF:'Height ▶', nwD:'Slope ▶', nwS:'Loose ▶', idX:'Strike x ▶', idY:'Unmask ▶', idS:'Solve ▶', trW:'Width ▶', trH:'Posts ▶', trT:'Roof ▶', trE:'True area ▶', spW:'Width ▶', spK:'Keystones ▶', spS:'Weigh ▶', spM:'h/3 ▶', seP:'Part ▶', seI:'Integrate ▶', seC:'Fix c ▶', seX:'March ▶', ldL:'Take ln ▶', ldD:'Differentiate ▶', ldM:'Multiply ▶', drK:'Scalar ▶', drF:'Next factor ▶', drP:'Seal ▶', itU:'Draw out u ▶', itR:'Name the rule ▶', itS:'Square u ▶', pmX:'Rein x ▶', pmY:'Rein y ▶', pmD:'Divide ▶', tpH:'Rest ▶', tpX:'Tilt in x ▶', tpY:'Tilt in y ▶', cmX:'Ride x ▶', cmY:'Ride y ▶', cmA:'Add ▶', qfD:'Diagonal ▶', qfC:'Pairs ▶', qfH:'Halve ▶', leZ:'Rest ▶', leS:'Fade ▶', leC:'Start ▶', lgG:'Align ▶', lgX:'Read in λ ▶', lgL:'Fix λ ▶', lgP:'Plant ▶', cbE:'Two rows ▶', cbD:'Determinant ▶', cbS:'Swap in v ▶', lsS:'Tally ▶', lsM:'Weigh m ▶', lsC:'Hang ▶', dgT:'Trace ▶', dgD:'Discriminant ▶', dgC:'Test λ ▶', csK:'Ride ▶', csX:'Cross ▶', csC:'Build r₃ ▶', csD:'Determinant ▶', tmI:'Send î ▶', tmJ:'Send ĵ ▶', alS:'Slope ▶', alR:'Step ▶', alF:'Walk ▶', s2M:'Match ▶', s2Y:'Solve y ▶', s2X:'Carry back ▶', liD:'Cross ▶', liK:'Follow ▶', crT:'The 3 ▶', crA:'First bracket ▶', crB:'Second bracket ▶', arR:'Raise ▶', arE:'Edges ▶', arC:'Cube ▶', ivD:'Weigh ▶', ivS:'Swap ▶', ivF:'Flip ▶', egL:'Take λ off ▶', egZ:'The b falls ▶', egA:'First guard ▶', egB:'Second guard ▶', frZ:'Freeze y ▶', frA:'Strike x² ▶', frB:'Strike x ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches', sep:'⚔️ Parted Ranks', logd:'⛓️ Unchained Power', detr:'👑 Royal Decree', itd:'🌙 Crescent Arc', par:'🐎 Twin Reins', tpl:'🛡️ Shield on the Hill', cm:'🛤️ Two Roads', qf:'🏹 The Volley', lode:'🐴 Settling Steed', lag:'🎏 Aligned Banners', cob:'🏳️ New Colours', lsq:'📏 The Fair Line', diag:'🗝️ Two Keys', col:'🧭 True Directions', tm:'📯 Two Heralds', arcl:'🥾 The Long Walk', sys2:'⚔️ Matched Ranks', li:'🐎 Two Riders', crit:'⛳ Level Ground', area:'🌾 The Third Field', inv:'🔁 Sound the Retreat', eig2:'⚓ Diagonal Watch', pdx:'🧊 The Frozen Rider'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
-  panel(st, ok, inRite){
+  panel(st, ok, inRite, struck){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='parts' ? this.exchange(s) : s.kind==='pf' ? this.splitShield(s) : s.kind==='imp' ? this.endlessRoad(s) : s.kind==='vol' ? this.spinBanner(s) : s.kind==='rs' ? this.shieldTiles(s) : s.kind==='dbl' ? this.twoSweeps(s) : s.kind==='tay' ? this.portrait(s) : s.kind==='newt' ? this.tangentArrow(s) : s.kind==='impl' ? this.maskedRider(s) : s.kind==='trap' ? this.pavilions(s) : s.kind==='simp' ? this.stoneArches(s) : s.kind==='sep' ? this.partedRanks(s) : s.kind==='logd' ? this.unchained(s) : s.kind==='detr' ? this.royalDecree(s) : s.kind==='itd' ? this.crescentArc(s) : s.kind==='par' ? this.twinReins(s) : s.kind==='tpl' ? this.hillShield(s) : s.kind==='cm' ? this.twoRoads(s) : s.kind==='qf' ? this.volley(s) : s.kind==='lode' ? this.settlingSteed(s) : s.kind==='lag' ? this.alignedBanners(s) : s.kind==='cob' ? this.newColours(s) : s.kind==='lsq' ? this.fairLine(s) : s.kind==='diag' ? this.twoKeys(s) : s.kind==='col' ? this.trueDirections(s) : s.kind==='tm' ? this.twoHeralds(s) : s.kind==='arcl' ? this.longWalk(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='parts' ? this.exchange(s) : s.kind==='pf' ? this.splitShield(s) : s.kind==='imp' ? this.endlessRoad(s) : s.kind==='vol' ? this.spinBanner(s) : s.kind==='rs' ? this.shieldTiles(s) : s.kind==='dbl' ? this.twoSweeps(s) : s.kind==='tay' ? this.portrait(s) : s.kind==='newt' ? this.tangentArrow(s) : s.kind==='impl' ? this.maskedRider(s) : s.kind==='trap' ? this.pavilions(s) : s.kind==='simp' ? this.stoneArches(s) : s.kind==='sep' ? this.partedRanks(s) : s.kind==='logd' ? this.unchained(s) : s.kind==='detr' ? this.royalDecree(s) : s.kind==='itd' ? this.crescentArc(s) : s.kind==='par' ? this.twinReins(s) : s.kind==='tpl' ? this.hillShield(s) : s.kind==='cm' ? this.twoRoads(s) : s.kind==='qf' ? this.volley(s) : s.kind==='lode' ? this.settlingSteed(s) : s.kind==='lag' ? this.alignedBanners(s) : s.kind==='cob' ? this.newColours(s) : s.kind==='lsq' ? this.fairLine(s) : s.kind==='diag' ? this.twoKeys(s) : s.kind==='col' ? this.trueDirections(s) : s.kind==='tm' ? this.twoHeralds(s) : s.kind==='arcl' ? this.longWalk(s) : s.kind==='sys2' ? this.matchedRanks(s) : s.kind==='li' ? this.twoRiders(s) : s.kind==='crit' ? this.levelGround(s) : s.kind==='area' ? this.thirdField(s) : s.kind==='inv' ? this.retreat(s) : s.kind==='eig2' ? this.diagonalWatch(s) : s.kind==='pdx' ? this.frozenRider(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10673,7 +10833,11 @@ const Strike = {
       return \`<div class="strike still"><div class="skTop"><b>\${title}</b><span>\${B.length} steps</span></div><ol class="skFrames">\`+
         B.map(b=>\`<li><div class="skStage" role="img" aria-label="\${this.text(b)}">\${this.html(b)}</div><div class="skCap">\${b.cap}</div><div class="skWhyT">\${b.why}</div></li>\`).join('')+
         \`</ol></div>\`;
-    this.run={B, i:0, ok, busy:false, skip:false, anims:[]};
+    // A topic already struck true more than three times (the caller counts) opens
+    // on the final blow, replayed in a second, with the whole strike a tap away;
+    // a miss always plays it all.
+    const quick=!!(ok && struck>3);
+    this.run={B, i:quick ? B.length-1 : 0, ok, quick, busy:false, skip:false, anims:[]};
     return \`<div class="strike" id="strike">\`+
       \`<div class="skTop"><b>\${title}</b><span id="skN"></span></div>\`+
       \`<div class="skStage" id="skStage" role="img"></div>\`+
@@ -10686,9 +10850,29 @@ const Strike = {
     const r=this.run, go=document.getElementById('skGo'), why=document.getElementById('skWhy');
     if(!r || !go) return;
     go.onclick=()=>this.next();
+    // hold the step button to rush the rest of the strike through at four times the speed
+    const let_=()=>{ clearTimeout(r.hold); if(r.eat) r.eat=Date.now(); };
+    go.onpointerdown=()=>{ let_(); r.hold=setTimeout(()=>this.rush(), 450); };
+    go.onpointerup=go.onpointerleave=go.onpointercancel=let_;
     why.onclick=()=>{ const w=document.getElementById('skWhyT'), open=w.hidden;
       w.hidden=!open; why.setAttribute('aria-expanded', String(open)); };
     this.draw();
+    if(r.quick){ const st=document.getElementById('skStage'); r.busy=true;
+      const done=()=>{ if(this.run===r) r.busy=false; };
+      r.cur=this.blow(st).then(done, done); }
+  },
+  // held down: every beat left plays at four times the speed, ending on the blow
+  async rush(){
+    const r=this.run; if(!r || r.i>=r.B.length-1) return;
+    r.eat=Date.now(); r.fast=true;   // the click that comes with letting go is eaten
+    r.anims.forEach(a=>{ try{ a.updatePlaybackRate(4); }catch(e){} });
+    if(r.busy) await r.cur;
+    while(this.run===r && r.i<r.B.length-1){
+      const to=r.B[++r.i]; r.busy=true; r.anims=[]; this.say();
+      try{ await this.play(to); }catch(e){}
+      if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); }
+    }
+    r.fast=false;
   },
   // the current beat as it stands, still
   draw(){
@@ -10702,25 +10886,27 @@ const Strike = {
   say(){
     const r=this.run, b=r.B[r.i], nx=r.B[r.i+1];
     document.getElementById('skCap').textContent=b.cap;
-    document.getElementById('skN').textContent=\`\${r.i+1} of \${r.B.length}\`;
+    document.getElementById('skN').textContent=r.quick ? "⚡ final blow" : \`\${r.i+1} of \${r.B.length}\`;
     document.getElementById('skWhyT').innerHTML=b.why;
-    document.getElementById('skGo').textContent = !nx ? 'Again ↺' : this.GO[nx.act] || 'Strike ▶';
+    document.getElementById('skGo').textContent = !nx ? (r.quick ? 'Watch it all ↺' : 'Again ↺') : this.GO[nx.act] || 'Strike ▶';
+    if(r.onSay) r.onSay(nx);   // a replay played as a quiz (the Tome's Call the moves)
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
     const r=this.run; if(!r) return;
+    if(r.eat){ const held=Date.now()-r.eat<600; r.eat=0; if(held) return; }
     if(r.busy){ r.skip=true; r.anims.forEach(a=>{ try{ a.finish(); }catch(e){} }); return; }
-    if(r.i>=r.B.length-1){ r.i=0; this.draw(); return; }
+    if(r.i>=r.B.length-1){ r.i=0; r.quick=false; this.draw(); return; }
     const to=r.B[++r.i];
     r.busy=true; r.skip=false; r.anims=[];
     this.say();   // the caption comes with the motion, not after it
     const done=()=>{ if(this.run===r){ r.busy=false; r.anims=[]; this.draw(); } };
-    this.play(to).then(done, done);
+    r.cur=this.play(to).then(done, done);
   },
   anim(el, kf, o){
     const r=this.run;
     if(!el.animate) return Promise.resolve();
-    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : {}));
+    const a=el.animate(kf, Object.assign({}, o, r && r.skip ? {duration:1} : r && r.fast ? {duration:(o.duration||300)/4} : {}));
     if(r) r.anims.push(a);
     return a.finished.catch(()=>{});
   },
@@ -10933,6 +11119,50 @@ const Strike = {
       Sfx.play({gearS:330, gearR:392, gearV:440, gearM:587}[to.act], .08, to.act==='gearM' ? 'square' : 'triangle', .03);
       const el=st.querySelector('[data-k="lg"]');
       if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:\`rotate(\${to.act==='gearM' ? 0 : 6}deg) scale(\${to.act==='gearM' ? 1.12 : 1})\`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
+    else if(to.act==='frZ' || to.act==='frA' || to.act==='frB'){
+      // y frosts over, then each x is struck while the frost holds
+      Sfx.play({frZ:880, frA:440, frB:349}[to.act], .08, 'triangle', .03);
+      const el=st.querySelector(\`[data-k="\${{frZ:'fZ', frA:'fA', frB:'fB'}[to.act]}"]\`);
+      if(el) await this.anim(el, to.act==='frZ' ? [{filter:'brightness(1.8)', opacity:.5},{filter:'brightness(1)', opacity:1}] : [{transform:'translateY(-8px)', opacity:.3},{transform:'translateY(0)', opacity:1}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='egL' || to.act==='egZ' || to.act==='egA' || to.act==='egB'){
+      // λ slides in, the b falls away, each guard plants its banner
+      Sfx.play({egL:330, egZ:220, egA:440, egB:523}[to.act], .08, 'triangle', .03);
+      const el=st.querySelector(\`[data-k="\${{egL:'dL', egZ:'dZ', egA:'dA', egB:'dB'}[to.act]}"]\`);
+      if(el) await this.anim(el, to.act==='egZ' ? [{transform:'translateY(-6px)', opacity:.4},{transform:'translateY(0)', opacity:1}] : to.act==='egL' ? [{transform:'translateX(10px)', opacity:.3},{transform:'translateX(0)', opacity:1}] : [{transform:'scale(1)'},{transform:'scale(1.12)', offset:.5},{transform:'scale(1)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='ivD' || to.act==='ivS' || to.act==='ivF'){
+      // the weight is read, the diagonal trades places, the other two turn about
+      Sfx.play({ivD:294, ivS:392, ivF:466}[to.act], .08, 'triangle', .03);
+      const ks=to.act==='ivD' ? ['dt'] : to.act==='ivS' ? ['A0', 'A3'] : ['A1', 'A2'];
+      await Promise.all(ks.map((k, i)=>{ const el=st.querySelector(\`[data-k="\${k}"]\`);
+        return el ? this.anim(el, to.act==='ivS' ? [{transform:\`translate(\${i ? -10 : 10}px, \${i ? -10 : 10}px)\`, opacity:.4},{transform:'translate(0, 0)', opacity:1}]
+          : to.act==='ivF' ? [{transform:'rotateX(90deg)'},{transform:'rotateX(0)'}] : [{transform:'scale(1)'},{transform:'scale(1.1)', offset:.5},{transform:'scale(1)'}], {duration:300, easing:'ease-out'}) : null; }));
+    }
+    else if(to.act==='arR' || to.act==='arE' || to.act==='arC'){
+      // the power climbs, the edges close in, the cube is weighed
+      Sfx.play({arR:392, arE:330, arC:494}[to.act], .08, 'triangle', .03);
+      const el=st.querySelector(\`[data-k="\${{arR:'tR', arE:'tE', arC:'tC'}[to.act]}"]\`);
+      if(el) await this.anim(el, to.act==='arR' ? [{transform:'translateY(8px)', opacity:.3},{transform:'translateY(0)', opacity:1}] : to.act==='arE' ? [{transform:'scaleX(1.15)', opacity:.4},{transform:'scaleX(1)', opacity:1}] : [{transform:'scale(1)'},{transform:'scale(1.12)', offset:.5},{transform:'scale(1)'}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='crT' || to.act==='crA' || to.act==='crB'){
+      // a flag is planted on the level ground, or the 3 shrugs it off
+      Sfx.play({crT:262, crA:440, crB:523}[to.act], .08, 'triangle', .03);
+      const el=st.querySelector(\`[data-k="\${{crT:'l3', crA:'la', crB:'lb'}[to.act]}"]\`);
+      if(el) await this.anim(el, to.act==='crT' ? [{transform:'translateX(0)'},{transform:'translateX(-4px)', offset:.3},{transform:'translateX(4px)', offset:.6},{transform:'translateX(0)'}] : [{transform:'translateY(-8px)', opacity:.3},{transform:'translateY(0)', opacity:1}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='liD' || to.act==='liK'){
+      // the blades cross, or the second rider falls in behind the first
+      Sfx.play(to.act==='liD' ? 587 : 330, .09, to.act==='liD' ? 'square' : 'sine', .03);
+      const el=st.querySelector(\`[data-k="\${to.act==='liD' ? 'ld' : 'lk'}"]\`);
+      if(el) await this.anim(el, to.act==='liD' ? [{transform:'rotate(0deg)'},{transform:'rotate(8deg)', offset:.4},{transform:'rotate(0deg)'}] : [{transform:'translateX(8px)', opacity:.4},{transform:'translateX(0)', opacity:1}], {duration:300, easing:'ease-out'});
+    }
+    else if(to.act==='s2M' || to.act==='s2Y' || to.act==='s2X'){
+      // the ranks clash: a sharp jolt as x falls away
+      Sfx.play({s2M:220, s2Y:440, s2X:523}[to.act], .1, to.act==='s2M' ? 'sawtooth' : 'triangle', .03);
+      const el=st.querySelector(\`[data-k="\${to.act==='s2X' ? 'mx' : 'my'}"]\`);
+      if(el) await this.anim(el, [{transform:'scale(1)'},{transform:\`scale(\${to.act==='s2M' ? 1.12 : 1.06})\`, offset:.35},{transform:'scale(1)'}], {duration:300, easing:'ease-out'});
     }
     else if(to.act==='alS' || to.act==='alR' || to.act==='alF'){
       // footsteps: a short hop for each step of the walk
@@ -11254,7 +11484,7 @@ const Strike = {
   // the finished slope flies at the foe as the hit; on a miss the foe turns it back
   async blow(st){
     const r=this.run, sc=document.getElementById('scene');
-    if(!r || !sc) return;
+    if(!r || !sc || !sc.offsetParent) return;   // no foe in view, as in the Tome
     const a=st.getBoundingClientRect(), c=sc.getBoundingClientRect();
     const fx=c.left+c.width*(610/W), fy=c.top+c.height*(230/H), kx=c.left+c.width*(190/W);
     const fly=document.createElement('div');
@@ -13985,6 +14215,155 @@ const TomeFold = {
     const n=(String(cards).match(/<div class="panel"/g)||[]).length;
     if(!n) return '';
     return \`<details class="tomeAll" id="tomeAll"\${this.open?' open':''} ontoggle="TomeFold.open=this.open"><summary>＋ What each of the \${n} workshops does</summary>\${cards}</details>\`;
+  }
+};
+
+/* Knight skills, kept. Every riddle in a fight ends in a knight skill, its
+   working out played as a strike, and once the fight moved on there was no way
+   to see one again, or to know how many there were to find. The Tome keeps
+   them folded under one line that counts the skills learned. Inside, strand by
+   strand, each topic shows its skill: learned once the topic has been met,
+   read off its own record so nothing new is saved, and played again on a
+   fresh riddle at a tap; one not yet met shows a lock and the topic it waits
+   on. A skill two topics share counts once. A topic struck true four times
+   seasons its skill, the same count that has its strike open on the final
+   blow in a fight, and the list marks it ⚡ and counts those too. */
+const SkillBook = {
+  open:false,
+  // the skills a topic's riddles can end in, read off its own builder
+  kinds(k){
+    const m=this._m || (this._m={});
+    if(!m[k]) m[k]=[...new Set((String(GEN[k]||'').match(/kind:'\\w+'/g)||[]).map(x=>x.slice(6,-1)).filter(x=>Strike.KINDS[x]))];
+    return m[k];
+  },
+  rows(){
+    const ts=(Game.s && Game.s.topicStats) || {};
+    return STRANDS.map(([name, keys])=>({name, rows:keys.filter(k=>GEN[k] && this.kinds(k).length).map(k=>({k,
+      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}))})).filter(x=>x.rows.length);
+  },
+  tally(S){
+    const all=new Set(), got=new Set(), sea=new Set();
+    for(const x of S||this.rows()) for(const r of x.rows) for(const n of r.names){ all.add(n); if(r.learned) got.add(n); if(r.seasoned) sea.add(n); }
+    return {got:got.size, all:all.size, sea:sea.size};
+  },
+  html(){
+    const S=this.rows(); if(!S.length) return '';
+    const t=this.tally(S);
+    return \`<details class="tomeAll" id="skillBook"\${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: \${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned ⚡\`:''}</summary>\`+
+      \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>\`+
+      (this.trialKeys().length>=3 && Prefs.d.motion ? \`<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of \${Math.min(5, this.trialKeys().length)} skills you have learned</button>\` : '')+
+      S.map(x=>\`<div class="skBookStrand">\${x.name}</div>\`+x.rows.map(r=>r.learned
+        ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></button>\`
+        : \`<div class="skBookRow locked" data-k="\${r.k}"><b>🔒 \${r.names.join(' · ')}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></div>\`).join('')).join('')+
+      \`</details>\`;
+  },
+  /* Skills won. A fight that meets a topic for the first time teaches its
+     knight skill, and the victory card or the fall says so by name, with the
+     new count and a way to replay it in the Tome. A skill already held through
+     another topic is not new. Read off the fight's own record of what moved,
+     which marks a topic met there for the first time; nothing new is saved. */
+  won(learned){
+    const L=learned || {}, ts=(Game.s && Game.s.topicStats) || {};
+    const fresh=Object.keys(L).filter(k=>L[k] && L[k].fresh && GEN[k]);
+    if(!fresh.length) return [];
+    const held=new Set();
+    for(const k of Object.keys(ts)) if(GEN[k] && (ts[k].seen||0)>0 && !fresh.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));
+    const out=[];
+    for(const k of fresh) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
+    return out;
+  },
+  wonHtml(learned){
+    const w=this.won(learned); if(!w.length) return '';
+    const t=this.tally();
+    return \`<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill\${w.length>1?'s':''}:</b> \${w.join(', ')}</div>\`+
+      \`<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">\${t.got} of \${t.all} learned · replay \${w.length>1?'them':'it'} in the Tome</button></div>\`;
+  },
+  /* Skill Trial. Five learned skills, picked at random with no skill twice,
+     each played as Call the moves one after another, and the moves called
+     first try summed at the end. Offered once three topics are met, while
+     strikes play as motion. Nothing is kept. */
+  trialRun:null,
+  trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
+  trial(btn){
+    const ks=this.trialKeys(); if(ks.length<3) return false;
+    for(let i=ks.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [ks[i], ks[j]]=[ks[j], ks[i]]; }
+    const pick=[], seen=new Set();
+    for(const k of ks){ const n=this.kinds(k).map(x=>Strike.KINDS[x]).join(); if(seen.has(n)) continue; seen.add(n); pick.push(k); if(pick.length>=5) break; }
+    this.trialRun={ks:pick, at:0, first:0, moves:0, btn, run:null};
+    return this.trialStep();
+  },
+  trialStep(){
+    const T=this.trialRun; if(!T) return false;
+    this._inTrial=true; const q=this.play(T.ks[T.at], T.btn); this._inTrial=false;
+    if(!q || !Strike.run){ this.trialRun=null; return false; }
+    T.run=Strike.run; this.call();
+    return true;
+  },
+  trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
+  trialEnd(r, c){
+    const T=this.trialRun; if(!T || T.run!==r) return '';
+    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    return T.at<T.ks.length-1
+      ? \`<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (\${T.at+2} of \${T.ks.length})</button>\`
+      : \`<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: \${T.first} of \${T.moves} moves called first try, across \${T.ks.length} skills\${T.first===T.moves?'. Flawless!':'.'}</div>\`;
+  },
+  // a fresh riddle of the topic, its strike played under the row tapped
+  play(k, row){
+    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way
+    let q=null;
+    for(let g=0; g<12 && !q; g++){ try{ q=buildQuestion(k, 1); }catch(e){ q=null; } if(q && !(q.strike && Strike.KINDS[q.strike.kind])) q=null; }
+    if(!q) return null;
+    let box=document.getElementById('skillStage');
+    if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
+    if(row && row.after) row.after(box);
+    box.innerHTML=\`<div class="skBookQ">\${q.q}</div>\`+Strike.panel(q, true, false, 0)+
+      (Strike.run && Strike.run.B.length>1 ? \`<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>\` : '')+
+      \`<button class="skPract" id="skPract" onclick="Competency.practise('\${k}')">⚔️ Practise \${TOPIC_LABEL[k]||k}</button>\`;   // watched it: now strike it yourself
+    Strike.mount();
+    return q;
+  },
+  /* Call the moves. A replay played as a quiz: before each beat the knight
+     calls which move comes next, from three, and the beat plays once it is
+     called right. The wrong ones are other moves of the same strike where it
+     has them, so the order of the moves is what is asked. A count of the
+     moves called first try comes at the end; nothing is saved. */
+  label(act){ return (Strike.GO[act] || 'Strike ▶').replace(/ ▶$/, ''); },
+  options(B, right){
+    const mix=a=>{ a=a.slice(); for(let i=a.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } return a; };
+    const own=[...new Set(B.slice(1).map(b=>this.label(b.act)))].filter(x=>x!==right);
+    const rest=[...new Set([...Object.values(Strike.GO), 'Strike ▶'].map(x=>x.replace(/ ▶$/, '')))].filter(x=>x!==right && !own.includes(x));
+    const wrong=mix(own).slice(0, 2);
+    for(const x of mix(rest)){ if(wrong.length>=2) break; wrong.push(x); }
+    return mix([right, ...wrong]);
+  },
+  call(){
+    const r=Strike.run; if(!r || r.B.length<2) return false;
+    r.call={first:0, slip:false, n:r.B.length-1};
+    r.onSay=nx=>this.callRow(r, nx);
+    r.i=0; r.quick=false;
+    const b=document.getElementById('skCallGo'); if(b) b.hidden=true;
+    Strike.draw();
+    return true;
+  },
+  callRow(r, nx){
+    const box=document.getElementById('skCall'), go=document.getElementById('skGo');
+    if(!box || !go || Strike.run!==r) return;
+    const c=r.call; box.hidden=false;
+    if(r.busy){ box.querySelectorAll('button').forEach(b=>b.disabled=true); return; }
+    if(r.i===0) c.first=0;
+    if(!nx){ go.hidden=false;
+      box.innerHTML=\`<div class="skCallEnd" id="skCallEnd">🎯 You called \${c.first} of \${c.n} move\${c.n>1?'s':''} first try\${c.first===c.n?'. Flawless!':'.'}</div>\`+this.trialEnd(r, c); return; }
+    go.hidden=true; c.slip=false;
+    const right=this.label(nx.act);
+    box.innerHTML=\`<div class="skCallQ">Call the next move:</div><div class="skCallRow">\`+
+      this.options(r.B, right).map(o=>\`<button class="skCallB" data-ok="\${o===right?1:0}">\${o}</button>\`).join('')+\`</div>\`;
+    box.querySelectorAll('.skCallB').forEach(b=>b.onclick=()=>this.pick(r, b));
+  },
+  pick(r, b){
+    if(Strike.run!==r || r.busy || !r.call || b.disabled) return;
+    if(b.dataset.ok==='1'){ if(!r.call.slip) r.call.first++; Strike.next(); return; }
+    r.call.slip=true; b.disabled=true; b.classList.add('miss'); b.textContent='✗ '+b.textContent;
+    Sfx.play(180,.1,'square',.03);
   }
 };
 
@@ -16959,6 +17338,7 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
     Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
     this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);
@@ -16972,7 +17352,7 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     if(this.lastMastery && this.learned){
-      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was});
+      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0});
       e.to=Game.s.topicStats[key].m;
     }
     const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
@@ -17315,7 +17695,7 @@ const Battle = {
       Parry.line(!inRite && this.parried)+
       Rival.covered(!inRite && this.corvinTook)+
       SecondWind.line(this, ok)+
-      Strike.panel(st, ok, inRite)+ rule +
+      Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +
       \`<div id="afig"></div>\`+
       \`<button class="btn gold" style="margin-top:10px" id="contBtn">\${inRite?'Next step ▶':'Continue ▶'}</button>\`;
     Figure.render(st.figAnswer || (st===this.cur ? this.cur.figAnswer : null), document.getElementById('afig'));
@@ -17688,6 +18068,7 @@ const Battle = {
           \${Sitting.road(counted)}
           \${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           \${this.learnedHtml()}
+          \${SkillBook.wonHtml(this.learned)}
           \${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}
@@ -17753,6 +18134,7 @@ const Battle = {
           \${Sitting.lostLine(sLost)}
           \${Rematch.html(kit)}
           \${this.learnedHtml()}
+          \${SkillBook.wonHtml(this.learned)}
           \${FellRule.html(fell[0])}
         </div>
         \${g.gold>=Game.restCost()
@@ -17827,7 +18209,12 @@ const TITLES = [
   {id:'crowned',  ic:'🎖️', nm:'Crowned',         ds:'Beat every foe of a realm at S',
     t:g=>REALMS.some((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
   {id:'paragon',  ic:'💎', nm:'Paragon',         ds:'Beat every foe in every realm at S',
-    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))}
+    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
+  // the knight skills the Tome keeps: learned by meeting a topic, seasoned by striking it true four times
+  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
+  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
+  {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -17837,6 +18224,7 @@ const TITLES = [
    from what the save already holds; nothing new is kept. */
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
+  skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -17851,6 +18239,9 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      case 'arms25':   return n(this.skills().got,25);
+      case 'season10': return n(this.skills().sea,10);
+      case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {
@@ -24548,6 +24939,7 @@ const UI = {
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
          <button class="btn sm" id="tomeMix" style="width:auto;margin-top:8px" onclick="MixPick.open()">Mix them up</button>
        </div>\` +
+      SkillBook.html() +
       TomeFold.wrap(\`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🛠 Matrix Workshop</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">Turn a matrix by hand and watch the plane bend, with its determinant and the directions it keeps. Then turn it round: see a shape, and pick which of four matrices makes it. Or rank the stretch: four matrices, from the biggest stretch of area to the smallest. Or call each of four matrices kept, flipped or flat.</div>

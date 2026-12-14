@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -4916,6 +4916,334 @@ const tomeFoldNotes = (() => {
   want(ids.length >= 40 && (inside.match(/<div class="panel"/g) || []).length === ids.length, 'cards', 'a workshop card has no button, or a card without one is folded');
   want(!/TOME\.map/.test(inside) && /TOME\.map/.test(outside), 'lore', 'the lessons are folded away with the cards');
   want(html.includes('details.tomeAll>summary{list-style:none;') && !/Game\.s\.tomeAll|Game\.s\.tomeFold/.test(html), 'css', 'the fold shows its marker, or is saved');
+  return checks;
+})();
+/* Knight skills, kept. The Tome counts the knight skills learned and lists
+   each topic's skill by strand: every skill a topic's riddles end in, read off
+   its own builder, learned once the topic has been met and played again on a
+   fresh riddle at a tap, locked until then. A skill two topics share counts
+   once, and nothing new is saved. */
+const skillBookNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const SkillBook = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+  const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+  const STRANDS = new Function(html.slice(html.indexOf('const STRANDS = ['), html.indexOf('];', html.indexOf('const STRANDS = [')) + 2) + ';return STRANDS;')();
+  const labels = new Function(html.slice(html.indexOf('const TOPIC_LABEL = {'), html.indexOf('\n};', html.indexOf('const TOPIC_LABEL = {')) + 3) + ';return TOPIC_LABEL;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('knight skills', key, msg); };
+  const calls = [];
+  const Strike = { KINDS, panel(q, ok, inRite, struck) { calls.push([q, ok, inRite, struck]); return '<div class="strike">' + q.strike.kind + '</div>'; }, mount() { calls.push('mount'); } };
+  const Game = { s: { topicStats: {} } };
+  let box = null;
+  const doc = { getElementById: id => (id === 'skillStage' ? box : null), createElement: () => (box = { id: '', className: '', innerHTML: '' }) };
+  const Prefs = { d: { motion: true } };
+  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Prefs', src + ';return SkillBook;')(GEN, Strike, STRANDS, labels, Game, buildQuestion, doc, Prefs);
+  // every topic's skills: none it can end in is missing, and none it never ends in is claimed
+  const keys = Object.keys(GEN);
+  for (const k of keys) {
+    const ks = B.kinds(k), got = new Set();
+    want(ks.length > 0 && ks.every(x => KINDS[x]), 'kinds', `${k} lists no knight skill, or one the strike does not know`);
+    for (let i = 0; i < 40; i++) for (const d of [1, 2, 3]) { let q = null; try { q = GEN[k](d); } catch (e) { q = null; } if (q && q.strike) got.add(q.strike.kind); }
+    want([...got].every(x => ks.includes(x)), 'kinds', `${k} ends in ${[...got].filter(x => !ks.includes(x)).join(' ')}, which its skills leave out`);
+    want(ks.every(x => got.has(x)), 'kinds', `${k} is said to end in ${ks.filter(x => !got.has(x)).join(' ')}, and never does`);
+  }
+  // every topic sits in a strand, and every skill the strike knows is listed
+  const rows = B.rows(), flat = rows.flatMap(x => x.rows);
+  want(new Set(flat.map(r => r.k)).size === keys.length && flat.length === keys.length, 'cover', `the list holds ${flat.length} topics of ${keys.length}`);
+  const titles = new Set(Object.values(KINDS)), named = new Set(flat.flatMap(r => r.names));
+  want(named.size === titles.size && [...titles].every(t => named.has(t)), 'cover', `the list names ${named.size} skills of ${titles.size}`);
+  want(rows.every(x => STRANDS.some(s => s[0] === x.name)) && rows.length === STRANDS.length, 'strands', 'a strand is missing, or a heading is not a strand');
+  // a fresh knight has learned none, and every row is locked
+  let h = B.html();
+  want(h.includes(`<summary>⚔️ Knight skills: 0 of ${titles.size} learned</summary>`) && !h.includes('<button') && (h.match(/class="skBookRow locked"/g) || []).length === keys.length, 'fresh', 'a fresh knight is shown a skill learned, or a row open');
+  // what is learned is what has been met, a shared skill once
+  const R = (() => { let x = 7; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  for (let round = 0; round < 60; round++) {
+    const ts = {};
+    for (const k of keys) { const p = R(); if (p < 0.3) ts[k] = { seen: 1 + Math.floor(R() * 9), c: Math.floor(R() * 8) }; else if (p < 0.4) ts[k] = { seen: 0, c: 3 + Math.floor(R() * 3) }; }
+    Game.s.topicStats = ts;
+    const met = keys.filter(k => (ts[k] || {}).seen > 0), want_ = new Set(met.flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const ripe = met.filter(k => ts[k].c >= 4), sea = new Set(ripe.flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const t = B.tally();
+    want(t.got === want_.size && t.all === titles.size && t.sea === sea.size, 'tally', `with ${met.length} topics met and ${ripe.length} struck true four times, the tally reads ${t.got} of ${t.all}, ${t.sea} seasoned, not ${want_.size} and ${sea.size}`);
+    h = B.html();
+    want(h.includes(`<summary>⚔️ Knight skills: ${want_.size} of ${titles.size} learned${sea.size ? `, ${sea.size} seasoned ⚡` : ''}</summary>`), 'tally', 'the line does not count the skills learned and seasoned');
+    for (const k of keys) {
+      const open = h.includes(`<button class="skBookRow" data-k="${k}" onclick="SkillBook.play('${k}', this)">`), shut = h.includes(`<div class="skBookRow locked" data-k="${k}">`);
+      want(open === met.includes(k) && shut === !met.includes(k), 'rows', `${k} is ${open ? 'open' : 'locked'} with ${((ts[k] || {}).seen) || 0} meetings`);
+      const names = [...new Set(B.kinds(k).map(x => KINDS[x]))].join(' · ');
+      want(h.includes(`data-k="${k}" onclick="SkillBook.play('${k}', this)"><b>${names}${ripe.includes(k) ? ' ⚡' : ''}</b>`) === met.includes(k), 'seasoned', `${k}, struck true ${(ts[k] || {}).c || 0} times, is ${ripe.includes(k) ? 'not ' : ''}marked seasoned`);
+    }
+  }
+  Game.s = null;
+  want(B.tally().got === 0 && B.html().includes(' 0 of '), 'none', 'with no knight at all, a skill is learned');
+  Game.s = { topicStats: {} };
+  for (const open of [false, true]) {
+    B.open = open;
+    h = B.html();
+    want(h.startsWith('<details class="tomeAll" id="skillBook"') && h.includes('id="skillBook" open ') === open && h.includes('ontoggle="if(this.isConnected) SkillBook.open=this.open"'), 'open', 'the list does not stay as it was left');
+  }
+  B.open = false;
+  // a tap plays the skill on a fresh riddle of its topic, under the row tapped
+  for (const k of keys) for (let i = 0; i < 3; i++) {
+    calls.length = 0; box = null;
+    let after = null;
+    const q = B.play(k, { after: b => (after = b) });
+    want(q && q.key === k && q.strike && B.kinds(k).includes(q.strike.kind), 'play', `${k} played no riddle of its own`);
+    if (!q) continue;
+    want(calls.length === 2 && calls[0][0] === q && calls[0][1] === true && calls[0][2] === false && calls[0][3] === 0 && calls[1] === 'mount', 'play', `${k}'s strike is not played whole, as a right answer, and mounted`);
+    want(after === box && box.id === 'skillStage' && box.innerHTML === `<div class="skBookQ">${q.q}</div><div class="strike">${q.strike.kind}</div><button class="skPract" id="skPract" onclick="Competency.practise('${k}')">⚔️ Practise ${labels[k] || k}</button>`, 'play', `${k}'s strike is not shown under its row with its riddle and a way to practise it`);
+    want(!!labels[k], 'label', `${k} has no name to practise it by`);
+  }
+  // the one stage moves to the row tapped, rather than another being made
+  const made = box;
+  B.play('powerRule', { after() {} });
+  want(box === made, 'play', 'a second tap makes a second stage');
+  // skills won: a fight's first meetings name the skills they teach, less those already held
+  Game.s = { topicStats: {} };
+  want(B.won({}).length === 0 && B.won(null).length === 0 && B.wonHtml({}) === '', 'won', 'a fight that met nothing new names a skill');
+  for (let round = 0; round < 80; round++) {
+    const ts = {}, learned = {};
+    for (const k of keys) {
+      const p = R();
+      if (p < 0.25) ts[k] = { seen: 1 + Math.floor(R() * 6), c: 1 };
+      else if (p < 0.33) { ts[k] = { seen: 1, c: 1 }; learned[k] = { from: 0, to: 0.3, fresh: true }; }
+      else if (p < 0.4) learned[k] = { from: 0.5, to: 0.6, fresh: false };
+    }
+    for (const k of Object.keys(learned)) if (!ts[k]) ts[k] = { seen: 3, c: 2 };
+    Game.s.topicStats = ts;
+    const fresh = keys.filter(k => learned[k] && learned[k].fresh);
+    const held = new Set(keys.filter(k => ts[k] && ts[k].seen > 0 && !fresh.includes(k)).flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const exp = [...new Set(fresh.flatMap(k => B.kinds(k).map(x => KINDS[x])))].filter(n => !held.has(n));
+    const got = B.won(learned);
+    want(got.length === exp.length && exp.every(n => got.includes(n)), 'won', `${fresh.length} topics met for the first time name ${got.join(', ')} where ${exp.join(', ')} is new`);
+    const wh = B.wonHtml(learned), t = B.tally();
+    if (!exp.length) { want(wh === '', 'won', 'a fight that taught no new skill says it did'); continue; }
+    want(wh.includes(`⚔️ <b>New knight skill${exp.length > 1 ? 's' : ''}:</b> ${got.join(', ')}</div>`) && wh.includes(`>${t.got} of ${t.all} learned · replay ${exp.length > 1 ? 'them' : 'it'} in the Tome</button>`)
+      && wh.includes(`onclick="SkillBook.open=true;UI.go('s-tome')"`), 'won', 'the card does not name the new skills, the count, or the way to the Tome');
+  }
+  // one skill alone is named in the singular, and one held already through a twin topic is not new
+  Game.s.topicStats = { powerRule: { seen: 1, c: 1 } };
+  want(B.wonHtml({ powerRule: { fresh: true } }).includes(`⚔️ <b>New knight skill:</b> ${KINDS.power}</div>`) && B.wonHtml({ powerRule: { fresh: true } }).includes('>1 of '), 'won', 'one new skill is not named alone, in the singular');
+  const twins = keys.filter(k => B.kinds(k).length === 1).reduce((m, k) => { const n = KINDS[B.kinds(k)[0]]; (m[n] = m[n] || []).push(k); return m; }, {});
+  const pair = Object.values(twins).find(v => v.length > 1);
+  want(!!pair, 'won', 'no two topics share a skill to check');
+  if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 4, c: 2 }, [pair[1]]: { seen: 1, c: 1 } }; want(B.won({ [pair[1]]: { fresh: true } }).length === 0, 'won', `${pair[1]} names a skill already held through ${pair[0]}`); }
+  // the fight marks a topic met there for the first time, and both its endings say what it taught
+  const bt = html.slice(html.indexOf('const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;'));
+  want(bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') > 0 && bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') < 500 && html.includes('this.learned[key]={from:this.lastMastery.was, fresh:!met0}'), 'won', 'a fight does not mark the topics it met for the first time');
+  want(html.split('${this.learnedHtml()}\n          ${SkillBook.wonHtml(this.learned)}').length === 3, 'won', 'the victory card and the fall do not both name the skills won');
+  // wired into the Tome after the mix, outside the fold; no save; the final blow flies only at a foe in view
+  const s = html.indexOf('  renderTome(){'), tome = html.slice(s, html.indexOf('\n  }\n', s));
+  const at = tome.indexOf('SkillBook.html() +');
+  want(at > tome.indexOf('MixPick.open()') && at < tome.indexOf('TomeFold.wrap(`') && tome.split('SkillBook.html()').length === 2, 'wired', 'the skills are not listed after the mix, outside the fold');
+  want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(src), 'save', 'the list saves something');
+  want(html.includes("if(!r || !sc || !sc.offsetParent) return;"), 'blow', 'a strike replayed in the Tome flies its blow at a foe not on screen');
+  want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{') && html.includes('.skPract{'), 'css', 'the rows are not styled');
+  want(/  practise\(key\)\{ UI\.go\('s-train'\); Train\.startPool\(key\); \},/.test(html), 'practise', 'practising a topic does not open training on it');
+  return checks;
+})();
+
+/* Call the moves: a Tome replay played as a quiz. Before each beat the knight
+   calls the next move from three; the right one plays it, a wrong one is
+   struck out and the beat waits; the end counts the moves called first try. */
+const skillCallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const SkillBook = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const gl = html.slice(html.indexOf('  GO:{blow:'), html.indexOf('\n', html.indexOf('  GO:{blow:')));
+  const GO = new Function('return {' + gl.trim().replace(/,$/, '') + '}.GO')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('call the moves', key, msg); };
+  // a small page: buttons are read back off the html written into the box
+  const el = id => { const e = { id, hidden: false, _h: '', btns: [], textContent: '' };
+    Object.defineProperty(e, 'innerHTML', { get: () => e._h, set: v => { e._h = v; e.btns = [...v.matchAll(/<button class="skCallB" data-ok="(\d)">([^<]*)<\/button>/g)].map(m => ({ dataset: { ok: m[1] }, textContent: m[2], disabled: false, cls: [], classList: { add: c => 0 } })); e.btns.forEach(b => { b.classList = { add: c => b.cls.push(c) }; }); } });
+    e.querySelectorAll = () => e.btns; return e; };
+  let page = {};
+  const doc = { getElementById: id => page[id] || null, createElement: () => (page.skillStage = el('skillStage')) };
+  const sounds = [];
+  const Sfx = { play: (...a) => sounds.push(a) };
+  const Strike = { GO, KINDS: { power: 'x' }, run: null,
+    panel(q) { this.run = q.B ? { B: q.B, i: 0, busy: false, quick: false } : null; return '<div class="strike"></div>'; },
+    mount() {},
+    say() { const r = this.run; if (r.onSay) r.onSay(r.B[r.i + 1]); },
+    draw() { this.say(); },
+    next() { const r = this.run; if (r.busy) return; if (r.i >= r.B.length - 1) { r.i = 0; this.draw(); return; } r.i++; r.busy = true; this.say(); r.busy = false; this.draw(); } };
+  let nextQ = null;
+  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Sfx', src + ';return SkillBook;')(
+    { t: 1 }, Strike, [], {}, { s: { topicStats: {} } }, () => nextQ, doc, Sfx);
+  // labels are the step button's words without the arrow
+  want(B.label('torch') === 'Next torch' && B.label('blow') === 'Final blow' && B.label('strike') === 'Strike' && B.label('nonesuch') === 'Strike', 'label', 'a move is not named as its step button names it');
+  const acts = Object.keys(GO).concat(['strike']);
+  const R = (() => { let x = 11; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  const all = new Set([...Object.values(GO), 'Strike ▶'].map(x => x.replace(/ ▶$/, '')));
+  for (let round = 0; round < 3000; round++) {
+    const n = 2 + Math.floor(R() * 6), pool = acts.slice(0, 1 + Math.floor(R() * acts.length));
+    const Bs = [{ act: 'line' }, ...Array.from({ length: n - 1 }, () => ({ act: R() < 0.3 ? 'strike' : pool[Math.floor(R() * pool.length)] }))];
+    const nx = Bs[1 + Math.floor(R() * (n - 1))], right = B.label(nx.act), o = B.options(Bs, right);
+    const own = [...new Set(Bs.slice(1).map(b => B.label(b.act)))].filter(x => x !== right);
+    want(o.length === 3 && new Set(o).size === 3, 'three', `round ${round}: ${o.length} choices, or one twice: ${o.join(' / ')}`);
+    want(o.filter(x => x === right).length === 1, 'right', `round ${round}: the right move ${right} is not among ${o.join(' / ')} once`);
+    want(o.every(x => all.has(x) && !/▶/.test(x)), 'names', `round ${round}: a choice is no move's name: ${o.join(' / ')}`);
+    const wrong = o.filter(x => x !== right);
+    want(wrong.filter(x => own.includes(x)).length === Math.min(2, own.length), 'own', `round ${round}: the wrong choices ${wrong.join(' / ')} pass over this strike's own moves ${own.join(' / ')}`);
+  }
+  // the order of the choices is not fixed: the right one is not always first
+  const at = new Set(); for (let i = 0; i < 60; i++) at.add(B.options([{ act: 'line' }, { act: 'torch' }, { act: 'rally' }, { act: 'blow' }], 'Rally').indexOf('Rally'));
+  want(at.size === 3, 'mixed', `the right choice only ever stands at ${[...at].join(', ')}`);
+  // play offers the quiz only when the strike plays as beats, and more than one
+  for (const [Bs, has] of [[null, false], [[{ act: 'blow' }], false], [[{ act: 'line' }, { act: 'blow' }], true]]) {
+    page = {}; nextQ = { q: 'Q', strike: { kind: 'power' }, B: Bs };
+    B.play('t', null);
+    want(page.skillStage.innerHTML.includes('id="skCallGo"') === has && page.skillStage.innerHTML.includes('id="skCall" hidden') === has, 'offer', `a strike of ${Bs ? Bs.length : 'no'} beats ${has ? 'does not offer' : 'offers'} Call the moves`);
+  }
+  Strike.run = null; want(B.call() === false, 'none', 'Call the moves starts with no strike playing');
+  // whole quizzes, with misses at random
+  for (let round = 0; round < 400; round++) {
+    const n = 2 + Math.floor(R() * 6);
+    const Bs = [{ act: 'line' }, ...Array.from({ length: n - 2 }, () => ({ act: acts[Math.floor(R() * acts.length)] })), { act: 'blow' }];
+    page = { skCall: el('skCall'), skGo: el('skGo'), skCallGo: el('skCallGo') }; page.skCall.hidden = true;
+    Strike.run = { B: Bs, i: R() < 0.5 ? n - 1 : 0, busy: false, quick: R() < 0.2 };
+    const r = Strike.run;
+    want(B.call() === true && r.i === 0 && r.quick === false && page.skCallGo.hidden === true && page.skCall.hidden === false, 'start', `round ${round}: the quiz does not start from the first beat, or keeps its button`);
+    let first = 0, beats = 0;
+    for (const again of [false, true]) {
+      first = 0; beats = 0;
+      for (let guard = 0; r.i < Bs.length - 1; guard++) {
+        if (guard > 40) { want(false, 'stuck', `round ${round}: the quiz never reaches its end`); break; }
+        const box = page.skCall, bs = box.btns, i0 = r.i;
+        want(page.skGo.hidden === true && bs.length === 3 && bs.filter(b => b.dataset.ok === '1').length === 1, 'shown', `round ${round}: beat ${r.i + 1} shows ${bs.length} choices, or the step button`);
+        want(bs.find(b => b.dataset.ok === '1').textContent === B.label(Bs[r.i + 1].act), 'which', `round ${round}: the marked choice is not the next move ${B.label(Bs[r.i + 1].act)}`);
+        let slip = false;
+        for (const b of bs.filter(b => b.dataset.ok === '0')) if (R() < 0.35) {
+          const s0 = sounds.length; B.pick(r, b); slip = true;
+          want(r.i === i0 && b.disabled && b.cls.includes('miss') && b.textContent.startsWith('✗ ') && sounds.length === s0 + 1, 'miss', `round ${round}: a wrong call moves on, or is not struck out`);
+          B.pick(r, b); want(r.i === i0 && sounds.length === s0 + 1, 'twice', `round ${round}: a struck-out choice can be called again`);
+        }
+        r.busy = true; B.pick(r, bs.find(b => b.dataset.ok === '1')); want(r.i === i0, 'busy', `round ${round}: a call lands while a beat still plays`); r.busy = false;
+        B.pick(r, bs.find(b => b.dataset.ok === '1'));
+        want(r.i === i0 + 1, 'step', `round ${round}: the right call does not play the next beat`);
+        beats++; if (!slip) first++;
+      }
+      const end = page.skCall.innerHTML;
+      want(page.skGo.hidden === false && end.includes(`🎯 You called ${first} of ${beats} move${beats > 1 ? 's' : ''} first try${first === beats ? '. Flawless!' : '.'}</div>`) && beats === Bs.length - 1, 'end', `round ${round}: the end reads ${end} for ${first} of ${beats}`);
+      if (!again) Strike.next();   // Again: the count starts over
+    }
+  }
+  // Skill Trial: five learned skills, none twice, called one after another and summed
+  {
+    const STR = new Function(html.slice(html.indexOf('const STRANDS = ['), html.indexOf('];', html.indexOf('const STRANDS = [')) + 2) + ';return STRANDS;')();
+    const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+    const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+    const G = { s: { topicStats: {} } }, P = { d: { motion: true } };
+    const S2 = Object.assign({}, Strike, { KINDS, run: null, panel(q, ok) { this.run = { B: [{ act: 'line' }, ...Array.from({ length: 1 + q.k.length % 4 }, (_, i) => ({ act: ['torch', 'rally', 'strike', 'march'][i] })), { act: 'blow' }], i: 0, busy: false, quick: false, key: q.k }; page.skCall = el('skCall'); page.skGo = el('skGo'); page.skCallGo = el('skCallGo'); return '<div class="strike"></div>'; } });
+    const T = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Sfx', 'Prefs', src + ';return SkillBook;')(
+      GEN, S2, STR, {}, G, k => ({ q: 'Q ' + k, k, key: k, strike: { kind: 'power' } }), doc, Sfx, P);
+    const keys = Object.keys(GEN);
+    for (const n of [0, 2, 3, 4, 9, keys.length]) {
+      G.s.topicStats = {}; keys.slice(0, n).forEach(k => { G.s.topicStats[k] = { seen: 1, c: 1 }; });
+      const h = T.html(), offered = h.includes('id="skTrial"');
+      want(offered === (n >= 3), 'trial offer', `with ${n} topics met the trial is ${offered ? '' : 'not '}offered`);
+      if (offered) want(h.includes(`call every move of ${Math.min(5, n)} skills you have learned</button>`), 'trial offer', `with ${n} topics met the trial names the wrong count`);
+      P.d.motion = false; want(!T.html().includes('id="skTrial"'), 'trial still', 'with strikes still, the trial is offered'); P.d.motion = true;
+      if (n < 3) want(T.trial({ after() {} }) === false && T.trialRun === null, 'trial few', `a trial runs on ${n} topics met`);
+    }
+    // topics that share a skill, so a trial must pass over the twin
+    const byName = {}; for (const k of keys) (byName[T.kinds(k).map(x => KINDS[x]).join()] = byName[T.kinds(k).map(x => KINDS[x]).join()] || []).push(k);
+    const twins = Object.values(byName).filter(g => g.length > 1).flat();
+    want(twins.length >= 4, 'trial twins', 'no two topics share a skill to test the trial with');
+    for (let round = 0; round < 120; round++) {
+      G.s.topicStats = {}; for (const k of round % 3 === 0 ? twins : keys) if (round % 3 === 0 || R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
+      const met = Object.keys(G.s.topicStats);
+      page = { skillStage: null, skCall: null, skGo: null };
+      const btn = { after: () => {} };
+      const ok = T.trial(btn);
+      if (met.length < 3) { want(ok === false && !T.trialRun, 'trial few', `round ${round}: a trial runs on ${met.length} topics`); continue; }
+      const run = T.trialRun, ks = run.ks;
+      const names = ks.map(k => T.kinds(k).map(x => KINDS[x]).join());
+      want(ok === true && ks.length === Math.min(5, new Set(met.map(k => T.kinds(k).map(x => KINDS[x]).join())).size) && new Set(names).size === ks.length && ks.every(k => met.includes(k)), 'trial pick', `round ${round}: the trial picked ${ks.join(' ')} from ${met.length} met`);
+      let first = 0, moves = 0;
+      for (let at = 0; at < ks.length; at++) {
+        const r = S2.run;
+        want(r && r.key === ks[at] && r.call && r.i === 0 && run.at === at, 'trial step', `round ${round}: skill ${at + 1} is not played as a quiz`);
+        for (let guard = 0; r.i < r.B.length - 1; guard++) {
+          if (guard > 40) { want(false, 'trial stuck', `round ${round}: skill ${at + 1} never reaches its end`); break; }
+          const bs = page.skCall.btns; let slip = false;
+          if (R() < 0.3) { T.pick(r, bs.find(b => b.dataset.ok === '0')); slip = true; }
+          T.pick(r, bs.find(b => b.dataset.ok === '1')); moves++; if (!slip) first++;
+        }
+        const end = page.skCall.innerHTML;
+        if (at < ks.length - 1) {
+          want(end.includes(`id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (${at + 2} of ${ks.length})</button>`) && !end.includes('skTrialEnd'), 'trial next', `round ${round}: skill ${at + 1} ends without the next: ${end}`);
+          // Again on a skill already counted adds nothing
+          if (R() < 0.3) { S2.next(); for (let g = 0; g < 40 && r.i < r.B.length - 1; g++) T.pick(r, page.skCall.btns.find(b => b.dataset.ok === '1')); }
+          want(T.trialNext() === true, 'trial next', `round ${round}: the next skill does not play`);
+        } else {
+          want(end.includes(`id="skTrialEnd">🏆 Skill Trial: ${first} of ${moves} moves called first try, across ${ks.length} skills${first === moves ? '. Flawless!' : '.'}</div>`) && !end.includes('skTrialNext'), 'trial end', `round ${round}: the trial ends ${end} for ${first} of ${moves}`);
+          want(T.trialNext() === false, 'trial end', `round ${round}: the trial goes past its last skill`);
+        }
+      }
+      // a row tapped ends the trial
+      T.play(met[0], btn); want(T.trialRun === null, 'trial left', `round ${round}: a row tapped keeps the trial going`);
+    }
+  }
+  // a stale run cannot be called into
+  const old = Strike.run; Strike.run = { B: [{ act: 'line' }, { act: 'blow' }], i: 0, busy: false }; const i0 = old.i;
+  B.pick(old, { dataset: { ok: '1' }, disabled: false }); want(old.i === i0, 'stale', 'a call on a strike no longer shown plays it');
+  // the strike hands each line to the quiz
+  const say = html.slice(html.indexOf('  say(){\n    const r=this.run, b=r.B[r.i]'), html.indexOf('  // one tap: the next beat'));
+  want(/if\(r\.onSay\) r\.onSay\(nx\);/.test(say), 'hook', 'the strike does not hand each step to the quiz');
+  for (const c of ['.skCallGo{', '.skCallB{', '.skCallB.miss{', '.skCallEnd{']) want(html.includes(c), 'css', `${c} is not styled`);
+  return checks;
+})();
+
+/* Knight-skill titles: Armsmaster for 25 skills learned, Seasoned Blade for
+   10 seasoned, Master of Arms for every one, each read off the Tome's own
+   count, counted on the titles page, and kept at the end of the list. */
+const skillTitleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = (a, end) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(end, i) + end.length); };
+  const tsrc = cut('const TITLES = [', '\n];\n'), wsrc = cut('const TitleWay = {', '\n};\n'), bsrc = cut('const SkillBook = {', '\n};\n');
+  const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+  const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+  const STRANDS = new Function(cut('const STRANDS = [', '];') + ';return STRANDS;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('skill titles', key, msg); };
+  const Game = { s: { topicStats: {}, titles: {}, stats: {}, cleared: {} } };
+  const mk = withBook => new Function('REALMS', 'Mastery', 'Grade', 'TOPIC_LABEL', 'GEN', 'STRANDS', 'Strike', 'Game', 'document',
+    (withBook ? bsrc : '') + tsrc + wsrc + ';return [TITLES, TitleWay' + (withBook ? ', SkillBook' : '') + '];')(
+    [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
+  const [T, W, B] = mk(true);
+  const by = id => T.find(t => t.id === id);
+  want(T.slice(-3).map(t => t.id).join() === 'arms25,season10,arms', 'end', 'the skill titles are not the last three, so a save code would read them wrong');
+  const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  for (let round = 0; round < 400; round++) {
+    const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
+    for (const k of keys) if (R() < p) ts[k] = { seen: 1 + Math.floor(R() * 4), c: R() < q ? 4 + Math.floor(R() * 4) : Math.floor(R() * 4) };
+    Game.s.topicStats = ts; Game.s.titles = {};
+    const k = B.tally();
+    want(by('arms25').t(Game.s) === (k.got >= 25) && by('season10').t(Game.s) === (k.sea >= 10) && by('arms').t(Game.s) === (k.got === k.all), 'earned', `round ${round}: ${JSON.stringify(k)} earns ${['arms25', 'season10', 'arms'].map(i => i + ' ' + by(i).t(Game.s))}`);
+    const a = W.of(by('arms25'), Game.s), sb = W.of(by('season10'), Game.s), m = W.of(by('arms'), Game.s);
+    want(a.n === Math.min(25, k.got) && a.of === 25 && sb.n === Math.min(10, k.sea) && sb.of === 10 && m.n === k.got && m.of === k.all, 'count', `round ${round}: counts ${JSON.stringify([a, sb, m])} for ${JSON.stringify(k)}`);
+    for (const t of [by('arms25'), by('season10'), by('arms')]) {
+      const w = W.of(t, Game.s), md = W.medal(t, Game.s);
+      want(md.includes(`<span class="tway">${w.n}/${w.of}</span>`) && md.includes(t.nm) && md.includes(t.ds), 'medal', `round ${round}: ${t.id} reads ${md}`);
+      const got = W.medal(t, Object.assign({}, Game.s, { titles: { [t.id]: 1 } }));
+      want(!got.includes('tway') && got.includes(t.ic), 'got', `round ${round}: earned ${t.id} still counts`);
+    }
+  }
+  // all of one knight's skills: every title earned, Master of Arms full
+  Game.s.topicStats = Object.fromEntries(keys.map(k => [k, { seen: 1, c: 5 }]));
+  const k = B.tally();
+  want(k.got === k.all && k.all >= 80 && by('arms').t(Game.s) && by('season10').t(Game.s) && by('arms25').t(Game.s), 'all', `every topic met earns ${JSON.stringify(k)}`);
+  // a fresh knight earns none; without the Tome the count is nothing, not an error
+  Game.s.topicStats = {};
+  want(!by('arms25').t(Game.s) && !by('season10').t(Game.s) && !by('arms').t(Game.s), 'fresh', 'a fresh knight earns a skill title');
+  const [T2, W2] = mk(false);
+  const s2 = W2.skills();
+  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
   return checks;
 })();
 const sealFoldNotes = (() => {
@@ -23674,15 +24002,260 @@ const strikeNotes = (() => {
     want(html.includes('🥾 The Long Walk') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === wq.ex, wkey, 'the panel does not take the walk');
   }
   want(seenWalks.size === 5, 'walk', `the walk met only ${[...seenWalks].join(' ')}`);
+  // 2×2 systems as the Matched Ranks, solved again by the inverse matrix
+  let rankRounds2 = 0;
+  const seenRanks2 = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '');
+    const mq = GEN.solve2(1 + i % 3), mkey = `ranks2#${i}`, ms = mq.strike;
+    rankRounds2++;
+    want(ms && ms.kind === 'sys2', mkey, 'the 2×2 system musters no ranks');
+    if (!ms) continue;
+    const { a, b, c, e, p, q } = ms, nm = x => String(x).replace('-', '−'), D = a * e - b * c;
+    // (x, y) = A⁻¹(p, q), with A⁻¹ = (1/D)[e, −b; −c, a]
+    const x = (e * p - b * q) / D, y = (-c * p + a * q) / D;
+    want(D !== 0 && Number.isInteger(x) && Number.isInteger(y) && a * x + b * y === p && c * x + e * y === q, mkey, 'the inverse does not solve the system in whole numbers');
+    const tx = (k, v) => `${k === 1 ? '' : k === -1 ? '−' : nm(k)}${v}`, row = (u, v, w) => `${tx(u, 'x')} ${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}y = ${nm(w)}`;
+    // which multiple cancels x, as a person would choose it
+    const [cy, r, way] = c % a === 0 ? [e - (c / a) * b, q - (c / a) * p, 'second'] : a % c === 0 ? [b - (a / c) * e, p - (a / c) * q, 'first'] : [c * b - a * e, c * p - a * q, 'both'];
+    want(cy * y === r, mkey, `${cy}y = ${r} does not hold at y = ${y}`);
+    seenRanks2.add(way);
+    want(flat(mq.q) === `${row(a, b, p)} | ${row(c, e, q)}` && flat(mq.a) === `x = ${nm(x)}, y = ${nm(y)}`, mkey, `the riddle is ${flat(mq.q)} = ${flat(mq.a)}, the ranks give x = ${x}, y = ${y}`);
+    const by = b * y;
+    const wantB = [`${row(a, b, p)},  ${row(c, e, q)}`, `${tx(cy, 'y')} = ${nm(r)}`, `y = ${nm(y)}`, `y = ${nm(y)},  ${tx(a, 'x')} ${by < 0 ? '−' : '+'} ${Math.abs(by)} = ${nm(p)}`, `x = ${nm(x)}, y = ${nm(y)}`];
+    const MR = S.matchedRanks(ms);
+    beats += MR.length;
+    want(MR.map(z => z.act).join() === 'line,s2M,s2Y,s2X,blow', mkey, 'the ranks clash out of order');
+    MR.forEach((z, j) => want(S.text(z) === wantB[j], mkey, `the ${z.act} reads ${S.text(z)}, worked again it is ${wantB[j]}`));
+    want(MR[2].cap === `y stands alone: y = ${nm(y)}.` && MR[3].cap === `Carry y back: x = ${nm(x)}.`, mkey, 'a ranks caption names another value');
+    MR.forEach(z => { longest = Math.max(longest, z.cap.length); want(z.cap.length <= 40 && z.why.length > 20, mkey, `the ${z.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ms, ex: mq.ex }, true, false);
+    want(html.includes('⚔️ Matched Ranks') && S.run.B.map(z => S.text(z)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === mq.ex, mkey, 'the panel does not match the ranks');
+  }
+  want(seenRanks2.size === 3, 'ranks2', `the ranks were matched only by ${[...seenRanks2].join(' ')}`);
+  // linear independence as the Two Riders, the follower found again from the second entries
+  let riderRounds2 = 0;
+  const seenRiders = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<[^>]+>/g, '');
+    const lq = GEN.rank(1 + i % 3), lkey = `riders#${i}`, ls = lq.strike;
+    riderRounds2++;
+    want(ls && ls.kind === 'li', lkey, 'the independence riddle sends no riders');
+    if (!ls) continue;
+    const [a, b] = ls.c1, [c, d] = ls.c2, nm = x => String(x).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v);
+    // dependent when one whole number k sends col 1 onto col 2 in both entries, read from the second entry
+    const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), g = gd(d, b) * (b < 0 ? -1 : 1), kf = [d / g, b / g], dep = c * kf[1] === kf[0] * a, det = a * d - c * b;
+    const ks = kf[1] === 1 ? nm(kf[0]) : `${nm(kf[0])}/${kf[1]}`;
+    want(dep === (det === 0), lkey, `a follower k = ${ks} and det = ${det} disagree`);
+    seenRiders.add(dep ? `no${Math.sign(kf[0])}` : 'yes');
+    want(flat(lq.a).startsWith(dep ? 'No' : 'Yes') && /linearly independent\?$/.test(flat(lq.q)), lkey, `the riddle answers ${flat(lq.a)}`);
+    const wantB = [`col 1 = (${nm(a)}, ${nm(b)}),  col 2 = (${nm(c)}, ${nm(d)})`, `det = ${nm(a)} × ${P(d)} − ${P(c)} × ${P(b)} = ${nm(det)}`,
+      ...(dep ? [`col 2 = ${ks === '1' ? '' : ks === '−1' ? '−' : ks + ' × '}col 1`] : []), dep ? 'No' : 'Yes'];
+    const TR = S.twoRiders(ls);
+    beats += TR.length;
+    want(TR.map(x => x.act).join() === ['line', 'liD', ...(dep ? ['liK'] : []), 'blow'].join(), lkey, 'the riders ride out of order');
+    TR.forEach((x, j) => want(S.text(x) === wantB[j], lkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TR[1].cap === `Cross the blades: det = ${nm(det)}.` && TR[TR.length - 1].cap === (dep ? 'One way only, strike home!' : 'Two ways, strike home!'), lkey, 'a rider caption heads the wrong way');
+    TR.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, lkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ls, ex: lq.ex }, true, false);
+    want(html.includes('🐎 Two Riders') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === lq.ex, lkey, 'the panel does not send the riders');
+  }
+  want(seenRiders.size === 3, 'riders', `the riders met only ${[...seenRiders].join(' ')}`);
+  // critical points as Level Ground, the roots found again from the spread-out slope
+  let groundRounds = 0;
+  const seenGround = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '');
+    const gq = GEN.critical(1 + i % 3), gkey = `ground#${i}`, gs = gq.strike;
+    groundRounds++;
+    want(gs && gs.kind === 'crit', gkey, 'the critical point riddle finds no ground');
+    if (!gs) continue;
+    const { a, b } = gs, nm = x => String(x).replace('-', '−'), br = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+    // f′ spread out is 3x² − 3(a + b)x + 3ab; its roots by the quadratic formula
+    const A = 3, B = -3 * (a + b), C = 3 * a * b, disc = B * B - 4 * A * C, lo = (-B - Math.sqrt(disc)) / (2 * A), hi = (-B + Math.sqrt(disc)) / (2 * A);
+    want(lo === a && hi === b && a < b, gkey, `the roots ${lo} and ${hi} are not ${a} and ${b}`);
+    seenGround.add(`${Math.sign(a)}${Math.sign(b)}`);
+    want(flat(gq.q) === `f′(x) = 3${br(a)}${br(b)} | Where are the critical points?` && flat(gq.a) === `x = ${nm(lo)} and x = ${nm(hi)}`, gkey, `the riddle is ${flat(gq.q)} = ${flat(gq.a)}`);
+    const wantB = [`f′(x) = 3${br(a)}${br(b)}`, '3 ≠ 0', `${br(a).slice(1, -1)} = 0,  x = ${nm(lo)}`, `${br(b).slice(1, -1)} = 0,  x = ${nm(hi)}`, `x = ${nm(lo)} and x = ${nm(hi)}`];
+    const LG = S.levelGround(gs);
+    beats += LG.length;
+    want(LG.map(x => x.act).join() === 'line,crT,crA,crB,blow', gkey, 'the ground is found out of order');
+    LG.forEach((x, j) => want(S.text(x) === wantB[j], gkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(LG[2].cap === `First bracket falls: x = ${nm(lo)}.` && LG[3].cap === `Second bracket falls: x = ${nm(hi)}.`, gkey, 'a ground caption names another x');
+    LG.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, gkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: gs, ex: gq.ex }, true, false);
+    want(html.includes('⛳ Level Ground') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === gq.ex, gkey, 'the panel does not find the ground');
+  }
+  want(seenGround.size === 3, 'ground', `the ground met only ${[...seenGround].join(' ')}`);
+  // the area under x² as the Third Field, measured again by a fine Riemann sum
+  let fieldRounds = 0;
+  const seenField = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+    const fq = GEN.area(), fkey = `field#${i}`, fs = fq.strike;
+    fieldRounds++;
+    want(fs && fs.kind === 'area', fkey, 'the area riddle finds no field');
+    if (!fs) continue;
+    const { a } = fs, SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+    // midpoint sums of x² over 0..a, 20000 slices
+    let sum = 0;
+    const n = 20000, dx = a / n;
+    for (let j = 0; j < n; j++) sum += ((j + .5) * dx) ** 2 * dx;
+    const c = a * a * a, ans = c % 3 === 0 ? String(c / 3) : `${c}/3`;
+    want(Math.abs(sum - c / 3) < 1e-6 && Math.abs(sum - ans.split('/').reduce((p, q) => p / q)) < 1e-6, fkey, `the field sums to ${sum}, not ${ans}`);
+    seenField.add(a);
+    want(flat(fq.q) === `Area between y = x² and the x-axis from 0 to ${a}?` && flat(fq.a) === ans, fkey, `the riddle is ${flat(fq.q)} = ${flat(fq.a)}`);
+    const wantB = [`∫₀${SUPS[a]} x² dx`, 'F(x) = x³/3', `F(${a}) − F(0) = ${a}³/3 − 0`, `${a}³ = ${c}`, ans];
+    const TF = S.thirdField(fs);
+    beats += TF.length;
+    want(TF.map(x => x.act).join() === 'line,arR,arE,arC,blow', fkey, 'the field is measured out of order');
+    TF.forEach((x, j) => want(S.text(x) === wantB[j], fkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(TF[3].cap === `${a} cubed is ${c}.`, fkey, 'the cube caption names another number');
+    TF.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, fkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: fs, ex: fq.ex }, true, false);
+    want(html.includes('🌾 The Third Field') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === fq.ex, fkey, 'the panel does not find the field');
+  }
+  want(seenField.size === 3, 'field', `the field met only ${[...seenField].join(' ')}`);
+  // the 2×2 inverse as Sound the Retreat: the blow divided out must undo A
+  let retreatRounds = 0;
+  const seenRetreat = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const vq = GEN.inv2(), vkey = `retreat#${i}`, vs = vq.strike;
+    retreatRounds++;
+    want(vs && vs.kind === 'inv', vkey, 'the inverse riddle sounds no retreat');
+    if (!vs) continue;
+    const { m: [[a, b], [c, d]], det } = vs, nm = x => String(x).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v), sq = M => `[${M.map(nm).join(', ').replace(/^(.*?, .*?), /, '$1; ')}]`;
+    want(det === a * d - b * c && det !== 0, vkey, `the weight ${det} is not ad − bc`);
+    seenRetreat.add(Math.sign(det));
+    const W = S.retreat(vs);
+    beats += W.length;
+    want(W.map(x => x.act).join() === 'line,ivD,ivS,ivF,blow', vkey, 'the retreat sounds out of order');
+    // read the blow's matrix back, divide by its divisor, and multiply against A
+    const last = W[W.length - 1], M = last.toks.filter(k => k.row === 'A').map(k => +k.t.replace('−', '-')), dv = +last.toks.find(k => k.k === 'dv').t.replace(/[÷() ]/g, '').replace('−', '-');
+    const X = M.map(v => v / dv), I = [X[0] * a + X[1] * c, X[0] * b + X[1] * d, X[2] * a + X[3] * c, X[2] * b + X[3] * d];
+    want(I.every((v, j) => Math.abs(v - (j === 0 || j === 3 ? 1 : 0)) < 1e-9), vkey, `the retreat times A is ${I.join(', ')}, not the identity`);
+    const wantB = [`${sq([a, b, c, d])}⁻¹`, `det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${nm(det)}`, sq([d, b, c, a]), sq([d, -b, -c, a]), `${sq([d, -b, -c, a])} ÷ ${P(det)}`];
+    W.forEach((x, j) => want(S.text(x) === wantB[j], vkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(W[1].cap === `Weigh it: det = ${nm(det)}.` && W[2].cap === `Swap the diagonal: ${nm(a)} and ${nm(d)}.` && W[3].cap === `Flip the other two: ${nm(-b)} and ${nm(-c)}.`, vkey, 'a retreat caption names another number');
+    W.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, vkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: vs, ex: vq.ex }, true, false);
+    want(html.includes('🔁 Sound the Retreat') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === vq.ex, vkey, 'the panel does not sound the retreat');
+  }
+  want(seenRetreat.size === 2, 'retreat', `the retreat met only ${[...seenRetreat].join(' ')}`);
+  // triangular eigenvalues as the Diagonal Watch, found again from the trace and determinant
+  let watchRounds = 0;
+  const seenWatch = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const eq = GEN.eigen2(), ekey = `watch#${i}`, es = eq.strike;
+    watchRounds++;
+    want(es && es.kind === 'eig2', ekey, 'the eigenvalue riddle sets no watch');
+    if (!es) continue;
+    const { l1, l2, b } = es, nm = x => String(x).replace('-', '−'), f = l => `(${nm(l)} − λ)`;
+    // λ² − (trace)λ + det = 0, solved by the quadratic formula
+    const tr = l1 + l2, dt = l1 * l2 - b * 0, disc = tr * tr - 4 * dt, lo = (tr - Math.sqrt(disc)) / 2, hi = (tr + Math.sqrt(disc)) / 2;
+    want(lo === Math.min(l1, l2) && hi === Math.max(l1, l2) && l1 !== l2, ekey, `the roots ${lo} and ${hi} are not ${l1} and ${l2}`);
+    seenWatch.add(`${Math.sign(l1)}${Math.sign(l2)}`);
+    want(flat(eq.q) === `Eigenvalues of ${nm(l1)} 0 ${b} ${nm(l2)} ?` && eq.a === `${nm(lo)} and ${nm(hi)}`, ekey, `the riddle is ${flat(eq.q)} = ${eq.a}`);
+    const wantB = [`[${nm(l1)}, ${b}; 0, ${nm(l2)}]`, `det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, `${f(l1)}${f(l2)} = 0`, `${nm(l1)} − λ = 0,  λ = ${nm(l1)}`, `${nm(l2)} − λ = 0,  λ = ${nm(l2)}`, `${nm(lo)} and ${nm(hi)}`];
+    const DW = S.diagonalWatch(es);
+    beats += DW.length;
+    want(DW.map(x => x.act).join() === 'line,egL,egZ,egA,egB,blow', ekey, 'the watch is set out of order');
+    DW.forEach((x, j) => want(S.text(x) === wantB[j], ekey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(DW[2].cap === `The ${b} meets a 0 and falls.` && DW[3].cap === `First guard stands: λ = ${nm(l1)}.` && DW[4].cap === `Second guard stands: λ = ${nm(l2)}.`, ekey, 'a watch caption names another number');
+    DW.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ekey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: es, ex: eq.ex }, true, false);
+    want(html.includes('⚓ Diagonal Watch') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === eq.ex, ekey, 'the panel does not set the watch');
+  }
+  want(seenWatch.size >= 4, 'watch', `the watch met only ${[...seenWatch].join(' ')}`);
+  // a partial derivative as the Frozen Rider, its slope in x nudged out numerically with y held still
+  let frozenRounds = 0;
+  const seenFrozen = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const flat = h => h.replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '');
+    const pq = GEN.partial(), pkey = `frozen#${i}`, ps = pq.strike;
+    frozenRounds++;
+    want(ps && ps.kind === 'pdx', pkey, 'the partial riddle freezes no rider');
+    if (!ps) continue;
+    const { a, c } = ps, sg = c < 0 ? '−' : '+', ac = Math.abs(c), L = v => (ac === 1 ? '' : ac) + v;
+    // ∂f/∂x of a x² y + c x y³ is 2a x y + c y³: nudge x with y held still and compare
+    for (const [x, y] of [[1.3, -0.7], [-2.1, 1.6], [0.4, 2.2]]) {
+      const F = X => a * X * X * y + c * X * y ** 3, h = 1e-5, num = (F(x + h) - F(x - h)) / (2 * h);
+      want(Math.abs(num - (2 * a * x * y + c * y ** 3)) < 1e-5, pkey, `the slope at (${x}, ${y}) is ${num}, not ${2 * a * x * y + c * y ** 3}`);
+    }
+    seenFrozen.add(`${sg}${ac === 1 ? 1 : 'n'}`);
+    want(flat(pq.q) === `f(x,y) = ${a}x²y ${sg} ${L('xy³')} | ∂f/∂x = ?` && pq.a === `${2 * a}xy ${sg} ${L('y³')}`, pkey, `the riddle is ${flat(pq.q)} = ${pq.a}`);
+    const wantB = [`f(x, y) = ${a}x²y ${sg} ${L('xy³')}`, `(${a}y)·x² ${sg} (${L('y³')})·x`, `${a}x²y → ${2 * a}xy`, `${L('xy³')} → ${L('y³')}`, `${2 * a}xy ${sg} ${L('y³')}`];
+    const FR = S.frozenRider(ps);
+    beats += FR.length;
+    want(FR.map(x => x.act).join() === 'line,frZ,frA,frB,blow', pkey, 'the rider is struck out of order');
+    FR.forEach((x, j) => want(S.text(x) === wantB[j], pkey, `the ${x.act} reads ${S.text(x)}, worked again it is ${wantB[j]}`));
+    want(FR[2].cap === `The 2 strikes: ${a}x² → ${2 * a}x.`, pkey, 'the strike caption names another number');
+    FR.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, pkey, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: ps, ex: pq.ex }, true, false);
+    want(html.includes('🧊 The Frozen Rider') && S.run.B.map(x => S.text(x)).join('|') === wantB.join('|') && S.run.B[S.run.B.length - 1].why === pq.ex, pkey, 'the panel does not freeze the rider');
+  }
+  want(seenFrozen.size === 4, 'frozen', `the rider met only ${[...seenFrozen].join(' ')}`);
+  // A seasoned strike: a topic struck true more than three times opens on its
+  // final blow, which flies at once, with the whole strike one tap away; a miss,
+  // an early meeting, a riddle with no topic and a still panel play it all.
+  let seasonRounds = 0;
+  {
+    const els = {}, el = id => els[id] || (els[id] = { textContent: '', innerHTML: '', classList: { toggle() {} }, setAttribute() {} });
+    const S2 = new Function('env', 'document', mathPart + ';const Prefs={d:{get motion(){ return env.motion; }}};' + body + ';return Strike;')(env, { getElementById: el });
+    const st = { key: 'powerRule', strike: { kind: 'power', t: [[6, 2], [3, 1], [0, 0]] }, ex: 'Bring the power down.' };
+    for (const c of [undefined, 0, 1, 3, 4, 9]) for (const ok of [true, false]) {
+      seasonRounds++;
+      env.motion = true;
+      S2.panel(st, ok, false, c);
+      const r = S2.run, n = r.B.length, quick = ok && c > 3;
+      want(r.quick === quick && r.i === (quick ? n - 1 : 0), 'season', `struck true ${c} times (${ok ? 'right' : 'wrong'}), the strike opens on beat ${r.i + 1} of ${n}`);
+      S2.say();
+      want(els.skN.textContent === (quick ? '⚡ final blow' : `1 of ${n}`) && els.skGo.textContent === (quick ? 'Watch it all ↺' : S2.GO[r.B[1].act] || 'Strike ▶'), 'season', `the counter or step button reads ${els.skN.textContent} / ${els.skGo.textContent}`);
+      if (quick) {
+        S2.next();
+        want(r.i === 0 && !r.quick && els.skN.textContent === `1 of ${n}` && els.skGo.textContent === (S2.GO[r.B[1].act] || 'Strike ▶'), 'season', 'watching it all does not start the strike from its first beat');
+        r.i = n - 1; S2.say();
+        want(els.skGo.textContent === 'Again ↺', 'season', 'once watched whole, the last beat does not offer it again');
+      }
+      env.motion = false;
+      want(S2.panel(st, ok, false, c).includes('class="strike still"') && S2.run === null, 'season', 'with motion off, a seasoned strike is not drawn still and whole');
+      env.motion = true;
+    }
+    S2.panel(st, true, true, 9);
+    want(S2.run === null, 'season', 'a ladder step plays a seasoned strike');
+    // the count is the topic's own right answers, read by the answer panel
+    want(script.includes('Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +'), 'season', 'the answer panel does not tell the strike how often its topic was struck true');
+    // the tap that comes with letting go of a hold is eaten, and only that one
+    S2.panel(st, false, false, 0);
+    S2.run.eat = Date.now(); S2.next();
+    want(S2.run.i === 0 && !S2.run.eat, 'season', 'the tap that ends a held press steps the strike on');
+    S2.next();
+    want(S2.run.i === 1, 'season', 'after a held press, the next tap does nothing');
+    S2.panel(st, false, false, 0);
+    S2.run.eat = Date.now() - 2000; S2.next();
+    want(S2.run.i === 1, 'season', 'a tap long after a hold is eaten');
+    // held down, the rest plays at four times the speed and the playing beat is sped up too
+    want(body.includes("r.hold=setTimeout(()=>this.rush(), 450)") && body.includes('a.updatePlaybackRate(4)') && body.includes('r && r.fast ? {duration:(o.duration||300)/4}') && body.includes('go.onpointerup=go.onpointerleave=go.onpointercancel=let_'),
+      'season', 'holding the step button does not rush the strike, or letting go does not stop the hold');
+  }
   want(S.panel({ ex: 'Plain.' }, true, false) === '<div>Plain.</div>', 'plain', 'a topic with no strike does not keep its sentence');
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
-  want(ex.includes('Strike.panel(st, ok, inRite)+ rule +') && ex.includes('Strike.mount();'), 'wired', 'the answer panel does not play the strike');
+  want(ex.includes('Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +') && ex.includes('Strike.mount();'), 'wired', 'the answer panel does not play the strike');
   want(script.includes('    strike:p.strike   // the worked answer'), 'wired', 'buildQuestion drops the strike');
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
-  want(!/setInterval|setTimeout/.test(body), 'pace', 'the strike plays itself on a timer');
-  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, flipRounds, wallRounds, temperRounds, guardRounds, shadowRounds, crossRounds3, lengthRounds, comboRounds, doubleRounds, limRounds, gateRounds, endlessRounds, twinStrikeRounds, musterRounds, arcRounds, sandRounds, repeatRounds, scoutRounds, disguiseRounds, notchRounds, steadRounds, lanceRounds, banishRounds, scaleRounds, parallelRounds, wardRounds, honeRounds, compassRounds, duelDRounds, bendRounds, summitRounds, gearRounds, armyRounds, castleRounds, exchangeRounds, shieldSplitRounds, roadRounds, bannerRounds, tileRounds, sweepRounds, portraitRounds, arrowRounds, riderRounds, pavilionRounds, archRounds, ranksRounds, chainRounds2, decreeRounds, arcRounds2, reinRounds, hillRounds, roadRounds2, volleyRounds, steedRounds, bannerRounds2, colourRounds, fairRounds, keyRounds, dirRounds, heraldRounds, walkRounds, beats, longest };
+  // the one timer is the hold, begun by a press and cleared when the press ends
+  want(!/setInterval|setTimeout/.test(body.replace("go.onpointerdown=()=>{ let_(); r.hold=setTimeout(()=>this.rush(), 450); };", '')) && body.includes('const let_=()=>{ clearTimeout(r.hold);'), 'pace', 'the strike plays itself on a timer');
+  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, flipRounds, wallRounds, temperRounds, guardRounds, shadowRounds, crossRounds3, lengthRounds, comboRounds, doubleRounds, limRounds, gateRounds, endlessRounds, twinStrikeRounds, musterRounds, arcRounds, sandRounds, repeatRounds, scoutRounds, disguiseRounds, notchRounds, steadRounds, lanceRounds, banishRounds, scaleRounds, parallelRounds, wardRounds, honeRounds, compassRounds, duelDRounds, bendRounds, summitRounds, gearRounds, armyRounds, castleRounds, exchangeRounds, shieldSplitRounds, roadRounds, bannerRounds, tileRounds, sweepRounds, portraitRounds, arrowRounds, riderRounds, pavilionRounds, archRounds, ranksRounds, chainRounds2, decreeRounds, arcRounds2, reinRounds, hillRounds, roadRounds2, volleyRounds, steedRounds, bannerRounds2, colourRounds, fairRounds, keyRounds, dirRounds, heraldRounds, walkRounds, rankRounds2, riderRounds2, groundRounds, fieldRounds, retreatRounds, watchRounds, frozenRounds, seasonRounds, beats, longest };
 })();
 
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
@@ -43022,6 +43595,9 @@ console.log(`  road folds                ${pad(roadNotes.toLocaleString(), 10)} 
 console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 10)}  (the scratch pad button leaves a strip under the bar, and only while it shows)`);
 console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 10)}  (in a fight the scratch pad is the bar's last chip; the corner button is for practice)`);
 console.log(`  tome fold                 ${pad(tomeFoldNotes.toLocaleString(), 10)}  (the Tome's workshop cards wait behind one counted line; the index, the mix and the lessons stay out)`);
+console.log(`  knight skills             ${pad(skillBookNotes.toLocaleString(), 10)}  (the Tome counts the knight skills learned, locks the ones not met and plays any learned one again)`);
+console.log(`  call the moves            ${pad(skillCallNotes.toLocaleString(), 10)}  (a Tome replay as a quiz: each move called from three before it plays, counted at the end)`);
+console.log(`  skill titles              ${pad(skillTitleNotes.toLocaleString(), 10)}  (Armsmaster, Seasoned Blade and Master of Arms, read off the Tome's count of knight skills)`);
 console.log(`  seal fold                 ${pad(sealFoldNotes.toLocaleString(), 10)}  (the sealed realms past the next fold behind one line that counts and names them; a stone opens it)`);
 console.log(`  road step                 ${pad(roadStepNotes.toLocaleString(), 10)}  (the campaign road's stones 54 apart, enough for a three-line label beside the glowing stone)`);
 console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10)}  (a won fight takes one short row with its name, best grade and gold; the fight to come keeps its card)`);
@@ -49681,7 +50257,7 @@ console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended lengths     ${pad(arcSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the arc length workshop, every line read back off its button and worked again from the curve alone, each length shown checked against a hundred thousand thin steps, exactly one line going wrong at its slip's own line; ${arcSlipNotes.holds.toLocaleString()} lines that hold checked)`);
-console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, ${strikeNotes.flipRounds.toLocaleString()} transposes as the Mirror Ward, ${strikeNotes.wallRounds.toLocaleString()} right angle riddles as the Shield Wall, ${strikeNotes.temperRounds.toLocaleString()} unit vectors as the Temper, ${strikeNotes.guardRounds.toLocaleString()} 3×3 determinants as the Fallen Guard, ${strikeNotes.shadowRounds.toLocaleString()} projections as the Sun Shadow, ${strikeNotes.crossRounds3.toLocaleString()} cross products as Crossed Blades in three, ${strikeNotes.lengthRounds.toLocaleString()} scalar projections as the shadow's length, ${strikeNotes.comboRounds.toLocaleString()} linear combinations as the Banner March, ${strikeNotes.doubleRounds.toLocaleString()} second derivatives as the Double Strike, ${strikeNotes.limRounds.toLocaleString()} polynomial limits as the Siege by Disguise, ${strikeNotes.gateRounds.toLocaleString()} 0/0 limits as the Siege of the gate, ${strikeNotes.endlessRounds.toLocaleString()} limits at infinity as the Endless March, ${strikeNotes.twinStrikeRounds.toLocaleString()} L'Hôpital limits as the Twin Strike, ${strikeNotes.musterRounds.toLocaleString()} geometric series as the Muster, ${strikeNotes.arcRounds.toLocaleString()} angles as the Arc Slash, ${strikeNotes.sandRounds.toLocaleString()} average values as Level the Sand, ${strikeNotes.repeatRounds.toLocaleString()} matrix powers as the Repeat Charge, ${strikeNotes.scoutRounds.toLocaleString()} Euler walks as the Scout Steps, ${strikeNotes.disguiseRounds.toLocaleString()} 2×2 systems by Cramer's Disguise, ${strikeNotes.notchRounds.toLocaleString()} characteristic polynomials as Notch and Crossed Blades, ${strikeNotes.steadRounds.toLocaleString()} eigenvectors as Steadfast, ${strikeNotes.lanceRounds.toLocaleString()} linear approximations as the Lance on the Curve, ${strikeNotes.banishRounds.toLocaleString()} null spaces as the Banish, ${strikeNotes.scaleRounds.toLocaleString()} rank–nullity riddles as the Balance Scale, ${strikeNotes.parallelRounds.toLocaleString()} mean value riddles as the Parallel Lance, ${strikeNotes.wardRounds.toLocaleString()} radii of convergence as the Ward Circle, ${strikeNotes.honeRounds.toLocaleString()} Gram–Schmidt steps as the Hone, ${strikeNotes.compassRounds.toLocaleString()} gradients as the Compass, ${strikeNotes.duelDRounds.toLocaleString()} directional derivatives as the Compass Duel, ${strikeNotes.bendRounds.toLocaleString()} inflection points as the Turning Bend, ${strikeNotes.summitRounds.toLocaleString()} optimisations as the Summit Flag, ${strikeNotes.gearRounds.toLocaleString()} related rates as the Linked Gears, ${strikeNotes.armyRounds.toLocaleString()} growth riddles as the Rising Army, ${strikeNotes.castleRounds.toLocaleString()} logistic riddles as the Castle Wall, ${strikeNotes.exchangeRounds.toLocaleString()} integrations by parts as the Exchange of Arms, ${strikeNotes.shieldSplitRounds.toLocaleString()} partial fractions as the Split Shield, ${strikeNotes.roadRounds.toLocaleString()} improper integrals as the Endless Road, ${strikeNotes.bannerRounds.toLocaleString()} volumes as the Spinning Banner, ${strikeNotes.tileRounds.toLocaleString()} Riemann sums as the Shield Tiles, ${strikeNotes.sweepRounds.toLocaleString()} double integrals as the Two Sweeps, ${strikeNotes.portraitRounds.toLocaleString()} Taylor polynomials as the Portrait, ${strikeNotes.arrowRounds.toLocaleString()} Newton steps as the Tangent Arrow, ${strikeNotes.riderRounds.toLocaleString()} implicit derivatives as the Masked Rider, ${strikeNotes.pavilionRounds.toLocaleString()} trapezoid estimates as the Pavilions, ${strikeNotes.archRounds.toLocaleString()} Simpson estimates as the Stone Arches, ${strikeNotes.ranksRounds.toLocaleString()} separable equations as the Parted Ranks, ${strikeNotes.chainRounds2.toLocaleString()} logarithmic derivatives as the Unchained Power, ${strikeNotes.decreeRounds.toLocaleString()} determinant rules as the Royal Decree, ${strikeNotes.arcRounds2.toLocaleString()} inverse trig derivatives as the Crescent Arc, ${strikeNotes.reinRounds.toLocaleString()} parametric derivatives as the Twin Reins, ${strikeNotes.hillRounds.toLocaleString()} tangent planes as the Shield on the Hill, ${strikeNotes.roadRounds2.toLocaleString()} multivariable chain rules as the Two Roads, ${strikeNotes.volleyRounds.toLocaleString()} quadratic forms as the Volley, ${strikeNotes.steedRounds.toLocaleString()} linear differential equations as the Settling Steed, ${strikeNotes.bannerRounds2.toLocaleString()} Lagrange multipliers as the Aligned Banners, ${strikeNotes.colourRounds.toLocaleString()} changes of basis as the New Colours, ${strikeNotes.fairRounds.toLocaleString()} least-squares lines as the Fair Line, ${strikeNotes.keyRounds.toLocaleString()} diagonalisability riddles as the Two Keys, ${strikeNotes.dirRounds.toLocaleString()} column spaces as the True Directions, ${strikeNotes.heraldRounds.toLocaleString()} transformation matrices as the Two Heralds, ${strikeNotes.walkRounds.toLocaleString()} arc lengths as the Long Walk, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
+console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, ${strikeNotes.flipRounds.toLocaleString()} transposes as the Mirror Ward, ${strikeNotes.wallRounds.toLocaleString()} right angle riddles as the Shield Wall, ${strikeNotes.temperRounds.toLocaleString()} unit vectors as the Temper, ${strikeNotes.guardRounds.toLocaleString()} 3×3 determinants as the Fallen Guard, ${strikeNotes.shadowRounds.toLocaleString()} projections as the Sun Shadow, ${strikeNotes.crossRounds3.toLocaleString()} cross products as Crossed Blades in three, ${strikeNotes.lengthRounds.toLocaleString()} scalar projections as the shadow's length, ${strikeNotes.comboRounds.toLocaleString()} linear combinations as the Banner March, ${strikeNotes.doubleRounds.toLocaleString()} second derivatives as the Double Strike, ${strikeNotes.limRounds.toLocaleString()} polynomial limits as the Siege by Disguise, ${strikeNotes.gateRounds.toLocaleString()} 0/0 limits as the Siege of the gate, ${strikeNotes.endlessRounds.toLocaleString()} limits at infinity as the Endless March, ${strikeNotes.twinStrikeRounds.toLocaleString()} L'Hôpital limits as the Twin Strike, ${strikeNotes.musterRounds.toLocaleString()} geometric series as the Muster, ${strikeNotes.arcRounds.toLocaleString()} angles as the Arc Slash, ${strikeNotes.sandRounds.toLocaleString()} average values as Level the Sand, ${strikeNotes.repeatRounds.toLocaleString()} matrix powers as the Repeat Charge, ${strikeNotes.scoutRounds.toLocaleString()} Euler walks as the Scout Steps, ${strikeNotes.disguiseRounds.toLocaleString()} 2×2 systems by Cramer's Disguise, ${strikeNotes.notchRounds.toLocaleString()} characteristic polynomials as Notch and Crossed Blades, ${strikeNotes.steadRounds.toLocaleString()} eigenvectors as Steadfast, ${strikeNotes.lanceRounds.toLocaleString()} linear approximations as the Lance on the Curve, ${strikeNotes.banishRounds.toLocaleString()} null spaces as the Banish, ${strikeNotes.scaleRounds.toLocaleString()} rank–nullity riddles as the Balance Scale, ${strikeNotes.parallelRounds.toLocaleString()} mean value riddles as the Parallel Lance, ${strikeNotes.wardRounds.toLocaleString()} radii of convergence as the Ward Circle, ${strikeNotes.honeRounds.toLocaleString()} Gram–Schmidt steps as the Hone, ${strikeNotes.compassRounds.toLocaleString()} gradients as the Compass, ${strikeNotes.duelDRounds.toLocaleString()} directional derivatives as the Compass Duel, ${strikeNotes.bendRounds.toLocaleString()} inflection points as the Turning Bend, ${strikeNotes.summitRounds.toLocaleString()} optimisations as the Summit Flag, ${strikeNotes.gearRounds.toLocaleString()} related rates as the Linked Gears, ${strikeNotes.armyRounds.toLocaleString()} growth riddles as the Rising Army, ${strikeNotes.castleRounds.toLocaleString()} logistic riddles as the Castle Wall, ${strikeNotes.exchangeRounds.toLocaleString()} integrations by parts as the Exchange of Arms, ${strikeNotes.shieldSplitRounds.toLocaleString()} partial fractions as the Split Shield, ${strikeNotes.roadRounds.toLocaleString()} improper integrals as the Endless Road, ${strikeNotes.bannerRounds.toLocaleString()} volumes as the Spinning Banner, ${strikeNotes.tileRounds.toLocaleString()} Riemann sums as the Shield Tiles, ${strikeNotes.sweepRounds.toLocaleString()} double integrals as the Two Sweeps, ${strikeNotes.portraitRounds.toLocaleString()} Taylor polynomials as the Portrait, ${strikeNotes.arrowRounds.toLocaleString()} Newton steps as the Tangent Arrow, ${strikeNotes.riderRounds.toLocaleString()} implicit derivatives as the Masked Rider, ${strikeNotes.pavilionRounds.toLocaleString()} trapezoid estimates as the Pavilions, ${strikeNotes.archRounds.toLocaleString()} Simpson estimates as the Stone Arches, ${strikeNotes.ranksRounds.toLocaleString()} separable equations as the Parted Ranks, ${strikeNotes.chainRounds2.toLocaleString()} logarithmic derivatives as the Unchained Power, ${strikeNotes.decreeRounds.toLocaleString()} determinant rules as the Royal Decree, ${strikeNotes.arcRounds2.toLocaleString()} inverse trig derivatives as the Crescent Arc, ${strikeNotes.reinRounds.toLocaleString()} parametric derivatives as the Twin Reins, ${strikeNotes.hillRounds.toLocaleString()} tangent planes as the Shield on the Hill, ${strikeNotes.roadRounds2.toLocaleString()} multivariable chain rules as the Two Roads, ${strikeNotes.volleyRounds.toLocaleString()} quadratic forms as the Volley, ${strikeNotes.steedRounds.toLocaleString()} linear differential equations as the Settling Steed, ${strikeNotes.bannerRounds2.toLocaleString()} Lagrange multipliers as the Aligned Banners, ${strikeNotes.colourRounds.toLocaleString()} changes of basis as the New Colours, ${strikeNotes.fairRounds.toLocaleString()} least-squares lines as the Fair Line, ${strikeNotes.keyRounds.toLocaleString()} diagonalisability riddles as the Two Keys, ${strikeNotes.dirRounds.toLocaleString()} column spaces as the True Directions, ${strikeNotes.heraldRounds.toLocaleString()} transformation matrices as the Two Heralds, ${strikeNotes.walkRounds.toLocaleString()} arc lengths as the Long Walk, ${strikeNotes.rankRounds2.toLocaleString()} 2×2 systems as the Matched Ranks, ${strikeNotes.riderRounds2.toLocaleString()} independence riddles as the Two Riders, ${strikeNotes.groundRounds.toLocaleString()} critical points as Level Ground, ${strikeNotes.fieldRounds.toLocaleString()} areas as the Third Field, ${strikeNotes.retreatRounds.toLocaleString()} inverses as Sound the Retreat, ${strikeNotes.watchRounds.toLocaleString()} eigenvalue riddles as the Diagonal Watch, ${strikeNotes.frozenRounds.toLocaleString()} partial derivatives as the Frozen Rider, ${strikeNotes.seasonRounds} seasoned strikes opening on the final blow, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
