@@ -3082,6 +3082,7 @@ trigDeriv(){
 expLog(){
   const k=R.i(2,7);
   if(R.chance(.5)) return {topic:'Derivative of eˣ',
+    strike:{kind:'exp', k, fn:'e'},
     q:`${frac('d','dx')} e<sup>${k}x</sup> = ?`,
     a:`${k}e<sup>${k}x</sup>`,
     d:[[`e<sup>${k}x</sup>`,`the chain rule was skipped — the inner ${k}x contributes a factor of ${k}`],
@@ -3090,6 +3091,7 @@ expLog(){
        `e<sup>${k}</sup>`],
     ex:`e<sup>u</sup> differentiates to e<sup>u</sup> times u′. With u = ${k}x, u′ = ${k}, so the answer is ${k}e<sup>${k}x</sup>. The exponential is the one function that essentially reproduces itself.`};
   return {topic:'Derivative of ln',
+    strike:{kind:'exp', k, fn:'ln'},
     q:`${frac('d','dx')} ln(${k}x) = ?`,
     a:frac(1,'x'),
     d:[[frac(1,k+'x'),`the chain rule gives ${k} on top, and it cancels the ${k} underneath — leaving 1/x`],
@@ -8896,6 +8898,38 @@ const Strike = {
       {act:'blow', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
     ];
   },
+  /* d/dx e^(kx) or ln(kx) as the Mirror Ward: e to a power meets the mirror
+     and comes back as itself, then the power is struck and clasped in front;
+     ln unwraps to 1 over its inside, the inside's slope is struck on top, and
+     the k's cancel to 1/x. */
+  mirror(s){
+    const {k, fn}=s, iT=k+'x';
+    if(fn==='e'){
+      const e={k:'e', t:'e', cls:'fn'}, ex={k:'ex', t:sup(k)+'ˣ', cls:'pow link'}, oc={k:'oc', t:String(k), cls:'num'};
+      return [
+        {act:'line', toks:[e, ex], cap:'e to a power, with an inside, ' + iT + '.',
+          why:`e${sup(k)}ˣ is e raised to the inside ${iT}. The rule for e to a power, then the chain rule for the inside.`},
+        {act:'mirror', toks:[e, ex], cap:'The mirror: e to a power stays put.',
+          why:'The slope of eᵘ is eᵘ itself: e grows exactly as fast as it stands, so the mirror gives it back whole.'},
+        {act:'inner', hit:'ex', toks:[e, ex, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}], cap:`Strike the power: ${iT} gives ${k}.`,
+          why:`The chain rule: the inside ${iT} is struck to its slope ${k}, which multiplies e${sup(k)}ˣ. It is not brought down as a power would be.`},
+        {act:'clasp', toks:[oc, e, ex], cap:`The ${k} is clasped in front.`, why:`e${sup(k)}ˣ times ${k} is written ${k}e${sup(k)}ˣ.`},
+        {act:'blow', toks:[oc, e, ex], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+      ];
+    }
+    const kc={k:'in1c', t:String(k), cls:'num link'}, kx={k:'in1x', t:'x', cls:'var link'}, L={k:'L', t:'(', cls:'sgn'}, R={k:'R', t:')', cls:'sgn'}, low=t=>({...t, row:'b'});
+    return [
+      {act:'line', toks:[{k:'ln', t:'ln', cls:'fn'}, L, kc, kx, R], cap:'ln wraps an inside, ' + iT + '.',
+        why:`ln(${iT}) is the natural log of the inside ${iT}. ln u turns into 1/u, then the chain rule for the inside.`},
+      {act:'unwrap', toks:[{k:'one', t:'1', cls:'num'}, ...[L, kc, kx, R].map(low)], cap:'ln u unwraps to 1 over u.',
+        why:`The slope of ln u is 1/u: the log climbs slower the bigger u is. The inside ${iT} goes below, whole.`},
+      {act:'inner', hit:'in', toks:[{k:'ic', t:String(k), cls:'num clasp'}, ...[L, kc, kx, R].map(low)], cap:`Strike the inside: ${iT} gives ${k}.`,
+        why:`The chain rule: 1/(${iT}) times the inside's slope ${k} puts ${k} on top.`},
+      {act:'cancel', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)], cap:`The ${k}s cancel, leaving 1/x.`,
+        why:`${k} on top and ${k} below cancel: ${k}/(${iT}) = 1/x. The ${k} never mattered, since ln(${iT}) = ln ${k} + ln x and ln ${k} is a constant.`},
+      {act:'blow', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
@@ -8904,14 +8938,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -8975,7 +9009,12 @@ const Strike = {
     if(!st) return;
     if(to.act==='strike') await this.lunge(st.querySelector(`[data-k="${to.id}e"]`), st.querySelector(`[data-k="${to.id}c"]`), to.n===1);
     else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]') || st.querySelector('[data-k="fn"]'), false);
-    else if(to.act==='turn'){
+    else if(to.act==='mirror'){
+      // the power meets the mirror and comes back as itself
+      Sfx.play(988,.12,'sine',.04);
+      await Promise.all([...st.querySelectorAll('.tok')].map(el=>this.anim(el, [{transform:'scaleX(1)', filter:'brightness(1)'},
+        {transform:'scaleX(-1)', filter:'brightness(1.8)', offset:.5},{transform:'scaleX(1)', filter:'brightness(1)'}], {duration:520, easing:'ease-in-out'})));
+    } else if(to.act==='turn'){
       // the wheel turns a quarter: the name spins over like a dial
       const f=st.querySelector('[data-k="fn"]');
       Sfx.play(587,.09,'triangle',.04);

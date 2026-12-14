@@ -7,7 +7,8 @@
  * see the foe turn the blow, switch motion off for the still frames, and see
  * that another topic keeps its sentence. A slope at a point plays as Strike and
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
- * quotient as the Shield and a trig slope as the Wheel Turn. Nothing new is saved.
+ * quotient as the Shield, a trig slope as the Wheel Turn and e and ln as the
+ * Mirror Ward. Nothing new is saved.
  */
 'use strict';
 
@@ -255,6 +256,34 @@ module.exports = {
 
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
+    // e to a power and ln: the Mirror Ward, both sides
+    const ward = async fn => {
+      await t.ev(fn => {
+        Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+        let q; do { q = buildQuestion('expLog', 1); } while (!q.strike || q.strike.fn !== fn);
+        Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+      }, fn);
+      await sleep(300);
+      const head = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', k: Battle.cur.strike.k }));
+      const seen = [];
+      for (let i = 1; i < 5; i++) {
+        await tap(t); await sleep(60);
+        await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+        for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+        seen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      }
+      await t.ev(() => document.getElementById('contBtn').click());
+      await sleep(700);
+      return { ...head, seen };
+    };
+    const sup = n => [...String(n)].map(x => '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]).join('');
+    const we = await ward('e');
+    t.ok('e to a power meets the mirror unchanged, then its power is struck and clasped in front', we.head.includes('Mirror Ward') &&
+      we.seen.join('|') === [`e${sup(we.k)}ˣ`, `e${sup(we.k)}ˣ · ${we.k}`, `${we.k}e${sup(we.k)}ˣ`, `${we.k}e${sup(we.k)}ˣ`].join('|'), JSON.stringify(we));
+    const wl = await ward('ln');
+    t.ok('ln unwraps to one over its inside, the slope goes on top, and the k cancels to 1/x', wl.head.includes('Mirror Ward') &&
+      wl.seen.join('|') === [`1/(${wl.k}x)`, `${wl.k}/(${wl.k}x)`, '1/x', '1/x'].join('|'), JSON.stringify(wl));
+
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
       Battle.cur = buildQuestion('det2', 1); Battle.renderStep();
