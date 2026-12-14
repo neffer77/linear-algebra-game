@@ -1,13 +1,13 @@
-{"change":"Banish and the Balance Scale",
+{"change":"Parallel Lance",
 "mutations":[
-{"name":"the banish keeps the top row as the answer","find":"...col([-b, a]), {k:'eq', t:' = ', cls:'sgn'}, ...out([0, 0])]","replace":"...col([a, b]), {k:'eq', t:' = ', cls:'sgn'}, ...out([0, 0])]","run":"verify"},
-{"name":"the banish swaps without a sign flip","find":"{act:'blow', toks:this.vt([-b, a], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is banished","replace":"{act:'blow', toks:this.vt([b, a], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is banished","run":"verify"},
-{"name":"the echo names the wrong multiple","find":"cap:`Row 2 is ${neg(k)} × row 1.`","replace":"cap:`Row 2 is ${neg(-k)} × row 1.`","run":"verify"},
-{"name":"the echo dims the top row","find":"cls:'num'+(top && i<2 ? ' link' : dim && i>1 ? ' dim' : ''), row:'A'}","replace":"cls:'num'+(top && i>1 ? ' link' : dim && i<2 ? ' dim' : ''), row:'A'}","run":"verify"},
-{"name":"the banish faces a matrix whose rows do not echo","find":"const {a, b, k}=s, A=[[a, b], [k*a, k*b]]","replace":"const {a, b, k}=s, A=[[a, b], [k*a, k*b+1]]","run":"verify"},
-{"name":"the scale counts rows","find":"{act:'balance', toks:tk(`${n} − ${r} = ${n-r}`)","replace":"{act:'balance', toks:tk(`${m} − ${r} = ${m-r}`)","run":"verify"},
-{"name":"the scale adds the rank","find":"{act:'weigh', toks:tk(`${n} = ${r} + ?`)","replace":"{act:'weigh', toks:tk(`${n} + ${r} = ?`)","run":"verify"},
-{"name":"the scale counts one column as columns","find":"cs=c=>c===1 ? '1 column' : `${c} columns`;","replace":"cs=c=>`${c} columns`;","run":"verify"},
-{"name":"the generator posts the banish with the wrong multiple","find":"strike:{kind:'null', a, b, k},","replace":"strike:{kind:'null', a, b, k:-k},","run":"verify"},
-{"name":"the generator posts the scale with rows for columns","find":"strike:{kind:'rank', m, n, r},","replace":"strike:{kind:'rank', m:n, n:m, r},","run":"verify"}
+{"name":"the chord runs upside down","find":"const fa=f(a), fb=f(b), m=div(sub(fb, fa), sub(b, a)), tk=","replace":"const fa=f(a), fb=f(b), m=div(sub(b, a), sub(fb, fa)), tk=","run":"verify"},
+{"name":"the chord's rise is turned round","find":"{act:'chord', toks:[{k:'pl', t:`${show(fb)} − ${inB(fa)}`","replace":"{act:'chord', toks:[{k:'pl', t:`${show(fa)} − ${inB(fb)}`","run":"verify"},
+{"name":"the parabola's slope forgets the 2","find":"const eqc=d===1 ? poly([[2*co.p, 1], [co.q, 0]], 'c')","replace":"const eqc=d===1 ? poly([[co.p, 1], [co.q, 0]], 'c')","run":"verify"},
+{"name":"the cubic's slope forgets the 3","find":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","replace":"d===2 ? poly([[1, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","run":"verify"},
+{"name":"n/x loses its minus","find":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;","replace":"d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `${co.n}/c²`;","run":"verify"},
+{"name":"the pick keeps the end of the interval","find":"B.push({act:'pick', toks:tk(`c = ${show(c)}`)","replace":"B.push({act:'pick', toks:tk(`c = ${show(o)}`)","run":"verify"},
+{"name":"the parabola stops at c²","find":"if(d===1) B.push({act:'solveC'","replace":"if(d===0) B.push({act:'solveC'","run":"verify"},
+{"name":"c² is the root, not its square","find":"const c2=mul(c, c), o=mul(c, F(-1));","replace":"const c2=c, o=mul(c, F(-1));","run":"verify"},
+{"name":"the cubic's constant goes astray","find":"d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q)) : x=>div(F(co.n), x);\n    const fs=","replace":"d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q+1)) : x=>div(F(co.n), x);\n    const fs=","run":"verify"},
+{"name":"the generator posts the lance at a","find":"strike:{kind:'mvt', d, co, a, b, c},","replace":"strike:{kind:'mvt', d, co, a, b, c:a},","run":"verify"}
 ]}
