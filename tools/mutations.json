@@ -1,12 +1,12 @@
-{"change":"Torch Line and Paired Duels","mutations":[
-{"name":"the torches light the other diagonal","find":"cls:'num'+(lit.includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : '')","replace":"cls:'num'+(lit.map(j=>j+1).includes(i) ? ' gold' : i===1 || i===2 ? ' dim' : '')","run":"verify"},
-{"name":"the second torch reads the top right","find":"g1={k:'g1', t:P(d), cls:'num gold'}","replace":"g1={k:'g1', t:P(b), cls:'num gold'}","run":"verify"},
-{"name":"the torches multiply","find":"const [[a, b], [c, d]]=s.m, t=a+d, P=","replace":"const [[a, b], [c, d]]=s.m, t=a*d, P=","run":"verify"},
-{"name":"the rally beat left out of the torches","find":"      {act:'rally', toks:[...M([0, 3]), eq, {...g0, t:neg(t)}],","replace":"      {act:'rally', skip:1, toks:[...M([0, 3]), eq, {...g0, t:neg(a)}],","run":"verify"},
-{"name":"the trace riddle lights nothing","find":"    strike:{kind:'tr', m:A},   // the torch line\n","replace":"","run":"verify"},
-{"name":"the duels cross the slots","find":"p=u.map((x, i)=>x*v[i])","replace":"p=u.map((x, i)=>x*v[1-i])","run":"verify"},
-{"name":"the duels subtract","find":"t=p[0]+p[1], P=x=>","replace":"t=p[0]-p[1], P=x=>","run":"verify"},
-{"name":"a duel lights the wrong pair","find":"cls:'num'+(i===lit ? ' link' : '')}","replace":"cls:'num'+(i===1-lit ? ' link' : '')}","run":"verify"},
-{"name":"the dot product riddle holds no duels","find":"    strike:{kind:'dot', u, v},   // paired duels\n","replace":"","run":"verify"},
-{"name":"the panel plays the torches for a dot product","find":"s.kind==='dot' ? this.duels(s) : ","replace":"s.kind==='dot' ? this.torch({m:[[1, 0], [0, 1]]}) : ","run":"verify"}
+{"change":"March, Banner Stretch and Squared Shields","mutations":[
+{"name":"the march subtracts","find":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x)","replace":"out=add ? u.map((x, i)=>x-v[i]) : v.map(x=>c*x)","run":"verify"},
+{"name":"the banner adds the scalar","find":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c*x)","replace":"out=add ? u.map((x, i)=>x+v[i]) : v.map(x=>c+x)","run":"verify"},
+{"name":"the march lands both slots at once","find":"toks:[...head(i), eq, ...res(i+1)],","replace":"toks:[...head(i), eq, ...res(2)],","run":"verify"},
+{"name":"the banner never says it flips","find":"${c<0 ? 'It is negative, so the arrow also flips to point the other way.' : 'The arrow keeps its direction and changes its length.'}","replace":"The arrow keeps its direction and changes its length.","run":"verify"},
+{"name":"the march lights the wrong slot","find":"cls:'num'+(i===lit ? ' link' : cls ? ' '+cls : '')}","replace":"cls:'num'+(i===1-lit ? ' link' : cls ? ' '+cls : '')}","run":"verify"},
+{"name":"the shields keep the sign","find":"q=v.map(x=>x*x), t=q[0]+q[1]","replace":"q=v.map(x=>x*Math.abs(x)), t=q[0]+q[1]","run":"verify"},
+{"name":"the root left off","find":"r=Math.round(Math.sqrt(t)), P=x=>","replace":"r=t, P=x=>","run":"verify"},
+{"name":"the rally beat left out of the shields","find":"      {act:'rally', toks:[...head(-1), ...rt([{k:'q0', t:String(t), cls:'num gold'}])], cap:`Rally: ${q[0]} + ${q[1]} = ${t}.`,\n        why:`The two shields join into one area: ${q[0]} + ${q[1]} = ${t}.`},\n","replace":"","run":"verify"},
+{"name":"the sum riddle marches nowhere","find":"    strike:{kind:'vadd', u, v},   // the march\n","replace":"","run":"verify"},
+{"name":"the length riddle plays the march","find":"s.kind==='mag' ? this.shields(s) : ","replace":"s.kind==='mag' ? this.march({kind:'vsc', c:1, v:s.v}) : ","run":"verify"}
 ]}
