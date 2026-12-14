@@ -657,7 +657,12 @@ module.exports = {
       ['byParts', 'Exchange of Arms', 'Strike ▶', ({ a }) => {
         const E = `e${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]}ˣ`;
         return [`∫ x${E} dx`, ['u = x, du = dx', `dv = ${E} dx, v = (1/${a})${E}`, `(1/${a})x${E} − ∫ (1/${a})${E} dx`, `∫ (1/${a})${E} dx = (1/${a * a})${E}`, `(1/${a})x${E} − (1/${a * a})${E} + C`]];
-      }, 'x is struck to 1, the exponential is forged into v, the two trade places and the leftover integral is forged in turn']]) {
+      }, 'x is struck to 1, the exponential is forged into v, the two trade places and the leftover integral is forged in turn'],
+      ['partialFrac', 'Split Shield', 'Cover ▶', ({ N, a, b }) => {
+        const pr = x => x < 0 ? `(${nm(x)})` : String(x), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), fx = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+        const g = gd(N, a - b) * (a - b < 0 ? -1 : 1), top = N / g, bot = (a - b) / g;
+        return [`${N}/(${fx(a)}${fx(b)}) = A/${fx(a)} + B/${fx(b)}`, [`${N}/${fx(b)} = A + B·${fx(a)}/${fx(b)}`, `x = ${nm(a)}: A = ${N}/(${nm(a)} − ${pr(b)})`, `A = ${N}/${pr(a - b)}`, bot === 1 ? nm(top) : `${nm(top)}/${bot}`]];
+      }, 'the factor is covered, x is set to its root so the other banner falls, and what is left is weighed']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
