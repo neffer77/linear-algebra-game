@@ -626,7 +626,13 @@ module.exports = {
         const Ln = (k, v) => k === 1 ? v : k === -1 ? '−' + v : nm(k) + v, Sg = (k, v) => ` ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${v}`, gd = (x, y) => y ? gd(y, x % y) : Math.abs(x);
         const V = w => `⟨${w.map(nm).join(', ')}⟩`, fx = 2 * a * x0, fy = 2 * b * y0, dp = fx * p + fy * q, g = gd(dp, n), ans = n / g === 1 ? nm(dp / g) : `${nm(dp / g)}/${n / g}`;
         return [`f = ${Ln(a, 'x²')}${Sg(b, 'y²')} at (${nm(x0)}, ${nm(y0)}) toward ${V([p, q])}`, [`∇f = ${V([fx, fy])}`, `‖${V([p, q])}‖ = ${n}`, `${V([fx, fy])} · ${V([p, q])} = ${nm(dp)}`, `${nm(dp)}/${n}`, ans]];
-      }, 'the compass is read, the path is measured, the two duel and the length tempers the blow']]) {
+      }, 'the compass is read, the path is measured, the two duel and the length tempers the blow'],
+      ['inflection', 'Turning Bend', 'Strike ▶', ({ t }) => {
+        const pw = ['', 'x', 'x²', 'x³'], term = (c, p) => `${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${pw[p]}`;
+        const Po = ts => ts.filter(([c]) => c !== 0).map(([c, p], j) => j ? ` ${c < 0 ? '−' : '+'} ${term(c, p)}` : `${c < 0 ? '−' : ''}${term(c, p)}`).join('');
+        const [a, b, c] = t.map(x => x[0]), A = 6 * a, B2 = 2 * b, d2 = Po([[A, 1], [B2, 0]]);
+        return [`f = ${Po(t)}`, [`f′ = ${Po([[3 * a, 2], [2 * b, 1], [c, 0]])}`, `f″ = ${d2}`, `${d2} = 0`, `${Po([[A, 1]])} = ${nm(-B2)}`, `x = ${nm(-B2 / A)}`]];
+      }, 'two strikes bring down the bend f″, it is levelled at 0 and the root is where the curve turns']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
