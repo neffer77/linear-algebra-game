@@ -21333,7 +21333,9 @@ const BOONS = [
   {ic:'🌊', nm:'Momentum',   ds:'your streak carries from wave to wave instead of starting over', once:true,
    go(){ Arena.mods.keep = true; }},
   {ic:'🦇', nm:'Leech',      ds:'each right answer heals 3% of your maximum health',
-   go(){ Arena.mods.leech += ArenaBoon.LEECH; }}
+   go(){ Arena.mods.leech += ArenaBoon.LEECH; }},
+  {ic:'💎', nm:'Glass Edge', ds:'+50% weapon damage, but −20% maximum health',
+   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }}
 ];
 
 /* Boons that change how a run plays. The ten boons each moved a number, and
@@ -21386,7 +21388,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[];
+    this.carry=0; this.taken=[]; this.rerolled=false;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21538,12 +21540,7 @@ const Arena = {
         \${this.eliteNextHtml(ahead)}
         <div class="small">❤️ \${Math.round(Game.s.hp)}/\${Game.s.maxHp} · 🪙 \${this.earned} earned this run · best wave \${Game.s.arenaBest}</div>
       </div>
-      \${draft?\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
-        <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
-        \${draft.map((b,i)=>\`<button class="btn" onclick="Arena.take(\${i})">
-          <span style="font-size:18px">\${b.ic}</span> <b>\${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>\${b.ds}</span></button>\`).join('')}
-      </div>\`
+      \${draft?this.draftHtml(draft)
       :\`<button class="btn gold" onclick="Arena.nextWave()">⚔️ Wave \${this.wave+1} →</button>
         <button class="btn ghost" id="arenaOut" onclick="Arena.retire()">\${this.retireLabel()}</button>\`}
       <div style="height:20px"></div>\`;
@@ -21554,6 +21551,32 @@ const Arena = {
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     if(this.wave%5===0) Celebrate.banner('WAVE '+this.wave, 'champion felled', '#ff9c3d', ()=>Sfx.milestone());
     Titles.check();
+  },
+
+  /* A draft of three can miss what a run needs, so once a run the three on
+     offer can be set aside for three others, drawn from the boons the run may
+     still take and never the three just shown while enough remain. The way is
+     on the draft until it is spent, and a new run has it again. Held for the
+     run only; nothing is saved. */
+  draftHtml(d){
+    if(!d || !d.length) return '';
+    return \`<div class="panel" id="arenaDraft"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
+        <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
+        \${d.map((b,i)=>\`<button class="btn" onclick="Arena.take(\${i})">
+          <span style="font-size:18px">\${b.ic}</span> <b>\${b.nm}</b>
+          <span class="small" style="font-weight:400"><br>\${b.ds}</span></button>\`).join('')}
+        \${this.rerolled?'':\`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>\`}
+      </div>\`;
+  },
+  reroll(){
+    if(this.rerolled || !this.pending || !this.pending.length) return;
+    const shown=this.pending.map(b=>b.nm), all=ArenaBoon.offer(this.taken), fresh=all.filter(b=>!shown.includes(b.nm));
+    const n=this.pending.length, pick=R.shuffle(fresh).slice(0,n);
+    if(pick.length<n) pick.push(...R.shuffle(all.filter(b=>!pick.includes(b))).slice(0,n-pick.length));
+    this.rerolled=true; this.pending=pick;
+    const e=document.getElementById('arenaDraft');
+    if(e) e.outerHTML=this.draftHtml(pick);
+    Sfx.coin(0);
   },
 
   take(i){

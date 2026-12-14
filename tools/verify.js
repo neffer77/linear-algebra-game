@@ -9732,7 +9732,7 @@ const arenaBoonNotes = (() => {
   const K = new Function('Game', 'Arena', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar);
   const { BOONS, ArenaBoon } = K;
   const mo = BOONS.filter(b => b.nm === 'Momentum'), le = BOONS.filter(b => b.nm === 'Leech');
-  want(mo.length === 1 && le.length === 1 && BOONS.length === 12, 'listed', BOONS.map(b => b.nm).join());
+  want(mo.length === 1 && le.length === 1 && BOONS.length === 13, 'listed', BOONS.map(b => b.nm).join());
   want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).length === 1, 'once', 'only Momentum is taken once');
   want(mo[0].ic === '🌊' && le[0].ic === '🦇' && le[0].ds === 'each right answer heals 3% of your maximum health' && mo[0].ds === 'your streak carries from wave to wave instead of starting over', 'said', mo[0].ds + ' / ' + le[0].ds);
   want(new Set(BOONS.map(b => b.ic)).size === BOONS.length && new Set(BOONS.map(b => b.nm)).size === BOONS.length, 'unique', 'two boons share an icon or a name');
@@ -9764,13 +9764,51 @@ const arenaBoonNotes = (() => {
   Ar.mods = null; want(ArenaBoon.carry('arena') === 0, 'carry no run', 'carried with no run');
   Ar.mods = { keep: true }; Ar.carry = undefined; want(ArenaBoon.carry('arena') === 0, 'carry none yet', String(ArenaBoon.carry('arena')));
   // the draft offers all but a once-only boon already held
-  want(ArenaBoon.offer([]).length === 12 && ArenaBoon.offer(undefined).length === 12, 'offer fresh', 'a fresh run is not offered every boon');
-  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 11 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
+  want(ArenaBoon.offer([]).length === 13 && ArenaBoon.offer(undefined).length === 13, 'offer fresh', 'a fresh run is not offered every boon');
+  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 12 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
   // the boons held, named in the order first taken, a repeat counted
   want(ArenaBoon.held([], 3) === '' && ArenaBoon.held(undefined, 3) === '' && ArenaBoon.held(['Nonesuch'], 3) === '', 'held none', 'a run with no boons names some');
   want(ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone ×2, 🔥 Fury</div>', 'held two', ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0));
   want(ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6).endsWith('🦇 Leech ×3, 🌊 Momentum · 🌊 a streak of 6 carries into the next wave</div>'), 'held momentum', ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6));
   want(!ArenaBoon.held(['Momentum'], 0).includes('carries') && !ArenaBoon.held(['Leech'], 5).includes('carries'), 'held no carry', 'a streak said with nothing carried');
+  // Glass Edge: half again the blade for a fifth of the health, the health now held to the new most
+  { const ge = BOONS.filter(b => b.nm === 'Glass Edge');
+    want(ge.length === 1 && ge[0].ic === '💎' && ge[0].ds === '+50% weapon damage, but −20% maximum health' && !ge[0].once, 'glass said', JSON.stringify(ge.map(b => b.ds)));
+    for (const [hp, mul] of [[100, 1], [60, 1], [100, .8], [30, 1.25]]) {
+      Ar.mods = { dmg: 1.25, hpMul: mul }; g.s.hp = hp; g.s.maxHp = Math.round(100 * mul); g.maxHp = () => Math.round(100 * Ar.mods.hpMul);
+      ge[0].go();
+      const max = Math.round(100 * mul * .8);
+      want(Math.abs(Ar.mods.dmg - 1.75) < 1e-9 && Math.abs(Ar.mods.hpMul - mul * .8) < 1e-9 && g.s.maxHp === max && g.s.hp === Math.min(hp, max), `glass ${hp} ${mul}`, JSON.stringify([Ar.mods, g.s]));
+    }
+    delete g.maxHp; }
+  // once a run, the three on offer can be set aside for three others, never the three just shown while enough remain
+  { const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+    let outer = null, sfx = 0;
+    const doc = { getElementById: id => (id === 'arenaDraft' ? { set outerHTML(v) { outer = v; } } : null) };
+    const Rr = { shuffle: a => a.slice().reverse() };
+    const Z = new Function('ArenaBoon', 'BOONS', 'R', 'document', 'Sfx', html.slice(as, ae + 3) + ';return Arena;')(ArenaBoon, BOONS, Rr, doc, { coin: () => { sfx++; } });
+    const B = n => BOONS.find(b => b.nm === n);
+    Z.taken = []; Z.rerolled = false; Z.pending = [B('Vigour'), B('Whetstone'), B('Fury')];
+    const h0 = Z.draftHtml(Z.pending);
+    want(h0.startsWith('<div class="panel" id="arenaDraft">') && h0.includes('Choose a boon') && (h0.match(/Arena\.take\(\d\)/g) || []).join() === 'Arena.take(0),Arena.take(1),Arena.take(2)'
+      && h0.includes('<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>'), 'draft drawn', h0);
+    want(Z.draftHtml(null) === '' && Z.draftHtml([]) === '', 'draft none', 'no draft drew a panel');
+    Z.reroll();
+    const now = Z.pending.map(b => b.nm);
+    want(Z.rerolled === true && now.length === 3 && !now.some(n => ['Vigour', 'Whetstone', 'Fury'].includes(n)) && new Set(now).size === 3 && sfx === 1, 'reroll fresh', now.join());
+    want(outer === Z.draftHtml(Z.pending) && !outer.includes('arenaReroll') && outer.includes(Z.pending[0].nm), 'reroll drawn', String(outer));
+    const once = now.join(); Z.reroll();
+    want(Z.pending.map(b => b.nm).join() === once && sfx === 1, 'reroll once', 'the draft was drawn again');
+    // a once-only boon held is never drawn; with too few fresh left, the rest come from the shown
+    Z.rerolled = false; Z.taken = ['Momentum']; Z.pending = BOONS.filter(b => b.nm !== 'Momentum' && !['Leech', 'Glass Edge'].includes(b.nm)).slice(0, 3);
+    Z.reroll(); want(!Z.pending.some(b => b.nm === 'Momentum'), 'reroll held', Z.pending.map(b => b.nm).join());
+    const few = ArenaBoon.offer(['Momentum']), shown = few.slice(0, few.length - 1);
+    Z.rerolled = false; Z.pending = shown.slice(); Z.reroll();
+    want(Z.pending.length === shown.length && new Set(Z.pending.map(b => b.nm)).size === shown.length && Z.pending.some(b => b.nm === few[few.length - 1].nm) && !Z.pending.some(b => b.nm === 'Momentum'), 'reroll short', Z.pending.map(b => b.nm).join());
+    Z.rerolled = false; Z.pending = null; Z.reroll(); want(Z.rerolled === false, 'reroll nothing', 'a reroll spent with nothing on offer');
+    const AA = html.slice(as, ae);
+    want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false;'), 'reroll fresh run', 'a new run does not have its reroll');
+    want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
   want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
@@ -47398,7 +47436,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
-console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, and the card names the boons taken)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, and the card names the boons taken)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

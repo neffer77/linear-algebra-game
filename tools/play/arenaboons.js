@@ -7,7 +7,9 @@
  * card names the boons taken, a repeat counted. These checks run a real Arena
  * on a phone: take both boons, answer right at half health, at one short of
  * full and at full, clear a wave on a streak and start the next on it, and
- * run again without them. Nothing new is saved.
+ * run again without them. A draft can be drawn again once a run, and 💎 Glass
+ * Edge trades a fifth of maximum health for half again the blade. Nothing new
+ * is saved.
  */
 'use strict';
 
@@ -84,6 +86,27 @@ module.exports = {
     t.ok('a run with no boons names none and starts each wave on no streak', !plain.said && plain.combo === 0, JSON.stringify(plain));
     h = await right(t, 100, 200);
     t.ok('and a right answer heals nothing without Leech', h.hp === 100, JSON.stringify(h));
+
+    const re = await t.ev(() => {
+      Arena.start(); Arena.wave = 3; const odds = R.chance; R.chance = () => false;
+      const bump = Bounty.bump; Bounty.bump = () => {};
+      Arena.cleared(Battle.foe); R.chance = odds; Bounty.bump = bump;
+      const before = Arena.pending.map(b => b.nm), btn = document.getElementById('arenaReroll'), r = btn && btn.getBoundingClientRect();
+      const fits = !!btn && r.right <= innerWidth + 1 && r.height >= 32;
+      btn.click();
+      const after = Arena.pending.map(b => b.nm), drawn = [...document.querySelectorAll('#arenaDraft b')].map(e => e.textContent);
+      return { before, after, drawn, fits, gone: !document.getElementById('arenaReroll'), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok('a draft can be drawn again once: three others, drawn on the card, on a phone', re.fits && re.wide && re.after.length === 3 && !re.after.some(n => re.before.includes(n)) && re.drawn.join() === re.after.join(), JSON.stringify(re));
+    t.ok('and then the way is spent', re.gone, JSON.stringify(re));
+    const glass = await t.ev(() => {
+      const max0 = Game.s.maxHp, d0 = Arena.mods.dmg;
+      Arena.pending = [BOONS.find(b => b.nm === 'Glass Edge')]; Arena.take(0);
+      return { max0, max: Game.s.maxHp, hp: Game.s.hp, d0, d: Arena.mods.dmg, taken: Arena.taken.join(), again: !!document.getElementById('arenaReroll') };
+    });
+    t.ok('Glass Edge trades a fifth of maximum health for half again the blade', glass.max === Math.round(glass.max0 * .8) && glass.hp <= glass.max && Math.abs(glass.d - glass.d0 - .5) < 1e-9 && glass.taken === 'Glass Edge', JSON.stringify(glass));
+    const fresh = await t.ev(() => { Arena.start(); return Arena.rerolled; });
+    t.ok('a new run can draw again', fresh === false, String(fresh));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
