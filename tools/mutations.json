@@ -1,64 +1,64 @@
 {
-  "change": "Royal Decree",
+  "change": "Crescent Arc",
   "mutations": [
     {
-      "name": "the decree goes missing",
-      "find": "      strike:{kind:'detr', n, k, dv, fs},   // the royal decree",
-      "replace": "      strike:null,   // the royal decree",
+      "name": "the arc goes missing",
+      "find": "    strike:{kind:'itd', k, fn},   // the crescent arc",
+      "replace": "    strike:null,   // the crescent arc",
       "run": "verify"
     },
     {
-      "name": "k leaves only once",
-      "find": "return F(t[0]*v[0], t[1]*v[1]); }, F(k**n));",
-      "replace": "return F(t[0]*v[0], t[1]*v[1]); }, F(k));",
+      "name": "u is drawn without its factor",
+      "find": "{act:'itU', toks:tk(`u = ${k}x,  u′ = ${k}`)",
+      "replace": "{act:'itU', toks:tk(`u = ${k}x,  u′ = 1`)",
       "run": "verify"
     },
     {
-      "name": "the inverse is read as a minus",
-      "find": "const val=f=>f.p===-1 ? F(1, dv[f.M]) :",
-      "replace": "const val=f=>f.p===-1 ? F(-dv[f.M]) :",
+      "name": "arccos loses its minus",
+      "find": "acos:['−u′/√(1 − u²)', 'The arccos rule",
+      "replace": "acos:['u′/√(1 − u²)', 'The arccos rule",
       "run": "verify"
     },
     {
-      "name": "a power multiplies instead of raising",
-      "find": "const val=f=>f.p===-1 ? F(1, dv[f.M]) : F(dv[f.M]**f.p),",
-      "replace": "const val=f=>f.p===-1 ? F(1, dv[f.M]) : F(dv[f.M]*f.p),",
+      "name": "arctan takes a root",
+      "find": "atan:['u′/(1 + u²)', 'The arctan rule",
+      "replace": "atan:['u′/√(1 + u²)', 'The arctan rule",
       "run": "verify"
     },
     {
-      "name": "the scalar beat shows k times n",
-      "find": "{act:'drK', toks:tk(`${P(k)}${SUP[n]} = ${neg(k**n)}`)",
-      "replace": "{act:'drK', toks:tk(`${P(k)}${SUP[n]} = ${neg(k*n)}`)",
+      "name": "u is squared without its k",
+      "find": "{act:'itS', toks:tk(`u² = (${k}x)² = ${k*k}x²`)",
+      "replace": "{act:'itS', toks:tk(`u² = (${k}x)² = ${k}x²`)",
       "run": "verify"
     },
     {
-      "name": "the product drops the scalar",
-      "find": "    const terms=[`${P(k)}${SUP[n]}`, ...fs.map(f=>f.p===-1 ? `1/${P(dv[f.M])}` : `${P(dv[f.M])}${SUP[f.p] || ''}`)].join(' × ');\n    const rule",
-      "replace": "    const terms=[...fs.map(f=>f.p===-1 ? `1/${P(dv[f.M])}` : `${P(dv[f.M])}${SUP[f.p] || ''}`)].join(' × ');\n    const rule",
+      "name": "the blow drops the minus",
+      "find": "t:`${fn==='acos' ? '−' : ''}${k}`, cls:'num gold', row:'t'}",
+      "replace": "t:`${k}`, cls:'num gold', row:'t'}",
       "run": "verify"
     },
     {
-      "name": "a transpose turns the sign",
-      "find": "({act:'drF', toks:tk(`det ${nm(f)} = ${sh(val(f))}`)",
-      "replace": "({act:'drF', toks:tk(`det ${nm(f)} = ${sh(f.t ? F(-val(f)[0], val(f)[1]) : val(f))}`)",
+      "name": "the arctan bottom gets a minus",
+      "find": "const bot=fn==='atan' ? `1 + ${k*k}x²` : `√(1 − ${k*k}x²)`;",
+      "replace": "const bot=fn==='atan' ? `1 − ${k*k}x²` : `√(1 − ${k*k}x²)`;",
       "run": "verify"
     },
     {
-      "name": "the scalar caption names the wrong power",
-      "find": "cap:`${neg(k)} leaves once per row: ${P(k)}${SUP[n]}.`,",
-      "replace": "cap:`${neg(k)} leaves once per row: ${P(k)}².`,",
+      "name": "the square caption keeps k",
+      "find": "cap:`Square u: ${k*k}x².`,",
+      "replace": "cap:`Square u: ${k}x².`,",
       "run": "verify"
     },
     {
-      "name": "a factor's why names the other matrix",
-      "find": "why:`${rule(f)}, and det ${f.M} = ${neg(dv[f.M])}.`})),",
-      "replace": "why:`${rule(f)}, and det ${f.M} = ${neg(dv[f.M==='A' ? 'B' : 'A'])}.`})),",
+      "name": "the blow's why names another arc",
+      "find": "why:`That is the derivative of ${NM}.`}\n    ];\n  },\n  /* The null space",
+      "replace": "why:`That is the derivative of arcsin(${k}x).`}\n    ];\n  },\n  /* The null space",
       "run": "verify"
     },
     {
-      "name": "the decree is dispatched as the chain",
-      "find": "s.kind==='detr' ? this.royalDecree(s)",
-      "replace": "s.kind==='detr' ? this.unchained(s)",
+      "name": "the arc is dispatched as the decree",
+      "find": "s.kind==='itd' ? this.crescentArc(s)",
+      "replace": "s.kind==='itd' ? this.royalDecree(s)",
       "run": "verify"
     }
   ]
