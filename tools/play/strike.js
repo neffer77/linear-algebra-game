@@ -717,7 +717,10 @@ module.exports = {
       ['detRules', 'Royal Decree', 'Scalar ▶', ({ n, k, fs }) => {
         const SP = { 2: '²', 3: '³' }, P = v => v < 0 ? `(${nm(v)})` : nm(v), expr = (k === -1 ? '−' : nm(k)) + fs.map(f => f.M + (f.t ? 'ᵀ' : '') + (f.p === -1 ? '⁻¹' : SP[f.p] || '')).join('');
         return [`det(${expr}),  ${n}×${n}`, [`${P(k)}${SP[n]} = ${nm(k ** n)}`]];
-      }, 'the scalar leaves once per row, each factor gives up its determinant by its rule, and the decree multiplies them']]) {
+      }, 'the scalar leaves once per row, each factor gives up its determinant by its rule, and the decree multiplies them'],
+      ['invTrigDeriv', 'Crescent Arc', 'Draw out u ▶', ({ k, fn }) => {
+        return [`d/dx ${{ asin: 'arcsin', acos: 'arccos', atan: 'arctan' }[fn]}(${k}x)`, [`u = ${k}x,  u′ = ${k}`, { asin: 'u′/√(1 − u²)', acos: '−u′/√(1 − u²)', atan: 'u′/(1 + u²)' }[fn], `u² = (${k}x)² = ${k * k}x²`]];
+      }, 'the inner u is drawn out, the arc names its own rule, and u is squared into its place']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
