@@ -1,13 +1,13 @@
-{"change":"Compass Duel",
+{"change":"Turning Bend",
 "mutations":[
-{"name":"the compass forgets the 2","find":"const {a, b, x0, y0, p, q, n}=s, fx=2*a*x0, fy=2*b*y0, dp=","replace":"const {a, b, x0, y0, p, q, n}=s, fx=a*x0, fy=2*b*y0, dp=","run":"verify"},
-{"name":"the duel crosses its slots","find":"fy=2*b*y0, dp=fx*p+fy*q, g=gcd(Math.abs(dp), n)","replace":"fy=2*b*y0, dp=fx*q+fy*p, g=gcd(Math.abs(dp), n)","run":"verify"},
-{"name":"the rate is never cut down","find":"dp=fx*p+fy*q, g=gcd(Math.abs(dp), n), top=dp/g","replace":"dp=fx*p+fy*q, g=1, top=dp/g","run":"verify"},
-{"name":"the temper divides by the length squared","find":"{k:'dn', t:String(n), cls:'num gold', row:'b'}], cap:`Temper:","replace":"{k:'dn', t:String(n*n), cls:'num gold', row:'b'}], cap:`Temper:","run":"verify"},
-{"name":"the blow keeps the whole fraction","find":"{act:'blow', toks:fr(top, bot, 'num gold'), plain:true","replace":"{act:'blow', toks:fr(dp, n, 'num gold'), plain:true","run":"verify"},
-{"name":"the length why skips the root","find":"measure the path: √(${par(p)}² + ${par(q)}²) = √${n*n} = ${n}.`},","replace":"measure the path: ${par(p)}² + ${par(q)}² = ${n}.`},","run":"verify"},
-{"name":"the duel why subtracts","find":"Slot duels slot and the blows add: ${neg(fx)}·${par(p)} + ${par(fy)}·${par(q)}","replace":"Slot duels slot and the blows add: ${neg(fx)}·${par(p)} − ${par(fy)}·${par(q)}","run":"verify"},
-{"name":"a cut rate is never named","find":"${g>1 ? `, which is ${ans}` : ''}.`},","replace":".`},","run":"verify"},
-{"name":"the generator stops posting the duel","find":"    strike:{kind:'dird', a, b, x0, y0, p, q, n},   // the compass duel\n","replace":"","run":"verify"},
-{"name":"the panel skips the compass duel","find":"s.kind==='dird' ? this.compassDuel(s) : ","replace":"","run":"verify"}
+{"name":"the bend stops at the first strike","find":"const {t}=s, d1=dPoly(t), d2=dPoly(d1), [[A], [B]]=d2","replace":"const {t}=s, d1=dPoly(t), d2=dPoly(t), [[A], [B]]=d2","run":"verify"},
+{"name":"the root keeps the constant's sign","find":"[[A], [B]]=d2, x0=-B/A, tk=","replace":"[[A], [B]]=d2, x0=B/A, tk=","run":"verify"},
+{"name":"the solve moves the constant without its sign","find":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(-B)}`)","replace":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(B)}`)","run":"verify"},
+{"name":"the level beat is skipped","find":"      {act:'bendZ', toks:tk(`${poly(d2)} = 0`)","replace":"      {act:'bendS2', toks:tk(`${poly(d2)} = 0`)","run":"verify"},
+{"name":"the bend reads as f′","find":"{act:'bendS2', toks:tk(`f″ = ${poly(d2)}`)","replace":"{act:'bendS2', toks:tk(`f′ = ${poly(d2)}`)","run":"verify"},
+{"name":"the solve why divides the wrong way","find":"so x = ${neg(-B)} ÷ ${par(A)} = ${neg(x0)}.`},","replace":"so x = ${par(A)} ÷ ${neg(-B)} = ${neg(x0)}.`},","run":"verify"},
+{"name":"the level why names the wrong slope","find":"f″ is a straight line with slope ${neg(A)}, so","replace":"f″ is a straight line with slope ${neg(B)}, so","run":"verify"},
+{"name":"the blow answers with the slope","find":"{act:'blow', toks:tk(`x = ${neg(x0)}`, 'num gold')","replace":"{act:'blow', toks:tk(`x = ${neg(-x0)}`, 'num gold')","run":"verify"},
+{"name":"the generator stops posting the bend","find":"    strike:{kind:'bend', t},   // the turning bend\n","replace":"","run":"verify"},
+{"name":"the panel skips the turning bend","find":"s.kind==='bend' ? this.bend(s) : ","replace":"","run":"verify"}
 ]}
