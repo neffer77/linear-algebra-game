@@ -632,7 +632,11 @@ module.exports = {
         const Po = ts => ts.filter(([c]) => c !== 0).map(([c, p], j) => j ? ` ${c < 0 ? '−' : '+'} ${term(c, p)}` : `${c < 0 ? '−' : ''}${term(c, p)}`).join('');
         const [a, b, c] = t.map(x => x[0]), A = 6 * a, B2 = 2 * b, d2 = Po([[A, 1], [B2, 0]]);
         return [`f = ${Po(t)}`, [`f′ = ${Po([[3 * a, 2], [2 * b, 1], [c, 0]])}`, `f″ = ${d2}`, `${d2} = 0`, `${Po([[A, 1]])} = ${nm(-B2)}`, `x = ${nm(-B2 / A)}`]];
-      }, 'two strikes bring down the bend f″, it is levelled at 0 and the root is where the curve turns']]) {
+      }, 'two strikes bring down the bend f″, it is levelled at 0 and the root is where the curve turns'],
+      ['optimisation', 'Summit Flag', 'Spread ▶', ({ fence, n }) => {
+        const k = fence ? 2 : 1, v = fence ? 'y' : 'x', Q = fence ? 'A' : 'P', c = k === 1 ? '' : String(k), top = n / (2 * k), oth = n - k * top, best = top * oth;
+        return [`${Q} = ${v}(${n} − ${c}${v})`, [`${Q} = ${n}${v} − ${c}${v}²`, `${Q}′ = ${n} − ${2 * k}${v}`, `${v} = ${top}`, `${Q} = ${oth} × ${top} = ${best}`, fence ? `${best} m²` : String(best)]];
+      }, 'the quantity is spread out and struck, and the flag goes where its slope is level']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
