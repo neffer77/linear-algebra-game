@@ -772,7 +772,9 @@ module.exports = {
       ['critical', 'Level Ground', 'The 3 ▶', ({ a, b }) => {
         const br = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
         return [`f′(x) = 3${br(a)}${br(b)}`, ['3 ≠ 0', `${br(a).slice(1, -1)} = 0,  x = ${nm(a)}`]];
-      }, 'the 3 never falls, and each bracket falls at its own x, where the ground lies level']]) {
+      }, 'the 3 never falls, and each bracket falls at its own x, where the ground lies level'],
+      ['area', 'The Third Field', 'Raise ▶', ({ a }) => [`∫₀${'⁰¹²³⁴⁵⁶⁷⁸⁹'[a]} x² dx`, ['F(x) = x³/3', `F(${a}) − F(0) = ${a}³/3 − 0`]],
+        'the power climbs and is shared out, the far edge is weighed against the near, and the cube falls into thirds']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
