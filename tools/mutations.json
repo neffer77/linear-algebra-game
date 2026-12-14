@@ -1,13 +1,13 @@
-{"change":"Linked Gears",
+{"change":"Rising Army",
 "mutations":[
-{"name":"the ripple forgets the 2","find":"const {r, v}=s, out=2*r*v;","replace":"const {r, v}=s, out=r*v;","run":"verify"},
-{"name":"the ripple keeps r squared","find":"const {r, v}=s, out=2*r*v;","replace":"const {r, v}=s, out=r*r*v;","run":"verify"},
-{"name":"the ladder swaps x and y","find":"const {x, y, L, v}=s, g=gcd(x*v, y), p=x*v/g, q=y/g","replace":"const {x, y, L, v}=s, g=gcd(y*v, x), p=y*v/g, q=x/g","run":"verify"},
-{"name":"the ladder's top climbs","find":"q=y/g, ans=q===1 ? neg(-p) : `${neg(-p)}/${q}`;","replace":"q=y/g, ans=q===1 ? neg(p) : `${neg(p)}/${q}`;","run":"verify"},
-{"name":"the ladder is never cut down","find":"const {x, y, L, v}=s, g=gcd(x*v, y), p=","replace":"const {x, y, L, v}=s, g=1, p=","run":"verify"},
-{"name":"the instant goes in before the strike","find":"{act:'gearR', toks:tk(`dA/dt = 2π·${r} · dr/dt`)","replace":"{act:'gearR', toks:tk(`dA/dt = 2πr · ${v}`)","run":"verify"},
-{"name":"the top's height skips the root","find":"{act:'gearR', toks:tk(`y = √(${L*L} − ${x*x}) = ${y}`)","replace":"{act:'gearR', toks:tk(`y = ${L*L} − ${x*x} = ${y}`)","run":"verify"},
-{"name":"the blow drops the unit","find":"{act:'blow', toks:tk(`${out}π cm²/s`, 'num gold')","replace":"{act:'blow', toks:tk(`${out}π`, 'num gold')","run":"verify"},
-{"name":"the generator stops posting the ladder","find":"      strike:{kind:'rates', ladder:true, x, y, L, v},   // the linked gears\n","replace":"","run":"verify"},
-{"name":"the panel skips the gears","find":"s.kind==='rates' ? this.gears(s) : ","replace":"","run":"verify"}
+{"name":"the factor is turned upside down","find":"const r=F(b[0]*a[1], b[1]*a[0]), m=mn%2","replace":"const r=F(b[1]*a[0], b[0]*a[1]), m=mn%2","run":"verify"},
+{"name":"the factor is the gap, not the ratio","find":"const r=F(b[0]*a[1], b[1]*a[0]), m=mn%2","replace":"const r=F(b[0]*a[1]-a[0]*b[1], b[1]*a[1]), m=mn%2","run":"verify"},
+{"name":"one and a half stretches counts as two","find":"(mn===1 ? q : mul(r, q)) : [r[0]**(mn/2), r[1]**(mn/2)]","replace":"(mn===1 ? q : mul(r, r)) : [r[0]**(mn/2), r[1]**(mn/2)]","run":"verify"},
+{"name":"the factor is multiplied by the count, not raised","find":"(mn===1 ? q : mul(r, q)) : [r[0]**(mn/2), r[1]**(mn/2)]","replace":"(mn===1 ? q : mul(r, q)) : F(r[0]*mn/2, r[1])","run":"verify"},
+{"name":"the army starts from y(T)","find":"], A=mul(a, rm), grow=r[0]>r[1];","replace":"], A=mul(b, rm), grow=r[0]>r[1];","run":"verify"},
+{"name":"a shrinking army is said to grow","find":"], A=mul(a, rm), grow=r[0]>r[1];","replace":"], A=mul(a, rm), grow=true;","run":"verify"},
+{"name":"the count reads the wrong half","find":"const r=F(b[0]*a[1], b[1]*a[0]), m=mn%2 ? (mn===1 ? '1/2' : '3/2')","replace":"const r=F(b[0]*a[1], b[1]*a[0]), m=mn%2 ? (mn===1 ? '3/2' : '1/2')","run":"verify"},
+{"name":"the power shows a cube for two stretches","find":"`${inB(r)}${sup(mn/2)}`;\n    return [","replace":"`${inB(r)}${sup(mn/2+1)}`;\n    return [","run":"verify"},
+{"name":"the counting beat is skipped","find":"{act:'armyC', toks:tk(`${t} ÷ ${T} = ${m}`)","replace":"{act:'armyP', toks:tk(`${t} ÷ ${T} = ${m}`)","run":"verify"},
+{"name":"the growth riddle posts no army","find":"      strike:{kind:'army', a, b, T, t, mn, q},   // the rising army\n","replace":"","run":"verify"}
 ]}
