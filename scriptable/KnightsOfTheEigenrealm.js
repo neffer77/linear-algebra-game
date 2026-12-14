@@ -146,6 +146,12 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .skFt{border-bottom:2px solid currentColor;padding-bottom:2px}
 .skStage .redm{color:#ff8a8a}
 .skStage .fn{color:#9fe0a8;font-style:italic}
+.skStage .skMx{position:relative;display:inline-grid;grid-template-columns:auto auto;gap:2px 16px;padding:2px 10px;margin-right:12px;
+  border-left:2px solid var(--gold);border-right:2px solid var(--gold);justify-items:center}
+.skStage .skMx::before,.skStage .skMx::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0}
+.skStage .skMx.sg::before{opacity:.9;background:linear-gradient(to bottom right,transparent calc(50% - 2px),#f2c14e calc(50% - 2px),#f2c14e calc(50% + 2px),transparent calc(50% + 2px))}
+.skStage .skMx.sr::after{opacity:.9;background:linear-gradient(to top right,transparent calc(50% - 2px),#ff6b6b calc(50% - 2px),#ff6b6b calc(50% + 2px),transparent calc(50% + 2px))}
+.skStage .gold{color:#f2c14e}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
 .skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
 .skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
@@ -2749,6 +2755,7 @@ det2(d){
   const A=[[R.nz(-k,k),R.i(-k,k)],[R.i(-k,k),R.nz(-k,k)]];
   const s=A[0][0]*A[1][1]-A[0][1]*A[1][0];
   return {topic:'Determinant (2×2)',
+    strike:{kind:'det', m:A},
     q:\`det \${mat(A)} = ?\`,
     a:neg(s),
     figAnswer:{kind:'grid', m:A, caption:detCaption(s)},
@@ -3217,6 +3224,7 @@ tangent(){
   const t=[[R.nz(1,4),2],[R.nz(-7,7),1],[R.i(-7,7),0]];
   const a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a);
   return {topic:'Tangent Line',
+    strike:{kind:'at', t, a},   // the slope at the point is a strike and a disguise
     q:\`f(x) = \${poly(t)}<br>Slope of the tangent line at x = \${neg(a)}?\`,
     a:neg(m),
     fig:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]],
@@ -8777,6 +8785,8 @@ const Strike = {
   // what a beat's line reads, the faint helpers left out
   text(b){
     const T=this.toks(b, false), side=r=>T.filter(k=>(k.row||'t')===r).map(k=>k.t).join('');
+    const M=T.filter(k=>k.row==='m');
+    if(M.length) return \`det[\${M[0].t}, \${M[1].t}; \${M[2].t}, \${M[3].t}]\` + T.filter(k=>k.row!=='m').map(k=>k.t).join('');
     if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
     const top=side('t');
     return \`\${/ /.test(top) ? '('+top+')' : top}/\${side('b')}\`;   // a fraction reads top over bottom
@@ -8949,22 +8959,42 @@ const Strike = {
       {act:'blow', toks:[{k:'ic', t:'1', cls:'num'}, low(kx)], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
     ];
   },
+  /* det of a 2×2 as Crossed Blades: a gold slash down the main diagonal
+     leaves ad, a red slash up the other leaves bc, and a Cleave gives ad − bc. */
+  crossed(s){
+    const [[a, b], [c, d]]=s.m, ad=a*d, bc=b*c, M=[a, b, c, d].map((v, i)=>({k:'m'+i, t:neg(v), cls:'num', row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, g={k:'g', t:neg(ad), cls:'num gold'}, mi={k:'mi', t:' − ', cls:'sgn redm'}, r={k:'r', t:bc<0 ? \`(\${neg(bc)})\` : neg(bc), cls:'num redm'};
+    const P=v=>v<0 ? \`(\${neg(v)})\` : neg(v);
+    return [
+      {act:'line', toks:M, cap:'Two diagonals, two blades.',
+        why:'The determinant of a 2×2 is ad − bc: the main diagonal\\'s product, minus the other diagonal\\'s.'},
+      {act:'slashG', slash:['g'], toks:[...M, eq, g], cap:\`Gold slash: \${neg(a)} × \${P(d)} = \${neg(ad)}.\`,
+        why:\`The gold blade cuts down the main diagonal, top left to bottom right: \${neg(a)} times \${neg(d)} is \${neg(ad)}.\`},
+      {act:'slashR', slash:['g', 'r'], toks:[...M, eq, g, mi, r], cap:\`Red slash: \${neg(b)} × \${P(c)} = \${neg(bc)}.\`,
+        why:\`The red blade cuts up the other diagonal, bottom left to top right: \${neg(c)} times \${neg(b)} is \${neg(bc)}. It is taken away, so it is red.\`},
+      {act:'cleave', slash:['g', 'r'], toks:[...M, eq, {...g, t:neg(ad-bc)}], cap:\`Cleave: \${neg(ad)} − \${P(bc)} = \${neg(ad-bc)}.\`,
+        why:\`The red product is cut from the gold: \${neg(ad)} − \${P(bc)} = \${neg(ad-bc)}. \${ad-bc===0 ? 'Zero: the columns lie on one line and the square is flattened.' : 'Its size is how much the matrix stretches area.'}\`},
+      {act:'blow', toks:[{...g, t:neg(ad-bc)}], plain:true, cap:'Rally, and strike home!', why:'What is left is the determinant.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
+    if(T.some(k=>k.row==='m'))   // a 2×2 between determinant bars, its slashes drawn over it
+      return \`<span class="skMx\${(b.slash||[]).map(x=>' s'+x).join('')}">\${T.filter(k=>k.row==='m').map(span).join('')}</span>\`+T.filter(k=>k.row!=='m').map(span).join('');
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
     // a fraction: the top over the shield below
     return \`<span class="skFr"><span class="skFt">\${T.filter(k=>k.row!=='b').map(span).join('')}</span><span class="skFb">\${T.filter(k=>k.row==='b').map(span).join('')}</span></span>\`;
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9028,6 +9058,17 @@ const Strike = {
     if(!st) return;
     if(to.act==='strike') await this.lunge(st.querySelector(\`[data-k="\${to.id}e"]\`), st.querySelector(\`[data-k="\${to.id}c"]\`), to.n===1);
     else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]') || st.querySelector('[data-k="fn"]'), false);
+    else if(to.act==='slashG' || to.act==='slashR'){
+      // a blade cuts across the matrix, drawn from one corner to the other, and the corner it ends on takes the clash
+      const mx=st.querySelector('.skMx'), gold=to.act==='slashG';
+      if(mx){
+        mx.classList.add(gold ? 'sg' : 'sr');
+        try{ await this.anim(mx, [{clipPath:gold ? 'inset(0 100% 100% 0)' : 'inset(100% 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],
+          {duration:260, easing:'ease-in', pseudoElement:gold ? '::before' : '::after'}); }catch(e){}
+        const end=st.querySelector(\`[data-k="\${gold ? 'm3' : 'm1'}"]\`);
+        if(end) this.impact(end, !gold);
+      }
+    } else if(to.act==='cleave') await this.lunge(st.querySelector('[data-k="r"]'), st.querySelector('[data-k="g"]'), false);
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself
       Sfx.play(988,.12,'sine',.04);

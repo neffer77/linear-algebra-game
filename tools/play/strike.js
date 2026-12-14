@@ -7,8 +7,8 @@
  * see the foe turn the blow, switch motion off for the still frames, and see
  * that another topic keeps its sentence. A slope at a point plays as Strike and
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
- * quotient as the Shield, a trig slope as the Wheel Turn and e and ln as the
- * Mirror Ward. Nothing new is saved.
+ * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
+ * Mirror Ward and a 2×2 determinant as Crossed Blades. Nothing new is saved.
  */
 'use strict';
 
@@ -284,9 +284,32 @@ module.exports = {
     t.ok('ln unwraps to one over its inside, the slope goes on top, and the k cancels to 1/x', wl.head.includes('Mirror Ward') &&
       wl.seen.join('|') === [`1/(${wl.k}x)`, `${wl.k}/(${wl.k}x)`, '1/x', '1/x'].join('|'), JSON.stringify(wl));
 
+    // a 2×2 determinant: Crossed Blades, gold down the main diagonal, red up the other
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      let q; do { q = buildQuestion('det2', 1); } while (q.strike.m[0][1] * q.strike.m[1][0] >= 0);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const cb = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', m: Battle.cur.strike.m, a: Battle.cur.a }));
+    const cbSeen = [], cbCls = [];
+    for (let i = 1; i < 5; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      cbSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label')));
+      cbCls.push(await t.ev(() => ((document.querySelector('#skStage .skMx') || {}).className || '')));
+    }
+    const nm = v => String(v).replace('-', '−'), [[ca, cbb], [cc, cd]] = cb.m, mx = `det[${nm(ca)}, ${nm(cbb)}; ${nm(cc)}, ${nm(cd)}]`;
+    t.ok('the gold blade cuts the main diagonal, the red blade cuts the other, and the cleave leaves the determinant', cb.head.includes('Crossed Blades') &&
+      cbSeen.join('|') === [`${mx} = ${nm(ca * cd)}`, `${mx} = ${nm(ca * cd)} − (${nm(cbb * cc)})`, `${mx} = ${cb.a}`, cb.a].join('|'), JSON.stringify({ cb, cbSeen }));
+    t.ok('the slashes are drawn one at a time over the matrix', /\bsg\b/.test(cbCls[0]) && !/\bsr\b/.test(cbCls[0]) && /\bsg\b/.test(cbCls[1]) && /\bsr\b/.test(cbCls[1]), JSON.stringify(cbCls));
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
-      Battle.cur = buildQuestion('det2', 1); Battle.renderStep();
+      Battle.cur = buildQuestion('transpose', 1); Battle.renderStep();
       Battle.answer(null, Battle.cur.a);
       return { strike: !!document.getElementById('strike'), run: Strike.run, ex: [...document.querySelectorAll('#explain > div')].some(d => d.textContent.length > 30 && !d.className) };
     });

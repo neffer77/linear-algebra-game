@@ -21553,6 +21553,17 @@ const strikeNotes = (() => {
     const html = S.panel({ strike: q.strike, ex: q.ex }, true, false);
     want(html.includes('🎭 Strike and Disguise') && S.run.B.length === B.length && S.run.B[B.length - 1].why === q.ex, key, 'the panel does not play the disguise');
   }
+  // the tangent's slope plays the same disguise, landing on the riddle's own answer
+  for (let i = 0; i < REPS * 2; i++) {
+    const q = GEN.tangent(), key = `lance#${i}`;
+    const m = q.q.match(/^f\(x\) = (.+)<br>Slope of the tangent line at x = (−?\d+)\?$/), terms = m && read(`( ${m[1]} ) = ?`);
+    want(terms && q.strike && q.strike.kind === 'at' && q.strike.a === Number(m[2].replace('−', '-')) && show(q.strike.t) === show(terms), key, 'the tangent plays another riddle: ' + q.q);
+    if (!q.strike) continue;
+    atRounds++;
+    const B = S.beatsAt(q.strike.t, q.strike.a);
+    beats += B.length;
+    want(S.text(B[B.length - 1]) === q.a, key, `the tangent's blow lands ${S.text(B[B.length - 1])}, the slope is ${q.a}`);
+  }
   // (ax + b)ⁿ: Chain Links, each beat worked again from the riddle's own bracket
   let chainRounds = 0;
   for (let i = 0; i < REPS * 4; i++) {
@@ -21686,6 +21697,30 @@ const strikeNotes = (() => {
     want(html.includes('🪞 Mirror Ward') && S.run.B.length === 5 && S.run.B[4].why === q.ex, key, 'the panel does not hold the mirror');
   }
   want(seenWard.size === 2, 'mirror', 'the mirror never held both e and ln');
+  // det of a 2×2: Crossed Blades, each slash worked again from the matrix in the riddle
+  let crossRounds = 0;
+  for (let i = 0; i < REPS * 3; i++) {
+    const q = GEN.det2(1 + i % 3), key = `cross#${i}`, c = q.strike;
+    crossRounds++;
+    want(c && c.kind === 'det', key, 'the determinant riddle has no blades');
+    if (!c) continue;
+    const M = q.figAnswer.m, [[a, b], [cc, d]] = c.m, nm = v => String(v).replace('-', '−'), P = v => v < 0 ? `(${nm(v)})` : nm(v);
+    want(JSON.stringify(M) === JSON.stringify(c.m), key, `the blades cut ${JSON.stringify(c.m)}, the riddle shows ${JSON.stringify(M)}`);
+    const B = S.crossed(c), ad = a * d, bc = b * cc, m = `det[${nm(a)}, ${nm(b)}; ${nm(cc)}, ${nm(d)}]`;
+    beats += B.length;
+    want(B.map(x => x.act).join() === 'line,slashG,slashR,cleave,blow', key, 'the blades are out of order');
+    const want5 = [m, `${m} = ${nm(ad)}`, `${m} = ${nm(ad)} − ${P(bc)}`, `${m} = ${nm(ad - bc)}`, q.a];
+    B.forEach((x, j) => want(S.text(x) === want5[j], key, `the ${x.act} reads ${S.text(x)}, worked again it is ${want5[j]}`));
+    want(q.a === nm(M[0][0] * M[1][1] - M[0][1] * M[1][0]) && q.a === nm(ad - bc), key, `the blades cleave to ${nm(ad - bc)}, the determinant is ${q.a}`);
+    want(B[1].cap === `Gold slash: ${nm(a)} × ${P(d)} = ${nm(ad)}.` && B[2].cap === `Red slash: ${nm(b)} × ${P(cc)} = ${nm(bc)}.` && B[3].cap === `Cleave: ${nm(ad)} − ${P(bc)} = ${nm(ad - bc)}.`,
+      key, 'a slash says another product');
+    want(B[1].slash.join() === 'g' && B[2].slash.join() === 'g,r' && S.html(B[2]).includes('class="skMx sg sr"') && !S.html(B[0]).includes(' sg'), key, 'the slashes are not drawn in turn');
+    want(S.toks(B[2], true).filter(k => /redm/.test(k.cls)).map(k => k.k).join() === 'mi,r' && S.toks(B[1], true).some(k => k.k === 'g' && /gold/.test(k.cls)), key, 'the gold and red are not where they belong');
+    B.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, key, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: c, ex: q.ex }, true, false);
+    want(html.includes('⚔️ Crossed Blades') && S.run.B.length === 5 && S.run.B[4].why === q.ex, key, 'the panel does not cross the blades');
+  }
   want(S.panel({ ex: 'Plain.' }, true, false) === '<div>Plain.</div>', 'plain', 'a topic with no strike does not keep its sentence');
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
@@ -21694,7 +21729,7 @@ const strikeNotes = (() => {
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
   want(!/setInterval|setTimeout/.test(body), 'pace', 'the strike plays itself on a timer');
-  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, beats, longest };
+  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, beats, longest };
 })();
 
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
@@ -47693,7 +47728,7 @@ console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended lengths     ${pad(arcSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the arc length workshop, every line read back off its button and worked again from the curve alone, each length shown checked against a hundred thousand thin steps, exactly one line going wrong at its slip's own line; ${arcSlipNotes.holds.toLocaleString()} lines that hold checked)`);
-console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
+console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
