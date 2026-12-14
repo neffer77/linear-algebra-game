@@ -198,6 +198,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .miss.dodge{background:rgba(87,204,122,.12);border-color:rgba(87,204,122,.45)}
 .miss.back{background:rgba(160,107,214,.14);border-color:rgba(160,107,214,.5)}
 .miss.back b{color:#c9a6f2}
+.miss.seasoned{background:rgba(242,193,78,.12);border-color:rgba(242,193,78,.5)}
+.miss.seasoned b{color:var(--gold)}
 .miss.dodge b{color:var(--green)}
 .miss.again{background:rgba(95,170,230,.12);border-color:rgba(95,170,230,.45)}
 .miss.again b{color:#9fd3ff}
@@ -14423,6 +14425,17 @@ const SkillBook = {
     const out=[];
     for(const k of now) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
     return out;
+  },
+  /* A skill seasoned in the Training Grounds. The answer that carries a
+     topic past three true strikes says so under it, with the skill's name,
+     unless that skill was seasoned already through another topic. */
+  seasonNote(k, c0){
+    const ts=(Game.s && Game.s.topicStats) || {};
+    if(!GEN[k] || !ts[k] || !this.crossed(c0, ts[k].c)) return '';
+    const n=this.seasoned({[k]:{c0}});
+    if(!n.length) return '';
+    if(typeof Sfx!=='undefined') Sfx.milestone();
+    return \`<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: \${n.join(', ')}.</b> In a fight it now opens on the final blow.</div>\`;
   },
   wonHtml(learned){
     const w=this.won(learned), sz=this.seasoned(learned); if(!w.length && !sz.length) return '';
@@ -58944,9 +58957,10 @@ const Train = {
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
     if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
     this.redo=this.redoOf(ok);
-    let was=null, now=null, res=null;
+    let was=null, now=null, res=null, c0=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
+      c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // its true strikes before, to see its skill seasoned here
       res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));   // a right guess counts as half an answer
       now=Mastery.eff(this.cur.key);
       Game.save();
@@ -58973,7 +58987,7 @@ const Train = {
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
-      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}
+      \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}\${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
       \${this.guessHtml(ok, guessed)}\${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`

@@ -605,6 +605,7 @@ const SUITES = [
   require('./play/matwhere'),    // each Keep material chip names where it is gathered
   require('./play/tomefold'),    // the Tome folds its workshop cards
   require('./play/skillbook'),   // the Tome counts and replays the knight skills
+  require('./play/trainseason'),   // the Tome's practise button leads to the answer that seasons a skill, said under it
   require('./play/skillcall'),   // a Tome replay played as a quiz: call each move
   require('./play/skilltitles'),   // three titles for the knight skills
   require('./play/titleway'),    // each locked title says how far off it is

@@ -5093,6 +5093,17 @@ const skillBookNotes = (() => {
   Game.s.topicStats = { powerRule: { seen: 1, c: 4 } };
   { const wh = B.wonHtml({ powerRule: { fresh: true, c0: 0 } }); want(wh.indexOf('New knight skill:') > 0 && wh.indexOf('Seasoned:') > wh.indexOf('New knight skill:') && wh.includes('replay them in the Tome'), 'seasoned', 'a skill learned and seasoned in one fight is not named on both lines'); }
   if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 6, c: 5 }, [pair[1]]: { seen: 5, c: 4 } }; want(B.seasoned({ [pair[1]]: { c0: 2 } }).length === 0, 'seasoned', `${pair[1]} names a skill seasoned already through ${pair[0]}`); }
+  // the Training Grounds say a skill seasoned under the answer that seasons it, less one seasoned already
+  Game.s = { topicStats: { powerRule: { seen: 5, c: 4 } } };
+  want(B.seasonNote('powerRule', 3) === `<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: ${KINDS.power}.</b> In a fight it now opens on the final blow.</div>`, 'train', 'the yard does not say a skill seasoned');
+  want(B.seasonNote('powerRule', 4) === '' && B.seasonNote('powerRule', 3.5) === '' && B.seasonNote('nope', 0) === '' && B.seasonNote('chain', 0) === '', 'train', 'the yard says a skill seasoned when none was');
+  Game.s.topicStats.powerRule.c = 3; want(B.seasonNote('powerRule', 2) === '', 'train', 'three true strikes is said seasoned');
+  if (pair) { Game.s = { topicStats: { [pair[0]]: { seen: 6, c: 5 }, [pair[1]]: { seen: 5, c: 4 } } }; want(B.seasonNote(pair[1], 2) === '', 'train', `the yard names ${pair[1]}'s skill, seasoned already through ${pair[0]}`); }
+  { const an = html.slice(html.indexOf('\nconst Train = {'), html.indexOf('\n};\n', html.indexOf('\nconst Train = {')));
+    const c0 = an.indexOf("c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;"), rec = an.indexOf('res=Game.recordAnswer(this.cur.key, ok,');
+    want(an.includes('let was=null, now=null, res=null, c0=null;') && c0 > 0 && c0 < rec && rec - c0 < 200, 'train', 'the yard does not read the true strikes before the answer');
+    want(an.includes("${this.ladderHtml(ok, res)}${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}"), 'train', 'the yard does not say a skill seasoned under the answer'); }
+  want(html.includes('.miss.seasoned{background:rgba(242,193,78,.12);'), 'train', 'the yard\'s note is not styled');
   // the fight reads the true strikes before the answer, floats a skill seasoned as it happens, and saves nothing new
   { const a = html.indexOf("const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;"), r = html.indexOf('Game.recordAnswer(this.cur.key, ok, weight)');
     want(a > 0 && a < r && r - a < 700, 'seasoned', 'the true strikes are not read before the answer adds one');
