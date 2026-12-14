@@ -877,11 +877,13 @@ module.exports = {
 
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
-      Battle.cur = buildQuestion('rank', 1); Battle.renderStep();
+      // every topic ends in a strike now, so one is taken off to see the sentence stay
+      const q = buildQuestion('rank', 1); delete q.strike;
+      Battle.cur = q; Battle.renderStep();
       Battle.answer(null, Battle.cur.a);
       return { strike: !!document.getElementById('strike'), run: Strike.run, ex: [...document.querySelectorAll('#explain > div')].some(d => d.textContent.length > 30 && !d.className) };
     });
-    t.ok('another topic keeps its sentence and plays no strike', !other.strike && other.run === null && other.ex, JSON.stringify(other));
+    t.ok('a riddle with no strike keeps its sentence and plays none', !other.strike && other.run === null && other.ex, JSON.stringify(other));
 
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
