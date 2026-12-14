@@ -1,64 +1,64 @@
 {
-  "change": "Shield on the Hill",
+  "change": "Two Roads",
   "mutations": [
     {
-      "name": "the shield goes missing",
-      "find": "    strike:{kind:'tpl', a, b, x0, y0},   // the shield on the hill",
-      "replace": "    strike:null,   // the shield on the hill",
+      "name": "the roads go missing",
+      "find": "    strike:{kind:'cm', m, n, pp, qq},   // the two roads",
+      "replace": "    strike:null,   // the two roads",
       "run": "verify"
     },
     {
-      "name": "the height drops the y term",
-      "find": "const z0=a*x0*x0+b*y0*y0, fx=2*a*x0, fy=2*b*y0, pt=",
-      "replace": "const z0=a*x0*x0, fx=2*a*x0, fy=2*b*y0, pt=",
+      "name": "only the x road is added",
+      "find": "{act:'blow', toks:tk(tp(K, K-1), 'num gold'), plain:true, cap:'Both roads ridden",
+      "replace": "{act:'blow', toks:tk(tp(m*pp, K-1), 'num gold'), plain:true, cap:'Both roads ridden",
       "run": "verify"
     },
     {
-      "name": "f_x loses its 2",
-      "find": "{act:'tpX', toks:tk(`f_x = ${neg(2*a)}x = ${neg(fx)}`)",
-      "replace": "{act:'tpX', toks:tk(`f_x = ${neg(a)}x = ${neg(a*x0)}`)",
+      "name": "the x partial forgets its power",
+      "find": "zx=mono(m, m-1, n), zy=",
+      "replace": "zx=mono(1, m-1, n), zy=",
       "run": "verify"
     },
     {
-      "name": "f_y is read at x",
-      "find": "{act:'tpY', toks:tk(`f_y = ${neg(2*b)}y = ${neg(fy)}`)",
-      "replace": "{act:'tpY', toks:tk(`f_y = ${neg(2*b)}y = ${neg(2*b*x0)}`)",
+      "name": "the y partial keeps its power",
+      "find": "zy=mono(n, m, n-1), X=",
+      "replace": "zy=mono(n, m, n), X=",
       "run": "verify"
     },
     {
-      "name": "the plane's brackets keep the point's sign",
-      "find": "const T=(c, v, at)=>`${c<0 ? '−' : '+'} ${Math.abs(c)===1 ? '' : Math.abs(c)}(${v} ${at<0 ? '+' : '−'} ${Math.abs(at)})`;\n    return [\n      {act:'line', toks:tk(`f(x, y) =",
-      "replace": "const T=(c, v, at)=>`${c<0 ? '−' : '+'} ${Math.abs(c)===1 ? '' : Math.abs(c)}(${v} ${at<0 ? '−' : '+'} ${Math.abs(at)})`;\n    return [\n      {act:'line', toks:tk(`f(x, y) =",
+      "name": "dx/dt is left as x",
+      "find": "= ${zx}·${tp(pp, pp-1)} = ${sx}`)",
+      "replace": "= ${zx}·${tp(1, pp)} = ${sx}`)",
       "run": "verify"
     },
     {
-      "name": "the slopes swap in the blow",
-      "find": "tk(`z = ${neg(z0)} ${T(fx, 'x', x0)} ${T(fy, 'y', y0)}`, 'num gold')",
-      "replace": "tk(`z = ${neg(z0)} ${T(fy, 'x', x0)} ${T(fx, 'y', y0)}`, 'num gold')",
+      "name": "the x share drops its power",
+      "find": "sx=tp(m*pp, K-1), sy=",
+      "replace": "sx=tp(m, K-1), sy=",
       "run": "verify"
     },
     {
-      "name": "the height caption reads the slope",
-      "find": "cap:`It rests at height ${neg(z0)}.`,",
-      "replace": "cap:`It rests at height ${neg(fx)}.`,",
+      "name": "the roads multiply",
+      "find": "{act:'cmA', toks:tk(`${sx} + ${sy}`)",
+      "replace": "{act:'cmA', toks:tk(`${sx} · ${sy}`)",
       "run": "verify"
     },
     {
-      "name": "the y tilt caption reads x",
-      "find": "cap:`Tilt along y: ${neg(fy)}.`,",
-      "replace": "cap:`Tilt along y: ${neg(fx)}.`,",
+      "name": "the y caption rides the x road",
+      "find": "cap:`Ride the y road: ${sy}.`,",
+      "replace": "cap:`Ride the y road: ${sx}.`,",
       "run": "verify"
     },
     {
-      "name": "the height's why squares x for y",
-      "find": "Math.abs(b)===1 ? '' : Math.abs(b)}(${neg(y0)})² = ${neg(z0)}.`},",
-      "replace": "Math.abs(b)===1 ? '' : Math.abs(b)}(${neg(x0)})² = ${neg(z0)}.`},",
+      "name": "the blow's why names another z",
+      "find": "why:`That is dz/dt, how fast z = ${Z} changes as t moves.`}",
+      "replace": "why:`That is dz/dt, how fast z = xy changes as t moves.`}",
       "run": "verify"
     },
     {
-      "name": "the shield is dispatched as the reins",
-      "find": "s.kind==='tpl' ? this.hillShield(s)",
-      "replace": "s.kind==='tpl' ? this.twinReins(s)",
+      "name": "the roads are dispatched as the shield",
+      "find": "s.kind==='cm' ? this.twoRoads(s)",
+      "replace": "s.kind==='cm' ? this.hillShield(s)",
       "run": "verify"
     }
   ]
