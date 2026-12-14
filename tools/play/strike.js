@@ -738,7 +738,11 @@ module.exports = {
       ['quadForm', 'The Volley', 'Diagonal ▶', ({ A, x }) => {
         const P = v => v < 0 ? `(${nm(v)})` : nm(v), dg = x.reduce((t, v, r) => t + A[r][r] * v * v, 0);
         return [`Q = ½ xᵀAx,  x = ⟨${x.map(nm).join(', ')}⟩`, [`${x.map((v, r) => `${P(A[r][r])}·${P(v)}²`).join(' + ')} = ${nm(dg)}`]];
-      }, 'the diagonal looses at each square, every pair looses twice, and Q keeps half of the volley']]) {
+      }, 'the diagonal looses at each square, every pair looses twice, and Q keeps half of the volley'],
+      ['linODE', 'Settling Steed', 'Rest ▶', ({ a, b, c, y0 }) => {
+        const co = v => v === 1 ? '' : String(v);
+        return [`${co(a)}y′ + ${co(b)}y = ${nm(c)},  y(0) = ${nm(y0)}`, [`y′ = 0:  ${co(b)}y = ${nm(c)}`]];
+      }, 'the steed comes to rest where y′ = 0, every path fades to that rest, and y(0) fixes how far off it began']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
