@@ -10,6 +10,7 @@
  * run again without them. A draft can be drawn again once a run, and 💎 Glass
  * Edge trades a fifth of maximum health for half again the blade. Nothing new
  * is saved. A run's end card names the boons it held and its longest streak.
+ * Five clean waves in a row, each without a miss, earn the Unbroken title.
  */
 'use strict';
 
@@ -116,8 +117,26 @@ module.exports = {
     });
     t.ok("a run's end card names the boons it held and its longest streak, on a phone", end.boons === '🎁 The run held: 🦇 Leech' && end.streak === '🔥 Longest streak this run: 4 right in a row' && end.fits && end.wide, JSON.stringify(end));
 
+    // clean waves: five in a row, each without a miss, earn Unbroken; a wave with a miss starts the count over
+    const clean = await t.ev(() => {
+      Arena.start(); const odds = R.chance; R.chance = () => false;
+      const bump = Bounty.bump; Bounty.bump = () => {}; const out = [];
+      for (const m of [0, 0, 1, 0, 0, 0, 0, 0]) {
+        Battle.missed = m; Arena.pending = null; Arena.cleared(Battle.foe);
+        const e = document.getElementById('arenaClean');
+        out.push({ text: e ? e.innerText.trim() : null, fits: !e || e.getBoundingClientRect().right <= innerWidth + 1, title: !!(Game.s.titles && Game.s.titles.unbroken) });
+        Arena.pending = null; Arena.nextWave();
+      }
+      R.chance = odds; Bounty.bump = bump;
+      return out;
+    });
+    t.ok('a clean wave says so, with how many more for Unbroken, on a phone', clean[0].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && clean[1].text === '🎯 2 clean waves in a row · 3 more for 🎯 Unbroken' && clean.every(c => c.fits), JSON.stringify(clean));
+    t.ok('a wave with a miss says nothing and starts the count over', clean[2].text === null && clean[3].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && !clean[6].title, JSON.stringify(clean));
+    t.ok('five in a row earn the Unbroken title, and the line then counts on', clean[7].text === '🎯 5 clean waves in a row' && clean[7].title, JSON.stringify(clean));
+
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
     t.ok('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()) === keys, 'a key was added to the save');
+    await t.ev(() => { delete Game.s.titles.unbroken; Game.save(); });
   }
 };

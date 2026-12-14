@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -5338,7 +5338,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-5).map(t => t.id).join() === 'arms25,season10,arms,warden,trial', 'end', 'the skill titles are not the last five, so a save code would read them wrong');
+  want(T.slice(-6, -1).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 1].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -9823,6 +9823,31 @@ const arenaBoonNotes = (() => {
       } }
     // a cleared wave keeps the longest streak so far: its own best, or the streak it ended on
     want(html.includes('    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run\n'), 'streak kept', 'a cleared wave does not keep the longest streak');
+    // clean waves: counted in a row this run, said on the card, and five earn Unbroken
+    { const As = html.slice(as, ae), gs = { titles: {} }, Bc = { missed: 0, combo: 0, runBest: 0, fell: () => [] };
+      const C = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs }, Bc);
+      want(C.UNBROKEN === 5, 'clean rule', String(C.UNBROKEN));
+      const say = n => { C.clean = n; return C.cleanLine(); };
+      want(say(0) === '' && say(undefined) === '', 'clean none', say(0));
+      want(say(1) === '<div id="arenaClean" class="small" style="color:var(--gold);margin-bottom:6px">🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken</div>', 'clean one', say(1));
+      want(say(3).includes('🎯 3 clean waves in a row · 2 more for 🎯 Unbroken</div>') && say(4).includes('🎯 4 clean waves in a row · one more for 🎯 Unbroken</div>'), 'clean more', say(4));
+      want(say(5).endsWith('🎯 5 clean waves in a row</div>') && say(9).endsWith('🎯 9 clean waves in a row</div>'), 'clean done', say(5));
+      gs.titles.unbroken = 1; want(say(2).endsWith('🎯 2 clean waves in a row</div>') && say(1).endsWith('🎯 A clean wave, not one miss</div>'), 'clean held', say(2));
+      // the count, wave by wave, read the way the cleared card counts it
+      const line = As.split('\n').find(l => l.includes('this.clean=Battle.missed===0'));
+      want(line === '    this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row', 'clean count', String(line));
+      const step = new Function('Battle', 'return function(){' + line + '\n};')(Bc);
+      let k = 0; C.clean = 0;
+      for (const m of [0, 0, 1, 0, 0, 0, 0, 0, 2, 0]) { Bc.missed = m; step.call(C); k = m === 0 ? k + 1 : 0; want(C.clean === k, 'clean step ' + k, String(C.clean)); }
+      want(As.indexOf('this.clean=Battle.missed===0') < As.indexOf('Titles.check();', As.indexOf('cleared(foe){')), 'clean before title', 'the title is checked before the wave is counted');
+      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
+      want(As.includes('this.streak=0; this.clean=0;'), 'clean fresh run', 'a new run does not start its count over');
+      // the title: five in a row, read from the run
+      const i = html.indexOf('const TITLES = ['), T = new Function('Arena', 'SkillBook', 'TitleWay', 'Grade', 'REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(i, html.indexOf('\n];', i) + 3) + ';return TITLES;')(C, {}, {}, {}, [], {}, {});
+      const ub = T.find(t => t.id === 'unbroken');
+      want(ub && ub.ic === '🎯' && ub.nm === 'Unbroken' && ub.ds === 'Clear five Arena waves in a row without a miss', 'title said', JSON.stringify(ub && ub.ds));
+      for (const n of [0, 1, 4, 5, 6, 12]) { C.clean = n; want(ub.t() === (n >= 5), 'title ' + n, String(ub.t())); }
+      C.clean = undefined; want(ub.t() === false, 'title none', 'earned with no run'); }
     const AA = html.slice(as, ae);
     want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
@@ -9831,7 +9856,7 @@ const arenaBoonNotes = (() => {
   want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
   want(A.includes('const draft = this.wave%3===0 ? R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3) : null;'), 'draft', 'the draft offers a held once-only boon');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
-  want(A.includes('${this.chase()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
+  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
   want(A.includes('(this.taken=this.taken||[]).push(b.nm);\n    b.go();'), 'take', 'a boon taken is not kept');
   want(html.includes('this.combo=ArenaBoon.carry(this.mode); this.over=null;') && !html.includes('this.combo=0; this.over=null;'), 'fight start', 'a fight does not start on the carried streak');
   const f0 = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending\n      const leech=ArenaBoon.heal(this);");

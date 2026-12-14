@@ -18424,7 +18424,10 @@ const TITLES = [
     t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }},
   // a Skill Trial of five skills with every move called first try; the trial keeps no record, the title does
   {id:'trial',    ic:'🏆', nm:'Flawless Trial',  ds:'Call every move of a five-skill Skill Trial first try',
-    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}
+    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless},
+  // five Arena waves in a row in one run, each without a miss; the run keeps the count, the title keeps the deed
+  {id:'unbroken', ic:'🎯', nm:'Unbroken',        ds:'Clear five Arena waves in a row without a miss',
+    t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21380,7 +21383,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;
+    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0; this.clean=0;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21420,6 +21423,20 @@ const Arena = {
      what the first unbeaten wave pays the first time it falls, by the rule
      the fall itself pays by, so the reason to go back in is on the gate. */
   gateLine(){ const b=(Game.s && Game.s.arenaBest)||0; return ` · 🏅 wave ${b+1} pays +${this.firstPay(b+1)} gold the first time`; },
+
+  /* Clean waves. A wave cleared without a single miss is said on its card,
+     with how many in a row this run, and five in a row earns the Unbroken
+     title, said with how many more it takes until it is held. A wave with a
+     miss starts the count over. Held for the run only; the title is the one
+     thing kept. */
+  UNBROKEN:5,
+  cleanLine(){
+    const n=this.clean||0;
+    if(!n) return '';
+    const have=!!(Game.s && Game.s.titles && Game.s.titles.unbroken), left=this.UNBROKEN-n;
+    const tail=have || left<=0 ? '' : left===1 ? ' · one more for 🎯 Unbroken' : ` · ${left} more for 🎯 Unbroken`;
+    return `<div id="arenaClean" class="small" style="color:var(--gold);margin-bottom:6px">🎯 ${n===1 ? 'A clean wave, not one miss' : `${n} clean waves in a row`}${tail}</div>`;
+  },
 
   /* The best to beat, said after every wave: how many more until this run is
      a new best, and the moment it is one. The best is the deepest wave
@@ -21489,6 +21506,7 @@ const Arena = {
   cleared(foe){
     this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
     this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
+    this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row
     const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
@@ -21527,6 +21545,7 @@ const Arena = {
         </div>
         <hr>
         ${this.chase()}
+        ${this.cleanLine()}
         ${ArenaBoon.held(this.taken, this.carry)}
         ${this.aheadHtml(ahead)}
         ${this.firstNextHtml(ahead)}
