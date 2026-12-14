@@ -662,7 +662,12 @@ module.exports = {
         const pr = x => x < 0 ? `(${nm(x)})` : String(x), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), fx = r => `(x ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
         const g = gd(N, a - b) * (a - b < 0 ? -1 : 1), top = N / g, bot = (a - b) / g;
         return [`${N}/(${fx(a)}${fx(b)}) = A/${fx(a)} + B/${fx(b)}`, [`${N}/${fx(b)} = A + B·${fx(a)}/${fx(b)}`, `x = ${nm(a)}: A = ${N}/(${nm(a)} − ${pr(b)})`, `A = ${N}/${pr(a - b)}`, bot === 1 ? nm(top) : `${nm(top)}/${bot}`]];
-      }, 'the factor is covered, x is set to its root so the other banner falls, and what is left is weighed']]) {
+      }, 'the factor is covered, x is set to its root so the other banner falls, and what is left is weighed'],
+      ['improper', 'Endless Road', 'Forge ▶', ({ p }) => {
+        const sp = n => [...String(n)].map(c => ({ '-': '⁻' })[c] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''), k = 1 - p;
+        if (p === 1) return ['∫₁^∞ 1/x dx', ['∫₁^b 1/x dx = [ln x]₁^b', 'ln b − ln 1 = ln b', 'b → ∞: ln b → ∞', 'Diverges']];
+        return [`∫₁^∞ 1/x${sp(p)} dx`, [`∫₁^b x${sp(-p)} dx = [x${sp(k)}/(−${p - 1})]₁^b`, p === 2 ? `1 − b${sp(k)}` : `(1/${p - 1})(1 − b${sp(k)})`, `b → ∞: b${sp(k)} → 0`, p === 2 ? '1' : `1/${p - 1}`]];
+      }, 'the integral is forged to a far post b, both bounds fire, and b marches off to see if a wall stops the total']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
