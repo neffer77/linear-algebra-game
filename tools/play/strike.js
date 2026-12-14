@@ -782,7 +782,11 @@ module.exports = {
       ['eigen2', 'Diagonal Watch', 'Take λ off ▶', ({ l1, l2, b }) => {
         const f = l => `(${nm(l)} − λ)`;
         return [`[${nm(l1)}, ${b}; 0, ${nm(l2)}]`, [`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, `${f(l1)}${f(l2)} = 0`]];
-      }, 'λ comes off each diagonal guard, the entry above meets a 0 and falls, and each guard stands at its own λ']]) {
+      }, 'λ comes off each diagonal guard, the entry above meets a 0 and falls, and each guard stands at its own λ'],
+      ['partial', 'Frozen Rider', 'Freeze y ▶', ({ a, c }) => {
+        const sg = c < 0 ? '−' : '+', L = v => (Math.abs(c) === 1 ? '' : Math.abs(c)) + v;
+        return [`f(x, y) = ${a}x²y ${sg} ${L('xy³')}`, [`(${a}y)·x² ${sg} (${L('y³')})·x`, `${a}x²y → ${2 * a}xy`]];
+      }, 'y is frozen into a number, the 2 strikes x² into 2x, and the lone x falls to 1 while the frozen y rides through']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
