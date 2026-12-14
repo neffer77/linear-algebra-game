@@ -713,7 +713,11 @@ module.exports = {
       ['logDiff', 'Unchained Power', 'Take ln ▶', ({ k }) => {
         const kc = k === 1 ? '' : String(k), X = `x${k === 1 ? '' : '¹²³'[k - 1]}ˣ`;
         return [`y = ${X}`, [`ln y = ${kc}x ln(x)`, `y′/y = ${kc}(ln(x) + 1)`, `y′ = y·${kc}(ln(x) + 1)`, `${kc}${X}(ln(x) + 1)`]];
-      }, 'ln brings the exponent down, both sides are differentiated, and y is multiplied back in']]) {
+      }, 'ln brings the exponent down, both sides are differentiated, and y is multiplied back in'],
+      ['detRules', 'Royal Decree', 'Scalar ▶', ({ n, k, fs }) => {
+        const SP = { 2: '²', 3: '³' }, P = v => v < 0 ? `(${nm(v)})` : nm(v), expr = (k === -1 ? '−' : nm(k)) + fs.map(f => f.M + (f.t ? 'ᵀ' : '') + (f.p === -1 ? '⁻¹' : SP[f.p] || '')).join('');
+        return [`det(${expr}),  ${n}×${n}`, [`${P(k)}${SP[n]} = ${nm(k ** n)}`]];
+      }, 'the scalar leaves once per row, each factor gives up its determinant by its rule, and the decree multiplies them']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
