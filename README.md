@@ -711,6 +711,9 @@ The game is built so that losing teaches you as much as winning.
 - **●○○○ Seasoning dots.** Under each learned skill that is not seasoned yet, four small dots
   show how near it is: one lit for each true strike, a part strike counted up, so ●●○○ means two
   more right answers on its topic will season it. They go once the ⚡ comes.
+- **⚡ Skill seasoned.** The right answer that seasons a skill floats "SKILL SEASONED ⚡" over the
+  fight, and the victory card names it: "⚡ Seasoned: Paired Duels. It now opens on the final
+  blow." A skill seasoned already through another topic is not named again.
 - **⚔️ New knight skill.** A fight that meets a topic for the first time teaches its skill, and
   the victory card (or the fall) says so by name: "New knight skill: 🚩 March", with the new count
   and a tap that opens the Tome on its list of skills to replay it. A skill already held through

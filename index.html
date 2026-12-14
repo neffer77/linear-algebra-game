@@ -14324,11 +14324,29 @@ const SkillBook = {
     for(const k of fresh) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
     return out;
   },
+  /* Skills seasoned. A topic whose true strikes pass three in this fight
+     seasons its skill, the same mark the Tome gives it: the fight floats it as
+     it happens and the card names it. A skill already seasoned through another
+     topic is not new. Read off the true strikes the fight noted before its
+     first answer on each topic; nothing new is saved. */
+  crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },
+  seasoned(learned){
+    const L=learned || {}, ts=(Game.s && Game.s.topicStats) || {};
+    const now=Object.keys(L).filter(k=>L[k] && GEN[k] && ts[k] && this.crossed(L[k].c0, ts[k].c));
+    if(!now.length) return [];
+    const held=new Set();
+    for(const k of Object.keys(ts)) if(GEN[k] && (ts[k].seen||0)>0 && (ts[k].c||0)>3 && !now.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));
+    const out=[];
+    for(const k of now) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
+    return out;
+  },
   wonHtml(learned){
-    const w=this.won(learned); if(!w.length) return '';
-    const t=this.tally();
-    return `<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>`+
-      `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned · replay ${w.length>1?'them':'it'} in the Tome</button></div>`;
+    const w=this.won(learned), sz=this.seasoned(learned); if(!w.length && !sz.length) return '';
+    const t=this.tally(), n=w.length+sz.length;
+    return `<div class="skWon" id="skWon">`+
+      (w.length ? `<div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>` : '')+
+      (sz.length ? `<div id="skSeasoned">⚡ <b>Seasoned:</b> ${sz.join(', ')}. ${sz.length>1?'They now open':'It now opens'} on the final blow.</div>` : '')+
+      `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned`:''} · replay ${n>1?'them':'it'} in the Tome</button></div>`;
   },
   /* Skill Trial. Five learned skills, picked at random with no skill twice,
      each played as Call the moves one after another, and the moves called
@@ -17394,6 +17412,7 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
     Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
@@ -17408,9 +17427,10 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     if(this.lastMastery && this.learned){
-      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0});
+      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
     }
+    if(this.lastMastery && SkillBook.crossed(c0, Game.s.topicStats[this.cur.key].c)) Anim.float(220, H-395, 'SKILL SEASONED ⚡', '#f2c14e', true);   // a skill seasoned, said as it happens
     const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
     if(bandUp) Anim.float(220, H-355, 'UP TO '+bandUp.toUpperCase(), '#f2c14e', true);   // a topic carried up a band, said as it happens
 

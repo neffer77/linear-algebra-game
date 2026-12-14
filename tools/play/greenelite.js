@@ -9,7 +9,8 @@
  * usual; the second says one more; from the third the skill is seasoned and a
  * right answer lands half again as hard; a miss on it lands its blow as usual;
  * the victory card counts the riddles with a seasoned skill and the right
- * answers that landed harder. Nothing new is saved.
+ * answers that landed harder, and names the skill the fight seasoned. Nothing
+ * new is saved.
  */
 'use strict';
 
@@ -90,6 +91,9 @@ module.exports = {
     const c = await t.ev(() => { const e = document.getElementById('eliteGreenLine'), b = e && e.getBoundingClientRect();
       return { text: e ? e.innerText : null, fits: !e || b.right <= innerWidth + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 }; });
     t.ok('the victory card counts the seasoned skills it met, on a phone', c.text === '🌱 It met 3 riddles with a seasoned skill, and 2 right answers on them landed half again as hard.' && c.fits && c.wide, JSON.stringify(c));
+    const sz = await t.ev(() => { const e = document.getElementById('skSeasoned'), b = e && e.getBoundingClientRect(), g = document.getElementById('skWonGo');
+      return { text: e ? e.innerText : null, go: g ? g.innerText : null, fits: !e || b.right <= innerWidth + 1 }; });
+    t.ok('the card names the skill this fight seasoned, and the Tome counts it, on a phone', sz.text === `⚡ Seasoned: ${r.skill}. It now opens on the final blow.` && /1 seasoned · replay it in the Tome/.test(sz.go || '') && sz.fits, JSON.stringify([sz, r.skill]));
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; [Bounty.claim, Quarry.of] = window.__keep; const cb = document.getElementById('cbtn'); if (cb && document.getElementById('chest').classList.contains('on')) cb.click(); else if (Chest.pending) Chest.close(); });
     await sleep(300);
     await t.ev(() => UI.go('s-map'));

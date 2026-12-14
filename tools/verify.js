@@ -5037,8 +5037,41 @@ const skillBookNotes = (() => {
   if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 4, c: 2 }, [pair[1]]: { seen: 1, c: 1 } }; want(B.won({ [pair[1]]: { fresh: true } }).length === 0, 'won', `${pair[1]} names a skill already held through ${pair[0]}`); }
   // the fight marks a topic met there for the first time, and both its endings say what it taught
   const bt = html.slice(html.indexOf('const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;'));
-  want(bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') > 0 && bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') < 500 && html.includes('this.learned[key]={from:this.lastMastery.was, fresh:!met0}'), 'won', 'a fight does not mark the topics it met for the first time');
+  want(bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') > 0 && bt.indexOf('Game.recordAnswer(this.cur.key, ok, weight)') < 500 && html.includes('this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0}'), 'won', 'a fight does not mark the topics it met for the first time');
   want(html.split('${this.learnedHtml()}\n          ${SkillBook.wonHtml(this.learned)}').length === 3, 'won', 'the victory card and the fall do not both name the skills won');
+  // skills seasoned: a topic whose true strikes pass three in this fight names its skill, less those seasoned already
+  for (const [c0, c, y] of [[0, 4, true], [3, 3.5, true], [3, 4, true], [2.9, 3.01, true], [3, 3, false], [3.5, 4, false], [4, 5, false], [0, 3, false], [undefined, 4, true], [1, undefined, false]])
+    want(B.crossed(c0, c) === y, 'seasoned', `${c0} true strikes before and ${c} after ${y ? 'do not season' : 'season'} a skill`);
+  for (let round = 0; round < 80; round++) {
+    const ts = {}, learned = {};
+    for (const k of keys) {
+      const p = R();
+      if (p < 0.2) ts[k] = { seen: 4 + Math.floor(R() * 6), c: 4 + R() * 3 };
+      else if (p < 0.3) { ts[k] = { seen: 4, c: 3.2 + R() }; learned[k] = { from: 0.5, to: 0.7, fresh: false, c0: 2 + R() }; }
+      else if (p < 0.4) { ts[k] = { seen: 3, c: 2 + R() }; learned[k] = { from: 0.4, to: 0.5, fresh: false, c0: 1 + R() }; }
+      else if (p < 0.45) { ts[k] = { seen: 6, c: 5 }; learned[k] = { from: 0.7, to: 0.8, fresh: false, c0: 4 }; }
+    }
+    Game.s.topicStats = ts;
+    const now = keys.filter(k => learned[k] && ts[k].c > 3 && learned[k].c0 <= 3);
+    const held = new Set(keys.filter(k => ts[k] && ts[k].c > 3 && !now.includes(k)).flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const exp = [...new Set(now.flatMap(k => B.kinds(k).map(x => KINDS[x])))].filter(n => !held.has(n));
+    const got = B.seasoned(learned);
+    want(got.length === exp.length && exp.every(n => got.includes(n)), 'seasoned', `${now.length} topics seasoned here name ${got.join(', ')} where ${exp.join(', ')} is new`);
+    const wh = B.wonHtml(learned), t = B.tally();
+    if (!exp.length) { want(!wh.includes('skSeasoned'), 'seasoned', 'a fight that seasoned no new skill says it did'); continue; }
+    want(wh.includes(`<div id="skSeasoned">⚡ <b>Seasoned:</b> ${got.join(', ')}. ${exp.length > 1 ? 'They now open' : 'It now opens'} on the final blow.</div>`)
+      && wh.includes(`>${t.got} of ${t.all} learned, ${t.sea} seasoned · replay `) && !wh.includes('New knight skill'), 'seasoned', 'the card does not name the skills seasoned, the count, or leaves the new-skill line out');
+  }
+  Game.s.topicStats = { powerRule: { seen: 5, c: 4 } };
+  want(B.seasoned({ powerRule: { c0: 3 } }).join() === KINDS.power && B.wonHtml({ powerRule: { c0: 3 } }).includes('It now opens on the final blow.') && B.wonHtml({ powerRule: { c0: 3 } }).includes('replay it in the Tome'), 'seasoned', 'one skill seasoned is not named alone, in the singular');
+  want(B.seasoned({ powerRule: { c0: 4 } }).length === 0 && B.seasoned({ powerRule: {} }).length === 1 && B.seasoned(null).length === 0, 'seasoned', 'a skill seasoned before the fight is named again, or one with no count is not');
+  Game.s.topicStats = { powerRule: { seen: 1, c: 4 } };
+  { const wh = B.wonHtml({ powerRule: { fresh: true, c0: 0 } }); want(wh.indexOf('New knight skill:') > 0 && wh.indexOf('Seasoned:') > wh.indexOf('New knight skill:') && wh.includes('replay them in the Tome'), 'seasoned', 'a skill learned and seasoned in one fight is not named on both lines'); }
+  if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 6, c: 5 }, [pair[1]]: { seen: 5, c: 4 } }; want(B.seasoned({ [pair[1]]: { c0: 2 } }).length === 0, 'seasoned', `${pair[1]} names a skill seasoned already through ${pair[0]}`); }
+  // the fight reads the true strikes before the answer, floats a skill seasoned as it happens, and saves nothing new
+  { const a = html.indexOf("const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;"), r = html.indexOf('Game.recordAnswer(this.cur.key, ok, weight)');
+    want(a > 0 && a < r && r - a < 700, 'seasoned', 'the true strikes are not read before the answer adds one');
+    want(html.includes("if(this.lastMastery && SkillBook.crossed(c0, Game.s.topicStats[this.cur.key].c)) Anim.float(220, H-395, 'SKILL SEASONED ⚡', '#f2c14e', true);"), 'seasoned', 'a skill seasoned mid-fight is not floated'); }
   // wired into the Tome after the mix, outside the fold; no save; the final blow flies only at a foe in view
   const s = html.indexOf('  renderTome(){'), tome = html.slice(s, html.indexOf('\n  }\n', s));
   const at = tome.indexOf('SkillBook.html() +');
