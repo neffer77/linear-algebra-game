@@ -1,94 +1,70 @@
 {
-  "change": "Arena boons that change how a run plays: Momentum and Leech",
+  "change": "Draw three other boons once a run, and the Glass Edge trade",
   "mutations": [
     {
-      "name": "momentum offered again",
-      "find": "   go(){ Arena.mods.keep = true; }},",
-      "replace": "   go(){ Arena.mods.keep = true; }, once:false},",
+      "name": "reroll twice",
+      "find": "    if(this.rerolled || !this.pending || !this.pending.length) return;",
+      "replace": "    if(!this.pending || !this.pending.length) return;",
       "run": "verify"
     },
     {
-      "name": "leech past full",
-      "find": "room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);",
-      "replace": "room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=n;",
+      "name": "reroll shows same",
+      "find": "fresh=all.filter(b=>!shown.includes(b.nm));",
+      "replace": "fresh=all;",
       "run": "verify"
     },
     {
-      "name": "leech at least one dropped",
-      "find": "const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech))",
-      "replace": "const n=Math.round(Game.s.maxHp*Arena.mods.leech)",
+      "name": "reroll short not filled",
+      "find": "    if(pick.length<n) pick.push(",
+      "replace": "    if(false) pick.push(",
       "run": "verify"
     },
     {
-      "name": "leech everywhere",
-      "find": "if(!B || B.mode!=='arena' || typeof Arena",
-      "replace": "if(!B || typeof Arena",
+      "name": "reroll not spent",
+      "find": "    this.rerolled=true; this.pending=pick;",
+      "replace": "    this.pending=pick;",
       "run": "verify"
     },
     {
-      "name": "carry everywhere",
-      "find": "carry(mode){ return mode==='arena' && typeof Arena",
-      "replace": "carry(mode){ return typeof Arena",
+      "name": "reroll not redrawn",
+      "find": "    if(e) e.outerHTML=this.draftHtml(pick);",
+      "replace": "    if(e) e.outerHTML=this.draftHtml(this.pending.slice(0,0));",
       "run": "verify"
     },
     {
-      "name": "carry unheld",
-      "find": "Arena.mods && Arena.mods.keep ? Math.max(0, Arena.carry||0) : 0; }",
-      "replace": "Arena.mods ? Math.max(0, Arena.carry||0) : 0; }",
+      "name": "reroll way kept",
+      "find": "        ${this.rerolled?'':`<button class=\"btn ghost\" id=\"arenaReroll\"",
+      "replace": "        ${false?'':`<button class=\"btn ghost\" id=\"arenaReroll\"",
       "run": "verify"
     },
     {
-      "name": "repeat not counted",
-      "find": "return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`;",
-      "replace": "return `${b.ic} ${b.nm}`;",
+      "name": "reroll kept across runs",
+      "find": "this.taken=[]; this.rerolled=false;",
+      "replace": "this.taken=[];",
       "run": "verify"
     },
     {
-      "name": "names repeated",
-      "find": "const names=t.filter((n,i)=>t.indexOf(n)===i);",
-      "replace": "const names=t;",
+      "name": "reroll held drawn",
+      "find": "const shown=this.pending.map(b=>b.nm), all=ArenaBoon.offer(this.taken)",
+      "replace": "const shown=this.pending.map(b=>b.nm), all=BOONS",
       "run": "verify"
     },
     {
-      "name": "streak said without momentum",
-      "find": "const go=names.includes('Momentum') && carry>0 ?",
-      "replace": "const go=carry>0 ?",
+      "name": "glass health kept",
+      "find": "Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp();",
+      "replace": "Arena.mods.hpMul*=1; Game.s.maxHp=Game.maxHp();",
       "run": "verify"
     },
     {
-      "name": "streak not kept",
-      "find": "    this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum\n",
-      "replace": "",
+      "name": "glass over full",
+      "find": "Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }}\n];",
+      "replace": "Game.s.hp=Game.s.hp; }}\n];",
       "run": "verify"
     },
     {
-      "name": "draft ignores held",
-      "find": "R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)",
-      "replace": "R.shuffle(BOONS).slice(0,3)",
-      "run": "verify"
-    },
-    {
-      "name": "taken not kept",
-      "find": "    (this.taken=this.taken||[]).push(b.nm);\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "card silent",
-      "find": "        ${ArenaBoon.held(this.taken, this.carry)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "leech unwired",
-      "find": "      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n",
-      "replace": "      const leech=0;\n",
-      "run": "verify"
-    },
-    {
-      "name": "leech rate",
-      "find": "  LEECH:.03,",
-      "replace": "  LEECH:.05,",
+      "name": "glass blade",
+      "find": "   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul",
+      "replace": "   go(){ Arena.mods.dmg += .25; Arena.mods.hpMul",
       "run": "verify"
     }
   ]
