@@ -4966,6 +4966,11 @@ const skillBookNotes = (() => {
     Game.s.topicStats = ts;
     const met = keys.filter(k => (ts[k] || {}).seen > 0), want_ = new Set(met.flatMap(k => B.kinds(k).map(x => KINDS[x])));
     const ripe = met.filter(k => ts[k].c >= 4), sea = new Set(ripe.flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    // the nearly seasoned: one or two true strikes short, nearest first, six at most, less skills seasoned elsewhere
+    const nearK = B.rows().flatMap(x => x.rows).map(r => r.k).filter((k, i, a) => a.indexOf(k) === i && met.includes(k) && ts[k].c > 1 && ts[k].c < 4 && B.kinds(k).some(x => !sea.has(KINDS[x])))
+      .map((k, i) => [k, i]).sort((x, y) => ts[y[0]].c - ts[x[0]].c || x[1] - y[1]).slice(0, 6).map(x => x[0]);
+    want(B.nearKeys().join() === nearK.join(), 'near', `the nearly seasoned are ${B.nearKeys().join(' ')}, not ${nearK.join(' ')}`);
+    const nearH = nearK.length < 2 ? '' : `<button class="skPract" id="skNearGo" onclick="UI.go('s-train');Train.startPool('seasoning')">⚡ Drill the nearly seasoned · ${nearK.length} topics, mixed</button>`;
     const t = B.tally();
     want(t.got === want_.size && t.all === titles.size && t.sea === sea.size, 'tally', `with ${met.length} topics met and ${ripe.length} struck true four times, the tally reads ${t.got} of ${t.all}, ${t.sea} seasoned, not ${want_.size} and ${sea.size}`);
     h = B.html();
@@ -4988,7 +4993,7 @@ const skillBookNotes = (() => {
     else {
       const left = 4 - ts[best].c, nm = labels[best] || best, names = [...new Set(B.kinds(best).map(x => KINDS[x]))].join(' · ');
       want(B.next().k === best && B.next().left === left, 'next', `${B.next() && B.next().k} is named nearest to seasoned, not ${best}`);
-      want(h.includes(`<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>${names}</b>, ${left === 1 ? 'one more true strike' : left + ' more true strikes'} on ${nm}.<button class="skPract" id="skNextGo" onclick="Competency.practise('${best}')">⚔️ Practise ${nm}</button></div>`), 'next', `the Tome does not name ${best} nearest to seasoned, with its strikes left and a way to practise it`);
+      want(h.includes(`<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>${names}</b>, ${left === 1 ? 'one more true strike' : left + ' more true strikes'} on ${nm}.<button class="skPract" id="skNextGo" onclick="Competency.practise('${best}')">⚔️ Practise ${nm}</button>${nearH}</div>`), 'next', `the Tome does not name ${best} nearest to seasoned, with its strikes left and a way to practise it`);
       want(h.indexOf('id="skNext"') < h.indexOf('class="skBookStrand"') && h.split('id="skNext"').length === 2, 'next', 'the nearest skill is not named once, above the list');
     }
     // each strand's heading counts its own skills learned and seasoned, and ticks a strand whole
@@ -4997,6 +5002,9 @@ const skillBookNotes = (() => {
       want(h.includes(`<div class="skBookStrand">${x.name}<small class="skStrandN" aria-label="${got.size} of ${all.size} skills learned${se.size ? `, ${se.size} seasoned` : ''}">${got.size} of ${all.size}${se.size ? ` · ${se.size} ⚡` : ''}${got.size === all.size ? (se.size === all.size ? ' 🔱' : ' ✓') : ''}</small></div>`), 'strand', `the ${x.name} heading does not count ${got.size} of ${all.size} learned and ${se.size} seasoned`);
     }
   }
+  want(html.includes("    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }"), 'near', 'the Training Grounds do not drill the nearly seasoned');
+  Game.s.topicStats = Object.fromEntries(Object.keys(GEN).slice(0, 12).map((k, i) => [k, { seen: 1, c: 2 + (i % 2) }]));
+  want(B.nearKeys().length === Math.min(6, B.rows().flatMap(x => x.rows).filter(r => r.learned && r.names.some(n => !new Set(B.rows().flatMap(x => x.rows).filter(q => q.seasoned).flatMap(q => q.names)).has(n))).length) && B.nearKeys().length <= 6, 'near', `the nearly seasoned are not six at most: ${B.nearKeys().length}`);
   // a strand all learned is ticked; all seasoned, it wears the trident instead
   Game.s.topicStats = Object.fromEntries(STRANDS[0][1].map(k => [k, { seen: 1, c: 5 }]));
   { const hd = B.html().split('<div class="skBookStrand">').slice(1).map(x => x.slice(0, x.indexOf('</div>')));

@@ -724,6 +724,10 @@ The game is built so that losing teaches you as much as winning.
 - **⚡ Seasoned find.** A campaign fight that seasons a knight skill drops a sure chest, rare at
   the least, and the victory card says why: "⚡ A knight skill seasoned in this fight: a sure chest,
   rare at the least." The milestone of learning pays like the milestones of play.
+- **⚡ Drill the nearly seasoned.** Under the nearest skill, the Tome offers one mixed drill of every
+  topic whose skill stands one or two true strikes from seasoned, nearest first, six at most
+  ("⚡ Drill the nearly seasoned · 3 topics, mixed"), so a few minutes in the Training Grounds
+  season several skills at once.
 - **⚡ One true strike from seasoned.** A fight that learns and seasons nothing new, but leaves a
   topic's skill one true strike short, says so on the victory card: "⚡ One true strike from
   seasoned: ⚔️ Paired Duels, on Dot Product." with a Practise button for that topic, so the near miss

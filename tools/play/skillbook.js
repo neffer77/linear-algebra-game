@@ -166,6 +166,17 @@ module.exports = {
     c = await won(t);
     t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.here && c.want.length === 0, JSON.stringify(c));
 
+    // three topics one or two true strikes short: one drill of them, mixed, nearest first
+    await t.ev(() => { Game.s.topicStats = { powerRule: { c: 2, w: 0, seen: 3 }, dot: { c: 3, w: 0, seen: 4 }, det2: { c: 2.5, w: 0, seen: 3 }, vecAdd: { c: 1, w: 0, seen: 1 } }; SkillBook.open = true; UI.go('s-map'); UI.go('s-tome'); });
+    await sleep(300);
+    const nr = await t.ev(() => { const b = document.getElementById('skNearGo'), r = b && b.getBoundingClientRect(); return { text: b ? b.innerText.trim() : null, fits: !!r && r.right <= innerWidth + 1 && r.height > 0 }; });
+    t.ok('the Tome offers the nearly seasoned as one mixed drill, on a phone', nr.text === '⚡ Drill the nearly seasoned · 3 topics, mixed' && nr.fits, JSON.stringify(nr));
+    await t.ev(() => document.getElementById('skNearGo').click());
+    await sleep(400);
+    const dr = await t.ev(() => ({ pool: Train.pool.join(), title: Train.title, key: Train.cur && Train.cur.key }));
+    t.ok('it opens the Training Grounds on those three, nearest first', await t.screen() === 's-train' && dr.pool === 'dot,det2,powerRule' && dr.title === 'Nearly seasoned' && ['dot', 'det2', 'powerRule'].includes(dr.key), JSON.stringify(dr));
+    await t.ev(() => UI.go('s-map'));
+    await sleep(150);
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };
