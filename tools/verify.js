@@ -9797,6 +9797,9 @@ const arenaBoonNotes = (() => {
     const now = Z.pending.map(b => b.nm);
     want(Z.rerolled === true && now.length === 3 && !now.some(n => ['Vigour', 'Whetstone', 'Fury'].includes(n)) && new Set(now).size === 3 && sfx === 1, 'reroll fresh', now.join());
     want(outer === Z.draftHtml(Z.pending) && !outer.includes('arenaReroll') && outer.includes(Z.pending[0].nm), 'reroll drawn', String(outer));
+    { const z0 = Z.rerolled, p0 = Z.pending; Z.rerolled = false; Z.pending = BOONS.slice(-3); Z.reroll();
+      want(!Z.pending.some(b => BOONS.slice(-3).includes(b)) && Z.pending.length === 3, 'reroll fresh last', Z.pending.map(b => b.nm).join());
+      Z.rerolled = z0; Z.pending = p0; sfx--; }
     const once = now.join(); Z.reroll();
     want(Z.pending.map(b => b.nm).join() === once && sfx === 1, 'reroll once', 'the draft was drawn again');
     // a once-only boon held is never drawn; with too few fresh left, the rest come from the shown
