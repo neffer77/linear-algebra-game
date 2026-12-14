@@ -1,13 +1,13 @@
-{"change":"Turning Bend",
+{"change":"Summit Flag",
 "mutations":[
-{"name":"the bend stops at the first strike","find":"const {t}=s, d1=dPoly(t), d2=dPoly(d1), [[A], [B]]=d2","replace":"const {t}=s, d1=dPoly(t), d2=dPoly(t), [[A], [B]]=d2","run":"verify"},
-{"name":"the root keeps the constant's sign","find":"[[A], [B]]=d2, x0=-B/A, tk=","replace":"[[A], [B]]=d2, x0=B/A, tk=","run":"verify"},
-{"name":"the solve moves the constant without its sign","find":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(-B)}`)","replace":"{act:'bendX', toks:tk(`${lin(A, 'x')} = ${neg(B)}`)","run":"verify"},
-{"name":"the level beat is skipped","find":"      {act:'bendZ', toks:tk(`${poly(d2)} = 0`)","replace":"      {act:'bendS2', toks:tk(`${poly(d2)} = 0`)","run":"verify"},
-{"name":"the bend reads as f′","find":"{act:'bendS2', toks:tk(`f″ = ${poly(d2)}`)","replace":"{act:'bendS2', toks:tk(`f′ = ${poly(d2)}`)","run":"verify"},
-{"name":"the solve why divides the wrong way","find":"so x = ${neg(-B)} ÷ ${par(A)} = ${neg(x0)}.`},","replace":"so x = ${par(A)} ÷ ${neg(-B)} = ${neg(x0)}.`},","run":"verify"},
-{"name":"the level why names the wrong slope","find":"f″ is a straight line with slope ${neg(A)}, so","replace":"f″ is a straight line with slope ${neg(B)}, so","run":"verify"},
-{"name":"the blow answers with the slope","find":"{act:'blow', toks:tk(`x = ${neg(x0)}`, 'num gold')","replace":"{act:'blow', toks:tk(`x = ${neg(-x0)}`, 'num gold')","run":"verify"},
-{"name":"the generator stops posting the bend","find":"    strike:{kind:'bend', t},   // the turning bend\n","replace":"","run":"verify"},
-{"name":"the panel skips the turning bend","find":"s.kind==='bend' ? this.bend(s) : ","replace":"","run":"verify"}
+{"name":"the fence is fenced on four sides","find":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/(2*k)","replace":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/4","run":"verify"},
+{"name":"the summit forgets the strike's 2","find":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/(2*k)","replace":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/k","run":"verify"},
+{"name":"the other side is never shortened","find":"top=n/(2*k), oth=n-k*top, best=top*oth","replace":"top=n/(2*k), oth=n-top, best=top*oth","run":"verify"},
+{"name":"the strike keeps the power","find":"{act:'optS', toks:tk(`${Q}′ = ${n} − ${2*k}${v}`)","replace":"{act:'optS', toks:tk(`${Q}′ = ${n} − ${k}${v}`)","run":"verify"},
+{"name":"the spread drops the fence's 2","find":"{act:'optE', toks:tk(`${Q} = ${n}${v} − ${k===1 ? '' : k}${v}²`)","replace":"{act:'optE', toks:tk(`${Q} = ${n}${v} − ${v}²`)","run":"verify"},
+{"name":"the strike why loses its minus","find":"and −${k===1 ? '' : k}${v}² gives −${2*k}${v}.","replace":"and ${k===1 ? '' : k}${v}² gives ${2*k}${v}.","run":"verify"},
+{"name":"the summit is called a valley's","find":"${Q}″ = −${2*k} is below 0, so it is a peak.","replace":"${Q}″ = ${2*k} is above 0, so it is a peak.","run":"verify"},
+{"name":"the blow drops the square metres","find":"{act:'blow', toks:tk(fence ? `${best} m²` : String(best), 'num gold')","replace":"{act:'blow', toks:tk(String(best), 'num gold')","run":"verify"},
+{"name":"the generator stops posting the flag","find":"      strike:{kind:'opt', fence:true, n:P},   // the summit flag\n","replace":"","run":"verify"},
+{"name":"the panel skips the summit flag","find":"s.kind==='opt' ? this.summit(s) : ","replace":"","run":"verify"}
 ]}
