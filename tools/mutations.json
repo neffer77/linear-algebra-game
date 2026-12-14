@@ -1,13 +1,65 @@
-{"change":"Two Sweeps",
-"mutations":[
-{"name":"the y sweep forgets to raise the power","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=a**(m+1), B=b**n, f=","run":"verify"},
-{"name":"the x sweep forgets to raise the power","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=a**m, B=b**(n+1), f=","run":"verify"},
-{"name":"the limits swap between the variables","find":"const A=a**(m+1), B=b**(n+1), f=","replace":"const A=b**(m+1), B=a**(n+1), f=","run":"verify"},
-{"name":"the denominators are added","find":"P=A*B, Q=(m+1)*(n+1), gq=gcd(P, Q);","replace":"P=A*B, Q=m+n+1, gq=gcd(P, Q);","run":"verify"},
-{"name":"the stack adds instead of multiplying","find":"P=A*B, Q=(m+1)*(n+1), gq=gcd(P, Q);","replace":"P=A*(n+1)+B*(m+1), Q=(m+1)*(n+1), gq=gcd(P, Q);","run":"verify"},
-{"name":"a sweep of 1 lands on 1","find":"k===0 ? `∫₀^${lim} 1 d${v} = ${lim}`","replace":"k===0 ? `∫₀^${lim} 1 d${v} = 1`","run":"verify"},
-{"name":"the forge divides by the old power","find":"`∫₀^${lim} ${F} d${v} = ${lim}${sup(k+1)}/${k+1} = ${sh(N, k+1)}`","replace":"`∫₀^${lim} ${F} d${v} = ${lim}${sup(k+1)}/${k} = ${sh(N, k)}`","run":"verify"},
-{"name":"the first caption reads the x sweep","find":"cap:`First sweep, across y: ${sh(B, n+1)}.`","replace":"cap:`First sweep, across y: ${sh(A, m+1)}.`","run":"verify"},
-{"name":"the sweeps come out of order","find":"{act:'dsY', toks:","replace":"{act:'dsX', toks:","run":"verify"},
-{"name":"the double integral posts no sweeps","find":"    strike:{kind:'dbl', m, n, a, b},   // the two sweeps\n","replace":"","run":"verify"}
-]}
+{
+  "change": "Portrait",
+  "mutations": [
+    {
+      "name": "the portrait goes missing",
+      "find": "    strike:{kind:'tay', k, fn},   // the portrait",
+      "replace": "    strike:null,   // the portrait",
+      "run": "verify"
+    },
+    {
+      "name": "cos keeps its slope",
+      "find": "fn==='cos' ? [1, 0, -K] : [0, k, -K];",
+      "replace": "fn==='cos' ? [1, k, -K] : [0, k, -K];",
+      "run": "verify"
+    },
+    {
+      "name": "ln starts at 1",
+      "find": "fn==='cos' ? [1, 0, -K] : [0, k, -K];",
+      "replace": "fn==='cos' ? [1, 0, -K] : [1, k, -K];",
+      "run": "verify"
+    },
+    {
+      "name": "exp bends by k",
+      "find": "const [v0, v1, v2]=fn==='exp' ? [1, k, K]",
+      "replace": "const [v0, v1, v2]=fn==='exp' ? [1, k, k]",
+      "run": "verify"
+    },
+    {
+      "name": "the bend forgets 2!",
+      "find": "{act:'tayC', toks:tk(`f″(0)/2! = ${neg(v2)}/2`)",
+      "replace": "{act:'tayC', toks:tk(`f″(0) = ${neg(v2)}`)",
+      "run": "verify"
+    },
+    {
+      "name": "half of an odd square rounds",
+      "find": "c=K%2 ? `(${K}/2)` : String(K/2), tk=(x, cls='num')=>[{k:'pt'",
+      "replace": "c=K%2 ? String(Math.round(K/2)) : String(K/2), tk=(x, cls='num')=>[{k:'pt'",
+      "run": "verify"
+    },
+    {
+      "name": "cos bends up",
+      "find": "fn==='cos' ? `1 − ${c}x²` : `${kx} − ${c}x²`;\n    return",
+      "replace": "fn==='cos' ? `1 + ${c}x²` : `${kx} − ${c}x²`;\n    return",
+      "run": "verify"
+    },
+    {
+      "name": "value and slope strokes swap",
+      "find": "{act:'tayA', toks:tk(`f(0) = ${v0}`)",
+      "replace": "{act:'tayA', toks:tk(`f(0) = ${v1}`)",
+      "run": "verify"
+    },
+    {
+      "name": "the bend caption loses its sign",
+      "find": "cap:`Third stroke, the bend: ${v2<0 ? '−' : ''}${c}x².`",
+      "replace": "cap:`Third stroke, the bend: ${c}x².`",
+      "run": "verify"
+    },
+    {
+      "name": "the portrait is dispatched as a sweep",
+      "find": "s.kind==='tay' ? this.portrait(s)",
+      "replace": "s.kind==='tay' ? this.twoSweeps(s)",
+      "run": "verify"
+    }
+  ]
+}
