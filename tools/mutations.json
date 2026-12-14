@@ -1,64 +1,34 @@
 {
-  "change": "Clean Arena waves in a row, and the Unbroken title for five",
+  "change": "The Arena boons held, shown under the fight scene",
   "mutations": [
     {
-      "name": "clean never reset",
-      "find": "this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;",
-      "replace": "this.clean=(this.clean||0)+1;",
+      "name": "tag everywhere",
+      "find": "  fightTag(B){\n    if(!B || B.mode!=='arena' ||",
+      "replace": "  fightTag(B){\n    if(!B ||",
       "run": "verify"
     },
     {
-      "name": "clean counts misses",
-      "find": "this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;",
-      "replace": "this.clean=Battle.missed<=1 ? (this.clean||0)+1 : 0;",
+      "name": "tag repeat uncounted",
+      "find": "return BOONS.find(b=>b.nm===n).ic+(k>1?'×'+k:''); }).join(' ');",
+      "replace": "return BOONS.find(b=>b.nm===n).ic; }).join(' ');",
       "run": "verify"
     },
     {
-      "name": "clean kept across runs",
-      "find": "this.streak=0; this.clean=0;",
-      "replace": "this.streak=0;",
+      "name": "tag repeats listed",
+      "find": "return '  ·  🎁 '+t.filter((n,i)=>t.indexOf(n)===i).map(",
+      "replace": "return '  ·  🎁 '+t.map(",
       "run": "verify"
     },
     {
-      "name": "clean card silent",
-      "find": "        ${this.cleanLine()}\n",
+      "name": "tag unwired",
+      "find": "    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "clean four for title",
-      "find": "  UNBROKEN:5,",
-      "replace": "  UNBROKEN:4,",
-      "run": "verify"
-    },
-    {
-      "name": "title on one",
-      "find": "t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN}",
-      "replace": "t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=1}",
-      "run": "verify"
-    },
-    {
-      "name": "tail after held",
-      "find": "const tail=have || left<=0 ? '' :",
-      "replace": "const tail=left<=0 ? '' :",
-      "run": "verify"
-    },
-    {
-      "name": "tail one more",
-      "find": "left===1 ? ' · one more for 🎯 Unbroken'",
-      "replace": "left===0 ? ' · one more for 🎯 Unbroken'",
-      "run": "verify"
-    },
-    {
-      "name": "first wave plural",
-      "find": "${n===1 ? 'A clean wave, not one miss' :",
-      "replace": "${n===0 ? 'A clean wave, not one miss' :",
-      "run": "verify"
-    },
-    {
-      "name": "clean said at none",
-      "find": "    if(!n) return '';\n    const have=",
-      "replace": "    const have=",
+      "name": "tag empty said",
+      "find": "    if(!t.length) return '';\n    return '  ·  🎁 '",
+      "replace": "    return '  ·  🎁 '",
       "run": "verify"
     }
   ]
