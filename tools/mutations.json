@@ -1,58 +1,94 @@
 {
-  "change": "Drill the nearly seasoned",
+  "change": "Arena boons that change how a run plays: Momentum and Leech",
   "mutations": [
     {
-      "name": "one strike short only",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>2 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "momentum offered again",
+      "find": "   go(){ Arena.mods.keep = true; }},",
+      "replace": "   go(){ Arena.mods.keep = true; }, once:false},",
       "run": "verify"
     },
     {
-      "name": "three short too",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>0 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "leech past full",
+      "find": "room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);",
+      "replace": "room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=n;",
       "run": "verify"
     },
     {
-      "name": "held kept",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && !seen.has(r.k) && seen.add(r.k))",
+      "name": "leech at least one dropped",
+      "find": "const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech))",
+      "replace": "const n=Math.round(Game.s.maxHp*Arena.mods.leech)",
       "run": "verify"
     },
     {
-      "name": "unlearned kept",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>!r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "leech everywhere",
+      "find": "if(!B || B.mode!=='arena' || typeof Arena",
+      "replace": "if(!B || typeof Arena",
       "run": "verify"
     },
     {
-      "name": "farthest first",
-      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
-      "replace": "      .sort((a,b)=>a.c-b.c).slice(0,6).map(r=>r.k);",
+      "name": "carry everywhere",
+      "find": "carry(mode){ return mode==='arena' && typeof Arena",
+      "replace": "carry(mode){ return typeof Arena",
       "run": "verify"
     },
     {
-      "name": "eight",
-      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
-      "replace": "      .sort((a,b)=>b.c-a.c).slice(0,8).map(r=>r.k);",
+      "name": "carry unheld",
+      "find": "Arena.mods && Arena.mods.keep ? Math.max(0, Arena.carry||0) : 0; }",
+      "replace": "Arena.mods ? Math.max(0, Arena.carry||0) : 0; }",
       "run": "verify"
     },
     {
-      "name": "one alone offered",
-      "find": "    const ks=this.nearKeys(S); if(ks.length<2) return '';",
-      "replace": "    const ks=this.nearKeys(S); if(ks.length<1) return '';",
+      "name": "repeat not counted",
+      "find": "return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`;",
+      "replace": "return `${b.ic} ${b.nm}`;",
       "run": "verify"
     },
     {
-      "name": "not offered",
-      "find": "${this.nearHtml(S)}</div>`;",
-      "replace": "</div>`;",
+      "name": "names repeated",
+      "find": "const names=t.filter((n,i)=>t.indexOf(n)===i);",
+      "replace": "const names=t;",
       "run": "verify"
     },
     {
-      "name": "drill of one",
-      "find": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys();",
-      "replace": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys().slice(0,1);",
+      "name": "streak said without momentum",
+      "find": "const go=names.includes('Momentum') && carry>0 ?",
+      "replace": "const go=carry>0 ?",
+      "run": "verify"
+    },
+    {
+      "name": "streak not kept",
+      "find": "    this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "draft ignores held",
+      "find": "R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)",
+      "replace": "R.shuffle(BOONS).slice(0,3)",
+      "run": "verify"
+    },
+    {
+      "name": "taken not kept",
+      "find": "    (this.taken=this.taken||[]).push(b.nm);\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "card silent",
+      "find": "        ${ArenaBoon.held(this.taken, this.carry)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "leech unwired",
+      "find": "      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n",
+      "replace": "      const leech=0;\n",
+      "run": "verify"
+    },
+    {
+      "name": "leech rate",
+      "find": "  LEECH:.03,",
+      "replace": "  LEECH:.05,",
       "run": "verify"
     }
   ]
