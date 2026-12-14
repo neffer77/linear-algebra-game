@@ -1,11 +1,10 @@
-{"change":"The Forge for an indefinite integral","mutations":[
-{"name":"the hammer lowers the power","find":"const {c, n}=s, m=n+1, k=c/m,","replace":"const {c, n}=s, m=n-1||1, k=c/m,","run":"verify"},
-{"name":"the quench sets the old power below","find":"{k:'q', t:String(m), cls:'num link', row:'b'}","replace":"{k:'q', t:String(n), cls:'num link', row:'b'}","run":"verify"},
-{"name":"the cleave multiplies","find":"toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m)], cap:`Cleave:","replace":"toks:[C(String(c*m), 'num gold'), X, E(m)], cap:`Cleave:","run":"verify"},
-{"name":"the + C never settles","find":"{act:'shield', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}]","replace":"{act:'shield', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m)]","run":"verify"},
-{"name":"a bare x shows its 1","find":"E(n, n===1), {k:'dx', t:' dx', cls:'sgn'}]","replace":"E(n, false), {k:'dx', t:' dx', cls:'sgn'}]","run":"verify"},
-{"name":"a coefficient of 1 is written","find":"toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m)], cap:`Cleave:","replace":"toks:[C(String(k), 'num gold'), X, E(m)], cap:`Cleave:","run":"verify"},
-{"name":"the hammer keeps the ∫","find":"{act:'hammer', toks:top,","replace":"{act:'hammer', toks:[{k:'int', t:'∫ ', cls:'sgn'}, ...top],","run":"verify"},
-{"name":"the integral riddle lights no forge","find":"    strike:{kind:'forge', c, n},","replace":"","run":"verify"},
-{"name":"the forge is played as a strike","find":" : s.kind==='forge' ? this.forge(s) : this.beats(s.t)","replace":" : this.beats(s.t)","run":"verify"}
+{"change":"Forge and Siege for a definite integral","mutations":[
+{"name":"the x² term is not divided by 2","find":"F=[{id:'f0', c:c/2, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi,","replace":"F=[{id:'f0', c, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi,","run":"verify"},
+{"name":"the top bound fires into the integrand","find":"Fv=c/2*hi*hi+b*hi, P=","replace":"Fv=c*hi+b, P=","run":"verify"},
+{"name":"the bounds fire bottom first","find":"cap:`The top bound fires: F(${hi}) = ${neg(Fv)}.`","replace":"cap:`The top bound fires: F(0) = ${neg(Fv)}.`","run":"verify"},
+{"name":"the bottom bound is added","find":"{k:'mi', t:' − ', cls:'sgn redm'}, {k:'v0', t:'0', cls:'num redm'}]","replace":"{k:'mi', t:' + ', cls:'sgn'}, {k:'v0', t:'0', cls:'num'}]","run":"verify"},
+{"name":"the bounds trade places","find":"const lo={k:'lo', t:'₀', cls:'gB'}, up={k:'hi', t:sup(hi), cls:'gB'}","replace":"const lo={k:'lo', t:sup(hi), cls:'gB'}, up={k:'hi', t:'₀', cls:'gB'}","run":"verify"},
+{"name":"the top bound's working forgets the linear term","find":"${lin(c/2, `(${hi})²`)} ${b<0 ? '−' : '+'} ${Math.abs(b)}(${hi}) = ${neg(c/2*hi*hi)} ${b<0 ? '−' : '+'} ${Math.abs(b*hi)} = ${neg(Fv)}.","replace":"${lin(c/2, `(${hi})²`)} = ${neg(c/2*hi*hi)}.","run":"verify"},
+{"name":"the definite integral riddle lays no siege","find":"    strike:{kind:'def', c, b, hi},","replace":"","run":"verify"},
+{"name":"the siege plays as an indefinite forge","find":" : s.kind==='def' ? this.siege(s) : this.beats(s.t)","replace":" : s.kind==='def' ? this.forge({c:s.c, n:1}) : this.beats(s.t)","run":"verify"}
 ]}
