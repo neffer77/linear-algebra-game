@@ -705,7 +705,11 @@ module.exports = {
       ['simpson', 'Stone Arches', 'Width ▶', ({ ys, h, a }) => {
         const n = ys.length - 1, gd = (x, y) => y ? gd(y, x % y) : x, fr = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; }, b = fr(a * h[1] + n * h[0], h[1]);
         return [`∫${'₀₁₂'[a]}^${b.includes('/') ? `(${b})` : b} f(x) dx,  n = ${n}`, [`h = (${b} − ${a})/${n} = ${fr(h[0], h[1])}`, ys.map((_, j) => j === 0 || j === n ? 1 : j % 2 ? 4 : 2).join(', ')]];
-      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1']]) {
+      }, 'the strips are measured, then each arch weighs its keystone 4, its shared joints 2 and the ends 1'],
+      ['separable', 'Parted Ranks', 'Part ▶', ({ k, m, Y0 }) => {
+        const POW = ['', '', '²', '³', '⁴'], xp = e => e === 0 ? '' : 'x' + POW[e], kc = k === 1 ? '' : k === -1 ? '−' : nm(k), y0 = Y0[1] === 1 ? nm(Y0[0]) : `${nm(Y0[0])}/${Y0[1]}`;
+        return [`y′ = ${kc}${xp(m)}y²,  y(0) = ${y0}`, [`dy/y² = ${m === 0 ? nm(k) : kc + xp(m)} dx`]];
+      }, 'the y camp and the x camp part, each integrates its own, and y(0) fixes the constant']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
