@@ -6,8 +6,8 @@
  * These checks tap through it, open its why, finish a beat early, miss one to
  * see the foe turn the blow, switch motion off for the still frames, and see
  * that another topic keeps its sentence. A slope at a point plays as Strike and
- * Disguise, a chain rule riddle as Chain Links and a product as Twin Blades.
- * Nothing new is saved.
+ * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades and a
+ * quotient as the Shield. Nothing new is saved.
  */
 'use strict';
 
@@ -197,6 +197,36 @@ module.exports = {
     t.ok('the product splits in two and still fits the phone', turns[0].label.includes(') + (') && turns[0].go === 'Blade one ▶' && turns.every(x => x.fits), JSON.stringify(turns));
     t.ok('blade one strikes f, then blade two strikes g', turns[1].label.startsWith(tw.s.a + '(') && turns[2].label.endsWith(')·' + tw.s.c) && turns[2].go === 'Spread ▶', JSON.stringify(turns));
     t.ok('the two blows are added, and rally into the answer', turns[4].label === tw.a && turns[4].go === 'Again ↺', JSON.stringify(turns));
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // x/(x + a): the Shield, drawn as a fraction
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      const q = buildQuestion('quotient', 1);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const sh = await t.ev(() => {
+      const top = document.querySelector('#skStage .skFt'), bot = document.querySelector('#skStage .skFb');
+      return { head: (document.querySelector('#strike .skTop') || {}).textContent || '', n: (Strike.run || { B: [] }).B.length, a: Battle.cur.strike && Battle.cur.strike.a,
+        above: !!(top && bot && top.getBoundingClientRect().bottom <= bot.getBoundingClientRect().top + 2), go: (document.getElementById('skGo') || {}).textContent };
+    });
+    t.ok('a quotient plays as the Shield, its top drawn over the shield below', sh.head.includes('The Shield') && sh.n === 7 && sh.above && sh.go === 'Blade one ▶', JSON.stringify(sh));
+    const guard = [];
+    for (let i = 1; i < 7; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      guard.push(await t.ev(() => {
+        const b = document.getElementById('strike');
+        return { label: document.getElementById('skStage').getAttribute('aria-label'), red: document.querySelectorAll('#skStage .redm').length,
+          fits: b.getBoundingClientRect().right <= innerWidth + 1 };
+      }));
+    }
+    const g = `(x + ${sh.a})`;
+    t.ok('the minus comes in red, and the shield is squared', guard[1].red === 1 && guard[1].label.includes(' − x·1)') && guard[2].label.endsWith(g + '²') && guard.every(x => x.fits), JSON.stringify(guard));
+    t.ok("the x's cancel and the blow is the answer", guard[4].label === `${sh.a}/${g}²` && guard[5].label === `${sh.a}/${g}²`, JSON.stringify(guard));
 
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);

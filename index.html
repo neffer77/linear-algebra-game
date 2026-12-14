@@ -122,6 +122,10 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .var{color:#bfe3ff}
 .skStage .link{color:#8fe3d0;text-shadow:0 0 8px rgba(143,227,208,.5)}
 .skStage .clasp{color:#c9b6ff}
+.skStage .skFr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle}
+.skStage .skFt,.skStage .skFb{display:flex;white-space:pre;justify-content:center;padding:0 6px}
+.skStage .skFt{border-bottom:2px solid currentColor;padding-bottom:2px}
+.skStage .redm{color:#ff8a8a}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
 .skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
 .skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
@@ -3136,6 +3140,7 @@ productRule(){
 quotient(){
   const a=R.nz(2,6);
   return {topic:'Quotient Rule',
+    strike:{kind:'quotient', a},
     q:`${frac('d','dx')} ${frac('x',`x + ${a}`)} = ?`,
     a:frac(a,`(x + ${a})²`),
     d:[[frac(-a,`(x + ${a})²`),'the numerator ran backwards; it is f′g − fg′, in that order'],
@@ -8747,7 +8752,12 @@ const Strike = {
     return out;
   },
   // what a beat's line reads, the faint helpers left out
-  text(b){ return this.toks(b, false).map(k=>k.t).join('') || '0'; },
+  text(b){
+    const T=this.toks(b, false), side=r=>T.filter(k=>(k.row||'t')===r).map(k=>k.t).join('');
+    if(!T.some(k=>k.row==='b')) return T.map(k=>k.t).join('') || '0';
+    const top=side('t');
+    return `${/ /.test(top) ? '('+top+')' : top}/${side('b')}`;   // a fraction reads top over bottom
+  },
   // a beat's tokens: its own, where it is not a sum of powers (the chain), else read off its line
   toks(b, ghosts){ return b.toks ? b.toks.filter(k=>ghosts || !/ghost/.test(k.cls)) : this.tokens(b.line, ghosts); },
   /* The beats of d/dx of a polynomial: line up, one strike or banishing per
@@ -8835,19 +8845,50 @@ const Strike = {
       {act:'blow', line:[{id:'x1', c:2*a*c, p:1}, {id:'c1', c:a*e+b*c, p:0}], plain:true, cap:'Rally, and strike home!', why:'Like terms rally together.'}
     ];
   },
+  /* d/dx x/(x + a) as the Shield: f′g comes first (blade one strikes x), then
+     the minus in red and fg′ (blade two strikes the shield below), the shield
+     doubles into its square, and the top spreads and cancels to a. */
+  shield(s){
+    const {a}=s, low=t=>({...t, row:'b'});
+    const g=pre=>this.tokens([{id:pre+'a', c:1, p:1}, {id:pre+'b', c:a, p:0}], false);
+    const G=[{k:'bl', t:'(', cls:'sgn'}, ...g('g').map(k=>({...k, cls:k.cls+' gB'})), {k:'br', t:')', cls:'sgn'}].map(low), sq={k:'sq', t:'²', cls:'pow', row:'b'};
+    const H=g('h'), gT=H.map(k=>k.t).join('');
+    const fx={k:'fx', t:'x', cls:'var link'}, fd={k:'fd', t:'1', cls:'num link'};
+    const one=[fd, {k:'d1', t:'·', cls:'sgn'}, {k:'L2', t:'(', cls:'sgn'}, ...H, {k:'R2', t:')', cls:'sgn'}];
+    const two=[{k:'mi', t:' − ', cls:'sgn redm'}, {k:'f2', t:'x', cls:'var'}, {k:'d2', t:'·', cls:'sgn'}, {k:'gd', t:'1', cls:'num gB'}];
+    const top=H.find(k=>k.t===String(a));
+    return [
+      {act:'line', toks:[fx, ...G], cap:'f on top, the shield g below.',
+        why:`f = x on top and g = ${gT} below. The slope of a quotient is not the quotient of the slopes.`},
+      {act:'bladeF', hit:'fx', toks:[...one, ...G], cap:`Blade one: x gives 1, times ${gT}.`,
+        why:`The quotient rule: (f/g)′ = (f′g − fg′)/g². First f′g: x is struck to its slope 1, and the shield's ${gT} is copied up beside it.`},
+      {act:'bladeG', hit:'g', toks:[...one, ...two, ...G], cap:'Minus blade two: x times 1.',
+        why:`Then the minus, in red because the order matters, and fg′: the shield ${gT} is struck to its slope 1 and x waits whole. Swapping the two turns flips the sign.`},
+      {act:'square', toks:[...one, ...two, ...G, sq], cap:'The shield doubles into its square.',
+        why:`The bottom of the rule is g², so the shield ${gT} is squared.`},
+      {act:'spread', toks:[...H, two[0], two[1], ...G, sq], cap:`The top spreads: ${gT} − x.`,
+        why:`1·(${gT}) is ${gT}, and x·1 is x.`},
+      {act:'cancel', toks:[top, ...G, sq], cap:`The x's cancel, leaving ${a}.`,
+        why:`x − x is 0, so only the ${a} is left on top.`},
+      {act:'blow', toks:[top, ...G, sq], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
   html(b){
-    return this.toks(b, !b.plain).map(k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`).join('');
+    const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
+    if(!T.some(k=>k.row==='b')) return T.map(span).join('');
+    // a fraction: the top over the shield below
+    return `<span class="skFr"><span class="skFt">${T.filter(k=>k.row!=='b').map(span).join('')}</span><span class="skFb">${T.filter(k=>k.row==='b').map(span).join('')}</span></span>`;
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
