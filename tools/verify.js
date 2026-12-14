@@ -47147,48 +47147,48 @@ const waryEliteNotes = (() => {
   want(E.ORDER[39] === 'wary' && E.ORDER.length === 40 && K && K.nm === 'Wary' && K.ic === '🦔' && K.say === 'it is wary of your seasoned knight skills ⚡: a right answer on one lands a quarter softer, but one on a skill not yet seasoned lands a quarter harder.' && E.ORDER.filter(k => E.KINDS[k].ic === '🦔').length === 1, 'kind', 'the dice never bring a wary elite, or its sign is another\'s');
   want(E.RAWX === 1.25 && E.BRACEX === 0.75, 'weight', 'a right answer no longer lands a quarter harder or softer');
   const q = (key, kind) => ({ key, strike: kind === null ? undefined : { kind: kind || key } });
-  const fight = o => { const B = Object.assign({ foe: { nm: 'Meadow Slime', elite: 'wary' }, mode: 'campaign', cur: q('dot'), lesson: null, rite: null, lessonIs: () => false, shownWork: false, wyOn: null, wyRaw: 0, wySea: 0 }, o || {});
+  const fight = o => { const B = Object.assign({ foe: { nm: 'Meadow Slime', elite: 'wary' }, mode: 'campaign', cur: q('dot'), lesson: null, rite: null, lessonIs: () => false, shownWork: false, wrOn: null, wrRaw: 0, wrSea: 0 }, o || {});
     B.step = function () { return (this.rite && this.rite.motes[this.rite.i]) || (this.lesson && this.lesson.step) || this.cur; }; return B; };
   const setC = (k, c) => { G.s.topicStats = { [k]: { c, w: 1, m: 0.5, seen: 9 } }; };
   // braced for a seasoned skill (struck true more than three times), not for one still raw
   for (const [c, sea] of [[0, false], [undefined, false], [1, false], [3, false], [3.0000001, true], [3.5, true], [4, true], [9, true], [-1, false]]) {
     if (c === undefined) G.s.topicStats = {}; else setC('dot', c);
     const B = fight(); E.waryArm(B);
-    want(B.wyOn === (sea ? 'sea' : 'raw') && E.wary(B) === (sea ? 0.75 : 1.25), 'season ' + c, JSON.stringify([E.wary(B), B]));
+    want(B.wrOn === (sea ? 'sea' : 'raw') && E.wary(B) === (sea ? 0.75 : 1.25), 'season ' + c, JSON.stringify([E.wary(B), B]));
   }
   // the riddle's own topic, read off the step in hand
   setC('chain', 6);
-  { const B = fight(); E.waryArm(B); want(B.wyOn === 'raw', 'other topic', 'another topic\'s strikes brace this one'); }
-  { const B = fight({ cur: q('chain') }); E.waryArm(B); want(B.wyOn === 'sea', 'own topic', JSON.stringify(B)); }
-  { const B = fight({ cur: q('dot'), lesson: { step: q('chain') } }); E.waryArm(B); want(B.wyOn === 'sea', 'step', 'the lesson\'s step is not the riddle read'); }
+  { const B = fight(); E.waryArm(B); want(B.wrOn === 'raw', 'other topic', 'another topic\'s strikes brace this one'); }
+  { const B = fight({ cur: q('chain') }); E.waryArm(B); want(B.wrOn === 'sea', 'own topic', JSON.stringify(B)); }
+  { const B = fight({ cur: q('dot'), lesson: { step: q('chain') } }); E.waryArm(B); want(B.wrOn === 'sea', 'step', 'the lesson\'s step is not the riddle read'); }
   // no knight skill, a first meeting, or the work shown: as usual either way
   for (const [o, k] of [[{ cur: q('chain', null) }, 'no strike'], [{ cur: { key: 'chain', strike: {} } }, 'no kind'], [{ cur: q('chain'), rite: { i: 0, motes: [q('chain')] } }, 'rite'], [{ cur: undefined }, 'no riddle'],
     [{ cur: q('chain'), lessonIs: f => f === 'meet' }, 'meeting'], [{ cur: q('chain'), shownWork: true }, 'shown'], [{ cur: q('dot'), shownWork: true }, 'shown raw']]) {
     const B = fight(o); E.waryArm(B); const f0 = floats.length; E.waryNote(B, true);
-    want(B.wyOn === null && E.wary(B) === 1 && B.wyRaw === 0 && B.wySea === 0 && floats.length === f0, 'usual ' + k, JSON.stringify(B));
+    want(B.wrOn === null && E.wary(B) === 1 && B.wrRaw === 0 && B.wrSea === 0 && floats.length === f0, 'usual ' + k, JSON.stringify(B));
   }
-  { const B = fight({ cur: q('chain'), lessonIs: f => f === 'review' }); E.waryArm(B); want(B.wyOn === 'sea', 'other lesson', 'a lesson past the first step lands as usual'); }
+  { const B = fight({ cur: q('chain'), lessonIs: f => f === 'review' }); E.waryArm(B); want(B.wrOn === 'sea', 'other lesson', 'a lesson past the first step lands as usual'); }
   // a hit counts and floats, a miss does neither
   for (const [key, on, fl, col] of [['chain', 'sea', 'BRACED ×0.75', '#a9a9b8'], ['dot', 'raw', 'UNSEEN ×1.25', '#e0a65a']]) {
     const B = fight({ cur: q(key) }); E.waryArm(B);
-    const f0 = floats.length; E.waryNote(B, false); want(B.wyRaw === 0 && B.wySea === 0 && floats.length === f0, 'miss ' + on, 'a miss was counted');
+    const f0 = floats.length; E.waryNote(B, false); want(B.wrRaw === 0 && B.wrSea === 0 && floats.length === f0, 'miss ' + on, 'a miss was counted');
     E.waryNote(B, true);
-    want(B.wyRaw === (on === 'raw' ? 1 : 0) && B.wySea === (on === 'sea' ? 1 : 0) && floats.length === f0 + 1, 'hit ' + on, JSON.stringify(B));
+    want(B.wrRaw === (on === 'raw' ? 1 : 0) && B.wrSea === (on === 'sea' ? 1 : 0) && floats.length === f0 + 1, 'hit ' + on, JSON.stringify(B));
     want(floats[f0][2] === fl && floats[f0][0] === 610 && floats[f0][1] === 300 && floats[f0][3] === col && floats[f0][4] === true, 'float ' + on, JSON.stringify(floats[f0]));
   }
   // a fight of riddles on one topic: raw until it seasons, then braced, read before each answer adds a strike
   { setC('dot', 2); const B = fight(), on = [];
     for (const ok of [true, true, true, false, true]) { E.waryArm(B); on.push(E.wary(B)); E.waryNote(B, ok); if (ok) G.s.topicStats.dot.c += 1; }
-    want(on.join() === '1.25,1.25,0.75,0.75,0.75' && B.wyRaw === 2 && B.wySea === 2, 'run', on.join() + ' ' + JSON.stringify(B)); }
+    want(on.join() === '1.25,1.25,0.75,0.75,0.75' && B.wrRaw === 2 && B.wrSea === 2, 'run', on.join() + ' ' + JSON.stringify(B)); }
   // another foe, another mode, or nothing at all
   setC('dot', 5);
   for (const el of [...E.ORDER.filter(x => x !== 'wary'), undefined]) {
-    const B = fight({ foe: { nm: 'X', elite: el }, wyOn: 'raw', wyRaw: 2 }); E.waryArm(B); E.waryNote(B, true);
-    want(B.wyOn === null && E.wary(B) === 1 && B.wyRaw === 2 && B.wySea === 0 && E.waryTele(B) === '' && E.waryLine(B) === '', 'other ' + el, 'another foe is wary');
+    const B = fight({ foe: { nm: 'X', elite: el }, wrOn: 'raw', wrRaw: 2 }); E.waryArm(B); E.waryNote(B, true);
+    want(B.wrOn === null && E.wary(B) === 1 && B.wrRaw === 2 && B.wrSea === 0 && E.waryTele(B) === '' && E.waryLine(B) === '', 'other ' + el, 'another foe is wary');
   }
   for (const mode of ['arena', 'dungeon', 'daily', 'drill', undefined]) {
-    const B = fight({ mode, wyOn: 'sea' }); E.waryArm(B); E.waryNote(B, true);
-    want(B.wyOn === null && E.wary(B) === 1 && B.wySea === 0 && E.waryTele(B) === '' && E.waryLine(B) === '', 'mode ' + mode, 'it was wary outside the campaign');
+    const B = fight({ mode, wrOn: 'sea' }); E.waryArm(B); E.waryNote(B, true);
+    want(B.wrOn === null && E.wary(B) === 1 && B.wrSea === 0 && E.waryTele(B) === '' && E.waryLine(B) === '', 'mode ' + mode, 'it was wary outside the campaign');
   }
   for (const n of [null, undefined, {}, { foe: null }]) { E.waryArm(n); E.waryNote(n, true); want(!E.isWary(n) && E.wary(n) === 1 && E.waryTele(n) === '' && E.waryLine(n) === '', 'none', 'no foe is wary'); }
   // said above each riddle, with the skill named as the Tome keeps it
@@ -47205,7 +47205,7 @@ const waryEliteNotes = (() => {
     [1, 0, 'one right answer on a skill not yet seasoned landed a quarter harder, and no right answer on a seasoned one landed a quarter softer.'],
     [0, 1, 'no right answer on a skill not yet seasoned landed a quarter harder, and one right answer on a seasoned one landed a quarter softer.'],
     [4, 2, '4 right answers on a skill not yet seasoned landed a quarter harder, and 2 right answers on a seasoned one landed a quarter softer.']])
-    want(E.waryLine(fight({ wyRaw: r, wySea: sa })) === line(t), 'card ' + r + '/' + sa, E.waryLine(fight({ wyRaw: r, wySea: sa })));
+    want(E.waryLine(fight({ wrRaw: r, wrSea: sa })) === line(t), 'card ' + r + '/' + sa, E.waryLine(fight({ wrRaw: r, wrSea: sa })));
   // wired into the fight: armed before the answer is recorded, weighed in a right answer's strike, noted after,
   // reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const arm = html.indexOf("    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike\n    Elite.waryArm(this);   // and whether a wary elite is braced for this riddle's skill, read the same way\n");
@@ -47214,11 +47214,13 @@ const waryEliteNotes = (() => {
   want(arm > 0 && rec > arm && strike > rec, 'wired', 'a right answer is not weighed by the bracing, or it is read after the answer is counted');
   const noted = html.indexOf("    Elite.greenNote(this, ok);   // and a green elite counts a right answer that landed harder on a seasoned skill\n    Elite.waryNote(this, ok);   // and a wary elite one that landed harder or softer\n");
   want(noted > strike, 'noted', 'the fight does not count a right answer that landed harder or softer after the strike');
-  want(html.includes("    this.wyOn=null; this.wyRaw=0; this.wySea=0;   // and a wary elite has braced for no skill yet\n"), 'reset', 'a fight starts with skills already braced for');
+  want(html.includes("    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet\n"), 'reset', 'a fight starts with skills already braced for');
   want(html.includes("    const yq=Elite.waryTele(this);\n    if(yq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+yq; tg.style.display='block'; }\n"), 'tele wired', 'it is not said above the riddle');
   want(html.includes('          ${Elite.greenLine(this)}\n          ${Elite.waryLine(this)}\n'), 'card wired', 'the victory card does not count the answers braced for');
   want(html.includes("k!=='weary' && k!=='green' && k!=='wary'); },"), 'arena', 'the Arena or the Deep can send a wary elite');
-  want(!/Game\.s\.(wyOn|wyRaw|wySea)\b/.test(html), 'saved', 'it saves something');
+  want(!/Game\.s\.(wrOn|wrRaw|wrSea)\b/.test(html), 'saved', 'it saves something');
+  { const w0 = html.indexOf('A wary elite. It knows your seasoned'), w1 = html.indexOf('\n  },', html.indexOf('  waryLine(B){', w0));
+    want(w0 > 0 && w1 > w0 && !/\bwy[A-Z]/.test(html.slice(w0, w1)), 'own fields', 'the wary elite shares a field with the weary one, which sets it on every riddle'); }
   return { checks };
 })();
 console.log(`  wary elite         ${pad(waryEliteNotes.checks.toLocaleString(), 12)}  (a fortieth twist: a right answer on a seasoned skill lands a quarter softer, on one not yet seasoned a quarter harder)`);
