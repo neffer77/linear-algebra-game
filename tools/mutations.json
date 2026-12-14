@@ -1,13 +1,13 @@
-{"change":"Exchange of Arms",
+{"change":"Split Shield",
 "mutations":[
-{"name":"v forgets to divide","find":"const {a}=s, E=`e${sup(a)}ˣ`, v=`(1/${a})${E}`,","replace":"const {a}=s, E=`e${sup(a)}ˣ`, v=`(1/1)${E}`,","run":"verify"},
-{"name":"the leftover divides only once","find":"w=`(1/${a*a})${E}`, tk=","replace":"w=`(1/${a})${E}`, tk=","run":"verify"},
-{"name":"the leftover multiplies","find":"w=`(1/${a*a})${E}`, tk=","replace":"w=`(${a})${E}`, tk=","run":"verify"},
-{"name":"the leftover is added","find":"toks:tk(`(1/${a})x${E} − ${w} + C`, 'num gold')","replace":"toks:tk(`(1/${a})x${E} + ${w} + C`, 'num gold')","run":"verify"},
-{"name":"the + C is lost","find":"toks:tk(`(1/${a})x${E} − ${w} + C`, 'num gold')","replace":"toks:tk(`(1/${a})x${E} − ${w}`, 'num gold')","run":"verify"},
-{"name":"uv drops the x","find":"{act:'partX', toks:tk(`(1/${a})x${E} − ∫ ${v} dx`)","replace":"{act:'partX', toks:tk(`(1/${a})${E} − ∫ ${v} dx`)","run":"verify"},
-{"name":"u is the exponential","find":"{act:'partU', toks:tk('u = x, du = dx')","replace":"{act:'partU', toks:tk(`u = ${E}, du = dx`)","run":"verify"},
-{"name":"the exchange and the forge swap","find":"{act:'partX', toks:tk(","replace":"{act:'partF', toks:tk(","run":"verify"},
-{"name":"the forge caption shows v","find":"cap:`Forge the leftover: ${w}.`","replace":"cap:`Forge the leftover: ${v}.`","run":"verify"},
-{"name":"by parts posts no exchange","find":"    strike:{kind:'parts', a},   // the exchange of arms\n","replace":"","run":"verify"}
+{"name":"the roots are subtracted the wrong way","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, b-a)*(b-a<0 ? -1 : 1), top=N/g, bot=(b-a)/g,","run":"verify"},
+{"name":"the roots are added","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, a+b)*(a+b<0 ? -1 : 1), top=N/g, bot=(a+b)/g,","run":"verify"},
+{"name":"the fraction is upside down","find":"const g=gcd(N, a-b)*(a-b<0 ? -1 : 1), top=N/g, bot=(a-b)/g,","replace":"const g=gcd(N, a-b)*(N<0 ? -1 : 1), top=(a-b)/g, bot=N/g,","run":"verify"},
+{"name":"x is set to the sign-flipped root","find":"{act:'pfP', toks:tk(`x = ${neg(a)}: A = ${N}/(${neg(a)} − ${par(b)})`)","replace":"{act:'pfP', toks:tk(`x = ${neg(-a)}: A = ${N}/(${neg(-a)} − ${par(b)})`)","run":"verify"},
+{"name":"the wrong factor is covered","find":"cap:`Cover up ${fx(a)}.`","replace":"cap:`Cover up ${fx(b)}.`","run":"verify"},
+{"name":"the weighing loses its sign","find":"{act:'pfS', toks:tk(`A = ${N}/${par(a-b)}`)","replace":"{act:'pfS', toks:tk(`A = ${N}/${Math.abs(a-b)}`)","run":"verify"},
+{"name":"a factor's sign is flipped","find":"fx=r=>`(x ${r<0 ? '+' : '−'} ${Math.abs(r)})`, tk=(x, cls='num')=>[{k:'ps'","replace":"fx=r=>`(x ${r<0 ? '−' : '+'} ${Math.abs(r)})`, tk=(x, cls='num')=>[{k:'ps'","run":"verify"},
+{"name":"the cover beat keeps the covered factor","find":"{act:'pfC', toks:tk(`${N}/${fx(b)} = A","replace":"{act:'pfC', toks:tk(`${N}/(${fx(a)}${fx(b)}) = A","run":"verify"},
+{"name":"the setting beat is skipped","find":"{act:'pfP', toks:","replace":"{act:'pfS', toks:","run":"verify"},
+{"name":"partial fractions post no shield","find":"    strike:{kind:'pf', N, a, b},   // the split shield\n","replace":"","run":"verify"}
 ]}
