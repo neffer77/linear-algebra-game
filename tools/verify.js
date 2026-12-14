@@ -21964,6 +21964,49 @@ const strikeNotes = (() => {
     const html = S.panel({ strike: m, ex: mq.ex }, true, false);
     want(html.includes('🛡️ Squared Shields') && S.run.B.map(x => S.text(x)).join('|') === want6.join('|') && S.run.B[5].why === mq.ex, mk, 'the panel does not raise the shields');
   }
+  // Aᵀ as the Mirror Ward and a right angle as the Shield Wall, worked again from the riddle
+  let flipRounds = 0, wallRounds = 0;
+  const seenWall = new Set();
+  for (let i = 0; i < REPS * 3; i++) {
+    const tq = GEN.transpose(), tk = `flip#${i}`, ts = tq.strike;
+    flipRounds++;
+    want(ts && ts.kind === 'tp', tk, 'the transpose riddle holds no mirror');
+    if (ts) {
+      const [[a, b], [c, d]] = ts.m, nm = x => String(x).replace('-', '−'), box = (p, q, r, w) => `[${nm(p)}, ${nm(q)}; ${nm(r)}, ${nm(w)}]`;
+      want(tq.q.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() === `${[a, c, b, d].map(nm).join(' ')} T = ?`, tk, `the mirror holds ${box(a, b, c, d)}, the riddle is ${tq.q}`);
+      want(tq.a.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() === [a, b, c, d].map(nm).join(' '), tk, `the mirror lands ${box(a, c, b, d)}, the answer is ${tq.a}`);
+      const B = S.flip(ts);
+      beats += B.length;
+      want(B.map(x => x.act).join() === 'line,swing,blow', tk, 'the mirror is out of order');
+      const want3 = [box(a, b, c, d), box(a, c, b, d), box(a, c, b, d)];
+      B.forEach((x, j) => want(S.text(x) === want3[j], tk, `the ${x.act} reads ${S.text(x)}, worked again it is ${want3[j]}`));
+      want(B[1].cap === `${nm(b)} and ${nm(c)} swing across.` && /symmetric/.test(B[1].why) === (b === c), tk, 'the swing names other entries, or calls the matrix symmetric when it is not');
+      want(B.every(x => S.toks(x, true).filter(k => /gold/.test(k.cls)).map(k => k.k).join() === 'a0,a3'), tk, 'the mirror does not stay on the main diagonal');
+      B.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, tk, `the ${x.act} caption runs long or its why is thin`); });
+      env.motion = true;
+      const html = S.panel({ strike: ts, ex: tq.ex }, true, false);
+      want(html.includes('🪞 Mirror Ward') && S.run.B.map(x => S.text(x)).join('|') === want3.join('|') && S.run.B[2].why === tq.ex, tk, 'the panel does not hold the mirror');
+    }
+    const oq = GEN.orth(), ok = `wall#${i}`, os = oq.strike;
+    wallRounds++;
+    want(os && os.kind === 'orth', ok, 'the right angle riddle raises no wall');
+    if (!os) continue;
+    const { u, v } = os, nm = x => String(x).replace('-', '−'), P = x => x < 0 ? `(${nm(x)})` : nm(x), p = [u[0] * v[0], u[1] * v[1]], t = p[0] + p[1], line = `⟨${u.map(nm).join(', ')}⟩ · ⟨${v.map(nm).join(', ')}⟩`;
+    seenWall.add(t === 0);
+    want(oq.q.replace(/<[^>]+>/g, '') === `Are u = ⟨${u.map(nm).join(', ')}⟩ and v = ⟨${v.map(nm).join(', ')}⟩ perpendicular?`, ok, `the wall pairs ${line}, the riddle is ${oq.q}`);
+    want(oq.a === (t === 0 ? 'Yes — they are perpendicular' : 'No — they are not perpendicular'), ok, `the wall says ${t === 0 ? 'yes' : 'no'}, the answer is ${oq.a}`);
+    const B = S.duels(os);
+    beats += B.length;
+    want(B.map(x => x.act).join() === 'line,duel,duel,rally,lock,blow', ok, 'the wall is out of order');
+    const want6 = [line, `${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${P(p[1])}`, `${line} = ${nm(t)}`, `${line} = ${nm(t)} ${t === 0 ? '⟂' : '≠ 0'}`, t === 0 ? 'Perpendicular' : 'Not perpendicular'];
+    B.forEach((x, j) => want(S.text(x) === want6[j], ok, `the ${x.act} reads ${S.text(x)}, worked again it is ${want6[j]}`));
+    want(B[4].cap === (t === 0 ? 'Zero: the shields lock square.' : `${nm(t)}, not 0: no right angle.`) && (t === 0 || B[4].why.includes(t > 0 ? 'same way' : 'apart')), ok, 'the lock says another verdict');
+    B.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ok, `the ${x.act} caption runs long or its why is thin`); });
+    env.motion = true;
+    const html = S.panel({ strike: os, ex: oq.ex }, true, false);
+    want(html.includes('🛡️ Shield Wall') && S.run.B.map(x => S.text(x)).join('|') === want6.join('|') && S.run.B[5].why === oq.ex, ok, 'the panel does not raise the wall');
+  }
+  want(seenWall.size === 2, 'wall', 'the wall only ever locked, or only ever failed to');
   want(S.panel({ ex: 'Plain.' }, true, false) === '<div>Plain.</div>', 'plain', 'a topic with no strike does not keep its sentence');
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
@@ -21972,7 +22015,7 @@ const strikeNotes = (() => {
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
   want(!/setInterval|setTimeout/.test(body), 'pace', 'the strike plays itself on a timer');
-  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, beats, longest };
+  return { rounds, atRounds, chainRounds, twinRounds, shieldRounds, wheelRounds, mirrorRounds, crossRounds, chargeRounds, gridRounds, forgeRounds, siegeRounds, usubRounds, backRounds, torchRounds, duelRounds, marchRounds, shieldsRounds, flipRounds, wallRounds, beats, longest };
 })();
 
 /* Which slope? The pick-a-slope round in the hillwalker workshop. Every number
@@ -47971,7 +48014,7 @@ console.log(`  turned solids      ${pad(lathePickNotes.rounds.toLocaleString(), 
 console.log(`  mended solids      ${pad(latheSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the lathe workshop, every line read back off its button and worked again as exact fractions of π from the curve alone, the volume found afresh from a hundred thousand disks, exactly one line going wrong at its slip's own line; ${latheSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended powers      ${pad(diagSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the diagonal workshop, every line read back off its button and worked again from A's rows, its eigenvectors and v alone, Aⁿv found the long way by multiplying in n times, exactly one line going wrong at its slip's own line; ${diagSlipNotes.holds.toLocaleString()} lines that hold checked)`);
 console.log(`  mended lengths     ${pad(arcSlipNotes.rounds.toLocaleString(), 12)}  (rounds of find-the-slip in the arc length workshop, every line read back off its button and worked again from the curve alone, each length shown checked against a hundred thousand thin steps, exactly one line going wrong at its slip's own line; ${arcSlipNotes.holds.toLocaleString()} lines that hold checked)`);
-console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
+console.log(`  exponent strikes   ${pad(strikeNotes.rounds.toLocaleString(), 12)}  (power rule riddles played as the Exponent Strike, and ${strikeNotes.atRounds.toLocaleString()} slopes at a point played as Strike and Disguise, the cloak, the fuse and the sum worked again from the riddle, and ${strikeNotes.chainRounds.toLocaleString()} chain rule riddles played as Chain Links, ${strikeNotes.twinRounds.toLocaleString()} product rule riddles as Twin Blades, ${strikeNotes.shieldRounds.toLocaleString()} quotients as the Shield, ${strikeNotes.wheelRounds.toLocaleString()} trig slopes as the Wheel Turn, ${strikeNotes.mirrorRounds.toLocaleString()} slopes of e and ln as the Mirror Ward, ${strikeNotes.crossRounds.toLocaleString()} 2×2 determinants as Crossed Blades, ${strikeNotes.chargeRounds.toLocaleString()} matrix-vector products as the Cavalry Charge, ${strikeNotes.gridRounds.toLocaleString()} matrix products cell by cell, ${strikeNotes.forgeRounds.toLocaleString()} integrals in the Forge, ${strikeNotes.siegeRounds.toLocaleString()} definite integrals as Forge and Siege, ${strikeNotes.usubRounds.toLocaleString()} substitutions as Disguise and Forge, ${strikeNotes.backRounds.toLocaleString()} trig and eˣ integrals as the wheel and the mirror run backwards, ${strikeNotes.torchRounds.toLocaleString()} traces as the Torch Line, ${strikeNotes.duelRounds.toLocaleString()} dot products as Paired Duels, ${strikeNotes.marchRounds.toLocaleString()} vector sums and stretches as the March and the Banner Stretch, ${strikeNotes.shieldsRounds.toLocaleString()} lengths as Squared Shields, ${strikeNotes.flipRounds.toLocaleString()} transposes as the Mirror Ward, ${strikeNotes.wallRounds.toLocaleString()} right angle riddles as the Shield Wall, the terms read back off each riddle and all ${strikeNotes.beats.toLocaleString()} beats worked again term by term, each caption's arithmetic redone, no symbol arriving from nowhere, the blow landing on the stored answer, and the panel drawn moving and still; longest caption ${strikeNotes.longest} characters)`);
 console.log(`  read slopes        ${pad(hillPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-slope in the hillwalker workshop, every number read back off its button as an exact fraction and checked against the slip it is named as, the right one alone matching f nudged a hair along the heading; ${hillPickNotes.misses.toLocaleString()} wrong picks checked by a step of 5, ${hillPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  path rates         ${pad(pathPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-rate in the path chain workshop, every number read back off its button and checked against the slip it is named as, the right one alone matching z nudged along the path; ${pathPickNotes.misses.toLocaleString()} wrong picks checked by a nudge in t, ${pathPickNotes.worked.toLocaleString()} readouts with every check worked again)`);
 console.log(`  eigen powers       ${pad(powPickNotes.rounds.toLocaleString(), 12)}  (rounds of which-Aⁿv in the diagonal workshop, every vector read back off its button and checked against the slip it is named as, the right one alone matching A multiplied into v n times; ${powPickNotes.misses.toLocaleString()} wrong picks checked by their eigenvector parts, ${powPickNotes.worked.toLocaleString()} readouts with every check worked again)`);

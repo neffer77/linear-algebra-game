@@ -2727,6 +2727,7 @@ orth(){
   const s=u[0]*v[0]+u[1]*v[1];
   const truth = s===0;
   return {topic:'Orthogonality',
+    strike:{kind:'orth', u, v},   // the shield wall: paired duels, then the lock
     q:\`Are u = \${vecR(u)} and v = \${vecR(v)} perpendicular?\`,
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
     figAnswer:{kind:'plane', right:truth, proj:!truth,
@@ -2780,6 +2781,7 @@ transpose(){
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const T=[[A[0][0],A[1][0]],[A[0][1],A[1][1]]];
   return {topic:'Transpose',
+    strike:{kind:'tp', m:A},   // the mirror ward
     q:\`\${mat(A)}<sup>T</sup> = ?\`,
     a:mat(T),
     d:[[mat([[A[1][1],A[0][1]],[A[1][0],A[0][0]]]),'that swapped the diagonal entries — transposing leaves those alone and swaps the other two'],
@@ -9177,7 +9179,13 @@ const Strike = {
         why:\`The \${nth[i].toLowerCase()} slots meet: \${neg(u[i])} times \${neg(v[i])} is \${neg(p[i])}.\`})),
       {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:\`Rally: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}.\`,
         why:\`The two duels add into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}. A dot product is never a vector.\`},
-      {act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}
+      ...(s.kind==='orth' ? [
+        {act:'lock', toks:[...line(-1), eq, {...q0, t:neg(t)}, {k:'ra', t:t===0 ? ' ⟂' : ' ≠ 0', cls:t===0 ? 'num gold' : 'sgn redm'}],
+          cap:t===0 ? 'Zero: the shields lock square.' : \`\${neg(t)}, not 0: no right angle.\`,
+          why:t===0 ? 'A dot product of 0 means the two arrows meet at a right angle: they are perpendicular.'
+            : \`Only a dot product of 0 makes a right angle. \${t>0 ? 'Above 0, the arrows lean the same way.' : 'Below 0, the arrows lean apart.'}\`},
+        {act:'blow', toks:[{...q0, t:t===0 ? 'Perpendicular' : 'Not perpendicular'}], plain:true, cap:'Rally, and strike home!', why:'The dot product settles it.'}]
+      : [{act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}])
     ];
   },
   // a vector in angle brackets as tokens n0, n1, the slot lit (or a '?' slot still to land) marked
@@ -9223,6 +9231,19 @@ const Strike = {
       {act:'blow', toks:[{k:'q0', t:String(r), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the arrow\\'s length.'}
     ];
   },
+  /* The transpose as the Mirror Ward: the diagonal stays lit as the mirror,
+     and the two entries off it swing across into each other's places. */
+  flip(s){
+    const [[a, b], [c, d]]=s.m;
+    const M=(order, lit)=>order.map(i=>({k:'a'+i, t:neg([a, b, c, d][i]), cls:'num'+(i===0 || i===3 ? ' gold' : lit ? ' link' : ''), row:'A'}));
+    return [
+      {act:'line', toks:M([0, 1, 2, 3], false), cap:'The diagonal is the mirror.',
+        why:'Transposing turns rows into columns. The main diagonal, top left to bottom right, is the mirror line: it stays put.'},
+      {act:'swing', toks:M([0, 2, 1, 3], true), cap:\`\${neg(b)} and \${neg(c)} swing across.\`,
+        why:\`The top right \${neg(b)} and the bottom left \${neg(c)} trade places across the mirror. \${b===c ? 'They are equal, so the matrix comes back as itself: it is symmetric.' : 'The diagonal entries ' + neg(a) + ' and ' + neg(d) + ' never move.'}\`},
+      {act:'blow', toks:M([0, 2, 1, 3], false), plain:true, cap:'Rally, and strike home!', why:'That is the transpose.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9238,14 +9259,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9377,6 +9398,13 @@ const Strike = {
       if(el) await this.anim(el, [{transform:'scale(1)'},{transform:'scale(1.5)', color:'#ffb35c', offset:.45},{transform:'scale(1)'}], {duration:320, easing:'ease-out'});
     } else if(to.act==='root') Sfx.play(988,.12,'sine',.04);
     else if(to.act==='rally') Sfx.hit();
+    else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
+    else if(to.act==='swing'){
+      // the two entries off the diagonal swing across the mirror at once
+      Sfx.play(988,.12,'sine',.04);
+      const p=st.querySelector('[data-k="a1"]'), q=st.querySelector('[data-k="a2"]');
+      await Promise.all([this.lunge(p, q, true), this.lunge(q, p, true)]);
+    }
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself
       Sfx.play(988,.12,'sine',.04);

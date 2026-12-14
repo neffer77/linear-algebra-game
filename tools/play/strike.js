@@ -13,7 +13,8 @@
  * integral as Forge and Siege, a substitution as Disguise and Forge, and a
  * trig or eˣ integral as the Wheel Turn or the Mirror Ward run backwards,
  * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
- * the March and a length as Squared Shields. Nothing new is saved.
+ * the March, a length as Squared Shields and a transpose as the Mirror Ward.
+ * Nothing new is saved.
  */
 'use strict';
 
@@ -477,7 +478,15 @@ module.exports = {
       ['mag', 'Squared Shields', 'Square ▶', ({ v }) => {
         const head = `‖⟨${v.map(nm).join(', ')}⟩‖`, q = v.map(x => x * x), t = q[0] + q[1];
         return [head, [`${head} = √(${q[0]} + ?)`, `${head} = √(${q[0]} + ${q[1]})`, `${head} = √${t}`, `${head} = ${Math.sqrt(t)}`, String(Math.sqrt(t))]];
-      }, 'each slot is squared, the squares rally, and the root is the length']]) {
+      }, 'each slot is squared, the squares rally, and the root is the length'],
+      ['transpose', 'Mirror Ward', 'Swing ▶', ({ m: [[a, b], [c, d]] }) => {
+        const box = (p, q, r, w) => `[${nm(p)}, ${nm(q)}; ${nm(r)}, ${nm(w)}]`;
+        return [box(a, b, c, d), [box(a, c, b, d), box(a, c, b, d)]];
+      }, 'the two entries off the diagonal swing across it and the diagonal stays'],
+      ['orth', 'Shield Wall', 'Duel ▶', ({ u, v }) => {
+        const line = `⟨${u.map(nm).join(', ')}⟩ · ⟨${v.map(nm).join(', ')}⟩`, p = [u[0] * v[0], u[1] * v[1]], t = p[0] + p[1];
+        return [line, [`${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${Pn(p[1])}`, `${line} = ${nm(t)}`, `${line} = ${nm(t)} ${t === 0 ? '⟂' : '≠ 0'}`, t === 0 ? 'Perpendicular' : 'Not perpendicular']];
+      }, 'the slots duel, the products rally, and the wall locks only on 0']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -503,7 +512,7 @@ module.exports = {
 
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
-      Battle.cur = buildQuestion('transpose', 1); Battle.renderStep();
+      Battle.cur = buildQuestion('rank', 1); Battle.renderStep();
       Battle.answer(null, Battle.cur.a);
       return { strike: !!document.getElementById('strike'), run: Strike.run, ex: [...document.querySelectorAll('#explain > div')].some(d => d.textContent.length > 30 && !d.className) };
     });
