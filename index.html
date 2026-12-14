@@ -120,6 +120,9 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .pow{font-size:.95em;color:#ffd479}
 .skStage .ghost{opacity:.32;color:#9fd0ff}
 .skStage .var{color:#bfe3ff}
+.skStage .link{color:#8fe3d0;text-shadow:0 0 8px rgba(143,227,208,.5)}
+.skStage .clasp{color:#c9b6ff}
+.skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
 .skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
 .skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
 .skSpark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffe27a;box-shadow:0 0 6px #ffb84d;pointer-events:none}
@@ -3044,7 +3047,7 @@ powerRule(d){
 evalDeriv(){
   const t=[[R.nz(1,4),3],[R.nz(-6,6),2],[R.nz(-8,8),1],[R.i(-9,9),0]];
   const dt=dPoly(t), a=R.nz(-3,3), s=evalPoly(dt,a);
-  return {topic:'Derivative at a Point',
+  return {topic:'Derivative at a Point', strike:{kind:'at', t, a},
     q:`f(x) = ${poly(t)}<br>f′(${neg(a)}) = ?`,
     a:neg(s),
     fig:{kind:'curve', f:{poly:t}, lo:a-2.5, hi:a+2.5, pts:[[a]]},
@@ -3098,6 +3101,7 @@ productRule(){
   const A=2*a*c, B=a*e+b*c;
   return {topic:'Product Rule',
     complexity:3,
+    strike:{kind:'product', a, b, c, e},
     codex:{rule:'(fg)′ = f′g + fg′. Differentiate one factor at a time and add — never multiply the two derivatives.',
            eg:'(2x+1)(3x−4) → 2(3x−4) + (2x+1)(3)'},
     motes:[
@@ -3150,6 +3154,7 @@ chainRule(){
   const inner=poly([[a,1],[b,0]]);
   return {topic:'Chain Rule',
     complexity:3,
+    strike:{kind:'chain', n, a, b},
     codex:{rule:'Differentiate the outside, leaving the inside alone, then multiply by the derivative of the inside.',
            eg:`(${inner})${sup(n)} → ${n}(${inner})${supP(n-1)} · ${a}`},
     motes:[
@@ -8735,14 +8740,16 @@ const Strike = {
       if(x.p===0){ out.push({k:x.id+'c', t:String(a), cls:'num'}); return; }
       if(a!==1) out.push({k:x.id+'c', t:String(a), cls:'num'});
       else if(ghosts) out.push({k:x.id+'c', t:'1', cls:'num ghost'});
-      out.push({k:x.id+'x', t:'x', cls:'var'});
+      out.push({k:x.id+'x', t:x.v ? '·'+x.v : 'x', cls:'var'});   // x, or the value cloaked in its place
       if(x.p>=2) out.push({k:x.id+'e', t:sup(x.p), cls:'pow'});
       else if(ghosts) out.push({k:x.id+'e', t:'¹', cls:'pow ghost'});
     });
     return out;
   },
   // what a beat's line reads, the faint helpers left out
-  text(b){ return this.tokens(b.line, false).map(k=>k.t).join('') || '0'; },
+  text(b){ return this.toks(b, false).map(k=>k.t).join('') || '0'; },
+  // a beat's tokens: its own, where it is not a sum of powers (the chain), else read off its line
+  toks(b, ghosts){ return b.toks ? b.toks.filter(k=>ghosts || !/ghost/.test(k.cls)) : this.tokens(b.line, ghosts); },
   /* The beats of d/dx of a polynomial: line up, one strike or banishing per
      term in the order written, then the blow. Each beat's line is the whole
      expression as it stands: struck terms differentiated, the rest as given. */
@@ -8769,20 +8776,81 @@ const Strike = {
     B.push({act:'blow', line:now(), plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'});
     return B;
   },
+  /* f′(a): the strikes give f′(x), then the Disguise. A cloak drops over each
+     x and lifts off the value in its place, each term fuses into one number,
+     and the numbers rally into f′(a), the blow. */
+  beatsAt(t, a){
+    const B=this.beats(t); B.pop();
+    const d=B[B.length-1].line, v='('+neg(a)+')', at=neg(a);
+    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u,w)=>u+w, 0);
+    B.push({act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:`Cloak x as ${at}.`,
+      why:`f′(${at}) is the slope at x = ${at}: put ${at} in every place x stands in f′(x).`});
+    B.push({act:'fuse', line:d.map((x,i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',
+      why:d.map((x,i)=>x.p ? `${lin(x.c,'x'+supP(x.p))} at ${at} is ${neg(x.c)} × ${v}${x.p>1?sup(x.p):''} = ${neg(vals[i])}` : `${neg(x.c)} stays ${neg(x.c)}`).join(', ')+'.'});
+    B.push({act:'blow', line:[{id:'sum', c:sum, p:0}], plain:true, cap:'Rally, and strike home!', why:`Added up: ${neg(sum)}.`});
+    return B;
+  },
+  /* d/dx (ax + b)ⁿ as Chain Links: the outer link is struck with the inside
+     glowing untouched (the power comes down to the front), then the inner link
+     is struck to its slope, then a clasp multiplies the two at the front. */
+  chain(s){
+    const {n, a, b}=s, inner=this.tokens([{id:'in1', c:a, p:1}, {id:'in2', c:b, p:0}], false).map(k=>({...k, cls:k.cls+' link'}));
+    const innerT=inner.map(k=>k.t).join(''), pow=(k, m)=>({k, t:m===1 ? '¹' : sup(m), cls:m===1 ? 'pow ghost' : 'pow'});
+    const wrap=[{k:'L', t:'(', cls:'sgn'}, ...inner, {k:'R', t:')', cls:'sgn'}];
+    const front=c=>({k:'oe', t:String(c), cls:'num'});
+    return [
+      {act:'line', toks:[...wrap, pow('oe', n)], cap:'Two links: a power around an inside.',
+        why:`The chain rule: the slope of an outside wrapped round an inside is the outside's slope, with the inside left whole, times the inside's slope. Here the outside is a ${n}th power and the inside is ${innerT}.`},
+      {act:'outer', toks:[front(n), ...wrap, pow('on', n-1)], cap:`The ${n} comes down; the power drops to ${n-1}.`,
+        why:`Strike the outer link as if the inside were a single x: the slope of u${sup(n)} is ${n}u${supP(n-1)}. The inside, ${innerT}, glows untouched inside the bracket.`},
+      {act:'inner', hit:'in', toks:[front(n), ...wrap, pow('on', n-1), {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(a), cls:'num clasp'}],
+        cap:`Strike the inside: ${innerT} gives ${a}.`,
+        why:`${innerT} is a straight line, so its slope is the number in front of x, ${a}; the ${neg(b)} on its own has slope 0.`},
+      {act:'clasp', toks:[front(n*a), ...wrap, pow('on', n-1)], cap:`The clasp: ${n} × ${a} = ${n*a}.`,
+        why:`The two slopes are multiplied: the outer ${n}(${innerT})${supP(n-1)} times the inner ${a} gives ${n*a}(${innerT})${supP(n-1)}. Forgetting the inner ${a} is the most common slip.`},
+      {act:'blow', toks:[front(n*a), ...wrap, pow('on', n-1)], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
+  /* d/dx (ax + b)(cx + e) as Twin Blades: the product splits into two turns,
+     blade one strikes f while g waits, blade two strikes g while f waits, each
+     blow is spread out, and the like terms rally into the answer. */
+  twin(s){
+    const {a, b, c, e}=s, lin=(id, p, q, cls)=>this.tokens([{id:id+'a', c:p, p:1}, {id:id+'b', c:q, p:0}], false).map(k=>({...k, cls:k.cls+' '+cls}));
+    const F=id=>[{k:'L'+id, t:'(', cls:'sgn'}, ...lin('f'+id, a, b, 'link'), {k:'R'+id, t:')', cls:'sgn'}];
+    const G=id=>[{k:'M'+id, t:'(', cls:'sgn'}, ...lin('g'+id, c, e, 'gB'), {k:'N'+id, t:')', cls:'sgn'}];
+    const fT=this.text({line:[{id:'t', c:a, p:1}, {id:'u', c:b, p:0}]}), gT=this.text({line:[{id:'t', c, p:1}, {id:'u', c:e, p:0}]});
+    const plus={k:'plus', t:' + ', cls:'sgn'}, fd={k:'fd', t:String(a), cls:'num link'}, gd={k:'gd', t:String(c), cls:'num gB'};
+    const sp=[{id:'x1', c:a*c, p:1}, {id:'c1', c:a*e, p:0}, {id:'x2', c:a*c, p:1}, {id:'c2', c:b*c, p:0}];
+    return [
+      {act:'line', toks:[...F(1), ...G(1)], cap:'Two factors, f and g, side by side.',
+        why:`f = ${fT} and g = ${gT}. The slope of a product is not the product of the slopes: each factor takes its own turn.`},
+      {act:'twin', toks:[...F(1), ...G(1), plus, ...F(2), ...G(2)], cap:'Twin blades: one turn for each factor.',
+        why:'The product rule: (fg)′ = f′g + fg′. Two copies of the product, and in each one only one factor is struck.'},
+      {act:'bladeF', hit:'f1', toks:[fd, ...G(1), plus, ...F(2), ...G(2)], cap:`Blade one strikes ${fT} to ${a}.`,
+        why:`In the first turn f is struck, ${fT} to its slope ${a}, while g = ${gT} waits whole: f′g = ${a}(${gT}).`},
+      {act:'bladeG', hit:'g2', toks:[fd, ...G(1), plus, ...F(2), {k:'dot', t:'·', cls:'sgn'}, gd], cap:`Blade two strikes ${gT} to ${c}.`,
+        why:`In the second turn g is struck, ${gT} to its slope ${c}, while f = ${fT} waits whole: fg′ = (${fT})·${c}.`},
+      {act:'spread', line:sp, cap:'Each blow is spread out.',
+        why:`${a}(${gT}) = ${this.text({line:sp.slice(0,2)})}, and (${fT})·${c} = ${this.text({line:sp.slice(2)})}. The blades are added, never multiplied.`},
+      {act:'blow', line:[{id:'x1', c:2*a*c, p:1}, {id:'c1', c:a*e+b*c, p:0}], plain:true, cap:'Rally, and strike home!', why:'Like terms rally together.'}
+    ];
+  },
   html(b){
-    return this.tokens(b.line, !b.plain).map(k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`).join('');
+    return this.toks(b, !b.plain).map(k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`).join('');
   },
   /* the strike's stage */
   run:null,
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
-    if(inRite || !s || s.kind!=='power') return `<div>${st.ex}</div>`;
-    const B=this.beats(s.t), last=B[B.length-1];
+    if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
-    const title='⚔️ Exponent Strike';
+    const title=this.KINDS[s.kind];
     if(!Prefs.d.motion)
       return `<div class="strike still"><div class="skTop"><b>${title}</b><span>${B.length} steps</span></div><ol class="skFrames">`+
         B.map(b=>`<li><div class="skStage" role="img" aria-label="${this.text(b)}">${this.html(b)}</div><div class="skCap">${b.cap}</div><div class="skWhyT">${b.why}</div></li>`).join('')+
@@ -8818,8 +8886,7 @@ const Strike = {
     document.getElementById('skCap').textContent=b.cap;
     document.getElementById('skN').textContent=`${r.i+1} of ${r.B.length}`;
     document.getElementById('skWhyT').innerHTML=b.why;
-    document.getElementById('skGo').textContent = !nx ? 'Again ↺'
-      : nx.act==='blow' ? 'Final blow ▶' : nx.act==='banish' ? 'Banish ▶' : 'Strike ▶';
+    document.getElementById('skGo').textContent = !nx ? 'Again ↺' : this.GO[nx.act] || 'Strike ▶';
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
@@ -8842,24 +8909,38 @@ const Strike = {
   async play(to){
     const st=document.getElementById('skStage');
     if(!st) return;
-    if(to.act==='strike'){
-      const e=st.querySelector(`[data-k="${to.id}e"]`), c=st.querySelector(`[data-k="${to.id}c"]`);
-      if(e && c){
-        const a=e.getBoundingClientRect(), b=c.getBoundingClientRect();
-        const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
-        e.classList.remove('ghost');   // a hidden power lights up as it is used
-        // draw back, then lunge in an arc into the coefficient
-        await this.anim(e, [
-          {transform:'translate(0,0) scale(1)'},
-          {transform:'translate(2px,-12px) scale(1.25) rotate(14deg)', offset:.25},
-          {transform:`translate(${dx*.5}px,${dy-30}px) scale(1.2) rotate(-25deg)`, offset:.6},
-          {transform:`translate(${dx}px,${dy}px) scale(.7)`}
-        ], {duration:to.n===1?340:420, easing:'ease-in', fill:'forwards'});
-        this.impact(c, to.n===1);
-      }
-    } else if(to.act==='banish') Sfx.play(300,.12,'triangle',.04);
+    if(to.act==='strike') await this.lunge(st.querySelector(`[data-k="${to.id}e"]`), st.querySelector(`[data-k="${to.id}c"]`), to.n===1);
+    else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]'), false);
+    else if(to.hit){
+      // a factor is struck where it sits: it flares, and its slope takes its place
+      const ins=[...st.querySelectorAll(`[data-k^="${to.hit}"]`)];
+      if(ins.length) this.impact(ins[Math.floor(ins.length/2)], true);
+      await Promise.all(ins.map(el=>this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-7px) scale(1.15)', color:'#fff6c8', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'})));
+    } else if(to.act==='outer') Sfx.play(440,.1,'triangle',.04);
+    else if(to.act==='banish') Sfx.play(300,.12,'triangle',.04);
+    else if(to.act==='cloak'){
+      // a cloak drops over each x before the value is lifted out from under it
+      Sfx.play(520,.1,'triangle',.04);
+      await Promise.all([...st.querySelectorAll('.var')].map(el=>this.anim(el,
+        [{transform:'scaleY(1)', opacity:1},{transform:'scaleY(.1) translateY(-6px)', opacity:.2}],
+        {duration:240, easing:'ease-in', fill:'forwards'})));
+    } else if(to.act==='fuse') Sfx.play(740,.08,'square',.035);
     await this.morph(st, to);
     if(to.act==='blow') await this.blow(st);
+  },
+  // a symbol draws back and lunges in an arc into another, which takes the clash
+  async lunge(e, c, small){
+    if(!e || !c) return;
+    const a=e.getBoundingClientRect(), b=c.getBoundingClientRect();
+    const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+    e.classList.remove('ghost');   // a hidden power lights up as it is used
+    await this.anim(e, [
+      {transform:'translate(0,0) scale(1)'},
+      {transform:'translate(2px,-12px) scale(1.25) rotate(14deg)', offset:.25},
+      {transform:`translate(${dx*.5}px,${dy-30}px) scale(1.2) rotate(-25deg)`, offset:.6},
+      {transform:`translate(${dx}px,${dy}px) scale(.7)`}
+    ], {duration:small?340:420, easing:'ease-in', fill:'forwards'});
+    this.impact(c, small);
   },
   // the clash: sparks, a jolt of the stage and a sound, the bigger for a real power
   impact(el, small){

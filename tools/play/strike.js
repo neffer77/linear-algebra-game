@@ -5,7 +5,9 @@
  * hidden 1 strikes the 3 and the x drifts off, then 12x + 3 flies at the foe.
  * These checks tap through it, open its why, finish a beat early, miss one to
  * see the foe turn the blow, switch motion off for the still frames, and see
- * that another topic keeps its sentence. Nothing new is saved.
+ * that another topic keeps its sentence. A slope at a point plays as Strike and
+ * Disguise, a chain rule riddle as Chain Links and a product as Twin Blades.
+ * Nothing new is saved.
  */
 'use strict';
 
@@ -122,6 +124,81 @@ module.exports = {
       still.still && still.frames === 4 && !still.go && still.text.includes('Bring the 2 down: 2 × 6 = 12.') && still.text.includes('Result: 12x + 3'), JSON.stringify(still));
 
     await t.ev(() => { document.getElementById('contBtn').click(); Prefs.d.motion = true; });
+    await sleep(700);
+    // f′(a): the strikes, then x cloaked as the number, the terms fused, and the sum thrown
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      Battle.cur = buildQuestion('evalDeriv', 1); Battle.renderStep();
+      Battle.answer(null, Battle.cur.a);
+    });
+    await sleep(300);
+    const at = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', n: (Strike.run || { B: [] }).B.length,
+      acts: (Strike.run || { B: [] }).B.map(b => b.act).slice(-3).join(), a: Battle.cur.a, at: Battle.cur.strike && Battle.cur.strike.a }));
+    t.ok('a slope at a point plays as Strike and Disguise', at.head.includes('Strike and Disguise') && at.acts === 'cloak,fuse,blow', JSON.stringify(at));
+    const seen = [];
+    for (let i = 1; i < at.n; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      seen.push(await t.ev(() => ({ label: document.getElementById('skStage').getAttribute('aria-label'), cap: document.getElementById('skCap').textContent, go: document.getElementById('skGo').textContent })));
+    }
+    const cloak = seen[at.n - 4], fuse = seen[at.n - 3], end = seen[at.n - 2];
+    t.ok('the cloak dresses x as the number', cloak && cloak.label.includes('·(' + String(at.at).replace('-', '−') + ')') && cloak.cap.startsWith('Cloak x as'), JSON.stringify(seen));
+    t.ok('the terms fuse into numbers', fuse && !/x|·/.test(fuse.label) && fuse.cap === 'Each term fuses into a number.', JSON.stringify(fuse));
+    t.ok('and the sum is the answer, thrown at the foe', end && end.label === at.a && end.go === 'Again ↺', JSON.stringify(end));
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // (ax + b)ⁿ: the outer link, the inner link, the clasp
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      const q = buildQuestion('chainRule', 1);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const ch = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', n: (Strike.run || { B: [] }).B.length,
+      glow: document.querySelectorAll('#skStage .link').length, go: (document.getElementById('skGo') || {}).textContent, a: Battle.cur.a, s: Battle.cur.strike }));
+    t.ok('a chain rule riddle plays as Chain Links, the inside glowing', ch.head.includes('Chain Links') && ch.n === 5 && ch.glow >= 3 && ch.go === 'Outer link ▶', JSON.stringify(ch));
+    const links = [];
+    for (let i = 1; i < 5; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      links.push(await t.ev(() => ({ label: document.getElementById('skStage').getAttribute('aria-label'), go: document.getElementById('skGo').textContent })));
+    }
+    const { n, a } = ch.s;
+    t.ok('the power comes down to the front, then the inside is struck to its slope', links[0].label.startsWith(n + '(') && links[0].go === 'Inner link ▶' &&
+      links[1].label.endsWith(' · ' + a) && links[1].go === 'Clasp ▶', JSON.stringify(links));
+    t.ok('the clasp multiplies them and the blow is the answer', links[2].label === ch.a && links[3].label === ch.a && links[3].go === 'Again ↺', JSON.stringify(links));
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // (ax + b)(cx + e): twin blades, one turn for each factor
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      const q = buildQuestion('productRule', 1);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const tw = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', n: (Strike.run || { B: [] }).B.length,
+      f: document.querySelectorAll('#skStage .link').length, g: document.querySelectorAll('#skStage .gB').length, go: (document.getElementById('skGo') || {}).textContent, a: Battle.cur.a, s: Battle.cur.strike,
+      fits: (() => { const b = document.getElementById('strike'); return !b || b.getBoundingClientRect().right <= innerWidth + 1; })() }));
+    t.ok('a product rule riddle plays as Twin Blades, f and g in their own colours', tw.head.includes('Twin Blades') && tw.n === 6 && tw.f >= 3 && tw.g >= 3 && tw.go === 'Twin blades ▶' && tw.fits, JSON.stringify(tw));
+    const turns = [];
+    for (let i = 1; i < 6; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      turns.push(await t.ev(() => {
+        const b = document.getElementById('strike');
+        return { label: document.getElementById('skStage').getAttribute('aria-label'), go: document.getElementById('skGo').textContent, fits: b.getBoundingClientRect().right <= innerWidth + 1 };
+      }));
+    }
+    t.ok('the product splits in two and still fits the phone', turns[0].label.includes(') + (') && turns[0].go === 'Blade one ▶' && turns.every(x => x.fits), JSON.stringify(turns));
+    t.ok('blade one strikes f, then blade two strikes g', turns[1].label.startsWith(tw.s.a + '(') && turns[2].label.endsWith(')·' + tw.s.c) && turns[2].go === 'Spread ▶', JSON.stringify(turns));
+    t.ok('the two blows are added, and rally into the answer', turns[4].label === tw.a && turns[4].go === 'Again ↺', JSON.stringify(turns));
+
+    await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;
