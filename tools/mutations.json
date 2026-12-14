@@ -1,46 +1,82 @@
 {
-  "change": "Seasoning dots in the Tome",
+  "change": "Skill seasoned on the victory card",
   "mutations": [
     {
-      "name": "dots round down",
-      "find": "const left=c>3 ? 0 : Math.floor(3-c)+1, done=4-left;",
-      "replace": "const left=c>3 ? 0 : Math.ceil(3-c), done=4-left;",
-      "run": "verify"
-    },
-    {
       "name": "seasoned at three",
-      "find": "const left=c>3 ? 0 :",
-      "replace": "const left=c>=3 ? 0 :",
+      "find": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },",
+      "replace": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>=3; },",
       "run": "verify"
     },
     {
-      "name": "dots stay when seasoned",
-      "find": "return left ? `<em class=\"skPips\"",
-      "replace": "return true ? `<em class=\"skPips\"",
+      "name": "seasoned already counts",
+      "find": "crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },",
+      "replace": "crossed(c0, c){ return (c0||0)<=4 && (c||0)>3; },",
       "run": "verify"
     },
     {
-      "name": "dots not on the row",
-      "find": "${TOPIC_LABEL[r.k]||r.k}${this.pips(r.c)}</span></button>`",
-      "replace": "${TOPIC_LABEL[r.k]||r.k}</span></button>`",
+      "name": "held seasoned skills named again",
+      "find": "if(GEN[k] && (ts[k].seen||0)>0 && (ts[k].c||0)>3 && !now.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));",
+      "replace": "if(false) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));",
       "run": "verify"
     },
     {
-      "name": "lit and unlit swapped",
-      "find": "${'●'.repeat(done)}${'○'.repeat(left)}",
-      "replace": "${'●'.repeat(left)}${'○'.repeat(done)}",
+      "name": "held counts unseasoned",
+      "find": "&& (ts[k].c||0)>3 && !now.includes(k))",
+      "replace": "&& !now.includes(k))",
       "run": "verify"
     },
     {
-      "name": "dots unexplained",
-      "find": " The dots under a learned skill count its true strikes so far.</div>",
-      "replace": "</div>",
+      "name": "seasoned line dropped",
+      "find": "(sz.length ? `<div id=\"skSeasoned\">",
+      "replace": "(false ? `<div id=\"skSeasoned\">",
       "run": "verify"
     },
     {
-      "name": "dots inline",
-      "find": ".skPips{display:block;",
-      "replace": ".skPips{display:inline;",
+      "name": "plural wrong",
+      "find": "${sz.length>1?'They now open':'It now opens'}",
+      "replace": "${sz.length>0?'They now open':'It now opens'}",
+      "run": "verify"
+    },
+    {
+      "name": "seasoned count off the button",
+      "find": "learned${t.sea?`, ${t.sea} seasoned`:''} · replay",
+      "replace": "learned · replay",
+      "run": "verify"
+    },
+    {
+      "name": "replay counts only new",
+      "find": "n=w.length+sz.length;",
+      "replace": "n=w.length;",
+      "run": "verify"
+    },
+    {
+      "name": "empty when only seasoned",
+      "find": "if(!w.length && !sz.length) return '';",
+      "replace": "if(!w.length) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "new line shows when none new",
+      "find": "(w.length ? `<div>⚔️ <b>New knight skill",
+      "replace": "(true ? `<div>⚔️ <b>New knight skill",
+      "run": "verify"
+    },
+    {
+      "name": "c0 not recorded",
+      "find": "fresh:!met0, c0});",
+      "replace": "fresh:!met0});",
+      "run": "verify"
+    },
+    {
+      "name": "c0 read after",
+      "find": "const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   //",
+      "replace": "const c0=0;   //",
+      "run": "verify"
+    },
+    {
+      "name": "float dropped",
+      "find": "Anim.float(220, H-395, 'SKILL SEASONED ⚡', '#f2c14e', true);",
+      "replace": "0;",
       "run": "verify"
     }
   ]
