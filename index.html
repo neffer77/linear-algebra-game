@@ -18157,7 +18157,12 @@ const TITLES = [
   {id:'crowned',  ic:'🎖️', nm:'Crowned',         ds:'Beat every foe of a realm at S',
     t:g=>REALMS.some((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
   {id:'paragon',  ic:'💎', nm:'Paragon',         ds:'Beat every foe in every realm at S',
-    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))}
+    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
+  // the knight skills the Tome keeps: learned by meeting a topic, seasoned by striking it true four times
+  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
+  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
+  {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -18167,6 +18172,7 @@ const TITLES = [
    from what the save already holds; nothing new is kept. */
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
+  skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -18181,6 +18187,9 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      case 'arms25':   return n(this.skills().got,25);
+      case 'season10': return n(this.skills().sea,10);
+      case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {

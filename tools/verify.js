@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -5138,6 +5138,53 @@ const skillCallNotes = (() => {
   return checks;
 })();
 
+/* Knight-skill titles: Armsmaster for 25 skills learned, Seasoned Blade for
+   10 seasoned, Master of Arms for every one, each read off the Tome's own
+   count, counted on the titles page, and kept at the end of the list. */
+const skillTitleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const cut = (a, end) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(end, i) + end.length); };
+  const tsrc = cut('const TITLES = [', '\n];\n'), wsrc = cut('const TitleWay = {', '\n};\n'), bsrc = cut('const SkillBook = {', '\n};\n');
+  const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+  const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+  const STRANDS = new Function(cut('const STRANDS = [', '];') + ';return STRANDS;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('skill titles', key, msg); };
+  const Game = { s: { topicStats: {}, titles: {}, stats: {}, cleared: {} } };
+  const mk = withBook => new Function('REALMS', 'Mastery', 'Grade', 'TOPIC_LABEL', 'GEN', 'STRANDS', 'Strike', 'Game', 'document',
+    (withBook ? bsrc : '') + tsrc + wsrc + ';return [TITLES, TitleWay' + (withBook ? ', SkillBook' : '') + '];')(
+    [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
+  const [T, W, B] = mk(true);
+  const by = id => T.find(t => t.id === id);
+  want(T.slice(-3).map(t => t.id).join() === 'arms25,season10,arms', 'end', 'the skill titles are not the last three, so a save code would read them wrong');
+  const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  for (let round = 0; round < 400; round++) {
+    const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
+    for (const k of keys) if (R() < p) ts[k] = { seen: 1 + Math.floor(R() * 4), c: R() < q ? 4 + Math.floor(R() * 4) : Math.floor(R() * 4) };
+    Game.s.topicStats = ts; Game.s.titles = {};
+    const k = B.tally();
+    want(by('arms25').t(Game.s) === (k.got >= 25) && by('season10').t(Game.s) === (k.sea >= 10) && by('arms').t(Game.s) === (k.got === k.all), 'earned', `round ${round}: ${JSON.stringify(k)} earns ${['arms25', 'season10', 'arms'].map(i => i + ' ' + by(i).t(Game.s))}`);
+    const a = W.of(by('arms25'), Game.s), sb = W.of(by('season10'), Game.s), m = W.of(by('arms'), Game.s);
+    want(a.n === Math.min(25, k.got) && a.of === 25 && sb.n === Math.min(10, k.sea) && sb.of === 10 && m.n === k.got && m.of === k.all, 'count', `round ${round}: counts ${JSON.stringify([a, sb, m])} for ${JSON.stringify(k)}`);
+    for (const t of [by('arms25'), by('season10'), by('arms')]) {
+      const w = W.of(t, Game.s), md = W.medal(t, Game.s);
+      want(md.includes(`<span class="tway">${w.n}/${w.of}</span>`) && md.includes(t.nm) && md.includes(t.ds), 'medal', `round ${round}: ${t.id} reads ${md}`);
+      const got = W.medal(t, Object.assign({}, Game.s, { titles: { [t.id]: 1 } }));
+      want(!got.includes('tway') && got.includes(t.ic), 'got', `round ${round}: earned ${t.id} still counts`);
+    }
+  }
+  // all of one knight's skills: every title earned, Master of Arms full
+  Game.s.topicStats = Object.fromEntries(keys.map(k => [k, { seen: 1, c: 5 }]));
+  const k = B.tally();
+  want(k.got === k.all && k.all >= 80 && by('arms').t(Game.s) && by('season10').t(Game.s) && by('arms25').t(Game.s), 'all', `every topic met earns ${JSON.stringify(k)}`);
+  // a fresh knight earns none; without the Tome the count is nothing, not an error
+  Game.s.topicStats = {};
+  want(!by('arms25').t(Game.s) && !by('season10').t(Game.s) && !by('arms').t(Game.s), 'fresh', 'a fresh knight earns a skill title');
+  const [T2, W2] = mk(false);
+  const s2 = W2.skills();
+  want(s2.got === 0 && s2.all === 0 && W2.of(T2.find(t => t.id === 'arms'), Game.s) === null && T2.find(t => t.id === 'arms').t(Game.s) === false, 'no book', 'with no Tome the skill titles count something, or Master of Arms is earned');
+  return checks;
+})();
 const sealFoldNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const start = html.indexOf('const SealFold = {');
@@ -43489,6 +43536,7 @@ console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 1
 console.log(`  tome fold                 ${pad(tomeFoldNotes.toLocaleString(), 10)}  (the Tome's workshop cards wait behind one counted line; the index, the mix and the lessons stay out)`);
 console.log(`  knight skills             ${pad(skillBookNotes.toLocaleString(), 10)}  (the Tome counts the knight skills learned, locks the ones not met and plays any learned one again)`);
 console.log(`  call the moves            ${pad(skillCallNotes.toLocaleString(), 10)}  (a Tome replay as a quiz: each move called from three before it plays, counted at the end)`);
+console.log(`  skill titles              ${pad(skillTitleNotes.toLocaleString(), 10)}  (Armsmaster, Seasoned Blade and Master of Arms, read off the Tome's count of knight skills)`);
 console.log(`  seal fold                 ${pad(sealFoldNotes.toLocaleString(), 10)}  (the sealed realms past the next fold behind one line that counts and names them; a stone opens it)`);
 console.log(`  road step                 ${pad(roadStepNotes.toLocaleString(), 10)}  (the campaign road's stones 54 apart, enough for a three-line label beside the glowing stone)`);
 console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10)}  (a won fight takes one short row with its name, best grade and gold; the fight to come keeps its card)`);

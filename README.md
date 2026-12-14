@@ -717,6 +717,10 @@ The game is built so that losing teaches you as much as winning.
   each beat you call which move comes next, from three, and the beat plays once you call it
   right. The wrong choices are the strike's own other moves where it has them, so the order is
   what is asked. The end counts the moves called first try.
+- **🗡️ Skill titles.** Three titles for the knight skills: *Armsmaster* for 25 learned,
+  *Seasoned Blade* for 10 seasoned ⚡, and *Master of Arms* for every skill in the game. They
+  read the Tome's own count, show how far off they are on the titles page, and sit at the end
+  of the list so a save code reads its older titles where they were.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse
@@ -4705,11 +4709,13 @@ The game is built so that losing teaches you as much as winning.
   crosses into mastery you get a full-screen MASTERED callout and a fanfare — the same
   treatment a level-up gets. It fires once per topic, and can be lost and re-earned if
   your accuracy on it falls away.
-- **Titles** — sixteen milestones, most tied to understanding rather than grinding
+- **Titles** — nineteen milestones, most tied to understanding rather than grinding
   (*Polymath* for ten topics mastered, *Grand Magister* for all 70), plus a daily practice
   streak, because spaced practice is how this material actually sticks. Three come from
   the best grades on the map: *Exemplar* for ten foes beaten at S, *Crowned* for a realm all
-  at S, and *Paragon* for every realm at S.
+  at S, and *Paragon* for every realm at S. Three come from the knight skills the Tome
+  keeps: *Armsmaster* for 25 learned, *Seasoned Blade* for 10 seasoned ⚡, and *Master of
+  Arms* for every one. Each says how far off it is on the titles page ("12/25").
 
 ---
 
