@@ -84,6 +84,14 @@ module.exports = {
     t.ok('a still replay offers no quiz', !s.offer && !s.box && !!(await t.ev(() => document.querySelector('#skillStage .strike.still'))), JSON.stringify(s));
     await t.ev(() => { Prefs.d.motion = true; });
 
+    // watched it, now practise it: the button under the strike opens training on the topic
+    const pr = await t.ev(() => { const b = document.getElementById('skPract'); const txt = b ? b.textContent : ''; if (b) b.click(); return txt; });
+    await sleep(400);
+    const tr = await t.ev(() => ({ screen: document.querySelector('.screen.on').id, key: (Train.cur || Battle.cur || {}).key || null }));
+    t.ok('a Practise button under the strike opens training on its topic', /^⚔️ Practise /.test(pr) && tr.screen === 's-train', JSON.stringify([pr, tr]));
+    await t.ev(() => { try { Train.stop && Train.stop(); } catch (e) {} UI.go('s-map'); });
+    await sleep(200);
+
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };

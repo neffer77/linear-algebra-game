@@ -717,6 +717,8 @@ The game is built so that losing teaches you as much as winning.
   each beat you call which move comes next, from three, and the beat plays once you call it
   right. The wrong choices are the strike's own other moves where it has them, so the order is
   what is asked. The end counts the moves called first try.
+- **⚔️ Practise it.** Under a knight skill replayed in the Tome, a Practise button opens
+  training on that topic, so watching a strike leads straight to striking it yourself.
 - **🗡️ Skill titles.** Three titles for the knight skills: *Armsmaster* for 25 learned,
   *Seasoned Blade* for 10 seasoned ⚡, and *Master of Arms* for every skill in the game. They
   read the Tome's own count, show how far off they are on the titles page, and sit at the end

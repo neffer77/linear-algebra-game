@@ -235,6 +235,7 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
 .skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCall{margin-top:6px}
+.skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
 .skCallRow{display:flex;flex-wrap:wrap;gap:6px}
 .skCallB{flex:1 1 30%;min-width:88px;padding:10px 8px;border-radius:10px;border:1px solid #6b5a96;background:#1d1630;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -14266,7 +14267,8 @@ const SkillBook = {
     if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
     if(row && row.after) row.after(box);
     box.innerHTML=`<div class="skBookQ">${q.q}</div>`+Strike.panel(q, true, false, 0)+
-      (Strike.run && Strike.run.B.length>1 ? `<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>` : '');
+      (Strike.run && Strike.run.B.length>1 ? `<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>` : '')+
+      `<button class="skPract" id="skPract" onclick="Competency.practise('${k}')">⚔️ Practise ${TOPIC_LABEL[k]||k}</button>`;   // watched it: now strike it yourself
     Strike.mount();
     return q;
   },

@@ -4993,7 +4993,8 @@ const skillBookNotes = (() => {
     want(q && q.key === k && q.strike && B.kinds(k).includes(q.strike.kind), 'play', `${k} played no riddle of its own`);
     if (!q) continue;
     want(calls.length === 2 && calls[0][0] === q && calls[0][1] === true && calls[0][2] === false && calls[0][3] === 0 && calls[1] === 'mount', 'play', `${k}'s strike is not played whole, as a right answer, and mounted`);
-    want(after === box && box.id === 'skillStage' && box.innerHTML === `<div class="skBookQ">${q.q}</div><div class="strike">${q.strike.kind}</div>`, 'play', `${k}'s strike is not shown under its row with its riddle`);
+    want(after === box && box.id === 'skillStage' && box.innerHTML === `<div class="skBookQ">${q.q}</div><div class="strike">${q.strike.kind}</div><button class="skPract" id="skPract" onclick="Competency.practise('${k}')">⚔️ Practise ${labels[k] || k}</button>`, 'play', `${k}'s strike is not shown under its row with its riddle and a way to practise it`);
+    want(!!labels[k], 'label', `${k} has no name to practise it by`);
   }
   // the one stage moves to the row tapped, rather than another being made
   const made = box;
@@ -5039,7 +5040,8 @@ const skillBookNotes = (() => {
   want(at > tome.indexOf('MixPick.open()') && at < tome.indexOf('TomeFold.wrap(`') && tome.split('SkillBook.html()').length === 2, 'wired', 'the skills are not listed after the mix, outside the fold');
   want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(src), 'save', 'the list saves something');
   want(html.includes("if(!r || !sc || !sc.offsetParent) return;"), 'blow', 'a strike replayed in the Tome flies its blow at a foe not on screen');
-  want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{'), 'css', 'the rows are not styled');
+  want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{') && html.includes('.skPract{'), 'css', 'the rows are not styled');
+  want(/  practise\(key\)\{ UI\.go\('s-train'\); Train\.startPool\(key\); \},/.test(html), 'practise', 'practising a topic does not open training on it');
   return checks;
 })();
 
