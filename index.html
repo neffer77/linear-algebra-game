@@ -3247,6 +3247,7 @@ defPoly(){
   const s=evalPoly(F,hi)-evalPoly(F,0);
   return {topic:'Definite Integral',
     complexity:3,
+    strike:{kind:'def', c, b, hi},   // forge the antiderivative, then the bounds lay siege
     codex:{rule:'Antidifferentiate, evaluate at the top limit, then subtract the value at the bottom limit.',
            eg:'∫ₐᵇ f = F(b) − F(a)'},
     motes:[
@@ -9043,6 +9044,29 @@ const Strike = {
       {act:'blow', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
     ];
   },
+  /* ∫ from 0 to h of (cx + b) dx as the Forge, then the Siege: each term is
+     forged into the antiderivative F, then the bounds fire into F one after
+     the other, top first, and the cleave takes the bottom's value from the
+     top's: F(h) − F(0). */
+  siege(s){
+    const {c, b, hi}=s, F=[{id:'f0', c:c/2, p:2}, {id:'f1', c:b, p:1}], Fv=c/2*hi*hi+b*hi, P=v=>v<0 ? `(${neg(v)})` : neg(v);
+    const lo={k:'lo', t:'₀', cls:'gB'}, up={k:'hi', t:sup(hi), cls:'gB'}, eq={k:'eq', t:' = ', cls:'sgn'};
+    const box=[{k:'lb', t:'[', cls:'sgn'}, ...this.tokens(F, false), {k:'rb', t:']', cls:'sgn'}, lo, up];
+    const fx=poly([[c/2, 2], [b, 1]]);
+    return [
+      {act:'line', toks:[{k:'int', t:'∫', cls:'sgn'}, lo, up, {k:'lp', t:' (', cls:'sgn'}, ...this.tokens([{id:'t0', c, p:1}, {id:'t1', c:b, p:0}], false), {k:'rp', t:') dx', cls:'sgn'}],
+        cap:'Forge first, then lay siege.', why:'A definite integral is an antiderivative F, taken at the top bound, minus F at the bottom bound: the area the curve sweeps between them.'},
+      {act:'forge', toks:box, cap:`Forge each term: F = ${fx}.`,
+        why:`Each term is forged on its own: the power rises by one and the new power divides in, so ${lin(c, 'x')} becomes ${lin(c/2, 'x²')} and ${neg(b)} becomes ${lin(b, 'x')}. No + C is needed, since it would cancel.`},
+      {act:'fireHi', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}], cap:`The top bound fires: F(${hi}) = ${neg(Fv)}.`,
+        why:`The top bound ${hi} fires into F: ${lin(c/2, `(${hi})²`)} ${b<0 ? '−' : '+'} ${Math.abs(b)}(${hi}) = ${neg(c/2*hi*hi)} ${b<0 ? '−' : '+'} ${Math.abs(b*hi)} = ${neg(Fv)}.`},
+      {act:'fireLo', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}, {k:'mi', t:' − ', cls:'sgn redm'}, {k:'v0', t:'0', cls:'num redm'}], cap:'The bottom bound fires: F(0) = 0.',
+        why:'The bottom bound 0 fires into F, and every term of F has an x in it, so F(0) = 0. It is taken away, so it is red.'},
+      {act:'cleave', toks:[...box, eq, {k:'v1', t:neg(Fv), cls:'num gold'}], cap:`Cleave: ${neg(Fv)} − 0 = ${neg(Fv)}.`,
+        why:`F(top) − F(bottom) = ${neg(Fv)} − 0 = ${neg(Fv)}: the signed area under ${poly([[c, 1], [b, 0]])} from 0 to ${hi}.`},
+      {act:'blow', toks:[{k:'v1', t:neg(Fv), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the definite integral.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9058,14 +9082,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9160,6 +9184,14 @@ const Strike = {
       if(e){ e.classList.remove('ghost'); this.impact(e, true);
         await this.anim(e, [{transform:'translateY(0)'},{transform:'translateY(-14px) scale(1.4)', color:'#ffb35c', offset:.4},{transform:'translateY(-4px)'}], {duration:300, easing:'ease-out'}); }
     } else if(to.act==='quench') Sfx.play(220,.16,'sine',.04);
+    else if(to.act==='forge'){
+      // every power rings under the hammer at once
+      Sfx.hit();
+      await Promise.all([...st.querySelectorAll('.pow, .var')].map(el=>this.anim(el, [{transform:'translateY(0)'},{transform:'translateY(-10px) scale(1.3)', color:'#ffb35c', offset:.4},{transform:'translateY(0)'}], {duration:300, easing:'ease-out'})));
+    } else if(to.act==='fireHi' || to.act==='fireLo'){
+      // a bound fires into the bracket like a bolt at the gate
+      await this.lunge(st.querySelector(`[data-k="${to.act==='fireHi' ? 'hi' : 'lo'}"]`), st.querySelector('[data-k="rb"]'), to.act==='fireLo');
+    }
     else if(to.act==='shield') Sfx.play(880,.12,'triangle',.035);
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself

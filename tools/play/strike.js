@@ -9,8 +9,8 @@
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
- * or a matrix as the Cavalry Charge and an integral in the Forge. Nothing new
- * is saved.
+ * or a matrix as the Cavalry Charge, an integral in the Forge and a definite
+ * integral as Forge and Siege. Nothing new is saved.
  */
 'use strict';
 
@@ -384,6 +384,28 @@ module.exports = {
     }
     t.eq('the hammer lifts the power, the quench sets 3 below, the cleave leaves 2, and + C settles on', fgSeen,
       ['6x³', '6x³/3|below', '2x³', '2x³ + C', '2x³ + C']);
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
+    // ∫₀³ (8x − 2) dx: forged, then the bounds lay siege
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      let q; do { q = buildQuestion('defPoly', 1); } while (q.strike.c !== 8 || q.strike.b !== -2 || q.strike.hi !== 3);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const sgHead = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
+      label: document.getElementById('skStage').getAttribute('aria-label') }));
+    t.ok('a definite integral plays as Forge and Siege', sgHead.head.includes('Forge and Siege') && sgHead.go === 'Forge ▶' && sgHead.label === '∫₀³ (8x − 2) dx', JSON.stringify(sgHead));
+    const sgSeen = [];
+    for (let i = 1; i < 6; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      sgSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label') + (document.querySelector('#skStage .redm') ? '*' : '')));
+    }
+    t.eq('the terms are forged, the top bound fires 30, the bottom fires 0 in red, and the cleave leaves 30', sgSeen,
+      ['[4x² − 2x]₀³', '[4x² − 2x]₀³ = 30', '[4x² − 2x]₀³ = 30 − 0*', '[4x² − 2x]₀³ = 30', '30']);
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
 
