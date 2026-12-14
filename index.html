@@ -13494,15 +13494,15 @@ const Elite = {
   isWary(B){ return !!B && !!B.foe && B.foe.elite==='wary' && B.mode==='campaign'; },
   waryArm(B){
     if(!B) return;
-    if(!this.isWary(B)){ B.wyOn=null; return; }
+    if(!this.isWary(B)){ B.wrOn=null; return; }
     const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
-    B.wyOn=on ? (this.seasonedAt(B) ? 'sea' : 'raw') : null;
+    B.wrOn=on ? (this.seasonedAt(B) ? 'sea' : 'raw') : null;
   },
-  wary(B){ return !this.isWary(B) || !B.wyOn ? 1 : B.wyOn==='sea' ? this.BRACEX : this.RAWX; },
+  wary(B){ return !this.isWary(B) || !B.wrOn ? 1 : B.wrOn==='sea' ? this.BRACEX : this.RAWX; },
   waryNote(B, ok){
-    if(!ok || !this.isWary(B) || !B.wyOn) return;
-    if(B.wyOn==='raw'){ B.wyRaw=(B.wyRaw||0)+1; Anim.float(610, H-300, 'UNSEEN ×1.25', '#e0a65a', true); }
-    else { B.wySea=(B.wySea||0)+1; Anim.float(610, H-300, 'BRACED ×0.75', '#a9a9b8', true); }
+    if(!ok || !this.isWary(B) || !B.wrOn) return;
+    if(B.wrOn==='raw'){ B.wrRaw=(B.wrRaw||0)+1; Anim.float(610, H-300, 'UNSEEN ×1.25', '#e0a65a', true); }
+    else { B.wrSea=(B.wrSea||0)+1; Anim.float(610, H-300, 'BRACED ×0.75', '#a9a9b8', true); }
   },
   waryTele(B){
     if(!this.isWary(B)) return '';
@@ -13514,7 +13514,7 @@ const Elite = {
   },
   waryLine(B){
     if(!this.isWary(B)) return '';
-    const r=B.wyRaw||0, sa=B.wySea||0, n=x=>!x ? 'no right answer' : x===1 ? 'one right answer' : x+' right answers';
+    const r=B.wrRaw||0, sa=B.wrSea||0, n=x=>!x ? 'no right answer' : x===1 ? 'one right answer' : x+' right answers';
     const say=`It was wary of your seasoned skills: ${n(r)} on a skill not yet seasoned landed a quarter harder, and ${n(sa)} on a seasoned one landed a quarter softer.`;
     return `<div id="eliteWaryLine" style="color:#e0a65a;font-weight:800;margin-top:6px">🦔 ${say}</div>`;
   },
@@ -16882,7 +16882,7 @@ const Battle = {
     this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
     this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
-    this.wyOn=null; this.wyRaw=0; this.wySea=0;   // and a wary elite has braced for no skill yet
+    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts

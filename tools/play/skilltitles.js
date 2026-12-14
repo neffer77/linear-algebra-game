@@ -62,7 +62,7 @@ module.exports = {
     r = await read(t);
     await t.ev(() => UI.go('s-tome'));
     await sleep(300);
-    const tr = await t.ev(() => [...document.querySelectorAll('#skillBook .skBookStrand .skStrandN')].map(e => e.innerText.trim()));
+    const tr = await t.ev(() => [...document.querySelectorAll('#skillBook .skBookStrand .skStrandN')].map(e => e.textContent.trim()));
     const sm = await t.ev(() => document.querySelector('#skillBook > summary').innerText.trim());
     t.ok('and in the Tome every strand wears the trident, counted on its line', tr.length > 3 && tr.every(x => x.endsWith('🔱') && !x.includes('✓')) && sm.endsWith(`, ${tr.length} strands whole 🔱`), JSON.stringify([sm, tr]));
     await t.ev(() => UI.go('s-prefs'));
