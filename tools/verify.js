@@ -5111,7 +5111,8 @@ const skillCallNotes = (() => {
     let first = 0, beats = 0;
     for (const again of [false, true]) {
       first = 0; beats = 0;
-      while (r.i < Bs.length - 1) {
+      for (let guard = 0; r.i < Bs.length - 1; guard++) {
+        if (guard > 40) { want(false, 'stuck', `round ${round}: the quiz never reaches its end`); break; }
         const box = page.skCall, bs = box.btns, i0 = r.i;
         want(page.skGo.hidden === true && bs.length === 3 && bs.filter(b => b.dataset.ok === '1').length === 1, 'shown', `round ${round}: beat ${r.i + 1} shows ${bs.length} choices, or the step button`);
         want(bs.find(b => b.dataset.ok === '1').textContent === B.label(Bs[r.i + 1].act), 'which', `round ${round}: the marked choice is not the next move ${B.label(Bs[r.i + 1].act)}`);
@@ -5147,9 +5148,14 @@ const skillCallNotes = (() => {
       want(offered === (n >= 3), 'trial offer', `with ${n} topics met the trial is ${offered ? '' : 'not '}offered`);
       if (offered) want(h.includes(`call every move of ${Math.min(5, n)} skills you have learned</button>`), 'trial offer', `with ${n} topics met the trial names the wrong count`);
       P.d.motion = false; want(!T.html().includes('id="skTrial"'), 'trial still', 'with strikes still, the trial is offered'); P.d.motion = true;
+      if (n < 3) want(T.trial({ after() {} }) === false && T.trialRun === null, 'trial few', `a trial runs on ${n} topics met`);
     }
-    for (let round = 0; round < 200; round++) {
-      G.s.topicStats = {}; for (const k of keys) if (R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
+    // topics that share a skill, so a trial must pass over the twin
+    const byName = {}; for (const k of keys) (byName[T.kinds(k).map(x => KINDS[x]).join()] = byName[T.kinds(k).map(x => KINDS[x]).join()] || []).push(k);
+    const twins = Object.values(byName).filter(g => g.length > 1).flat();
+    want(twins.length >= 4, 'trial twins', 'no two topics share a skill to test the trial with');
+    for (let round = 0; round < 120; round++) {
+      G.s.topicStats = {}; for (const k of round % 3 === 0 ? twins : keys) if (round % 3 === 0 || R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
       const met = Object.keys(G.s.topicStats);
       page = { skillStage: null, skCall: null, skGo: null };
       const btn = { after: () => {} };
@@ -5162,7 +5168,8 @@ const skillCallNotes = (() => {
       for (let at = 0; at < ks.length; at++) {
         const r = S2.run;
         want(r && r.key === ks[at] && r.call && r.i === 0 && run.at === at, 'trial step', `round ${round}: skill ${at + 1} is not played as a quiz`);
-        while (r.i < r.B.length - 1) {
+        for (let guard = 0; r.i < r.B.length - 1; guard++) {
+          if (guard > 40) { want(false, 'trial stuck', `round ${round}: skill ${at + 1} never reaches its end`); break; }
           const bs = page.skCall.btns; let slip = false;
           if (R() < 0.3) { T.pick(r, bs.find(b => b.dataset.ok === '0')); slip = true; }
           T.pick(r, bs.find(b => b.dataset.ok === '1')); moves++; if (!slip) first++;
@@ -5171,7 +5178,7 @@ const skillCallNotes = (() => {
         if (at < ks.length - 1) {
           want(end.includes(`id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (${at + 2} of ${ks.length})</button>`) && !end.includes('skTrialEnd'), 'trial next', `round ${round}: skill ${at + 1} ends without the next: ${end}`);
           // Again on a skill already counted adds nothing
-          if (R() < 0.3) { S2.next(); while (r.i < r.B.length - 1) T.pick(r, page.skCall.btns.find(b => b.dataset.ok === '1')); }
+          if (R() < 0.3) { S2.next(); for (let g = 0; g < 40 && r.i < r.B.length - 1; g++) T.pick(r, page.skCall.btns.find(b => b.dataset.ok === '1')); }
           want(T.trialNext() === true, 'trial next', `round ${round}: the next skill does not play`);
         } else {
           want(end.includes(`id="skTrialEnd">🏆 Skill Trial: ${first} of ${moves} moves called first try, across ${ks.length} skills${first === moves ? '. Flawless!' : '.'}</div>`) && !end.includes('skTrialNext'), 'trial end', `round ${round}: the trial ends ${end} for ${first} of ${moves}`);

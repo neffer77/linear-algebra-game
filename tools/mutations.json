@@ -1,34 +1,76 @@
 {
-  "change": "A Practise button under each Tome replay",
+  "change": "Skill Trial: five learned skills, called back to back",
   "mutations": [
     {
-      "name": "no practise button",
-      "find": "+\n      `<button class=\"skPract\" id=\"skPract\" onclick=\"Competency.practise('${k}')\">⚔️ Practise ${TOPIC_LABEL[k]||k}</button>`;",
-      "replace": ";",
+      "name": "trial on two topics",
+      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
+      "replace": "this.trialKeys().length>=2 && Prefs.d.motion ?",
       "run": "verify"
     },
     {
-      "name": "practise the wrong topic",
-      "find": "onclick=\"Competency.practise('${k}')\">⚔️ Practise",
-      "replace": "onclick=\"Competency.practise('powerRule')\">⚔️ Practise",
+      "name": "trial while still",
+      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
+      "replace": "this.trialKeys().length>=3 ?",
       "run": "verify"
     },
     {
-      "name": "practise unnamed",
-      "find": "⚔️ Practise ${TOPIC_LABEL[k]||k}</button>",
-      "replace": "⚔️ Practise</button>",
+      "name": "trial count uncapped",
+      "find": "call every move of ${Math.min(5, this.trialKeys().length)} skills",
+      "replace": "call every move of ${this.trialKeys().length} skills",
       "run": "verify"
     },
     {
-      "name": "practise opens nothing",
-      "find": "  practise(key){ UI.go('s-train'); Train.startPool(key); },",
-      "replace": "  practise(key){ UI.go('s-train'); },",
+      "name": "a skill twice",
+      "find": "if(seen.has(n)) continue; seen.add(n);",
+      "replace": "seen.add(n);",
       "run": "verify"
     },
     {
-      "name": "practise unstyled",
-      "find": ".skPract{display:block;",
-      "replace": ".skPractX{display:block;",
+      "name": "trial of six",
+      "find": "if(pick.length>=5) break;",
+      "replace": "if(pick.length>=6) break;",
+      "run": "verify"
+    },
+    {
+      "name": "trial counts twice on Again",
+      "find": "if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }",
+      "replace": "T.first+=c.first; T.moves+=c.n;",
+      "run": "verify"
+    },
+    {
+      "name": "trial sums moves as first",
+      "find": "T.first+=c.first; T.moves+=c.n;",
+      "replace": "T.first+=c.n; T.moves+=c.n;",
+      "run": "verify"
+    },
+    {
+      "name": "trial skips a skill",
+      "find": "T.at++; return this.trialStep();",
+      "replace": "T.at+=2; return this.trialStep();",
+      "run": "verify"
+    },
+    {
+      "name": "trial not called",
+      "find": "    T.run=Strike.run; this.call();",
+      "replace": "    T.run=Strike.run;",
+      "run": "verify"
+    },
+    {
+      "name": "row keeps trial",
+      "find": "    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "next count off",
+      "find": "Next skill ▶ (${T.at+2} of",
+      "replace": "Next skill ▶ (${T.at+1} of",
+      "run": "verify"
+    },
+    {
+      "name": "trial on few runs",
+      "find": "const ks=this.trialKeys(); if(ks.length<3) return false;",
+      "replace": "const ks=this.trialKeys(); if(!ks.length) return false;",
       "run": "verify"
     }
   ]
