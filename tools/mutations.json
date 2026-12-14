@@ -1,76 +1,112 @@
 {
-  "change": "Skill Trial: five learned skills, called back to back",
+  "change": "Green elites: a right answer on a seasoned knight skill lands half again as hard",
   "mutations": [
     {
-      "name": "trial on two topics",
-      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
-      "replace": "this.trialKeys().length>=2 && Prefs.d.motion ?",
+      "name": "dice never roll green",
+      "find": ",'weary','green'],",
+      "replace": ",'weary'],",
       "run": "verify"
     },
     {
-      "name": "trial while still",
-      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
-      "replace": "this.trialKeys().length>=3 ?",
+      "name": "lands a quarter harder",
+      "find": "  SEASON:4, GREENX:1.5,",
+      "replace": "  SEASON:4, GREENX:1.25,",
       "run": "verify"
     },
     {
-      "name": "trial count uncapped",
-      "find": "call every move of ${Math.min(5, this.trialKeys().length)} skills",
-      "replace": "call every move of ${this.trialKeys().length} skills",
+      "name": "seasoned at three",
+      "find": "  SEASON:4, GREENX:1.5,",
+      "replace": "  SEASON:3, GREENX:1.5,",
       "run": "verify"
     },
     {
-      "name": "a skill twice",
-      "find": "if(seen.has(n)) continue; seen.add(n);",
-      "replace": "seen.add(n);",
+      "name": "seasoned at exactly three",
+      "find": "struckTrue(B)>this.SEASON-1; },",
+      "replace": "struckTrue(B)>=this.SEASON-1; },",
       "run": "verify"
     },
     {
-      "name": "trial of six",
-      "find": "if(pick.length>=5) break;",
-      "replace": "if(pick.length>=6) break;",
+      "name": "strikes left one short",
+      "find": "Math.floor(this.SEASON-1-c)+1; },",
+      "replace": "Math.ceil(this.SEASON-1-c); },",
       "run": "verify"
     },
     {
-      "name": "trial counts twice on Again",
-      "find": "if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }",
-      "replace": "T.first+=c.first; T.moves+=c.n;",
+      "name": "a meeting lands harder",
+      "find": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "    B.gnOn=sea && !B.shownWork;",
       "run": "verify"
     },
     {
-      "name": "trial sums moves as first",
-      "find": "T.first+=c.first; T.moves+=c.n;",
-      "replace": "T.first+=c.n; T.moves+=c.n;",
+      "name": "shown work lands harder",
+      "find": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;",
+      "replace": "    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet'));",
       "run": "verify"
     },
     {
-      "name": "trial skips a skill",
-      "find": "T.at++; return this.trialStep();",
-      "replace": "T.at+=2; return this.trialStep();",
+      "name": "a rite step has a skill",
+      "find": "    if(!B || B.rite) return null;",
+      "replace": "    if(!B) return null;",
       "run": "verify"
     },
     {
-      "name": "trial not called",
-      "find": "    T.run=Strike.run; this.call();",
-      "replace": "    T.run=Strike.run;",
+      "name": "the riddle's topic, not the step's",
+      "find": "const st=this.skilled(B), key=st && (st.key || (B.cur && B.cur.key));",
+      "replace": "const st=this.skilled(B), key=st && B.cur && B.cur.key;",
       "run": "verify"
     },
     {
-      "name": "row keeps trial",
-      "find": "    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way",
+      "name": "every riddle met",
+      "find": "    if(sea) B.gnSeen=(B.gnSeen||0)+1;",
+      "replace": "    B.gnSeen=(B.gnSeen||0)+1;",
+      "run": "verify"
+    },
+    {
+      "name": "green in the Arena",
+      "find": "B.foe.elite==='green' && B.mode==='campaign'; },",
+      "replace": "B.foe.elite==='green'; },",
+      "run": "verify"
+    },
+    {
+      "name": "a miss counted",
+      "find": "    if(!ok || !this.isGreen(B) || !B.gnOn) return;\n    B.gnHits",
+      "replace": "    if(!this.isGreen(B) || !B.gnOn) return;\n    B.gnHits",
+      "run": "verify"
+    },
+    {
+      "name": "strike not weighed",
+      "find": " * Elite.weary(this) * Elite.green(this);",
+      "replace": " * Elite.weary(this);",
+      "run": "verify"
+    },
+    {
+      "name": "never armed",
+      "find": "    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "next count off",
-      "find": "Next skill ▶ (${T.at+2} of",
-      "replace": "Next skill ▶ (${T.at+1} of",
+      "name": "one more said at two",
+      "find": "left===1 ? 'one more true strike'",
+      "replace": "left===2 ? 'one more true strike'",
       "run": "verify"
     },
     {
-      "name": "trial on few runs",
-      "find": "const ks=this.trialKeys(); if(ks.length<3) return false;",
-      "replace": "const ks=this.trialKeys(); if(!ks.length) return false;",
+      "name": "Arena sends green",
+      "find": "k!=='weary' && k!=='green'); },",
+      "replace": "k!=='weary'); },",
+      "run": "verify"
+    },
+    {
+      "name": "not reset",
+      "find": "    this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "card counts hits as met",
+      "find": "`It met ${n} riddles with a seasoned skill",
+      "replace": "`It met ${h} riddles with a seasoned skill",
       "run": "verify"
     }
   ]
