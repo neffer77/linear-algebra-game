@@ -252,6 +252,14 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skWon .lrnGo{margin-top:4px;font-size:13px}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
+.skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCall{margin-top:6px}
+.skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
+.skCallRow{display:flex;flex-wrap:wrap;gap:6px}
+.skCallB{flex:1 1 30%;min-width:88px;padding:10px 8px;border-radius:10px;border:1px solid #6b5a96;background:#1d1630;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.skCallB.miss{opacity:.5;border-color:#a04848;color:#e08080;cursor:default}
+.skCallEnd{padding:8px 10px;border-radius:10px;background:#1d1630;border:1px solid var(--gold2);font-size:14px;font-weight:700;color:var(--gold)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
@@ -10881,6 +10889,7 @@ const Strike = {
     document.getElementById('skN').textContent=r.quick ? "⚡ final blow" : \`\${r.i+1} of \${r.B.length}\`;
     document.getElementById('skWhyT').innerHTML=b.why;
     document.getElementById('skGo').textContent = !nx ? (r.quick ? 'Watch it all ↺' : 'Again ↺') : this.GO[nx.act] || 'Strike ▶';
+    if(r.onSay) r.onSay(nx);   // a replay played as a quiz (the Tome's Call the moves)
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
@@ -14242,6 +14251,7 @@ const SkillBook = {
     const t=this.tally(S);
     return \`<details class="tomeAll" id="skillBook"\${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: \${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned ⚡\`:''}</summary>\`+
       \`<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>\`+
+      (this.trialKeys().length>=3 && Prefs.d.motion ? \`<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of \${Math.min(5, this.trialKeys().length)} skills you have learned</button>\` : '')+
       S.map(x=>\`<div class="skBookStrand">\${x.name}</div>\`+x.rows.map(r=>r.learned
         ? \`<button class="skBookRow" data-k="\${r.k}" onclick="SkillBook.play('\${r.k}', this)"><b>\${r.names.join(' · ')}\${r.seasoned?' ⚡':''}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></button>\`
         : \`<div class="skBookRow locked" data-k="\${r.k}"><b>🔒 \${r.names.join(' · ')}</b><span>\${TOPIC_LABEL[r.k]||r.k}</span></div>\`).join('')).join('')+
@@ -14268,17 +14278,92 @@ const SkillBook = {
     return \`<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill\${w.length>1?'s':''}:</b> \${w.join(', ')}</div>\`+
       \`<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">\${t.got} of \${t.all} learned · replay \${w.length>1?'them':'it'} in the Tome</button></div>\`;
   },
+  /* Skill Trial. Five learned skills, picked at random with no skill twice,
+     each played as Call the moves one after another, and the moves called
+     first try summed at the end. Offered once three topics are met, while
+     strikes play as motion. Nothing is kept. */
+  trialRun:null,
+  trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
+  trial(btn){
+    const ks=this.trialKeys(); if(ks.length<3) return false;
+    for(let i=ks.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [ks[i], ks[j]]=[ks[j], ks[i]]; }
+    const pick=[], seen=new Set();
+    for(const k of ks){ const n=this.kinds(k).map(x=>Strike.KINDS[x]).join(); if(seen.has(n)) continue; seen.add(n); pick.push(k); if(pick.length>=5) break; }
+    this.trialRun={ks:pick, at:0, first:0, moves:0, btn, run:null};
+    return this.trialStep();
+  },
+  trialStep(){
+    const T=this.trialRun; if(!T) return false;
+    this._inTrial=true; const q=this.play(T.ks[T.at], T.btn); this._inTrial=false;
+    if(!q || !Strike.run){ this.trialRun=null; return false; }
+    T.run=Strike.run; this.call();
+    return true;
+  },
+  trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
+  trialEnd(r, c){
+    const T=this.trialRun; if(!T || T.run!==r) return '';
+    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    return T.at<T.ks.length-1
+      ? \`<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (\${T.at+2} of \${T.ks.length})</button>\`
+      : \`<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: \${T.first} of \${T.moves} moves called first try, across \${T.ks.length} skills\${T.first===T.moves?'. Flawless!':'.'}</div>\`;
+  },
   // a fresh riddle of the topic, its strike played under the row tapped
   play(k, row){
+    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way
     let q=null;
     for(let g=0; g<12 && !q; g++){ try{ q=buildQuestion(k, 1); }catch(e){ q=null; } if(q && !(q.strike && Strike.KINDS[q.strike.kind])) q=null; }
     if(!q) return null;
     let box=document.getElementById('skillStage');
     if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
     if(row && row.after) row.after(box);
-    box.innerHTML=\`<div class="skBookQ">\${q.q}</div>\`+Strike.panel(q, true, false, 0);
+    box.innerHTML=\`<div class="skBookQ">\${q.q}</div>\`+Strike.panel(q, true, false, 0)+
+      (Strike.run && Strike.run.B.length>1 ? \`<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>\` : '')+
+      \`<button class="skPract" id="skPract" onclick="Competency.practise('\${k}')">⚔️ Practise \${TOPIC_LABEL[k]||k}</button>\`;   // watched it: now strike it yourself
     Strike.mount();
     return q;
+  },
+  /* Call the moves. A replay played as a quiz: before each beat the knight
+     calls which move comes next, from three, and the beat plays once it is
+     called right. The wrong ones are other moves of the same strike where it
+     has them, so the order of the moves is what is asked. A count of the
+     moves called first try comes at the end; nothing is saved. */
+  label(act){ return (Strike.GO[act] || 'Strike ▶').replace(/ ▶$/, ''); },
+  options(B, right){
+    const mix=a=>{ a=a.slice(); for(let i=a.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } return a; };
+    const own=[...new Set(B.slice(1).map(b=>this.label(b.act)))].filter(x=>x!==right);
+    const rest=[...new Set([...Object.values(Strike.GO), 'Strike ▶'].map(x=>x.replace(/ ▶$/, '')))].filter(x=>x!==right && !own.includes(x));
+    const wrong=mix(own).slice(0, 2);
+    for(const x of mix(rest)){ if(wrong.length>=2) break; wrong.push(x); }
+    return mix([right, ...wrong]);
+  },
+  call(){
+    const r=Strike.run; if(!r || r.B.length<2) return false;
+    r.call={first:0, slip:false, n:r.B.length-1};
+    r.onSay=nx=>this.callRow(r, nx);
+    r.i=0; r.quick=false;
+    const b=document.getElementById('skCallGo'); if(b) b.hidden=true;
+    Strike.draw();
+    return true;
+  },
+  callRow(r, nx){
+    const box=document.getElementById('skCall'), go=document.getElementById('skGo');
+    if(!box || !go || Strike.run!==r) return;
+    const c=r.call; box.hidden=false;
+    if(r.busy){ box.querySelectorAll('button').forEach(b=>b.disabled=true); return; }
+    if(r.i===0) c.first=0;
+    if(!nx){ go.hidden=false;
+      box.innerHTML=\`<div class="skCallEnd" id="skCallEnd">🎯 You called \${c.first} of \${c.n} move\${c.n>1?'s':''} first try\${c.first===c.n?'. Flawless!':'.'}</div>\`+this.trialEnd(r, c); return; }
+    go.hidden=true; c.slip=false;
+    const right=this.label(nx.act);
+    box.innerHTML=\`<div class="skCallQ">Call the next move:</div><div class="skCallRow">\`+
+      this.options(r.B, right).map(o=>\`<button class="skCallB" data-ok="\${o===right?1:0}">\${o}</button>\`).join('')+\`</div>\`;
+    box.querySelectorAll('.skCallB').forEach(b=>b.onclick=()=>this.pick(r, b));
+  },
+  pick(r, b){
+    if(Strike.run!==r || r.busy || !r.call || b.disabled) return;
+    if(b.dataset.ok==='1'){ if(!r.call.slip) r.call.first++; Strike.next(); return; }
+    r.call.slip=true; b.disabled=true; b.classList.add('miss'); b.textContent='✗ '+b.textContent;
+    Sfx.play(180,.1,'square',.03);
   }
 };
 
@@ -18124,7 +18209,12 @@ const TITLES = [
   {id:'crowned',  ic:'🎖️', nm:'Crowned',         ds:'Beat every foe of a realm at S',
     t:g=>REALMS.some((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
   {id:'paragon',  ic:'💎', nm:'Paragon',         ds:'Beat every foe in every realm at S',
-    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))}
+    t:g=>REALMS.every((r,ri)=>Grade.crowned(g.cleared, ri, r.foes.length))},
+  // the knight skills the Tome keeps: learned by meeting a topic, seasoned by striking it true four times
+  {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
+  {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
+  {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -18134,6 +18224,7 @@ const TITLES = [
    from what the save already holds; nothing new is kept. */
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
+  skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -18148,6 +18239,9 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      case 'arms25':   return n(this.skills().got,25);
+      case 'season10': return n(this.skills().sea,10);
+      case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {
