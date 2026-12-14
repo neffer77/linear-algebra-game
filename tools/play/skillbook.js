@@ -6,7 +6,8 @@
  * until the topic has been met and played again on a fresh riddle at a tap.
  * These checks read the Tome on a phone as a fresh knight, meet the power rule,
  * open the list, play the Exponent Strike under its row to the end, and see
- * that its final blow flies at no foe off screen. Nothing new is saved.
+ * that its final blow flies at no foe off screen, then strike it true four
+ * times to see it seasoned. Nothing new is saved.
  */
 'use strict';
 
@@ -75,6 +76,13 @@ module.exports = {
       fly: document.querySelectorAll('.skFly').length, screen: document.querySelector('.screen.on').id }));
     t.ok('it plays to its last beat in the Tome', end.go === 'Again ↺' && end.i === end.n - 1 && end.screen === 's-tome', JSON.stringify(end));
     t.ok('and its final blow flies at no foe off screen', flew === 0 && end.fly === 0, JSON.stringify([flew, end.fly]));
+
+    // struck true four times, the skill is seasoned, marked and counted
+    await t.ev(() => { Game.s.topicStats.powerRule.c = 4; UI.go('s-map'); UI.go('s-tome'); });
+    await sleep(300);
+    r = await read(t);
+    const ripe = await t.ev(() => document.querySelector('#skillBook button[data-k="powerRule"] b').innerText);
+    t.ok('four right answers season the skill: the row is marked and the line counts it', /⚡$/.test(ripe) && r.summary === `⚔️ Knight skills: 1 of ${r.all} learned, 1 seasoned ⚡`, JSON.stringify([ripe, r.summary]));
 
     // a second tap moves the one stage, rather than making another
     await t.ev(() => { Game.s.topicStats.vecAdd = { c: 1, w: 0, seen: 2 }; UI.go('s-map'); UI.go('s-tome'); });

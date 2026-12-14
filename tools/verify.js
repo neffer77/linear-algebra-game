@@ -4961,16 +4961,19 @@ const skillBookNotes = (() => {
   const R = (() => { let x = 7; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 60; round++) {
     const ts = {};
-    for (const k of keys) { const p = R(); if (p < 0.3) ts[k] = { seen: 1 + Math.floor(R() * 9), c: 1 }; else if (p < 0.4) ts[k] = { seen: 0, c: 3 }; }
+    for (const k of keys) { const p = R(); if (p < 0.3) ts[k] = { seen: 1 + Math.floor(R() * 9), c: Math.floor(R() * 8) }; else if (p < 0.4) ts[k] = { seen: 0, c: 3 + Math.floor(R() * 3) }; }
     Game.s.topicStats = ts;
     const met = keys.filter(k => (ts[k] || {}).seen > 0), want_ = new Set(met.flatMap(k => B.kinds(k).map(x => KINDS[x])));
+    const ripe = met.filter(k => ts[k].c >= 4), sea = new Set(ripe.flatMap(k => B.kinds(k).map(x => KINDS[x])));
     const t = B.tally();
-    want(t.got === want_.size && t.all === titles.size, 'tally', `with ${met.length} topics met, the tally reads ${t.got} of ${t.all}, not ${want_.size}`);
+    want(t.got === want_.size && t.all === titles.size && t.sea === sea.size, 'tally', `with ${met.length} topics met and ${ripe.length} struck true four times, the tally reads ${t.got} of ${t.all}, ${t.sea} seasoned, not ${want_.size} and ${sea.size}`);
     h = B.html();
-    want(h.includes(`⚔️ Knight skills: ${want_.size} of ${titles.size} learned`), 'tally', 'the line does not count the skills learned');
+    want(h.includes(`<summary>⚔️ Knight skills: ${want_.size} of ${titles.size} learned${sea.size ? `, ${sea.size} seasoned ⚡` : ''}</summary>`), 'tally', 'the line does not count the skills learned and seasoned');
     for (const k of keys) {
       const open = h.includes(`<button class="skBookRow" data-k="${k}" onclick="SkillBook.play('${k}', this)">`), shut = h.includes(`<div class="skBookRow locked" data-k="${k}">`);
       want(open === met.includes(k) && shut === !met.includes(k), 'rows', `${k} is ${open ? 'open' : 'locked'} with ${((ts[k] || {}).seen) || 0} meetings`);
+      const names = [...new Set(B.kinds(k).map(x => KINDS[x]))].join(' · ');
+      want(h.includes(`data-k="${k}" onclick="SkillBook.play('${k}', this)"><b>${names}${ripe.includes(k) ? ' ⚡' : ''}</b>`) === met.includes(k), 'seasoned', `${k}, struck true ${(ts[k] || {}).c || 0} times, is ${ripe.includes(k) ? 'not ' : ''}marked seasoned`);
     }
   }
   Game.s = null;

@@ -705,6 +705,9 @@ The game is built so that losing teaches you as much as winning.
   skill two topics share counts once, and the count is read off each topic's own record, so
   nothing new is saved. Replayed in the Tome, the final blow lands on the stage instead of flying
   at a foe who isn't there.
+- **⚡ Seasoned skills.** Strike a topic true four times and its skill is seasoned: the Tome's
+  row gains a ⚡ and the line counts them, "12 of 86 learned, 3 seasoned ⚡". It is the same count
+  that has the strike open on its final blow in a fight, read off the topic's record.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse

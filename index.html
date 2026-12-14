@@ -14195,7 +14195,9 @@ const TomeFold = {
    strand, each topic shows its skill: learned once the topic has been met,
    read off its own record so nothing new is saved, and played again on a
    fresh riddle at a tap; one not yet met shows a lock and the topic it waits
-   on. A skill two topics share counts once. */
+   on. A skill two topics share counts once. A topic struck true four times
+   seasons its skill, the same count that has its strike open on the final
+   blow in a fight, and the list marks it ⚡ and counts those too. */
 const SkillBook = {
   open:false,
   // the skills a topic's riddles can end in, read off its own builder
@@ -14207,20 +14209,20 @@ const SkillBook = {
   rows(){
     const ts=(Game.s && Game.s.topicStats) || {};
     return STRANDS.map(([name, keys])=>({name, rows:keys.filter(k=>GEN[k] && this.kinds(k).length).map(k=>({k,
-      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0}))})).filter(x=>x.rows.length);
+      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}))})).filter(x=>x.rows.length);
   },
   tally(S){
-    const all=new Set(), got=new Set();
-    for(const x of S||this.rows()) for(const r of x.rows) for(const n of r.names){ all.add(n); if(r.learned) got.add(n); }
-    return {got:got.size, all:all.size};
+    const all=new Set(), got=new Set(), sea=new Set();
+    for(const x of S||this.rows()) for(const r of x.rows) for(const n of r.names){ all.add(n); if(r.learned) got.add(n); if(r.seasoned) sea.add(n); }
+    return {got:got.size, all:all.size, sea:sea.size};
   },
   html(){
     const S=this.rows(); if(!S.length) return '';
     const t=this.tally(S);
-    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned</summary>`+
-      `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle.</div>`+
+    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>`+
+      `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>`+
       S.map(x=>`<div class="skBookStrand">${x.name}</div>`+x.rows.map(r=>r.learned
-        ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></button>`
+        ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></button>`
         : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
       `</details>`;
   },
