@@ -762,7 +762,11 @@ module.exports = {
       ['transMatrix', 'Two Heralds', 'Send î ▶', ({ m, nm: name }) => [name.replace(/^a /, 'A '), [`î = (1, 0) → (${nm(m[0][0])}, ${nm(m[1][0])})`, `î → (${nm(m[0][0])}, ${nm(m[1][0])}),  ĵ = (0, 1) → (${nm(m[0][1])}, ${nm(m[1][1])})`]],
         'î rides to where the move sends it, ĵ follows, and the two posts stand side by side as the columns'],
       ['arcLength', 'The Long Walk', 'Slope ▶', ({ fs, a, b }) => [`y = ${fs},  ${a[1] === 1 ? nm(a[0]) : `${nm(a[0])}/${a[1]}`} ≤ x ≤ ${b[1] === 1 ? nm(b[0]) : `${nm(b[0])}/${b[1]}`}`, []],
-        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b']]) {
+        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b'],
+      ['solve2', 'Matched Ranks', 'Match ▶', ({ a, b, c, e, p, q }) => {
+        const tx = (k, v) => `${k === 1 ? '' : k === -1 ? '−' : nm(k)}${v}`, row = (u, v, w) => `${tx(u, 'x')} ${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}y = ${nm(w)}`;
+        return [`${row(a, b, p)},  ${row(c, e, q)}`, []];
+      }, 'the x ranks are matched and clash away, y stands alone, and y is carried back for x']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
