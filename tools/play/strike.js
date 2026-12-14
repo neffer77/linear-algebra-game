@@ -671,7 +671,11 @@ module.exports = {
       ['volRev', 'Spinning Banner', 'Spin ▶', ({ n, b }) => {
         const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), p = 2 * n + 1, y = n === 1 ? 'x' : `x${SP[n]}`, top = b ** p, g = gd(top, p);
         return [`y = ${y} on [0, ${b}]`, [n === 1 ? 'πy² = πx²' : `πy² = π(${y})² = πx${SP[2 * n]}`, `π∫₀^${b} x${SP[2 * n]} dx = π[x${SP[p]}/${p}]₀^${b}`, `π × ${b}${SP[p]}/${p} = π × ${top}/${p}`, p / g === 1 ? `${top / g}π` : `${top / g}/${p / g}π`]];
-      }, 'the curve spins round the axis, each slice leaves a disc of area πy², and the discs are forged into one volume']]) {
+      }, 'the curve spins round the axis, each slice leaves a disc of area πy², and the discs are forged into one volume'],
+      ['riemannToInt', 'Shield Tiles', 'Width ▶', ({ k }) => {
+        const P = k === 1 ? '' : '⁰¹²³⁴'[k];
+        return [`lim Σ (1/n)(i/n)${P}`, ['1/n → dx', 'i/n → x, from 0 to 1', `(i/n)${P} → x${P}`, `∫₀¹ x${P} dx`]];
+      }, 'each tile is read as a width, a place and a height, and as n grows the tiles melt into an integral']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
