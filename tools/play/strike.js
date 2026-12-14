@@ -760,7 +760,9 @@ module.exports = {
       ['colSpace', 'True Directions', st => ['Ride ▶', 'Cross ▶', 'Determinant ▶'][st.r - 1], ({ A }) => [A.map((x, i) => `r${'₁₂₃'[i]} = (${x.map(nm).join(', ')})`).join(',  '), []],
         'the rows are ridden one by one, a follower adds no direction, and the count of true directions is the dimension'],
       ['transMatrix', 'Two Heralds', 'Send î ▶', ({ m, nm: name }) => [name.replace(/^a /, 'A '), [`î = (1, 0) → (${nm(m[0][0])}, ${nm(m[1][0])})`, `î → (${nm(m[0][0])}, ${nm(m[1][0])}),  ĵ = (0, 1) → (${nm(m[0][1])}, ${nm(m[1][1])})`]],
-        'î rides to where the move sends it, ĵ follows, and the two posts stand side by side as the columns']]) {
+        'î rides to where the move sends it, ĵ follows, and the two posts stand side by side as the columns'],
+      ['arcLength', 'The Long Walk', 'Slope ▶', ({ fs, a, b }) => [`y = ${fs},  ${a[1] === 1 ? nm(a[0]) : `${nm(a[0])}/${a[1]}`} ≤ x ≤ ${b[1] === 1 ? nm(b[0]) : `${nm(b[0])}/${b[1]}`}`, []],
+        'the slope is struck, each step is found √(1 + f′²) times its run, and the steps are forged together from a to b']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
