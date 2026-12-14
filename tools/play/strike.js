@@ -734,7 +734,11 @@ module.exports = {
         const SP = '⁰¹²³⁴⁵⁶⁷⁸⁹', up = k => String(k).split('').map(c => SP[c]).join(''), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : up(p));
         const mono = (c, px, py) => ((c === 1 && (px || py)) ? '' : String(c)) + pw('x', px) + pw('y', py) || '1', tp = (c, p) => p === 0 ? String(c) : (c === 1 ? '' : String(c)) + pw('t', p), K = m * pp + n * qq;
         return [`z = ${mono(1, m, n)},  x = ${tp(1, pp)},  y = ${tp(1, qq)}`, [`(∂z/∂x)(dx/dt) = ${mono(m, m - 1, n)}·${tp(pp, pp - 1)} = ${tp(m * pp, K - 1)}`, `(∂z/∂y)(dy/dt) = ${mono(n, m, n - 1)}·${tp(qq, qq - 1)} = ${tp(n * qq, K - 1)}`, `${tp(m * pp, K - 1)} + ${tp(n * qq, K - 1)}`]];
-      }, 'each road from t to z is ridden, its partial times its rate, and the two shares are added']]) {
+      }, 'each road from t to z is ridden, its partial times its rate, and the two shares are added'],
+      ['quadForm', 'The Volley', 'Diagonal ▶', ({ A, x }) => {
+        const P = v => v < 0 ? `(${nm(v)})` : nm(v), dg = x.reduce((t, v, r) => t + A[r][r] * v * v, 0);
+        return [`Q = ½ xᵀAx,  x = ⟨${x.map(nm).join(', ')}⟩`, [`${x.map((v, r) => `${P(A[r][r])}·${P(v)}²`).join(' + ')} = ${nm(dg)}`]];
+      }, 'the diagonal looses at each square, every pair looses twice, and Q keeps half of the volley']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
