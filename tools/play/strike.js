@@ -691,7 +691,11 @@ module.exports = {
         const fs = `x${pw === 2 ? '²' : '³'}${p ? ` + ${p === 1 ? '' : p}x` : ''} − ${k}`, fv = x0 ** pw + p * x0 - k, sv = pw * x0 ** (pw - 1) + p;
         const t = x0 * sv - fv, g = (function gg(a, c) { return c ? gg(c, a % c) : Math.abs(a); })(t, sv), T = t / g, B = sv / g;
         return [`f(x) = ${fs},  x₀ = ${x0}`, [`f(${x0}) = ${nm(fv)}`, `f′(${x0}) = ${sv}`, `x₁ = ${x0} − ${fv < 0 ? `(${nm(fv)})` : fv}/${sv}`, B === 1 ? nm(T) : `${nm(T)}/${B}`]];
-      }, 'the height at x₀ and the slope there aim the arrow, and it lands where the tangent meets the axis']]) {
+      }, 'the height at x₀ and the slope there aim the arrow, and it lands where the tangent meets the axis'],
+      ['implicitDiff', 'Masked Rider', 'Strike x ▶', ({ a, b, c }) => {
+        const cf = n => n === 1 ? '' : String(n);
+        return [`${cf(a)}x² + ${cf(b)}y² = ${c}`, [`d/dx ${cf(a)}x² = ${2 * a}x`, `d/dx ${cf(b)}y² = ${2 * b}y·dy/dx`, `dy/dx = −${2 * a}x/${2 * b}y`, `−${cf(a)}x/${cf(b)}y`]];
+      }, 'the x² is struck, the y² is unmasked as 2by·dy/dx by the chain rule, and dy/dx is solved for']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
