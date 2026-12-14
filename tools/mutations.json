@@ -1,94 +1,82 @@
 {
-  "change": "A stake on a clean Arena wave",
+  "change": "Golden boons in the Arena draft",
   "mutations": [
     {
-      "name": "stake from brought gold",
-      "find": "if(this.stake || (this.earned||0)<n || (Game.s.gold||0)<n) return '';",
-      "replace": "if(this.stake || (Game.s.gold||0)<n) return '';",
+      "name": "gold always",
+      "find": "if(!ok.length || !R.chance(this.GOLD)) return d;",
+      "replace": "if(!ok.length) return d;",
       "run": "verify"
     },
     {
-      "name": "stake placed from brought gold",
-      "find": "if((this.earned||0)<n || (Game.s.gold||0)<n) return false;",
-      "replace": "if((Game.s.gold||0)<n) return false;",
+      "name": "gold rate",
+      "find": "  GOLD:.25,",
+      "replace": "  GOLD:.5,",
       "run": "verify"
     },
     {
-      "name": "stake taken twice",
-      "find": "    if(!a || this.stake || !Game.s) return false;",
-      "replace": "    if(!a || !Game.s) return false;",
+      "name": "gold once boon",
+      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
+      "replace": "gildable(b){ return !!b && !b.golden && b.nm!=='Second Wind'; },",
       "run": "verify"
     },
     {
-      "name": "stake costs nothing",
-      "find": "Game.s.gold-=n; this.stake={w:a.w, n};",
-      "replace": "this.stake={w:a.w, n};",
+      "name": "gold wind",
+      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
+      "replace": "gildable(b){ return !!b && !b.once && !b.golden; },",
       "run": "verify"
     },
     {
-      "name": "stake flat price",
-      "find": "stakeFor(w){ return this.STAKE*Math.max(1, w|0); },",
-      "replace": "stakeFor(w){ return this.STAKE; },",
+      "name": "gold regild",
+      "find": "gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },",
+      "replace": "gildable(b){ return !!b && !b.once && b.nm!=='Second Wind'; },",
       "run": "verify"
     },
     {
-      "name": "stake pays once",
-      "find": "if(clean){ Game.s.gold+=2*s.n; this.earned",
-      "replace": "if(clean){ Game.s.gold+=s.n; this.earned",
+      "name": "gold once over",
+      "find": "go(){ b.go(); b.go(); }};",
+      "replace": "go(){ b.go(); }};",
       "run": "verify"
     },
     {
-      "name": "stake kept after paying",
-      "find": "    if(!s || s.w!==w) return null;\n    this.stake=null;",
-      "replace": "    if(!s || s.w!==w) return null;",
+      "name": "gold in place",
+      "find": "const i=R.pick(ok), b=d[i], out=d.slice();",
+      "replace": "const i=R.pick(ok), b=d[i], out=d;",
       "run": "verify"
     },
     {
-      "name": "stake any wave",
-      "find": "    if(!s || s.w!==w) return null;",
-      "replace": "    if(!s) return null;",
+      "name": "gold first only",
+      "find": "const i=R.pick(ok), b=d[i]",
+      "replace": "const i=ok[0], b=d[i]",
       "run": "verify"
     },
     {
-      "name": "stake loss free",
-      "find": "    else this.earned=Math.max(0, (this.earned||0)-s.n);",
+      "name": "gold counted once",
+      "find": "    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "stake miss pays",
-      "find": "const staked=this.settle(this.wave, Battle.missed===0);",
-      "replace": "const staked=this.settle(this.wave, true);",
+      "name": "gold unsaid",
+      "find": "<b>${b.golden?'✨ Golden ':''}${b.nm}</b>",
+      "replace": "<b>${b.nm}</b>",
       "run": "verify"
     },
     {
-      "name": "stake not refunded",
-      "find": "    if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }",
-      "replace": "",
+      "name": "gold twice unsaid",
+      "find": "<br>${b.golden?'Twice over: ':''}${b.ds}",
+      "replace": "<br>${b.ds}",
       "run": "verify"
     },
     {
-      "name": "stake outlives run",
-      "find": "this.streak=0; this.clean=0; this.stake=null;",
-      "replace": "this.streak=0; this.clean=0;",
+      "name": "gold reroll plain",
+      "find": "    this.rerolled=true; this.pending=ArenaBoon.gild(pick);",
+      "replace": "    this.rerolled=true; this.pending=pick;",
       "run": "verify"
     },
     {
-      "name": "stake not offered",
-      "find": "        ${this.stakeHtml(ahead)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "stake win said wrong",
-      "find": "a clean wave pays +${2*r.n} gold",
-      "replace": "a clean wave pays +${r.n} gold",
-      "run": "verify"
-    },
-    {
-      "name": "stake fall kept",
-      "find": "    const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost",
-      "replace": "    const lost=null;",
+      "name": "gold toast",
+      "find": "claimed${b.golden?', twice over':''}.`);",
+      "replace": "claimed.`);",
       "run": "verify"
     }
   ]
