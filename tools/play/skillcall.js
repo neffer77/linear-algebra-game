@@ -92,6 +92,29 @@ module.exports = {
     await t.ev(() => { try { Train.stop && Train.stop(); } catch (e) {} UI.go('s-map'); });
     await sleep(200);
 
+    // the Skill Trial: five learned skills called one after another
+    await t.ev(() => { Prefs.d.motion = true; Game.s.topicStats = {}; ['powerRule', 'vecAdd', 'dotProd', 'det2', 'chainRule', 'transpose'].filter(k => GEN[k]).forEach(k => { Game.s.topicStats[k] = { c: 1, w: 0, seen: 1 }; }); SkillBook.open = true; UI.go('s-map'); UI.go('s-tome'); });
+    await sleep(300);
+    const off = await t.ev(() => { const b = document.getElementById('skTrial'); return b ? b.textContent : ''; });
+    t.ok('with three topics or more met, the Tome offers a Skill Trial', /^🎯 Skill Trial · call every move of [3-5] skills you have learned$/.test(off), off);
+    await t.ev(() => document.getElementById('skTrial').click());
+    await sleep(300);
+    const n = await t.ev(() => SkillBook.trialRun ? SkillBook.trialRun.ks.length : 0);
+    let moves = 0;
+    for (let sk = 0; sk < n; sk++) {
+      const st = await t.ev(() => ({ under: document.getElementById('skTrial').nextElementSibling === document.getElementById('skillStage'), call: !!(Strike.run && Strike.run.call), i: Strike.run && Strike.run.i }));
+      t.ok(`trial skill ${sk + 1} plays as a quiz under the trial button`, st.under && st.call && st.i === 0, JSON.stringify(st));
+      for (let g = 0; g < 14; g++) {
+        s = await look(t); if (!s.next) break;
+        await t.ev(() => document.querySelector('#skCall .skCallB[data-ok="1"]').click());
+        await sleep(60); await settle(t); moves++;
+      }
+      if (sk < n - 1) await t.ev(() => document.getElementById('skTrialNext').click());
+      await sleep(250);
+    }
+    const fin = await t.ev(() => ({ end: (document.getElementById('skTrialEnd') || {}).textContent || '', wide: document.documentElement.scrollWidth <= innerWidth + 1 }));
+    t.ok('the trial ends on the sum of moves called first try', n >= 3 && fin.end === `🏆 Skill Trial: ${moves} of ${moves} moves called first try, across ${n} skills. Flawless!` && fin.wide, JSON.stringify([n, moves, fin]));
+
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };

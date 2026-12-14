@@ -14232,6 +14232,7 @@ const SkillBook = {
     const t=this.tally(S);
     return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>`+
       `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>`+
+      (this.trialKeys().length>=3 && Prefs.d.motion ? `<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of ${Math.min(5, this.trialKeys().length)} skills you have learned</button>` : '')+
       S.map(x=>`<div class="skBookStrand">${x.name}</div>`+x.rows.map(r=>r.learned
         ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></button>`
         : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
@@ -14258,8 +14259,38 @@ const SkillBook = {
     return `<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>`+
       `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned · replay ${w.length>1?'them':'it'} in the Tome</button></div>`;
   },
+  /* Skill Trial. Five learned skills, picked at random with no skill twice,
+     each played as Call the moves one after another, and the moves called
+     first try summed at the end. Offered once three topics are met, while
+     strikes play as motion. Nothing is kept. */
+  trialRun:null,
+  trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
+  trial(btn){
+    const ks=this.trialKeys(); if(ks.length<3) return false;
+    for(let i=ks.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [ks[i], ks[j]]=[ks[j], ks[i]]; }
+    const pick=[], seen=new Set();
+    for(const k of ks){ const n=this.kinds(k).map(x=>Strike.KINDS[x]).join(); if(seen.has(n)) continue; seen.add(n); pick.push(k); if(pick.length>=5) break; }
+    this.trialRun={ks:pick, at:0, first:0, moves:0, btn, run:null};
+    return this.trialStep();
+  },
+  trialStep(){
+    const T=this.trialRun; if(!T) return false;
+    this._inTrial=true; const q=this.play(T.ks[T.at], T.btn); this._inTrial=false;
+    if(!q || !Strike.run){ this.trialRun=null; return false; }
+    T.run=Strike.run; this.call();
+    return true;
+  },
+  trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
+  trialEnd(r, c){
+    const T=this.trialRun; if(!T || T.run!==r) return '';
+    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    return T.at<T.ks.length-1
+      ? `<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (${T.at+2} of ${T.ks.length})</button>`
+      : `<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: ${T.first} of ${T.moves} moves called first try, across ${T.ks.length} skills${T.first===T.moves?'. Flawless!':'.'}</div>`;
+  },
   // a fresh riddle of the topic, its strike played under the row tapped
   play(k, row){
+    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way
     let q=null;
     for(let g=0; g<12 && !q; g++){ try{ q=buildQuestion(k, 1); }catch(e){ q=null; } if(q && !(q.strike && Strike.KINDS[q.strike.kind])) q=null; }
     if(!q) return null;
@@ -14302,7 +14333,7 @@ const SkillBook = {
     if(r.busy){ box.querySelectorAll('button').forEach(b=>b.disabled=true); return; }
     if(r.i===0) c.first=0;
     if(!nx){ go.hidden=false;
-      box.innerHTML=`<div class="skCallEnd" id="skCallEnd">🎯 You called ${c.first} of ${c.n} move${c.n>1?'s':''} first try${c.first===c.n?'. Flawless!':'.'}</div>`; return; }
+      box.innerHTML=`<div class="skCallEnd" id="skCallEnd">🎯 You called ${c.first} of ${c.n} move${c.n>1?'s':''} first try${c.first===c.n?'. Flawless!':'.'}</div>`+this.trialEnd(r, c); return; }
     go.hidden=true; c.slip=false;
     const right=this.label(nx.act);
     box.innerHTML=`<div class="skCallQ">Call the next move:</div><div class="skCallRow">`+

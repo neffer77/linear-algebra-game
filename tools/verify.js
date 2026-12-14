@@ -4938,7 +4938,8 @@ const skillBookNotes = (() => {
   const Game = { s: { topicStats: {} } };
   let box = null;
   const doc = { getElementById: id => (id === 'skillStage' ? box : null), createElement: () => (box = { id: '', className: '', innerHTML: '' }) };
-  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', src + ';return SkillBook;')(GEN, Strike, STRANDS, labels, Game, buildQuestion, doc);
+  const Prefs = { d: { motion: true } };
+  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Prefs', src + ';return SkillBook;')(GEN, Strike, STRANDS, labels, Game, buildQuestion, doc, Prefs);
   // every topic's skills: none it can end in is missing, and none it never ends in is claimed
   const keys = Object.keys(GEN);
   for (const k of keys) {
@@ -5128,6 +5129,57 @@ const skillCallNotes = (() => {
       const end = page.skCall.innerHTML;
       want(page.skGo.hidden === false && end.includes(`🎯 You called ${first} of ${beats} move${beats > 1 ? 's' : ''} first try${first === beats ? '. Flawless!' : '.'}</div>`) && beats === Bs.length - 1, 'end', `round ${round}: the end reads ${end} for ${first} of ${beats}`);
       if (!again) Strike.next();   // Again: the count starts over
+    }
+  }
+  // Skill Trial: five learned skills, none twice, called one after another and summed
+  {
+    const STR = new Function(html.slice(html.indexOf('const STRANDS = ['), html.indexOf('];', html.indexOf('const STRANDS = [')) + 2) + ';return STRANDS;')();
+    const kl = html.slice(html.indexOf('  KINDS:{power:'), html.indexOf('\n', html.indexOf('  KINDS:{power:')));
+    const KINDS = new Function('return {' + kl.trim().replace(/,$/, '') + '}.KINDS')();
+    const G = { s: { topicStats: {} } }, P = { d: { motion: true } };
+    const S2 = Object.assign({}, Strike, { KINDS, run: null, panel(q, ok) { this.run = { B: [{ act: 'line' }, ...Array.from({ length: 1 + q.k.length % 4 }, (_, i) => ({ act: ['torch', 'rally', 'strike', 'march'][i] })), { act: 'blow' }], i: 0, busy: false, quick: false, key: q.k }; page.skCall = el('skCall'); page.skGo = el('skGo'); page.skCallGo = el('skCallGo'); return '<div class="strike"></div>'; } });
+    const T = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Sfx', 'Prefs', src + ';return SkillBook;')(
+      GEN, S2, STR, {}, G, k => ({ q: 'Q ' + k, k, key: k, strike: { kind: 'power' } }), doc, Sfx, P);
+    const keys = Object.keys(GEN);
+    for (const n of [0, 2, 3, 4, 9, keys.length]) {
+      G.s.topicStats = {}; keys.slice(0, n).forEach(k => { G.s.topicStats[k] = { seen: 1, c: 1 }; });
+      const h = T.html(), offered = h.includes('id="skTrial"');
+      want(offered === (n >= 3), 'trial offer', `with ${n} topics met the trial is ${offered ? '' : 'not '}offered`);
+      if (offered) want(h.includes(`call every move of ${Math.min(5, n)} skills you have learned</button>`), 'trial offer', `with ${n} topics met the trial names the wrong count`);
+      P.d.motion = false; want(!T.html().includes('id="skTrial"'), 'trial still', 'with strikes still, the trial is offered'); P.d.motion = true;
+    }
+    for (let round = 0; round < 200; round++) {
+      G.s.topicStats = {}; for (const k of keys) if (R() < 0.08 + (round % 4) * 0.2) G.s.topicStats[k] = { seen: 1, c: 1 };
+      const met = Object.keys(G.s.topicStats);
+      page = { skillStage: null, skCall: null, skGo: null };
+      const btn = { after: () => {} };
+      const ok = T.trial(btn);
+      if (met.length < 3) { want(ok === false && !T.trialRun, 'trial few', `round ${round}: a trial runs on ${met.length} topics`); continue; }
+      const run = T.trialRun, ks = run.ks;
+      const names = ks.map(k => T.kinds(k).map(x => KINDS[x]).join());
+      want(ok === true && ks.length === Math.min(5, new Set(met.map(k => T.kinds(k).map(x => KINDS[x]).join())).size) && new Set(names).size === ks.length && ks.every(k => met.includes(k)), 'trial pick', `round ${round}: the trial picked ${ks.join(' ')} from ${met.length} met`);
+      let first = 0, moves = 0;
+      for (let at = 0; at < ks.length; at++) {
+        const r = S2.run;
+        want(r && r.key === ks[at] && r.call && r.i === 0 && run.at === at, 'trial step', `round ${round}: skill ${at + 1} is not played as a quiz`);
+        while (r.i < r.B.length - 1) {
+          const bs = page.skCall.btns; let slip = false;
+          if (R() < 0.3) { T.pick(r, bs.find(b => b.dataset.ok === '0')); slip = true; }
+          T.pick(r, bs.find(b => b.dataset.ok === '1')); moves++; if (!slip) first++;
+        }
+        const end = page.skCall.innerHTML;
+        if (at < ks.length - 1) {
+          want(end.includes(`id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (${at + 2} of ${ks.length})</button>`) && !end.includes('skTrialEnd'), 'trial next', `round ${round}: skill ${at + 1} ends without the next: ${end}`);
+          // Again on a skill already counted adds nothing
+          if (R() < 0.3) { S2.next(); while (r.i < r.B.length - 1) T.pick(r, page.skCall.btns.find(b => b.dataset.ok === '1')); }
+          want(T.trialNext() === true, 'trial next', `round ${round}: the next skill does not play`);
+        } else {
+          want(end.includes(`id="skTrialEnd">🏆 Skill Trial: ${first} of ${moves} moves called first try, across ${ks.length} skills${first === moves ? '. Flawless!' : '.'}</div>`) && !end.includes('skTrialNext'), 'trial end', `round ${round}: the trial ends ${end} for ${first} of ${moves}`);
+          want(T.trialNext() === false, 'trial end', `round ${round}: the trial goes past its last skill`);
+        }
+      }
+      // a row tapped ends the trial
+      T.play(met[0], btn); want(T.trialRun === null, 'trial left', `round ${round}: a row tapped keeps the trial going`);
     }
   }
   // a stale run cannot be called into

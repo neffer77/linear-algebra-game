@@ -719,6 +719,11 @@ The game is built so that losing teaches you as much as winning.
   what is asked. The end counts the moves called first try.
 - **⚔️ Practise it.** Under a knight skill replayed in the Tome, a Practise button opens
   training on that topic, so watching a strike leads straight to striking it yourself.
+- **🏆 Skill Trial.** Once three topics are met, the Tome's list of knight skills offers a
+  trial: five learned skills, picked at random with none twice, each played as Call the moves
+  one after another, and the moves called first try summed at the end ("🏆 Skill Trial: 21 of
+  24 moves called first try, across 5 skills"). It plays while strikes run as motion. Nothing
+  is kept.
 - **🗡️ Skill titles.** Three titles for the knight skills: *Armsmaster* for 25 learned,
   *Seasoned Blade* for 10 seasoned ⚡, and *Master of Arms* for every skill in the game. They
   read the Tome's own count, show how far off they are on the titles page, and sit at the end
