@@ -1,52 +1,40 @@
 {
-  "change": "One true strike from seasoned",
+  "change": "Flawless Trial",
   "mutations": [
     {
-      "name": "two strikes counted",
-      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
-      "replace": "if(!r || !r.learned || r.seasoned || r.c<2) continue;",
+      "name": "three skills enough",
+      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=3 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
       "run": "verify"
     },
     {
-      "name": "part strike missed",
-      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
-      "replace": "if(!r || !r.learned || r.seasoned || r.c<3) continue;",
+      "name": "one slip forgiven",
+      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first>=T.moves-1){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
       "run": "verify"
     },
     {
-      "name": "unlearned counted",
-      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
-      "replace": "if(!r || r.seasoned || r.c<=2) continue;",
+      "name": "before the last skill",
+      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "replace": "      if(T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
       "run": "verify"
     },
     {
-      "name": "held named",
-      "find": "const names=r.names.filter(n=>!held.has(n)); if(names.length) return {k, names};",
-      "replace": "const names=r.names; if(names.length) return {k, names};",
+      "name": "never marked",
+      "find": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }",
+      "replace": "      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){  try{ Titles.check(); }catch(e){} }",
       "run": "verify"
     },
     {
-      "name": "last of the fight",
-      "find": "    for(const k of Object.keys(learned)){\n      const r=R.find(x=>x.k===k);",
-      "replace": "    for(const k of Object.keys(learned).reverse()){\n      const r=R.find(x=>x.k===k);",
+      "name": "title ignores it",
+      "find": "    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}",
+      "replace": "    t:()=>false}",
       "run": "verify"
     },
     {
-      "name": "crowds a new skill",
-      "find": "e=!w.length && !sz.length && this.edge(learned);",
-      "replace": "e=this.edge(learned);",
-      "run": "verify"
-    },
-    {
-      "name": "no practise",
-      "find": "onclick=\"Competency.practise('${e.k}')\">⚔️ Practise ${nm}</button>`",
-      "replace": "onclick=\"UI.go('s-tome')\">⚔️ Practise ${nm}</button>`",
-      "run": "verify"
-    },
-    {
-      "name": "null learned",
-      "find": "    if(!learned) return null;\n    const R=this.rows()",
-      "replace": "    const R=this.rows()",
+      "name": "title always",
+      "find": "    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}",
+      "replace": "    t:()=>typeof SkillBook!=='undefined'}",
       "run": "verify"
     }
   ]
