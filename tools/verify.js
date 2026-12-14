@@ -9857,6 +9857,47 @@ const arenaBoonNotes = (() => {
       Ar.taken = ['Momentum']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🌊', 'tag one', ArenaBoon.fightTag({ mode: 'arena' }));
       Ar.taken = t0;
       want(html.includes("    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n"), 'tag wired', 'the line under the scene does not name the boons'); }
+    // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
+    { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
+      const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
+      want(S.STAKE === 5 && S.stakeFor(1) === 5 && S.stakeFor(4) === 20 && S.stakeFor(12) === 60 && S.stakeFor(0) === 5, 'stake rule', [1, 4, 12].map(w => S.stakeFor(w)).join());
+      const run = (earned, gold, w) => { S.earned = earned; gs.gold = gold; S.stake = null; S.ahead = { w, f: {} }; };
+      run(30, 100, 4);
+      want(S.stakeHtml(S.ahead) === '<button class="btn ghost" id="arenaStake" onclick="Arena.placeStake()">🎲 Stake 20 gold on a clean wave 4 · pays 40</button>', 'stake offer', S.stakeHtml(S.ahead));
+      run(19, 100, 4); want(S.stakeHtml(S.ahead) === '' && S.placeStake() === false && gs.gold === 100 && !S.stake, 'stake winnings only', 'gold brought in is put at risk');
+      run(30, 19, 4); want(S.stakeHtml(S.ahead) === '' && S.placeStake() === false && gs.gold === 19, 'stake purse', 'staked more than is held');
+      run(20, 100, 4); want(S.stakeHtml(S.ahead) !== '', 'stake exact', 'the winnings that just cover it do not');
+      want(S.stakeHtml(null) === '', 'stake no wave', 'offered with no wave ahead');
+      // placing it
+      run(30, 100, 4); saved = 0;
+      want(S.placeStake() === true && gs.gold === 80 && S.stake && S.stake.w === 4 && S.stake.n === 20 && saved === 1, 'stake placed', JSON.stringify(S.stake) + ' ' + gs.gold);
+      want(S.placeStake() === false && gs.gold === 80, 'stake once', 'staked twice on one wave');
+      want(S.stakeHtml(S.ahead) === '<div id="arenaStaked" class="small" style="color:var(--gold);margin-bottom:6px">🎲 Staked 20 gold: a clean wave 4 pays 40</div>', 'stake said', S.stakeHtml(S.ahead));
+      // settled: a clean wave pays it twice, a miss keeps it, another wave leaves it be
+      want(S.settle(3, true) === null && S.stake && gs.gold === 80, 'stake other wave', 'settled on a wave it was not on');
+      let r = S.settle(4, true);
+      want(r && r.won === true && r.n === 20 && gs.gold === 120 && S.earned === 50 && S.stake === null, 'stake won', JSON.stringify(r) + ' ' + gs.gold + ' ' + S.earned);
+      want(S.settle(4, true) === null && gs.gold === 120, 'stake paid once', 'a stake paid twice over');
+      want(S.settleHtml(r) === '<div id="arenaStakeWon" style="color:var(--gold)">🎲 Your stake won: a clean wave pays +40 gold</div>', 'stake won said', S.settleHtml(r));
+      run(30, 100, 4); S.placeStake(); r = S.settle(4, false);
+      want(r && r.won === false && r.n === 20 && gs.gold === 80 && S.earned === 10 && S.stake === null, 'stake lost', JSON.stringify(r) + ' ' + gs.gold + ' ' + S.earned);
+      want(S.settleHtml(r) === '<div id="arenaStakeLost" style="color:var(--red)">🎲 Your stake of 20 gold is lost: the wave had a miss</div>', 'stake lost said', S.settleHtml(r));
+      want(S.settleHtml(null) === '', 'stake none said', 'a line with no stake');
+      // a whole run's sum: what is won and lost moves the purse and the run's winnings alike
+      for (const [w, clean] of [[2, true], [3, false], [6, true], [9, false]]) {
+        run(200, 300, w); S.placeStake(); const n = S.stakeFor(w); S.settle(w, clean);
+        want(gs.gold === 300 + (clean ? n : -n) && S.earned === 200 + (clean ? n : -n), `stake sum ${w} ${clean}`, gs.gold + ' ' + S.earned); }
+      // walking out gives it back
+      const rs = As.indexOf('  retire(){'), re = As.indexOf('\n  },', rs);
+      want(As.slice(rs, re).includes('if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }') && As.slice(rs, re).indexOf('this.stake') < As.slice(rs, re).indexOf('Game.save()'), 'stake refunded', 'retiring keeps the stake');
+      // the wiring: a fresh run holds none, a cleared wave settles it on the wave, and the end card says it is lost
+      want(As.includes('this.streak=0; this.clean=0; this.stake=null;'), 'stake fresh run', 'a stake outlives its run');
+      const cs = As.indexOf('cleared(foe){');
+      want(As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) > cs && As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) < As.indexOf('const ahead=this.roll();', cs) && As.includes('${this.settleHtml(staked)}'), 'stake settled', 'a cleared wave does not settle the stake');
+      want(As.includes('        ${this.eliteNextHtml(ahead)}\n        ${this.stakeHtml(ahead)}\n'), 'stake card', 'the card does not offer the stake');
+      const es = As.indexOf('  ended(foe){');
+      want(As.indexOf('const lost=this.settle(this.wave, false);', es) - es < 80 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
+      const fr = html.indexOf('  fresh(){'); want(fr > 0 && !/stake/i.test(html.slice(fr, html.indexOf('\n  },', fr))), 'stake not saved', 'the stake is saved'); }
     const AA = html.slice(as, ae);
     want(AA.includes('this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll');
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
@@ -47487,7 +47528,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
-console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, and the card names the boons taken)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, and a clean wave can be staked on)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

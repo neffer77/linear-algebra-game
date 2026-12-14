@@ -21412,7 +21412,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0; this.clean=0;
+    this.carry=0; this.taken=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21452,6 +21452,48 @@ const Arena = {
      what the first unbeaten wave pays the first time it falls, by the rule
      the fall itself pays by, so the reason to go back in is on the gate. */
   gateLine(){ const b=(Game.s && Game.s.arenaBest)||0; return \` · 🏅 wave \${b+1} pays +\${this.firstPay(b+1)} gold the first time\`; },
+
+  /* A stake on a clean wave. Between waves, the knight may stake some of
+     this run's winnings on the next wave falling without a single miss: five
+     gold for every wave of its number, and only out of what the run has
+     earned, so gold brought in is never at risk. A clean wave pays the stake
+     back twice; a wave with a miss, or one that ends the run, keeps it; walking
+     out first gives it back. Said on the card both ways. Held for the run
+     only; nothing new is saved. */
+  STAKE:5,
+  stakeFor(w){ return this.STAKE*Math.max(1, w|0); },
+  stakeHtml(a){
+    if(!a || !Game.s) return '';
+    const n=this.stakeFor(a.w);
+    if(this.stake && this.stake.w===a.w) return \`<div id="arenaStaked" class="small" style="color:var(--gold);margin-bottom:6px">🎲 Staked \${this.stake.n} gold: a clean wave \${a.w} pays \${2*this.stake.n}</div>\`;
+    if(this.stake || (this.earned||0)<n || (Game.s.gold||0)<n) return '';
+    return \`<button class="btn ghost" id="arenaStake" onclick="Arena.placeStake()">🎲 Stake \${n} gold on a clean wave \${a.w} · pays \${2*n}</button>\`;
+  },
+  placeStake(){
+    const a=this.ahead;
+    if(!a || this.stake || !Game.s) return false;
+    const n=this.stakeFor(a.w);
+    if((this.earned||0)<n || (Game.s.gold||0)<n) return false;
+    Game.s.gold-=n; this.stake={w:a.w, n};
+    Game.save();
+    const e=typeof document!=='undefined' && document.getElementById('arenaStake');
+    if(e) e.outerHTML=this.stakeHtml(a);
+    return true;
+  },
+  // the stake on wave w, settled: a clean wave pays it back twice, else it is kept
+  settle(w, clean){
+    const s=this.stake;
+    if(!s || s.w!==w) return null;
+    this.stake=null;
+    if(clean){ Game.s.gold+=2*s.n; this.earned=(this.earned||0)+s.n; }
+    else this.earned=Math.max(0, (this.earned||0)-s.n);
+    return {won:!!clean, n:s.n};
+  },
+  settleHtml(r){
+    if(!r) return '';
+    return r.won ? \`<div id="arenaStakeWon" style="color:var(--gold)">🎲 Your stake won: a clean wave pays +\${2*r.n} gold</div>\`
+                 : \`<div id="arenaStakeLost" style="color:var(--red)">🎲 Your stake of \${r.n} gold is lost: the wave had a miss</div>\`;
+  },
 
   /* Clean waves. A wave cleared without a single miss is said on its card,
      with how many in a row this run, and five in a row earns the Unbroken
@@ -21536,6 +21578,7 @@ const Arena = {
     this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
     this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
     this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row
+    const staked=this.settle(this.wave, Battle.missed===0);                 // and a stake on it, won or lost
     const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
@@ -21570,6 +21613,7 @@ const Arena = {
           \${ups?\`<div style="color:var(--gold)">⬆️ Level \${Game.s.lvl}!</div>\`:''}
           \${healed?\`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +\${healed} health</div>\`:''}
           \${first?\`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +\${first} gold</div>\`:''}
+          \${this.settleHtml(staked)}
           \${foe.elite?\`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>\`:''}
         </div>
         <hr>
@@ -21579,6 +21623,7 @@ const Arena = {
         \${this.aheadHtml(ahead)}
         \${this.firstNextHtml(ahead)}
         \${this.eliteNextHtml(ahead)}
+        \${this.stakeHtml(ahead)}
         <div class="small">❤️ \${Math.round(Game.s.hp)}/\${Game.s.maxHp} · 🪙 \${this.earned} earned this run · best wave \${Game.s.arenaBest}</div>
       </div>
       \${draft?this.draftHtml(draft)
@@ -21636,6 +21681,7 @@ const Arena = {
      record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
+    const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost
     this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
     const fell=Battle.fell();   // what the last wave knocked down
@@ -21656,6 +21702,7 @@ const Arena = {
           <div id="arenaVerdict"\${v.record?' style="color:var(--green)"':' class="small"'}>\${v.record?\`🏅 A new record!\${v.bar?\` \${v.got} waves, past your \${v.bar}.\`:''}\`:\`Best: wave \${Game.s.arenaBest}\${v.short?\` · \${v.short} short of it\`:v.bar?' · level with it':''}\`}</div>
         </div>
         \${ArenaBoon.endHtml(this.taken, this.streak)}
+        \${lost?\`<div id="arenaStakeFell" class="small">🎲 The stake of \${lost.n} gold on wave \${this.wave} is lost</div>\`:''}
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         \${FellRule.html(fell[0])}
@@ -21675,6 +21722,7 @@ const Arena = {
 
   retire(){
     this.active=false;
+    if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }   // a stake on a wave never fought comes back
     Game.s.maxHp=Game.maxHp();
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
     Game.save();

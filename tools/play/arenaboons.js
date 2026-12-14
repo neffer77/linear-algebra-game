@@ -11,6 +11,7 @@
  * Edge trades a fifth of maximum health for half again the blade. Nothing new
  * is saved. A run's end card names the boons it held and its longest streak.
  * Five clean waves in a row, each without a miss, earn the Unbroken title.
+ * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  */
 'use strict';
 
@@ -135,6 +136,36 @@ module.exports = {
     t.ok('a clean wave says so, with how many more for Unbroken, on a phone', clean[0].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && clean[1].text === '🎯 2 clean waves in a row · 3 more for 🎯 Unbroken' && clean.every(c => c.fits), JSON.stringify(clean));
     t.ok('a wave with a miss says nothing and starts the count over', clean[2].text === null && clean[3].text === '🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken' && !clean[6].title, JSON.stringify(clean));
     t.ok('five in a row earn the Unbroken title, and the line then counts on', clean[7].text === '🎯 5 clean waves in a row' && clean[7].title, JSON.stringify(clean));
+
+    // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out
+    const stake = await t.ev(() => {
+      const odds = R.chance; R.chance = () => false; const bump = Bounty.bump; Bounty.bump = () => {};
+      const pay = () => Math.round(Battle.foe.gold * Arena.mods.gold * (Battle.foe.elite ? Arena.ELITE_PAY : 1));
+      const box = id => { const e = document.getElementById(id); return e ? { text: e.innerText.trim(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null; };
+      const out = {};
+      for (const clean of [true, false]) {
+        Arena.start(); Arena.pending = null; Battle.missed = 0; Arena.earned = 100; Game.s.gold = 300;
+        Arena.cleared(Battle.foe);
+        const w = Arena.ahead.w, n = Arena.stakeFor(w), offer = box('arenaStake'), pre = Game.s.gold;
+        document.getElementById('arenaStake').click();
+        const placed = { took: pre - Game.s.gold, staked: box('arenaStaked'), button: !!document.getElementById('arenaStake') };
+        Arena.pending = null; Arena.nextWave(); Battle.missed = clean ? 0 : 1;
+        const g0 = Game.s.gold; Arena.cleared(Battle.foe);
+        out[clean ? 'won' : 'lost'] = { w, n, offer, placed, line: box(clean ? 'arenaStakeWon' : 'arenaStakeLost'), paid: Game.s.gold - g0 - pay(), left: Arena.stake };
+        Arena.pending = null; Arena.nextWave();
+      }
+      Arena.start(); Arena.pending = null; Battle.missed = 0; Arena.earned = 100; Game.s.gold = 300; Arena.cleared(Battle.foe);
+      const before = Game.s.gold; Arena.placeStake(); const mid = Game.s.gold; Arena.retire();
+      out.retired = { before, mid, after: Game.s.gold, left: Arena.stake };
+      R.chance = odds; Bounty.bump = bump;
+      return out;
+    });
+    const sw = stake.won, sl = stake.lost;
+    t.ok('the card offers a stake of five gold a wave, paying twice, on a phone', sw.offer && sw.offer.text === `🎲 Stake ${sw.n} gold on a clean wave ${sw.w} · pays ${2 * sw.n}` && sw.n === 5 * sw.w && sw.offer.fits, JSON.stringify(sw));
+    t.ok('pressing it takes the gold and says the stake in its place', sw.placed.took === sw.n && sw.placed.staked && sw.placed.staked.text === `🎲 Staked ${sw.n} gold: a clean wave ${sw.w} pays ${2 * sw.n}` && !sw.placed.button, JSON.stringify(sw.placed));
+    t.ok('a clean wave pays the stake back twice', sw.line && sw.line.text === `🎲 Your stake won: a clean wave pays +${2 * sw.n} gold` && sw.paid === 2 * sw.n && sw.left === null && sw.line.fits, JSON.stringify(sw));
+    t.ok('a wave with a miss keeps the stake', sl.line && sl.line.text === `🎲 Your stake of ${sl.n} gold is lost: the wave had a miss` && sl.paid === 0 && sl.left === null && sl.line.fits, JSON.stringify(sl));
+    t.ok('walking out gives a stake back', stake.retired.mid < stake.retired.before && stake.retired.after === stake.retired.before && stake.retired.left === null, JSON.stringify(stake.retired));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
