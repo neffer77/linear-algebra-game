@@ -572,7 +572,17 @@ module.exports = {
         const h = F(1, hd), seen = []; let x = F(0), y = y0;
         for (let k = 0; k < n; k++) { const sl = add(mul(F(p), x), mul(F(q), y)), y1 = add(y, mul(h, sl)), x1 = F(k + 1, hd); seen.push(`(${sh(x)}, ${sh(y)}): slope ${sh(sl)}`, `(${sh(x1)}, ${sh(y1)})`); x = x1; y = y1; }
         return [`y′ = ${p === 1 ? '' : p === -1 ? '−' : nm(p)}x ${q < 0 ? '−' : '+'} ${Math.abs(q) === 1 ? '' : Math.abs(q)}y, from (0, ${sh(y0)})`, [...seen, sh(y)]];
-      }, 'the scout reads the slope where it stands, steps along it, and reads again']]) {
+      }, 'the scout reads the slope where it stands, steps along it, and reads again'],
+      ['cramer', "Cramer's Disguise", 'Cross blades ▶', ({ m: A, b, k }) => {
+        const g = (p, q) => q ? g(q, p % q) : Math.abs(p), det = M => M[0][0] * M[1][1] - M[0][1] * M[1][0], box = M => `det[${nm(M[0][0])}, ${nm(M[0][1])}; ${nm(M[1][0])}, ${nm(M[1][1])}]`;
+        const Ak = A.map((r, i) => r.map((a, c) => c === k ? b[i] : a)), DA = det(A), Dk = det(Ak), f = g(Dk, DA) * (DA < 0 ? -1 : 1), ans = DA / f === 1 ? nm(Dk / f) : `${nm(Dk / f)}/${DA / f}`;
+        return [box(A), [`${box(A)} = ${nm(DA)}`, box(Ak), `${box(Ak)} = ${nm(Dk)}`, `${nm(Dk)}/${nm(DA)}`, ...(f !== 1 ? [ans] : []), ans]];
+      }, 'det A falls to the crossed blades, the unknown\'s column dons the right-hand side, falls too, and the two stack'],
+      ['charPoly', 'Notch and Crossed Blades', 'Notch ▶', ({ m: [[a, b], [c, e]] }) => {
+        const dg = v => `${nm(v)} − λ`, lp = (p, q) => `λ²${p ? ` ${p < 0 ? '−' : '+'} ${Math.abs(p) === 1 ? '' : Math.abs(p)}λ` : ''}${q ? ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}` : ''}`;
+        const N = `det[${dg(a)}, ${nm(b)}; ${nm(c)}, ${dg(e)}]`, tr = a + e, bc = b * c;
+        return [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(e)}] − λI`, [N, `${N} = (${dg(a)})(${dg(e)})`, `${N} = ${lp(-tr, a * e)}`, `${N} = ${lp(-tr, a * e)} − ${bc < 0 ? `(${nm(bc)})` : nm(bc)}`, `${N} = ${lp(-tr, a * e - bc)}`, lp(-tr, a * e - bc)]];
+      }, 'λ is notched off the diagonal, the gold blade spreads, and the red product is cleaved from the end']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);

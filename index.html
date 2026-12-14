@@ -3464,6 +3464,7 @@ charPoly(d){
            eg:`A = ${mat([[3,1],[2,4]])} → trace 7, det 10 → λ² − 7λ + 10 = (λ−2)(λ−5)`},
     q:`det(A − λI) for A = ${mat(A)}?`,
     a:P(-tr, dt),
+    strike:{kind:'notch', m:A},   // notch and crossed blades
     d:[[P(tr,dt),'the trace enters with a minus sign — it is λ² − (trace)λ + det'],
        [P(-tr,-dt),'the determinant enters as itself, not negated'],
        [P(-dt,tr),'the trace and the determinant have swapped places'],
@@ -5328,6 +5329,7 @@ cramer(d){
       q:`Use Cramer's rule to solve<br>${A.map((r,i)=>eq(r,bv[i])).join('<br>')}<br>What is ${V[k]}?`,
       a:show(ans),
       d:dist.map(([v,w])=>[show(v),w]),
+      ...(n===2 ? {strike:{kind:'cramer', m:A, b:bv, k}} : {}),   // the disguise, for a 2×2
       ex:`The coefficient matrix is A = ${mat(A)}, and det A = ${dA}. Swap column ${k+1}, the ${V[k]} column, for the right-hand side: det ${mat(Ak)} = ${dK}. So ${V[k]} = ${neg(Dk)}/${P(DA)} = ${show(ans)}.`};
   }
 },
@@ -9027,6 +9029,57 @@ const Strike = {
     B.push({act:'blow', toks:[{k:'py', t:show(y), cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is where the scout stands at the end.'});
     return B;
   },
+  /* Cramer's rule as the Disguise: the crossed blades fell the guard of A,
+     then the unknown's column dons the right-hand side's colours and falls in
+     turn, and the two guards stand one over the other. */
+  disguise(s){
+    const A=s.m, bv=s.b, k=s.k, V=['x', 'y'], name=`A${['₁', '₂'][k]}`, P=v=>v<0 ? `(${neg(v)})` : neg(v);
+    const Ak=A.map((r, i)=>r.map((a, c)=>c===k ? bv[i] : a)), D=X=>X[0][0]*X[1][1]-X[0][1]*X[1][0], DA=D(A), Dk=D(Ak);
+    const M=(X, lit)=>X.flat().map((v, i)=>({k:'m'+i, t:neg(v), cls:'num'+(lit && i%2===k ? ' gold' : ''), row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, cross=X=>`${neg(X[0][0])} × ${P(X[1][1])} − ${P(X[0][1])} × ${P(X[1][0])}`;
+    const g=gcd(Dk, DA)*(DA<0 ? -1 : 1), top=Dk/g, bot=DA/g, ans=bot===1 ? neg(top) : `${neg(top)}/${bot}`;
+    const end=bot===1 ? [{k:'g', t:neg(top), cls:'num gold'}] : [{k:'g', t:neg(top), cls:'num gold', row:'t'}, {k:'d', t:String(bot), cls:'num gold', row:'b'}];
+    const B=[
+      {act:'line', toks:M(A), cap:`Cramer: ${V[k]} = det ${name} / det A.`,
+        why:`Each unknown is a ratio of two guards: det A below, and above it det ${name}, which is A with column ${k+1} swapped for the right-hand side.`},
+      {act:'blades', slash:['g', 'r'], toks:[...M(A), eq, {k:'g', t:neg(DA), cls:'num gold'}], cap:`Blades fall: det A = ${neg(DA)}.`,
+        why:`Crossed blades on A: ${cross(A)} = ${neg(DA)}. It is not 0, so the system has one answer and the rule can find it.`},
+      {act:'don', toks:M(Ak, true), cap:`Column ${k+1} dons b: ${bv.map(neg).join(', ')}.`,
+        why:`The ${V[k]} column of A takes off its own numbers and puts on the right-hand side, ${bv.map(neg).join(' and ')}. The other column stays: that is ${name}.`},
+      {act:'blades', slash:['g', 'r'], toks:[...M(Ak, true), eq, {k:'g', t:neg(Dk), cls:'num gold'}], cap:`Blades fall: det ${name} = ${neg(Dk)}.`,
+        why:`Crossed blades on the disguised matrix: ${cross(Ak)} = ${neg(Dk)}.`},
+      {act:'stack', toks:[{k:'g', t:neg(Dk), cls:'num gold', row:'t'}, {k:'d', t:neg(DA), cls:'num', row:'b'}], cap:`Stack: ${V[k]} = ${neg(Dk)}/${P(DA)}.`,
+        why:`det ${name} stands over det A, so ${V[k]} = ${neg(Dk)} ÷ ${P(DA)}.`}
+    ];
+    if(top!==Dk || bot!==DA) B.push({act:'cut', toks:end, cap:`Cut: ${V[k]} = ${ans}.`,
+      why:`Divide top and bottom by ${neg(g)}: ${neg(Dk)}/${P(DA)} = ${ans}.`});
+    B.push({act:'blow', toks:end, plain:true, cap:'Rally, and strike home!', why:`That is ${V[k]}.`+' The disguise did its work.'});
+    return B;
+  },
+  /* The characteristic polynomial as Notch and Crossed Blades: λ is notched
+     off each diagonal entry, the gold blade multiplies the notched diagonal
+     and spreads it out, and the red product is cleaved from its end. */
+  notch(s){
+    const [[a, b], [c, d]]=s.m, tr=a+d, ad=a*d, bc=b*c, dt=ad-bc, P=v=>v<0 ? `(${neg(v)})` : neg(v), dg=v=>`${neg(v)} − λ`;
+    const A0=[a, b, c, d].map((v, i)=>({k:'m'+i, t:neg(v), cls:'num', row:'A'}));
+    const M=[a, b, c, d].map((v, i)=>({k:'m'+i, t:i%3===0 ? dg(v) : neg(v), cls:'num'+(i%3===0 ? ' gold' : ''), row:'m'}));
+    const eq={k:'eq', t:' = ', cls:'sgn'}, sp=poly([[1, 2], [-tr, 1], [ad, 0]], 'λ'), fin=poly([[1, 2], [-tr, 1], [dt, 0]], 'λ');
+    return [
+      {act:'line', toks:[...A0, {k:'li', t:' − λI', cls:'sgn'}], cap:'Notch λ off the diagonal.',
+        why:'det(A − λI) is a polynomial in λ whose roots are the eigenvalues. First take λ off each diagonal entry, then cross the blades.'},
+      {act:'notch', toks:M, cap:`Notch: ${dg(a)} and ${dg(d)}.`,
+        why:`λI has λ down its diagonal and 0 elsewhere, so only ${neg(a)} and ${neg(d)} lose a λ; ${neg(b)} and ${neg(c)} stay as they are.`},
+      {act:'slashG', slash:['g'], toks:[...M, eq, {k:'g', t:`(${dg(a)})(${dg(d)})`, cls:'num gold'}], cap:`Gold slash: (${dg(a)})(${dg(d)}).`,
+        why:`The gold blade cuts down the main diagonal: (${dg(a)}) times (${dg(d)}).`},
+      {act:'spread', slash:['g'], toks:[...M, eq, {k:'g', t:sp, cls:'num gold'}], cap:`Spread: ${sp}.`,
+        why:`λ times λ is λ², the λ terms add to −(${neg(a)} + ${P(d)})λ = ${poly([[-tr, 1]], 'λ')}, and ${neg(a)} × ${P(d)} = ${neg(ad)}.`},
+      {act:'slashR', slash:['g', 'r'], toks:[...M, eq, {k:'g', t:sp, cls:'num gold'}, {k:'mi', t:' − ', cls:'sgn redm'}, {k:'r', t:P(bc), cls:'num redm'}], cap:`Red slash: ${neg(b)} × ${P(c)} = ${neg(bc)}.`,
+        why:`The red blade cuts up the other diagonal: ${neg(c)} times ${neg(b)} is ${neg(bc)}. No λ sits there, so it comes off the end.`},
+      {act:'cleave', slash:['g', 'r'], toks:[...M, eq, {k:'g', t:fin, cls:'num gold'}], cap:`Cleave: ${fin}.`,
+        why:`${neg(ad)} − ${P(bc)} = ${neg(dt)}, which is det A. The λ term carries minus the trace, ${neg(tr)}.`},
+      {act:'blow', toks:[{k:'g', t:fin, cls:'num gold'}], plain:true, cap:'Rally, and strike home!', why:'That is the characteristic polynomial.'}
+    ];
+  },
   /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
      swaps x for the value, each term fuses into a number and they rally. */
   limitAt(s){
@@ -9628,14 +9681,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9855,7 +9908,22 @@ const Strike = {
       Sfx.play(392,.06,'square',.03);
       const el=st.querySelector('[data-k="sl"]');
       if(el) await this.anim(el, [{transform:'translate(0,0)'},{transform:'translate(8px,-6px) scale(.8)', opacity:.4}], {duration:240, easing:'ease-in'});
-    } else if(to.act==='burst'){
+    } else if(to.act==='blades'){
+      // both blades cross the matrix at once, and the guard's value lands
+      Sfx.play(523,.1,'square',.035);
+      const mx=st.querySelector('.skMx');
+      if(mx) for(const [pe, from] of [['::before', 'inset(0 100% 100% 0)'], ['::after', 'inset(100% 100% 0 0)']]){
+        try{ await this.anim(mx, [{clipPath:from},{clipPath:'inset(0 0 0 0)'}], {duration:220, easing:'ease-in', pseudoElement:pe}); }catch(e){}
+      }
+      const g=st.querySelector('[data-k="g"]');
+      if(g) this.impact(g, false);
+    } else if(to.act==='don' || to.act==='notch'){
+      // the lit entries turn about: a column puts on its disguise, or the diagonal loses a λ
+      Sfx.play(to.act==='don' ? 698 : 349,.1,'triangle',.04);
+      const lit=to.toks.filter(t=>/gold/.test(t.cls)).map(t=>st.querySelector(`[data-k="${t.k}"]`)).filter(Boolean);
+      await Promise.all(lit.map(el=>this.anim(el, [{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)', offset:.5},{transform:'rotateY(0deg)'}], {duration:300, easing:'ease-in-out'})));
+    } else if(to.act==='stack') Sfx.play(587,.1,'triangle',.04);
+    else if(to.act==='burst'){
       Sfx.bad();
       await this.anim(st, [{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'scale(1)'}], {duration:340, easing:'ease-out'});
     }
