@@ -1,22 +1,52 @@
 {
-  "change": "Strand trident",
+  "change": "One true strike from seasoned",
   "mutations": [
     {
-      "name": "no trident",
-      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
-      "replace": "${t.got===t.all?' ✓':''}</small>`;",
+      "name": "two strikes counted",
+      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
+      "replace": "if(!r || !r.learned || r.seasoned || r.c<2) continue;",
       "run": "verify"
     },
     {
-      "name": "trident on one seasoned",
-      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
-      "replace": "${t.got===t.all?(t.sea?' 🔱':' ✓'):''}</small>`;",
+      "name": "part strike missed",
+      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
+      "replace": "if(!r || !r.learned || r.seasoned || r.c<3) continue;",
       "run": "verify"
     },
     {
-      "name": "both marks",
-      "find": "${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;",
-      "replace": "${t.got===t.all?(t.sea===t.all?' ✓ 🔱':' ✓'):''}</small>`;",
+      "name": "unlearned counted",
+      "find": "if(!r || !r.learned || r.seasoned || r.c<=2) continue;",
+      "replace": "if(!r || r.seasoned || r.c<=2) continue;",
+      "run": "verify"
+    },
+    {
+      "name": "held named",
+      "find": "const names=r.names.filter(n=>!held.has(n)); if(names.length) return {k, names};",
+      "replace": "const names=r.names; if(names.length) return {k, names};",
+      "run": "verify"
+    },
+    {
+      "name": "last of the fight",
+      "find": "    for(const k of Object.keys(learned)){\n      const r=R.find(x=>x.k===k);",
+      "replace": "    for(const k of Object.keys(learned).reverse()){\n      const r=R.find(x=>x.k===k);",
+      "run": "verify"
+    },
+    {
+      "name": "crowds a new skill",
+      "find": "e=!w.length && !sz.length && this.edge(learned);",
+      "replace": "e=this.edge(learned);",
+      "run": "verify"
+    },
+    {
+      "name": "no practise",
+      "find": "onclick=\"Competency.practise('${e.k}')\">⚔️ Practise ${nm}</button>`",
+      "replace": "onclick=\"UI.go('s-tome')\">⚔️ Practise ${nm}</button>`",
+      "run": "verify"
+    },
+    {
+      "name": "null learned",
+      "find": "    if(!learned) return null;\n    const R=this.rows()",
+      "replace": "    const R=this.rows()",
       "run": "verify"
     }
   ]
