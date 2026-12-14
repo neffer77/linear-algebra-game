@@ -1,13 +1,13 @@
-{"change":"Castle Wall",
+{"change":"Exchange of Arms",
 "mutations":[
-{"name":"the room left is the share filled","find":"const fill=F(P, K), room=F(K-P, K), A=mul(mul(r, F(P)), room);","replace":"const fill=F(P, K), room=F(P, K), A=mul(mul(r, F(P)), room);","run":"verify"},
-{"name":"the rise drops the P","find":"const fill=F(P, K), room=F(K-P, K), A=mul(mul(r, F(P)), room);","replace":"const fill=F(P, K), room=F(K-P, K), A=mul(r, room);","run":"verify"},
-{"name":"the rate is read as a tenth too small","find":"r=F(Math.round(+rs*100), 100), eq=","replace":"r=F(Math.round(+rs*10), 100), eq=","run":"verify"},
-{"name":"the fastest rise forgets the room left","find":"const half=F(K, 2), A=mul(mul(r, half), F(1, 2));","replace":"const half=F(K, 2), A=mul(r, half);","run":"verify"},
-{"name":"the fastest rise sits at the wall","find":"const half=F(K, 2), A=mul(mul(r, half), F(1, 2));","replace":"const half=F(K, 1), A=mul(mul(r, half), F(1, 2));","run":"verify"},
-{"name":"the gap is turned upside down","find":"const A=F(K-P0, P0), lo=mul(A, F(1, E))","replace":"const A=F(P0, K-P0), lo=mul(A, F(1, E))","run":"verify"},
-{"name":"the gap grows instead of shrinking","find":"const A=F(K-P0, P0), lo=mul(A, F(1, E))","replace":"const A=F(K-P0, P0), lo=mul(A, F(E))","run":"verify"},
-{"name":"the climb forgets the 1","find":"den=F(lo[0]+lo[1], lo[1]), Pt=","replace":"den=F(lo[0], lo[1]), Pt=","run":"verify"},
-{"name":"the room beat is skipped","find":"{act:'capR', toks:tk(`1 − ${sh(fill)} = ${sh(room)}`)","replace":"{act:'capU', toks:tk(`1 − ${sh(fill)} = ${sh(room)}`)","run":"verify"},
-{"name":"the logistic riddle posts no wall","find":"      strike:st,\n","replace":"\n","run":"verify"}
+{"name":"v forgets to divide","find":"const {a}=s, E=`e${sup(a)}ˣ`, v=`(1/${a})${E}`,","replace":"const {a}=s, E=`e${sup(a)}ˣ`, v=`(1/1)${E}`,","run":"verify"},
+{"name":"the leftover divides only once","find":"w=`(1/${a*a})${E}`, tk=","replace":"w=`(1/${a})${E}`, tk=","run":"verify"},
+{"name":"the leftover multiplies","find":"w=`(1/${a*a})${E}`, tk=","replace":"w=`(${a})${E}`, tk=","run":"verify"},
+{"name":"the leftover is added","find":"toks:tk(`(1/${a})x${E} − ${w} + C`, 'num gold')","replace":"toks:tk(`(1/${a})x${E} + ${w} + C`, 'num gold')","run":"verify"},
+{"name":"the + C is lost","find":"toks:tk(`(1/${a})x${E} − ${w} + C`, 'num gold')","replace":"toks:tk(`(1/${a})x${E} − ${w}`, 'num gold')","run":"verify"},
+{"name":"uv drops the x","find":"{act:'partX', toks:tk(`(1/${a})x${E} − ∫ ${v} dx`)","replace":"{act:'partX', toks:tk(`(1/${a})${E} − ∫ ${v} dx`)","run":"verify"},
+{"name":"u is the exponential","find":"{act:'partU', toks:tk('u = x, du = dx')","replace":"{act:'partU', toks:tk(`u = ${E}, du = dx`)","run":"verify"},
+{"name":"the exchange and the forge swap","find":"{act:'partX', toks:tk(","replace":"{act:'partF', toks:tk(","run":"verify"},
+{"name":"the forge caption shows v","find":"cap:`Forge the leftover: ${w}.`","replace":"cap:`Forge the leftover: ${v}.`","run":"verify"},
+{"name":"by parts posts no exchange","find":"    strike:{kind:'parts', a},   // the exchange of arms\n","replace":"","run":"verify"}
 ]}
