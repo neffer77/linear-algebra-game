@@ -1,64 +1,64 @@
 {
-  "change": "Two Roads",
+  "change": "The Volley",
   "mutations": [
     {
-      "name": "the roads go missing",
-      "find": "    strike:{kind:'cm', m, n, pp, qq},   // the two roads",
-      "replace": "    strike:null,   // the two roads",
+      "name": "the volley goes missing",
+      "find": "      strike:{kind:'qf', A, x},   // the volley",
+      "replace": "      strike:null,   // the volley",
       "run": "verify"
     },
     {
-      "name": "only the x road is added",
-      "find": "{act:'blow', toks:tk(tp(K, K-1), 'num gold'), plain:true, cap:'Both roads ridden",
-      "replace": "{act:'blow', toks:tk(tp(m*pp, K-1), 'num gold'), plain:true, cap:'Both roads ridden",
+      "name": "each pair looses once",
+      "find": "const full=dg+2*cr, g=gcd(full, 2), top=full/g, bot=2/g;",
+      "replace": "const full=dg+cr, g=gcd(full, 2), top=full/g, bot=2/g;",
       "run": "verify"
     },
     {
-      "name": "the x partial forgets its power",
-      "find": "zx=mono(m, m-1, n), zy=",
-      "replace": "zx=mono(1, m-1, n), zy=",
+      "name": "the diagonal is not squared",
+      "find": "dg+=A[i][i]*x[i]*x[i]; dt.push(",
+      "replace": "dg+=A[i][i]*x[i]; dt.push(",
       "run": "verify"
     },
     {
-      "name": "the y partial keeps its power",
-      "find": "zy=mono(n, m, n-1), X=",
-      "replace": "zy=mono(n, m, n), X=",
+      "name": "the half is left off",
+      "find": "const full=dg+2*cr, g=gcd(full, 2), top=full/g, bot=2/g;\n    return [\n      {act:'line', toks:tk(`Q = ½",
+      "replace": "const full=dg+2*cr, g=1, top=full, bot=1;\n    return [\n      {act:'line', toks:tk(`Q = ½",
       "run": "verify"
     },
     {
-      "name": "dx/dt is left as x",
-      "find": "= ${zx}·${tp(pp, pp-1)} = ${sx}`)",
-      "replace": "= ${zx}·${tp(1, pp)} = ${sx}`)",
+      "name": "a pair's sign is turned",
+      "find": "cr+=A[i][j]*x[i]*x[j]; ct.push(",
+      "replace": "cr-=A[i][j]*x[i]*x[j]; ct.push(",
       "run": "verify"
     },
     {
-      "name": "the x share drops its power",
-      "find": "sx=tp(m*pp, K-1), sy=",
-      "replace": "sx=tp(m, K-1), sy=",
+      "name": "the pairs beat shows them once",
+      "find": "{act:'qfC', toks:tk(`${ct.join(' + ')} = ${neg(2*cr)}`)",
+      "replace": "{act:'qfC', toks:tk(`${ct.join(' + ')} = ${neg(cr)}`)",
       "run": "verify"
     },
     {
-      "name": "the roads multiply",
-      "find": "{act:'cmA', toks:tk(`${sx} + ${sy}`)",
-      "replace": "{act:'cmA', toks:tk(`${sx} · ${sy}`)",
+      "name": "a pair term drops its 2",
+      "find": "ct.push(`2·${P(A[i][j])}·${P(x[i])}·${P(x[j])}`)",
+      "replace": "ct.push(`${P(A[i][j])}·${P(x[i])}·${P(x[j])}`)",
       "run": "verify"
     },
     {
-      "name": "the y caption rides the x road",
-      "find": "cap:`Ride the y road: ${sy}.`,",
-      "replace": "cap:`Ride the y road: ${sx}.`,",
+      "name": "the halve caption reads the diagonal",
+      "find": "cap:`xᵀAx = ${neg(full)}; Q keeps half.`,",
+      "replace": "cap:`xᵀAx = ${neg(dg)}; Q keeps half.`,",
       "run": "verify"
     },
     {
-      "name": "the blow's why names another z",
-      "find": "why:`That is dz/dt, how fast z = ${Z} changes as t moves.`}",
-      "replace": "why:`That is dz/dt, how fast z = xy changes as t moves.`}",
+      "name": "the diagonal caption reads the pairs",
+      "find": "cap:`The diagonal looses: ${neg(dg)}.`,",
+      "replace": "cap:`The diagonal looses: ${neg(2*cr)}.`,",
       "run": "verify"
     },
     {
-      "name": "the roads are dispatched as the shield",
-      "find": "s.kind==='cm' ? this.twoRoads(s)",
-      "replace": "s.kind==='cm' ? this.hillShield(s)",
+      "name": "the volley is dispatched as the roads",
+      "find": "s.kind==='qf' ? this.volley(s)",
+      "replace": "s.kind==='qf' ? this.twoRoads(s)",
       "run": "verify"
     }
   ]
