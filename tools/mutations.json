@@ -1,63 +1,63 @@
 {
-  "change": "Matched Ranks: 2×2 systems come alive",
+  "change": "Two Riders: linear independence comes alive",
   "mutations": [
     {
-      "name": "x by Cramer wrong",
-      "find": "D=a*e-b*c, x=(p*e-b*q)/D, y=(a*q-c*p)/D;",
-      "replace": "D=a*e-b*c, x=(p*e+b*q)/D, y=(a*q-c*p)/D;",
+      "name": "det adds",
+      "find": "const {c1:[a, b], c2:[c, d]}=s, det=a*d-c*b,",
+      "replace": "const {c1:[a, b], c2:[c, d]}=s, det=a*d+c*b,",
       "run": "verify"
     },
     {
-      "name": "y sign",
-      "find": "D=a*e-b*c, x=(p*e-b*q)/D, y=(a*q-c*p)/D;",
-      "replace": "D=a*e-b*c, x=(p*e-b*q)/D, y=(c*p-a*q)/D;",
+      "name": "det diagonal swapped",
+      "find": "const {c1:[a, b], c2:[c, d]}=s, det=a*d-c*b,",
+      "replace": "const {c1:[a, b], c2:[c, d]}=s, det=a*b-c*d,",
       "run": "verify"
     },
     {
-      "name": "first case adds",
-      "find": "const k=c/a; cy=e-k*b; r=q-k*p;\n      how=k===1 ? 'Take",
-      "replace": "const k=c/a; cy=e+k*b; r=q-k*p;\n      how=k===1 ? 'Take",
+      "name": "follower upside down",
+      "find": "kk=[c/g, a/g]",
+      "replace": "kk=[a/g, c/g]",
       "run": "verify"
     },
     {
-      "name": "second case rhs",
-      "find": "const k=a/c; cy=b-k*e; r=p-k*q;\n      how=`${k>0 ? 'Take'",
-      "replace": "const k=a/c; cy=b-k*e; r=p-q;\n      how=`${k>0 ? 'Take'",
+      "name": "sign of k lost",
+      "find": "g=gcd(c, a)*(a<0 ? -1 : 1), kk",
+      "replace": "g=gcd(c, a), kk",
       "run": "verify"
     },
     {
-      "name": "cross case rhs",
-      "find": "else { cy=c*b-a*e; r=c*p-a*q; how=`Scale",
-      "replace": "else { cy=c*b-a*e; r=a*p-c*q; how=`Scale",
+      "name": "always free",
+      "find": "free=det!==0;\n    return [\n      {act:'line', toks:[tk(`col 1",
+      "replace": "free=true;\n    return [\n      {act:'line', toks:[tk(`col 1",
       "run": "verify"
     },
     {
-      "name": "carry sign",
-      "find": "toks:[tk(`y = ${neg(y)},  ${poly([[a, 1]], 'x')} ${by<0 ? '−' : '+'} ${Math.abs(by)}",
-      "replace": "toks:[tk(`y = ${neg(y)},  ${poly([[a, 1]], 'x')} ${by<0 ? '+' : '−'} ${Math.abs(by)}",
+      "name": "det shown with b and c swapped",
+      "find": "tk(`det = ${neg(a)} × ${P(d)} − ${P(c)} × ${P(b)} = ${neg(det)}`, 'ld')",
+      "replace": "tk(`det = ${neg(a)} × ${P(d)} − ${P(b)} × ${P(c)} = ${neg(det)}`, 'ld')",
       "run": "verify"
     },
     {
-      "name": "blow swaps",
-      "find": "toks:[tk(`x = ${neg(x)}, y = ${neg(y)}`, 'mr', 'num gold')]",
-      "replace": "toks:[tk(`x = ${neg(y)}, y = ${neg(x)}`, 'mr', 'num gold')]",
+      "name": "follower line drops minus",
+      "find": "col 2 = ${k==='1' ? '' : k==='−1' ? '−' : k+' × '}col 1",
+      "replace": "col 2 = ${k==='1' || k==='−1' ? '' : k+' × '}col 1",
       "run": "verify"
     },
     {
-      "name": "caption x",
-      "find": "cap:`Carry y back: x = ${neg(x)}.`",
-      "replace": "cap:`Carry y back: x = ${neg(-x)}.`",
+      "name": "wrong caption",
+      "find": "cap:free ? 'Two ways, strike home!' : 'One way only, strike home!'",
+      "replace": "cap:free ? 'One way only, strike home!' : 'Two ways, strike home!'",
       "run": "verify"
     },
     {
-      "name": "second row shown wrong",
-      "find": "toks:[tk(`${row(a, b, p)},  ${row(c, e, q)}`)]",
-      "replace": "toks:[tk(`${row(a, b, p)},  ${row(c, e, p)}`)]",
+      "name": "kind label",
+      "find": "li:'🐎 Two Riders'",
+      "replace": "li:'🐎 Two Horses'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='sys2' ? this.matchedRanks(s) : ",
+      "find": "s.kind==='li' ? this.twoRiders(s) : ",
       "replace": "",
       "run": "verify"
     }
