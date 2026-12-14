@@ -66,7 +66,7 @@ module.exports = {
     let r = await look(t);
     t.ok('a right answer opens the strike under the verdict', r.there && !r.still, JSON.stringify(r));
     t.eq('it starts on the riddle lined up', [r.label, r.n, r.cap, r.go], ['6x² + 3x', '1 of 4', 'Line up the terms.', 'Strike ▶']);
-    t.eq('with the bare x\'s hidden 1s drawn faint', r.ghosts, 2);
+    t.eq('with the bare x\'s hidden power of 1 drawn faint', r.ghosts, 1);
     t.ok('and it fits the phone, with Continue ready', r.fits && r.wide && r.cont, JSON.stringify(r));
 
     const why = await t.ev(() => {
