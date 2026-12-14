@@ -5100,6 +5100,22 @@ const skillBookNotes = (() => {
   Game.s.topicStats = { powerRule: { seen: 1, c: 4 } };
   { const wh = B.wonHtml({ powerRule: { fresh: true, c0: 0 } }); want(wh.indexOf('New knight skill:') > 0 && wh.indexOf('Seasoned:') > wh.indexOf('New knight skill:') && wh.includes('replay them in the Tome'), 'seasoned', 'a skill learned and seasoned in one fight is not named on both lines'); }
   if (pair) { Game.s.topicStats = { [pair[0]]: { seen: 6, c: 5 }, [pair[1]]: { seen: 5, c: 4 } }; want(B.seasoned({ [pair[1]]: { c0: 2 } }).length === 0, 'seasoned', `${pair[1]} names a skill seasoned already through ${pair[0]}`); }
+  // on the edge: a fight that won nothing new but left a skill one true strike from seasoned says so, with a way to practise it
+  { const nm = labels.powerRule || 'powerRule', E = `<div class="skWon" id="skWon"><div id="skEdge">⚡ <b>One true strike from seasoned:</b> ${KINDS.power}, on ${nm}.</div><button class="lrnGo" id="skEdgeGo" onclick="Competency.practise('powerRule')">⚔️ Practise ${nm}</button></div>`;
+    for (const [c, on] of [[3, true], [2.5, true], [2.01, true], [2, false], [1, false], [0, false]]) {
+      Game.s = { topicStats: { powerRule: { seen: 4, c } } };
+      want(B.wonHtml({ powerRule: { from: 0.5, fresh: false, c0: c } }) === (on ? E : ''), 'edge', `a fight leaving the power rule on ${c} true strikes ${on ? 'does not say it is one from seasoned' : 'says it is one from seasoned'}`);
+    }
+    Game.s = { topicStats: { powerRule: { seen: 4, c: 3 } } };
+    want(B.edge(null) === null && B.edge({}) === null && B.wonHtml({}) === '', 'edge', 'a fight that struck nothing is said to stand on the edge');
+    Game.s = { topicStats: { powerRule: { seen: 0, c: 3 } } };
+    want(B.wonHtml({ powerRule: { fresh: false } }) === '', 'edge', 'a skill not learned is said one strike from seasoned');
+    Game.s = { topicStats: { powerRule: { seen: 4, c: 3 }, vecAdd: { seen: 1, c: 1 } } };
+    { const wh = B.wonHtml({ powerRule: { fresh: false, c0: 3 }, vecAdd: { fresh: true } }); want(wh.includes('New knight skill') && !wh.includes('skEdge'), 'edge', 'the edge line crowds a card that names a new skill'); }
+    Game.s = { topicStats: { powerRule: { seen: 4, c: 2 }, vecAdd: { seen: 4, c: 3 }, dot: { seen: 4, c: 3 } } };
+    want(B.edge({ powerRule: {}, dot: {}, vecAdd: {} }).k === 'dot' && B.edge({ vecAdd: {}, dot: {} }).k === 'vecAdd', 'edge', 'the edge is not the first such topic of the fight');
+    if (pair) { Game.s = { topicStats: { [pair[0]]: { seen: 6, c: 5 }, [pair[1]]: { seen: 5, c: 3 } } }; want(B.edge({ [pair[1]]: {} }) === null, 'edge', `${pair[1]} is said one from seasoned with its skill seasoned already through ${pair[0]}`); }
+  }
   // the Training Grounds say a skill seasoned under the answer that seasons it, less one seasoned already
   Game.s = { topicStats: { powerRule: { seen: 5, c: 4 } } };
   want(B.seasonNote('powerRule', 3) === `<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: ${KINDS.power}.</b> In a fight it now opens on the final blow.</div>`, 'train', 'the yard does not say a skill seasoned');

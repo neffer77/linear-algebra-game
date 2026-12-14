@@ -14439,13 +14439,30 @@ const SkillBook = {
     if(typeof Sfx!=='undefined') Sfx.milestone();
     return \`<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: \${n.join(', ')}.</b> In a fight it now opens on the final blow.</div>\`;
   },
+  /* On the edge. A fight that learned and seasoned nothing new, but struck
+     a topic whose skill now stands one true strike from seasoned, says so on
+     the victory card with a way to practise it, so the near miss is the next
+     goal. The first such topic of the fight, its skills less any seasoned
+     already through another topic. Read off the topic records. */
+  edge(learned){
+    if(!learned) return null;
+    const R=this.rows().flatMap(x=>x.rows), held=new Set(R.filter(r=>r.seasoned).flatMap(r=>r.names));
+    for(const k of Object.keys(learned)){
+      const r=R.find(x=>x.k===k); if(!r || !r.learned || r.seasoned || r.c<=2) continue;
+      const names=r.names.filter(n=>!held.has(n)); if(names.length) return {k, names};
+    }
+    return null;
+  },
   wonHtml(learned){
-    const w=this.won(learned), sz=this.seasoned(learned); if(!w.length && !sz.length) return '';
-    const t=this.tally(), n=w.length+sz.length;
-    return \`<div class="skWon" id="skWon">\`+
-      (w.length ? \`<div>⚔️ <b>New knight skill\${w.length>1?'s':''}:</b> \${w.join(', ')}</div>\` : '')+
-      (sz.length ? \`<div id="skSeasoned">⚡ <b>Seasoned:</b> \${sz.join(', ')}. \${sz.length>1?'They now open':'It now opens'} on the final blow.</div>\` : '')+
-      \`<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">\${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned\`:''} · replay \${n>1?'them':'it'} in the Tome</button></div>\`;
+    const w=this.won(learned), sz=this.seasoned(learned), e=!w.length && !sz.length && this.edge(learned);
+    if(!w.length && !sz.length && !e) return '';
+    const t=this.tally(), n=w.length+sz.length, nm=e && (TOPIC_LABEL[e.k]||e.k);
+    return \`<div class="skWon" id="skWon">\`+(e
+      ? \`<div id="skEdge">⚡ <b>One true strike from seasoned:</b> \${e.names.join(', ')}, on \${nm}.</div>\`+
+        \`<button class="lrnGo" id="skEdgeGo" onclick="Competency.practise('\${e.k}')">⚔️ Practise \${nm}</button>\`
+      : (w.length ? \`<div>⚔️ <b>New knight skill\${w.length>1?'s':''}:</b> \${w.join(', ')}</div>\` : '')+
+        (sz.length ? \`<div id="skSeasoned">⚡ <b>Seasoned:</b> \${sz.join(', ')}. \${sz.length>1?'They now open':'It now opens'} on the final blow.</div>\` : '')+
+        \`<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">\${t.got} of \${t.all} learned\${t.sea?\`, \${t.sea} seasoned\`:''} · replay \${n>1?'them':'it'} in the Tome</button>\`)+\`</div>\`;
   },
   /* Skill Trial. Five learned skills, picked at random with no skill twice,
      each played as Call the moves one after another, and the moves called

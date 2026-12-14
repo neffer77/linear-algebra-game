@@ -606,6 +606,7 @@ const SUITES = [
   require('./play/tomefold'),    // the Tome folds its workshop cards
   require('./play/skillbook'),   // the Tome counts and replays the knight skills
   require('./play/trainseason'),   // the Tome's practise button leads to the answer that seasons a skill, said under it
+  require('./play/skilledge'),   // a fight that leaves a skill one true strike short says so on the card, with a way to practise it
   require('./play/skillcall'),   // a Tome replay played as a quiz: call each move
   require('./play/skilltitles'),   // three titles for the knight skills
   require('./play/titleway'),    // each locked title says how far off it is
