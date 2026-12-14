@@ -15,7 +15,8 @@
  * a trace as the Torch Line, a dot product as Paired Duels, a vector sum as
  * the March, a length as Squared Shields, a transpose as the Mirror Ward, a unit vector
  * as the Temper, a 3×3 determinant as the Fallen Guard, a projection as the Sun Shadow and a
- * cross product as Crossed Blades in three, and a linear combination as the Banner March.
+ * cross product as Crossed Blades in three, a linear combination as the Banner March, a
+ * polynomial's limit as the Siege by Disguise and f″ as the Double Strike.
  * Nothing new is saved.
  */
 'use strict';
@@ -152,7 +153,7 @@ module.exports = {
       seen.push(await t.ev(() => ({ label: document.getElementById('skStage').getAttribute('aria-label'), cap: document.getElementById('skCap').textContent, go: document.getElementById('skGo').textContent })));
     }
     const cloak = seen[at.n - 4], fuse = seen[at.n - 3], end = seen[at.n - 2];
-    t.ok('the cloak dresses x as the number', cloak && cloak.label.includes('·(' + String(at.at).replace('-', '−') + ')') && cloak.cap.startsWith('Cloak x as'), JSON.stringify(seen));
+    t.ok('the cloak dresses x as the number', cloak && cloak.label.includes('(' + String(at.at).replace('-', '−') + ')') && cloak.cap.startsWith('Cloak x as'), JSON.stringify(seen));
     t.ok('the terms fuse into numbers', fuse && !/x|·/.test(fuse.label) && fuse.cap === 'Each term fuses into a number.', JSON.stringify(fuse));
     t.ok('and the sum is the answer, thrown at the foe', end && end.label === at.a && end.go === 'Again ↺', JSON.stringify(end));
 
@@ -513,7 +514,15 @@ module.exports = {
       ['proj', 'Sun Shadow, its length', 'Reach ▶', ({ u, v, n }) => {
         const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], g = (p, q) => q ? g(q, p % q) : Math.abs(p), f = g(dp, n), ans = n / f === 1 ? nm(dp / f) : `${nm(dp / f)}/${n / f}`;
         return [`${V(u)} onto ${V(v)}`, [`${nm(dp)}/?`, `${nm(dp)}/${n}`, ...(f > 1 ? [ans] : []), ans]];
-      }, 'u reaches along v and the reach is shared out over the length of v']]) {
+      }, 'u reaches along v and the reach is shared out over the length of v'],
+      ['limPoly', 'Siege, by Disguise', 'Cloak ▶', ({ t: T, a }) => {
+        const live = T.filter(x => x[0] !== 0), sup = p => '⁰¹²³⁴⁵⁶⁷⁸⁹'[p], A = nm(a);
+        const term = (j, c, body) => (j === 0 ? (c < 0 ? '−' : '') : (c < 0 ? ' − ' : ' + ')) + body;
+        const line = live.map(([c, p], j) => term(j, c, p === 0 ? String(Math.abs(c)) : (Math.abs(c) === 1 ? '' : Math.abs(c)) + 'x' + (p === 1 ? '' : sup(p)))).join('');
+        const cloak = live.map(([c, p], j) => term(j, c, p === 0 ? String(Math.abs(c)) : (Math.abs(c) === 1 ? '' : Math.abs(c) + '·') + `(${A})` + (p === 1 ? '' : sup(p)))).join('');
+        const vals = live.map(([c, p]) => c * Math.pow(a, p)), fused = vals.map((w, j) => term(j, w, String(Math.abs(w)))).join('');
+        return [line, [cloak, fused, nm(vals.reduce((u, w) => u + w, 0))]];
+      }, 'x is cloaked as the gate\'s value, each term fuses into a number and they rally']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
@@ -536,6 +545,27 @@ module.exports = {
       await t.ev(() => document.getElementById('contBtn').click());
       await sleep(700);
     }
+
+    // f″: the Exponent Strike plays through f, f′ stands, and every term is struck again
+    const dbl = await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      const q = buildQuestion('secondDeriv', 1);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+      return { head: (document.querySelector('#strike .skTop') || {}).textContent || '', acts: (Strike.run || { B: [] }).B.map(b => b.act), a: q.a.replace(/<[^>]+>/g, '') };
+    });
+    await sleep(300);
+    t.ok('a second derivative plays as the Double Strike', dbl.head.includes('Double Strike') && dbl.acts.filter(x => x === 'again').length === 1 && dbl.acts[dbl.acts.length - 1] === 'blow', JSON.stringify(dbl));
+    const dblSeen = [];
+    for (let i = 1; i < dbl.acts.length; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      dblSeen.push(await t.ev(() => ({ label: document.getElementById('skStage').getAttribute('aria-label'), cap: document.getElementById('skCap').textContent })));
+    }
+    const again = dblSeen[dbl.acts.indexOf('again') - 1] || {};
+    t.ok('f′ stands before the second strike, and the blow lands f″', again.cap === 'f′ stands. Strike again.' && !/x⁴/.test(again.label) && (dblSeen[dblSeen.length - 1] || {}).label === dbl.a, JSON.stringify(dblSeen));
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
 
     const other = await t.ev(() => {
       Battle.answered = false; Battle.lesson = null; Battle.rite = null;

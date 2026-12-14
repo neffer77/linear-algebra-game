@@ -3035,6 +3035,7 @@ limPoly(){
   return {topic:'Limit by Substitution',
     q:\`lim<sub>x→\${neg(a)}</sub> ( \${poly(t)} ) = ?\`,
     a:neg(s),
+    strike:{kind:'limp', t, a},   // the siege, opened by the disguise
     fig:{kind:'curve', f:{poly:t}, lo:a-2.5, hi:a+2.5, pts:[[a]],
       caption:'A polynomial has no gaps, so the limit is just the value there.'},
     d:[[neg(evalPoly(dPoly(t),a)),'that evaluates the derivative — a limit of a continuous function is plain substitution'],
@@ -3402,6 +3403,7 @@ secondDeriv(){
   return {topic:'Second Derivative',
     q:\`f(x) = \${poly(t)}<br>f″(x) = ?\`,
     a:poly(d2),
+    strike:{kind:'power2', t},   // the double strike
     d:[[poly(d1),'that is the first derivative — differentiate once more'],
        [poly(dPoly(d2)),'that is the third derivative — one differentiation too many'],
        [poly(t),'that is the original function, undifferentiated'],
@@ -8803,7 +8805,7 @@ const Strike = {
       if(x.p===0){ out.push({k:x.id+'c', t:String(a), cls:'num'}); return; }
       if(a!==1) out.push({k:x.id+'c', t:String(a), cls:'num'});
       else if(ghosts) out.push({k:x.id+'c', t:'1', cls:'num ghost'});
-      out.push({k:x.id+'x', t:x.v ? '·'+x.v : 'x', cls:'var'});   // x, or the value cloaked in its place
+      out.push({k:x.id+'x', t:x.v ? (a!==1 || ghosts ? '·' : '')+x.v : 'x', cls:'var'});   // x, or the value cloaked in its place (a bare 1 in front reads as nothing)
       if(x.p>=2) out.push({k:x.id+'e', t:sup(x.p), cls:'pow'});
       else if(ghosts) out.push({k:x.id+'e', t:'¹', cls:'pow ghost'});
     });
@@ -8834,6 +8836,13 @@ const Strike = {
     const B=[], now=()=>line.map(x=>({...x}));
     B.push({act:'line', line:now(), cap:'Line up the terms.',
       why:'The slope of a sum is the sum of the slopes, so each term takes its own strike. A bare x hides a power of 1, drawn faint.'});
+    this.strikeAll(line, B);
+    B.push({act:'blow', line:now(), plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'});
+    return B;
+  },
+  // one strike or banishing per term of the line, in the order written, each beat showing the whole line as it stands
+  strikeAll(line, B){
+    const now=()=>line.map(x=>({...x}));
     for(const id of line.map(x=>x.id)){
       const i=line.findIndex(x=>x.id===id), c=line[i].c, n=line[i].p;
       if(n===0){
@@ -8849,8 +8858,32 @@ const Strike = {
           ? \`\${lin(c,'x')} is \${lin(c,'x¹')}. The 1 comes down, 1 × \${neg(c)} = \${neg(c)}, and the power drops to 0. x⁰ is 1, so \${neg(c)} is left: a straight line's slope is the number in front of x.\`
           : \`The power rule: the slope of c·xⁿ is n·c·xⁿ⁻¹. The \${n} comes down as a factor, \${n} × \${neg(c)} = \${neg(c*n)}, and the power drops from \${n} to \${n-1}.\`});
     }
-    B.push({act:'blow', line:now(), plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'});
+  },
+  /* f″ as the Double Strike: the Exponent Strike plays through f to leave f′,
+     then f′ stands and every term is struck again. */
+  double(s){
+    const B=this.beats(s.t); B.pop();
+    const line=B[B.length-1].line.map(x=>({...x}));
+    B.push({act:'again', line:line.map(x=>({...x})), cap:'f′ stands. Strike again.',
+      why:'The second derivative is the slope of the slope: f′(x) is differentiated once more, term by term, with the same strike.'});
+    this.strikeAll(line, B);
+    B.push({act:'blow', line:line.map(x=>({...x})), plain:true, cap:'Rally, and strike home!', why:'What is left is the second derivative.'});
     return B;
+  },
+  /* A polynomial's limit as the Disguise: no gap to besiege, so the cloak
+     swaps x for the value, each term fuses into a number and they rally. */
+  limitAt(s){
+    const {t, a}=s, d=t.filter(([c])=>c!==0).map(([c, p], i)=>({id:'k'+i, c, p})), v='('+neg(a)+')', at=neg(a);
+    const vals=d.map(x=>x.c*Math.pow(a, x.p)), sum=vals.reduce((u, w)=>u+w, 0);
+    return [
+      {act:'line', line:d.map(x=>({...x})), cap:\`Lay siege: x closes in on \${at}.\`,
+        why:\`A polynomial has no gaps or jumps, so as x closes in on \${at} its values close in on its value at \${at}. The gate opens to plain substitution.\`},
+      {act:'cloak', line:d.map(x=>x.p ? {...x, v} : {...x}), cap:\`Cloak x as \${at}.\`,
+        why:\`Put \${at} in every place x stands. Brackets keep a negative value whole when it is squared.\`},
+      {act:'fuse', line:d.map((x, i)=>({id:x.id, c:vals[i], p:0})), cap:'Each term fuses into a number.',
+        why:d.map((x, i)=>x.p ? \`\${lin(x.c, 'x'+supP(x.p))} at \${at} is \${neg(x.c)} × \${v}\${x.p>1 ? sup(x.p) : ''} = \${neg(vals[i])}\` : \`\${neg(x.c)} stays \${neg(x.c)}\`).join(', ')+'.'},
+      {act:'blow', line:[{id:'sum', c:sum, p:0}], plain:true, cap:'Rally, and strike home!', why:\`Added up: \${neg(sum)}. The siege holds at that value.\`}
+    ];
   },
   /* f′(a): the strikes give f′(x), then the Disguise. A cloak drops over each
      x and lifts off the value in its place, each term fuses into one number,
@@ -9384,14 +9417,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9551,6 +9584,11 @@ const Strike = {
       const j=(to.at+1)%3, l=(to.at+2)%3;
       await this.lunge(st.querySelector(\`[data-k="u\${j}"]\`), st.querySelector(\`[data-k="v\${l}"]\`), true);
       await this.lunge(st.querySelector(\`[data-k="u\${l}"]\`), st.querySelector(\`[data-k="v\${j}"]\`), false);
+    }
+    else if(to.act==='again'){
+      // the blade comes round for a second notch
+      Sfx.play(659,.08,'square',.035);
+      await Promise.all([...st.querySelectorAll('.tok')].map(el=>this.anim(el, [{transform:'translateX(0)'},{transform:'translateX(-6px)', offset:.3},{transform:'translateX(0)'}], {duration:220, easing:'ease-out'})));
     }
     else if(to.act==='lock') Sfx.play(to.toks.some(k=>k.k==='ra' && /gold/.test(k.cls)) ? 880 : 220,.14,'triangle',.04);
     else if(to.act==='swing'){
