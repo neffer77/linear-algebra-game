@@ -1,63 +1,63 @@
 {
-  "change": "Sound the Retreat: the 2×2 inverse comes alive",
+  "change": "Diagonal Watch: triangular eigenvalues come alive",
   "mutations": [
     {
-      "name": "no swap",
-      "find": "{act:'ivS', toks:mx([d, b, c, a], [0, 3])",
-      "replace": "{act:'ivS', toks:mx([a, b, c, d], [0, 3])",
+      "name": "lambda added",
+      "find": "f=l=>`(${neg(l)} − λ)`;",
+      "replace": "f=l=>`(${neg(l)} + λ)`;",
       "run": "verify"
     },
     {
-      "name": "flip forgets b",
-      "find": "{act:'ivF', toks:mx([d, -b, -c, a], [1, 2])",
-      "replace": "{act:'ivF', toks:mx([d, b, -c, a], [1, 2])",
+      "name": "b counted",
+      "find": "toks:[tk(`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·0`, 'dL')]",
+      "replace": "toks:[tk(`det(A − λI) = ${f(l1)}${f(l2)} − ${b}·1`, 'dL')]",
       "run": "verify"
     },
     {
-      "name": "blow unswapped",
-      "find": "toks:[...mx([d, -b, -c, a], [0, 1, 2, 3]), {k:'dv'",
-      "replace": "toks:[...mx([a, -b, -c, d], [0, 1, 2, 3]), {k:'dv'",
+      "name": "first root flipped",
+      "find": "toks:[tk(`${neg(l1)} − λ = 0,  λ = ${neg(l1)}`, 'dA')]",
+      "replace": "toks:[tk(`${neg(l1)} − λ = 0,  λ = ${neg(-l1)}`, 'dA')]",
       "run": "verify"
     },
     {
-      "name": "divide by minus det",
-      "find": "{k:'dv', t:` ÷ ${P(det)}`",
-      "replace": "{k:'dv', t:` ÷ ${P(-det)}`",
+      "name": "second root is first",
+      "find": "toks:[tk(`${neg(l2)} − λ = 0,  λ = ${neg(l2)}`, 'dB')]",
+      "replace": "toks:[tk(`${neg(l2)} − λ = 0,  λ = ${neg(l1)}`, 'dB')]",
       "run": "verify"
     },
     {
-      "name": "det adds",
-      "find": "t:`det = ${P(a)}·${P(d)} − ${P(b)}·${P(c)} = ${neg(det)}`",
-      "replace": "t:`det = ${P(a)}·${P(d)} + ${P(b)}·${P(c)} = ${neg(det)}`",
+      "name": "blow unsorted",
+      "find": "toks:[tk(`${neg(lo)} and ${neg(hi)}`, 'dw', 'num gold')]",
+      "replace": "toks:[tk(`${neg(l1)} and ${neg(l2)}`, 'dw', 'num gold')]",
       "run": "verify"
     },
     {
-      "name": "weigh caption",
-      "find": "cap:`Weigh it: det = ${neg(det)}.`",
-      "replace": "cap:`Weigh it: det = ${neg(a+d)}.`",
+      "name": "matrix below diagonal",
+      "find": "toks:[l1, b, 0, l2].map(",
+      "replace": "toks:[l1, 0, b, l2].map(",
       "run": "verify"
     },
     {
-      "name": "swap caption",
-      "find": "cap:`Swap the diagonal: ${neg(a)} and ${neg(d)}.`",
-      "replace": "cap:`Swap the diagonal: ${neg(b)} and ${neg(c)}.`",
+      "name": "falls caption",
+      "find": "cap:`The ${b} meets a 0 and falls.`",
+      "replace": "cap:`The ${b+1} meets a 0 and falls.`",
       "run": "verify"
     },
     {
-      "name": "strike det wrong",
-      "find": "strike:{kind:'inv', m:A, det}",
-      "replace": "strike:{kind:'inv', m:A, det:-det}",
+      "name": "guard caption",
+      "find": "cap:`First guard stands: λ = ${neg(l1)}.`",
+      "replace": "cap:`First guard stands: λ = ${neg(l2)}.`",
       "run": "verify"
     },
     {
       "name": "kind label",
-      "find": "inv:'🔁 Sound the Retreat'",
-      "replace": "inv:'🔁 The Retreat'",
+      "find": "eig2:'⚓ Diagonal Watch'",
+      "replace": "eig2:'⚓ The Watch'",
       "run": "verify"
     },
     {
       "name": "dispatch wrong",
-      "find": "s.kind==='inv' ? this.retreat(s) : ",
+      "find": "s.kind==='eig2' ? this.diagonalWatch(s) : ",
       "replace": "",
       "run": "verify"
     }
