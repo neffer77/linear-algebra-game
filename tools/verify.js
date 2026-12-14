@@ -9856,6 +9856,7 @@ const arenaBoonNotes = (() => {
       want(ArenaBoon.pairWith(B('Leech'), ['Momentum'], []) === P[2] && ArenaBoon.pairWith(B('Vigour'), ['Bulwark', 'Bulwark'], []) === P[1] && ArenaBoon.pairWith(B('Tempo'), ['Avarice'], ['Keen Edge']) === P[3], 'pair each', 'a pair not made');
       want(ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []) === '<span class="small arenaPair" style="font-weight:400;color:#c9a7ff"><br>🔗 With your ⚔️ Whetstone: 🗡️ Keen Edge, +8% critical chance</span>' && ArenaBoon.pairHtml(B('Fury'), [], []) === '', 'pair said', ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []));
       want(ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []).includes('🔗 With your 🦇 Leech: 🌙 Bloodtide, Leech heals 2% more'), 'pair said back', ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []));
+      want(ArenaBoon.pairHtml(B('Whetstone'), ['Fury'], []).includes('🔗 With your 🔥 Fury: 🗡️ Keen Edge, +8% critical chance'), 'pair said first', ArenaBoon.pairHtml(B('Whetstone'), ['Fury'], []));
       want(ArenaBoon.pairsLine([]) === '' && ArenaBoon.pairsLine(undefined) === '' && ArenaBoon.pairsLine(['Keen Edge', 'Bastion', 'Nonesuch']) === ' · 🔗 🗡️ Keen Edge, 🏰 Bastion', 'pairs line', ArenaBoon.pairsLine(['Keen Edge', 'Bastion']));
       const p0 = Ar.pairs; Ar.pairs = ['Keen Edge'];
       want(ArenaBoon.held(['Whetstone', 'Fury'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone, 🔥 Fury · 🔗 🗡️ Keen Edge</div>', 'pairs held', ArenaBoon.held(['Whetstone', 'Fury'], 0));

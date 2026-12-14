@@ -1,46 +1,82 @@
 {
-  "change": "Boon buttons say where the run's number goes",
+  "change": "Pairs of Arena boons",
   "mutations": [
     {
-      "name": "after wrong step",
-      "find": "Whetstone:{k:'dmg', d:.25}, 'Glass Edge'",
-      "replace": "Whetstone:{k:'dmg', d:.2}, 'Glass Edge'",
+      "name": "pair one way",
+      "find": "((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))",
+      "replace": "(p.a===b.nm && t.includes(p.b))",
       "run": "verify"
     },
     {
-      "name": "after golden once",
-      "find": "then=now+a.d*(b.golden?2:1)",
-      "replace": "then=now+a.d",
+      "name": "pair no partner",
+      "find": "((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))",
+      "replace": "(p.a===b.nm || p.b===b.nm)",
       "run": "verify"
     },
     {
-      "name": "after from zero",
-      "find": "const now=mods[a.k], then",
-      "replace": "const now=a.k==='dmg'||a.k==='gold'?1:0, then",
+      "name": "pair twice",
+      "find": "return this.PAIRS.find(p=>!m.includes(p.nm) && (",
+      "replace": "return this.PAIRS.find(p=>(",
       "run": "verify"
     },
     {
-      "name": "after turns plural",
-      "find": "${then===1?'turn':'turns'}",
-      "replace": "turns",
+      "name": "pair not recorded",
+      "find": "if(pair){ pair.go(); (this.pairs=this.pairs||[]).push(pair.nm); }",
+      "replace": "if(pair){ pair.go(); }",
       "run": "verify"
     },
     {
-      "name": "after unwired",
-      "find": "${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}</button>",
-      "replace": "${b.ds}</span></button>",
+      "name": "pair no bonus",
+      "find": "if(pair){ pair.go(); (this.pairs",
+      "replace": "if(pair){ (this.pairs",
       "run": "verify"
     },
     {
-      "name": "after pouch said",
-      "find": "    if(!a || !mods || typeof mods[a.k]!=='number') return '';",
-      "replace": "    if(!mods) return '';\n    if(!a) return 'nothing moves';",
+      "name": "pair read late",
+      "find": "    const pair=ArenaBoon.pairWith(b, this.taken, this.pairs);   // read before it is held\n    (this.taken=this.taken||[]).push(b.nm);",
+      "replace": "    (this.taken=this.taken||[]).push(b.nm);\n    const pair=ArenaBoon.pairWith(b, this.taken.slice(0,-1).concat(['x']), this.pairs);",
       "run": "verify"
     },
     {
-      "name": "after leech kind",
-      "find": "Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}",
-      "replace": "Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}",
+      "name": "pair unsaid",
+      "find": "${pair?` 🔗 ${pair.ic} ${pair.nm}: ${pair.ds}.`:''}",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "pair button",
+      "find": "${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>",
+      "replace": "</button>",
+      "run": "verify"
+    },
+    {
+      "name": "pair card",
+      "find": "${parts.join(', ')}${pairs}${go}",
+      "replace": "${parts.join(', ')}${go}",
+      "run": "verify"
+    },
+    {
+      "name": "pair outlives run",
+      "find": "this.taken=[]; this.pairs=[]; this.rerolled",
+      "replace": "this.taken=[]; this.rerolled",
+      "run": "verify"
+    },
+    {
+      "name": "keen edge weak",
+      "find": "go(){ Arena.mods.crit += .08; }",
+      "replace": "go(){ Arena.mods.crit += .06; }",
+      "run": "verify"
+    },
+    {
+      "name": "bastion stat",
+      "find": "go(){ Arena.mods.def += 5; }",
+      "replace": "go(){ Arena.mods.dmg += 5; }",
+      "run": "verify"
+    },
+    {
+      "name": "pair partner named wrong",
+      "find": "const o=p.a===b.nm ? p.b : p.a,",
+      "replace": "const o=p.a,",
       "run": "verify"
     }
   ]
