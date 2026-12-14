@@ -713,6 +713,10 @@ The game is built so that losing teaches you as much as winning.
   and a tap that opens the Tome on its list of skills to replay it. A skill already held through
   another topic is not new. It is read off the fight's own record of what moved, so nothing new
   is saved.
+- **🎯 Call the moves.** A knight skill replayed in the Tome can be played as a quiz: before
+  each beat you call which move comes next, from three, and the beat plays once you call it
+  right. The wrong choices are the strike's own other moves where it has them, so the order is
+  what is asked. The end counts the moves called first try.
 - **🎭 Strike and Disguise.** A slope at a point plays the same way. For f(x) = 3x³ − 5x² − 8x − 2
   and f′(−2), the strikes first turn f into 9x² − 10x − 8; then x is cloaked as the number, each x
   squashing into "·(−2)" with a shimmer, so 9·(−2)² − 10·(−2) − 8 sits on the stage; the terms fuse

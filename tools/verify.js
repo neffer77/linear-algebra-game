@@ -5042,6 +5042,102 @@ const skillBookNotes = (() => {
   want(html.includes('.skBookRow.locked{') && html.includes('.skBookStrand{'), 'css', 'the rows are not styled');
   return checks;
 })();
+
+/* Call the moves: a Tome replay played as a quiz. Before each beat the knight
+   calls the next move from three; the right one plays it, a wrong one is
+   struck out and the beat waits; the end counts the moves called first try. */
+const skillCallNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const SkillBook = {');
+  const src = html.slice(start, html.indexOf('\n};\n', start) + 3);
+  const gl = html.slice(html.indexOf('  GO:{blow:'), html.indexOf('\n', html.indexOf('  GO:{blow:')));
+  const GO = new Function('return {' + gl.trim().replace(/,$/, '') + '}.GO')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('call the moves', key, msg); };
+  // a small page: buttons are read back off the html written into the box
+  const el = id => { const e = { id, hidden: false, _h: '', btns: [], textContent: '' };
+    Object.defineProperty(e, 'innerHTML', { get: () => e._h, set: v => { e._h = v; e.btns = [...v.matchAll(/<button class="skCallB" data-ok="(\d)">([^<]*)<\/button>/g)].map(m => ({ dataset: { ok: m[1] }, textContent: m[2], disabled: false, cls: [], classList: { add: c => 0 } })); e.btns.forEach(b => { b.classList = { add: c => b.cls.push(c) }; }); } });
+    e.querySelectorAll = () => e.btns; return e; };
+  let page = {};
+  const doc = { getElementById: id => page[id] || null, createElement: () => (page.skillStage = el('skillStage')) };
+  const sounds = [];
+  const Sfx = { play: (...a) => sounds.push(a) };
+  const Strike = { GO, KINDS: { power: 'x' }, run: null,
+    panel(q) { this.run = q.B ? { B: q.B, i: 0, busy: false, quick: false } : null; return '<div class="strike"></div>'; },
+    mount() {},
+    say() { const r = this.run; if (r.onSay) r.onSay(r.B[r.i + 1]); },
+    draw() { this.say(); },
+    next() { const r = this.run; if (r.busy) return; if (r.i >= r.B.length - 1) { r.i = 0; this.draw(); return; } r.i++; r.busy = true; this.say(); r.busy = false; this.draw(); } };
+  let nextQ = null;
+  const B = new Function('GEN', 'Strike', 'STRANDS', 'TOPIC_LABEL', 'Game', 'buildQuestion', 'document', 'Sfx', src + ';return SkillBook;')(
+    { t: 1 }, Strike, [], {}, { s: { topicStats: {} } }, () => nextQ, doc, Sfx);
+  // labels are the step button's words without the arrow
+  want(B.label('torch') === 'Next torch' && B.label('blow') === 'Final blow' && B.label('strike') === 'Strike' && B.label('nonesuch') === 'Strike', 'label', 'a move is not named as its step button names it');
+  const acts = Object.keys(GO).concat(['strike']);
+  const R = (() => { let x = 11; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+  const all = new Set([...Object.values(GO), 'Strike ▶'].map(x => x.replace(/ ▶$/, '')));
+  for (let round = 0; round < 3000; round++) {
+    const n = 2 + Math.floor(R() * 6), pool = acts.slice(0, 1 + Math.floor(R() * acts.length));
+    const Bs = [{ act: 'line' }, ...Array.from({ length: n - 1 }, () => ({ act: R() < 0.3 ? 'strike' : pool[Math.floor(R() * pool.length)] }))];
+    const nx = Bs[1 + Math.floor(R() * (n - 1))], right = B.label(nx.act), o = B.options(Bs, right);
+    const own = [...new Set(Bs.slice(1).map(b => B.label(b.act)))].filter(x => x !== right);
+    want(o.length === 3 && new Set(o).size === 3, 'three', `round ${round}: ${o.length} choices, or one twice: ${o.join(' / ')}`);
+    want(o.filter(x => x === right).length === 1, 'right', `round ${round}: the right move ${right} is not among ${o.join(' / ')} once`);
+    want(o.every(x => all.has(x) && !/▶/.test(x)), 'names', `round ${round}: a choice is no move's name: ${o.join(' / ')}`);
+    const wrong = o.filter(x => x !== right);
+    want(wrong.filter(x => own.includes(x)).length === Math.min(2, own.length), 'own', `round ${round}: the wrong choices ${wrong.join(' / ')} pass over this strike's own moves ${own.join(' / ')}`);
+  }
+  // the order of the choices is not fixed: the right one is not always first
+  const at = new Set(); for (let i = 0; i < 60; i++) at.add(B.options([{ act: 'line' }, { act: 'torch' }, { act: 'rally' }, { act: 'blow' }], 'Rally').indexOf('Rally'));
+  want(at.size === 3, 'mixed', `the right choice only ever stands at ${[...at].join(', ')}`);
+  // play offers the quiz only when the strike plays as beats, and more than one
+  for (const [Bs, has] of [[null, false], [[{ act: 'blow' }], false], [[{ act: 'line' }, { act: 'blow' }], true]]) {
+    page = {}; nextQ = { q: 'Q', strike: { kind: 'power' }, B: Bs };
+    B.play('t', null);
+    want(page.skillStage.innerHTML.includes('id="skCallGo"') === has && page.skillStage.innerHTML.includes('id="skCall" hidden') === has, 'offer', `a strike of ${Bs ? Bs.length : 'no'} beats ${has ? 'does not offer' : 'offers'} Call the moves`);
+  }
+  Strike.run = null; want(B.call() === false, 'none', 'Call the moves starts with no strike playing');
+  // whole quizzes, with misses at random
+  for (let round = 0; round < 400; round++) {
+    const n = 2 + Math.floor(R() * 6);
+    const Bs = [{ act: 'line' }, ...Array.from({ length: n - 2 }, () => ({ act: acts[Math.floor(R() * acts.length)] })), { act: 'blow' }];
+    page = { skCall: el('skCall'), skGo: el('skGo'), skCallGo: el('skCallGo') }; page.skCall.hidden = true;
+    Strike.run = { B: Bs, i: R() < 0.5 ? n - 1 : 0, busy: false, quick: R() < 0.2 };
+    const r = Strike.run;
+    want(B.call() === true && r.i === 0 && r.quick === false && page.skCallGo.hidden === true && page.skCall.hidden === false, 'start', `round ${round}: the quiz does not start from the first beat, or keeps its button`);
+    let first = 0, beats = 0;
+    for (const again of [false, true]) {
+      first = 0; beats = 0;
+      while (r.i < Bs.length - 1) {
+        const box = page.skCall, bs = box.btns, i0 = r.i;
+        want(page.skGo.hidden === true && bs.length === 3 && bs.filter(b => b.dataset.ok === '1').length === 1, 'shown', `round ${round}: beat ${r.i + 1} shows ${bs.length} choices, or the step button`);
+        want(bs.find(b => b.dataset.ok === '1').textContent === B.label(Bs[r.i + 1].act), 'which', `round ${round}: the marked choice is not the next move ${B.label(Bs[r.i + 1].act)}`);
+        let slip = false;
+        for (const b of bs.filter(b => b.dataset.ok === '0')) if (R() < 0.35) {
+          const s0 = sounds.length; B.pick(r, b); slip = true;
+          want(r.i === i0 && b.disabled && b.cls.includes('miss') && b.textContent.startsWith('✗ ') && sounds.length === s0 + 1, 'miss', `round ${round}: a wrong call moves on, or is not struck out`);
+          B.pick(r, b); want(r.i === i0 && sounds.length === s0 + 1, 'twice', `round ${round}: a struck-out choice can be called again`);
+        }
+        r.busy = true; B.pick(r, bs.find(b => b.dataset.ok === '1')); want(r.i === i0, 'busy', `round ${round}: a call lands while a beat still plays`); r.busy = false;
+        B.pick(r, bs.find(b => b.dataset.ok === '1'));
+        want(r.i === i0 + 1, 'step', `round ${round}: the right call does not play the next beat`);
+        beats++; if (!slip) first++;
+      }
+      const end = page.skCall.innerHTML;
+      want(page.skGo.hidden === false && end.includes(`🎯 You called ${first} of ${beats} move${beats > 1 ? 's' : ''} first try${first === beats ? '. Flawless!' : '.'}</div>`) && beats === Bs.length - 1, 'end', `round ${round}: the end reads ${end} for ${first} of ${beats}`);
+      if (!again) Strike.next();   // Again: the count starts over
+    }
+  }
+  // a stale run cannot be called into
+  const old = Strike.run; Strike.run = { B: [{ act: 'line' }, { act: 'blow' }], i: 0, busy: false }; const i0 = old.i;
+  B.pick(old, { dataset: { ok: '1' }, disabled: false }); want(old.i === i0, 'stale', 'a call on a strike no longer shown plays it');
+  // the strike hands each line to the quiz
+  const say = html.slice(html.indexOf('  say(){\n    const r=this.run, b=r.B[r.i]'), html.indexOf('  // one tap: the next beat'));
+  want(/if\(r\.onSay\) r\.onSay\(nx\);/.test(say), 'hook', 'the strike does not hand each step to the quiz');
+  for (const c of ['.skCallGo{', '.skCallB{', '.skCallB.miss{', '.skCallEnd{']) want(html.includes(c), 'css', `${c} is not styled`);
+  return checks;
+})();
+
 const sealFoldNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const start = html.indexOf('const SealFold = {');
@@ -43392,6 +43488,7 @@ console.log(`  calc room                 ${pad(calcRoomNotes.toLocaleString(), 1
 console.log(`  calc chip                 ${pad(calcChipNotes.toLocaleString(), 10)}  (in a fight the scratch pad is the bar's last chip; the corner button is for practice)`);
 console.log(`  tome fold                 ${pad(tomeFoldNotes.toLocaleString(), 10)}  (the Tome's workshop cards wait behind one counted line; the index, the mix and the lessons stay out)`);
 console.log(`  knight skills             ${pad(skillBookNotes.toLocaleString(), 10)}  (the Tome counts the knight skills learned, locks the ones not met and plays any learned one again)`);
+console.log(`  call the moves            ${pad(skillCallNotes.toLocaleString(), 10)}  (a Tome replay as a quiz: each move called from three before it plays, counted at the end)`);
 console.log(`  seal fold                 ${pad(sealFoldNotes.toLocaleString(), 10)}  (the sealed realms past the next fold behind one line that counts and names them; a stone opens it)`);
 console.log(`  road step                 ${pad(roadStepNotes.toLocaleString(), 10)}  (the campaign road's stones 54 apart, enough for a three-line label beside the glowing stone)`);
 console.log(`  slim rows                 ${pad(slimRowNotes.toLocaleString(), 10)}  (a won fight takes one short row with its name, best grade and gold; the fight to come keeps its card)`);

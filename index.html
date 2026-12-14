@@ -233,6 +233,13 @@ details.tomeAll[open]>summary{color:var(--dim)}
 .skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skWon .lrnGo{margin-top:4px;font-size:13px}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
+.skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.skCall{margin-top:6px}
+.skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
+.skCallRow{display:flex;flex-wrap:wrap;gap:6px}
+.skCallB{flex:1 1 30%;min-width:88px;padding:10px 8px;border-radius:10px;border:1px solid #6b5a96;background:#1d1630;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.skCallB.miss{opacity:.5;border-color:#a04848;color:#e08080;cursor:default}
+.skCallEnd{padding:8px 10px;border-radius:10px;background:#1d1630;border:1px solid var(--gold2);font-size:14px;font-weight:700;color:var(--gold)}
 details.road>summary{list-style:none;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer}
 details.road>summary::-webkit-details-marker{display:none}
 details.road[open]>summary{color:var(--dim)}
@@ -10862,6 +10869,7 @@ const Strike = {
     document.getElementById('skN').textContent=r.quick ? "⚡ final blow" : `${r.i+1} of ${r.B.length}`;
     document.getElementById('skWhyT').innerHTML=b.why;
     document.getElementById('skGo').textContent = !nx ? (r.quick ? 'Watch it all ↺' : 'Again ↺') : this.GO[nx.act] || 'Strike ▶';
+    if(r.onSay) r.onSay(nx);   // a replay played as a quiz (the Tome's Call the moves)
   },
   // one tap: the next beat, or the rest of the one playing, or from the top again
   next(){
@@ -14257,9 +14265,53 @@ const SkillBook = {
     let box=document.getElementById('skillStage');
     if(!box){ box=document.createElement('div'); box.id='skillStage'; box.className='skBookStage'; }
     if(row && row.after) row.after(box);
-    box.innerHTML=`<div class="skBookQ">${q.q}</div>`+Strike.panel(q, true, false, 0);
+    box.innerHTML=`<div class="skBookQ">${q.q}</div>`+Strike.panel(q, true, false, 0)+
+      (Strike.run && Strike.run.B.length>1 ? `<button class="skCallGo" id="skCallGo" onclick="SkillBook.call()">🎯 Call the moves</button><div class="skCall" id="skCall" hidden></div>` : '');
     Strike.mount();
     return q;
+  },
+  /* Call the moves. A replay played as a quiz: before each beat the knight
+     calls which move comes next, from three, and the beat plays once it is
+     called right. The wrong ones are other moves of the same strike where it
+     has them, so the order of the moves is what is asked. A count of the
+     moves called first try comes at the end; nothing is saved. */
+  label(act){ return (Strike.GO[act] || 'Strike ▶').replace(/ ▶$/, ''); },
+  options(B, right){
+    const mix=a=>{ a=a.slice(); for(let i=a.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } return a; };
+    const own=[...new Set(B.slice(1).map(b=>this.label(b.act)))].filter(x=>x!==right);
+    const rest=[...new Set([...Object.values(Strike.GO), 'Strike ▶'].map(x=>x.replace(/ ▶$/, '')))].filter(x=>x!==right && !own.includes(x));
+    const wrong=mix(own).slice(0, 2);
+    for(const x of mix(rest)){ if(wrong.length>=2) break; wrong.push(x); }
+    return mix([right, ...wrong]);
+  },
+  call(){
+    const r=Strike.run; if(!r || r.B.length<2) return false;
+    r.call={first:0, slip:false, n:r.B.length-1};
+    r.onSay=nx=>this.callRow(r, nx);
+    r.i=0; r.quick=false;
+    const b=document.getElementById('skCallGo'); if(b) b.hidden=true;
+    Strike.draw();
+    return true;
+  },
+  callRow(r, nx){
+    const box=document.getElementById('skCall'), go=document.getElementById('skGo');
+    if(!box || !go || Strike.run!==r) return;
+    const c=r.call; box.hidden=false;
+    if(r.busy){ box.querySelectorAll('button').forEach(b=>b.disabled=true); return; }
+    if(r.i===0) c.first=0;
+    if(!nx){ go.hidden=false;
+      box.innerHTML=`<div class="skCallEnd" id="skCallEnd">🎯 You called ${c.first} of ${c.n} move${c.n>1?'s':''} first try${c.first===c.n?'. Flawless!':'.'}</div>`; return; }
+    go.hidden=true; c.slip=false;
+    const right=this.label(nx.act);
+    box.innerHTML=`<div class="skCallQ">Call the next move:</div><div class="skCallRow">`+
+      this.options(r.B, right).map(o=>`<button class="skCallB" data-ok="${o===right?1:0}">${o}</button>`).join('')+`</div>`;
+    box.querySelectorAll('.skCallB').forEach(b=>b.onclick=()=>this.pick(r, b));
+  },
+  pick(r, b){
+    if(Strike.run!==r || r.busy || !r.call || b.disabled) return;
+    if(b.dataset.ok==='1'){ if(!r.call.slip) r.call.first++; Strike.next(); return; }
+    r.call.slip=true; b.disabled=true; b.classList.add('miss'); b.textContent='✗ '+b.textContent;
+    Sfx.play(180,.1,'square',.03);
   }
 };
 
