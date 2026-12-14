@@ -6,8 +6,8 @@
  * These checks tap through it, open its why, finish a beat early, miss one to
  * see the foe turn the blow, switch motion off for the still frames, and see
  * that another topic keeps its sentence. A slope at a point plays as Strike and
- * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades and a
- * quotient as the Shield. Nothing new is saved.
+ * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
+ * quotient as the Shield and a trig slope as the Wheel Turn. Nothing new is saved.
  */
 'use strict';
 
@@ -227,6 +227,31 @@ module.exports = {
     const g = `(x + ${sh.a})`;
     t.ok('the minus comes in red, and the shield is squared', guard[1].red === 1 && guard[1].label.includes(' − x·1)') && guard[2].label.endsWith(g + '²') && guard.every(x => x.fits), JSON.stringify(guard));
     t.ok("the x's cancel and the blow is the answer", guard[4].label === `${sh.a}/${g}²` && guard[5].label === `${sh.a}/${g}²`, JSON.stringify(guard));
+
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+    // cos(kx): the wheel turns to −sin, the inside is struck and clasped in front
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      const q = buildQuestion('trigDeriv', 1);
+      q.strike = { kind: 'trig', k: 4, fn: 'cos' };
+      q.q = q.q.replace(/ (sin|cos)\(\d+x\) = \?$/, ' cos(4x) = ?'); q.a = '−4sin(4x)';
+      q.choices = ['−4sin(4x)', '4sin(4x)', '−sin(4x)', '4cos(4x)']; q.why = {};
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const wh = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', n: (Strike.run || { B: [] }).B.length,
+      label: (document.getElementById('skStage') || { getAttribute: () => '' }).getAttribute('aria-label'), go: (document.getElementById('skGo') || {}).textContent }));
+    t.ok('a trig slope plays as the Wheel Turn', wh.head.includes('Wheel Turn') && wh.n === 5 && wh.label === 'cos(4x)' && wh.go === 'Turn the wheel ▶', JSON.stringify(wh));
+    const spins = [];
+    for (let i = 1; i < 5; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      spins.push(await t.ev(() => ({ label: document.getElementById('skStage').getAttribute('aria-label'), red: document.querySelectorAll('#skStage .redm').length })));
+    }
+    t.eq('cos turns to −sin with a red minus, the inside is struck, and 4 is clasped in front', spins.map(x => x.label + (x.red ? '*' : '')),
+      ['−sin(4x)*', '−sin(4x) · 4*', '−4sin(4x)*', '−4sin(4x)*']);
 
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);

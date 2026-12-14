@@ -145,6 +145,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .skStage .skFt,.skStage .skFb{display:flex;white-space:pre;justify-content:center;padding:0 6px}
 .skStage .skFt{border-bottom:2px solid currentColor;padding-bottom:2px}
 .skStage .redm{color:#ff8a8a}
+.skStage .fn{color:#9fe0a8;font-style:italic}
 .skStage .gB{color:#f2b38f;text-shadow:0 0 8px rgba(242,179,143,.45)}
 .skStage.glow{text-shadow:0 0 14px rgba(242,193,78,.85);color:#ffe7a6}
 .skEmber{position:absolute;pointer-events:none;color:#ff9c3d;font-weight:800;white-space:pre;line-height:1.2}
@@ -3088,6 +3089,7 @@ trigDeriv(){
   const q = which==='sin' ? \`sin(\${k}x)\` : \`cos(\${k}x)\`;
   const a = which==='sin' ? \`\${k}cos(\${k}x)\` : \`−\${k}sin(\${k}x)\`;
   return {topic:'Derivative of Trig',
+    strike:{kind:'trig', k, fn:which},
     q:\`\${frac('d','dx')} \${q} = ?\`,
     a,
     d:[[which==='sin'?\`cos(\${k}x)\`:\`−sin(\${k}x)\`,\`the chain rule was skipped — the inner \${k}x contributes a factor of \${k}\`],
@@ -8892,6 +8894,27 @@ const Strike = {
       {act:'blow', toks:[top, ...G, sq], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
     ];
   },
+  /* d/dx sin(kx) or cos(kx) as the Wheel Turn: the trig wheel turns a quarter
+     (sin to cos, cos to −sin) with the inside untouched, then the inside is
+     struck to k and clasped on in front. */
+  wheel(s){
+    const {k, fn}=s, sin=fn==='sin';
+    const inner=this.tokens([{id:'in1', c:k, p:1}], false).map(t=>({...t, cls:t.cls+' link'}));
+    const arg=[{k:'L', t:'(', cls:'sgn'}, ...inner, {k:'R', t:')', cls:'sgn'}];
+    const was={k:'fn', t:fn, cls:'fn'}, now={k:'fn', t:sin ? 'cos' : 'sin', cls:'fn'}, sg=sin ? [] : [{k:'sg', t:'−', cls:'sgn redm'}];
+    const turned=sin ? 'cos' : '−sin', iT=inner.map(t=>t.t).join('');
+    return [
+      {act:'line', toks:[was, ...arg], cap:'The wheel: sin, cos, −sin, −cos.',
+        why:'Each derivative of sin turns the wheel a quarter: sin to cos, cos to −sin, −sin to −cos, −cos back to sin. Here the wheel holds an inside, ' + iT + ', that is struck after.'},
+      {act:'turn', toks:[...sg, now, ...arg], cap:\`The wheel turns: \${fn} becomes \${turned}.\`,
+        why:sin ? \`The slope of sin is cos: where sin climbs fastest, at 0, cos is at its top, 1.\` : \`The slope of cos is −sin: cos falls just where sin is positive, so the turn brings a minus.\`},
+      {act:'inner', hit:'in', toks:[...sg, now, ...arg, {k:'dot', t:' · ', cls:'sgn'}, {k:'ic', t:String(k), cls:'num clasp'}],
+        cap:\`Strike the inside: \${iT} gives \${k}.\`, why:\`The chain rule: the inside \${iT} is struck to its slope \${k}, which multiplies the turn.\`},
+      {act:'clasp', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg], cap:\`The \${k} is clasped in front.\`,
+        why:\`\${turned}(\${iT}) times \${k} is written \${sin ? '' : '−'}\${k}\${now.t}(\${iT}).\`},
+      {act:'blow', toks:[...sg, {k:'oc', t:String(k), cls:'num'}, now, ...arg], plain:true, cap:'Rally, and strike home!', why:'What is left is the slope of the whole.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>\`<span class="tok \${k.cls}" data-k="\${k.k}">\${k.t}</span>\`;
     if(!T.some(k=>k.row==='b')) return T.map(span).join('');
@@ -8900,14 +8923,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -8970,7 +8993,13 @@ const Strike = {
     const st=document.getElementById('skStage');
     if(!st) return;
     if(to.act==='strike') await this.lunge(st.querySelector(\`[data-k="\${to.id}e"]\`), st.querySelector(\`[data-k="\${to.id}c"]\`), to.n===1);
-    else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]'), false);
+    else if(to.act==='clasp') await this.lunge(st.querySelector('[data-k="ic"]'), st.querySelector('[data-k="oe"]') || st.querySelector('[data-k="fn"]'), false);
+    else if(to.act==='turn'){
+      // the wheel turns a quarter: the name spins over like a dial
+      const f=st.querySelector('[data-k="fn"]');
+      Sfx.play(587,.09,'triangle',.04);
+      if(f) await this.anim(f, [{transform:'rotateX(0) scale(1)'},{transform:'rotateX(90deg) scale(1.2)'}], {duration:220, easing:'ease-in', fill:'forwards'});
+    }
     else if(to.hit){
       // a factor is struck where it sits: it flares, and its slope takes its place
       const ins=[...st.querySelectorAll(\`[data-k^="\${to.hit}"]\`)];
