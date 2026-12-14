@@ -3231,6 +3231,7 @@ tangent(){
 indefPower(){
   const n=R.i(1,4), c=(n+1)*R.i(1,4);
   return {topic:'Indefinite Integral',
+    strike:{kind:'forge', c, n},   // the power rule run backwards: the Forge
     q:`∫ ${poly([[c,n]])} dx = ?`,
     a:`${poly([[c/(n+1),n+1]])} + C`,
     d:[[`${poly([[c,n+1]])} + C`,'the power went up but the coefficient was never divided by the new power'],
@@ -9020,6 +9021,28 @@ const Strike = {
     B.push({act:'blow', toks:out(4, -1), plain:true, cap:'Rally, and strike home!', why:'Every row has charged every column: that matrix is the answer.'});
     return B;
   },
+  /* ∫ c·xⁿ dx as the Forge, the Exponent Strike run backwards: the hammer
+     strikes off the ∫ and dx and lifts the power by one, the quench sets the
+     new power below as the divisor, the cleave divides it into the
+     coefficient, and the + C shield settles on the end. */
+  forge(s){
+    const {c, n}=s, m=n+1, k=c/m, X={k:'x', t:'x', cls:'var'};
+    const C=(t, cls='num')=>({k:'c', t, cls}), E=(p, ghost)=>({k:'e', t:ghost ? '¹' : sup(p), cls:'pow'+(ghost ? ' ghost' : '')});
+    const top=[C(String(c)), X, E(m)];
+    return [
+      {act:'line', toks:[{k:'int', t:'∫ ', cls:'sgn'}, C(String(c)), X, E(n, n===1), {k:'dx', t:' dx', cls:'sgn'}], cap:'The Forge: the strike run backwards.',
+        why:`Integrating undoes the power rule's strike. The strike brings the power down and lowers it by one; the Forge lifts the power by one and divides by the new power.${n===1 ? ' A bare x has a hidden power of 1.' : ''}`},
+      {act:'hammer', toks:top, cap:`The hammer lifts the power to ${m}.`,
+        why:`The hammer strikes off the ∫ and the dx and raises the power by one: x${n===1 ? '' : sup(n)} becomes x${sup(m)}.`},
+      {act:'quench', toks:[...top.map(t=>({...t, row:'t'})), {k:'q', t:String(m), cls:'num link', row:'b'}], cap:`Quench: the new power ${m} goes below.`,
+        why:`The quench drops the new power, ${m}, underneath as the divisor. Strike the answer later and that ${m} comes down and cancels it, giving back ${c}x${n===1 ? '' : sup(n)}.`},
+      {act:'cleave', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m)], cap:`Cleave: ${c} ÷ ${m} = ${k}.`,
+        why:`The divisor cleaves into the coefficient: ${c} ÷ ${m} = ${k}${k===1 ? ', and a coefficient of 1 is left unwritten' : ''}.`},
+      {act:'shield', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}], cap:'The + C shield settles on.',
+        why:'Every constant has slope 0, so any number could have been there: the + C stands for all of them.'},
+      {act:'blow', toks:[C(k===1 ? '' : String(k), 'num gold'), X, E(m), {k:'pc', t:' + C', cls:'clasp'}], plain:true, cap:'Rally, and strike home!', why:'That is the antiderivative.'}
+    ];
+  },
   html(b){
     const T=this.toks(b, !b.plain), span=k=>`<span class="tok ${k.cls}" data-k="${k.k}">${k.t}</span>`;
     if(T.some(k=>k.row==='O' || k.row==='A')){   // a matrix in brackets, a vector beside it, and the answer's column
@@ -9035,14 +9058,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -9128,7 +9151,16 @@ const Strike = {
     } else if(to.act==='clash'){
       const o=st.querySelector(`[data-k="o${to.row}"]`);
       if(o) this.impact(o, false);
-    } else if(to.act==='cleave') await this.lunge(st.querySelector('[data-k="r"]'), st.querySelector('[data-k="g"]'), false);
+    } else if(to.act==='cleave'){
+      if(st.querySelector('[data-k="r"]')) await this.lunge(st.querySelector('[data-k="r"]'), st.querySelector('[data-k="g"]'), false);
+      else await this.lunge(st.querySelector('[data-k="q"]'), st.querySelector('[data-k="c"]'), false);   // the divisor cleaves into the coefficient
+    } else if(to.act==='hammer'){
+      // the hammer rings on the power and knocks it up a notch
+      const e=st.querySelector('[data-k="e"]');
+      if(e){ e.classList.remove('ghost'); this.impact(e, true);
+        await this.anim(e, [{transform:'translateY(0)'},{transform:'translateY(-14px) scale(1.4)', color:'#ffb35c', offset:.4},{transform:'translateY(-4px)'}], {duration:300, easing:'ease-out'}); }
+    } else if(to.act==='quench') Sfx.play(220,.16,'sine',.04);
+    else if(to.act==='shield') Sfx.play(880,.12,'triangle',.035);
     else if(to.act==='mirror'){
       // the power meets the mirror and comes back as itself
       Sfx.play(988,.12,'sine',.04);

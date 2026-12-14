@@ -9,7 +9,8 @@
  * Disguise, a chain rule riddle as Chain Links, a product as Twin Blades, a
  * quotient as the Shield, a trig slope as the Wheel Turn, e and ln as the
  * Mirror Ward, a 2×2 determinant as Crossed Blades and a matrix times a vector
- * or a matrix as the Cavalry Charge. Nothing new is saved.
+ * or a matrix as the Cavalry Charge and an integral in the Forge. Nothing new
+ * is saved.
  */
 'use strict';
 
@@ -361,6 +362,28 @@ module.exports = {
       t.eq('each later cell lights its own row of the left and column of the right', grLit.slice(2),
         ['a0,a1,b1,b3', 'a2,a3,b0,b2', 'a2,a3,b1,b3', '']);
     }
+    await t.ev(() => document.getElementById('contBtn').click());
+    await sleep(700);
+
+    // ∫ 6x² dx: the Forge, the strike run backwards
+    await t.ev(() => {
+      Battle.answered = false; Battle.lesson = null; Battle.rite = null;
+      let q; do { q = buildQuestion('indefPower', 1); } while (q.strike.c !== 6 || q.strike.n !== 2);
+      Battle.cur = q; Battle.renderStep(); Battle.answer(null, q.a);
+    });
+    await sleep(300);
+    const fg = await t.ev(() => ({ head: (document.querySelector('#strike .skTop') || {}).textContent || '', go: (document.getElementById('skGo') || {}).textContent,
+      label: document.getElementById('skStage').getAttribute('aria-label') }));
+    t.ok('an integral plays as the Forge', fg.head.includes('The Forge') && fg.go === 'Hammer ▶' && fg.label === '∫ 6x² dx', JSON.stringify(fg));
+    const fgSeen = [];
+    for (let i = 1; i < 6; i++) {
+      await tap(t); await sleep(60);
+      await t.ev(() => { if (Strike.run.busy) document.getElementById('skGo').click(); });
+      for (let w = 0; w < 30 && await t.ev(() => Strike.run.busy); w++) await sleep(100);
+      fgSeen.push(await t.ev(() => document.getElementById('skStage').getAttribute('aria-label') + (document.querySelector('#skStage .skFb') ? '|below' : '')));
+    }
+    t.eq('the hammer lifts the power, the quench sets 3 below, the cleave leaves 2, and + C settles on', fgSeen,
+      ['6x³', '6x³/3|below', '2x³', '2x³ + C', '2x³ + C']);
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(700);
 
