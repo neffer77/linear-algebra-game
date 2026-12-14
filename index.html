@@ -16831,7 +16831,7 @@ const Battle = {
     // Whatever walks with you is fresh at the start of every fight — it is a
     // companion, not a consumable.
     this.beastLeft=Passage.guard();
-    this.combo=0; this.over=null; this.rage=false; this.usedFeather=false;
+    this.combo=ArenaBoon.carry(this.mode); this.over=null; this.rage=false; this.usedFeather=false;
     this.itemUsed=false;   // nor has any item been spent in it
     this.charge=0; this.slamNext=false; this.lastSlam=0; this.missed=0; this.runBest=0;
     this.recover=0; this.recovered=0;   // half a missed blow, owed to the question like it
@@ -17632,6 +17632,8 @@ const Battle = {
       Satchel.add(this);
       Gild.pay(this);
       Familiar.add(this);   // the egg's count, or the familiar's mending
+      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share
+      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');
       if(owed && this.cur.redo){
         this.recovered=Recover.heal(owed);
         if(this.recovered) Anim.float(220, H-250, '+'+this.recovered+' WON BACK', '#7ee08a', true);
@@ -21308,8 +21310,44 @@ const BOONS = [
   {ic:'❤️‍🩹', nm:'Second Wind', ds:'restore health to full right now',
    go(){ Game.s.hp = Game.s.maxHp; }},
   {ic:'🪶', nm:'Plumage',    ds:'+1 Phoenix Feather',
-   go(){ Game.s.items.feather += 1; }}
+   go(){ Game.s.items.feather += 1; }},
+  {ic:'🌊', nm:'Momentum',   ds:'your streak carries from wave to wave instead of starting over', once:true,
+   go(){ Arena.mods.keep = true; }},
+  {ic:'🦇', nm:'Leech',      ds:'each right answer heals 3% of your maximum health',
+   go(){ Arena.mods.leech += ArenaBoon.LEECH; }}
 ];
+
+/* Boons that change how a run plays. The ten boons each moved a number, and
+   none changed what a right answer did. Momentum carries the streak a wave
+   ended on into the next, so a clean run builds on itself; it is taken once,
+   so it is not offered again once held. Leech heals a share of the knight's
+   maximum health on every right answer, never past full, so a run is kept
+   alive by answering well rather than by draughts. The boons taken are named
+   on every cleared wave's card, a boon taken twice counted. All of it lasts
+   the run only; nothing new is saved. */
+const ArenaBoon = {
+  LEECH:.03,
+  // what a right answer heals with Leech held: a share of maximum health, at least 1, never past full
+  heal(B){
+    if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
+    const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech)), room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);
+    if(got>0) Game.s.hp+=got;
+    return got;
+  },
+  // the streak a fight starts on: the last wave's, with Momentum held in the Arena, else none
+  carry(mode){ return mode==='arena' && typeof Arena!=='undefined' && Arena.mods && Arena.mods.keep ? Math.max(0, Arena.carry||0) : 0; },
+  // the boons a draft may offer: all but a once-only boon already held
+  offer(taken){ const t=taken||[]; return BOONS.filter(b=>!(b.once && t.includes(b.nm))); },
+  // the boons held this run, in the order first taken, a repeat counted, and the streak Momentum carries on
+  held(taken, carry){
+    const t=(taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
+    if(!t.length) return '';
+    const names=t.filter((n,i)=>t.indexOf(n)===i);
+    const parts=names.map(n=>{ const b=BOONS.find(x=>x.nm===n), k=t.filter(x=>x===n).length; return `${b.ic} ${b.nm}${k>1?' ×'+k:''}`; });
+    const go=names.includes('Momentum') && carry>0 ? ` · 🌊 a streak of ${carry} carries into the next wave` : '';
+    return `<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ${parts.join(', ')}${go}</div>`;
+  }
+};
 
 const Arena = {
   active:false, wave:0, earned:0, mods:null, ahead:null,
@@ -21328,7 +21366,8 @@ const Arena = {
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
-    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
+    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
+    this.carry=0; this.taken=[];
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21435,6 +21474,7 @@ const Arena = {
 
   // Called by Battle.win() when a wave falls.
   cleared(foe){
+    this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
     const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
@@ -21453,7 +21493,7 @@ const Arena = {
     const drop = R.chance(foe.boss || foe.elite ? 1 : .34)   // a champion and an elite wave always drop
       ? Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))}) : null;
     if(drop) setTimeout(()=>Chest.open(drop), 700);
-    const draft = this.wave%3===0 ? R.shuffle(BOONS).slice(0,3) : null;
+    const draft = this.wave%3===0 ? R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3) : null;
     this.pending = draft;
     const ahead=this.roll();
     UI.go('s-result');
@@ -21473,6 +21513,7 @@ const Arena = {
         </div>
         <hr>
         ${this.chase()}
+        ${ArenaBoon.held(this.taken, this.carry)}
         ${this.aheadHtml(ahead)}
         ${this.firstNextHtml(ahead)}
         ${this.eliteNextHtml(ahead)}
@@ -21500,6 +21541,7 @@ const Arena = {
     const b=this.pending&&this.pending[i];
     if(!b) return;
     this.pending=null;
+    (this.taken=this.taken||[]).push(b.nm);
     b.go(); Game.save(); Sfx.win();
     UI.toast(`${b.ic} ${b.nm} claimed.`);
     this.nextWave();

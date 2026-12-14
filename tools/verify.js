@@ -9717,6 +9717,72 @@ const arenaGateNotes = (() => {
   want(html.includes("detail:()=>'Scaling foes · boons every 3 waves · a breather every 5'+Arena.gateLine(),"), 'drawn', 'the gate does not say it');
   return checks;
 })();
+/* Boons that change how a run plays. Momentum carries the streak a wave
+   ended on into the next and is offered once; Leech heals a share of maximum
+   health on a right answer, at least 1 and never past full, in the Arena
+   only; and a cleared wave's card names the boons taken, a repeat counted. */
+const arenaBoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena boons', key, msg); };
+  const bs = html.indexOf('\nconst BOONS = ['), be = html.indexOf('\n];\n', bs);
+  const ks = html.indexOf('\nconst ArenaBoon = {'), ke = html.indexOf('\n};\n', ks);
+  want(bs > 0 && be > bs && ks > be && ke > ks, 'found', 'the boons or ArenaBoon are missing');
+  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0 };
+  const K = new Function('Game', 'Arena', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar);
+  const { BOONS, ArenaBoon } = K;
+  const mo = BOONS.filter(b => b.nm === 'Momentum'), le = BOONS.filter(b => b.nm === 'Leech');
+  want(mo.length === 1 && le.length === 1 && BOONS.length === 12, 'listed', BOONS.map(b => b.nm).join());
+  want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).length === 1, 'once', 'only Momentum is taken once');
+  want(mo[0].ic === '🌊' && le[0].ic === '🦇' && le[0].ds === 'each right answer heals 3% of your maximum health' && mo[0].ds === 'your streak carries from wave to wave instead of starting over', 'said', mo[0].ds + ' / ' + le[0].ds);
+  want(new Set(BOONS.map(b => b.ic)).size === BOONS.length && new Set(BOONS.map(b => b.nm)).size === BOONS.length, 'unique', 'two boons share an icon or a name');
+  want(ArenaBoon.LEECH === .03, 'rate', String(ArenaBoon.LEECH));
+  // taking them sets the run's mods
+  Ar.mods = { keep: false, leech: 0 }; mo[0].go(); le[0].go(); le[0].go();
+  want(Ar.mods.keep === true && Math.abs(Ar.mods.leech - .06) < 1e-9, 'go', JSON.stringify(Ar.mods));
+  // Leech heals: a share of max health, at least one, never past full, arena only
+  const heal = (mode, hp, max, rate) => { g.s.hp = hp; g.s.maxHp = max; Ar.mods = rate === null ? null : { leech: rate }; const got = ArenaBoon.heal(mode === null ? null : { mode }); return [got, g.s.hp]; };
+  for (const [max, rate] of [[100, .03], [120, .03], [37, .03], [10, .03], [250, .06], [90, .09]]) {
+    const n = Math.max(1, Math.round(max * rate));
+    for (const hp of [1, max / 2, max - n, max - n + 1, max - 1, max, max - .5]) {
+      const room = Math.max(0, Math.floor(max - hp)), w = Math.min(n, room), r = heal('arena', hp, max, rate);
+      want(r[0] === w && r[1] === hp + w && r[1] <= max, `heal ${max} ${rate} ${hp}`, JSON.stringify(r));
+    }
+  }
+  for (const m of ['campaign', 'dungeon', 'skirmish', 'boss', undefined]) { const r = heal(m, 40, 100, .03); want(r[0] === 0 && r[1] === 40, 'heal mode ' + m, JSON.stringify(r)); }
+  { const r = heal('arena', 40, 100, 0); want(r[0] === 0 && r[1] === 40, 'heal unheld', JSON.stringify(r)); }
+  { const r = heal('arena', 40, 100, null); want(r[0] === 0 && r[1] === 40, 'heal no run', JSON.stringify(r)); }
+  { const r = heal(null, 40, 100, .03); want(r[0] === 0 && r[1] === 40, 'heal no fight', JSON.stringify(r)); }
+  // Momentum: the streak carried, in the Arena with it held, else none
+  for (const c of [0, 1, 4, 9]) {
+    Ar.mods = { keep: true }; Ar.carry = c;
+    want(ArenaBoon.carry('arena') === c, 'carry ' + c, String(ArenaBoon.carry('arena')));
+    want(ArenaBoon.carry('campaign') === 0 && ArenaBoon.carry('dungeon') === 0, 'carry elsewhere ' + c, 'carried outside the Arena');
+    Ar.mods = { keep: false };
+    want(ArenaBoon.carry('arena') === 0, 'carry unheld ' + c, String(ArenaBoon.carry('arena')));
+  }
+  Ar.mods = null; want(ArenaBoon.carry('arena') === 0, 'carry no run', 'carried with no run');
+  Ar.mods = { keep: true }; Ar.carry = undefined; want(ArenaBoon.carry('arena') === 0, 'carry none yet', String(ArenaBoon.carry('arena')));
+  // the draft offers all but a once-only boon already held
+  want(ArenaBoon.offer([]).length === 12 && ArenaBoon.offer(undefined).length === 12, 'offer fresh', 'a fresh run is not offered every boon');
+  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 11 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
+  // the boons held, named in the order first taken, a repeat counted
+  want(ArenaBoon.held([], 3) === '' && ArenaBoon.held(undefined, 3) === '' && ArenaBoon.held(['Nonesuch'], 3) === '', 'held none', 'a run with no boons names some');
+  want(ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone ×2, 🔥 Fury</div>', 'held two', ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0));
+  want(ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6).endsWith('🦇 Leech ×3, 🌊 Momentum · 🌊 a streak of 6 carries into the next wave</div>'), 'held momentum', ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6));
+  want(!ArenaBoon.held(['Momentum'], 0).includes('carries') && !ArenaBoon.held(['Leech'], 5).includes('carries'), 'held no carry', 'a streak said with nothing carried');
+  // the wiring
+  const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
+  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
+  want(A.includes('const draft = this.wave%3===0 ? R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3) : null;'), 'draft', 'the draft offers a held once-only boon');
+  want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
+  want(A.includes('${this.chase()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
+  want(A.includes('(this.taken=this.taken||[]).push(b.nm);\n    b.go();'), 'take', 'a boon taken is not kept');
+  want(html.includes('this.combo=ArenaBoon.carry(this.mode); this.over=null;') && !html.includes('this.combo=0; this.over=null;'), 'fight start', 'a fight does not start on the carried streak');
+  const f0 = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending\n      const leech=ArenaBoon.heal(this);");
+  want(f0 > 0 && html.indexOf("if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');", f0) - f0 < 200, 'leech wired', 'a right answer does not leech');
+  return checks;
+})();
 /* The crown titles count. "Crowned" says how near the realm nearest its crown
    stands, by its share of foes at S, and "Paragon" how many foes of every realm
    are beaten at S; each reads full exactly when its own rule is earned. */
@@ -47332,6 +47398,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, and the card names the boons taken)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);

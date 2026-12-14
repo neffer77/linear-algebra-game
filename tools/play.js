@@ -322,6 +322,7 @@ const SUITES = [
   require('./play/crownway'),      // the crown titles say how near they are
   require('./play/roadway'),       // the road titles say how far along the realm they end in you are
   require('./play/arenablows'),    // the next wave says how many right answers its foe takes
+  require('./play/arenaboons'),    // Momentum, Leech, and the boons taken named on the card
   require('./play/bandcross'),     // what a fight taught says when a topic crosses a band
   require('./play/arenaout'),      // the Arena's retire button names the run's purse
   require('./play/compmix'),       // the strand you are on offers its met topics as one mixed drill
