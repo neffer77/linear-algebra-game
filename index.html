@@ -4369,9 +4369,9 @@ meanValue(d){
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), div=(u,v)=>F(u[0]*v[1],u[1]*v[0]);
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):`(${show(u)})`;
   for(let g=0;;g++){
-    let fs, dfs, f, a, b, c, why, slips;
+    let fs, dfs, f, a, b, c, why, slips, co;
     if(d===1){
-      const p=R.pick([1,-1,2,-2,3]), q=R.i(-6,6), r=R.i(-5,5);
+      const p=R.pick([1,-1,2,-2,3]), q=R.i(-6,6), r=R.i(-5,5); co={p, q, r};
       const A=R.i(-3,3), B=A+R.pick([1,2,3,4,5]); a=F(A); b=F(B);
       f=x=>add(add(mul(F(p),mul(x,x)),mul(F(q),x)),F(r));
       fs=poly([[p,2],[q,1],[r,0]]); dfs=poly([[2*p,1],[q,0]]);
@@ -4386,7 +4386,7 @@ meanValue(d){
       ];
     } else if(d===2){
       const [A,B,C]=R.pick([[-8,4,-4],[-6,3,-3],[-4,2,-2],[-4,8,4],[-3,6,3],[-2,1,-1],[-2,4,2],[-1,2,1]]);
-      const h=R.pick([1,2]), p=R.i(-3,3), q=R.i(-5,5);
+      const h=R.pick([1,2]), p=R.i(-3,3), q=R.i(-5,5); co={p, q};
       a=F(A,h); b=F(B,h); c=F(C,h);
       f=x=>add(add(mul(x,mul(x,x)),mul(F(p),x)),F(q));
       fs=poly([[1,3],[p,1],[q,0]]); dfs=poly([[3,2],[p,0]]);
@@ -4403,7 +4403,7 @@ meanValue(d){
     } else {
       const [A,B,C]=R.chance(0.5)?R.pick([[[1,1],[4,1],[2,1]],[[1,1],[9,1],[3,1]],[[4,1],[9,1],[6,1]],[[2,1],[8,1],[4,1]],[[1,1],[16,1],[4,1]],[[3,1],[12,1],[6,1]],[[2,1],[18,1],[6,1]],[[9,1],[16,1],[12,1]],[[1,1],[25,1],[5,1]],[[4,1],[25,1],[10,1]]])
         :R.pick([[[1,4],[1,1],[1,2]],[[1,9],[1,1],[1,3]],[[1,4],[9,1],[3,2]],[[1,9],[4,1],[2,3]],[[4,9],[1,1],[2,3]],[[1,4],[4,9],[1,3]],[[1,9],[1,4],[1,6]],[[1,4],[25,1],[5,2]],[[1,16],[1,1],[1,4]],[[9,4],[4,1],[3,1]]]), n=R.pick([1,2,3,4,6,12]);
-      a=A; b=B; c=C;
+      a=A; b=B; c=C; co={n};
       f=x=>div(F(n),x);
       fs=`${n}/x`; dfs=`−${n}/x²`;
       const ab=mul(a,b), m=div(F(-n),ab);
@@ -4427,6 +4427,7 @@ meanValue(d){
              eg:'f(x) = x² on [1, 3]: the chord\'s slope is (9 − 1)/(3 − 1) = 4, and f′(c) = 2c = 4 gives c = 2.'},
       q:`f(x) = ${fs} on [${show(a)}, ${show(b)}].<br>Where between ${show(a)} and ${show(b)} is the tangent parallel to the chord? What is c?`,
       a:show(c),
+      strike:{kind:'mvt', d, co, a, b, c},   // the parallel lance
       d:dist.map(([v,w])=>[show(v),w]),
       ex:`The chord from (${show(a)}, ${show(fa)}) to (${show(b)}, ${show(fb)}) has slope (${show(fb)} − ${inB(fa)})/(${show(b)} − ${inB(a)}) = ${show(div(rise,add(b,mul(a,F(-1)))))}. `+why};
   }
@@ -9084,6 +9085,40 @@ const Strike = {
     B.push({act:'blow', toks:this.vt([p, q], 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:'That arrow is steadfast: an eigenvector.'});
     return B;
   },
+  /* The mean value theorem as the Parallel Lance: the chord's slope is
+     measured end to end, and a lance is laid along the curve where the
+     tangent runs parallel to it. */
+  parallel(s){
+    const {d, co, a, b, c}=s, F=(m, n=1)=>{ const g=gcd(m, n)*(n<0 ? -1 : 1); return [m/g, n/g]; };
+    const add=(u, v)=>F(u[0]*v[1]+v[0]*u[1], u[1]*v[1]), mul=(u, v)=>F(u[0]*v[0], u[1]*v[1]), div=(u, v)=>F(u[0]*v[1], u[1]*v[0]), sub=(u, v)=>add(u, mul(v, F(-1)));
+    const show=u=>u[1]===1 ? neg(u[0]) : `${neg(u[0])}/${u[1]}`, inB=u=>u[1]===1 && u[0]>=0 ? show(u) : `(${show(u)})`;
+    const f=d===1 ? x=>add(add(mul(F(co.p), mul(x, x)), mul(F(co.q), x)), F(co.r)) : d===2 ? x=>add(add(mul(x, mul(x, x)), mul(F(co.p), x)), F(co.q)) : x=>div(F(co.n), x);
+    const fs=d===1 ? poly([[co.p, 2], [co.q, 1], [co.r, 0]]) : d===2 ? poly([[1, 3], [co.p, 1], [co.q, 0]]) : `${co.n}/x`;
+    const fa=f(a), fb=f(b), m=div(sub(fb, fa), sub(b, a)), tk=t=>[{k:'pl', t, cls:'num'}];
+    const eqc=d===1 ? poly([[2*co.p, 1], [co.q, 0]], 'c') : d===2 ? poly([[3, 2], [co.p, 0]], 'c') : `−${co.n}/c²`;
+    const B=[
+      {act:'line', toks:tk(`f(x) = ${fs} on [${show(a)}, ${show(b)}]`), cap:'Lay a lance parallel to the chord.',
+        why:`Somewhere strictly between ${show(a)} and ${show(b)} the tangent runs parallel to the chord joining the ends: f′(c) = (f(b) − f(a))/(b − a).`},
+      {act:'chord', toks:[{k:'pl', t:`${show(fb)} − ${inB(fa)}`, cls:'num', row:'t'}, {k:'pb', t:`${show(b)} − ${inB(a)}`, cls:'num', row:'b'}], cap:'Stretch the chord end to end.',
+        why:`The chord runs from (${show(a)}, ${show(fa)}) to (${show(b)}, ${show(fb)}): its rise over its run.`},
+      {act:'slopeC', toks:tk(show(m)), cap:`Chord slope: ${show(m)}.`,
+        why:`(${show(fb)} − ${inB(fa)}) ÷ (${show(b)} − ${inB(a)}) = ${show(sub(fb, fa))} ÷ ${inB(sub(b, a))} = ${show(m)}.`},
+      {act:'match', toks:tk(`${eqc} = ${show(m)}`), cap:`Parallel: f′(c) = ${show(m)}.`,
+        why:`f′(x) = ${d===3 ? `−${co.n}/x²` : eqc.replace(/c/g, 'x')}, and the lance at c must run at the chord's slope, ${show(m)}.`}
+    ];
+    if(d===1) B.push({act:'solveC', toks:tk(`c = ${show(c)}`), cap:`Solve: c = ${show(c)}.`,
+      why:`${neg(2*co.p)}c = ${show(m)} − ${inB(F(co.q))} = ${show(sub(m, F(co.q)))}, so c = ${show(c)}: half way between ${show(a)} and ${show(b)}, as for every parabola.`});
+    else {
+      const c2=mul(c, c), o=mul(c, F(-1));
+      B.push({act:'solveC', toks:tk(`c² = ${show(c2)}`), cap:`Solve: c² = ${show(c2)}.`,
+        why:d===2 ? `3c² = ${show(m)} − ${inB(F(co.p))} = ${show(sub(m, F(co.p)))}, so c² = ${show(c2)}.` : `${co.n}/c² = ${show(mul(m, F(-1)))}, so c² = ${co.n} ÷ ${inB(mul(m, F(-1)))} = ${show(c2)}.`});
+      B.push({act:'pick', toks:tk(`c = ${show(c)}`), cap:`Inside [${show(a)}, ${show(b)}]: c = ${show(c)}.`,
+        why:`c² = ${show(c2)} gives c = ${show(c)} or ${show(o)}. ${d===2 ? `${show(o)} is an end of the interval, and the lance lies strictly inside` : `${show(o)} lies outside [${show(a)}, ${show(b)}]`}, so c = ${show(c)}.`});
+    }
+    B.push({act:'blow', toks:c[1]===1 ? [{k:'pl', t:show(c), cls:'num gold'}] : [{k:'pl', t:neg(c[0]), cls:'num gold', row:'t'}, {k:'pb', t:String(c[1]), cls:'num gold', row:'b'}],
+      plain:true, cap:'Rally, and strike home!', why:'There the lance runs parallel to the chord.'});
+    return B;
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -9762,14 +9797,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return `<div>${st.ex}</div>`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10006,6 +10041,12 @@ const Strike = {
     } else if(to.act==='stack') Sfx.play(587,.1,'triangle',.04);
     else if(to.act==='shorten') Sfx.play(466,.1,'triangle',.04);
     else if(to.act==='echo') Sfx.play(392,.14,'sine',.035);
+    else if(to.act==='chord' || to.act==='slopeC' || to.act==='match' || to.act==='solveC' || to.act==='pick'){
+      // the chord is stretched, and the lance swings round until it lies parallel to it
+      Sfx.play({chord:294, slopeC:349, match:440, solveC:523, pick:659}[to.act],.08,'triangle',.035);
+      const el=st.querySelector('[data-k="pl"]');
+      if(el) await this.anim(el, [{transform:'rotate(0deg)'},{transform:`rotate(${to.act==='match' ? -8 : 4}deg)`, offset:.5},{transform:'rotate(0deg)'}], {duration:260, easing:'ease-out'});
+    }
     else if(to.act==='weigh' || to.act==='balance'){
       // the scale tips, then settles level
       Sfx.play(to.act==='weigh' ? 330 : 494,.12,'triangle',.04);

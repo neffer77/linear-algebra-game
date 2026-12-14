@@ -599,7 +599,16 @@ module.exports = {
         return [`${box} v = 0`, [box, `${box}(${nm(-b)}, ${nm(a)}) = (0, 0)`, `⟨${nm(-b)}, ${nm(a)}⟩`]];
       }, 'the bottom row echoes the top, and the top row turned a quarter is the arrow A banishes'],
       ['rankNullity', 'Balance Scale', 'Weigh ▶', ({ n, r }) => [`${n} columns, rank ${r}`, [`${n} = ${r} + ?`, `${n} − ${r} = ${n - r}`, String(n - r)]],
-        'the columns are weighed, the rank carries the image and the rest balances into the null space']]) {
+        'the columns are weighed, the rank carries the image and the rest balances into the null space'],
+      ['meanValue', 'Parallel Lance', 'Chord ▶', ({ co, a, b, c }) => {
+        const g = (p, q) => q ? g(q, p % q) : Math.abs(p), F = (p, q = 1) => { const k = g(p, q) * (q < 0 ? -1 : 1); return [p / k, q / k]; };
+        const add = (u, w) => F(u[0] * w[1] + w[0] * u[1], u[1] * w[1]), mul = (u, w) => F(u[0] * w[0], u[1] * w[1]), div = (u, w) => F(u[0] * w[1], u[1] * w[0]), sub = (u, w) => add(u, mul(w, F(-1)));
+        const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
+        const term = (c, e, v, j) => { const body = e === 0 ? String(Math.abs(c)) : (Math.abs(c) === 1 ? '' : Math.abs(c)) + v + (e === 2 ? '²' : ''); return j ? ` ${c < 0 ? '−' : '+'} ${body}` : (c < 0 ? '−' : '') + body; };
+        const f = x => add(add(mul(F(co.p), mul(x, x)), mul(F(co.q), x)), F(co.r)), fs = [[co.p, 2], [co.q, 1], [co.r, 0]].filter(([k]) => k).map(([k, e], j) => term(k, e, 'x', j)).join('');
+        const fa = f(a), fb = f(b), m = div(sub(fb, fa), sub(b, a)), eqc = [[2 * co.p, 1], [co.q, 0]].filter(([k]) => k).map(([k, e], j) => term(k, e, 'c', j)).join('');
+        return [`f(x) = ${fs} on [${sh(a)}, ${sh(b)}]`, [`(${sh(fb)} − ${inB(fa)})/(${sh(b)} − ${inB(a)})`, sh(m), `${eqc} = ${sh(m)}`, `c = ${sh(c)}`, sh(c)]];
+      }, 'the chord is stretched end to end, and the lance laid where the tangent runs parallel to it']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
