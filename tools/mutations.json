@@ -1,64 +1,64 @@
 {
- "change": "Sun Shadow and Crossed Blades in three: projections and cross products as moving symbols",
+ "change": "Sun Shadow's length and Banner March: scalar projections and linear combinations as moving symbols",
  "mutations": [
   {
-   "name": "the shadow divides by the length instead of v · v",
-   "find": "k=Math.round(dp/nn), pr=v.map(x=>k*x)",
-   "replace": "k=Math.round(dp/Math.sqrt(nn)), pr=v.map(x=>k*x)",
+   "name": "the shadow's length divides by v · v",
+   "find": "{k:'nn', t:b===0 ? '?' : String(b)",
+   "replace": "{k:'nn', t:b===0 ? '?' : String(b===n ? b*b : b)",
    "run": "verify"
   },
   {
-   "name": "the ground is laid before its beat",
-   "find": "cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}",
-   "replace": "cls:'num gold', row:'b'}",
+   "name": "the cut never happens",
+   "find": "...(g>1 ? [{act:'cut'",
+   "replace": "...(g>99 ? [{act:'cut'",
    "run": "verify"
   },
   {
-   "name": "the reach drops the minus off the dot product",
-   "find": "{k:'dp', t:neg(dp), cls:'num'+(top ? ' gold' : ''), row:'t'}",
-   "replace": "{k:'dp', t:String(Math.abs(dp)), cls:'num'+(top ? ' gold' : ''), row:'t'}",
+   "name": "the reach is laid before the length is measured",
+   "find": "{act:'reach', toks:fr(dp, 0)",
+   "replace": "{act:'reach', toks:fr(dp, n, true)",
    "run": "verify"
   },
   {
-   "name": "the shadow is cast along u",
-   "find": "{k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:`Cast",
-   "replace": "{k:'eq', t:' = ', cls:'sgn'}, ...this.vt(u.map(x=>k*x), 'o', -1, 'gold')], cap:`Cast",
+   "name": "the measure says the length squared",
+   "find": "cap:`Measure: ‖v‖ = ${n}.`",
+   "replace": "cap:`Measure: ‖v‖ = ${n*n}.`",
    "run": "verify"
   },
   {
-   "name": "the shadow never says it points back",
-   "find": "copies of v${k<0 ? ', pointing back the other way' : ''}",
-   "replace": "copies of v",
+   "name": "the panel measures the shadow as the vector shadow",
+   "find": "s.kind==='sproj' ? this.shadowLength(s)",
+   "replace": "s.kind==='sproj' ? this.sunShadow(s)",
    "run": "verify"
   },
   {
-   "name": "each slot crosses the wrong way round",
-   "find": "return u[j]*v[l]-u[l]*v[j]; }), P=x=>x<0",
-   "replace": "return u[l]*v[j]-u[j]*v[l]; }), P=x=>x<0",
+   "name": "the banner march adds the second banner",
+   "find": "out=au.map((x, i)=>x-bv[i]), P=x",
+   "replace": "out=au.map((x, i)=>x+bv[i]), P=x",
    "run": "verify"
   },
   {
-   "name": "the red pair is lit gold",
-   "find": "(n==='u' ? m===j : m===l) ? ' gold' : ' redm'",
-   "replace": "' gold'",
+   "name": "both banners stretch at once",
+   "find": "{act:'scale', at:0, toks:head(1, -1)",
+   "replace": "{act:'scale', at:0, toks:head(2, -1)",
    "run": "verify"
   },
   {
-   "name": "the answer lands all at once",
-   "find": "toks:[...head(i), eq, ...res(i+1)], cap:`${nth[i]}:",
-   "replace": "toks:[...head(i), eq, ...res(3)], cap:`${nth[i]}:",
+   "name": "u is stretched by b",
+   "find": "au=u.map(x=>a*x), bv=v.map(x=>b*x)",
+   "replace": "au=u.map(x=>b*x), bv=v.map(x=>b*x)",
    "run": "verify"
   },
   {
-   "name": "the slot's own entries are not dimmed",
-   "find": "m===i ? ' dim' : (n==='u'",
-   "replace": "m===i ? '' : (n==='u'",
+   "name": "the march caption forgets the minus",
+   "find": "cap:`${nth[i]} slots: ${neg(au[i])} − ${P(bv[i])}",
+   "replace": "cap:`${nth[i]} slots: ${neg(au[i])} + ${P(bv[i])}",
    "run": "verify"
   },
   {
-   "name": "the panel crosses the blades as a 2×2",
-   "find": "s.kind==='cross' ? this.crossBlades(s) : this.beats(s.t)",
-   "replace": "s.kind==='cross' ? this.duels(s) : this.beats(s.t)",
+   "name": "the panel marches the combination as a plain sum",
+   "find": "s.kind==='combo' ? this.combo(s)",
+   "replace": "s.kind==='combo' ? this.march({...s, kind:'vadd'})",
    "run": "verify"
   }
  ]
