@@ -1,13 +1,13 @@
-{"change":"Summit Flag",
+{"change":"Linked Gears",
 "mutations":[
-{"name":"the fence is fenced on four sides","find":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/(2*k)","replace":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/4","run":"verify"},
-{"name":"the summit forgets the strike's 2","find":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/(2*k)","replace":"Q=fence ? 'A' : 'P', k=fence ? 2 : 1, top=n/k","run":"verify"},
-{"name":"the other side is never shortened","find":"top=n/(2*k), oth=n-k*top, best=top*oth","replace":"top=n/(2*k), oth=n-top, best=top*oth","run":"verify"},
-{"name":"the strike keeps the power","find":"{act:'optS', toks:tk(`${Q}′ = ${n} − ${2*k}${v}`)","replace":"{act:'optS', toks:tk(`${Q}′ = ${n} − ${k}${v}`)","run":"verify"},
-{"name":"the spread drops the fence's 2","find":"{act:'optE', toks:tk(`${Q} = ${n}${v} − ${k===1 ? '' : k}${v}²`)","replace":"{act:'optE', toks:tk(`${Q} = ${n}${v} − ${v}²`)","run":"verify"},
-{"name":"the strike why loses its minus","find":"and −${k===1 ? '' : k}${v}² gives −${2*k}${v}.","replace":"and ${k===1 ? '' : k}${v}² gives ${2*k}${v}.","run":"verify"},
-{"name":"the summit is called a valley's","find":"${Q}″ = −${2*k} is below 0, so it is a peak.","replace":"${Q}″ = ${2*k} is above 0, so it is a peak.","run":"verify"},
-{"name":"the blow drops the square metres","find":"{act:'blow', toks:tk(fence ? `${best} m²` : String(best), 'num gold')","replace":"{act:'blow', toks:tk(String(best), 'num gold')","run":"verify"},
-{"name":"the generator stops posting the flag","find":"      strike:{kind:'opt', fence:true, n:P},   // the summit flag\n","replace":"","run":"verify"},
-{"name":"the panel skips the summit flag","find":"s.kind==='opt' ? this.summit(s) : ","replace":"","run":"verify"}
+{"name":"the ripple forgets the 2","find":"const {r, v}=s, out=2*r*v;","replace":"const {r, v}=s, out=r*v;","run":"verify"},
+{"name":"the ripple keeps r squared","find":"const {r, v}=s, out=2*r*v;","replace":"const {r, v}=s, out=r*r*v;","run":"verify"},
+{"name":"the ladder swaps x and y","find":"const {x, y, L, v}=s, g=gcd(x*v, y), p=x*v/g, q=y/g","replace":"const {x, y, L, v}=s, g=gcd(y*v, x), p=y*v/g, q=x/g","run":"verify"},
+{"name":"the ladder's top climbs","find":"q=y/g, ans=q===1 ? neg(-p) : `${neg(-p)}/${q}`;","replace":"q=y/g, ans=q===1 ? neg(p) : `${neg(p)}/${q}`;","run":"verify"},
+{"name":"the ladder is never cut down","find":"const {x, y, L, v}=s, g=gcd(x*v, y), p=","replace":"const {x, y, L, v}=s, g=1, p=","run":"verify"},
+{"name":"the instant goes in before the strike","find":"{act:'gearR', toks:tk(`dA/dt = 2π·${r} · dr/dt`)","replace":"{act:'gearR', toks:tk(`dA/dt = 2πr · ${v}`)","run":"verify"},
+{"name":"the top's height skips the root","find":"{act:'gearR', toks:tk(`y = √(${L*L} − ${x*x}) = ${y}`)","replace":"{act:'gearR', toks:tk(`y = ${L*L} − ${x*x} = ${y}`)","run":"verify"},
+{"name":"the blow drops the unit","find":"{act:'blow', toks:tk(`${out}π cm²/s`, 'num gold')","replace":"{act:'blow', toks:tk(`${out}π`, 'num gold')","run":"verify"},
+{"name":"the generator stops posting the ladder","find":"      strike:{kind:'rates', ladder:true, x, y, L, v},   // the linked gears\n","replace":"","run":"verify"},
+{"name":"the panel skips the gears","find":"s.kind==='rates' ? this.gears(s) : ","replace":"","run":"verify"}
 ]}
