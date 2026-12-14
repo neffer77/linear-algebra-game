@@ -3685,6 +3685,7 @@ gramSchmidt(d){
     ],
     q:\`u₁ = \${vecR(u1)}, u₂ = \${vecR(u2)}.<br>Gram–Schmidt: what is u₂ − proj<sub>u₁</sub>(u₂)?\`,
     a:vecR(w),
+    strike:{kind:'gs', u:u1, v:u2},   // the hone
     d:[[vecR([k*a,k*b]),'that is the projection itself — the answer is what remains once you take it away'],
        [vecR(u2),'that is u₂ untouched; the projection still has to come off'],
        [vecR([k*b,k*a]),'the projection was built with the components of u₁ swapped'],
@@ -9160,6 +9161,29 @@ const Strike = {
       plain:true, cap:'Rally, and strike home!', why:'That is the ward circle\\'s radius.'});
     return B;
   },
+  /* Gram–Schmidt as the Hone: u₂'s shadow on u₁ is measured and cast,
+     then ground away, leaving a blade square to u₁. */
+  hone(s){
+    const {u, v}=s, dp=u[0]*v[0]+u[1]*v[1], nn=u[0]*u[0]+u[1]*u[1], k=Math.round(dp/nn), pr=u.map(x=>k*x), w=v.map((x, i)=>x-pr[i]), P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+    const tail=[{k:'dt', t:' · ', cls:'sgn', row:'r'}, ...this.vt(u, 'v', -1).map(x=>({...x, row:'r'}))];
+    const frac=bot=>[{k:'dp', t:neg(dp), cls:'num gold', row:'t'}, {k:'nn', t:bot ? String(nn) : '?', cls:'num '+(bot ? 'gold' : 'dim'), row:'b'}, ...tail];
+    const scaled=[{k:'c', t:neg(k), cls:'num gold'}, {k:'dt', t:' · ', cls:'sgn'}, ...this.vt(u, 'v', -1)];
+    return [
+      {act:'line', toks:[...this.vt(v, 'u', -1), {k:'on', t:' against ', cls:'sgn'}, ...this.vt(u, 'v', -1, 'gold')], cap:'Hone u₂ square against u₁.',
+        why:'Gram–Schmidt keeps u₁ and grinds away the part of u₂ that leans along it. What is left is a blade square to u₁.'},
+      {act:'reach', toks:frac(false), cap:\`Reach: u₂ · u₁ = \${neg(dp)}.\`,
+        why:\`u₂ · u₁ measures how far u₂ leans along u₁: \${neg(v[0])}·\${P(u[0])} + \${P(v[1])}·\${P(u[1])} = \${neg(dp)}.\`},
+      {act:'ground', toks:frac(true), cap:\`Ground: u₁ · u₁ = \${nn}.\`,
+        why:\`u₁ · u₁ is u₁'s length squared: \${P(u[0])}² + \${P(u[1])}² = \${nn}. Dividing by it turns the lean into a count of u₁'s.\`},
+      {act:'shade', toks:scaled, cap:\`Shadow: \${neg(dp)}/\${nn} = \${neg(k)}.\`,
+        why:\`The lean over the ground is \${neg(dp)}/\${nn} = \${neg(k)}, so \${neg(k)} copies of u₁ hide inside u₂\${k<0 ? ', pointing back the other way' : ''}.\`},
+      {act:'cast', toks:[...scaled, {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(pr, 'o', -1, 'gold')], cap:\`Cast: \${neg(k)} × u₁ = \${vecR(pr)}.\`,
+        why:\`\${neg(k)} strikes each slot of u₁: \${neg(k)}·\${P(u[0])} = \${neg(pr[0])} and \${neg(k)}·\${P(u[1])} = \${neg(pr[1])}. That is u₂'s shadow on u₁.\`},
+      {act:'grind', toks:[...this.vt(v, 'u', -1), {k:'mn', t:' − ', cls:'sgn'}, ...this.vt(pr, 's', -1, 'redm'), {k:'eq', t:' = ', cls:'sgn'}, ...this.vt(w, 'w', -1, 'gold')], cap:\`Grind: u₂ − shadow = \${vecR(w)}.\`,
+        why:\`The shadow is ground off slot by slot: \${neg(v[0])} − \${P(pr[0])} = \${neg(w[0])} and \${neg(v[1])} − \${P(pr[1])} = \${neg(w[1])}. The sparks are the lean along u₁.\`},
+      {act:'blow', toks:this.vt(w, 'w', -1, 'gold'), plain:true, cap:'Rally, and strike home!', why:\`That blade is square to u₁: \${P(w[0])}·\${P(u[0])} + \${P(w[1])}·\${P(u[1])} = 0.\`}
+    ];
+  },
   /* The null space as the Banish: the bottom row echoes the top, so one
      row is enough, and turning it a quarter gives the arrow A banishes. */
   banish(s){
@@ -9838,14 +9862,14 @@ const Strike = {
   },
   /* the strike's stage */
   run:null,
-  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle'},
+  GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
@@ -10082,6 +10106,12 @@ const Strike = {
     } else if(to.act==='stack') Sfx.play(587,.1,'triangle',.04);
     else if(to.act==='shorten') Sfx.play(466,.1,'triangle',.04);
     else if(to.act==='echo') Sfx.play(392,.14,'sine',.035);
+    else if(to.act==='grind'){
+      // the shadow is ground off u₂ in a shower of sparks, and the square blade is left
+      Sfx.play(784,.06,'square',.03);
+      await this.lunge(st.querySelector('[data-k="sl"]'), st.querySelector('[data-k="ul"]'), false);
+      Sfx.play(988,.08,'triangle',.035);
+    }
     else if(to.act==='ratioW' || to.act==='wardW' || to.act==='rootW'){
       // the ward circle is drawn: the line pulses out like a ring
       Sfx.play({ratioW:392, wardW:523, rootW:659}[to.act],.1,'sine',.035);

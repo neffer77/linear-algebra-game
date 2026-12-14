@@ -612,7 +612,11 @@ module.exports = {
       ['radiusConv', 'Ward Circle', 'Ratio ▶', ({ a, b, c, term }) => {
         const g = (p, q) => q ? g(q, p % q) : Math.abs(p), f = g(b, c), ax = a > 0 ? `|x − ${a}|` : `|x + ${-a}|`, sh = (p, q) => q / g(p, q) === 1 ? String(p / g(p, q)) : `${p / g(p, q)}/${q / g(p, q)}`;
         return [`Σ ${term}`, [`${sh(b, c)}·${ax}`, `${ax} < ${sh(c, b)}`, sh(c, b)]];
-      }, 'the ratio of terms settles, the ward keeps it under 1 and the radius is read off']]) {
+      }, 'the ratio of terms settles, the ward keeps it under 1 and the radius is read off'],
+      ['gramSchmidt', 'Hone', 'Reach ▶', ({ u, v }) => {
+        const V = w => `⟨${w.map(nm).join(', ')}⟩`, dp = u[0] * v[0] + u[1] * v[1], nn = u[0] * u[0] + u[1] * u[1], k = dp / nn, pr = u.map(x => k * x), w = v.map((x, j) => x - pr[j]);
+        return [`${V(v)} against ${V(u)}`, [`${nm(dp)}/? · ${V(u)}`, `${nm(dp)}/${nn} · ${V(u)}`, `${nm(k)} · ${V(u)}`, `${nm(k)} · ${V(u)} = ${V(pr)}`, `${V(v)} − ${V(pr)} = ${V(w)}`, V(w)]];
+      }, 'u₂ leans along u₁, the shadow is measured and cast, then ground off to leave a square blade']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
