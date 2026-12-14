@@ -1,64 +1,64 @@
 {
-  "change": "Two Keys: diagonalisability comes alive",
+  "change": "True Directions: the column space comes alive",
   "mutations": [
     {
-      "name": "trace subtracts",
-      "find": "const [[a, b], [c, d]]=s.m, tr=a+d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
-      "replace": "const [[a, b], [c, d]]=s.m, tr=a-d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "name": "multiple from wrong row",
+      "find": "j=u.findIndex(x=>x!==0), ks=A.map(x=>x[j]/u[j]);",
+      "replace": "j=u.findIndex(x=>x!==0), ks=A.map(x=>x[j]/v[j]);",
       "run": "verify"
     },
     {
-      "name": "det adds",
-      "find": "tr=a+d, dt=a*d-b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
-      "replace": "tr=a+d, dt=a*d+b*c, disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "name": "cross sign",
+      "find": "Y=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];",
+      "replace": "Y=[u[1]*v[2]-u[2]*v[1], u[0]*v[2]-u[2]*v[0], u[0]*v[1]-u[1]*v[0]];",
       "run": "verify"
     },
     {
-      "name": "discriminant 2",
-      "find": "disc=tr*tr-4*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
-      "replace": "disc=tr*tr-2*dt, P=v=>v<0 ? `(${neg(v)})` : neg(v), tk=(x, cls='num')=>({k:'dk'",
+      "name": "weights swapped",
+      "find": "const sc=(w[p]*v[q]-w[q]*v[p])/D, tc=(u[p]*w[q]-u[q]*w[p])/D,",
+      "replace": "const tc=(w[p]*v[q]-w[q]*v[p])/D, sc=(u[p]*w[q]-u[q]*w[p])/D,",
       "run": "verify"
     },
     {
-      "name": "repeated always opens",
-      "find": "open=disc>0 || (disc===0 && b===0 && c===0);",
-      "replace": "open=disc>=0;",
+      "name": "weight sign",
+      "find": "const sc=(w[p]*v[q]-w[q]*v[p])/D,",
+      "replace": "const sc=(w[q]*v[p]-w[p]*v[q])/D,",
       "run": "verify"
     },
     {
-      "name": "complex opens",
-      "find": "open=disc>0 || (disc===0 && b===0 && c===0);",
-      "replace": "open=disc!==0 || (b===0 && c===0);",
+      "name": "det wrong row",
+      "find": "det=u[0]*X[0]+u[1]*X[1]+u[2]*X[2];",
+      "replace": "det=v[0]*X[0]+v[1]*X[1]+v[2]*X[2];",
       "run": "verify"
     },
     {
-      "name": "lambda not halved",
-      "find": "LI=lam===1 ? 'I' : `${P(lam)}I`, open=",
-      "replace": "LI=lam===1 ? 'I' : `${P(tr)}I`, open=",
+      "name": "blow rank off",
+      "find": "toks:[tk(String(r), 'num gold')], plain:true, cap:`${['One'",
+      "replace": "toks:[tk(String(3-r), 'num gold')], plain:true, cap:`${['One'",
       "run": "verify"
     },
     {
-      "name": "no test beat",
-      "find": "...(disc===0 ? [{act:'dgC'",
-      "replace": "...(disc<0 ? [{act:'dgC'",
+      "name": "plural wrong",
+      "find": "true ${r===1 ? 'direction' : 'directions'}, strike home!",
+      "replace": "true directions, strike home!",
       "run": "verify"
     },
     {
-      "name": "roots swapped",
-      "find": "two different real roots, ${neg(l)} and ${neg(h)}",
-      "replace": "two different real roots, ${neg(h)} and ${neg(l)}",
+      "name": "rank 2 skips cross",
+      "find": "] : r===2 ? [\n      {act:'csX'",
+      "replace": "] : r===2 ? [\n      {act:'csK'",
       "run": "verify"
     },
     {
-      "name": "wrong no caption",
-      "find": "disc<0 ? 'No key fits, strike home!'",
-      "replace": "disc<0 ? 'Only one key fits, strike home!'",
+      "name": "first term sign",
+      "find": "${c<0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(c)===1 ? '' : Math.abs(c)}${name}",
+      "replace": "${c<0 ? (first ? '' : ' − ') : first ? '' : ' + '}${Math.abs(c)===1 ? '' : Math.abs(c)}${name}",
       "run": "verify"
     },
     {
-      "name": "dispatch wrong",
-      "find": "s.kind==='diag' ? this.twoKeys(s) : ",
-      "replace": "",
+      "name": "kind label",
+      "find": "col:'🧭 True Directions'",
+      "replace": "col:'🧭 True Paths'",
       "run": "verify"
     }
   ]
