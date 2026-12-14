@@ -675,7 +675,13 @@ module.exports = {
       ['riemannToInt', 'Shield Tiles', 'Width ▶', ({ k }) => {
         const P = k === 1 ? '' : '⁰¹²³⁴'[k];
         return [`lim Σ (1/n)(i/n)${P}`, ['1/n → dx', 'i/n → x, from 0 to 1', `(i/n)${P} → x${P}`, `∫₀¹ x${P} dx`]];
-      }, 'each tile is read as a width, a place and a height, and as n grows the tiles melt into an integral']]) {
+      }, 'each tile is read as a width, a place and a height, and as n grows the tiles melt into an integral'],
+      ['doubleInt', 'Two Sweeps', 'Sweep y ▶', ({ m, n, a, b }) => {
+        const SP = '⁰¹²³⁴', gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), sh = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; };
+        const inB = (x, y) => sh(x, y).includes('/') ? `(${sh(x, y)})` : sh(x, y), pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : SP[p]), A = a ** (m + 1), B = b ** (n + 1);
+        const sw = (v, lim, k, N) => k === 0 ? `∫₀^${lim} 1 d${v} = ${lim}` : `∫₀^${lim} ${pw(v, k)} d${v} = ${lim}${SP[k + 1]}/${k + 1} = ${sh(N, k + 1)}`;
+        return [`∫₀^${a} ∫₀^${b} ${(pw('x', m) + pw('y', n)) || '1'} dy dx`, [sw('y', b, n, B), sw('x', a, m, A), `${inB(B, n + 1)} × ${inB(A, m + 1)}`, sh(A * B, (m + 1) * (n + 1))]];
+      }, 'the first sweep runs across y, the second stacks the strips along x, and the two multiply']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
