@@ -582,7 +582,18 @@ module.exports = {
         const dg = v => `${nm(v)} − λ`, lp = (p, q) => `λ²${p ? ` ${p < 0 ? '−' : '+'} ${Math.abs(p) === 1 ? '' : Math.abs(p)}λ` : ''}${q ? ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}` : ''}`;
         const N = `det[${dg(a)}, ${nm(b)}; ${nm(c)}, ${dg(e)}]`, tr = a + e, bc = b * c;
         return [`[${nm(a)}, ${nm(b)}; ${nm(c)}, ${nm(e)}] − λI`, [N, `${N} = (${dg(a)})(${dg(e)})`, `${N} = ${lp(-tr, a * e)}`, `${N} = ${lp(-tr, a * e)} − ${bc < 0 ? `(${nm(bc)})` : nm(bc)}`, `${N} = ${lp(-tr, a * e - bc)}`, lp(-tr, a * e - bc)]];
-      }, 'λ is notched off the diagonal, the gold blade spreads, and the red product is cleaved from the end']]) {
+      }, 'λ is notched off the diagonal, the gold blade spreads, and the red product is cleaved from the end'],
+      ['eigenvec', 'Steadfast', 'Notch ▶', ({ m: A, lam, p, q, sc }) => {
+        const sq = M => `[${M.flat().map(nm).join(', ').replace(/^([^,]+, [^,]+), /, '$1; ')}]`, N = [[A[0][0] - lam, A[0][1]], [A[1][0], A[1][1] - lam]], v = `⟨${nm(p)}, ${nm(q)}⟩`;
+        return [`${sq(A)}, λ = ${nm(lam)}`, [sq(N), `${sq(N)}(${nm(p * sc)}, ${nm(q * sc)}) = (0, 0)`, ...(sc !== 1 ? [v] : []), `${sq(A)}(${nm(p)}, ${nm(q)}) = (${nm(lam * p)}, ${nm(lam * q)})`, v]];
+      }, 'λ is notched off the diagonal, the top row turns to the arrow it sends to zero, and A only stretches that arrow'],
+      ['linApprox', 'Lance on the Curve', 'Plant ▶', ({ f, a, fa, sl, h }) => {
+        const g = (p, q) => q ? g(q, p % q) : Math.abs(p), F = (p, q = 1) => { const k = g(p, q) * (q < 0 ? -1 : 1); return [p / k, q / k]; };
+        const add = (u, w) => F(u[0] * w[1] + w[0] * u[1], u[1] * w[1]), mul = (u, w) => F(u[0] * w[0], u[1] * w[1]);
+        const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
+        const x = add(a, h), step = mul(sl, h), fx = { '√x': `√${inB(x)}`, 'x²': `${inB(x)}²`, 'x³': `${inB(x)}³`, '∛x': `∛${inB(x)}` }[f];
+        return [`${fx} ≈ ?`, [`f(${sh(a)}) = ${sh(fa)}`, `f′(${sh(a)}) = ${sh(sl)}`, `${sh(fa)} + ${inB(sl)} × ${inB(h)}`, `${sh(fa)} + ${inB(step)}`, sh(add(fa, step))]];
+      }, 'the lance is planted where f is easy, aimed along the slope and ridden out to x']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
