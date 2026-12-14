@@ -641,7 +641,14 @@ module.exports = {
         if (!ladder) return ['A = πr²', ['dA/dt = 2πr · dr/dt', `dA/dt = 2π·${r} · dr/dt`, `dA/dt = 2π·${r} · ${v}`, `dA/dt = ${2 * r * v}π`, `${2 * r * v}π cm²/s`]];
         const gd = (p, q) => q ? gd(q, p % q) : Math.abs(p), g = gd(x * v, y), ans = y / g === 1 ? nm(-x * v / g) : `${nm(-x * v / g)}/${y / g}`;
         return [`x² + y² = ${L * L}`, ['2x·x′ + 2y·y′ = 0', `y = √(${L * L} − ${x * x}) = ${y}`, 'y′ = −x·x′/y', `y′ = −${x}·${v}/${y}`, `${ans} m/s`]];
-      }, 'the relation is struck in time, the instant goes in after, and the known rate turns the other gear']]) {
+      }, 'the relation is struck in time, the instant goes in after, and the known rate turns the other gear'],
+      ['growth', 'Rising Army', 'Factor ▶', ({ a, b, T, t, mn, q }) => {
+        const gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), F = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; };
+        const sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 ? sh(u) : `(${sh(u)})`, r = F(b[0] * a[1], b[1] * a[0]);
+        const m = mn % 2 ? (mn === 1 ? '1/2' : '3/2') : String(mn / 2), rm = mn % 2 ? (mn === 1 ? q : F(r[0] * q[0], r[1] * q[1])) : [r[0] ** (mn / 2), r[1] ** (mn / 2)];
+        const A = F(a[0] * rm[0], a[1] * rm[1]), pow = mn === 1 ? inB(q) : mn === 3 ? `${inB(r)} × ${inB(q)}` : `${inB(r)}${'²³'[mn / 2 - 2]}`;
+        return [`y(0) = ${sh(a)}, y(${T}) = ${sh(b)}`, [`r = ${sh(b)} ÷ ${sh(a)} = ${sh(r)}`, `${t} ÷ ${T} = ${m}`, `y(${t}) = ${sh(a)} × ${pow}`, sh(A)]];
+      }, 'the factor over one stretch is read, the stretches are counted, and the factor is raised to rally the army']]) {
       const st = await t.ev(topic => {
         Battle.answered = false; Battle.lesson = null; Battle.rite = null;
         const q = buildQuestion(topic, 1);
