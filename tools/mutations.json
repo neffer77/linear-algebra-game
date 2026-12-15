@@ -1,28 +1,46 @@
 {
-  "change": "The Arena's way back in names the wave to beat",
+  "change": "Lore and Tuition say what they would do for you",
   "mutations": [
     {
-      "name": "again off by one",
-      "find": "clear wave ${b+1} for a new best",
-      "replace": "clear wave ${b} for a new best",
+      "name": "for lore no topic guard",
+      "find": "return k && TOPIC_LABEL[k] ? `📖",
+      "replace": "return TOPIC_LABEL[k] ? `📖",
       "run": "verify"
     },
     {
-      "name": "again first run",
-      "find": "return b>0 ? ` · 🏅",
-      "replace": "return b>=0 ? ` · 🏅",
+      "name": "for tuition at half",
+      "find": "Mastery.eff(k)<this.TUITION_UNDER).length;",
+      "replace": "Mastery.eff(k)<=this.TUITION_UNDER).length;",
       "run": "verify"
     },
     {
-      "name": "again no save guard",
-      "find": "const b=(Game.s && Game.s.arenaBest)||0; return b>0 ? ` · 🏅",
-      "replace": "const b=Game.s.arenaBest||0; return b>0 ? ` · 🏅",
+      "name": "for tuition unlabelled",
+      "find": "|| []).filter(k=>TOPIC_LABEL[k]);\n      if(!pool.length) return '';",
+      "replace": "|| []);\n      if(!pool.length) return '';",
       "run": "verify"
     },
     {
-      "name": "again off button",
-      "find": "↻ Enter again${this.againTag()}</button>",
-      "replace": "↻ Enter again</button>",
+      "name": "for tuition empty pool",
+      "find": "      if(!pool.length) return '';\n      const n=pool",
+      "replace": "      const n=pool",
+      "run": "verify"
+    },
+    {
+      "name": "for tuition none said",
+      "find": "`🎓 none of this Arena's topics is under half for you`",
+      "replace": "''",
+      "run": "verify"
+    },
+    {
+      "name": "for off button",
+      "find": "${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(",
+      "replace": "${ArenaBoon.pairHtml(",
+      "run": "verify"
+    },
+    {
+      "name": "for lore wrong boon",
+      "find": "if(b.nm==='Lore'){ const k",
+      "replace": "if(b.nm==='Foresight'){ const k",
       "run": "verify"
     }
   ]
