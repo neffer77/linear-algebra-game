@@ -4853,6 +4853,15 @@ Reachable from the title screen and the map (⚙️).
 Verified free of horizontal overflow and undersized tap targets at 320×568, 375×667,
 390×844, 414×896, 768×1024 and 844×390 (landscape).
 
+Nothing waits on animation frames alone. A browser can hold frames back (a tab
+in the background, a chest opened over the victory card, a page driven by a
+test), so the victory card's gold and experience always land on their true
+totals once the roll-up's time is up, and the arena draws its first frame the
+moment a fight opens and keeps drawing on a slow timer while frames are held
+back. An integral's limits stand one above the other, so ∫ from 0 to n never
+reads as ∫0n run into the integrand. All three were found by playing the live
+game.
+
 ---
 
 ## Project layout

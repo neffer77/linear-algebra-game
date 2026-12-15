@@ -51972,6 +51972,76 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Fixes from playing the live game. A browser can hold back animation frames
+   (a tab in the background, a chest opened over the victory card, a page
+   driven by a test), and two things waited on them: the victory card's gold
+   and experience rolled up from 0 on frames alone, so they could sit at +0
+   above a bonus list that adds both, and the arena was drawn on frames alone,
+   so it could stay blank white. Here frames never come: the roll-up must
+   still land on its total, a newer roll-up on the same number must win, the
+   arena must draw its first frame at once and keep drawing on a slow timer,
+   and stopping must stop the timer. And an integral's limits must stand one
+   above the other, not run into the integrand as ∫0n. */
+const playFixNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const want = (ok, key, msg) => { if (!ok) fail('playfix', key, msg); };
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; want(ok, key, msg); };
+  // the roll-up, with frames held back and the clock run by hand
+  { const a = script.indexOf('function countUp('), b = script.indexOf('\n}\n', a) + 2;
+    const timers = [], frames = [];
+    const CU = new Function('Prefs', 'clamp', 'performance', 'requestAnimationFrame', 'setTimeout', script.slice(a, b) + '\nreturn countUp;')(
+      { d: { motion: true } }, (x, l, h) => Math.max(l, Math.min(h, x)), { now: () => 0 }, f => frames.push(f), (f, ms) => timers.push([f, ms]));
+    const el = { textContent: '0' };
+    CU(el, 37, 900);
+    W(el.textContent === '0', 'roll start', `the roll-up starts at ${el.textContent}`);
+    W(timers.length === 1 && timers[0][1] > 900 && timers[0][1] <= 1200, 'roll timer', `no timer lands the total after the roll: ${JSON.stringify(timers.map(t => t[1]))}`);
+    timers[0][0]();
+    W(el.textContent === '37', 'roll lands', `with frames held back the total reads ${el.textContent}, not 37`);
+    const e2 = { textContent: '0' };
+    CU(e2, 10, 800, '+'); CU(e2, 25, 800, '+');
+    timers[1][0]();
+    W(e2.textContent !== '+10', 'roll newer', 'an older roll-up overwrites a newer one');
+    timers[2][0]();
+    W(e2.textContent === '+25', 'roll prefix', `the newer roll-up lands on ${e2.textContent}`);
+    const nf = frames.length; frames[0](1e9);
+    W(frames.length === nf, 'roll frame', 'a finished roll-up asks for another frame');
+    const e3 = { textContent: '0' }, t0 = timers.length;
+    new Function('Prefs', 'clamp', 'performance', 'requestAnimationFrame', 'setTimeout', script.slice(a, b) + '\nreturn countUp;')({ d: { motion: false } }, null, null, null, (f, ms) => timers.push([f, ms]))(e3, 9, 900);
+    W(e3.textContent === '9' && timers.length === t0, 'roll still', 'with motion off the total is not shown at once'); }
+  // the arena, with frames held back
+  { const a = script.indexOf('  /* The arena is drawn on animation frames, but a browser may hold them back'), b = script.indexOf('\n};', a);
+    const ints = [], cleared = [];
+    let now = 1000;
+    const mk = () => new Function('performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'clearInterval',
+      'return { raf:null, seen:0, last:0, frames:0, loop(){}, frame(ts){ this.frames++; this.last=ts; },\n' + script.slice(a, b) + '\n};')(
+      { now: () => now }, () => 7, () => {}, (f, ms) => { ints.push([f, ms]); return ints.length; }, id => cleared.push(id));
+    const A = mk();
+    A.go();
+    W(A.frames === 1 && A.raf === 7, 'arena first', `the arena does not draw its first frame at once (${A.frames} frames)`);
+    W(ints.length === 1 && ints[0][1] <= 250, 'arena timer', 'no slow timer keeps the arena drawn');
+    A.go();
+    W(ints.length === 1 && A.frames === 1, 'arena twice', 'starting the arena twice doubles its drawing');
+    now += 100; ints[0][0]();
+    W(A.frames === 1, 'arena frames come', 'the timer draws while frames still arrive');
+    now += 300; ints[0][0]();
+    W(A.frames === 2 && A.last === now, 'arena held', 'with frames held back the timer does not draw the arena');
+    A.seen = now; now += 50; ints[0][0]();
+    W(A.frames === 2, 'arena back', 'the timer keeps drawing once frames come back');
+    A.stop();
+    W(A.raf === null && A.dog === null && cleared.length === 1, 'arena stop', 'stopping the arena leaves its timer running');
+    now += 1000; ints[0][0]();
+    W(A.frames === 2, 'arena stopped', 'a stopped arena is drawn');
+    W(/  loop\(ts\)\{\n    Anim\.seen=performance\.now\(\);[^\n]*\n    Anim\.frame\(ts\);\n    Anim\.raf=requestAnimationFrame\(Anim\.loop\);\n  \},/.test(script), 'arena loop', 'a frame from the browser does not mark frames as arriving'); }
+  // the limits stand one above the other
+  W(html.includes('sub:has(+ sup){display:inline-block;width:0;overflow:visible;white-space:nowrap}'), 'limits', 'a bottom limit still takes width beside its top limit');
+  W(html.includes('sub + sup{display:inline-block;min-width:2.4ch;'), 'limits room', 'a top limit leaves no room for a wide bottom limit');
+  W(script.includes('∫<sub>0</sub><sup>1</sup> x${supP(k)} dx'), 'limits riddle', 'the Riemann riddle no longer writes its limits as a bottom and a top');
+  return { checks };
+})();
+console.log(`  play-test fixes          ${pad(playFixNotes.checks.toLocaleString(), 10)}  (the victory totals and the arena with animation frames held back, and integral limits stacked)`);
+
 /* Find the slip in the null space workshop. Each round deals a flat A, its
    second row k times its first ⟨a, b⟩, and works the arrows it crushes in
    four lines: the row that matters, the y part moved over, y picked and x

@@ -981,6 +981,11 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 .wsGoal{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;border-top:1px solid rgba(140,125,190,.15)}
 .wsGoal i{font-style:normal;width:20px;flex:none;text-align:center}
 .wsGoal.done{color:var(--gold)}
+/* the limits of an integral or a sum stand one above the other, the top limit
+   over the bottom: the bottom limit takes no width, so the top one starts where
+   it does, and ∫ from 0 to n never reads as ∫0n run into the integrand */
+sub:has(+ sup){display:inline-block;width:0;overflow:visible;white-space:nowrap}
+sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for a bottom limit as wide as −2 */
 .wsGoal .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wsGoal.done span{text-decoration:line-through;text-decoration-color:rgba(242,193,78,.5)}
 </style>
@@ -7747,13 +7752,17 @@ const Celebrate = {
 function countUp(el, to, dur, prefix){
   if(!el) return;
   if(!Prefs.d.motion){ el.textContent=(prefix||'')+to; return; }
-  const t0=performance.now(), from=0;
+  const t0=performance.now(), from=0, run=el._roll=(el._roll||0)+1;   // a newer roll on the same number takes over
   (function step(now){
+    if(el._roll!==run) return;
     const k=clamp((now-t0)/dur,0,1);
     const eased=1-Math.pow(1-k,3);
     el.textContent=(prefix||'')+Math.round(from+(to-from)*eased);
     if(k<1) requestAnimationFrame(step);
   })(t0);
+  // a browser that holds back animation frames (a tab in the background, a chest
+  // opened over the card) must still land on the true total, never stay on 0
+  setTimeout(()=>{ if(el._roll===run) el.textContent=(prefix||'')+to; }, dur+120);
 }
 
 /* ------------------------------- rendering -------------------------------- */
@@ -8633,6 +8642,12 @@ const Anim = {
     if(who==='p') this.pl=0.001; else this.el=0.001;
   },
   loop(ts){
+    Anim.seen=performance.now();   // animation frames are arriving
+    Anim.frame(ts);
+    Anim.raf=requestAnimationFrame(Anim.loop);
+  },
+  /* one frame of the arena: move everything on by the time gone, then draw */
+  frame(ts){
     const real = Math.min(.05,(ts-Anim.last)/1000||.016); Anim.last=ts;
     let dt = real;
     if(Anim.hitstop>0){ Anim.hitstop-=real; dt*=0.05; }   // the freeze-frame
@@ -8713,7 +8728,6 @@ const Anim = {
     Anim.floats=Anim.floats.filter(f=>f.life>0);
 
     Anim.draw();
-    Anim.raf=requestAnimationFrame(Anim.loop);
   },
   draw(){
     const B=Battle;
@@ -8846,8 +8860,15 @@ const Anim = {
     cx.globalAlpha=1;
     cx.restore();
   },
-  go(){ if(!this.raf){ this.last=performance.now(); this.raf=requestAnimationFrame(this.loop); } },
-  stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } }
+  /* The arena is drawn on animation frames, but a browser may hold them back
+     (a tab in the background, a page driven by a test). So the first frame is
+     drawn at once, never left blank, and while frames are held back a slow
+     timer keeps the arena drawn in their place. */
+  go(){
+    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.frame(this.last); }
+    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.frame(performance.now()); }, 120);
+  },
+  stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } if(this.dog){ clearInterval(this.dog); this.dog=null; } }
 };
 
 /* ---------- Math comes alive: the strike sequence ----------
