@@ -1,34 +1,100 @@
 {
-  "change": "A cleared Arena wave folds the rule for what fell",
+  "change": "Lore, a boon that opens each wave on the weakest topic",
   "mutations": [
     {
-      "name": "slip rule off card",
-      "find": "        ${this.cleanLine()}\n        ${this.slipRule()}\n",
-      "replace": "        ${this.cleanLine()}\n",
+      "name": "lore not once",
+      "find": "strikes double', once:true,\n   go(){ Arena.mods.lore = true; }}",
+      "replace": "strikes double',\n   go(){ Arena.mods.lore = true; }}",
       "run": "verify"
     },
     {
-      "name": "slip rule empty",
-      "find": "    return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));",
-      "replace": "    return '';",
+      "name": "lore not held",
+      "find": "go(){ Arena.mods.lore = true; }}",
+      "replace": "go(){ Arena.mods.lore = false; }}",
       "run": "verify"
     },
     {
-      "name": "slip rule no guard",
-      "find": "    const L=Battle.learned||{};\n    return SlipRule",
-      "replace": "    const L=Battle.learned;\n    return SlipRule",
+      "name": "lore times three",
+      "find": "  LORE:2,",
+      "replace": "  LORE:3,",
       "run": "verify"
     },
     {
-      "name": "slip rule wrong d",
-      "find": "map(k=>({k, d:L[k]})));\n  },\n\n  // Called by Battle.win()",
-      "replace": "map(k=>({k, d:{from:L[k].to, to:L[k].from}})));\n  },\n\n  // Called by Battle.win()",
+      "name": "lore every riddle",
+      "find": "B.old || B.lore || typeof Arena",
+      "replace": "B.old || typeof Arena",
       "run": "verify"
     },
     {
-      "name": "slip rule twice",
-      "find": "        ${this.slipRule()}\n        ${ArenaBoon.held",
-      "replace": "        ${this.slipRule()}${this.slipRule()}\n        ${ArenaBoon.held",
+      "name": "lore over old",
+      "find": "if(!B || B.mode!=='arena' || B.old || B.lore",
+      "replace": "if(!B || B.mode!=='arena' || B.lore",
+      "run": "verify"
+    },
+    {
+      "name": "lore anywhere",
+      "find": "if(!B || B.mode!=='arena' || B.old || B.lore",
+      "replace": "if(!B || B.old || B.lore",
+      "run": "verify"
+    },
+    {
+      "name": "lore without boon",
+      "find": "|| !Arena.mods || !Arena.mods.lore) return key;",
+      "replace": "|| !Arena.mods) return key;",
+      "run": "verify"
+    },
+    {
+      "name": "lore not marked",
+      "find": "    B.lore={key:k, live:true};\n    return k;",
+      "replace": "    return k;",
+      "run": "verify"
+    },
+    {
+      "name": "lore any topic",
+      "find": "!B.cur || B.cur.key!==B.lore.key) return 1;",
+      "replace": "!B.cur) return 1;",
+      "run": "verify"
+    },
+    {
+      "name": "lore never spent",
+      "find": "    B.lore.live=false;\n    return this.LORE;",
+      "replace": "    return this.LORE;",
+      "run": "verify"
+    },
+    {
+      "name": "lore after spend",
+      "find": "if(!B || !B.lore || !B.lore.live ||",
+      "replace": "if(!B || !B.lore ||",
+      "run": "verify"
+    },
+    {
+      "name": "lore unwired",
+      "find": "      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "lore no strike",
+      "find": "Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this)",
+      "replace": "Reach.bonus(this) * Elite.sharp(this)",
+      "run": "verify"
+    },
+    {
+      "name": "lore not fresh",
+      "find": "    this.lore=null;   // and Lore has not yet opened this wave\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "lore not said",
+      "find": "this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true);",
+      "replace": "this.lore.said=true;",
+      "run": "verify"
+    },
+    {
+      "name": "lore run start",
+      "find": "keep:false, leech:0, lore:false};",
+      "replace": "keep:false, leech:0, lore:true};",
       "run": "verify"
     }
   ]
