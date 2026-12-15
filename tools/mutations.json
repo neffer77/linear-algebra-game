@@ -1,22 +1,28 @@
 {
-  "change": "Momentum names the streak it would carry",
+  "change": "A fall in the Deep says how close the foe came",
   "mutations": [
     {
-      "name": "mo any streak",
-      "find": "return c>=2 ? `🌊 your streak",
-      "replace": "return c>=1 ? `🌊 your streak",
+      "name": "deep close off card",
+      "find": "${foe.nm} ends your ${w.ends} ${depth}.</div>\n        ${Battle.closeHtml(close, foe.nm, blows)}\n",
+      "replace": "${foe.nm} ends your ${w.ends} ${depth}.</div>\n",
       "run": "verify"
     },
     {
-      "name": "mo same wave",
-      "find": "would carry into wave ${(Arena.wave||0)+1}`",
-      "replace": "would carry into wave ${(Arena.wave||0)}`",
+      "name": "deep close no blows",
+      "find": "const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe",
+      "replace": "const close=Battle.closeCall(), blows=0;   // and how near the foe",
       "run": "verify"
     },
     {
-      "name": "mo wrong boon",
-      "find": "if(b.nm==='Momentum'){ const c",
-      "replace": "if(b.nm==='Fury'){ const c",
+      "name": "deep close blows always",
+      "find": "const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe",
+      "replace": "const close=Battle.closeCall(), blows=Blows.left(Battle);   // and how near the foe",
+      "run": "verify"
+    },
+    {
+      "name": "deep close wrong name",
+      "find": "${Battle.closeHtml(close, foe.nm, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>${w.reached}",
+      "replace": "${Battle.closeHtml(close, w.killer, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>${w.reached}",
       "run": "verify"
     }
   ]
