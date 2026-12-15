@@ -51946,6 +51946,173 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the horizon workshop. Each round deals
+   f(x) = (ax² + bx + c)/(dx² + ex + g) and works where it heads as x grows in
+   four lines: the top over x², the bottom over x², what each heads for, and
+   the top's over the bottom's. Every line is read back off its button and
+   checked from scratch here: each part's number and what is left of its x,
+   that it carries the line before it, and whether it holds or makes one of
+   the seven named slips. Exactly one line goes wrong, it is the round's
+   slip, and the answer at the end is wrong. Lines that hold are tapped, shut
+   and told why; the slip is found, named and put right, and checked against
+   a ÷ d and against f itself at x = 1000. */
+const hzSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Horizon = {render(){ env.renders++; }};" +
+    cut('const LimPick = {', '\n/* -------------------- find the slip (limit workshop)') +
+    cut('const HzPick = {', '/* ---------- The horizon workshop: where a fraction heads') +
+    cut('const HzSlip = {', '\n/* ---------- The cross workshop') + '\nreturn HzSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0, fracs = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('hzslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="hzsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const term = (n, v, first) => { if (!n) return ''; const k = Math.abs(n), b = (k === 1 && v ? '' : k) + v; return first ? (n < 0 ? '−' : '') + b : (n < 0 ? ' − ' : ' + ') + b; };
+  const poly = ([p, q, r]) => { const A = term(p, 'x²', true), B = term(q, 'x', !A), C = term(r, '', !A && !B); return A + B + C || '0'; };
+  // a divided line read back: three numbers, each over x², x or nothing
+  const parts = s => {
+    const t = (s.startsWith('−') ? s.replace(/^−/, '− ') : '+ ' + s).split(' ');
+    if (t.length !== 6) return null;
+    const out = [];
+    for (let i = 0; i < 6; i += 2) {
+      const m = t[i + 1].match(/^(\d+)(\/x²|\/x)?$/);
+      if (!m || !['+', '−'].includes(t[i])) return null;
+      out.push([(t[i] === '−' ? -1 : 1) * +m[1], m[2] === '/x²' ? 2 : m[2] === '/x' ? 1 : 0]);
+    }
+    return out;
+  };
+  const N = '(−?\\d+)', P = '(\\(−\\d+\\)|\\d+)';
+  const l1 = /^Divide the top by x²: (.+)$/, l2 = /^Divide the bottom by x²: (.+)$/;
+  const l3 = new RegExp(`^As x grows, every part with x underneath shrinks to 0: the top heads for ${N}, the bottom for ${N}$`);
+  const l4 = new RegExp(`^So f heads for ${N} ÷ ${P} = (−?\\d+(?:/\\d+)?)$`);
+  const KIND = ['topB', 'topC', 'botE', 'botG', 'cons', 'one', 'flip'];
+  const ks = L => L.map(x => x[1]).join();
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { a, b, c, d, e, g } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const inr = (n, m) => Number.isInteger(n) && n !== 0 && Math.abs(n) <= m;
+      want(inr(a, 6) && inr(b, 5) && inr(c, 6) && inr(d, 4) && inr(e, 5) && inr(g, 6), key, `the fraction is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['a', 'b', 'c', 'd', 'e', 'g'].some(f => prev[f] !== Q[f]), key, 'the same fraction comes twice in a row'); }
+      prev = Q;
+      // the right answer, from scratch: a ÷ d, and f itself far out
+      const W = fr(a, d), X = 1000, far = (a * X * X + b * X + c) / (d * X * X + e * X + g);
+      want(Math.abs(far - a / d) < 0.05, key, 'f at x = 1000 is not close to a ÷ d');
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` Where f(x) = (${poly([a, b, c])})/(${poly([d, e, g])}) heads as x grows without end 1 `), key, 'the rule and the fraction are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="HzSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('hzslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      const T = a1 && parts(a1[1]), B = a2 && parts(a2[1]);
+      if (!T || !B || !a3 || !a4) { fail('hzslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // lines 1 and 2: the numbers as dealt, each over what is left of its x
+      want(T.map(x => x[0]).join() === [a, b, c].join(), key, `line 1 does not divide the top: ${L[0]}`);
+      want(B.map(x => x[0]).join() === [d, e, g].join(), key, `line 2 does not divide the bottom: ${L[1]}`);
+      const k1 = ks(T), k2 = ks(B);
+      if (k1 === '0,1,2') { ok[0] = true; kd[0] = null; }
+      else { ok[0] = false; kd[0] = k1 === '0,0,2' ? 'topB' : k1 === '0,1,0' ? 'topC' : null; want(kd[0], key, `line 1 is neither divided nor a named slip: ${L[0]}`); }
+      if (k2 === '0,1,2') { ok[1] = true; kd[1] = null; }
+      else { ok[1] = false; kd[1] = k2 === '0,0,2' ? 'botE' : k2 === '0,1,0' ? 'botG' : null; want(kd[1], key, `line 2 is neither divided nor a named slip: ${L[1]}`); }
+      // line 3: what is left once every part with x underneath is gone, from lines 1 and 2
+      const A = I(a3[1]), D = I(a3[2]), left = Z => Z.reduce((t, [n, j]) => t + (j ? 0 : n), 0);
+      if (A === left(T) && D === left(B)) { ok[2] = true; kd[2] = null; }
+      else if (A === c && D === g) { ok[2] = false; kd[2] = 'cons'; }
+      else { want(A === a + b + c && D === d + e + g, key, `line 3 is neither what is left nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'one'; }
+      want(!(A === c && D === g && A === a + b + c && D === d + e + g) || (A === left(T) && D === left(B)), key, `line 3 reads as both named slips: ${L[2]}`);
+      // line 4: the top's over the bottom's, from line 3
+      const n4 = I(a4[1]), d4 = I(a4[2]);
+      want(a4[2] === pn(d4) && a4[3] === fs2(fr(n4, d4)), key, `line 4 gets its own sum wrong: ${L[3]}`);
+      const V = fr(n4, d4); if (V[1] !== 1) fracs++;
+      if (n4 === A && d4 === D) { ok[3] = true; kd[3] = null; }
+      else { want(n4 === D && d4 === A, key, `line 4 does not carry line 3: ${L[3]}`); ok[3] = false; kd[3] = 'flip'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('hzslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(fs2(V) !== fs2(W), key, 'the answer at the end is right after all');
+      want(Math.abs(V[0]) <= 40 && V[1] <= 40, key, `the wrong answer ${fs2(V)} is not small`);
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      const each = (p, q, r) => `${poly([p, 0, 0])} ÷ x² is ${ng(p)}, ${poly([0, q, 0])} ÷ x² is ${ng(q)}/x, and ${ng(r)} ÷ x² is ${ng(r)}/x²`;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ${each(a, b, c)}.`, `Line 2 holds: ${each(d, e, g)}.`,
+          `Line 3 holds: what has no x underneath in lines 1 and 2 is what is left, so the top heads for ${ng(A)} and the bottom for ${ng(D)}.`,
+          `Line 4 holds: f is the top over the bottom, so it heads for ${ng(A)} ÷ ${pn(D)} = ${a4[3]}, from line 3.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="HzSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh fraction after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'HORIZON MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const got = read();
+      const lead = {
+        topB: `Line 1 is the slip: it leaves ${poly([0, b, 0])} ÷ x² as ${ng(b)}, where it is ${ng(b)}/x, which shrinks to 0.`,
+        topC: `Line 1 is the slip: it leaves ${ng(c)} undivided, where ${ng(c)} ÷ x² is ${ng(c)}/x², which shrinks to 0.`,
+        botE: `Line 2 is the slip: it leaves ${poly([0, e, 0])} ÷ x² as ${ng(e)}, where it is ${ng(e)}/x, which shrinks to 0.`,
+        botG: `Line 2 is the slip: it leaves ${ng(g)} undivided, where ${ng(g)} ÷ x² is ${ng(g)}/x², which shrinks to 0.`,
+        cons: `Line 3 is the slip: it keeps ${ng(c)} and ${ng(g)}, the numbers with no x as f is written. Divided by x² they shrink to 0; what is left is ${ng(a)} and ${ng(d)}.`,
+        one: `Line 3 is the slip: it adds up every number, as if x were 1. As x grows, only ${ng(a)} and ${ng(d)} are left.`,
+        flip: 'Line 4 is the slip: it puts the bottom over the top. f is the top over the bottom.' }[Q.slip];
+      const fx = far.toFixed(3).replace(/^-/, '−');
+      const after = ` Done right, the top heads for ${ng(a)} and the bottom for ${ng(d)}, so f heads for ${ng(a)} ÷ ${pn(d)} = ${fs2(W)}. Check: at x = 1000, f is about ${fx}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(got === lead + after, key, `after the find: ${got} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.08, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  want(fracs > 0, 'fractions', 'no slip ever ends on a fraction');
+  // a fraction dealt again straight after itself is dealt afresh, field by field
+  { const real = S.build, A = { a: 3, b: -2, c: 4, d: 2, e: 5, g: -1, slip: 'topB' }, B = { a: 1, b: 2, c: 3, d: 1, e: 1, g: 1, slip: 'flip' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'cons' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same fraction', 'the same fraction can come twice in a row');
+    for (const f of ['a', 'b', 'c', 'd', 'e', 'g']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same fraction', `two fractions that differ only in ${f} count as the same`); }
+  // the guards: a slip that cannot be told from the right working, or from another slip, is never dealt
+  const F = { a: 3, b: -2, c: 4, d: 2, e: 5, g: -1 };
+  want(KIND.every(s => S.ok(Object.assign({}, F, { slip: s }))), 'guard', 'the fallback fraction does not hold every slip');
+  want(!S.ok({ a: 2, b: 1, c: 2, d: 1, e: 1, g: 1, slip: 'cons' }) && !S.ok({ a: 1, b: -1, c: 2, d: 1, e: -1, g: 3, slip: 'one' }) && !S.ok({ a: 1, b: -1, c: 2, d: 1, e: -1, g: 3, slip: 'cons' })
+    && !S.ok({ a: 2, b: 1, c: 1, d: 2, e: 1, g: 1, slip: 'flip' }) && !S.ok({ a: -2, b: -2, c: 1, d: 2, e: 1, g: 1, slip: 'flip' }) && !S.ok({ a: 3, b: 1, c: 6, d: 1, e: 1, g: 2, slip: 'cons' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See where a fraction heads worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? HzPick.html() : this.tab==='race' ? HzRace.html() : HzSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Step x out by hand, pick where a fraction heads, rank a race, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see where a fraction heads worked in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, fracs };
+})();
+console.log(`  horizons mended          ${pad(hzSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the horizon workshop, every line read back off its button and checked from scratch; ${hzSlipNotes.holds.toLocaleString()} lines that hold shut and told why, ${hzSlipNotes.fracs.toLocaleString()} slips ending on a fraction)`);
 /* Find the slip in the slope workshop. Each round deals f(x) = cx² + px + q,
    a point a and a whole step h, and works the secant's slope in four lines:
    f(a), a + h and f(a + h), the rise, and the rise over the run. Every line

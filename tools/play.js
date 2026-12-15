@@ -553,6 +553,7 @@ const SUITES = [
   require('./play/invslip'), // see the slope of an inverse worked out, and find the line where it goes wrong
   require('./play/hzpick'), // see a fraction with the same power on top and underneath, pick which of four numbers it heads for
   require('./play/hzrace'), // see four functions, rank them from slowest to fastest as x grows without end
+  require('./play/hzslip'), // see where a fraction heads worked in four lines, find the line that goes wrong
   require('./play/fitpick'), // see a few points, pick which of four numbers is the slope of the best line through them
   require('./play/fitrank'), // see four lines through the same points, and rank them from the best fit to the worst
   require('./play/fitslip'), // see the best line through three points worked out, and find the line where it goes wrong
