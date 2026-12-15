@@ -492,6 +492,7 @@ const SUITES = [
   require('./play/uvslip'),  // find the line where an inverse goes wrong
   require('./play/nullpick'), // see a flat A, pick which of four arrows it crushes
   require('./play/kermatch'), // see four flat matrices and four arrows, and match each matrix to the arrow it crushes
+  require('./play/nullslip'), // see the arrows a flat matrix crushes worked in four lines, and find the line where it goes wrong
   require('./play/grampick'), // see u₁ and u₂, pick which of four numbers is c
   require('./play/gramturn'), // see four pairs of arrows with a c each, call each c too low, just right or too high
   require('./play/gramslip'), // find the line where one Gram–Schmidt step goes wrong

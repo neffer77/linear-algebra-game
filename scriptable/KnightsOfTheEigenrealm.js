@@ -1605,7 +1605,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ NULL SPACE WORKSHOP ============ -->
   <div class="screen" id="s-null">
     <div class="panel"><h2>🕳️ Null Space Workshop</h2><div class="sub">A matrix sends each arrow v to a new arrow Av. Some matrices crush a whole line of arrows down to ⟨0, 0⟩, and those are the matrices that lose a direction. Set v by hand, watch where it lands, and hunt for the arrows that vanish.</div></div>
-    <div id="nsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set v by hand, pick the crushed arrow, or match them up"></div>
+    <div id="nsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set v by hand, pick the crushed arrow, match them up, or find the slip"></div>
     <div class="panel">
       <div id="npBox"></div>
       <div id="nsSets" class="wsModes" role="group" aria-label="Which matrix"></div>
@@ -25736,7 +25736,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🕳️ Null Space Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Set an arrow by hand and watch a matrix move it. Hunt for the arrows a flat matrix crushes to ⟨0, 0⟩, and see why rank plus nullity always counts the columns. Then turn it round: see a flat A, and pick which of four arrows it crushes. Or match them up: four flat matrices, four arrows, and each matrix to the arrow it crushes.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Set an arrow by hand and watch a matrix move it. Hunt for the arrows a flat matrix crushes to ⟨0, 0⟩, and see why rank plus nullity always counts the columns. Then turn it round: see a flat A, and pick which of four arrows it crushes. Or match them up: four flat matrices, four arrows, and each matrix to the arrow it crushes. Or find the slip: see the arrows a flat matrix crushes worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeNull" style="width:auto;margin-top:8px" onclick="Kernel.open()">Open the null space workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -37488,11 +37488,11 @@ const Kernel = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('nsTab').innerHTML=[['hand','🕳️ Set v by hand','Set v by hand and hunt for crushed arrows'],['pick','🎯 Which is crushed?','See A, and pick which of four arrows it crushes to ⟨0, 0⟩'],['match','🧩 Match the crush','See four flat matrices and four arrows, and match each matrix to the arrow it crushes']]
+    document.getElementById('nsTab').innerHTML=[['hand','🕳️ Set v by hand','Set v by hand and hunt for crushed arrows'],['pick','🎯 Which is crushed?','See A, and pick which of four arrows it crushes to ⟨0, 0⟩'],['match','🧩 Match the crush','See four flat matrices and four arrows, and match each matrix to the arrow it crushes'],['slip','🔎 Find the slip','See the arrows a flat matrix crushes worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Kernel.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['nsSets','nsVec','nsFig','nsRead','nsGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('npBox').innerHTML=!pick ? '' : this.tab==='pick' ? NullPick.html() : KerMatch.html();
+    document.getElementById('npBox').innerHTML=!pick ? '' : this.tab==='pick' ? NullPick.html() : this.tab==='match' ? KerMatch.html() : NullSlip.html();
     if(pick) return;
     document.getElementById('nsSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Kernel.pick(\${i})" aria-label="\${s.btn}: rows \${this.v(s.A[0])} and \${this.v(s.A[1])}">\${s.btn}</button>\`).join('');
@@ -37684,6 +37684,120 @@ const KerMatch = {
         Celebrate.banner('CRUSH MATCHER','every arrow matched','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip: the null space workshop's fourth mode ----------
+   A flat A, its second row a multiple of its first ⟨a, b⟩, and the arrows it
+   crushes to ⟨0, 0⟩ worked in four lines: the one row that matters, the y
+   part moved over, y picked and x solved for, and the arrow read off. One
+   line holds a slip people make (A's first column dotted in place of its
+   first row; the y part moved over without changing sign; x got by dividing
+   by the wrong number; the arrow written y first) and every line after it
+   follows from that slip correctly, so the arrow comes out wrong. Tap the
+   line that goes wrong. A line that holds is shut and says why; the slip,
+   found, is named and put right, and the wrong arrow is multiplied out to
+   show A does not crush it. Nothing is saved. */
+const NullSlip = {
+  SLIPS:['col','sign','div','flip'],
+  RULE:'The arrows a flat matrix crushes to ⟨0, 0⟩, worked in four lines: keep the one row that matters, move the y part over, pick y and solve for x, and read off the arrow. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {col:0, sign:1, div:2, flip:3}[s]; },
+  // what the four lines hold: the row dotted, the right side once y is picked, x, and the arrow
+  carry(S){
+    const s=S.slip, p=S.a, q=s==='col' ? S.k*S.a : S.b;
+    const rhs=s==='sign' ? q*p : -q*p, X=s==='div' ? rhs/q : rhs/p;
+    return {p, q, rhs, X, W:s==='flip' ? [p,X] : [X,p]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  A(S){ return [[S.a,S.b],[S.k*S.a,S.k*S.b]]; },
+  app(S,[x,y]){ const A=this.A(S); return [A[0][0]*x+A[0][1]*y, A[1][0]*x+A[1][1]*y]; },
+  // a slip whose arrow A does not crush
+  ok(S){ const W=this.carry(S).W; return W[0]*S.a-W[1]*(-S.b)!==0; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    const nz=(lo,hi)=>R.i(lo,hi)*(R.i(0,1)?1:-1);
+    for(let g=0;g<500;g++){
+      const S={a:nz(2,4), b:nz(1,4), k:nz(1,3), slip:s};   // a is 2 or more, so picking y = a is a real step
+      if(this.ok(S)) return S;
+    }
+    return {a:2, b:-3, k:2, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.b===B.b && A.k===B.k; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  v([x,y]){ return \`⟨\${neg(x)}, \${neg(y)}⟩\`; },
+  par(n){ return n<0 ? \`(\${neg(n)})\` : String(n); },
+  term(c,w){ return c===1 ? w : c===-1 ? '−'+w : neg(c)+w; },
+  lin(p,q){ return \`\${this.term(p,'x')} \${q<0?'−':'+'} \${this.term(Math.abs(q),'y')} = 0\`; },
+  two(k){ return k===1 ? 'Row 2 equals row 1' : \`Row 2 is \${neg(k)} times row 1\`; },
+  shown(S){ const A=this.A(S); return \`A has rows \${this.v(A[0])} and \${this.v(A[1])}. Which arrows does it crush to ⟨0, 0⟩?\`; },
+  lines(S){
+    const c=this.carry(S);
+    return [
+      \`\${this.two(S.k)}, so A crushes v exactly when \${this.lin(c.p,c.q)}\`,
+      \`Move the y part over: \${this.term(c.p,'x')} = \${this.term(S.slip==='sign' ? c.q : -c.q,'y')}\`,
+      \`Take y = \${neg(c.p)}: then \${this.term(c.p,'x')} = \${neg(c.rhs)}, so x = \${neg(c.X)}\`,
+      \`So A crushes \${this.v(c.W)}, and every multiple of it\`
+    ];
+  },
+  holds(S,i){
+    const c=this.carry(S);
+    if(i===0) return \`Line 1 holds: Av dots v with each row, and \${S.k===1?'row 2 is the same as row 1':'row 2 is '+neg(S.k)+' times row 1'}, so both are 0 exactly when \${this.lin(S.a,S.b)}.\`;
+    if(i===1) return \`Line 2 holds: take \${this.term(c.q,'y')} from both sides of line 1.\`;
+    if(i===2) return \`Line 3 holds: with y = \${neg(c.p)}, line 2 reads \${this.term(c.p,'x')} = \${neg(c.rhs)}, and dividing by \${neg(c.p)} gives x = \${neg(c.X)}.\`;
+    return \`Line 4 holds: line 3 gives x = \${neg(c.X)} and y = \${neg(c.p)}, so v = \${this.v([c.X,c.p])}, and a multiple of a crushed arrow is crushed too.\`;
+  },
+  named(S){
+    if(S.slip==='col') return \`Line 1 is the slip: it dots v with \${this.v([S.a,S.k*S.a])}, A's first column. A crushes v when v dots to 0 with each row, so it is \${this.lin(S.a,S.b)}.\`;
+    if(S.slip==='sign') return \`Line 2 is the slip: \${this.term(S.b,'y')} changes sign as it moves over, so \${this.term(S.a,'x')} = \${this.term(-S.b,'y')}.\`;
+    if(S.slip==='div') return \`Line 3 is the slip: it divides by \${neg(S.b)}. To get x alone, divide by \${neg(S.a)}, the number in front of x, so x = \${neg(-S.b)}.\`;
+    return \`Line 4 is the slip: it writes y first. An arrow is ⟨x, y⟩, so v = \${this.v([-S.b,S.a])}.\`;
+  },
+  worked(S){
+    const W=this.carry(S).W, P=n=>this.par(n);
+    return \`\${this.named(S)} Done right, A crushes \${this.v([-S.b,S.a])}: row 1 gives \${neg(S.a)} × \${P(-S.b)} + \${P(S.b)} × \${P(S.a)} = 0, and \${S.k===1?'row 2 is the same':'row 2 is '+neg(S.k)+' times row 1'}, so it gives 0 too. Check: A\${this.v(W)} = \${this.v(this.app(S,W))}, not ⟨0, 0⟩. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('NULL SPACE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Kernel.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="nlsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="nlsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="NullSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="nlsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
