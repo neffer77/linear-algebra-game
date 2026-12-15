@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeSlope');
     t.eq('the slope workshop opens', await t.screen(), 's-slope');
     await t.tapText(/Rank the slopes/);
-    t.eq('rank the slopes is now the pressed mode', await pressed(t), 'false,false,false,true');
+    t.eq('rank the slopes is now the pressed mode', await pressed(t), 'false,false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('closing in by hand steps aside', away);
 

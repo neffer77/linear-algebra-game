@@ -2440,7 +2440,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-slope">
     <div class="panel"><h2>📈 Slope Workshop</h2><div class="sub">A derivative is the slope a secant heads for as its two points close in. Pick a curve and a point, then bring h closer and watch.</div></div>
-    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, call it more or less than f′(a), or rank four slopes"></div>
+    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, call it more or less than f′(a), rank four slopes, or find the slip"></div>
     <div class="panel">
       <div id="sqBox"></div>
       <div id="slCurves" class="wsModes" role="group" aria-label="Curve"></div>
@@ -25759,7 +25759,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📈 Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less. Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less. Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall. Or find the slip: see a secant's slope worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeSlope" style="width:auto;margin-top:8px" onclick="Slope.open()">Open the slope workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -27733,11 +27733,11 @@ const Slope = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less'],['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall']]
+    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less'],['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'],['slip','🔎 Find the slip','See a secant\\'s slope worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Slope.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['slCurves','slFig','slStep','slSide','slRead','slGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : this.tab==='turn' ? SecTurn.html() : SlopeRank.html();
+    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : this.tab==='turn' ? SecTurn.html() : this.tab==='rank' ? SlopeRank.html() : SecSlip.html();
     if(pick) return;
     const C=this.curve(), a=this.a, h=this.h(), b=a+h, fa=this.f(a), fb=this.f(b), m=this.secant(), d=this.dfa();
     const near=this.hi===this.HS.length-1;
@@ -27947,6 +27947,147 @@ const SlopeRank = {
         Celebrate.banner('STEEPEST CLIMB','every slope ranked','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip: the slope workshop's fifth mode ----------
+   A curve f(x) = cx² + px + q, a point a and a whole step h, and the
+   secant's slope worked in four lines: f(a), then a + h and f(a + h), then
+   the rise f(a + h) − f(a), then the rise over the run h. One line holds a
+   slip people make (a square read as double the number, at a or at a + h;
+   the step taken the wrong way; the rise taken backwards, or a minus
+   sign's minus lost; the rise divided by a + h, or the run over the rise)
+   and every line after it follows from that slip correctly, so the slope
+   comes out wrong. Tap the line that goes wrong. A line that holds is shut
+   and says why; the slip, found, is named and put right, and the slope is
+   checked against c(2a + h) + p. Nothing is saved. */
+const SecSlip = {
+  SLIPS:['dbl','run','dblB','rev','sign','runB','flip'],
+  RULE:'A secant\\'s slope from a to a + h, worked in four lines: f(a), then a + h and f(a + h), then the rise f(a + h) − f(a), then the rise over the run h. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {dbl:0, run:1, dblB:1, rev:2, sign:2, runB:3, flip:3}[s]; },
+  f(S,x){ return S.c*x*x+S.p*x+S.q; },
+  // f with x² read as 2x, the slip
+  f2(S,x){ return S.c*2*x+S.p*x+S.q; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=LimPick;
+    const Fa=s==='dbl' ? this.f2(S,S.a) : this.f(S,S.a);
+    const B=s==='run' ? S.a-S.h : S.a+S.h;
+    const Fb=s==='dblB' ? this.f2(S,B) : this.f(S,B);
+    const rise=s==='rev' ? Fa-Fb : s==='sign' ? Fb+Fa : Fb-Fa;
+    const V=s==='runB' ? (B ? P.frac(rise,B) : null) : s==='flip' ? (rise ? P.frac(S.h,rise) : null) : P.frac(rise,S.h);
+    return {Fa, B, Fb, rise, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the slope, on numbers that stay small
+  ok(S){
+    const {a,h}=S;
+    if(!h) return false;
+    if(S.slip==='dbl' && (a===0 || a===2)) return false;          // there a square and a double agree
+    if(S.slip==='sign' && this.f(S,a)>=0) return false;           // only a minus sign's minus can be lost
+    const v=this.carry(S), w=this.carry(this.right(S));
+    if(!v.V || !w.V) return false;
+    if([w.Fa,w.Fb,v.Fa,v.Fb,v.rise].some(n=>Math.abs(n)>40)) return false;
+    return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1], hs=[1,2,3,-1,-2];
+    for(let g=0;g<500;g++){
+      const S={c:cs[R.i(0,3)], p:R.i(-4,4), q:R.i(-4,4), a:R.i(-3,3), h:hs[R.i(0,4)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:1, p:-2, q:-3, a:1, h:2, slip:s};
+  },
+  same(A,B){ return ['c','p','q','a','h'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x) = \${LimPick.poly([S.c,S.p,S.q])}: the secant's slope from x = \${neg(S.a)} to x = \${neg(S.a+S.h)}, a step of h = \${neg(S.h)}\`; },
+  // f at x, the sum written out as it stands
+  sum(S,x){
+    const P=LimPick, X=P.pn(x), k=Math.abs(S.p);
+    const sq=S.c===1 ? \`\${X}²\` : S.c===-1 ? \`−\${X}²\` : \`\${S.c} × \${X}²\`;
+    const lin=S.p ? \` \${S.p<0?'−':'+'} \${k===1 ? X : \`\${k} × \${X}\`}\` : '';
+    const con=S.q ? \` \${S.q<0?'−':'+'} \${Math.abs(S.q)}\` : '';
+    return sq+lin+con;
+  },
+  lines(S){
+    const v=this.carry(S), P=LimPick, A=neg(S.a), B=neg(v.B);
+    const r3=S.slip==='rev' ? \`f(\${A}) − f(\${B}) = \${neg(v.Fa)} − \${P.pn(v.Fb)}\` : \`f(\${B}) − f(\${A}) = \${neg(v.Fb)} − \${P.pn(v.Fa)}\`;
+    const r4=S.slip==='flip' ? \`run ÷ rise = \${neg(S.h)} ÷ \${P.pn(v.rise)}\` : \`rise ÷ run = \${neg(v.rise)} ÷ \${P.pn(S.slip==='runB' ? v.B : S.h)}\`;
+    return [
+      \`f(\${A}) = \${this.sum(S,S.a)} = \${neg(v.Fa)}\`,
+      \`a + h = \${A} + \${P.pn(S.h)} = \${B}, and f(\${B}) = \${this.sum(S,v.B)} = \${neg(v.Fb)}\`,
+      \`The rise: \${r3} = \${neg(v.rise)}\`,
+      \`The slope: \${r4} = \${P.fs(v.V)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=LimPick, A=neg(S.a), B=neg(v.B);
+    if(i===0) return \`Line 1 holds: \${P.pn(S.a)}² is \${P.pn(S.a)} × \${P.pn(S.a)} = \${neg(S.a*S.a)}, and \${this.sum(S,S.a)} = \${neg(v.Fa)}.\`;
+    if(i===1) return \`Line 2 holds: \${A} + \${P.pn(S.h)} is \${B}, and \${P.pn(v.B)}² is \${neg(v.B*v.B)}, so \${this.sum(S,v.B)} = \${neg(v.Fb)}.\`;
+    if(i===2) return \`Line 3 holds: the rise runs from f(a) to f(a + h), so it is f(\${B}) − f(\${A}) = \${neg(v.Fb)} − \${P.pn(v.Fa)} = \${neg(v.rise)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: the run is the step h = \${neg(S.h)}, so the slope is \${neg(v.rise)} ÷ \${P.pn(S.h)} = \${P.fs(v.V)}, from line 3.\`;
+  },
+  named(S){
+    const P=LimPick, w=this.carry(this.right(S)), A=neg(S.a), B=neg(w.B), Fa=w.Fa;
+    if(S.slip==='dbl') return \`Line 1 is the slip: it reads \${P.pn(S.a)}² as 2 × \${P.pn(S.a)} = \${neg(2*S.a)}. A square is the number times itself: \${P.pn(S.a)} × \${P.pn(S.a)} = \${neg(S.a*S.a)}.\`;
+    if(S.slip==='run') return \`Line 2 is the slip: \${A} + \${P.pn(S.h)} is \${B}, not \${neg(S.a-S.h)}. It took the step the wrong way.\`;
+    if(S.slip==='dblB') return \`Line 2 is the slip: it reads \${P.pn(w.B)}² as 2 × \${P.pn(w.B)} = \${neg(2*w.B)}. A square is the number times itself: \${P.pn(w.B)} × \${P.pn(w.B)} = \${neg(w.B*w.B)}.\`;
+    if(S.slip==='rev') return \`Line 3 is the slip: it takes f(\${A}) − f(\${B}), the rise backwards. The rise runs from a to a + h: f(a + h) − f(a).\`;
+    if(S.slip==='sign') return \`Line 3 is the slip: taking away \${P.pn(Fa)} adds \${neg(-Fa)}, so \${neg(w.Fb)} − \${P.pn(Fa)} is \${neg(w.Fb-Fa)}, not \${neg(w.Fb+Fa)}.\`;
+    if(S.slip==='runB') return \`Line 4 is the slip: it divides by \${B}, which is a + h. The run is the step from a to a + h, h = \${neg(S.h)}.\`;
+    return \`Line 4 is the slip: it takes the run over the rise. A slope is rise over run.\`;
+  },
+  // c(2a + h) + p, the shortcut the four lines must agree with
+  check(S){
+    const P=LimPick, cc=S.c===1 ? '' : S.c===-1 ? '−' : \`\${S.c} × \`, k=Math.abs(S.p);
+    return \`\${cc}(2 × \${P.pn(S.a)} + \${P.pn(S.h)})\${S.p ? \` \${S.p<0?'−':'+'} \${k}\` : ''}\`;
+  },
+  worked(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, f(\${neg(S.a)}) = \${neg(w.Fa)} and f(\${neg(w.B)}) = \${neg(w.Fb)}, the rise is \${neg(w.rise)}, and the slope is \${neg(w.rise)} ÷ \${P.pn(S.h)} = \${P.fs(w.V)}. Check: for f(x) = cx² + px + q the slope is c(2a + h) + p, and \${this.check(S)} = \${P.fs(w.V)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('RISE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Slope.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="sssQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="sssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SecSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="sssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };

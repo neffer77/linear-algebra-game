@@ -32687,8 +32687,8 @@ const slopeRankNotes = (() => {
     const hi = S.highs();
     if (hi.length !== 3 || hi[0].join() !== '0,3') fail('sloperank', 'highest', `the high pairs come as ${JSON.stringify(hi)}, not with A against D first`);
     S.ROUNDS = keep; S.ri = ri; }
-  if (!/\['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'\]\]/.test(script)) fail('sloperank', 'tab', 'the workshop does not offer Rank the slopes');
-  if (!/this\.tab==='turn' \? SecTurn\.html\(\) : SlopeRank\.html\(\)/.test(script)) fail('sloperank', 'tab', 'the rank tab does not open the slopes');
+  if (!/\['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'\]/.test(script)) fail('sloperank', 'tab', 'the workshop does not offer Rank the slopes');
+  if (!/this\.tab==='turn' \? SecTurn\.html\(\) : this\.tab==='rank' \? SlopeRank\.html\(\)/.test(script)) fail('sloperank', 'tab', 'the rank tab does not open the slopes');
   if (!html.includes('Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.')) fail('sloperank', 'tome', 'the Tome does not say the slopes can be ranked');
   return { checks, wrongs, panes };
 })();
@@ -51938,6 +51938,167 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the slope workshop. Each round deals f(x) = cx² + px + q,
+   a point a and a whole step h, and works the secant's slope in four lines:
+   f(a), a + h and f(a + h), the rise, and the rise over the run. Every line
+   is read back off its button and checked from scratch here: its sum written
+   out from c, p and q, its own arithmetic, that it carries the line before
+   it, and whether it holds or makes one of the seven named slips. Exactly
+   one line goes wrong, it is the round's slip, and the slope at the end is
+   wrong. Lines that hold are tapped, shut and told why; the slip is found,
+   named and put right, and checked against c(2a + h) + p and against the
+   curve itself. */
+const secSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Slope = {render(){ env.renders++; }};" +
+    cut('const LimPick = {', '\n/* -------------------- find the slip (limit workshop)') +
+    cut('const SecSlip = {', '\n};\n') + '\n};\nreturn SecSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0, fracs = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('secslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="sssRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const term = (n, v, first) => { if (!n) return ''; const k = Math.abs(n), b = (k === 1 && v ? '' : k) + v; return first ? (n < 0 ? '−' : '') + b : (n < 0 ? ' − ' : ' + ') + b; };
+  const poly = ([p, q, r]) => { const A = term(p, 'x²', true), B = term(q, 'x', !A), C = term(r, '', !A && !B); return A + B + C || '0'; };
+  // f(x) written out as the working writes it, from c, p and q alone
+  const said = (c, p, q, x) => (c === 1 ? `${pn(x)}²` : c === -1 ? `−${pn(x)}²` : `${c} × ${pn(x)}²`)
+    + (p ? ` ${p < 0 ? '−' : '+'} ${Math.abs(p) === 1 ? pn(x) : `${Math.abs(p)} × ${pn(x)}`}` : '') + (q ? ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}` : '');
+  const N = '(−?\\d+)', P = '(\\(−\\d+\\)|\\d+)';
+  const l1 = new RegExp(`^f\\(${N}\\) = (.+) = ${N}$`);
+  const l2 = new RegExp(`^a \\+ h = ${N} \\+ ${P} = ${N}, and f\\(${N}\\) = (.+) = ${N}$`);
+  const l3 = new RegExp(`^The rise: f\\(${N}\\) − f\\(${N}\\) = ${N} − ${P} = ${N}$`);
+  const l4 = new RegExp(`^The slope: (rise ÷ run|run ÷ rise) = ${N} ÷ ${P} = (−?\\d+(?:/\\d+)?)$`);
+  const KIND = ['dbl', 'run', 'dblB', 'rev', 'sign', 'runB', 'flip'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { c, p, q, a, h } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([c, p, q, a, h].every(Number.isInteger) && [1, 2, -1].includes(c) && Math.abs(p) <= 4 && Math.abs(q) <= 4 && Math.abs(a) <= 3 && [1, 2, 3, -1, -2].includes(h), key, `the curve is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['c', 'p', 'q', 'a', 'h'].some(f => prev[f] !== Q[f]), key, 'the same curve and step come twice in a row'); }
+      prev = Q;
+      // the right slope, from scratch: rise over run on the curve itself, and the shortcut
+      const f = x => c * x * x + p * x + q, f2 = x => c * 2 * x + p * x + q, b = a + h;
+      const W = fr(f(b) - f(a), h);
+      want(W[1] === 1 && W[0] === c * (2 * a + h) + p, key, 'the secant slope is not c(2a + h) + p');
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` f(x) = ${poly([c, p, q])}: the secant's slope from x = ${ng(a)} to x = ${ng(b)}, a step of h = ${ng(h)} 1 `), key, 'the rule and the curve are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SecSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('secslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('secslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: f(a), its sum written from the curve, worked with a square, or a square read as double
+      const Fa = I(a1[3]);
+      want(I(a1[1]) === a && a1[2] === said(c, p, q, a), key, `line 1 does not write out f(a): ${L[0]}`);
+      if (Fa === f(a)) { ok[0] = true; kd[0] = null; }
+      else { want(Fa === f2(a), key, `line 1 is neither f(a) nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'dbl'; }
+      // line 2: a + h, then f there
+      const B = I(a2[3]), Fb = I(a2[6]);
+      want(I(a2[1]) === a && I(a2[2]) === h && a2[2] === pn(h) && I(a2[4]) === B && a2[5] === said(c, p, q, B), key, `line 2 does not step from a and write out f there: ${L[1]}`);
+      if (B === a + h && Fb === f(B)) { ok[1] = true; kd[1] = null; }
+      else if (B === a + h) { want(Fb === f2(B), key, `line 2 is neither f(a + h) nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'dblB'; }
+      else { want(B === a - h && Fb === f(B), key, `line 2 is neither a + h nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'run'; }
+      // line 3: the rise, from lines 1 and 2
+      const u = I(a3[1]), v = I(a3[2]), x3 = I(a3[3]), y3 = I(a3[4]), rise = I(a3[5]);
+      want(a3[4] === pn(y3), key, `line 3 writes a negative unbracketed: ${L[2]}`);
+      if (u === B && v === a) {
+        want(x3 === Fb && y3 === Fa, key, `line 3 does not carry lines 1 and 2: ${L[2]}`);
+        if (rise === x3 - y3) { ok[2] = true; kd[2] = null; }
+        else { want(y3 < 0 && rise === x3 + y3, key, `line 3 gets its own sum wrong: ${L[2]}`); ok[2] = false; kd[2] = 'sign'; }
+      } else {
+        want(u === a && v === B && x3 === Fa && y3 === Fb && rise === x3 - y3, key, `line 3 is neither the rise nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'rev';
+      }
+      // line 4: the rise over the run, from line 3
+      const n4 = I(a4[2]), d4 = I(a4[3]);
+      want(a4[3] === pn(d4) && a4[4] === fs2(fr(n4, d4)), key, `line 4 gets its own sum wrong: ${L[3]}`);
+      const V = fr(n4, d4); if (V[1] !== 1) fracs++;
+      if (a4[1] === 'run ÷ rise') { want(n4 === h && d4 === rise, key, `line 4 does not carry line 3: ${L[3]}`); ok[3] = false; kd[3] = 'flip'; }
+      else if (d4 === h) { want(n4 === rise, key, `line 4 does not carry line 3: ${L[3]}`); ok[3] = true; kd[3] = null; }
+      else { want(n4 === rise && d4 === B, key, `line 4 divides by neither the run nor a + h: ${L[3]}`); ok[3] = false; kd[3] = 'runB'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('secslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(fs2(V) !== fs2(W), key, 'the slope at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ${pn(a)}² is ${pn(a)} × ${pn(a)} = ${a * a}, and ${said(c, p, q, a)} = ${ng(Fa)}.`,
+          `Line 2 holds: ${ng(a)} + ${pn(h)} is ${ng(B)}, and ${pn(B)}² is ${B * B}, so ${said(c, p, q, B)} = ${ng(Fb)}.`,
+          `Line 3 holds: the rise runs from f(a) to f(a + h), so it is f(${ng(B)}) − f(${ng(a)}) = ${ng(Fb)} − ${pn(Fa)} = ${ng(rise)}, from lines 1 and 2.`,
+          `Line 4 holds: the run is the step h = ${ng(h)}, so the slope is ${ng(rise)} ÷ ${pn(h)} = ${a4[4]}, from line 3.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="SecSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'RISE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const got = read();
+      const lead = {
+        dbl: `Line 1 is the slip: it reads ${pn(a)}² as 2 × ${pn(a)} = ${ng(2 * a)}. A square is the number times itself: ${pn(a)} × ${pn(a)} = ${a * a}.`,
+        run: `Line 2 is the slip: ${ng(a)} + ${pn(h)} is ${ng(b)}, not ${ng(a - h)}. It took the step the wrong way.`,
+        dblB: `Line 2 is the slip: it reads ${pn(b)}² as 2 × ${pn(b)} = ${ng(2 * b)}. A square is the number times itself: ${pn(b)} × ${pn(b)} = ${b * b}.`,
+        rev: `Line 3 is the slip: it takes f(${ng(a)}) − f(${ng(b)}), the rise backwards. The rise runs from a to a + h: f(a + h) − f(a).`,
+        sign: `Line 3 is the slip: taking away ${pn(f(a))} adds ${ng(-f(a))}, so ${ng(f(b))} − ${pn(f(a))} is ${ng(f(b) - f(a))}, not ${ng(f(b) + f(a))}.`,
+        runB: `Line 4 is the slip: it divides by ${ng(b)}, which is a + h. The run is the step from a to a + h, h = ${ng(h)}.`,
+        flip: 'Line 4 is the slip: it takes the run over the rise. A slope is rise over run.' }[Q.slip];
+      const chk = `${c === 1 ? '' : c === -1 ? '−' : `${c} × `}(2 × ${pn(a)} + ${pn(h)})${p ? ` ${p < 0 ? '−' : '+'} ${Math.abs(p)}` : ''}`;
+      const after = ` Done right, f(${ng(a)}) = ${ng(f(a))} and f(${ng(b)}) = ${ng(f(b))}, the rise is ${ng(f(b) - f(a))}, and the slope is ${ng(f(b) - f(a))} ÷ ${pn(h)} = ${fs2(W)}. Check: for f(x) = cx² + px + q the slope is c(2a + h) + p, and ${chk} = ${fs2(W)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(got === lead + after, key, `after the find: ${got} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.08, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  want(fracs > 0, 'fractions', 'no slip ever ends on a fraction');
+  // a curve dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { c: 1, p: -2, q: -3, a: 1, h: 2, slip: 'dbl' }, B = { c: 2, p: 1, q: 0, a: -1, h: 1, slip: 'rev' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'flip' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve and step can come twice in a row'); }
+  // the guards: a slip that cannot be told from the right working is never dealt
+  want(!S.ok({ c: 1, p: 1, q: 1, a: 2, h: 1, slip: 'dbl' }) && !S.ok({ c: 1, p: 1, q: 1, a: 0, h: 1, slip: 'dbl' }) && !S.ok({ c: 1, p: 1, q: 1, a: 1, h: 1, slip: 'sign' })
+    && !S.ok({ c: 1, p: 0, q: 0, a: 0, h: 2, slip: 'runB' }) && !S.ok({ c: 1, p: 0, q: 0, a: 1, h: 0, slip: 'rev' })
+    && S.ok({ c: 1, p: -2, q: -3, a: 1, h: 2, slip: 'dbl' }) && S.ok({ c: 1, p: -2, q: -3, a: 1, h: 2, slip: 'sign' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See a secant\\'s slope worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='turn' ? SecTurn.html() : this.tab==='rank' ? SlopeRank.html() : SecSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Close in by hand, pick the secant\'s slope, call it more or less than f′(a), rank four slopes, or find the slip"'), 'group', 'the modes are not named as five');
+  want(html.includes("Or find the slip: see a secant's slope worked in four lines, and find the wrong line."), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds, fracs };
+})();
+console.log(`  rises mended             ${pad(secSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the slope workshop, every line read back off its button and checked from scratch; ${secSlipNotes.holds.toLocaleString()} lines that hold shut and told why, ${secSlipNotes.fracs.toLocaleString()} slips ending on a fraction)`);
 /* Find the slip in the Taylor workshop. Each round deals a·e^(kx) and works
    the number c in front of xⁿ in three lines: (kx)ⁿ, n!, and c. Every line is
    read back off its button and checked from scratch here: that it carries

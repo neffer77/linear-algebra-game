@@ -572,6 +572,7 @@ const SUITES = [
   require('./play/secantpick'), // see a curve and a step, pick which of four numbers is the secant's slope
   require('./play/secturn'), // see four curves with a secant each, call its slope more than f′(a), equal to it or less
   require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
+  require('./play/secslip'),   // find the slip: the line where a secant's slope goes wrong
   require('./play/descentpick'), // see a valley, a start and a step size, pick which of four numbers one step lands on
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
   require('./play/descentslip'), // see one step downhill worked out, and find the line where it goes wrong
