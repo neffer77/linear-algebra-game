@@ -18108,7 +18108,7 @@ const Battle = {
     this.over='win'; clearInterval(this.timer);
     Anim.burst(610,H-190,this.foe.col,42); Sfx.win();
     if(this.mode==='arena'){ const f=this.foe; setTimeout(()=>{Anim.stop(); Arena.cleared(f);},1100); return; }
-    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }
+    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(true, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }
     const g=Game.s;
     const key=this.ri+':'+this.fi;
     const had=g.cleared[key], first=!had;
@@ -18336,7 +18336,7 @@ const Battle = {
     this.tension(1);
     this.over='lose'; clearInterval(this.timer); Sfx.hurt();
     if(this.mode==='arena'){ const f=this.foe; setTimeout(()=>{Anim.stop(); Arena.ended(f);},900); return; }
-    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }
+    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(false, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }
     const g=Game.s;
     const path=WarPath.broke(); March.broke();
     Gauntlet.end();   // a fall breaks off a gauntlet run
@@ -24127,6 +24127,7 @@ const Dungeon = {
     this.run = { setting:key, seed, depth:from, paid:stake, from, wards:0, cargo:0,
                  unbanked:{ gold:stake, xp:0 } };
     this.taught = {};   // and nothing taught yet this descent
+    this.clean = 0; this.cleanBest = 0;   // nor any fight answered clean
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);   // what the descent's riddles draw on
     this.armForesight();
@@ -24228,6 +24229,7 @@ const Dungeon = {
     this.run = { setting:r.setting||'deep', seed:r.seed, depth:r.done||0,
                  paid:r.paid||0, from:r.from||0, wards:r.wards||0, cargo:r.cargo||0,
                  unbanked:{ gold:r.gold||0, xp:r.xp||0 } };
+    this.clean = 0; this.cleanBest = 0;   // a stretch is counted in one sitting, not across a reload
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);
     // A resumed descent gets its foresight back. The checkpoint is deliberately
@@ -24376,6 +24378,7 @@ const Dungeon = {
           \${paid?\`<div style="color:\${u.gold>=paid?'var(--green)':'var(--red)'}">
             \${u.gold>=paid?'▲':'▼'} \${u.gold>=paid?'+':'−'}\${Math.abs(u.gold-paid)} on the \${paid} you brought</div>\`:''}
         </div>
+        \${this.cleanBestHtml()}
         \${this.taughtHtml()}
         <hr>
         <div class="sub">\${paid
@@ -24459,6 +24462,7 @@ const Dungeon = {
         <hr>
         <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp} · this haul is <b>at risk</b> \${w.risk}</div>
         \${this.markLine(w.unit)}
+        \${this.cleanLine()}
       </div>
       \${this.foresightBlock()}
       <button class="btn gold" onclick="Dungeon.nextRoom()">\${w.ic} \${w.on} — \${w.unit} \${this.run.depth+1} →</button>
@@ -24593,6 +24597,23 @@ const Dungeon = {
     if(!rows.length) return '';
     return \`<div id="deepTaught" class="small" style="margin-top:6px">📚 This descent moved: \${rows.map(k=>\`<span data-k="\${k}" style="color:var(--\${t[k].to>t[k].from?'green':'red'})">\${TOPIC_LABEL[k]} \${pc(t[k].from)}% → \${pc(t[k].to)}%</span>\`).join(', ')}</div>\`;
   },
+  /* A clean stretch: fights in a row this descent with every answer right.
+     The fork names it from two fights on, so pressing on is weighed against
+     breaking it, and the card at the end of a descent names the longest one.
+     A non-fight room leaves it standing; a fight with a miss, or a fall, ends
+     it. Kept on the Dungeon, not the run, so nothing is saved. */
+  noteClean(won, missed){
+    this.clean = won && !missed ? (this.clean||0)+1 : 0;
+    this.cleanBest = Math.max(this.cleanBest||0, this.clean);
+  },
+  cleanLine(){
+    const n=this.clean||0;
+    return n>=2 ? \`<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ \${n} fights running with every answer right</div>\` : '';
+  },
+  cleanBestHtml(){
+    const n=this.cleanBest||0;
+    return n>=2 ? \`<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: \${n} fights running with every answer right</div>\` : '';
+  },
   died(){
     /* Only a fight can end a run today, so \`cur\` is normally a monster room —
        but a kind that can fail is exactly the sort of thing a later slice adds,
@@ -24643,6 +24664,7 @@ const Dungeon = {
           \${kept?\`<div style="color:var(--green)">🧭 \${kept} carried out by dead reckoning</div>\`:''}
         </div>
         \${best}
+        \${this.cleanBestHtml()}
         \${this.taughtHtml()}
         <hr>
         <div class="sub">\${kept

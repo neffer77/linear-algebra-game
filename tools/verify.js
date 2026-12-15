@@ -6304,7 +6304,7 @@ const fallBestNotes = (() => {
   // the fall reads the best before the run is cleared and puts it under the haul; the bank toast says a new best
   const died = pick('died(){');
   want(died.includes('const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();'), 'read', 'the fall does not read the best before the run is cleared');
-  want(died.includes("        </div>\n        ${best}\n        ${this.taughtHtml()}\n        <hr>"), 'placed', 'the comparison is not under the haul');
+  want(died.includes("        </div>\n        ${best}\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>"), 'placed', 'the comparison is not under the haul');
   want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
   want(!/recordBest/.test(died), 'no record', 'a fall records a best');
   const leave = pick('leave(midFight){');
@@ -9350,7 +9350,7 @@ const deepSlipNotes = (() => {
   D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
   D.fallBest = () => '';
   D.clearRun = () => {};
-  D.taughtHtml = () => '';
+  D.taughtHtml = () => ''; D.cleanBestHtml = () => '';
   const end = f => { fell = f; D.run = { unbanked: { gold: 30 }, depth: 4, setting: 'deep', cargo: 0 }; D.cur = { spec: { foe: { nm: 'Foe' } } }; D.died(); return body.innerHTML; };
   const said = h => ((h.match(/id="deepDrill"[^>]*>([^<]*)</) || [])[1] || null);
   const keys = Object.keys(TOPIC_LABEL);
@@ -9383,9 +9383,9 @@ const deepSlipNotes = (() => {
     const h4 = T.taughtHtml(); want((h4.match(/data-k="/g) || []).length === 4 && h4.indexOf('data-k="b"') < h4.indexOf('data-k="c"') && h4.indexOf('data-k="c"') < h4.indexOf('data-k="e"') && !h4.includes('data-k="d"'), 'taught four most', h4);
     T.taught = { a: { from: .401, to: .404 } }; want(T.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
     T.taught = undefined; want(T.taughtHtml() === '', 'taught no descent', 'no record named'); T.noteTaught({ a: { from: .2, to: .3 } }); want(T.taught.a.to === .3, 'taught from nothing', 'a fight with no descent record yet breaks');
-    want(html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }") && html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }") && html.split('Dungeon.noteTaught(').length === 3, 'taught noted', 'a Deep fight is not folded into the descent');
+    want(html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(true, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }") && html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(false, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }") && html.split('Dungeon.noteTaught(').length === 3, 'taught noted', 'a Deep fight is not folded into the descent');
     want(html.includes("unbanked:{ gold:stake, xp:0 } };\n    this.taught = {};"), 'taught fresh', 'a descent starts with the last one\'s record');
-    want(src.includes('        ${best}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught');
+    want(src.includes('        ${best}\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught');
     // walking out says it too: the toast names the one topic moved most, a cleared descent's card names the four
     T.taught = {}; want(T.taughtLine() === '', 'line none', 'a walk-out that moved nothing names a topic');
     T.taught = { a: { from: .4, to: .45 }, b: { from: .7, to: .5 }, c: { from: .3, to: .3 } }; want(T.taughtLine() === ' 📚 Beta 70% → 50%.', 'line biggest', T.taughtLine());
@@ -9394,7 +9394,18 @@ const deepSlipNotes = (() => {
     want(lv0 > 0 && lv.includes("    const u=this.run.unbanked;\n    if(midFight) this.noteTaught(Battle.learned);") && lv.split('noteTaught(').length === 2, 'fled noted', 'a fight fled is not folded into what the descent taught');
     want(lv.includes("+${ground} gold for new ground.`:''}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
     const fr0 = html.indexOf('\n  finishRun(outcome){', ds), fr = html.slice(fr0, html.indexOf('\n  fork(outcome){', fr0));
-    want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught'); }
+    want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught');
+    // a clean stretch: fights in a row with every answer right, named on the fork from two and at the end as the longest
+    T.clean = undefined; T.cleanBest = undefined; want(T.cleanLine() === '' && T.cleanBestHtml() === '', 'clean none', 'a descent with no fight names a stretch');
+    T.noteClean(true, 0); want(T.clean === 1 && T.cleanLine() === '' && T.cleanBestHtml() === '', 'clean one', 'one clean fight is named a stretch');
+    T.noteClean(true, 0); want(T.cleanLine() === '<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ 2 fights running with every answer right</div>', 'clean two', T.cleanLine());
+    T.noteClean(true, 0); T.noteClean(true, 1); want(T.clean === 0 && T.cleanLine() === '' && T.cleanBest === 3, 'clean missed', 'a fight with a miss does not end the stretch, or forgets the longest');
+    T.noteClean(true, 0); T.noteClean(true, 0); want(T.clean === 2 && T.cleanBest === 3, 'clean best kept', 'a shorter stretch overwrites the longest');
+    T.noteClean(false, 0); want(T.clean === 0 && T.cleanBest === 3, 'clean fall', 'a fight lost keeps the stretch');
+    want(T.cleanBestHtml() === '<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: 3 fights running with every answer right</div>', 'clean best said', T.cleanBestHtml());
+    want(html.includes("    this.taught = {};   // and nothing taught yet this descent\n    this.clean = 0; this.cleanBest = 0;") && html.includes("unbanked:{ gold:r.gold||0, xp:r.xp||0 } };\n    this.clean = 0; this.cleanBest = 0;"), 'clean fresh', 'a descent starts with the last one\'s stretch');
+    const fk0 = html.indexOf('\n  fork(outcome){', ds), fk = html.slice(fk0, html.indexOf('\n  foresightBlock(){', fk0));
+    want(fk0 > 0 && fk.includes('${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>'), 'clean on fork', 'the fork does not name a clean stretch'); }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id
@@ -9447,7 +9458,7 @@ const bankMarkNotes = (() => {
     if (d > 0) want(!!said !== (D.bankGround() > 0) || (!best && !said), 'one voice ' + key, `${said} / ${D.bankGround()}`);
   }
   D.run = null; want(D.markLine('Depth') === '', 'no run', 'a mark with no run');
-  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
+  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
   return checks;
 })();
 /* Find the question. For every topic with a rule, many draws: its rule and
