@@ -3989,7 +3989,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4321,7 +4321,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4403,7 +4403,7 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
@@ -4512,10 +4512,137 @@ const forgerNotes = (() => {
   }
   // the wiring, and nothing saved but the gold
   want(script.includes("    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll\n"), 'meet', 'the forger is not met on a counted victory, with the purse the card counts');
-  want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
+  want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
   want(script.includes('          ${Sitting.road(counted)}\n          ${Forger.soon(this, counted)}\n') && script.split('Forger.soon(').length === 2, 'soon', 'the victory before does not say the forger waits');
   want([...fgSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].every(m => m[1] === 'gold') && !/localStorage/.test(fgSrc), 'save', 'the forger keeps something besides gold');
   return { checks, topics: found, read };
+})();
+
+/* A sphinx at the roadside. Met one victory after each milestone of a
+   sitting, never beside the peddler, the forger, the dicer or the milestone
+   itself, and once to a meeting. Her riddle is the which-one question of the
+   topic the fight ended on where that topic's workshop turns round, else the
+   realm's next met topic whose does, read off every workshop on the page.
+   She offers the ware the pack holds fewest of. Then real chain rule and
+   arrow picks are asked through her card: the answers point at her with
+   their ids prefixed, a miss is shut and explained, a first-try answer gives
+   the ware once and saves once, a later one is thanked and gives nothing,
+   and the workshop behind it is never redrawn nor its toast raised. */
+const sphinxNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const wfSrc = script.slice(script.indexOf('const WORKSHOP_FOR = (() => {'), script.indexOf('})();', script.indexOf('const WORKSHOP_FOR = (() => {')) + 5);
+  const sxSrc = cutc('Sphinx'), mixSrc = cutc('MixPick');
+  const slipSrc = cutc('MixSlip'), q0 = slipSrc.indexOf('  quiet(H, fn){'), quietSrc = slipSrc.slice(q0, slipSrc.indexOf('\n  },', q0) + 4);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sphinx', key, msg); };
+  const env = { toasts: [], renders: 0, saves: 0, coins: 0, seed: 11 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a; R.pick = a => a[Math.floor(R._r() * a.length)];
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', gone: false, remove() { this.gone = true; delete els[id]; } });
+  const peddlerKinds = JSON.parse(script.match(/const Peddler = \{\n  AT: \d+, EVERY: \d+, OFF: [\d.]+, KINDS: (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  const F = new Function('R', 'env', 'el', 'KINDS',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺'}; const sup = n => String(n).split('').map(c=>SUP[c]||c).join('');" +
+    "const FIG_COL = {grid:'#2c2547', axis:'#6b5f92', dim:'#a99ccb', d:'#e5484d', ink:'#e8e2f5'};" +
+    "const document = {getElementById: id => el(id)};" +
+    "const UI = {toast:m=>env.toasts.push(m), go(){}}; const Sfx = {good(){}, bad(){}, milestone(){}, coin(){ env.coins++; }}; const Haptic = {hit(){}};" +
+    "const Celebrate = {banner(){}}; const Chain = {render(){ env.renders++; }}; const Arrow = {render(){ env.renders++; }};" +
+    "const Game = {s:{gold:0, items:{}}, save(){ env.saves++; }}; const Sitting = {gold:0, wins:0};" +
+    "const ITEMS = {potion:{ic:'🧪', nm:'Healing Draught'}, insight:{ic:'🔮', nm:'Insight Orb'}, rage:{ic:'🔥', nm:'Rage Rune'}};" +
+    "const Peddler = {KINDS};" +
+    "const TOPIC_LABEL = {chain:'The chain rule'};" +
+    "const MixSlip = {" + quietSrc + "};" +
+    "const Wayfarer = {topics: B => (B && B.ks) || []};" + wfSrc +
+    cut('const ChainPick = {', "/* ---------- The L'Hôpital workshop") + cut('const ArrowPick = {', '/* ---------- The arrow workshop: adding') + mixSrc + sxSrc +
+    "MixPick.refs = () => ({ChainPick, ArrowPick, Chain, Arrow}); return {Sphinx, MixPick, WORKSHOP_FOR, Game, Sitting};")(R, env, el, peddlerKinds);
+  const { Sphinx: G, MixPick: M, WORKSHOP_FOR: W, Game, Sitting } = F;
+  want(q0 > 0, 'quiet', 'the hunt has no way to hold back a workshop’s redraw and toast');
+  const num = (obj, k) => +script.slice(script.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
+  want(G.AT === 1 && G.EVERY === 5, 'counts', JSON.stringify([G.AT, G.EVERY]));
+  want(G.EVERY === num('Peddler', 'EVERY') && G.EVERY === num('Dicer', 'EVERY') && G.EVERY === num('Forger', 'EVERY') && ![0, num('Peddler', 'AT'), num('Dicer', 'AT'), num('Forger', 'AT')].includes(G.AT), 'counts', 'the sphinx shares a victory with the milestone, the peddler, the forger or the dicer');
+  // the riddle's topic, for every topic with a workshop
+  const hasPick = k => !!(W[k] && M.LIST.some(r => r[1] === W[k].mod));
+  const keys = Object.keys(W), withPick = keys.filter(hasPick), without = keys.filter(k => !hasPick(k));
+  want(withPick.length > 60 && without.length > 0, 'topics', `${withPick.length} topics with a pick, ${without.length} without`);
+  const B = (ks, k) => ({ ks, cur: k ? { key: k } : null });
+  let found = 0;
+  for (const k of keys) {
+    const f = G.find(B([k], k));
+    if (hasPick(k)) { found++; want(f && f.key === k && f.row[1] === W[k].mod && M.LIST.includes(f.row), 'find ' + k, JSON.stringify(f)); }
+    else want(f === null, 'none ' + k, JSON.stringify(f));
+  }
+  const a = withPick[0], b = withPick[withPick.length - 1], n0 = without[0];
+  want(G.find(B([a, b], b)).key === b && G.find(B([a, b], 'nope')).key === a && G.find(B([n0, b], n0)).key === b && G.find(B([], a)) === null && G.find(null) === null, 'order', 'the riddle is not on the fight’s own topic first, then the realm’s');
+  // the ware: the one the pack holds fewest of
+  for (const items of [{}, { potion: 2 }, { potion: 2, insight: 1 }, { potion: 0, insight: 3, rage: 0 }, { potion: 5, insight: 5, rage: 4 }]) {
+    Game.s.items = items; const least = Math.min(...peddlerKinds.map(k => items[k] || 0));
+    const w = G.ware(); want(peddlerKinds.includes(w) && (items[w] || 0) === least && w === peddlerKinds.find(k => (items[k] || 0) === least), 'ware ' + JSON.stringify(items), w);
+  }
+  // when she is met
+  for (let w = 0; w <= 40; w++) {
+    G.played = 0; Game.s.items = { potion: 1, insight: 0, rage: 1 };
+    const d = G.meet(w, B([a], a)), on = w > 0 && w % 5 === 1;
+    want(on ? d && d.at === w && d.key === a && d.id === 'insight' : d === null, `meet ${w}`, JSON.stringify(d));
+    if (on) { G.played = w; want(G.meet(w, B([a], a)) === null, 'met ' + w, 'the sphinx is met twice at one victory'); }
+  }
+  G.played = 0; want(G.meet(6, B([n0], n0)) === null, 'no riddle', 'a sphinx with no riddle to ask');
+  // the line the victory before says, only where she will have a riddle and is met on the next
+  for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
+    Sitting.wins = w; G.played = 0;
+    const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 1;
+    want(on ? line === '<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    if (on) want(!!G.meet(w + 1, B(ks, ks[0])), 'kept ' + w, 'the line says a sphinx waits, but none is met');
+  }
+  Sitting.wins = 0;
+  // the card
+  want(G.html(null) === '' && G.cur === null, 'none', 'a card with no sphinx');
+  const card = G.html({ at: 6, key: 'chain', row: M.LIST.find(r => r[0] === 'ChainPick'), id: 'rage' });
+  want(card.includes('id="sphinx"') && card.includes('id="sphinxGo"') && card.includes('<b>The chain rule</b>') && card.includes('Answer it on your first try and take 🔥 Rage Rune from my hoard.”') && card.includes('<div id="sphinxAsk"></div>'), 'card', card);
+  // real picks asked through her
+  let asked = 0;
+  for (let n = 0; n < 40; n++) {
+    const name = n % 2 ? 'ArrowPick' : 'ChainPick', row = M.LIST.find(r => r[0] === name), key = `real ${name} ${n}`, id = peddlerKinds[n % 3];
+    Game.s.items = { [id]: 2 }; env.saves = 0; env.coins = 0; G.played = 0;
+    el('sphinxGo'); G.html({ at: 6, key: 'k', row, id });
+    const P = M.refs()[name];
+    G.pick(0); want(!G.done && env.saves === 0, key, 'an answer is picked before the riddle is heard');
+    G.ask();
+    want(G.open && G.played === 6 && els.sphinxGo === undefined, key, 'hearing the riddle does not end the meeting or take its button away');
+    let h = el('sphinxAsk').innerHTML;
+    const own = P.html(), ids = [...own.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    want(ids.length && ids.every(i => h.includes(` id="sx-${i}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !/^sx/.test(m[1])), key, 'an id is not prefixed');
+    for (const m of own.matchAll(/url\(#([^)]+)\)/g)) want(h.includes(`url(#sx-${m[1]})`), key, `url(#${m[1]}) does not follow its id`);
+    want((h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the answers do not point at the sphinx');
+    want(h.includes(P.RULE) && !h.includes('picked this visit') && h.includes(`The riddle, as the ${row[2]} asks it`), key, 'the rule is not shown, or the count line is');
+    want(!/That was it/.test(h), key, 'the riddle opens on the last answer’s working');
+    const ri = P.round.opts.findIndex(o => o.k === 'right'), wi = (ri + 1) % 4, r0 = env.renders, t0 = env.toasts.length;
+    const miss = n % 4 >= 2;
+    if (miss) {
+      const why = txt(P.slip(P.round.S || P.round.c, P.round.opts[wi].k, 'ABCD'[wi])).slice(0, 40);
+      G.pick(wi); h = el('sphinxAsk').innerHTML;
+      want(!G.done && txt(h).includes(why) && Game.s.items[id] === 2, key, 'a miss is not shut and explained');
+    }
+    G.pick(ri); h = el('sphinxAsk').innerHTML;
+    want(env.renders === r0 && env.toasts.length === t0, key, 'the workshop behind the riddle is redrawn, or its toast raised');
+    const said = miss ? '🦁 Right, though not on your first try. The sphinx keeps her hoard.'
+      : `🦁 The sphinx stirs and pushes ${{ potion: '🧪 Healing Draught', insight: '🔮 Insight Orb', rage: '🔥 Rage Rune' }[id]} across the road: ×3 in your pack.`;
+    want(G.done && txt(h).startsWith(`${said} That was it: `) && !/Here is (a new \w+|another)\./.test(h) && h.includes(`data-first="${miss ? 0 : 1}"`), key, txt(h).slice(0, 240));
+    want(Game.s.items[id] === (miss ? 2 : 3) && Object.keys(Game.s.items).length === 1 && env.saves === (miss ? 0 : 1) && env.coins === (miss ? 0 : 1), key, JSON.stringify({ items: Game.s.items, saves: env.saves }));
+    G.pick(ri); G.ask();
+    want(Game.s.items[id] === (miss ? 2 : 3) && env.saves === (miss ? 0 : 1) && el('sphinxAsk').innerHTML === h, key, 'a riddle paid or heard twice');
+    asked++;
+  }
+  // the wiring, and nothing saved but the ware
+  want(script.includes("    const sx=counted && Sphinx.meet(Sitting.wins, this);   // a sphinx: a riddle turned round, for a ware\n"), 'meet', 'the sphinx is not met on a counted victory');
+  want(script.includes('Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Sphinx.html(').length === 2, 'card', 'the victory card does not show the sphinx');
+  want(script.includes('          ${Forger.soon(this, counted)}\n          ${Sphinx.soon(this, counted)}\n') && script.split('Sphinx.soon(').length === 2, 'soon', 'the victory before does not say the sphinx waits');
+  want(![...sxSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].length && [...sxSrc.matchAll(/g\.(\w+)(\[[^\]]+\])?\s*=/g)].every(m => m[1] === 'items') && !/localStorage/.test(sxSrc), 'save', 'the sphinx keeps something besides the ware');
+  return { checks, topics: found, asked };
 })();
 
 /* Answers found by place. A fight's answers carry their place as their id,
@@ -4962,7 +5089,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -14681,7 +14808,7 @@ const rowBountyNotes = (() => {
   B.bump('row', 3); want(paid === 1 && !g.bounties.length, 'paid', 'a run of three does not pay the hunt');
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   const c = wsrc.indexOf('const counted=Sitting.won(this,'), b = wsrc.indexOf("    if(counted) Bounty.bump('row', Sitting.sRun);");
-  want(c > 0 && b > c && b - c < 900 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
+  want(c > 0 && b > c && b - c < 1000 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
   return { checks };
 })();
 /* A hunt for the top grade. The board can ask for wins at S; it is the last
@@ -15554,7 +15681,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -15617,7 +15744,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -53547,6 +53674,7 @@ const mixSlipNotes = (() => {
 })();
 console.log(`  slips hunted mixed        ${pad(mixSlipNotes.listed, 10)}  (find-the-slip modes in the Tome's hunt, every one on the page listed once with the workshop it redraws; ${mixSlipNotes.dealt} stand-in deals with no workshop twice running and every one once a pass, ${mixSlipNotes.real} real cistern and transpose slips played through it)`);
 console.log(`  forger's scrolls          ${pad(forgerNotes.read, 10)}  (real cistern and transpose slips read through a roadside forger, a first-try find paid once and saved once and a later one thanked and not paid; ${forgerNotes.topics} topics with a workshop slip for his scroll, the fight's own first)`);
+console.log(`  sphinx's riddles          ${pad(sphinxNotes.asked, 10)}  (real chain rule and arrow picks asked through a roadside sphinx, a first-try answer giving the ware the pack holds fewest of once and saved once, a later one thanked with nothing; ${sphinxNotes.topics} topics with a workshop that turns round for her riddle, the fight's own first)`);
 
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
