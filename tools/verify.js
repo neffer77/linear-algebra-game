@@ -28973,7 +28973,8 @@ const mixPickNotes = (() => {
         `<div>${this.matched} picked this visit, ${this.firstTry} on the first try.</div></div>`; },
     RULE: `Rule ${j}.` });
   const F = {};
-  for (let j = 0; j < N; j++) { F[`F${j}Pick`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); } }; }
+  const opened = [];
+  for (let j = 0; j < N; j++) { F[`F${j}Pick`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); }, open() { opened.push(j); } }; }
   const X = new Function('R', 'env', 'F', "const UI = {go(){}}; const Sfx = {milestone(){}}; const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" + mixSrc + 'return MixPick;')(R, env, F);
   X.LIST = [...Array(N).keys()].map(j => [`F${j}Pick`, `H${j}`, `🧪 Test Workshop ${j}`]);
   X.refs = () => F; X.render = () => {};
@@ -29016,8 +29017,10 @@ const mixPickNotes = (() => {
     F[`H${j}`].render(); if (hostRenders.length !== r0 + 1) fail('mixpick', key, 'the workshop’s own redraw is not put back');
     hostRenders.pop();
     if (!X.done || X.solved !== s0 + 1 || X.first !== f0 + (misses ? 0 : 1)) fail('mixpick', key, 'the right pick is not counted');
-    if (txt(h) !== `From the 🧪 Test Workshop ${j} ✓ Solved${misses ? '' : ' on the first try'}. That was it ${j}. Next workshop →`) fail('mixpick', key, `after a pick: ${txt(h)}`);
-    if (h.includes('id="mxSkip"') || !h.endsWith('<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>')) fail('mixpick', key, 'after a pick the next workshop is not one tap away');
+    if (txt(h) !== `From the 🧪 Test Workshop ${j} ✓ Solved${misses ? '' : ' on the first try'}. That was it ${j}. Next workshop →${misses ? ` Practise this kind in the 🧪 Test Workshop ${j}` : ''}`) fail('mixpick', key, `after a pick: ${txt(h)}`);
+    const nextBtn = '<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>';
+    const practise = `<button class="btn sm ghost" id="mxPractise" style="width:auto;margin-top:8px" onclick="MixPick.visit()">Practise this kind in the 🧪 Test Workshop ${j}</button>`;
+    if (h.includes('id="mxSkip"') || !h.endsWith(misses ? nextBtn + practise : nextBtn)) fail('mixpick', key, 'after a pick the next workshop is not one tap away, or the workshop to practise in is offered after a first try or missing after a miss');
     if (X.score() !== `${X.solved} solved this visit, ${X.first} on the first try, from ${visit.size} of ${N} workshops.`) fail('mixpick', key, `the score reads ${X.score()}`);
     if (X.solved === 10 && env.banners[env.banners.length - 1] !== 'ROUND THE REALM / 10 turned round, mixed') fail('mixpick', key, 'no banner at ten');
   }
@@ -29033,6 +29036,15 @@ const mixPickNotes = (() => {
   if (!X.html().endsWith('aria-label="Skip this one and take a question from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>')) fail('mixpick', 'run', 'the skip does not warn it ends the run');
   X.skip();
   if (X.run !== 0 || X.best !== 10 || X.done || X.runLine() !== '🎯 First-try run 0, best this visit 10.') fail('mixpick', 'run', `a skip leaves ${X.run}/${X.best}: ${X.runLine()}`);
+  // --- after a miss, its own workshop to practise in; coming back deals a new one ---
+  { const j = X.cur, P = F[`F${j}Pick`];
+    X.pick([0, 1, 2, 3].find(i => i !== P.round.right)); X.pick(P.round.right);
+    if (!X.html().includes('onclick="MixPick.visit()"')) fail('mixpick', 'visit', 'a pick solved after a miss offers no workshop to practise in');
+    const n0 = X.solved; X.visit();
+    if (opened.join() !== String(j) || !X.away) fail('mixpick', 'visit', `practising opens ${opened.join()}, not the pick's own workshop ${j}`);
+    X.enter();
+    if (X.away || X.done || X.cur === j || X.solved !== n0) fail('mixpick', 'visit', 'coming back from the workshop does not deal a new question from another one');
+    const c = X.cur; X.enter(); if (X.cur !== c) fail('mixpick', 'visit', 'coming back a second time deals again'); }
   // --- two real picks through it ---
   const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
   const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
@@ -29061,7 +29073,7 @@ const mixPickNotes = (() => {
     if (Y.done || !txt(h).includes(txt(P.slip(P.round.S || P.round.c, P.round.opts[wi].k, 'ABCD'[wi])).slice(0, 40))) fail('mixpick', key, 'a real miss is not explained by its slip');
     Y.pick(ri); h = Y.html();
     if (env2.renders !== r0) fail('mixpick', key, 'the real pick’s workshop is redrawn');
-    if (!Y.done || !/^From the \S+ (Chain Rule|Arrow) Workshop ✓ Solved\. That was it: .+ Here is a new \w+\. Next workshop →$/.test(txt(h))) fail('mixpick', key, `after a real pick: ${txt(h)}`);
+    if (!Y.done || !/^From the \S+ (Chain Rule|Arrow) Workshop ✓ Solved\. That was it: .+[^.]\. Next workshop → Practise this kind in the \S+ (Chain Rule|Arrow) Workshop$/.test(txt(h)) || /Here is/.test(h)) fail('mixpick', key, `after a real pick: ${txt(h)}`);
     real++;
   }
   return { listed: M0.LIST.length, dealt: order.length + 24, real };
@@ -53579,7 +53591,8 @@ const mixSlipNotes = (() => {
         `<div>${this.found} found this visit, ${this.firstTry} on the first try.</div></div>`; },
     RULE: `Rule ${j}.` });
   const F = {};
-  for (let j = 0; j < N; j++) { F[`F${j}Slip`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); } }; }
+  const opened = [];
+  for (let j = 0; j < N; j++) { F[`F${j}Slip`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); }, open() { opened.push(j); } }; }
   const X = new Function('R', 'env', 'F', "const UI = {go(){}, toast:m=>env.toasts.push(m)}; const Sfx = {milestone(){}}; const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" + mixSrc + 'return [MixSlip, UI];')(R, env, F);
   const [Xm, XUI] = X; F.UI = XUI;
   Xm.LIST = [...Array(N).keys()].map(j => [`F${j}Slip`, `H${j}`, `🧪 Test Workshop ${j}`]);
@@ -53623,8 +53636,10 @@ const mixSlipNotes = (() => {
     want(env.toasts.length === t0, key, 'the workshop’s own toast is raised');
     XUI.toast('put back'); want(env.toasts.pop() === 'put back', key, 'the toast is not put back');
     want(Xm.done && Xm.solved === s0 + 1 && Xm.first === f0 + (misses ? 0 : 1) && Xm.line === right + 1, key, 'the find is not counted');
-    want(txt(h) === `From the 🧪 Test Workshop ${j} ✓ Line ${right + 1} was the slip${misses ? '' : ', found on the first try'}. Line slip named ${j}. Next workshop →`, key, `after a find: ${txt(h)}`);
-    want(!h.includes('id="shSkip"') && h.endsWith('<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>'), key, 'after a find the next workshop is not one tap away');
+    want(txt(h) === `From the 🧪 Test Workshop ${j} ✓ Line ${right + 1} was the slip${misses ? '' : ', found on the first try'}. Line slip named ${j}. Next workshop →${misses ? ` Practise this kind in the 🧪 Test Workshop ${j}` : ''}`, key, `after a find: ${txt(h)}`);
+    const nextBtn = '<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>';
+    const practise = `<button class="btn sm ghost" id="shPractise" style="width:auto;margin-top:8px" onclick="MixSlip.visit()">Practise this kind in the 🧪 Test Workshop ${j}</button>`;
+    want(!h.includes('id="shSkip"') && h.endsWith(misses ? nextBtn + practise : nextBtn), key, 'after a find the next workshop is not one tap away, or the workshop to practise in is offered after a first try or missing after a miss');
     want(Xm.score() === `${Xm.solved} found this visit, ${Xm.first} on the first try, from ${visit.size} of ${N} workshops.`, key, `the score reads ${Xm.score()}`);
     if (Xm.solved === 10) want(env.banners[env.banners.length - 1] === 'SLIP HUNTER / 10 slips found, mixed', key, 'no banner at ten');
   }
@@ -53640,6 +53655,15 @@ const mixSlipNotes = (() => {
   want(Xm.html().endsWith('aria-label="Skip this one and take a slip from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>'), 'run', 'the skip does not warn it ends the run');
   Xm.skip();
   want(Xm.run === 0 && Xm.best === 10 && !Xm.done && Xm.runLine() === '🎯 First-try run 0, best this visit 10.', 'run', `a skip leaves ${Xm.run}/${Xm.best}: ${Xm.runLine()}`);
+  // --- after a miss, its own workshop to practise in; coming back deals a new one ---
+  { const j = Xm.cur, P = F[`F${j}Slip`], right = P.round.S.slip;
+    Xm.pick((right + 1) % 4); Xm.pick(right);
+    want(Xm.done && Xm.html().includes('onclick="MixSlip.visit()"'), 'visit', 'a slip found after a miss offers no workshop to practise in');
+    const n0 = Xm.solved; Xm.visit();
+    want(opened.join() === String(j) && Xm.away, 'visit', `practising opens ${opened.join()}, not the slip's own workshop ${j}`);
+    Xm.enter();
+    want(!Xm.away && !Xm.done && Xm.cur !== j && Xm.solved === n0, 'visit', 'coming back from the workshop does not deal a new slip from another one');
+    const c = Xm.cur; Xm.enter(); want(Xm.cur === c, 'visit', 'coming back a second time deals again'); }
   // --- two real slips through it ---
   const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
   const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
@@ -53667,7 +53691,7 @@ const mixSlipNotes = (() => {
     Y.pick(ri); h = Y.html();
     want(env2.renders === r0 && env2.toasts.length === t0, key, 'the real slip’s workshop is redrawn, or its toast raised');
     const worked = txt(P.worked(S0)).replace(/ Here is a new one\.$/, '');
-    want(Y.done && txt(h) === `From the ${Y.LIST[Y.cur][2]} ✓ Line ${ri + 1} was the slip. ${worked} Next workshop →`, key, `after a real find: ${txt(h).slice(0, 200)}`);
+    want(Y.done && txt(h) === `From the ${Y.LIST[Y.cur][2]} ✓ Line ${ri + 1} was the slip. ${worked} Next workshop → Practise this kind in the ${Y.LIST[Y.cur][2]}`, key, `after a real find: ${txt(h).slice(0, 200)}`);
     real++;
   }
   return { listed: M0.LIST.length, dealt: order.length + 24, real };

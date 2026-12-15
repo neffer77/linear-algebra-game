@@ -61756,11 +61756,14 @@ const MixSlip = {
     ['OptSlip','Optim','🏗️ Biggest Build Workshop']
   ],
   refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
-  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, run:0, best:0, seen:new Set(), from:new Set(),
+  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, run:0, best:0, away:false, seen:new Set(), from:new Set(),
   mod(){ return this.refs()[this.LIST[this.cur][0]]; },
   host(){ return this.refs()[this.LIST[this.cur][1]]; },
   open(){ UI.go('s-mixslip'); },
-  enter(){ if(this.cur<0) this.next(); else this.render(); },
+  // back from the workshop it came from, the one just solved is done with, so a new one is dealt
+  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },
+  // after a miss, the workshop it came from is one tap away, to practise that kind on its own
+  visit(){ this.away=true; this.host().open(); },
   // a workshop not yet dealt in this pass through all of them, and never the one just shown
   skip(){ this.run=0; this.next(); },
   next(){
@@ -61808,6 +61811,7 @@ const MixSlip = {
       const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
       out+=\`<div id="shDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Line \${this.line} was the slip\${this.firstTry?', found on the first try':''}.</b></div>\${read}</div>\`;
       out+=\`<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>\`;
+      if(!this.firstTry) out+=\`<button class="btn sm ghost" id="shPractise" style="width:auto;margin-top:8px" onclick="MixSlip.visit()">Practise this kind in the \${t}</button>\`;
     } else {
       const end=this.run ? \`, ending your run of \${this.run}\` : '';
       out+=B.h+\`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.skip()" aria-label="Skip this one and take a slip from another workshop\${end}">Skip to another workshop\${end}</button>\`;
@@ -61893,11 +61897,14 @@ const MixPick = {
     ['SimpPick','Simp','🌈 Simpson Workshop']
   ],
   refs(){ return {Anti, AntiPick, ArcLen, ArcPick, Area, LogiGrow, LogiPick, Arrow, ArrowPick, Avg, AvgPick, Bend, BuildPick, Castles, Chain, ChainPick, ChordPick, Cistern, CisternPick, CofPick, Cofactor, Compose, ComposePick, CovPick, Cover, Cross, CrossPick, Descent, DescentPick, Detect, Diag, Dot, DotPick, Doubling, Elim, ElimPick, EstPick, EulerPick, EulerWalk, ExpInt, Fit, FitPick, FlipPick, Geo, GeoPick, Gram, GramPick, GrowPick, Hill, HillPick, HopPick, Hopital, Horizon, HzPick, ImpPick, Implicit, IntPick, InvPick, InvSlope, Kernel, LadPick, Ladder, LamPick, LimPick, Limit, Lathe, LathePick, LnPick, LogDiff, MeanValue, Newton, NewtonPick, NullPick, Optim, Parts, PartsPick, PathChain, PathPick, PowPick, Product, ProductPick, Quot, QuotPick, SecantPick, SeriesPick, Slice, SlicePick, Simp, SimpPick, Slope, Span, SpanPick, SplitPick, StretchPick, Swap, SwapPick, Tail, TailPick, TanLine, TanPick, TanPlane, Taylor, Trap, TrapPick, TransPick, Transpose, TrigInt, TrigPick, Undo, UndoPick}; },
-  cur:-1, base:0, done:false, firstTry:false, solved:0, first:0, run:0, best:0, seen:new Set(), from:new Set(),
+  cur:-1, base:0, done:false, firstTry:false, solved:0, first:0, run:0, best:0, away:false, seen:new Set(), from:new Set(),
   mod(){ return this.refs()[this.LIST[this.cur][0]]; },
   host(){ return this.refs()[this.LIST[this.cur][1]]; },
   open(){ UI.go('s-mixpick'); },
-  enter(){ if(this.cur<0) this.next(); else this.render(); },
+  // back from the workshop it came from, the one just solved is done with, so a new one is dealt
+  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },
+  // after a miss, the workshop it came from is one tap away, to practise that kind on its own
+  visit(){ this.away=true; this.host().open(); },
   skip(){ this.run=0; this.next(); },
   // a workshop not yet dealt in this pass through all of them, and never the one just shown
   next(){
@@ -61937,8 +61944,11 @@ const MixPick = {
     const t=this.LIST[this.cur][2], B=this.body();
     let out=\`<div class="small" id="mxFrom" style="margin-bottom:4px">From the \${t}</div>\`;
     if(this.done){
-      out+=\`<div id="mxDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Solved\${this.firstTry?' on the first try':''}.</b></div>\${B.read}</div>\`;
+      // the workshop would deal a new one here; in the mix the next one comes from another workshop
+      const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
+      out+=\`<div id="mxDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Solved\${this.firstTry?' on the first try':''}.</b></div>\${read}</div>\`;
       out+=\`<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>\`;
+      if(!this.firstTry) out+=\`<button class="btn sm ghost" id="mxPractise" style="width:auto;margin-top:8px" onclick="MixPick.visit()">Practise this kind in the \${t}</button>\`;
     } else {
       const end=this.run ? \`, ending your run of \${this.run}\` : '';
       out+=B.h+\`<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.skip()" aria-label="Skip this one and take a question from another workshop\${end}">Skip to another workshop\${end}</button>\`;

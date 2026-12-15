@@ -117,6 +117,15 @@ module.exports = {
     await t.ev(() => UI.back());
     await t.tap('tomeMix');
     t.eq('coming back keeps the same question', await from(t), f);
+    // --- found after a miss: its own workshop to practise that kind in, and back to a new one ---
+    const prac = await t.ev(() => { const P=MixPick.mod(), i=P.round.opts.findIndex(o=>o.k==='right'); MixPick.pick((i+1)%4); MixPick.pick(i); const b=document.getElementById('mxPractise'); return { t:MixPick.LIST[MixPick.cur][2], label:b ? b.innerText : '' }; });
+    t.eq('after a miss, its own workshop is offered to practise in', prac.label, 'Practise this kind in the ' + prac.t);
+    f = await from(t);
+    await t.tap('mxPractise');
+    t.ok('the button opens that workshop', !['s-mixslip', 's-mixpick', 's-title'].includes(await t.screen()), await t.screen());
+    await t.ev(() => UI.back());
+    t.eq('back from it lands in the mix again', await t.screen(), 's-mixpick');
+    t.ok('with a new one from another workshop', (await from(t)) !== f, await from(t));
     t.ok('the mix changes nothing in the save', await t.ev(b => JSON.stringify(Game.s) === b, before));
     await t.ev(() => { R.unseed(); UI.go('s-title'); });
   }
