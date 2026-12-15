@@ -24109,6 +24109,7 @@ const Dungeon = {
                  unbanked:{ gold:stake, xp:0 } };
     this.taught = {};   // and nothing taught yet this descent
     this.clean = 0; this.cleanBest = 0;   // nor any fight answered clean
+    this.gain = null;                     // nor any room's take
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);   // what the descent's riddles draw on
     this.armForesight();
@@ -24211,6 +24212,7 @@ const Dungeon = {
                  paid:r.paid||0, from:r.from||0, wards:r.wards||0, cargo:r.cargo||0,
                  unbanked:{ gold:r.gold||0, xp:r.xp||0 } };
     this.clean = 0; this.cleanBest = 0;   // a stretch is counted in one sitting, not across a reload
+    this.gain = null;
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);
     // A resumed descent gets its foresight back. The checkpoint is deliberately
@@ -24286,6 +24288,7 @@ const Dungeon = {
       const y=outcome.yield||{};
       this.run.unbanked.gold += y.gold||0;
       this.run.unbanked.xp   += y.xp||0;
+      this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork
       // A ward-stone pays in protection rather than coin, and the shell applies
       // it for the same reason it applies the gold: the room reports, the run
       // records. Capped so a lucky stretch of stones cannot make a knight
@@ -24434,8 +24437,8 @@ const Dungeon = {
         <div class="sub" style="margin-top:6px">${line}</div>
         <hr>
         <div style="font-size:15px;font-weight:800;line-height:1.8">
-          <div class="coin">🎒 ${u.gold} gold carried</div>
-          <div style="color:var(--blue)">✦ ${u.xp} experience carried</div>
+          <div class="coin">🎒 ${u.gold} gold carried${this.gainTag('gold')}</div>
+          <div style="color:var(--blue)">✦ ${u.xp} experience carried${this.gainTag('xp')}</div>
           ${u.essence?`<div style="color:#b48bec">🜄 ${u.essence} essence carried</div>`:''}
           ${this.wards()?`<div style="color:#8ad4ff">🌀 ${this.wards()} ward${this.wards()===1?'':'s'} carried</div>`:''}
           ${this.run.cargo>=1?`<div style="color:#7fc98a">📦 ${Math.floor(this.run.cargo)} in freight — uninsured</div>`:''}
@@ -24583,6 +24586,8 @@ const Dungeon = {
      breaking it, and the card at the end of a descent names the longest one.
      A non-fight room leaves it standing; a fight with a miss, or a fall, ends
      it. Kept on the Dungeon, not the run, so nothing is saved. */
+  // what the room just cleared added to the pot, beside the total, so a good room shows as one
+  gainTag(k){ const n=(this.gain && this.gain[k])||0; return n>0 ? ` <span class="small" data-gain="${k}" style="color:var(--green)">+${n} this room</span>` : ''; },
   noteClean(won, missed){
     this.clean = won && !missed ? (this.clean||0)+1 : 0;
     this.cleanBest = Math.max(this.cleanBest||0, this.clean);

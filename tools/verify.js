@@ -9407,7 +9407,15 @@ const deepSlipNotes = (() => {
     want(T.cleanBestHtml() === '<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: 3 fights running with every answer right</div>', 'clean best said', T.cleanBestHtml());
     want(html.includes("    this.taught = {};   // and nothing taught yet this descent\n    this.clean = 0; this.cleanBest = 0;") && html.includes("unbanked:{ gold:r.gold||0, xp:r.xp||0 } };\n    this.clean = 0; this.cleanBest = 0;"), 'clean fresh', 'a descent starts with the last one\'s stretch');
     const fk0 = html.indexOf('\n  fork(outcome){', ds), fk = html.slice(fk0, html.indexOf('\n  foresightBlock(){', fk0));
-    want(fk0 > 0 && fk.includes('${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>'), 'clean on fork', 'the fork does not name a clean stretch'); }
+    want(fk0 > 0 && fk.includes('${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>'), 'clean on fork', 'the fork does not name a clean stretch');
+    // the room's own take, beside what is carried
+    T.gain = undefined; want(T.gainTag('gold') === '' && T.gainTag('xp') === '', 'gain none', 'a fork with no room behind it names a take');
+    T.gain = { gold: 34, xp: 0 }; want(T.gainTag('gold') === ' <span class="small" data-gain="gold" style="color:var(--green)">+34 this room</span>' && T.gainTag('xp') === '', 'gain gold', T.gainTag('gold') + ' / ' + T.gainTag('xp'));
+    T.gain = { gold: 0, xp: 7 }; want(T.gainTag('gold') === '' && T.gainTag('xp') === ' <span class="small" data-gain="xp" style="color:var(--green)">+7 this room</span>', 'gain xp', T.gainTag('gold') + ' / ' + T.gainTag('xp'));
+    want(fk.includes('🎒 ${u.gold} gold carried${this.gainTag(\'gold\')}</div>') && fk.includes('✦ ${u.xp} experience carried${this.gainTag(\'xp\')}</div>'), 'gain on fork', 'the fork does not say what the room added');
+    const rs0 = html.indexOf('\n  resolve(outcome){', ds), rs = html.slice(rs0, html.indexOf('\n  finishRun(outcome){', rs0));
+    want(rs.includes("      this.run.unbanked.xp   += y.xp||0;\n      this.gain = { gold:y.gold||0, xp:y.xp||0 };") && rs.indexOf('this.gain =') < rs.indexOf('this.fork(outcome)'), 'gain noted', 'a cleared room does not note what it added');
+    want(html.includes('// nor any fight answered clean\n    this.gain = null;') && html.includes('not across a reload\n    this.gain = null;'), 'gain fresh', 'a descent starts with the last room\'s take'); }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id

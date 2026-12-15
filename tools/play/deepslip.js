@@ -7,6 +7,7 @@
  * also says how close the foe that ended it came to falling, and which
  * topics the whole descent moved; walking out names the one it moved most.
  * The fork names a clean stretch of fights, and the fall's card the longest.
+ * The fork says what the room just cleared added to the gold and experience.
  */
 'use strict';
 
@@ -82,13 +83,15 @@ module.exports = {
       Dungeon.noteClean(true, 0); Dungeon.noteClean(true, 0);
       Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } });
       const f = document.getElementById('deepClean');
-      const fork = { text: f ? f.textContent.trim() : null, fits: f ? f.getBoundingClientRect().right <= innerWidth + 1 : false };
+      const g = [...document.querySelectorAll('[data-gain]')].map(e => e.dataset.gain + ':' + e.textContent.trim());
+      const fork = { text: f ? f.textContent.trim() : null, fits: f ? f.getBoundingClientRect().right <= innerWidth + 1 : false, gain: g.join(), gfits: [...document.querySelectorAll('[data-gain]')].every(e => e.getBoundingClientRect().right <= innerWidth + 1) };
       Dungeon.nextRoom(); Dungeon.noteClean(true, 0); Dungeon.noteClean(false, 2);
       Battle.learned = {}; Dungeon.died({ status: 'failed' });
       const c = document.getElementById('deepCleanBest');
       return { fork, card: c ? c.textContent.trim() : null, cfits: c ? c.getBoundingClientRect().right <= innerWidth + 1 : false };
     });
     t.ok('the fork in the Deep names a clean stretch of fights, on a phone', clean.fork.text === '✨ 2 fights running with every answer right' && clean.fork.fits, JSON.stringify(clean));
+    t.ok('the fork says what the room just cleared added, beside what is carried, on a phone', clean.fork.gain === 'gold:+10 this room,xp:+2 this room' && clean.fork.gfits, JSON.stringify(clean));
     t.ok('a fall in the Deep names the cleanest stretch of the descent, on a phone', clean.card === '✨ Cleanest stretch this descent: 3 fights running with every answer right' && clean.cfits, JSON.stringify(clean));
     t.eq('a new descent starts with no stretch', await t.ev(() => { Dungeon.descend('deep'); return Dungeon.clean + ',' + Dungeon.cleanBest; }), '0,0');
 
