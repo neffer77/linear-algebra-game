@@ -1,63 +1,63 @@
 {
- "change": "The combo line comes in chips",
+ "change": "A new knight's victory card stays short",
  "mutations": [
   {
-   "name": "cl core stops early",
-   "find": "    const at = parts.findIndex(p => /^streak \\d+/.test(p));",
-   "replace": "    const at = parts.findIndex(p => /^Combo/.test(p));",
+   "name": "nc opens at 2",
+   "find": "const Newcomer = {\n  AT: 3,",
+   "replace": "const Newcomer = {\n  AT: 2,",
    "run": "verify"
   },
   {
-   "name": "cl no chips",
-   "find": "    return at<0 ? { core: parts, rest: [] } : { core: parts.slice(0, at+1), rest: parts.slice(at+1) };",
-   "replace": "    return { core: parts, rest: [] };",
+   "name": "nc counts everything",
+   "find": "  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).filter(k => /^\\d+:\\d+$/.test(k)).length : 0; },",
+   "replace": "  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).length : 0; },",
    "run": "verify"
   },
   {
-   "name": "cl streak dropped",
-   "find": "{ core: parts.slice(0, at+1), rest: parts.slice(at+1) }",
-   "replace": "{ core: parts.slice(0, at), rest: parts.slice(at+1) }",
+   "name": "nc ready off by one",
+   "find": "  ready(g){ return this.beaten(g) >= this.AT; },",
+   "replace": "  ready(g){ return this.beaten(g) > this.AT; },",
    "run": "verify"
   },
   {
-   "name": "cl no escape",
-   "find": "  esc(s){ return String(s).replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); },\n  html(text){\n    const { core, rest } = this.split(text);",
-   "replace": "  esc(s){ return String(s); },\n  html(text){\n    const { core, rest } = this.split(text);",
+   "name": "nc any mode",
+   "find": "    if(!B || B.mode!=='campaign') return '';\n    const n=this.beaten(g);",
+   "replace": "    if(!B) return '';\n    const n=this.beaten(g);",
    "run": "verify"
   },
   {
-   "name": "cl no dots",
-   "find": "'<span class=\"cmSep\">'+this.SEP+'</span><span class=\"cmBit\">'",
-   "replace": "'<span class=\"cmBit\">'",
+   "name": "nc plural always",
+   "find": "${m} more foe${m>1?'s':''} beaten",
+   "replace": "${m} more foes beaten",
    "run": "verify"
   },
   {
-   "name": "cl core joined tight",
-   "find": "'<span class=\"cmCore\">'+this.esc(core.join(this.SEP))+'</span>'",
-   "replace": "'<span class=\"cmCore\">'+this.esc(core.join(' \u00b7 '))+'</span>'",
+   "name": "nc count wrong",
+   "find": "const m=this.AT-n; return",
+   "replace": "const m=this.AT-n+1; return",
    "run": "verify"
   },
   {
-   "name": "cl not dressed",
-   "find": "    ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged\n",
-   "replace": "",
+   "name": "nc open every time",
+   "find": "    return first && n===this.AT ? `<div class=\"small\" id=\"newcomerOpen\"",
+   "replace": "    return n===this.AT ? `<div class=\"small\" id=\"newcomerOpen\"",
    "run": "verify"
   },
   {
-   "name": "cl dots show",
-   "find": "#comboTxt .cmSep{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:pre}",
-   "replace": "#comboTxt .cmSep{white-space:pre}",
+   "name": "nc heroic ungated",
+   "find": "        ${Newcomer.ready(g) ? Heroic.button(this) : ''}",
+   "replace": "        ${Heroic.button(this)}",
    "run": "verify"
   },
   {
-   "name": "cl no wrap",
-   "find": "#comboTxt{display:flex; flex-wrap:wrap; align-items:center;",
-   "replace": "#comboTxt{display:flex; flex-wrap:nowrap; align-items:center;",
+   "name": "nc scholar ungated",
+   "find": "        ${Newcomer.ready(g) ? Scholar.button(this) : ''}",
+   "replace": "        ${Scholar.button(this)}",
    "run": "verify"
   },
   {
-   "name": "cl hot unlit",
-   "find": "#comboTxt.hot .cmCore{border-color:var(--gold); background:#2c2249}",
+   "name": "nc no line",
+   "find": "        ${Newcomer.line(this, g, first)}\n",
    "replace": "",
    "run": "verify"
   }
