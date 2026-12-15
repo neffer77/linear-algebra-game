@@ -52287,6 +52287,178 @@ const castleSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  castles mended           ${pad(castleSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the two castles workshop, every line read back off its button and checked from scratch; ${castleSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true split checked by whole knights riding each way)`);
+/* Find the slip in the bend workshop. Rounds are dealt from many seeds, and
+   each of the four lines is read back off its button and worked from scratch
+   here: f′ from the cubic shown, f″ from line 1, the solve from line 2, and
+   the side read from line 3's flip. Exactly one line goes wrong, it is the
+   round's slip, and its flip misses the true one, −b/(3a), which is checked
+   again by putting it back into f″. Lines that hold are tapped, shut and told
+   why; the slip is found, named and put right. */
+const flipSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Bend = {render(){ env.renders++; }};" +
+    cut('FlipPick') + cut('FlipSlip') + '\nreturn FlipSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('flipslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="bslRead"')[1].replace(/^[^>]*>/, ''));
+  const N = s => +s.replace('−', '-');
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  // a polynomial read back off the page, highest power first, to the power given
+  const parse = (s, top) => {
+    const cs = new Array(top + 1).fill(0);
+    const terms = s.replace(/^−/, '- ').replace(/ − /g, ' - ').replace(/ \+ /g, ' + ').split(' ');
+    let sign = 1, okP = true;
+    for (const t of terms) {
+      if (t === '+') { sign = 1; continue; } if (t === '-') { sign = -1; continue; }
+      const m = t.match(/^(\d*)(x(?:²|³)?)?$/); if (!m || (!m[1] && !m[2])) { okP = false; continue; }
+      const k = !m[2] ? 0 : m[2] === 'x' ? 1 : m[2] === 'x²' ? 2 : 3;
+      if (m[1] === '1' && k) okP = false;   // a 1 in front of a power is never written
+      cs[top - k] += sign * (m[1] ? +m[1] : 1); sign = 1;
+    }
+    return okP ? cs : null;
+  };
+  const write = cs => { const n = cs.length - 1, pw = k => (k === 0 ? '' : k === 1 ? 'x' : k === 2 ? 'x²' : 'x³'); let o = '';
+    cs.forEach((c, i) => { const k = n - i; if (!c) return; const m = Math.abs(c), w = (m === 1 && k ? '' : m) + pw(k); o += o ? (c < 0 ? ' − ' : ' + ') + w : (c < 0 ? '−' : '') + w; }); return o || '0'; };
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const fread = s => { const m = s.match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [N(m[1]), m[2] ? +m[2] : 1] : null; };
+  const FR = '−?\\d+(?:\\/\\d+)?';
+  const l1 = /^f′\(x\) = (.+)$/;
+  const l2 = /^f″\(x\) = (.+)$/;
+  const l3 = new RegExp(`^f″ = 0 where (−?\\d+)x = (−?\\d+), so x = (${FR})$`);
+  const l4 = new RegExp(`^So the bend flips at x = (${FR}): left of x = (${FR}), f″ is (below|above) 0, so f bends like a (cap|cup), and right of it like a (cup|cap)$`);
+  const KIND = ['power', 'keepc', 'sign', 'side'], AT = { power: 0, keepc: 1, sign: 2, side: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { a, b, c, d } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want([a, b, c, d].every(x => Number.isInteger(x) && x !== 0) && Math.abs(a) <= 3 && Math.abs(b) <= 9 && Math.abs(c) <= 6 && Math.abs(d) <= 5, key, `the cubic is not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(['a', 'b', 'c', 'd'].some(f => prev[f] !== Q0[f]), key, 'the same cubic comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      const fm = shown.slice(S.RULE.length).match(/^ f\(x\) = (.+?)\. Where does its bend flip\? 1 /);
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('flipslip', key, 'the rule and the cubic are not shown first'); continue; }
+      const f = parse(fm[1], 3);
+      want(f && f.join() === [a, b, c, d].join(), key, `the cubic shown is ${fm[1]}, not the one dealt`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="FlipSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('flipslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('flipslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the power rule on the cubic shown
+      const p1 = parse(m1[1], 2);
+      if (!p1) { fail('flipslip', key, `line 1 is not written as a quadratic: ${L[0]}`); continue; }
+      want(p1[0] === 3 * a && p1[2] === c, key, `line 1 brings x³ or cx down wrong: ${L[0]}`);
+      if (p1[1] === 2 * b) { ok[0] = true; kd[0] = null; }
+      else { want(p1[1] === b, key, `line 1's x term is neither 2b nor b: ${L[0]}`); ok[0] = false; kd[0] = 'power'; }
+      want(write(p1) === m1[1], key, `line 1 is not written plainly: ${L[0]}`);
+      // line 2: line 1 differentiated again, with or without its c kept
+      const parts = m2[1].split(' = ');
+      let m, k;
+      if (parts.length === 1) {
+        const p2 = parse(parts[0], 1); if (!p2) { fail('flipslip', key, `line 2 is not a line: ${L[1]}`); continue; }
+        [m, k] = p2; ok[1] = true; kd[1] = null;
+        want(m === 2 * p1[0] && k === p1[1] && write(p2) === parts[0], key, `line 2 does not differentiate line 1: ${L[1]}`);
+      } else {
+        const kept = parts[0].match(/^(.+) ([+−]) (\d+)$/), p2 = parse(parts[1], 1), q = kept && parse(kept[1], 1);
+        if (!kept || !p2 || !q) { fail('flipslip', key, `line 2 does not read: ${L[1]}`); continue; }
+        const cc = (kept[2] === '−' ? -1 : 1) * +kept[3];
+        want(q[0] === 2 * p1[0] && q[1] === p1[1] && cc === c, key, `line 2 keeps something other than line 1's c: ${L[1]}`);
+        want(p2[0] === q[0] && p2[1] === q[1] + cc, key, `line 2 adds its own numbers wrong: ${L[1]}`);
+        [m, k] = p2; ok[1] = false; kd[1] = 'keepc';
+      }
+      want(k !== 0, key, `f″ has no number to move: ${L[1]}`);
+      // line 3: f″ = 0 solved, from line 2
+      const lhs = N(m3[1]), rhs = N(m3[2]), x3 = fread(m3[3]);
+      want(lhs === m && x3 && fw(fr(rhs, lhs)) === m3[3], key, `line 3 does not solve its own equation from line 2: ${L[2]}`);
+      if (rhs === -k) { ok[2] = true; kd[2] = null; }
+      else { want(rhs === k, key, `line 3 moves neither −k nor k: ${L[2]}`); ok[2] = false; kd[2] = 'sign'; }
+      // line 4: which way it bends on each side of line 3's flip
+      want(m4[1] === m3[3] && m4[2] === m3[3], key, `line 4 does not carry line 3's flip: ${L[3]}`);
+      want((m4[3] === 'below') === (m4[4] === 'cap') && m4[4] !== m4[5], key, `line 4 reads below 0 as a cup, or both sides alike: ${L[3]}`);
+      if ((m4[3] === 'below') === (m > 0)) { ok[3] = true; kd[3] = null; } else { ok[3] = false; kd[3] = 'side'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('flipslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true flip from scratch, put back into f″ = 6ax + 2b
+      const T = fr(-b, 3 * a);
+      want(6 * a * T[0] + 2 * b * T[1] === 0, key, `the true flip ${fw(T)} does not make f″ 0`);
+      want(Q0.slip === 'side' ? m3[3] === fw(T) : m3[3] !== fw(T), key, `the slip's flip is the true one, or the true one is lost: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: each power comes down and multiplies its number: ${write([a, 0, 0, 0])} gives 3 × ${pn(a)} = ${ng(3 * a)}x², ${write([b, 0, 0])} gives 2 × ${pn(b)} = ${ng(2 * b)}x, ${write([c, 0])} gives ${ng(c)}, and the ${ng(d)} gives 0.`,
+          `Line 2 holds: differentiate line 1 again: ${write([p1[0], 0, 0])} gives 2 × ${pn(p1[0])} = ${ng(m)}x, ${write([p1[1], 0])} gives ${ng(p1[1])}, and the ${ng(c)} on its own gives 0.`,
+          `Line 3 holds: ${write([m, k])} = 0, and moving ${ng(k)} across the equals sign changes its sign: ${ng(m)}x = ${ng(-k)}. Dividing by ${pn(m)}, x = ${m3[3]}.`,
+          `Line 4 holds: f″ is a line with slope ${ng(m)}, so it ${m > 0 ? 'climbs' : 'falls'} through 0 at x = ${m3[3]}: ${m > 0 ? 'below' : 'above'} 0 to its left and ${m > 0 ? 'above' : 'below'} to its right. Below 0 the curve bends like a cap, above 0 like a cup.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="FlipSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh cubic after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'BEND MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        power: `Line 1 is the slip: x² brings down a 2, and 2 × ${pn(b)} = ${ng(2 * b)}, so f′ has ${write([2 * b, 0])}, not ${write([b, 0])}.`,
+        keepc: `Line 2 is the slip: ${ng(c)} is a number on its own, and a number's slope is 0, so it drops out: f″(x) = ${write([6 * a, 2 * b])}.`,
+        sign: `Line 3 is the slip: moving ${ng(2 * b)} across the equals sign changes its sign, so ${ng(6 * a)}x = ${ng(-2 * b)} and x = ${fw(T)}.`,
+        side: `Line 4 is the slip: f″ has slope ${ng(6 * a)}, so it ${a > 0 ? 'climbs' : 'falls'} through 0: ${a > 0 ? 'below' : 'above'} 0 on the left, where f bends like a ${a > 0 ? 'cap' : 'cup'}, and ${a > 0 ? 'above' : 'below'} on the right, a ${a > 0 ? 'cup' : 'cap'}.` }[Q0.slip];
+      const after = ` Done right, the bend flips at x = ${fw(T)}. Check it: f″(${fw(T)}) = ${ng(6 * a)} × ${T[0] < 0 || T[1] !== 1 ? `(${fw(T)})` : fw(T)} ${b < 0 ? '−' : '+'} ${Math.abs(2 * b)} = ${ng(-2 * b)} ${b < 0 ? '−' : '+'} ${Math.abs(2 * b)} = 0, and c and d never mattered. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a cubic dealt again straight after itself is dealt afresh, number by number
+  { const real = S.build, A = { a: 1, b: -6, c: 2, d: 1, slip: 'power' }, B = { a: 2, b: 3, c: -1, d: 4, slip: 'sign' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'keepc' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same cubic', 'the same cubic can come twice in a row');
+    for (const f of ['a', 'b', 'c', 'd']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same cubic', `two deals that differ only in ${f} count as the same`); }
+  // the guards: no 0 among the numbers, f″ always has a number to move, and the slip moves the flip
+  want(KIND.every(s => S.ok({ a: 1, b: -6, c: 2, d: 1, slip: s })), 'guard', 'the fallback cubic does not hold every slip');
+  want(!S.ok({ a: 1, b: 0, c: 2, d: 1, slip: 'side' }) && !S.ok({ a: 1, b: 2, c: 0, d: 1, slip: 'side' }) && !S.ok({ a: 1, b: 2, c: 1, d: 0, slip: 'side' })
+    && !S.ok({ a: 1, b: 2, c: -4, d: 1, slip: 'keepc' }) && !S.ok({ a: 4, b: 2, c: 1, d: 1, slip: 'side' }) && S.ok({ a: -3, b: 9, c: -6, d: -5, slip: 'sign' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See where a cubic\\'s bend flips worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the bend workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? FlipPick.html() : this.tab==='shape' ? ShapeRead.html() : FlipSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Slide along by hand, pick where it flips, read the shape, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see where a bend flips worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  bends mended             ${pad(flipSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the bend workshop, every line read back off its button and worked from scratch; ${flipSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true flip put back into f″)`);
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

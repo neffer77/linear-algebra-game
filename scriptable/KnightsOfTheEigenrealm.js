@@ -1676,7 +1676,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ BEND WORKSHOP ============ -->
   <div class="screen" id="s-bend">
     <div class="panel"><h2>〰️ Bend Workshop</h2><div class="sub">The first derivative is the slope. The second, f″, is how fast that slope is changing. Slide a point along a curve and watch its tangent: where the slope rises the curve bends up like a cup, where it falls it bends down like a cap, and where the bend flips over the tangent cuts straight through.</div></div>
-    <div id="bdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide along by hand, pick where it flips, or read the shape"></div>
+    <div id="bdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide along by hand, pick where it flips, read the shape, or find the slip"></div>
     <div class="panel">
       <div id="bkBox"></div>
       <div id="bdSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -26190,7 +26190,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">〰️ Bend Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Slide along a curve and watch the slope of its slope: where it rises the curve bends up like a cup, where it falls it bends down like a cap. Find where the bend flips, and the flat spot that only looks like it does. Then turn it round: see a cubic, and pick which of four numbers is where its bend flips. Or read the shape: say at each point whether it rises or falls and bends like a cup or a cap.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Slide along a curve and watch the slope of its slope: where it rises the curve bends up like a cup, where it falls it bends down like a cap. Find where the bend flips, and the flat spot that only looks like it does. Then turn it round: see a cubic, and pick which of four numbers is where its bend flips. Or read the shape: say at each point whether it rises or falls and bends like a cup or a cap. Or find the slip: see where a bend flips worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeBend" style="width:auto;margin-top:8px" onclick="Bend.open()">Open the bend workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -39154,6 +39154,137 @@ const GeoReach = {
    it is falling, f″ < 0 and the curve bends down like a cap, below it. Where
    the bend flips over the tangent crosses the curve: an inflection point. But
    f″ = 0 alone is not enough, as x⁴/4 shows. Nothing is saved. */
+/* ---------- Find the slip: the bend workshop's fourth mode ----------
+ * A cubic f(x) = ax³ + bx² + cx + d, and where its bend flips worked in four
+ * lines: differentiate once, differentiate again, set f″ = 0 and solve, and
+ * read which way it bends on each side. One line holds a slip a learner
+ * really makes, and every line after it follows from that slip correctly:
+ * the 2 that bx² brings down dropped; the c kept in f″ though a number's
+ * slope is 0; 2b moved across the equals sign without changing its sign; or
+ * the two sides of the flip read the wrong way round. Tapping a line that
+ * holds shuts it and says why it holds; finding the slip names it, puts it
+ * right and checks the true flip by putting it back into f″. Nothing is
+ * saved, and there is no clock.
+ */
+const FlipSlip = {
+  SLIPS:['power','keepc','sign','side'],
+  RULE:'Where the bend of a cubic flips, worked in four lines: differentiate once, differentiate again, set f″ = 0 and solve, and read which way it bends on each side. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {power:0, keepc:1, sign:2, side:3}[s]; },
+  // a polynomial from its coefficients, highest power first, with no 1s and no + −
+  poly(cs){
+    const n=cs.length-1;
+    const pw=k=>k===0 ? '' : k===1 ? 'x' : k===2 ? 'x²' : 'x³';
+    let out='';
+    cs.forEach((c,i)=>{ const k=n-i; if(!c) return;
+      const m=Math.abs(c), w=(m===1&&k?'':m)+pw(k);
+      out+= out ? (c<0?' − ':' + ')+w : (c<0?'−':'')+w; });
+    return out || '0';
+  },
+  // what the four lines hold: f′ as worked, f″'s two numbers, the flip and the side read
+  carry(S){
+    const {a,b,c}=S, s=S.slip;
+    const p1=[3*a, s==='power' ? b : 2*b, c];
+    const k=p1[1]+(s==='keepc' ? c : 0);
+    const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);
+    const capLeft=s==='side' ? a<0 : a>0;   // f″ = 6ax + k climbs through 0 when a > 0, so it is below 0 on the left
+    return {p1, m:6*a, k, X, capLeft};
+  },
+  star(S){ return FlipPick.frac(-S.b, 3*S.a); },
+  // c is never 0, so keeping it moves the answer; b is never 0, so the 2 and
+  // the sign both matter; and the slip's flip is never the true one
+  ok(S){
+    const {a,b,c}=S;
+    if(!a || !b || !c || !S.d || Math.abs(a)>3 || Math.abs(b)>9 || Math.abs(c)>6) return false;
+    const C=this.carry(S), X=C.X, T=this.star(S);
+    if(!C.k) return false;
+    return S.slip==='side' ? true : FlipPick.fs(X)!==FlipPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)*(R.i(0,1)?1:-1), d:R.i(1,5)*(R.i(0,1)?1:-1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:1, b:-6, c:2, d:1, slip:s};
+  },
+  same(A,B){ return ['a','b','c','d'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x) = \${FlipPick.poly(S)}. Where does its bend flip?\`; },
+  side(capLeft, X){ const x=FlipPick.fs(X);
+    return capLeft ? \`left of x = \${x}, f″ is below 0, so f bends like a cap, and right of it like a cup\`
+                   : \`left of x = \${x}, f″ is above 0, so f bends like a cup, and right of it like a cap\`; },
+  lines(S){
+    const k=this.carry(S), s=S.slip, fs=FlipPick.fs(k.X);
+    return [
+      \`f′(x) = \${this.poly(k.p1)}\`,
+      s==='keepc' ? \`f″(x) = \${this.poly([k.m, k.p1[1]])} \${S.c<0?'−':'+'} \${Math.abs(S.c)} = \${this.poly([k.m, k.k])}\` : \`f″(x) = \${this.poly([k.m, k.k])}\`,
+      \`f″ = 0 where \${neg(k.m)}x = \${neg(s==='sign' ? k.k : -k.k)}, so x = \${fs}\`,
+      \`So the bend flips at x = \${fs}: \${this.side(k.capLeft, k.X)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,b,c,d}=S;
+    if(i===0) return \`Line 1 holds: each power comes down and multiplies its number: \${this.poly([a,0,0,0])} gives 3 × \${FlipPick.pn(a)} = \${neg(3*a)}x², \${this.poly([b,0,0])} gives 2 × \${FlipPick.pn(b)} = \${neg(2*b)}x, \${this.poly([c,0])} gives \${neg(c)}, and the \${neg(d)} gives 0.\`;
+    if(i===1) return \`Line 2 holds: differentiate line 1 again: \${this.poly([k.p1[0],0,0])} gives 2 × \${FlipPick.pn(k.p1[0])} = \${neg(k.m)}x, \${this.poly([k.p1[1],0])} gives \${neg(k.p1[1])}, and the \${neg(c)} on its own gives 0.\`;
+    if(i===2) return \`Line 3 holds: \${this.poly([k.m, k.k])} = 0, and moving \${neg(k.k)} across the equals sign changes its sign: \${neg(k.m)}x = \${neg(-k.k)}. Dividing by \${FlipPick.pn(k.m)}, x = \${FlipPick.fs(k.X)}.\`;
+    return \`Line 4 holds: f″ is a line with slope \${neg(k.m)}, so it \${k.m>0?'climbs':'falls'} through 0 at x = \${FlipPick.fs(k.X)}: \${k.m>0?'below':'above'} 0 to its left and \${k.m>0?'above':'below'} to its right. Below 0 the curve bends like a cap, above 0 like a cup.\`;
+  },
+  named(S){
+    const {a,b,c}=S, T=FlipPick.fs(this.star(S));
+    if(S.slip==='power') return \`Line 1 is the slip: x² brings down a 2, and 2 × \${FlipPick.pn(b)} = \${neg(2*b)}, so f′ has \${this.poly([2*b,0])}, not \${this.poly([b,0])}.\`;
+    if(S.slip==='keepc') return \`Line 2 is the slip: \${neg(c)} is a number on its own, and a number's slope is 0, so it drops out: f″(x) = \${this.poly([6*a, 2*b])}.\`;
+    if(S.slip==='sign') return \`Line 3 is the slip: moving \${neg(2*b)} across the equals sign changes its sign, so \${neg(6*a)}x = \${neg(-2*b)} and x = \${T}.\`;
+    return \`Line 4 is the slip: f″ has slope \${neg(6*a)}, so it \${a>0?'climbs':'falls'} through 0: \${a>0?'below':'above'} 0 on the left, where f bends like a \${a>0?'cap':'cup'}, and \${a>0?'above':'below'} on the right, a \${a>0?'cup':'cap'}.\`;
+  },
+  worked(S){
+    const {a,b}=S, T=this.star(S);
+    return \`\${this.named(S)} Done right, the bend flips at x = \${FlipPick.fs(T)}. Check it: f″(\${FlipPick.fs(T)}) = \${neg(6*a)} × \${FlipPick.pf(T)} \${b<0?'−':'+'} \${Math.abs(2*b)} = \${neg(-2*b)} \${b<0?'−':'+'} \${Math.abs(2*b)} = 0, and c and d never mattered. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('BEND MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Bend.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="bslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="bslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="FlipSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="bslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Where does it flip? The bend workshop turned round ----------
  * A cubic f(x) = ax³ + bx² + cx + d with whole numbers, and four numbers. The
  * bend flips where the slope of the slope changes sign: f″(x) = 6ax + 2b is 0
@@ -39362,11 +39493,11 @@ const Bend = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('bdTab').innerHTML=[['hand','〰️ Slide it by hand','Slide a point along a curve by hand and watch its tangent'],['pick','🎯 Where does it flip?','See a cubic, and pick which of four numbers is where its bend flips'],['shape','🧭 Read the shape','See a curve with four points, and say at each whether it rises or falls and bends like a cup or a cap']]
+    document.getElementById('bdTab').innerHTML=[['hand','〰️ Slide it by hand','Slide a point along a curve by hand and watch its tangent'],['pick','🎯 Where does it flip?','See a cubic, and pick which of four numbers is where its bend flips'],['shape','🧭 Read the shape','See a curve with four points, and say at each whether it rises or falls and bends like a cup or a cap'],['slip','🔎 Find the slip','See where a cubic\\'s bend flips worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Bend.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['bdSets','bdFig','bdStep','bdRead','bdGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('bkBox').innerHTML=!pick ? '' : this.tab==='pick' ? FlipPick.html() : ShapeRead.html();
+    document.getElementById('bkBox').innerHTML=!pick ? '' : this.tab==='pick' ? FlipPick.html() : this.tab==='shape' ? ShapeRead.html() : FlipSlip.html();
     if(pick) return;
     document.getElementById('bdSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Bend.pick(\${i})" aria-label="\${s.btn}: f(x) = \${s.fs}">\${s.btn}</button>\`).join('');

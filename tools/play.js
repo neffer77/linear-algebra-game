@@ -531,6 +531,7 @@ const SUITES = [
   require('./play/trigslip'), // find the slip: the line where undoing a wave goes wrong
   require('./play/flippick'), // see a cubic, pick which of four numbers is where its bend flips
   require('./play/shaperead'), // read a curve's four points: rises or falls, cup or cap
+  require('./play/flipslip'), // see where a cubic's bend flips worked in four lines, and find the line where it goes wrong
   require('./play/tailpick'), // see an endless area, pick which of four numbers it closes in on
   require('./play/tailsort'), // see four endless areas, and call which close in and which run off
   require('./play/growpick'), // see an exponential, pick which of four numbers goes in front of its antiderivative
