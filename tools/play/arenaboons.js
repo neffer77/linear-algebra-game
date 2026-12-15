@@ -35,10 +35,14 @@ const { sleep } = require('./harness');
 // a right answer with every blow fixed, at the health given; what it healed
 const right = async (t, hp, max) => {
   const r = await t.ev(([hp, max]) => {
+    // a riddle with a right answer to press: if the last one was put away and
+    // none stands yet, the next is asked before the health is set
+    const rightOne = () => [...document.querySelectorAll('#choices .choice')].find(b => b.dataset.correct === '1' && !b.disabled);
+    if (!rightOne()) { Battle.over = null; Battle.nextQuestion(); }
     const cs = Combat.strike, fh = Combat.foeHit; Combat.strike = () => 10; Combat.foeHit = () => 0;
     Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.wardUp = false; Battle.steadyUp = false;
     Game.s.maxHp = max; Game.s.hp = hp; Battle.emax = 3000; Battle.ehp = 2000;
-    try { [...document.querySelectorAll('#choices .choice')].find(b => b.dataset.correct === '1').click(); }
+    try { rightOne().click(); }
     finally { Combat.strike = cs; Combat.foeHit = fh; }
     return { hp: Game.s.hp, max: Game.s.maxHp };
   }, [hp, max]);
