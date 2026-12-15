@@ -1,46 +1,58 @@
 {
- "change": "The cellar asks only first-realm riddles",
+ "change": "No wind-up on a beaten foe, bonuses on the strike line",
  "mutations": [
   {
-   "name": "cellar deep pool",
-   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool(Game.s.topicStats);",
-   "replace": "return WaveEngine.pool(Game.s.topicStats);",
+   "name": "wind-up counts kill",
+   "find": "} else if(!staggered && this.ehp>0 && ++this.charge",
+   "replace": "} else if(!staggered && ++this.charge",
    "run": "verify"
   },
   {
-   "name": "cellar no copy",
-   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool",
-   "replace": "return set && set.key==='cellar' ? REALMS[0].pool : WaveEngine.pool",
+   "name": "tag on beaten",
+   "find": "const pips = this.slamNext && this.ehp>0 ? '\u26a1 WIND-UP'",
+   "replace": "const pips = this.slamNext ? '\u26a1 WIND-UP'",
    "run": "verify"
   },
   {
-   "name": "cellar wrong realm",
-   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice()",
-   "replace": "return set && set.key==='cellar' ? REALMS[1].pool.slice()",
+   "name": "no perfect",
+   "find": "return [perfect && 'Perfect \u00d73',",
+   "replace": "return [perfect && 'Perfect \u00d72',",
    "run": "verify"
   },
   {
-   "name": "cellar key",
-   "find": "return set && set.key==='cellar' ?",
-   "replace": "return set && set.key==='deep' ?",
+   "name": "no reached",
+   "find": "reached && 'Reached \u00d72',",
+   "replace": "false && 'Reached \u00d72',",
    "run": "verify"
   },
   {
-   "name": "descend old pool",
-   "find": "this.realm.pool = descentPool(SETTINGS[key]);",
-   "replace": "this.realm.pool = WaveEngine.pool(Game.s.topicStats);",
+   "name": "rite at one",
+   "find": "finisher>1 && 'Rite \u00d7'",
+   "replace": "finisher>=1 && 'Rite \u00d7'",
    "run": "verify"
   },
   {
-   "name": "resume old pool",
-   "find": "this.active = true;\n    this.realm.pool = descentPool(this.set());",
-   "replace": "this.active = true;\n    this.realm.pool = WaveEngine.pool(Game.s.topicStats);",
+   "name": "keep x1",
+   "find": "return (pace==='Measured strike \u00d71.0' ? 'Measured pace' : pace)+",
+   "replace": "return pace+",
    "run": "verify"
   },
   {
-   "name": "chest old pool",
-   "find": "const pool = descentPool(set);",
-   "replace": "const pool = WaveEngine.pool(Game.s.topicStats);",
+   "name": "names dropped",
+   "find": "if(!names || !names.length) return pace;",
+   "replace": "return pace;",
+   "run": "verify"
+  },
+  {
+   "name": "no reset",
+   "find": "    this.strikeNames=[];   // last riddle's bonuses",
+   "replace": "    // last riddle's bonuses",
+   "run": "verify"
+  },
+  {
+   "name": "not shown",
+   "find": "'Measured strike \u00d71.0', this.strikeNames)",
+   "replace": "'Measured strike \u00d71.0', [])",
    "run": "verify"
   }
  ]
