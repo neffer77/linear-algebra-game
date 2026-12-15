@@ -1,70 +1,58 @@
 {
-  "change": "Tuition, gold for right answers on weak topics",
+  "change": "The breather folds the rule for the weakest topic",
   "mutations": [
     {
-      "name": "tuition no go",
-      "find": "go(){ Arena.mods.tuition += ArenaBoon.TUITION; }}",
-      "replace": "go(){ }}",
+      "name": "study every wave",
+      "find": "    if(!healed) return '';\n    const k=this.roadTopic(), c=k && FellRule.of(k);",
+      "replace": "    const k=this.roadTopic(), c=k && FellRule.of(k);",
       "run": "verify"
     },
     {
-      "name": "tuition twelve",
-      "find": "  TUITION:8, TUITION_UNDER:.5,",
-      "replace": "  TUITION:12, TUITION_UNDER:.5,",
+      "name": "study no rule guard",
+      "find": "    if(!c) return '';\n    const L=Battle.learned||{}, slip",
+      "replace": "    const L=Battle.learned||{}, slip",
       "run": "verify"
     },
     {
-      "name": "tuition at half",
-      "find": "if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;",
-      "replace": "if(Mastery.eff(B.cur.key)>this.TUITION_UNDER) return 0;",
-      "run": "verify"
-    },
-    {
-      "name": "tuition every topic",
-      "find": "    if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;\n",
+      "name": "study twice",
+      "find": "    if(slip && slip.k===k) return '';\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "tuition anywhere",
-      "find": "if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0)",
-      "replace": "if(!B || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0)",
+      "name": "study any slip",
+      "find": "    if(slip && slip.k===k) return '';",
+      "replace": "    if(slip) return '';",
       "run": "verify"
     },
     {
-      "name": "tuition no gold",
-      "find": "    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;",
-      "replace": "    Arena.earned=(Arena.earned||0)+n;",
+      "name": "study no record guard",
+      "find": "const L=Battle.learned||{}, slip=SlipRule.pick",
+      "replace": "const L=Battle.learned, slip=SlipRule.pick",
       "run": "verify"
     },
     {
-      "name": "tuition not earned",
-      "find": "    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;",
-      "replace": "    Game.s.gold+=n;",
+      "name": "study open",
+      "find": "<details class=\"fellRule\" id=\"arenaStudy\"",
+      "replace": "<details open class=\"fellRule\" id=\"arenaStudy\"",
       "run": "verify"
     },
     {
-      "name": "tuition flat",
-      "find": "    const n=Arena.mods.tuition;",
-      "replace": "    const n=this.TUITION;",
+      "name": "study no example",
+      "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;\n  },\n\n  // Called",
+      "replace": "</details>`;\n  },\n\n  // Called",
       "run": "verify"
     },
     {
-      "name": "tuition unwired",
-      "find": "      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n",
-      "replace": "      const fee=0;\n",
+      "name": "study off card",
+      "find": "        ${this.studyHtml(healed)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "tuition run start",
-      "find": "loreX:0, tuition:0};",
-      "replace": "loreX:0, tuition:8};",
-      "run": "verify"
-    },
-    {
-      "name": "tuition after wrong",
-      "find": "pays +${now} → +${then} gold a right answer",
-      "replace": "pays +${now} → +${now+8} gold a right answer",
+      "name": "study wrong label",
+      "find": "the rule for ${TOPIC_LABEL[k]||k}, your weakest here",
+      "replace": "the rule for ${k}, your weakest here",
       "run": "verify"
     }
   ]
