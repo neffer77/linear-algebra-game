@@ -164,7 +164,7 @@ module.exports = {
     // a fight on topics all met before teaches nothing new, and says nothing
     await t.ev(() => { for (const k of Object.keys(GEN)) Game.s.topicStats[k] = Game.s.topicStats[k] || { c: 1, w: 0, m: 0.3, seen: 2, last: 0 }; });
     c = await won(t);
-    t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.here && c.want.length === 0, JSON.stringify(c));
+    t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.text.includes('New knight skill') && !c.go && c.want.length === 0, JSON.stringify(c));   // a skill one true strike short may still be named, with a way to practise it
 
     // three topics one or two true strikes short: one drill of them, mixed, nearest first
     await t.ev(() => { Game.s.topicStats = { powerRule: { c: 2, w: 0, seen: 3 }, dot: { c: 3, w: 0, seen: 4 }, det2: { c: 2.5, w: 0, seen: 3 }, vecAdd: { c: 1, w: 0, seen: 1 } }; SkillBook.open = true; UI.go('s-map'); UI.go('s-tome'); });
