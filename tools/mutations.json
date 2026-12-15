@@ -1,16 +1,34 @@
 {
-  "change": "The Arena end card names the pairs made",
+  "change": "A cleared Arena wave folds the rule for what fell",
   "mutations": [
     {
-      "name": "end pairs dropped",
-      "find": "${parts.join(', ')}${pairs}</div>` : '')",
-      "replace": "${parts.join(', ')}</div>` : '')",
+      "name": "slip rule off card",
+      "find": "        ${this.cleanLine()}\n        ${this.slipRule()}\n",
+      "replace": "        ${this.cleanLine()}\n",
       "run": "verify"
     },
     {
-      "name": "end pairs all",
-      "find": "? this.pairsLine(Arena.pairs) : '';   // and the pairs it made",
-      "replace": "? this.pairsLine(ArenaBoon.PAIRS.map(p=>p.nm)) : '';",
+      "name": "slip rule empty",
+      "find": "    return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));",
+      "replace": "    return '';",
+      "run": "verify"
+    },
+    {
+      "name": "slip rule no guard",
+      "find": "    const L=Battle.learned||{};\n    return SlipRule",
+      "replace": "    const L=Battle.learned;\n    return SlipRule",
+      "run": "verify"
+    },
+    {
+      "name": "slip rule wrong d",
+      "find": "map(k=>({k, d:L[k]})));\n  },\n\n  // Called by Battle.win()",
+      "replace": "map(k=>({k, d:{from:L[k].to, to:L[k].from}})));\n  },\n\n  // Called by Battle.win()",
+      "run": "verify"
+    },
+    {
+      "name": "slip rule twice",
+      "find": "        ${this.slipRule()}\n        ${ArenaBoon.held",
+      "replace": "        ${this.slipRule()}${this.slipRule()}\n        ${ArenaBoon.held",
       "run": "verify"
     }
   ]
