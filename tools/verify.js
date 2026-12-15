@@ -9844,7 +9844,7 @@ const arenaBoonNotes = (() => {
       const t1 = Ar.taken; Ar.taken = ['Fury', 'Whetstone', 'Whetstone']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🔥 ⚔️×2', 'gold counted', ArenaBoon.fightTag({ mode: 'arena' })); Ar.taken = t1; }
     // pairs: the boon that completes one says so, and taking it adds the pair's bonus once a run
     { const B = n => BOONS.find(b => b.nm === n), P = ArenaBoon.PAIRS;
-      want(P.length === 5 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse,Deep Lore' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
+      want(P.length === 5 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse,Deep Lore' && P.map(p => p.a + '+' + p.b).join() === 'Whetstone+Fury,Bulwark+Vigour,Leech+Momentum,Avarice+Tempo,Lore+Foresight' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
       want(new Set(P.flatMap(p => [p.a, p.b])).size === 10, 'pairs apart', 'a boon is in two pairs');
       want(new Set(P.map(p => p.ic)).size === 5 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
       const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, lore: false, loreX: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3], 'Deep Lore': ['loreX', 1] };
