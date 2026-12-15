@@ -1530,7 +1530,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ TWO CASTLES WORKSHOP ============ -->
   <div class="screen" id="s-castles">
     <div class="panel"><h2>🏰 Two Castles Workshop</h2><div class="sub">A hundred knights live in two castles, and each night some ride from one to the other by a fixed rule. A night is a matrix times the split, so many nights are a power of that matrix. Run the nights and watch the split settle on the one split the matrix leaves alone: its eigenvector with λ = 1.</div></div>
-    <div id="csTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Run the nights by hand, pick the steady split, or call each castle"></div>
+    <div id="csTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Run the nights by hand, pick the steady split, call each castle, or find the slip"></div>
     <div class="panel">
       <div id="kpBox"></div>
       <div id="csRules" class="wsModes" role="group" aria-label="The rule for each night"></div>
@@ -25980,7 +25980,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🏰 Two Castles Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Knights ride between two castles every night. Run the nights, watch the split settle, and meet the eigenvector that never moves and the eigenvalue that sets the pace. Then turn it round: see how the knights ride, and pick which of four numbers is the steady split. Or call it: see four pairs of castles, and say whether A gains, holds or loses in one night.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Knights ride between two castles every night. Run the nights, watch the split settle, and meet the eigenvector that never moves and the eigenvalue that sets the pace. Then turn it round: see how the knights ride, and pick which of four numbers is the steady split. Or call it: see four pairs of castles, and say whether A gains, holds or loses in one night. Or find the slip: see a steady split worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCastles" style="width:auto;margin-top:8px" onclick="Castles.open()">Open the two castles workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -33265,6 +33265,123 @@ const CastleTurn = {
   }
 };
 
+/* ---------- Find the slip: the two castles workshop's fourth mode ----------
+   N knights in two castles; each night a share p of those in A ride to B and
+   a share q of those in B ride to A. The steady split worked in four lines:
+   balance the riders each way, put N − A for B and gather the As, divide,
+   and name the other eigenvalue, the pace the gap from the split shrinks at.
+   One line holds a slip people make (the two shares swapped; the q × A moved
+   across the equals sign without changing its sign; the wrong share divided;
+   the other eigenvalue taken as 1 − p + q) and every line after it follows
+   from that slip correctly. Tap the line that goes wrong. A line that holds
+   is shut and says why; the slip, found, is named and put right, and the
+   right split is checked by counting the riders each way. Nothing is saved. */
+const CastleSlip = {
+  SLIPS:['swap','move','share','lam'],
+  NS:[40,60,80,100,120,150,200],
+  RULE:'The steady split of two castles, worked in four lines: balance the riders each way, put in what B is and gather the As, divide, and name the other eigenvalue. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {swap:0, move:1, share:2, lam:3}[s]; },
+  d(t){ return Castles.num(t/10); },   // a share counted in tenths, written as a decimal
+  pc(t){ return (t*10)+'%'; },
+  // what the four lines hold; shares and the divisor counted in tenths
+  carry(S){
+    const {P,Q,N}=S, s=S.slip;
+    const a1=s==='swap' ? Q : P, b1=s==='swap' ? P : Q;
+    const D=s==='move' ? a1-b1 : a1+b1, rhs=b1*N/10, top=s==='share' ? a1*N/10 : rhs;
+    return {a1, b1, D, rhs, top, A:D ? top*10/D : NaN, lam:s==='lam' ? 10-P+Q : 10-P-Q};
+  },
+  star(S){ return S.Q*S.N/(S.P+S.Q); },   // the knights in A once the split is steady
+  // every number on the lines whole, whole knights riding each way, a gap that does not vanish
+  // in one night, A strictly between the castles' ends, and a slip that moves the answer
+  ok(S){
+    const c=this.carry(S), A0=this.star(S), {P,Q,N}=S;
+    if(!Number.isInteger(A0) || !Number.isInteger(P*A0/10) || P+Q===10) return false;
+    if(!Number.isInteger(c.A) || c.D<=0 || c.A<=0 || c.A>=N) return false;
+    return S.slip==='lam' ? Q<P : c.A!==A0;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS[R.i(0,this.NS.length-1)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {P:3, Q:1, N:80, slip:s};
+  },
+  same(A,B){ return ['P','Q','N'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`\${S.N} knights in two castles. Each night \${this.pc(S.P)} of those in A ride to B, and \${this.pc(S.Q)} of those in B ride to A. What is the steady split?\`; },
+  lines(S){
+    const k=this.carry(S), {P,Q,N}=S, s=S.slip, d=t=>this.d(t);
+    return [
+      \`In the steady split as many ride each way: \${d(k.a1)} × A = \${d(k.b1)} × B\`,
+      \`B = \${N} − A, so \${d(k.a1)} × A = \${d(k.b1)} × (\${N} − A), and (\${d(k.a1)} \${s==='move'?'−':'+'} \${d(k.b1)}) × A = \${d(k.b1)} × \${N} = \${k.rhs}\`,
+      \`So A = \${k.top} ÷ \${d(k.D)} = \${k.A}\`,
+      \`Each night A's gap from \${k.A} is multiplied by the other eigenvalue, 1 − \${d(P)} \${s==='lam'?'+':'−'} \${d(Q)} = \${d(k.lam)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {P,Q,N}=S, d=t=>this.d(t);
+    if(i===0) return \`Line 1 holds: each night \${this.pc(P)} of A's knights ride out, \${d(P)} × A of them, and \${this.pc(Q)} of B's ride in, \${d(Q)} × B. The split stays put only when those match.\`;
+    if(i===1) return \`Line 2 holds: with \${N} − A for B, \${d(k.a1)} × A = \${d(k.b1)} × \${N} − \${d(k.b1)} × A, and adding \${d(k.b1)} × A to both sides gathers the As: (\${d(k.a1)} + \${d(k.b1)}) × A = \${k.rhs}.\`;
+    if(i===2) return \`Line 3 holds: it divides both sides of line 2 by \${d(k.D)}, and \${k.top} ÷ \${d(k.D)} = \${k.A}.\`;
+    return \`Line 4 holds: a night is the matrix with rows \${d(10-P)}, \${d(Q)} and \${d(P)}, \${d(10-Q)}. Its two eigenvalues add up to its trace, \${d(10-P)} + \${d(10-Q)} = \${d(20-P-Q)}; one is 1, the steady split, so the other is \${d(10-P-Q)}.\`;
+  },
+  named(S){
+    const {P,Q,N}=S, d=t=>this.d(t), A0=this.star(S);
+    if(S.slip==='swap') return \`Line 1 is the slip: it swaps the shares. \${this.pc(P)} of A's knights ride out, so \${d(P)} × A leave A and \${d(Q)} × B come in: \${d(P)} × A = \${d(Q)} × B.\`;
+    if(S.slip==='move') return \`Line 2 is the slip: − \${d(Q)} × A moved across the equals sign becomes + \${d(Q)} × A, so (\${d(P)} + \${d(Q)}) × A = \${Q*N/10}.\`;
+    if(S.slip==='share') return \`Line 3 is the slip: it divides \${d(P)} × \${N} = \${P*N/10}, not the \${Q*N/10} line 2 reached. A = \${Q*N/10} ÷ \${d(P+Q)} = \${A0}.\`;
+    return \`Line 4 is the slip: both shares come off, so the other eigenvalue is 1 − \${d(P)} − \${d(Q)} = \${d(10-P-Q)}: the trace, \${d(10-P)} + \${d(10-Q)}, less the eigenvalue 1.\`;
+  },
+  worked(S){
+    const {P,Q,N}=S, d=t=>this.d(t), A0=this.star(S), B0=N-A0;
+    return \`\${this.named(S)} Done right, the steady split is \${A0} in A and \${B0} in B, and each night the gap from it is multiplied by \${d(10-P-Q)}. Check it: \${d(P)} × \${A0} = \${P*A0/10} ride from A to B, and \${d(Q)} × \${B0} = \${Q*B0/10} ride back, the same, so the split never changes. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CASTLE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Castles.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CastleSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ============ TWO CASTLES WORKSHOP ============
    A hundred knights live in two castles, and each night some ride from one
    to the other. The split after each night is a matrix times the split
@@ -33341,11 +33458,11 @@ const Castles = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('csTab').innerHTML=[['hand','🏰 Run the nights by hand','Run the nights by hand and watch the split settle'],['pick','🎯 Which split?','See how the knights ride, and pick which of four numbers is the steady split'],['turn','🐎 Gain or lose?','See four pairs of castles, and call whether Castle A gains, holds or loses in one night']]
+    document.getElementById('csTab').innerHTML=[['hand','🏰 Run the nights by hand','Run the nights by hand and watch the split settle'],['pick','🎯 Which split?','See how the knights ride, and pick which of four numbers is the steady split'],['turn','🐎 Gain or lose?','See four pairs of castles, and call whether Castle A gains, holds or loses in one night'],['slip','🔎 Find the slip','See a steady split worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Castles.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['csRules','csFig','csStep','csRead','csGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('kpBox').innerHTML=!pick ? '' : this.tab==='pick' ? SplitPick.html() : CastleTurn.html();
+    document.getElementById('kpBox').innerHTML=!pick ? '' : this.tab==='pick' ? SplitPick.html() : this.tab==='turn' ? CastleTurn.html() : CastleSlip.html();
     if(pick) return;
     const R=this.rule(), n=this.n, S=this.star();
     document.getElementById('csRules').innerHTML=this.RULES.map((r,i)=>

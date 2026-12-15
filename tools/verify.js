@@ -52143,6 +52143,150 @@ const sliceSlipNotes = (() => {
 })();
 console.log(`  volumes mended           ${pad(sliceSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the slice workshop, every line read back off its button and checked from scratch; ${sliceSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true volume checked as base times middle height)`);
 
+/* Find the slip in the two castles workshop. CastleSlip deals N knights in
+   two castles with a share p of A's riding to B and a share q of B's riding
+   to A each night, and works the steady split in four lines: the riders
+   balanced, N − A put for B and the As gathered, the division, and the other
+   eigenvalue. Every line is read back off its button and checked from
+   scratch here: that it carries the line before it, and whether it holds or
+   makes one of the four named slips. Exactly one line goes wrong, it is the
+   round's slip, and the answer it carries misses the true one, which is
+   checked again by counting whole knights riding each way. Lines that hold
+   are tapped, shut and told why; the slip is found, named and put right. */
+const castleSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const a0 = script.indexOf('const CastleSlip = {'), b0 = script.indexOf('\n};\n', a0) + 4;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Castles = {num(x){ const r=Math.round(x*100)/100; return neg(Object.is(r,-0)?0:r); }, render(){ env.renders++; }};" +
+    script.slice(a0, b0) + '\nreturn CastleSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('castleslip', key, msg); };
+  want(html.includes('  num(x){ const r=Math.round(x*100)/100; return neg(Object.is(r,-0)?0:r); },'), 'num', 'the castles\' way of writing a number moved; this check copies it');
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="cslRead"')[1].replace(/^[^>]*>/, ''));
+  const T = s => Math.round(parseFloat(s.replace('−', '-')) * 10);   // a decimal read back in tenths
+  const D = t => { const r = Math.round(t * 10) / 100; return (r < 0 ? '−' + Math.abs(r) : String(Object.is(r, -0) ? 0 : r)); };
+  const DEC = '−?\\d+(?:\\.\\d)?';
+  const l1 = new RegExp(`^In the steady split as many ride each way: (${DEC}) × A = (${DEC}) × B$`);
+  const l2 = new RegExp(`^B = (\\d+) − A, so (${DEC}) × A = (${DEC}) × \\((\\d+) − A\\), and \\((${DEC}) ([+−]) (${DEC})\\) × A = (${DEC}) × (\\d+) = (\\d+)$`);
+  const l3 = new RegExp(`^So A = (\\d+) ÷ (${DEC}) = (\\d+)$`);
+  const l4 = new RegExp(`^Each night A's gap from (\\d+) is multiplied by the other eigenvalue, 1 − (${DEC}) ([+−]) (${DEC}) = (${DEC})$`);
+  const KIND = ['swap', 'move', 'share', 'lam'], AT = { swap: 0, move: 1, share: 2, lam: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { P, Q, N } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want([P, Q].every(x => Number.isInteger(x) && x >= 1 && x <= 8) && S.NS.includes(N) && N % 10 === 0, key, `the castles are not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(['P', 'Q', 'N'].some(f => prev[f] !== Q0[f]), key, 'the same castles come twice in a row'); }
+      prev = Q0;
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ${N} knights in two castles. Each night ${P * 10}% of those in A ride to B, and ${Q * 10}% of those in B ride to A. What is the steady split? 1 `), key, 'the rule and the castles are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CastleSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('castleslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('castleslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the riders out of A balanced against the riders into A
+      const x1 = T(m1[1]), y1 = T(m1[2]);
+      if (x1 === P && y1 === Q) { ok[0] = true; kd[0] = null; }
+      else { want(x1 === Q && y1 === P && P !== Q, key, `line 1 balances neither the right shares nor swapped ones: ${L[0]}`); ok[0] = false; kd[0] = 'swap'; }
+      // line 2: N − A put for B, from line 1, and the As gathered
+      want(+m2[1] === N && +m2[4] === N && +m2[9] === N, key, `line 2 does not put ${N} − A for B: ${L[1]}`);
+      want(T(m2[2]) === x1 && T(m2[3]) === y1 && T(m2[5]) === x1 && T(m2[7]) === y1 && T(m2[8]) === y1, key, `line 2 does not carry line 1: ${L[1]}`);
+      const rhs = +m2[10];
+      want(rhs * 10 === y1 * N, key, `line 2 multiplies ${D(y1)} × ${N} as ${rhs}: ${L[1]}`);
+      const Dv = m2[6] === '+' ? x1 + y1 : x1 - y1;
+      if (m2[6] === '+') { ok[1] = true; kd[1] = null; } else { ok[1] = false; kd[1] = 'move'; }
+      // line 3: the division, from line 2
+      const top = +m3[1], A3 = +m3[3];
+      want(T(m3[2]) === Dv && Dv > 0, key, `line 3 does not divide by line 2's ${D(Dv)}: ${L[2]}`);
+      want(A3 * Dv === top * 10, key, `line 3 divides ${top} by ${m3[2]} as ${A3}: ${L[2]}`);
+      if (top === rhs) { ok[2] = true; kd[2] = null; }
+      else { want(top * 10 === x1 * N, key, `line 3 divides neither line 2's number nor the other share's: ${L[2]}`); ok[2] = false; kd[2] = 'share'; }
+      // line 4: the other eigenvalue, from the trace of the night's matrix
+      want(+m4[1] === A3, key, `line 4 does not carry line 3's A: ${L[3]}`);
+      want(T(m4[2]) === P && T(m4[4]) === Q, key, `line 4 does not use the shares ${D(P)} and ${D(Q)}: ${L[3]}`);
+      const lam = T(m4[5]);
+      want(lam === (m4[3] === '−' ? 10 - P - Q : 10 - P + Q), key, `line 4 works its own sum wrong: ${L[3]}`);
+      if (m4[3] === '−') { ok[3] = true; kd[3] = null; } else { ok[3] = false; kd[3] = 'lam'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('castleslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true split from scratch: Q·N/(P+Q) in A, with whole knights riding each way, the same both ways
+      const A0 = Q * N / (P + Q), B0 = N - A0;
+      want(Number.isInteger(A0) && A0 > 0 && B0 > 0 && P * A0 === Q * B0 && Number.isInteger(P * A0 / 10), key, `the true split ${A0} is not whole, or its riders are not`);
+      want(P + Q !== 10, key, 'the gap vanishes in one night');
+      want(Q0.slip === 'lam' ? lam !== 10 - P - Q && Math.abs(lam) < 10 : A3 !== A0 && A3 > 0 && A3 < N, key, `the slip's answer is the true one, or out of the castles: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: each night ${P * 10}% of A's knights ride out, ${D(P)} × A of them, and ${Q * 10}% of B's ride in, ${D(Q)} × B. The split stays put only when those match.`,
+          `Line 2 holds: with ${N} − A for B, ${D(x1)} × A = ${D(y1)} × ${N} − ${D(y1)} × A, and adding ${D(y1)} × A to both sides gathers the As: (${D(x1)} + ${D(y1)}) × A = ${rhs}.`,
+          `Line 3 holds: it divides both sides of line 2 by ${D(Dv)}, and ${top} ÷ ${D(Dv)} = ${A3}.`,
+          `Line 4 holds: a night is the matrix with rows ${D(10 - P)}, ${D(Q)} and ${D(P)}, ${D(10 - Q)}. Its two eigenvalues add up to its trace, ${D(10 - P)} + ${D(10 - Q)} = ${D(20 - P - Q)}; one is 1, the steady split, so the other is ${D(10 - P - Q)}.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CastleSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh castles after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'CASTLE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        swap: `Line 1 is the slip: it swaps the shares. ${P * 10}% of A's knights ride out, so ${D(P)} × A leave A and ${D(Q)} × B come in: ${D(P)} × A = ${D(Q)} × B.`,
+        move: `Line 2 is the slip: − ${D(Q)} × A moved across the equals sign becomes + ${D(Q)} × A, so (${D(P)} + ${D(Q)}) × A = ${Q * N / 10}.`,
+        share: `Line 3 is the slip: it divides ${D(P)} × ${N} = ${P * N / 10}, not the ${Q * N / 10} line 2 reached. A = ${Q * N / 10} ÷ ${D(P + Q)} = ${A0}.`,
+        lam: `Line 4 is the slip: both shares come off, so the other eigenvalue is 1 − ${D(P)} − ${D(Q)} = ${D(10 - P - Q)}: the trace, ${D(10 - P)} + ${D(10 - Q)}, less the eigenvalue 1.` }[Q0.slip];
+      const after = ` Done right, the steady split is ${A0} in A and ${B0} in B, and each night the gap from it is multiplied by ${D(10 - P - Q)}. Check it: ${D(P)} × ${A0} = ${P * A0 / 10} ride from A to B, and ${D(Q)} × ${B0} = ${Q * B0 / 10} ride back, the same, so the split never changes. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // castles dealt again straight after themselves are dealt afresh, field by field
+  { const real = S.build, A = { P: 3, Q: 1, N: 80, slip: 'swap' }, B = { P: 1, Q: 2, N: 60, slip: 'share' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'move' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same castles', 'the same castles can come twice in a row');
+    for (const f of ['P', 'Q', 'N']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same castles', `two deals that differ only in ${f} count as the same`); }
+  // the guards: a split in fractions of a knight, riders in fractions, a slip that changes nothing, or one that leaves the castles, is never dealt
+  want(KIND.every(s => S.ok({ P: 3, Q: 1, N: 80, slip: s })), 'guard', 'the fallback castles do not hold every slip');
+  want(!S.ok({ P: 3, Q: 1, N: 100, slip: 'swap' }) && !S.ok({ P: 2, Q: 2, N: 100, slip: 'swap' }) && !S.ok({ P: 2, Q: 2, N: 100, slip: 'share' }) && !S.ok({ P: 1, Q: 2, N: 60, slip: 'lam' })
+    && !S.ok({ P: 2, Q: 1, N: 60, slip: 'move' }) && !S.ok({ P: 6, Q: 4, N: 100, slip: 'swap' }) && S.ok({ P: 3, Q: 1, N: 40, slip: 'move' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const s = KIND[g % 4], d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See a steady split worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the castles workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? SplitPick.html() : this.tab==='turn' ? CastleTurn.html() : CastleSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Run the nights by hand, pick the steady split, call each castle, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a steady split worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  castles mended           ${pad(castleSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the two castles workshop, every line read back off its button and checked from scratch; ${castleSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true split checked by whole knights riding each way)`);
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

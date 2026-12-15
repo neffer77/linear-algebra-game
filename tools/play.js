@@ -572,6 +572,7 @@ const SUITES = [
   require('./play/swapslip'), // see an integral swapped by u and worked in four lines, and find the line where it goes wrong
   require('./play/splitpick'), // see how the knights ride, pick which of four numbers is the steady split
   require('./play/castleturn'), // see four pairs of castles, call whether A gains, holds or loses in a night
+  require('./play/castleslip'), // see a steady split of two castles worked in four lines, and find the line where it goes wrong
   require('./play/partspick'), // see an integral to split, pick which of four numbers stands alone in the answer
   require('./play/partsturn'), // see four integrals split into u and dv, call whether what parts leaves is easier, the same kind or harder
   require('./play/partsslip'), // see an integral worked by parts in four lines, find the line where it goes wrong
