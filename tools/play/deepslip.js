@@ -5,7 +5,7 @@
  * fight lost to questions, and now its card does both too. These checks fall
  * in the Deep on a phone and tap the drill. Nothing new is saved. The card
  * also says how close the foe that ended it came to falling, and which
- * topics the whole descent moved.
+ * topics the whole descent moved; walking out names the one it moved most.
  */
 'use strict';
 
@@ -74,6 +74,16 @@ module.exports = {
     t.ok('a fall in the Deep names what the descent moved, biggest move first, on a phone', taught.keys === 'dot,mag' && /^📚 This descent moved: .+ 40% → 62%, .+ 70% → 60%$/.test(taught.text) && taught.fits, JSON.stringify(taught));
     const fresh = await t.ev(() => { Dungeon.descend('deep'); return JSON.stringify(Dungeon.taught); });
     t.eq('a new descent starts with nothing taught', fresh, '{}');
+
+    // walking out says it too, in the toast
+    const out = await t.ev(() => {
+      Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Dungeon.noteTaught({ vecAdd: { from: 0.3, to: 0.45 } });
+      Dungeon.leave(false);
+      const ts = [...document.querySelectorAll('#toasts .toast')], last = ts[ts.length - 1];
+      return { screen: document.querySelector('.screen.on').id, text: last ? last.textContent.trim() : null, active: Dungeon.active };
+    });
+    t.ok('walking out of the Deep names the topic the descent moved most', out.screen === 's-map' && !out.active && !!out.text && out.text.startsWith('🚪 ') && out.text.endsWith(`📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

@@ -24357,6 +24357,7 @@ const Dungeon = {
           ${paid?`<div style="color:${u.gold>=paid?'var(--green)':'var(--red)'}">
             ${u.gold>=paid?'▲':'▼'} ${u.gold>=paid?'+':'−'}${Math.abs(u.gold-paid)} on the ${paid} you brought</div>`:''}
         </div>
+        ${this.taughtHtml()}
         <hr>
         <div class="sub">${paid
           ? 'A night at the tables is judged on the net, not the pot. The odds were on every button — what you did with them is the lesson.'
@@ -24521,6 +24522,7 @@ const Dungeon = {
     if(!this.active) return;
     this.active=false;
     const u=this.run.unbanked;
+    if(midFight) this.noteTaught(Battle.learned);   // a fight fled still taught what it asked
     // Banking is what proves a depth — reaching it and dying there proves
     // nothing, which is what keeps Climbing a record of achievement rather than
     // a record of ambition. `depth-1` because the room you fled is not cleared.
@@ -24542,7 +24544,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}: +${ground} gold for new ground.`:''}`);
+    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}: +${ground} gold for new ground.`:''}${this.taughtLine()}`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
@@ -24557,9 +24559,18 @@ const Dungeon = {
     const t=this.taught=this.taught||{};
     for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }
   },
+  taughtRows(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    return Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from));
+  },
+  // the one topic the descent moved most, for a toast with no room for a card
+  taughtLine(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100), k=this.taughtRows()[0];
+    return k ? ` 📚 ${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%.` : '';
+  },
   taughtHtml(){
     const t=this.taught||{}, pc=x=>Math.round(x*100);
-    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);
+    const rows=this.taughtRows().slice(0,4);
     if(!rows.length) return '';
     return `<div id="deepTaught" class="small" style="margin-top:6px">📚 This descent moved: ${rows.map(k=>`<span data-k="${k}" style="color:var(--${t[k].to>t[k].from?'green':'red'})">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;
   },

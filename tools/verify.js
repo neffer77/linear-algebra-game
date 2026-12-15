@@ -9385,7 +9385,16 @@ const deepSlipNotes = (() => {
     T.taught = undefined; want(T.taughtHtml() === '', 'taught no descent', 'no record named'); T.noteTaught({ a: { from: .2, to: .3 } }); want(T.taught.a.to === .3, 'taught from nothing', 'a fight with no descent record yet breaks');
     want(html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }") && html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }") && html.split('Dungeon.noteTaught(').length === 3, 'taught noted', 'a Deep fight is not folded into the descent');
     want(html.includes("unbanked:{ gold:stake, xp:0 } };\n    this.taught = {};"), 'taught fresh', 'a descent starts with the last one\'s record');
-    want(src.includes('        ${best}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught'); }
+    want(src.includes('        ${best}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught');
+    // walking out says it too: the toast names the one topic moved most, a cleared descent's card names the four
+    T.taught = {}; want(T.taughtLine() === '', 'line none', 'a walk-out that moved nothing names a topic');
+    T.taught = { a: { from: .4, to: .45 }, b: { from: .7, to: .5 }, c: { from: .3, to: .3 } }; want(T.taughtLine() === ' 📚 Beta 70% → 50%.', 'line biggest', T.taughtLine());
+    T.taught = undefined; want(T.taughtLine() === '', 'line no descent', 'no record named');
+    const lv0 = html.indexOf('\n  leave(midFight){', ds), lv1 = html.indexOf('\n  noteTaught(L){', lv0), lv = html.slice(lv0, lv1);
+    want(lv0 > 0 && lv.includes("    const u=this.run.unbanked;\n    if(midFight) this.noteTaught(Battle.learned);") && lv.split('noteTaught(').length === 2, 'fled noted', 'a fight fled is not folded into what the descent taught');
+    want(lv.includes("+${ground} gold for new ground.`:''}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
+    const fr0 = html.indexOf('\n  finishRun(outcome){', ds), fr = html.slice(fr0, html.indexOf('\n  fork(outcome){', fr0));
+    want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught'); }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id
