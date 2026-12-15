@@ -51759,6 +51759,183 @@ const coverSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  pieces mended            ${pad(coverSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cover-up workshop, every line read back off its button and checked from scratch; ${coverSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the limit workshop. Each round deals a ratio
+   m(x − a)(x − r)/((x − a)(x − s)), 0/0 at x = a, and works its limit in
+   four lines with one slip in them, every line after it following from it.
+   Every line is read back off its button and checked from scratch: the top
+   and the bottom multiplied back out, what cancelling leaves, and the sum at
+   the x put in, so exactly one line goes wrong and it is the round's slip.
+   The lines that hold are tapped, shut and told why; the slip is found,
+   named and put right, and the right limit is checked by closing in on a
+   from both sides. */
+const limSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Limit = {render(){ env.renders++; }};" +
+    cut('const LimPick = {', '\n/* -------------------- find the slip (limit workshop)') +
+    cut('const LimSlip = {', '\n};\n') + '\n};\nreturn LimSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('limslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="lmsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const fac = r => (r > 0 ? `x − ${r}` : `x + ${-r}`);
+  const mm = m => (m === 1 ? '' : String(m));
+  const term = (n, v, first) => { if (!n) return ''; const k = Math.abs(n), b = (k === 1 && v ? '' : k) + v; return first ? (n < 0 ? '−' : '') + b : (n < 0 ? ' − ' : ' + ') + b; };
+  const poly = ([p, q, r]) => { const A = term(p, 'x²', true), B = term(q, 'x', !A), C = term(r, '', !A && !B); return A + B + C || '0'; };
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const FAC = s => { const m = s.match(/^x ([−+]) (\d+)$/); return m ? (m[1] === '−' ? +m[2] : -m[2]) : null; };
+  const X = 'x [−+] \\d+', T = '\\((−?\\d+) − (\\(−\\d+\\)|\\d+)\\)';
+  const l1 = new RegExp(`^The top is 0 at x = (−?\\d+), so it factors as (\\d*)\\((${X})\\)\\((${X})\\)$`);
+  const l2 = new RegExp(`^The bottom is 0 there too, so it factors as \\((${X})\\)\\((${X})\\)$`);
+  const l3 = new RegExp(`^Cancel \\((${X})\\): away from x = (−?\\d+), the ratio is (.+)$`);
+  const f3 = { right: new RegExp(`^(\\d*)\\((${X})\\)/\\((${X})\\)$`), dropS: new RegExp(`^(\\d*)\\((${X})\\)$`), dropR: new RegExp(`^(\\d+)/\\((${X})\\)$`),
+    flip: new RegExp(`^\\((${X})\\)/(?:\\((\\d+)\\((${X})\\)\\)|\\((${X})\\))$`) };
+  const l4 = /^Put x = (−?\d+) into that: (.+) = (−?\d+(?:\/\d+)?), the limit$/;
+  const f4 = { right: new RegExp(`^(?:(\\d+) × )?${T} ÷ ${T}$`), dropS: new RegExp(`^(?:(\\d+) × )?${T}$`), dropR: new RegExp(`^(\\d+) ÷ ${T}$`),
+    flip: new RegExp(`^${T} ÷ (?:${T}|\\((\\d+) × ${T}\\))$`) };
+  const KIND = ['signR', 'signS', 'dropS', 'dropR', 'flip', 'zeroIn', 'sub'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 6271; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { m, a, r, s } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([m, a, r, s].every(Number.isInteger) && [1, 2, 3].includes(m) && a !== 0 && r !== 0 && s !== 0 && r !== a && r !== s && s !== a && Math.abs(a) <= 4 && Math.abs(r) <= 5 && Math.abs(s) <= 4, key, `the ratio is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['m', 'a', 'r', 's'].some(f => prev[f] !== Q[f]), key, 'the same ratio comes twice in a row'); }
+      prev = Q;
+      // the right limit, from scratch: the ratio itself closed in on from both sides
+      const top = [m, -m * (a + r), m * a * r], bot = [1, -(a + s), a * s], at = (P, x) => P[0] * x * x + P[1] * x + P[2];
+      const W0 = fr(m * (a - r), a - s), wv = W0[0] / W0[1];
+      want(at(top, a) === 0 && at(bot, a) === 0, key, 'the ratio is not 0/0 at x = a');
+      for (const h of [1e-6, -1e-6]) want(Math.abs(at(top, a + h) / at(bot, a + h) - wv) < 1e-4 * Math.max(1, Math.abs(wv)), key, `closing in on a from ${h > 0 ? 'the right' : 'the left'} does not head for ${fs2(W0)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` The limit of (${poly(top)})/(${poly(bot)}) as x closes in on ${ng(a)} 1 `), key, 'the rule and the ratio are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LimSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('limslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('limslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the top factored, multiplied back out, or a factor's sign misread
+      const R1 = FAC(a1[4]);
+      want(I(a1[1]) === a && a1[2] === mm(m) && a1[3] === fac(a) && R1 !== null, key, `line 1 does not factor the top at x = a: ${L[0]}`);
+      if (poly([m, -m * (a + R1), m * a * R1]) === poly(top)) { ok[0] = true; kd[0] = null; want(R1 === r, key, `line 1 multiplies out but is not the dealt top: ${L[0]}`); }
+      else { want(R1 === -r, key, `line 1 is neither the top nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'signR'; }
+      // line 2: the bottom factored, or its other factor's sign misread
+      const D2 = FAC(a2[2]);
+      want(a2[1] === fac(a) && D2 !== null, key, `line 2 does not factor the bottom at x = a: ${L[1]}`);
+      if (poly([1, -(a + D2), a * D2]) === poly(bot)) { ok[1] = true; kd[1] = null; }
+      else { want(D2 === -s, key, `line 2 is neither the bottom nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'signS'; }
+      // line 3: x − a cancelled from lines 1 and 2, leaving the rest, or not
+      want(a3[1] === fac(a) && I(a3[2]) === a, key, `line 3 does not cancel the shared factor: ${L[2]}`);
+      // over a plain (x − p)/(x − q) the right form and the flipped one read alike, so the roots say which it is
+      const parts = (F3, b3) => [F3 === 'right' || F3 === 'dropS' ? [b3[1] ? +b3[1] : 1, FAC(b3[2])] : F3 === 'dropR' ? [+b3[1], null] : [b3[2] ? +b3[2] : 1, FAC(b3[3] || b3[4])],
+        F3 === 'right' ? FAC(b3[3]) : F3 === 'dropR' ? FAC(b3[2]) : F3 === 'flip' ? FAC(b3[1]) : null];
+      let g = Object.keys(f3).map(f => [f, a3[3].match(f3[f])]).filter(x => x[1]);
+      if (g.length > 1) g = g.filter(([F3, b3]) => { const [n, d] = parts(F3, b3); return n[1] === R1 && d === D2; });
+      if (g.length !== 1) { fail('limslip', key, `line 3 leaves no one form: ${L[2]}`); continue; }
+      const [F3, b3] = g[0], [n3, d3] = parts(F3, b3);
+      want(n3[0] === m && (F3 === 'dropR' || n3[1] === R1) && (F3 === 'dropS' || d3 === D2) && (F3 !== 'right' || !b3[1] === (m === 1)) && (F3 !== 'flip' || !b3[2] === (m === 1)), key, `line 3 does not carry lines 1 and 2: ${L[2]}`);
+      ok[2] = F3 === 'right'; kd[2] = ok[2] ? null : F3;
+      // line 4: x put into what line 3 left, each subtraction worked as shown
+      const x4 = I(a4[1]), b4 = a4[2].match(f4[F3]);
+      if (!b4) { fail('limslip', key, `line 4 does not work out line 3's form: ${L[3]}`); continue; }
+      const pair = (u, v) => [I(u), I(v), v === pn(I(v))];
+      let M4 = 1, tp = null, bp = null;
+      if (F3 === 'right') { M4 = b4[1] ? +b4[1] : 1; tp = pair(b4[2], b4[3]); bp = pair(b4[4], b4[5]); }
+      else if (F3 === 'dropS') { M4 = b4[1] ? +b4[1] : 1; tp = pair(b4[2], b4[3]); }
+      else if (F3 === 'dropR') { M4 = +b4[1]; bp = pair(b4[2], b4[3]); }
+      else { bp = pair(b4[1], b4[2]); if (b4[3] !== undefined) tp = pair(b4[3], b4[4]); else { M4 = +b4[5]; tp = pair(b4[6], b4[7]); } }
+      want(M4 === m && (F3 === 'dropR' || !b4[1] === (m === 1) || F3 === 'flip') && (F3 !== 'flip' || (b4[3] !== undefined) === (m === 1)), key, `line 4 drops or changes the number in front: ${L[3]}`);
+      want((!tp || tp[2]) && (!bp || bp[2]), key, `line 4 writes a negative unbracketed: ${L[3]}`);
+      const tv = tp ? tp[0] - tp[1] : null, bv = bp ? bp[0] - bp[1] : null;
+      const V4 = F3 === 'right' ? fr(m * tv, bv) : F3 === 'dropS' ? fr(m * tv, 1) : F3 === 'dropR' ? fr(m, bv) : fr(bv, m * tv);
+      want(fs2(V4) === a4[3], key, `line 4 gets its own sum wrong: ${L[3]}`);
+      want(!bp || (bp[0] === x4 && bp[1] === D2), key, `line 4 does not take the bottom at its own x: ${L[3]}`);
+      let sub = false;
+      if (tp) { if (tp[0] === x4 && tp[1] === R1) sub = false; else { want(tp[0] === R1 && tp[1] === x4, key, `line 4 does not take the top at its own x: ${L[3]}`); sub = true; } }
+      if (x4 === a && !sub) { ok[3] = true; kd[3] = null; }
+      else if (x4 === 0 && !sub) { ok[3] = false; kd[3] = 'zeroIn'; }
+      else { want(x4 === a && sub, key, `line 4 is neither the limit nor a named slip: ${L[3]}`); ok[3] = false; kd[3] = 'sub'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('limslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(fs2(V4) !== fs2(W0), key, 'the limit at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      const left = a3[3], sum4 = a4[2];
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: multiply ${mm(m)}(${fac(a)})(${fac(r)}) out and it is ${poly(top)}, the top as written.`,
+          `Line 2 holds: multiply (${fac(a)})(${fac(s)}) out and it is ${poly(bot)}, the bottom as written.`,
+          `Line 3 holds: (${fac(a)}) is the one factor the top and the bottom share, so cancelling it leaves the top's other factors over the bottom's: ${left}, from lines 1 and 2.`,
+          `Line 4 holds: what is left is joined up at x = ${ng(a)}, so the limit is its value there: ${sum4} = ${a4[3]}, from line 3.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="LimSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh ratio after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'HOLE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), MT = t => (m === 1 ? t : `${m} × ${t}`), rt = `${mm(m)}(${fac(r)})/(${fac(s)})`;
+      const lead = {
+        signR: `Line 1 is the slip: it writes the top's other factor as (${fac(-r)}), the sign misread. Multiplied out, that is not the top; the top is 0 at x = ${ng(r)}, so the factor is (${fac(r)}).`,
+        signS: `Line 2 is the slip: it writes the bottom's other factor as (${fac(-s)}), the sign misread. Multiplied out, that is not the bottom; the bottom is 0 at x = ${ng(s)}, so the factor is (${fac(s)}).`,
+        dropS: `Line 3 is the slip: it cancels (${fac(a)}) and then drops the (${fac(s)}) left on the bottom. Cancelling takes away only the factor the top and the bottom share.`,
+        dropR: `Line 3 is the slip: it cancels (${fac(a)}) and then drops the (${fac(r)}) left on the top. Cancelling takes away only the factor the top and the bottom share.`,
+        flip: `Line 3 is the slip: it turns what is left upside down. Cancelling (${fac(a)}) leaves the top's other factor on top and the bottom's below: ${rt}.`,
+        zeroIn: `Line 4 is the slip: it puts x = 0 in, where the limit asks about x closing in on ${ng(a)}.`,
+        sub: `Line 4 is the slip: it takes the top's subtraction the wrong way round. The factor is ${fac(r)}, so at x = ${ng(a)} it is ${ng(a)} − ${pn(r)} = ${ng(a - r)}, not ${ng(r - a)}.` }[Q.slip];
+      const after = ` Done right, the ratio is ${rt} away from x = ${ng(a)}, and the limit is ${MT(`(${ng(a)} − ${pn(r)})`)} ÷ (${ng(a)} − ${pn(s)}) = ${fs2(W0)}. Check: at x = ${ng(a)}, (${fac(s)}) is ${ng(a - s)} and ${mm(m)}(${fac(r)}) is ${ng(m * (a - r))}, and ${fs2(W0)} × ${pn(a - s)} = ${ng(m * (a - r))}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.1, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a ratio dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'signR' }, B = { hole: true, m: 2, a: -1, r: 3, s: 2, slip: 'sub' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'flip' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same ratio', 'the same ratio can come twice in a row'); }
+  // the guards: a slip that cannot be told from the right working, or would cancel itself, is never dealt
+  want(!S.ok({ hole: true, m: 1, a: 2, r: 0, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: 0, slip: 'signS' }) && !S.ok({ hole: true, m: 1, a: 0, r: 3, s: -1, slip: 'zeroIn' })
+    && !S.ok({ hole: true, m: 1, a: 2, r: -2, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 1, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: -2, slip: 'signS' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: -3, slip: 'signS' })
+    && S.ok({ hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'signR' }) && S.ok({ hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'flip' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See a 0/0 limit worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? LimPick.html() : this.tab==='read' ? GapRead.html() : LimSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Close in by hand, pick the limit, read the graph, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a 0/0 limit worked in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
 /* Find the slip in the Taylor workshop. Each round deals a·e^(kx) and works
    the number c in front of xⁿ in three lines: (kx)ⁿ, n!, and c. Every line is
    read back off its button and checked from scratch here: that it carries

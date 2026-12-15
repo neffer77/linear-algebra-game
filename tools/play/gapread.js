@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeLimit');
     t.eq('the limit workshop opens', await t.screen(), 's-limit');
     await t.tapText(/Read the graph/);
-    t.eq('read the graph is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('read the graph is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('closing in by hand steps aside', away);
 

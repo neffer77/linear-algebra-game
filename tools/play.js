@@ -380,6 +380,7 @@ const SUITES = [
   require('./play/limit'),       // closing in on a point from the left and the right
   require('./play/limpick'),   // see a ratio and where x heads, pick its limit or that it has none
   require('./play/gapread'),   // see a graph with four points, say at each whether it is joined up, has a hole, jumps or runs off
+  require('./play/limslip'),   // find the slip: the line where a 0/0 limit goes wrong
   require('./play/descent'),     // a walk down a valley against its gradient
   require('./play/span'),        // a of one arrow and b of another
   require('./play/elim'),        // two equations solved with row operations

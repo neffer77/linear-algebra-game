@@ -1427,7 +1427,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LIMIT WORKSHOP ============ -->
   <div class="screen" id="s-limit">
     <div class="panel"><h2>🌫️ Limit Workshop</h2><div class="sub">Some formulas give no number at one point. Close in on it from the left or the right, h at a time, and watch where f(x) is heading. A limit is what both sides agree on.</div></div>
-    <div id="lmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, or read the graph"></div>
+    <div id="lmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, read the graph, or find the slip"></div>
     <div class="panel">
       <div id="lmqBox"></div>
       <div id="lmFns" class="wsModes wrap" role="group" aria-label="Function"></div>
@@ -25737,7 +25737,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌫️ Limit Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Close in on a point where the formula breaks, from the left and from the right, and see whether both sides agree on where it is heading. Then turn it round: see a ratio and the x it closes in on, and pick its limit, or that it has none. Or read the graph: at four points on a graph, say whether it is joined up, has a hole, jumps, or runs off.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Close in on a point where the formula breaks, from the left and from the right, and see whether both sides agree on where it is heading. Then turn it round: see a ratio and the x it closes in on, and pick its limit, or that it has none. Or read the graph: at four points on a graph, say whether it is joined up, has a hole, jumps, or runs off. Or find the slip: see a 0/0 limit worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeLimit" style="width:auto;margin-top:8px" onclick="Limit.open()">Open the limit workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -33077,11 +33077,11 @@ const Limit = {
   tab:'hand', // close in by hand, or which limit
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('lmTab').innerHTML=[['hand','🌫️ Close in by hand','Close in on the point from the left and the right by hand'],['pick','🎯 Which limit?','See a ratio and the x it closes in on, and pick which number is its limit, or that it has none'],['read','🔍 Read the graph','See a graph with four lettered points, and say at each whether it is joined up, has a hole, jumps, or runs off']]
+    document.getElementById('lmTab').innerHTML=[['hand','🌫️ Close in by hand','Close in on the point from the left and the right by hand'],['pick','🎯 Which limit?','See a ratio and the x it closes in on, and pick which number is its limit, or that it has none'],['read','🔍 Read the graph','See a graph with four lettered points, and say at each whether it is joined up, has a hole, jumps, or runs off'],['slip','🔎 Find the slip','See a 0/0 limit worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Limit.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['lmFns','lmSide','lmFig','lmMoveRow','lmRead','lmGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lmqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LimPick.html() : GapRead.html();
+    document.getElementById('lmqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LimPick.html() : this.tab==='read' ? GapRead.html() : LimSlip.html();
     if(pick) return;
     const F=this.fn(), x=this.x(), v=this.fx();
     if(this.touched && this.closest()) (this.near[F.id]=this.near[F.id]||new Set()).add(this.side);
@@ -33489,6 +33489,144 @@ const LimPick = {
     return out;
   }
 };
+
+/* -------------------- find the slip (limit workshop) -------------------- */
+/* Find the slip. A ratio m(x − a)(x − r)/((x − a)(x − s)) that reads 0/0 at
+   x = a, and its limit worked in four lines: the top factored, the bottom
+   factored, x − a cancelled, and x = a put into what is left. One line
+   holds a slip people make (a factor's sign misread on the top or on the
+   bottom; the bottom or the top's other factor dropped when cancelling, or
+   what is left turned upside down; x = 0 put in instead of x = a, or a
+   subtraction taken the wrong way round) and every line after it follows
+   from that slip correctly, so the limit comes out wrong. Tap the line that
+   goes wrong. A line that holds is shut and says why; the slip, found, is
+   named and put right, and the limit is checked against the factored top
+   and bottom. Nothing is saved. */
+const LimSlip = {
+  SLIPS:['signR','signS','dropS','dropR','flip','zeroIn','sub'],
+  RULE:'A ratio that reads 0/0 at x = a: factor the top, factor the bottom, cancel x − a, and put x = a into what is left: four lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {signR:0, signS:1, dropS:2, dropR:2, flip:2, zeroIn:3, sub:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=LimPick;
+    const R=s==='signR' ? -S.r : S.r, D=s==='signS' ? -S.s : S.s;                           // the top's other root, the bottom's
+    const form=['dropS','dropR','flip'].includes(s) ? s : 'right';                          // what cancelling leaves
+    const x=s==='zeroIn' ? 0 : S.a;                                                        // the x put in
+    const t=s==='sub' ? R-x : x-R, b=x-D;                                                  // the top's factor there, the bottom's
+    const V=form==='dropS' ? P.frac(S.m*t,1) : form==='dropR' ? (b ? P.frac(S.m,b) : null)
+      : form==='flip' ? (t ? P.frac(b,S.m*t) : null) : (b ? P.frac(S.m*t,b) : null);
+    return {R, D, form, x, t, b, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the limit
+  ok(S){
+    const {a,r,s}=S;
+    if(!a || !r || !s || r===a || r===s || s===a) return false;
+    if(S.slip==='signR' && (-r===a || -r===s)) return false;   // a misread factor that would cancel reads as no slip at all
+    if(S.slip==='signS' && -s===r) return false;
+    const v=this.carry(S), w=this.carry(this.right(S));
+    if(!v.V || !w.V) return false;
+    return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], ms=[1,1,2,3];
+    for(let g=0;g<500;g++){
+      const S={hole:true, m:ms[R.i(0,3)], a:R.i(-4,4), r:R.i(-5,5), s:R.i(-4,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {hole:true, m:1, a:2, r:4, s:-1, slip:s};
+  },
+  same(A,B){ return ['m','a','r','s'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`The limit of \${LimPick.show(S)} as x closes in on \${neg(S.a)}\`; },
+  // the top's other factor with the number in front: (x − r), 2(x − r)
+  mf(m,R){ return LimPick.mm(m)+LimPick.pf(R); },
+  // what is left once x − a is cancelled, in each of its forms
+  left(S,v){
+    const P=LimPick, N=this.mf(S.m,v.R), D=P.pf(v.D);
+    return v.form==='dropS' ? N : v.form==='dropR' ? \`\${S.m}/\${D}\` : v.form==='flip' ? \`\${D}/\${S.m===1 ? N : \`(\${N})\`}\` : \`\${N}/\${D}\`;
+  },
+  // x put into what is left, worked as it stands
+  sum(S,v){
+    const P=LimPick, X=neg(v.x), T=S.slip==='sub' ? \`(\${neg(v.R)} − \${P.pn(v.x)})\` : \`(\${X} − \${P.pn(v.R)})\`, B=\`(\${X} − \${P.pn(v.D)})\`;
+    const MT=S.m===1 ? T : \`\${S.m} × \${T}\`;
+    return v.form==='dropS' ? MT : v.form==='dropR' ? \`\${S.m} ÷ \${B}\` : v.form==='flip' ? \`\${B} ÷ \${S.m===1 ? T : \`(\${MT})\`}\` : \`\${MT} ÷ \${B}\`;
+  },
+  lines(S){
+    const v=this.carry(S), P=LimPick;
+    return [
+      \`The top is 0 at x = \${neg(S.a)}, so it factors as \${P.mm(S.m)}\${P.pf(S.a)}\${P.pf(v.R)}\`,
+      \`The bottom is 0 there too, so it factors as \${P.pf(S.a)}\${P.pf(v.D)}\`,
+      \`Cancel \${P.pf(S.a)}: away from x = \${neg(S.a)}, the ratio is \${this.left(S,v)}\`,
+      \`Put x = \${neg(v.x)} into that: \${this.sum(S,v)} = \${P.fs(v.V)}, the limit\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=LimPick;
+    if(i===0) return \`Line 1 holds: multiply \${P.mm(S.m)}\${P.pf(S.a)}\${P.pf(S.r)} out and it is \${P.poly(P.top(S))}, the top as written.\`;
+    if(i===1) return \`Line 2 holds: multiply \${P.pf(S.a)}\${P.pf(S.s)} out and it is \${P.poly(P.bot(S))}, the bottom as written.\`;
+    if(i===2) return \`Line 3 holds: \${P.pf(S.a)} is the one factor the top and the bottom share, so cancelling it leaves the top's other factors over the bottom's: \${this.left(S,v)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: what is left is joined up at x = \${neg(S.a)}, so the limit is its value there: \${this.sum(S,v)} = \${P.fs(v.V)}, from line 3.\`;
+  },
+  named(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    if(S.slip==='signR') return \`Line 1 is the slip: it writes the top's other factor as \${P.pf(-S.r)}, the sign misread. Multiplied out, that is not the top; the top is 0 at x = \${neg(S.r)}, so the factor is \${P.pf(S.r)}.\`;
+    if(S.slip==='signS') return \`Line 2 is the slip: it writes the bottom's other factor as \${P.pf(-S.s)}, the sign misread. Multiplied out, that is not the bottom; the bottom is 0 at x = \${neg(S.s)}, so the factor is \${P.pf(S.s)}.\`;
+    if(S.slip==='dropS') return \`Line 3 is the slip: it cancels \${P.pf(S.a)} and then drops the \${P.pf(S.s)} left on the bottom. Cancelling takes away only the factor the top and the bottom share.\`;
+    if(S.slip==='dropR') return \`Line 3 is the slip: it cancels \${P.pf(S.a)} and then drops the \${P.pf(S.r)} left on the top. Cancelling takes away only the factor the top and the bottom share.\`;
+    if(S.slip==='flip') return \`Line 3 is the slip: it turns what is left upside down. Cancelling \${P.pf(S.a)} leaves the top's other factor on top and the bottom's below: \${this.left(S,w)}.\`;
+    if(S.slip==='zeroIn') return \`Line 4 is the slip: it puts x = 0 in, where the limit asks about x closing in on \${neg(S.a)}.\`;
+    return \`Line 4 is the slip: it takes the top's subtraction the wrong way round. The factor is \${P.fac(S.r)}, so at x = \${neg(S.a)} it is \${neg(S.a)} − \${P.pn(S.r)} = \${neg(w.t)}, not \${neg(-w.t)}.\`;
+  },
+  worked(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the ratio is \${this.left(S,w)} away from x = \${neg(S.a)}, and the limit is \${this.sum(this.right(S),w)} = \${P.fs(w.V)}. Check: at x = \${neg(S.a)}, \${P.pf(S.s)} is \${neg(w.b)} and \${this.mf(S.m,S.r)} is \${neg(S.m*w.t)}, and \${P.fs(w.V)} × \${P.pn(w.b)} = \${neg(S.m*w.t)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('HOLE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Limit.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="lmsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="lmsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="LimSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="lmsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 
 /* ============ TAYLOR WORKSHOP ============
    A function rebuilt from powers of x, one term at a time: the polynomial
