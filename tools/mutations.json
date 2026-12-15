@@ -1,70 +1,202 @@
 {
- "change": "The Deep: the fork says what the room added",
+ "change": "Horizon workshop: find the slip",
  "mutations": [
   {
-   "name": "gain not noted",
-   "find": "      this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork\n",
-   "replace": "",
+   "name": "hz topB",
+   "find": "[S.b,s==='topB'?0:1]",
+   "replace": "[S.b,1]",
    "run": "verify"
   },
   {
-   "name": "gain xp from gold",
-   "find": "this.gain = { gold:y.gold||0, xp:y.xp||0 };",
-   "replace": "this.gain = { gold:y.gold||0, xp:y.gold||0 };",
+   "name": "hz topC",
+   "find": "[S.c,s==='topC'?0:2]]",
+   "replace": "[S.c,2]]",
    "run": "verify"
   },
   {
-   "name": "gain zero shown",
-   "find": "return n>0 ? ` <span class=\"small\" data-gain",
-   "replace": "return n>=0 ? ` <span class=\"small\" data-gain",
+   "name": "hz botE",
+   "find": "[S.e,s==='botE'?0:1]",
+   "replace": "[S.e,1]",
    "run": "verify"
   },
   {
-   "name": "gain wording",
-   "find": "style=\"color:var(--green)\">+${n} this room</span>`",
-   "replace": "style=\"color:var(--green)\">+${n}</span>`",
+   "name": "hz botG",
+   "find": "[S.g,s==='botG'?0:2]]",
+   "replace": "[S.g,2]]",
    "run": "verify"
   },
   {
-   "name": "gain colour",
-   "find": "data-gain=\"${k}\" style=\"color:var(--green)\"",
-   "replace": "data-gain=\"${k}\" style=\"color:var(--gold)\"",
+   "name": "hz cons A",
+   "find": "const A=s==='cons' ? S.c : s==='one'",
+   "replace": "const A=s==='cons' ? S.a : s==='one'",
    "run": "verify"
   },
   {
-   "name": "gold tag off",
-   "find": "🎒 ${u.gold} gold carried${this.gainTag('gold')}</div>",
-   "replace": "🎒 ${u.gold} gold carried</div>",
+   "name": "hz one D",
+   "find": "const D=s==='cons' ? S.g : s==='one' ? S.d+S.e+S.g : left(bot);",
+   "replace": "const D=s==='cons' ? S.g : s==='one' ? S.d+S.e : left(bot);",
    "run": "verify"
   },
   {
-   "name": "xp tag off",
-   "find": "✦ ${u.xp} experience carried${this.gainTag('xp')}</div>",
-   "replace": "✦ ${u.xp} experience carried</div>",
+   "name": "hz left",
+   "find": "const left=L=>L.reduce((t,[n,k])=>t+(k?0:n),0);",
+   "replace": "const left=L=>L.reduce((t,[n,k])=>t+(k>1?0:n),0);",
    "run": "verify"
   },
   {
-   "name": "tags crossed",
-   "find": "✦ ${u.xp} experience carried${this.gainTag('xp')}</div>",
-   "replace": "✦ ${u.xp} experience carried${this.gainTag('gold')}</div>",
+   "name": "hz flip V",
+   "find": "const V=s==='flip' ? (A ? P.frac(D,A) : null)",
+   "replace": "const V=s==='flip' ? (A ? P.frac(A,D) : null)",
    "run": "verify"
   },
   {
-   "name": "gain kept on descend",
-   "find": "    this.gain = null;                     // nor any room's take\n",
-   "replace": "",
+   "name": "hz at",
+   "find": "at(s){ return {topB:0, topC:0, botE:1, botG:1, cons:2, one:2, flip:3}[s]; },",
+   "replace": "at(s){ return {topB:0, topC:0, botE:1, botG:2, cons:2, one:2, flip:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "gain kept on resume",
-   "find": "not across a reload\n    this.gain = null;\n",
-   "replace": "not across a reload\n",
+   "name": "hz moves",
+   "find": "return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const nz",
+   "replace": "return Math.abs(v.V[0])<=40 && v.V[1]<=40;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const nz",
    "run": "verify"
   },
   {
-   "name": "no gain guard",
-   "find": "const n=(this.gain && this.gain[k])||0;",
-   "replace": "const n=this.gain[k]||0;",
+   "name": "hz cons one guard",
+   "find": "if(o.A===v.A && o.D===v.D) return false; }",
+   "replace": "if(o.A===v.A && o.D===v.D && 0) return false; }",
+   "run": "verify"
+  },
+  {
+   "name": "hz skip",
+   "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const nz",
+   "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    const nz",
+   "run": "verify"
+  },
+  {
+   "name": "hz deal d",
+   "find": "d:nz(1,4), e:nz(1,5)",
+   "replace": "d:nz(1,6), e:nz(1,5)",
+   "run": "verify"
+  },
+  {
+   "name": "hz same",
+   "find": "same(A,B){ return ['a','b','c','d','e','g'].every(f=>A[f]===B[f]); },",
+   "replace": "same(A,B){ return ['a','b','c','d','e'].every(f=>A[f]===B[f]); },",
+   "run": "verify"
+  },
+  {
+   "name": "hz div x",
+   "find": "b=k===0 ? String(m) : k===1 ? `${m}/x` : `${m}/x²`;",
+   "replace": "b=k===0 ? String(m) : k===1 ? `${m}/x²` : `${m}/x²`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz div sign",
+   "find": "return i===0 ? (n<0?'−':'')+b : (n<0?' − ':' + ')+b; }).join('');",
+   "replace": "return i===0 ? b : (n<0?' − ':' + ')+b; }).join('');",
+   "run": "verify"
+  },
+  {
+   "name": "hz line4 flip",
+   "find": "[n,d]=S.slip==='flip' ? [v.D,v.A] : [v.A,v.D];",
+   "replace": "[n,d]=S.slip==='flip' ? [v.A,v.D] : [v.A,v.D];",
+   "run": "verify"
+  },
+  {
+   "name": "hz line4 pn",
+   "find": "`So f heads for ${neg(n)} ÷ ${P.pn(d)} = ${P.fs(v.V)}`",
+   "replace": "`So f heads for ${neg(n)} ÷ ${neg(d)} = ${P.fs(v.V)}`",
+   "run": "verify"
+  },
+  {
+   "name": "hz holds each",
+   "find": "and ${neg(L[2])} ÷ x² is ${neg(L[2])}/x²`;",
+   "replace": "and ${neg(L[2])} ÷ x² is ${neg(L[2])}/x`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz holds 2",
+   "find": "if(i===1) return `Line 2 holds: ${each([S.d,S.e,S.g])}.`;",
+   "replace": "if(i===1) return `Line 2 holds: ${each([S.a,S.b,S.c])}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz holds 3",
+   "find": "so the top heads for ${neg(v.A)} and the bottom for ${neg(v.D)}.`;",
+   "replace": "so the top heads for ${neg(v.D)} and the bottom for ${neg(v.A)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz holds 4",
+   "find": "so it heads for ${neg(v.A)} ÷ ${P.pn(v.D)} = ${P.fs(v.V)}, from line 3.`;",
+   "replace": "so it heads for ${neg(v.A)} ÷ ${P.pn(v.D)} = ${P.fs(v.V)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz named topC",
+   "find": "`Line 1 is the slip: it leaves ${neg(S.c)} undivided, where ${neg(S.c)} ÷ x² is ${neg(S.c)}/x², which shrinks to 0.`",
+   "replace": "`Line 1 is the slip: it leaves ${neg(S.c)} undivided, where ${neg(S.c)} ÷ x² is ${neg(S.c)}/x, which shrinks to 0.`",
+   "run": "verify"
+  },
+  {
+   "name": "hz named cons",
+   "find": "what is left is ${neg(S.a)} and ${neg(S.d)}.`;",
+   "replace": "what is left is ${neg(S.c)} and ${neg(S.g)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "hz far",
+   "find": "t=((S.a*X*X+S.b*X+S.c)/(S.d*X*X+S.e*X+S.g)).toFixed(3);",
+   "replace": "t=((S.a*X*X+S.b*X+S.c)/(S.d*X*X+S.e*X+S.c)).toFixed(3);",
+   "run": "verify"
+  },
+  {
+   "name": "hz far sign",
+   "find": "return t.startsWith('-') ? '−'+t.slice(1) : t; },",
+   "replace": "return t; },",
+   "run": "verify"
+  },
+  {
+   "name": "hz worked",
+   "find": "so f heads for ${neg(S.a)} ÷ ${P.pn(S.d)} = ${P.fs(w.V)}. Check:",
+   "replace": "so f heads for ${neg(S.a)} ÷ ${P.pn(S.d)} = ${P.fs(this.carry(S).V)}. Check:",
+   "run": "verify"
+  },
+  {
+   "name": "hz banner",
+   "find": "Celebrate.banner('HORIZON MENDER', this.found+' slips found'",
+   "replace": "Celebrate.banner('HORIZON MENDER', this.found+' slip found'",
+   "run": "verify"
+  },
+  {
+   "name": "hz firstTry",
+   "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HORIZON",
+   "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HORIZON",
+   "run": "verify"
+  },
+  {
+   "name": "hz render",
+   "find": "this.last=null;\n    }\n    Horizon.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
+   "replace": "this.last=null;\n    }\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);",
+   "run": "verify"
+  },
+  {
+   "name": "hz tab",
+   "find": "this.tab==='race' ? HzRace.html() : HzSlip.html();",
+   "replace": "this.tab==='race' ? HzRace.html() : HzRace.html();",
+   "run": "verify"
+  },
+  {
+   "name": "hz shut",
+   "find": "onclick=\"HzSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
+   "replace": "onclick=\"HzSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+   "run": "verify"
+  },
+  {
+   "name": "hz shown",
+   "find": "shown(S){ return `Where f(x) = (${HzPick.poly([S.a,S.b,S.c])})/(${HzPick.poly([S.d,S.e,S.g])}) heads",
+   "replace": "shown(S){ return `Where f(x) = (${HzPick.poly([S.a,S.b,S.c])})/(${HzPick.poly([S.d,S.g,S.e])}) heads",
    "run": "verify"
   }
  ]
