@@ -1275,6 +1275,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
     <div class="panel"><h2>🔎 Slip Hunt</h2><div class="sub">A problem worked in four lines, from a different workshop each time, with its rule stated first. One line goes wrong: find it, read why, then move on.</div></div>
     <div class="panel"><div id="shBox"></div></div>
     <div class="center small" id="shScore"></div>
+    <div class="center small" id="shRun" aria-live="polite" style="color:var(--gold)"></div>
     <button class="btn ghost" onclick="UI.back()">← Back</button>
     <div style="height:20px"></div>
   </div>
@@ -61680,12 +61681,13 @@ const MixSlip = {
     ['OptSlip','Optim','🏗️ Biggest Build Workshop']
   ],
   refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
-  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, seen:new Set(), from:new Set(),
+  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, run:0, best:0, seen:new Set(), from:new Set(),
   mod(){ return this.refs()[this.LIST[this.cur][0]]; },
   host(){ return this.refs()[this.LIST[this.cur][1]]; },
   open(){ UI.go('s-mixslip'); },
   enter(){ if(this.cur<0) this.next(); else this.render(); },
   // a workshop not yet dealt in this pass through all of them, and never the one just shown
+  skip(){ this.run=0; this.next(); },
   next(){
     const n=this.LIST.length, all=[...Array(n).keys()];
     let pool=all.filter(i=>!this.seen.has(i));
@@ -61706,9 +61708,13 @@ const MixSlip = {
     this.quiet(this.host(), ()=>P.choose(i));
     if(P.found>this.base){
       this.done=true; this.line=i+1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);
+      // slips found on the first try one after another: a miss or a skip ends the run
+      this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);
       if(this.solved===10||this.solved===25||this.solved===50)
         Celebrate.banner('SLIP HUNTER', this.solved+' slips found, mixed','var(--gold)',()=>Sfx.milestone());
-    }
+      else if(this.run===5||this.run===10||this.run===20)
+        Celebrate.banner('EAGLE EYE', this.run+' slips in a row found on the first try','var(--gold)',()=>Sfx.milestone());
+    } else if(P.misses>m0) this.run=0;
     this.render();
   },
   body(){ return this.view(this.LIST[this.cur][0], 'sh-', 'MixSlip.pick'); },
@@ -61728,14 +61734,17 @@ const MixSlip = {
       out+=\`<div id="shDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Line \${this.line} was the slip\${this.firstTry?', found on the first try':''}.</b></div>\${read}</div>\`;
       out+=\`<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>\`;
     } else {
-      out+=B.h+\`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.next()" aria-label="Skip this one and take a slip from another workshop">Skip to another workshop</button>\`;
+      const end=this.run ? \`, ending your run of \${this.run}\` : '';
+      out+=B.h+\`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.skip()" aria-label="Skip this one and take a slip from another workshop\${end}">Skip to another workshop\${end}</button>\`;
     }
     return out;
   },
   score(){ return \`\${this.solved} found this visit, \${this.first} on the first try, from \${this.from.size} of \${this.LIST.length} workshops.\`; },
+  runLine(){ return this.best ? \`🎯 First-try run \${this.run}\${this.best>this.run ? \`, best this visit \${this.best}\` : ''}.\` : ''; },
   render(){
     document.getElementById('shBox').innerHTML=this.html();
     document.getElementById('shScore').textContent=this.score();
+    document.getElementById('shRun').textContent=this.runLine();
   }
 };
 

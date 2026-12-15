@@ -80,14 +80,17 @@ module.exports = {
     await line(t, at);
     t.ok('a first try is marked', (await box(t)).includes(`✓ Line ${at + 1} was the slip, found on the first try.`));
     t.eq('and counted as one', await score(t), `2 found this visit, 1 on the first try, from 2 of ${n} workshops.`);
+    t.eq('and starts a first-try run', await t.ev(() => document.getElementById('shRun').textContent), '🎯 First-try run 1.');
 
     // --- a skip ---
     await t.tap('shNext');
     const before3 = await t.ev(() => MixSlip.cur);
+    t.ok('the skip says it ends the run', await t.ev(() => document.getElementById('shSkip').innerText.includes('ending your run of 1')));
     await t.tap('shSkip');
     const after3 = await t.ev(() => MixSlip.cur);
     t.ok('a skip deals from another workshop', after3 !== before3 && !seen.includes(after3));
     t.ok('and a skip is not counted', (await score(t)).startsWith('2 found'));
+    t.eq('and it ends the run, keeping the best', await t.ev(() => document.getElementById('shRun').textContent), '🎯 First-try run 0, best this visit 1.');
 
     // --- every workshop once through, each slip found, none redrawn; ten found brings a banner ---
     const sweep = await t.ev(() => {
@@ -111,6 +114,7 @@ module.exports = {
     t.eq('every workshop’s slip is found through the hunt', sweep.bad.join(' | '), '');
     t.eq('with no workshop redrawn behind it', sweep.redraws, 0);
     t.ok('the tenth find brings a banner', sweep.banners.includes('SLIP HUNTER / 10 slips found, mixed'), sweep.banners.join());
+    t.ok('five, ten and twenty in a row on the first try bring EAGLE EYE', ['5', '10', '20'].every(k => sweep.banners.includes(`EAGLE EYE / ${k} slips in a row found on the first try`)), sweep.banners.join());
     t.ok('every workshop has been hunted', (await score(t)).endsWith(`from ${n} of ${n} workshops.`), await score(t));
 
     // --- named, fits, keeps its place, saves nothing ---

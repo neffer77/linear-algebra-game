@@ -53449,6 +53449,8 @@ const mixSlipNotes = (() => {
   for (let n = 1; n < order.length; n++) want(order[n] !== order[n - 1], 'deal', 'the same workshop comes twice running');
   for (let p = 0; p < 5; p++) want(new Set(order.slice(p * N, p * N + N)).size === N, 'deal', `pass ${p + 1} does not take every workshop once: ${order.slice(p * N, p * N + N)}`);
   const visit = new Set();
+  let run = 0, best = 0;
+  want(Xm.runLine() === '', 'run', 'a run line shows before any find');
   for (let n = 0; n < 24; n++) {
     Xm.next(); const j = Xm.cur, P = F[`F${j}Slip`], key = `deal ${n}`;
     want(P.last === null && P.misses === 0 && P.picked === null, key, 'the slip is not dealt fresh');
@@ -53458,7 +53460,8 @@ const mixSlipNotes = (() => {
     want(![...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('sh')), key, 'an id is not prefixed');
     want(h.includes(`clip-path="url(#sh-c${j})"`) && h.includes(`<clipPath id="sh-c${j}">`), key, 'a url(#…) no longer names its prefixed id');
     want(!h.includes('found this visit'), key, 'the slip’s own count line is shown');
-    want(h.endsWith('<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.next()" aria-label="Skip this one and take a slip from another workshop">Skip to another workshop</button>') && !h.includes('id="shNext"'), key, 'before a find it does not offer a skip');
+    const end = run ? `, ending your run of ${run}` : '';
+    want(h.endsWith(`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.skip()" aria-label="Skip this one and take a slip from another workshop${end}">Skip to another workshop${end}</button>`) && !h.includes('id="shNext"'), key, 'before a find it does not offer a skip that names the run it ends');
     const misses = n % 3, r0 = hostRenders.length, s0 = Xm.solved, f0 = Xm.first, t0 = env.toasts.length, right = P.round.S.slip;
     const wrong = [0, 1, 2, 3].filter(i => i !== right);
     for (let q = 0; q < misses; q++) {
@@ -53466,8 +53469,11 @@ const mixSlipNotes = (() => {
       want(!Xm.done && Xm.solved === s0, key, 'a line that holds is counted as found');
       want(txt(h).includes(`Line ${wrong[q] + 1} holds ${j}.`) && !h.includes('found this visit'), key, 'a line that holds is not told why as the workshop tells it');
       want((h.match(/ disabled /g) || []).length === q + 1, key, 'a line that holds is not shut');
+      want(Xm.run === 0 && Xm.best === best, key, 'a miss does not end the first-try run, or it touches the best');
     }
     Xm.pick(right); h = Xm.html(); visit.add(j);
+    run = misses ? 0 : run + 1; best = Math.max(best, run);
+    want(Xm.run === run && Xm.best === best && Xm.runLine() === `🎯 First-try run ${run}${best > run ? `, best this visit ${best}` : ''}.`, key, `the run reads ${Xm.run}/${Xm.best}: ${Xm.runLine()}`);
     want(hostRenders.length === r0, key, 'the workshop behind the slip is redrawn');
     F[`H${j}`].render(); want(hostRenders.length === r0 + 1, key, 'the workshop’s own redraw is not put back'); hostRenders.pop();
     want(env.toasts.length === t0, key, 'the workshop’s own toast is raised');
@@ -53479,6 +53485,17 @@ const mixSlipNotes = (() => {
     if (Xm.solved === 10) want(env.banners[env.banners.length - 1] === 'SLIP HUNTER / 10 slips found, mixed', key, 'no banner at ten');
   }
   want(env.banners.length === 1, 'banner', `${env.banners.length} banners in 24 found, not 1`);
+  // --- a first-try run: EAGLE EYE at five and at ten, and a skip ends it ---
+  want(run === 0, 'run', 'the 24 deals do not end on a miss');
+  for (let n = 0; n < 10; n++) {
+    Xm.next(); const P = F[`F${Xm.cur}Slip`]; Xm.pick(P.round.S.slip);
+    want(Xm.run === n + 1 && Xm.best === Math.max(best, n + 1), `run ${n}`, `ten first-try finds do not count up: ${Xm.run}`);
+  }
+  want(env.banners.slice(1).join(' | ') === 'SLIP HUNTER / 25 slips found, mixed | EAGLE EYE / 5 slips in a row found on the first try | EAGLE EYE / 10 slips in a row found on the first try', 'run', `banners: ${env.banners.slice(1).join(' | ')}`);
+  Xm.next();
+  want(Xm.html().endsWith('aria-label="Skip this one and take a slip from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>'), 'run', 'the skip does not warn it ends the run');
+  Xm.skip();
+  want(Xm.run === 0 && Xm.best === 10 && !Xm.done && Xm.runLine() === '🎯 First-try run 0, best this visit 10.', 'run', `a skip leaves ${Xm.run}/${Xm.best}: ${Xm.runLine()}`);
   // --- two real slips through it ---
   const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
   const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
