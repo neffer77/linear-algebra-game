@@ -24275,6 +24275,7 @@ const Dungeon = {
        so this recomputes the number it already was. */
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Math.min(Game.s.hp, Game.s.maxHp);
+    this.hpIn = Game.s.hp;   // what the knight walked in with, so the fork can say what the room cost
     R.seed(((this.run.seed ^ (depth * 2654435761)) >>> 0) || 1);
     // The cellar puts a chest in the middle so a first run is guaranteed to
     // meet one; elsewhere the kind is a seeded roll, so a run replays
@@ -24308,6 +24309,7 @@ const Dungeon = {
       this.run.unbanked.gold += y.gold||0;
       this.run.unbanked.xp   += y.xp||0;
       this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork
+      this.gain.hp = this.hpIn==null ? 0 : Math.max(0, Math.round(this.hpIn - Game.s.hp));   // and the health it took
       // A ward-stone pays in protection rather than coin, and the shell applies
       // it for the same reason it applies the gold: the room reports, the run
       // records. Capped so a lucky stretch of stones cannot make a knight
@@ -24463,7 +24465,7 @@ const Dungeon = {
           \${this.run.cargo>=1?\`<div style="color:#7fc98a">📦 \${Math.floor(this.run.cargo)} in freight — uninsured</div>\`:''}
         </div>
         <hr>
-        <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp} · this haul is <b>at risk</b> \${w.risk}</div>
+        <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp}\${this.costTag()} · this haul is <b>at risk</b> \${w.risk}</div>
         \${this.markLine(w.unit)}
         \${this.cleanLine()}
       </div>
@@ -24607,6 +24609,7 @@ const Dungeon = {
      it. Kept on the Dungeon, not the run, so nothing is saved. */
   // what the room just cleared added to the pot, beside the total, so a good room shows as one
   gainTag(k){ const n=(this.gain && this.gain[k])||0; return n>0 ? \` <span class="small" data-gain="\${k}" style="color:var(--green)">+\${n} this room</span>\` : ''; },
+  costTag(){ const n=(this.gain && this.gain.hp)||0; return n>0 ? \` <span data-cost="hp" style="color:var(--red)">−\${n} this room</span>\` : ''; },
   noteClean(won, missed){
     this.clean = won && !missed ? (this.clean||0)+1 : 0;
     this.cleanBest = Math.max(this.cleanBest||0, this.clean);

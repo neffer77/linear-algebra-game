@@ -9415,7 +9415,21 @@ const deepSlipNotes = (() => {
     want(fk.includes('🎒 ${u.gold} gold carried${this.gainTag(\'gold\')}</div>') && fk.includes('✦ ${u.xp} experience carried${this.gainTag(\'xp\')}</div>'), 'gain on fork', 'the fork does not say what the room added');
     const rs0 = html.indexOf('\n  resolve(outcome){', ds), rs = html.slice(rs0, html.indexOf('\n  finishRun(outcome){', rs0));
     want(rs.includes("      this.run.unbanked.xp   += y.xp||0;\n      this.gain = { gold:y.gold||0, xp:y.xp||0 };") && rs.indexOf('this.gain =') < rs.indexOf('this.fork(outcome)'), 'gain noted', 'a cleared room does not note what it added');
-    want(html.includes('// nor any fight answered clean\n    this.gain = null;') && html.includes('not across a reload\n    this.gain = null;'), 'gain fresh', 'a descent starts with the last room\'s take'); }
+    want(html.includes('// nor any fight answered clean\n    this.gain = null;') && html.includes('not across a reload\n    this.gain = null;'), 'gain fresh', 'a descent starts with the last room\'s take');
+    // and the health the room took, beside the health left
+    T.gain = undefined; want(T.costTag() === '', 'cost none', 'a fork with no room behind it names a cost');
+    T.gain = { gold: 5, xp: 1, hp: 0 }; want(T.costTag() === '', 'cost nothing', 'a room that took no health names a cost');
+    T.gain = { gold: 5, xp: 1, hp: 12 }; want(T.costTag() === ' <span data-cost="hp" style="color:var(--red)">−12 this room</span>', 'cost said', T.costTag());
+    want(fk.includes('❤️ ${Math.round(g.hp)}/${g.maxHp}${this.costTag()} · this haul is'), 'cost on fork', 'the fork does not say what the room cost');
+    want(rs.includes("this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork\n      this.gain.hp = this.hpIn==null ? 0 : Math.max(0, Math.round(this.hpIn - Game.s.hp));"), 'cost noted', 'a cleared room does not note the health it took');
+    { const nr0 = html.indexOf('\n  nextRoom(){', ds), nr = html.slice(nr0, html.indexOf('\n  resolve(outcome){', nr0));
+      want(nr.includes('Game.s.hp = Math.min(Game.s.hp, Game.s.maxHp);\n    this.hpIn = Game.s.hp;') && nr.indexOf('this.hpIn') < nr.indexOf('kind.enter('), 'cost from entry', 'the health a room took is not counted from the knight walking in'); }
+    // worked through: walked in on 40, left on 28 after a break-off raise, and in a room that healed
+    { const D = { hpIn: 40, gain: null }, G = { s: { hp: 28 } };
+      const note = new Function('Game', 'y', 'return function(){' + "this.gain = { gold:y.gold||0, xp:y.xp||0 };\n      this.gain.hp = this.hpIn==null ? 0 : Math.max(0, Math.round(this.hpIn - Game.s.hp));" + '}');
+      note(G, { gold: 9 }).call(D); want(D.gain.hp === 12 && D.gain.gold === 9, 'cost worked', JSON.stringify(D.gain));
+      G.s.hp = 45; note(G, {}).call(D); want(D.gain.hp === 0, 'cost healed', 'a room that left the knight healthier names a cost');
+      D.hpIn = undefined; note(G, {}).call(D); want(D.gain.hp === 0, 'cost unknown', 'a room with no entry health names a cost'); } }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id

@@ -81,10 +81,11 @@ module.exports = {
     const clean = await t.ev(() => {
       Dungeon.descend('deep');
       Dungeon.noteClean(true, 0); Dungeon.noteClean(true, 0);
+      Game.s.hp -= 15;   // the fight took 15 health
       Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } });
-      const f = document.getElementById('deepClean');
+      const f = document.getElementById('deepClean'), hc = document.querySelector('[data-cost]');
       const g = [...document.querySelectorAll('[data-gain]')].map(e => e.dataset.gain + ':' + e.textContent.trim());
-      const fork = { text: f ? f.textContent.trim() : null, fits: f ? f.getBoundingClientRect().right <= innerWidth + 1 : false, gain: g.join(), gfits: [...document.querySelectorAll('[data-gain]')].every(e => e.getBoundingClientRect().right <= innerWidth + 1) };
+      const fork = { text: f ? f.textContent.trim() : null, fits: f ? f.getBoundingClientRect().right <= innerWidth + 1 : false, gain: g.join(), gfits: [...document.querySelectorAll('[data-gain]')].every(e => e.getBoundingClientRect().right <= innerWidth + 1), cost: hc ? hc.dataset.cost + ':' + hc.textContent.trim() : null, cfits: hc ? hc.getBoundingClientRect().right <= innerWidth + 1 : false };
       Dungeon.nextRoom(); Dungeon.noteClean(true, 0); Dungeon.noteClean(false, 2);
       Battle.learned = {}; Dungeon.died({ status: 'failed' });
       const c = document.getElementById('deepCleanBest');
@@ -92,6 +93,7 @@ module.exports = {
     });
     t.ok('the fork in the Deep names a clean stretch of fights, on a phone', clean.fork.text === '✨ 2 fights running with every answer right' && clean.fork.fits, JSON.stringify(clean));
     t.ok('the fork says what the room just cleared added, beside what is carried, on a phone', clean.fork.gain === 'gold:+10 this room,xp:+2 this room' && clean.fork.gfits, JSON.stringify(clean));
+    t.ok('the fork says what health the room took, beside the health left, on a phone', clean.fork.cost === 'hp:−15 this room' && clean.fork.cfits, JSON.stringify(clean));
     t.ok('a fall in the Deep names the cleanest stretch of the descent, on a phone', clean.card === '✨ Cleanest stretch this descent: 3 fights running with every answer right' && clean.cfits, JSON.stringify(clean));
     t.eq('a new descent starts with no stretch', await t.ev(() => { Dungeon.descend('deep'); return Dungeon.clean + ',' + Dungeon.cleanBest; }), '0,0');
 
