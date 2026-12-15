@@ -1,76 +1,82 @@
 {
- "change": "Two castles workshop: find the slip",
+ "change": "Bend workshop: find the slip",
  "mutations": [
   {
-   "name": "csl swap kept",
-   "find": "    const a1=s==='swap' ? Q : P, b1=s==='swap' ? P : Q;\n    const D=s==='move'",
-   "replace": "    const a1=P, b1=Q;\n    const D=s==='move'",
+   "name": "fsl power kept",
+   "find": "    const p1=[3*a, s==='power' ? b : 2*b, c];",
+   "replace": "    const p1=[3*a, 2*b, c];",
    "run": "verify"
   },
   {
-   "name": "csl move sign",
-   "find": "    const D=s==='move' ? a1-b1 : a1+b1, rhs=b1*N/10",
-   "replace": "    const D=s==='move' ? a1+b1 : a1+b1, rhs=b1*N/10",
+   "name": "fsl power wrong",
+   "find": "    const p1=[3*a, s==='power' ? b : 2*b, c];",
+   "replace": "    const p1=[3*a, s==='power' ? b : 2*b, s==='power' ? -c : c];",
    "run": "verify"
   },
   {
-   "name": "csl share top",
-   "find": "top=s==='share' ? a1*N/10 : rhs;",
-   "replace": "top=rhs;",
+   "name": "fsl keepc gone",
+   "find": "    const k=p1[1]+(s==='keepc' ? c : 0);",
+   "replace": "    const k=p1[1];",
    "run": "verify"
   },
   {
-   "name": "csl lam sign",
-   "find": "lam:s==='lam' ? 10-P+Q : 10-P-Q};",
-   "replace": "lam:10-P-Q};",
+   "name": "fsl sign kept",
+   "find": "const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);",
+   "replace": "const X=FlipPick.frac(-k, 6*a);",
    "run": "verify"
   },
   {
-   "name": "csl star wrong",
-   "find": "  star(S){ return S.Q*S.N/(S.P+S.Q); },",
-   "replace": "  star(S){ return S.P*S.N/(S.P+S.Q); },",
+   "name": "fsl divide 3a",
+   "find": "const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);",
+   "replace": "const X=FlipPick.frac(s==='sign' ? k : -k, 3*a);",
    "run": "verify"
   },
   {
-   "name": "csl lam ok",
-   "find": "    return S.slip==='lam' ? Q<P : c.A!==A0;",
-   "replace": "    return S.slip==='lam' ? true : c.A!==A0;",
+   "name": "fsl side kept",
+   "find": "    const capLeft=s==='side' ? a<0 : a>0;",
+   "replace": "    const capLeft=a>0;",
    "run": "verify"
   },
   {
-   "name": "csl wrong line",
-   "find": "  at(s){ return {swap:0, move:1, share:2, lam:3}[s]; },",
-   "replace": "  at(s){ return {swap:0, move:2, share:1, lam:3}[s]; },",
+   "name": "fsl star wrong",
+   "find": "  star(S){ return FlipPick.frac(-S.b, 3*S.a); },",
+   "replace": "  star(S){ return FlipPick.frac(-S.b, 6*S.a); },",
    "run": "verify"
   },
   {
-   "name": "csl worked B0",
-   "find": "A0=this.star(S), B0=N-A0;",
-   "replace": "A0=this.star(S), B0=A0;",
+   "name": "fsl k zero",
+   "find": "    if(!C.k) return false;\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "csl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CASTLE MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CASTLE MENDER'",
+   "name": "fsl wrong line",
+   "find": "  at(s){ return {power:0, keepc:1, sign:2, side:3}[s]; },",
+   "replace": "  at(s){ return {power:0, keepc:2, sign:1, side:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "csl holds line 4 trace",
-   "find": "so the other is ${d(10-P-Q)}.`;",
-   "replace": "so the other is ${d(10-P+Q)}.`;",
+   "name": "fsl cup cap",
+   "find": "so f bends like a cap, and right of it like a cup`",
+   "replace": "so f bends like a cup, and right of it like a cap`",
    "run": "verify"
   },
   {
-   "name": "csl tab gone",
-   "find": "holds or loses in one night'],['slip','\ud83d\udd0e Find the slip','See a steady split worked in four lines, and find the line where it goes wrong']]",
-   "replace": "holds or loses in one night']]",
+   "name": "fsl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BEND MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BEND MENDER'",
    "run": "verify"
   },
   {
-   "name": "csl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS",
+   "name": "fsl tab gone",
+   "find": "bends like a cup or a cap'],['slip','\ud83d\udd0e Find the slip','See where a cubic\\'s bend flips worked in four lines, and find the line where it goes wrong']]",
+   "replace": "bends like a cup or a cap']]",
+   "run": "verify"
+  },
+  {
+   "name": "fsl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)",
    "run": "verify"
   }
  ]
