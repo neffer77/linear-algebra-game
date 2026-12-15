@@ -1,184 +1,70 @@
 {
- "change": "Slope workshop: find the slip",
+ "change": "The Deep: the fork says what the room added",
  "mutations": [
   {
-   "name": "ss dbl Fa",
-   "find": "const Fa=s==='dbl' ? this.f2(S,S.a) : this.f(S,S.a);",
-   "replace": "const Fa=s==='dbl' ? this.f(S,S.a) : this.f(S,S.a);",
+   "name": "gain not noted",
+   "find": "      this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "ss run B",
-   "find": "const B=s==='run' ? S.a-S.h : S.a+S.h;",
-   "replace": "const B=s==='run' ? S.a+S.h : S.a+S.h;",
+   "name": "gain xp from gold",
+   "find": "this.gain = { gold:y.gold||0, xp:y.xp||0 };",
+   "replace": "this.gain = { gold:y.gold||0, xp:y.gold||0 };",
    "run": "verify"
   },
   {
-   "name": "ss dblB Fb",
-   "find": "const Fb=s==='dblB' ? this.f2(S,B) : this.f(S,B);",
-   "replace": "const Fb=s==='dblB' ? this.f(S,B) : this.f(S,B);",
+   "name": "gain zero shown",
+   "find": "return n>0 ? ` <span class=\"small\" data-gain",
+   "replace": "return n>=0 ? ` <span class=\"small\" data-gain",
    "run": "verify"
   },
   {
-   "name": "ss rev rise",
-   "find": "const rise=s==='rev' ? Fa-Fb : s==='sign' ? Fb+Fa : Fb-Fa;",
-   "replace": "const rise=s==='rev' ? Fb-Fa : s==='sign' ? Fb+Fa : Fb-Fa;",
+   "name": "gain wording",
+   "find": "style=\"color:var(--green)\">+${n} this room</span>`",
+   "replace": "style=\"color:var(--green)\">+${n}</span>`",
    "run": "verify"
   },
   {
-   "name": "ss sign rise",
-   "find": "s==='sign' ? Fb+Fa : Fb-Fa;",
-   "replace": "s==='sign' ? Fb-Fa : Fb-Fa;",
+   "name": "gain colour",
+   "find": "data-gain=\"${k}\" style=\"color:var(--green)\"",
+   "replace": "data-gain=\"${k}\" style=\"color:var(--gold)\"",
    "run": "verify"
   },
   {
-   "name": "ss runB V",
-   "find": "const V=s==='runB' ? (B ? P.frac(rise,B) : null)",
-   "replace": "const V=s==='runB' ? (B ? P.frac(rise,S.h) : null)",
+   "name": "gold tag off",
+   "find": "🎒 ${u.gold} gold carried${this.gainTag('gold')}</div>",
+   "replace": "🎒 ${u.gold} gold carried</div>",
    "run": "verify"
   },
   {
-   "name": "ss flip V",
-   "find": "s==='flip' ? (rise ? P.frac(S.h,rise) : null) : P.frac(rise,S.h);\n    return {Fa, B, Fb, rise, V};",
-   "replace": "s==='flip' ? (rise ? P.frac(rise,S.h) : null) : P.frac(rise,S.h);\n    return {Fa, B, Fb, rise, V};",
+   "name": "xp tag off",
+   "find": "✦ ${u.xp} experience carried${this.gainTag('xp')}</div>",
+   "replace": "✦ ${u.xp} experience carried</div>",
    "run": "verify"
   },
   {
-   "name": "ss f2 square",
-   "find": "f2(S,x){ return S.c*2*x+S.p*x+S.q; },",
-   "replace": "f2(S,x){ return S.c*x*x+S.p*x+S.q; },",
+   "name": "tags crossed",
+   "find": "✦ ${u.xp} experience carried${this.gainTag('xp')}</div>",
+   "replace": "✦ ${u.xp} experience carried${this.gainTag('gold')}</div>",
    "run": "verify"
   },
   {
-   "name": "ss at map",
-   "find": "at(s){ return {dbl:0, run:1, dblB:1, rev:2, sign:2, runB:3, flip:3}[s]; },",
-   "replace": "at(s){ return {dbl:0, run:1, dblB:2, rev:2, sign:2, runB:3, flip:3}[s]; },",
+   "name": "gain kept on descend",
+   "find": "    this.gain = null;                     // nor any room's take\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "ss guard sign",
-   "find": "if(S.slip==='sign' && this.f(S,a)>=0) return false;",
-   "replace": "if(S.slip==='sign' && this.f(S,a)>=99) return false;",
+   "name": "gain kept on resume",
+   "find": "not across a reload\n    this.gain = null;\n",
+   "replace": "not across a reload\n",
    "run": "verify"
   },
   {
-   "name": "ss moves",
-   "find": "return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1]",
-   "replace": "return Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1]",
-   "run": "verify"
-  },
-  {
-   "name": "ss skip",
-   "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1]",
-   "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1]",
-   "run": "verify"
-  },
-  {
-   "name": "ss same",
-   "find": "same(A,B){ return ['c','p','q','a','h'].every(f=>A[f]===B[f]); },",
-   "replace": "same(A,B){ return ['c','p','q','a'].every(f=>A[f]===B[f]); },",
-   "run": "verify"
-  },
-  {
-   "name": "ss sum sq",
-   "find": "const sq=S.c===1 ? `${X}²` : S.c===-1 ? `−${X}²` : `${S.c} × ${X}²`;",
-   "replace": "const sq=S.c===1 ? `${X}²` : S.c===-1 ? `${X}²` : `${S.c} × ${X}²`;",
-   "run": "verify"
-  },
-  {
-   "name": "ss sum lin",
-   "find": "const lin=S.p ? ` ${S.p<0?'−':'+'} ${k===1 ? X : `${k} × ${X}`}` : '';",
-   "replace": "const lin=S.p ? ` + ${k===1 ? X : `${k} × ${X}`}` : '';",
-   "run": "verify"
-  },
-  {
-   "name": "ss sum con",
-   "find": "const con=S.q ? ` ${S.q<0?'−':'+'} ${Math.abs(S.q)}` : '';",
-   "replace": "const con=S.q ? ` + ${Math.abs(S.q)}` : '';",
-   "run": "verify"
-  },
-  {
-   "name": "ss line3 rev",
-   "find": "const r3=S.slip==='rev' ? `f(${A}) − f(${B}) = ${neg(v.Fa)} − ${P.pn(v.Fb)}`",
-   "replace": "const r3=S.slip==='rev' ? `f(${B}) − f(${A}) = ${neg(v.Fa)} − ${P.pn(v.Fb)}`",
-   "run": "verify"
-  },
-  {
-   "name": "ss line4 runB",
-   "find": "`rise ÷ run = ${neg(v.rise)} ÷ ${P.pn(S.slip==='runB' ? v.B : S.h)}`",
-   "replace": "`rise ÷ run = ${neg(v.rise)} ÷ ${P.pn(S.h)}`",
-   "run": "verify"
-  },
-  {
-   "name": "ss line2",
-   "find": "`a + h = ${A} + ${P.pn(S.h)} = ${B}, and f(${B}) = ${this.sum(S,v.B)} = ${neg(v.Fb)}`",
-   "replace": "`a + h = ${A} + ${neg(S.h)} = ${B}, and f(${B}) = ${this.sum(S,v.B)} = ${neg(v.Fb)}`",
-   "run": "verify"
-  },
-  {
-   "name": "ss holds 1",
-   "find": "`Line 1 holds: ${P.pn(S.a)}² is ${P.pn(S.a)} × ${P.pn(S.a)} = ${neg(S.a*S.a)}",
-   "replace": "`Line 1 holds: ${P.pn(S.a)}² is ${P.pn(S.a)} × ${P.pn(S.a)} = ${neg(2*S.a)}",
-   "run": "verify"
-  },
-  {
-   "name": "ss holds 3",
-   "find": "so it is f(${B}) − f(${A}) = ${neg(v.Fb)} − ${P.pn(v.Fa)} = ${neg(v.rise)}, from lines 1 and 2.`",
-   "replace": "so it is f(${B}) − f(${A}) = ${neg(v.Fb)} − ${P.pn(v.Fa)} = ${neg(v.rise)}.`",
-   "run": "verify"
-  },
-  {
-   "name": "ss named sign",
-   "find": "so ${neg(w.Fb)} − ${P.pn(Fa)} is ${neg(w.Fb-Fa)}, not ${neg(w.Fb+Fa)}.`",
-   "replace": "so ${neg(w.Fb)} − ${P.pn(Fa)} is ${neg(w.Fb+Fa)}, not ${neg(w.Fb-Fa)}.`",
-   "run": "verify"
-  },
-  {
-   "name": "ss named run",
-   "find": "`Line 2 is the slip: ${A} + ${P.pn(S.h)} is ${B}, not ${neg(S.a-S.h)}.",
-   "replace": "`Line 2 is the slip: ${A} + ${P.pn(S.h)} is ${B}, not ${neg(S.a+S.h)}.",
-   "run": "verify"
-  },
-  {
-   "name": "ss check",
-   "find": "return `${cc}(2 × ${P.pn(S.a)} + ${P.pn(S.h)})${S.p ? ` ${S.p<0?'−':'+'} ${k}` : ''}`;",
-   "replace": "return `${cc}(2 × ${P.pn(S.a)} + ${P.pn(S.h)})${S.p ? ` + ${k}` : ''}`;",
-   "run": "verify"
-  },
-  {
-   "name": "ss worked rise",
-   "find": "the rise is ${neg(w.rise)}, and the slope is ${neg(w.rise)} ÷ ${P.pn(S.h)} = ${P.fs(w.V)}. Check:",
-   "replace": "the rise is ${neg(w.rise)}, and the slope is ${neg(w.rise)} ÷ ${P.pn(w.B)} = ${P.fs(w.V)}. Check:",
-   "run": "verify"
-  },
-  {
-   "name": "ss banner",
-   "find": "Celebrate.banner('RISE MENDER', this.found+' slips found'",
-   "replace": "Celebrate.banner('RISE MENDER', this.found+' slip found'",
-   "run": "verify"
-  },
-  {
-   "name": "ss firstTry",
-   "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('RISE",
-   "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('RISE",
-   "run": "verify"
-  },
-  {
-   "name": "ss render",
-   "find": "this.last=null;\n    }\n    Slope.render();\n  },\n  miss(){",
-   "replace": "this.last=null;\n    }\n  },\n  miss(){",
-   "run": "verify"
-  },
-  {
-   "name": "ss tab",
-   "find": "this.tab==='rank' ? SlopeRank.html() : SecSlip.html();",
-   "replace": "this.tab==='rank' ? SlopeRank.html() : SlopeRank.html();",
-   "run": "verify"
-  },
-  {
-   "name": "ss shut",
-   "find": "onclick=\"SecSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}${gone?'. Holds':''}\"",
-   "replace": "onclick=\"SecSlip.choose(${i})\" aria-label=\"Line ${i+1}: ${t}\"",
+   "name": "no gain guard",
+   "find": "const n=(this.gain && this.gain[k])||0;",
+   "replace": "const n=this.gain[k]||0;",
    "run": "verify"
   }
  ]
