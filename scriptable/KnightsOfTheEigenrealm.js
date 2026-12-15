@@ -123,6 +123,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .mtx:before{left:0;border-right:0;border-radius:3px 0 0 3px}
 .mtx:after{right:0;border-left:0;border-radius:0 3px 3px 0}
 .vecb{color:var(--gold)}
+.glue{white-space:nowrap}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.1;margin:0 2px}
 .frac span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
 
@@ -11540,6 +11541,19 @@ const Strike = {
 /* ------------------------------- questions -------------------------------- */
 /* A distractor is either a bare string or [text, "the mistake it represents"].
    The tagged ones let the game name the error a player actually made. */
+/* A fraction in brackets is one thing to read, so it never wraps: a narrow
+   screen once broke "(" onto one line and its fraction and ")" onto the next,
+   in a linear approximation riddle. A fraction is glued to a bracket on
+   either side of it, as at the start of an interval [1/4, 9], and only
+   there, so a long riddle still wraps everywhere else. */
+const Glue = {
+  RE: /([(⟨\\[])?(<span class="frac"><span>[^<]*<\\/span><span>[^<]*<\\/span><\\/span>)([)⟩\\]])?/g,
+  brackets(html){
+    return typeof html==='string'
+      ? html.replace(this.RE, (m, o, f, c)=>o||c ? '<span class="glue">'+(o||'')+f+(c||'')+'</span>' : m)
+      : html;
+  },
+};
 function buildQuestion(key, diff){
   const gen = GEN[key];
   const p = gen(diff||1);
@@ -11554,7 +11568,7 @@ function buildQuestion(key, diff){
   while(ch.length<4 && guard++<40){ const x=String(R.i(-25,25)); if(!ch.includes(x)) ch.push(x); }
   delete why[p.a];                      // never explain the right answer as a mistake
   return {
-    key, topic:p.topic, q:p.q, a:p.a, ex:p.ex, why, choices:R.shuffle(ch),
+    key, topic:p.topic, q:Glue.brackets(p.q), a:p.a, ex:p.ex, why, choices:R.shuffle(ch),
     // Optional, and consumed by later work: how hard the topic is to hold in
     // one piece, the ladder it breaks into, its one-card summary, a figure
     // spec, and how the answer may be constructed rather than chosen.

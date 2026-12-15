@@ -51983,6 +51983,42 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* A bracketed fraction never wraps. A narrow screen broke "(" onto one line
+   and "4/5)" onto the next in a linear approximation riddle. Here every
+   riddle's bracketed fractions, across every topic and level, sit inside one
+   glued span, no bare "(" is left before a fraction, nothing else in the
+   riddle changes, and the glue holds the line together. */
+const glueNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0, glued = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('glue', key, msg); };
+  const FR = '<span class="frac"><span>[^<]*</span><span>[^<]*</span></span>';
+  const bare = new RegExp('(^|[^>])[(⟨\\[]' + FR), bareClose = new RegExp(FR + '[)⟩\\]]');
+  const strip = t => String(t).replace(/<span class="glue">([\s\S]*?<\/span><\/span>[)⟩\]])<\/span>/g, '$1');
+  for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i < 6; i++) {
+    let q; try { q = buildQuestion(key, d); } catch (e) { continue; }
+    if (typeof q.q !== 'string') continue;
+    const n = (q.q.match(/<span class="glue">/g) || []).length; glued += n;
+    W(!bare.test(q.q.replace(/<span class="glue">[(⟨\[]/g, '')), 'bare ' + key, `${key} leaves a bracket bare before a fraction: ${q.q.slice(0, 160)}`);
+    W(!bareClose.test(q.q.replace(/<span class="glue">[(⟨\[]?<span class="frac">(?:<span>[^<]*<\/span>){2}<\/span>[)⟩\]]?<\/span>/g, '')), 'close ' + key, `${key} leaves a fraction bare before its closing bracket: ${q.q.slice(0, 160)}`);
+    W(!/<span class="glue"><span class="glue">/.test(q.q), 'twice ' + key, `${key} glues a fraction twice`);
+  }
+  const gi = html.indexOf('const Glue = {'), g = new Function(html.slice(gi, html.indexOf('\n};\n', gi) + 4) + 'return Glue;')();
+  const f = '<span class="frac"><span>4</span><span>5</span></span>';
+  W(g.brackets('estimate √(' + f + ')') === 'estimate √<span class="glue">(' + f + ')</span>', 'paren', 'a fraction in round brackets is not glued');
+  W(g.brackets('v = ⟨' + f + ')') === 'v = <span class="glue">⟨' + f + ')</span>', 'angle', 'a fraction in an angle bracket is not glued');
+  W(g.brackets('x = ' + f + ' and (2)') === 'x = ' + f + ' and (2)', 'alone', 'an unbracketed fraction or a bracketed number is glued');
+  W(g.brackets('on [' + f + ', 9]') === 'on <span class="glue">[' + f + '</span>, 9]', 'open', 'a fraction opening an interval is not glued to its bracket');
+  W(g.brackets('on [2, ' + f + ']') === 'on [2, <span class="glue">' + f + ']</span>', 'close', 'a fraction closing an interval is not glued to its bracket');
+  W(g.brackets(strip(g.brackets('(' + f + ') + (' + f + ')'))) === g.brackets('(' + f + ') + (' + f + ')'), 'twice', 'two bracketed fractions are not each glued');
+  W(g.brackets(undefined) === undefined && g.brackets(3) === 3, 'type', 'a riddle that is not a string is changed');
+  W(html.includes('key, topic:p.topic, q:Glue.brackets(p.q), a:p.a,'), 'used', 'questions are not glued as they are built');
+  W(html.includes('.glue{white-space:nowrap}'), 'css', 'the glue does not hold the line together');
+  W(glued > 15, 'reached', `only ${glued} bracketed fractions were met, too few to trust`);
+  return { checks, glued };
+})();
+console.log(`  bracketed fractions      ${pad(glueNotes.glued.toLocaleString(), 10)}  (bracketed fractions glued so a narrow screen never breaks "(" from its fraction, in ${glueNotes.checks.toLocaleString()} checks across every topic and level)`);
+
 /* Two more fixes from playing the live game. A beaten foe showed "⚡ WIND-UP"
    on its name tag at 0 health, because the killing blow still counted a turn
    of its wind-up; and the line under the foe read "Measured strike ×1.0" on a

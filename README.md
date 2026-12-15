@@ -4878,6 +4878,10 @@ topic met ahead of the campaign, in the Deep or a drill, is no longer offered
 under a realm that never asks it, as Cramer's rule once was under the Vale of
 Vectors.
 
+A fraction in brackets never wraps: a narrow screen once broke "(" onto one
+line and its fraction onto the next. Every riddle's bracketed fractions are
+glued as the riddle is built, and the rest of a long riddle still wraps.
+
 ---
 
 ## Project layout
