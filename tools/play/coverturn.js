@@ -44,7 +44,7 @@ module.exports = {
     await t.tap('tomeCover');
     t.eq('the cover-up workshop opens', await t.screen(), 's-cover');
     await t.tapText(/A or B\?/);
-    t.eq('A or B is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('A or B is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('covering up by hand steps aside', away);
 

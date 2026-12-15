@@ -6304,7 +6304,7 @@ const fallBestNotes = (() => {
   // the fall reads the best before the run is cleared and puts it under the haul; the bank toast says a new best
   const died = pick('died(){');
   want(died.includes('const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();'), 'read', 'the fall does not read the best before the run is cleared');
-  want(died.includes("        </div>\n        ${best}\n        <hr>"), 'placed', 'the comparison is not under the haul');
+  want(died.includes("        </div>\n        ${best}\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>"), 'placed', 'the comparison is not under the haul');
   want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
   want(!/recordBest/.test(died), 'no record', 'a fall records a best');
   const leave = pick('leave(midFight){');
@@ -9308,7 +9308,7 @@ const arenaSlipNotes = (() => {
   const Battle = { fell: () => fell.slice(), closeCall: () => null, closeHtml: () => '' };
   const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
   const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
-  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '' });
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '', ledgerHtml: () => '' });
   const keys = Object.keys(TOPIC_LABEL);
   const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
   for (let i = 0; i < keys.length; i++) {
@@ -9343,12 +9343,14 @@ const deepSlipNotes = (() => {
   const body = { innerHTML: '' };
   let fell = [];
   const g = { gold: 0, hp: 5, maxHp: 100 };
+  const Bd = { fell: () => fell.slice(), closeCall: () => null, closeHtml: (c, nm, n) => (c ? `<div id="fellClose">${c.hp}/${c.max} ${nm} ${n}</div>` : '') };
   const D = new Function('Arena', 'Battle', 'FellRule', 'Game', 'Passage', 'Crucible', 'UI', 'document', 'return {' + src + '};')(
-    Arena, { fell: () => fell.slice() }, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
+    Arena, Bd, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
     { s: g, maxHp: () => 100, save() {} }, { salvage: () => 0 }, { relight() {} }, { go() {} }, { getElementById: () => body });
   D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
   D.fallBest = () => '';
   D.clearRun = () => {};
+  D.taughtHtml = () => ''; D.cleanBestHtml = () => '';
   const end = f => { fell = f; D.run = { unbanked: { gold: 30 }, depth: 4, setting: 'deep', cargo: 0 }; D.cur = { spec: { foe: { nm: 'Foe' } } }; D.died(); return body.innerHTML; };
   const said = h => ((h.match(/id="deepDrill"[^>]*>([^<]*)</) || [])[1] || null);
   const keys = Object.keys(TOPIC_LABEL);
@@ -9362,6 +9364,48 @@ const deepSlipNotes = (() => {
     want(one.indexOf('id="fellRule"') < again && one.indexOf('id="deepDrill"') > again && one.indexOf('id="deepDrill"') < one.indexOf('id="fallWays"'), 'order ' + k, 'out of place');
     want((one.match(/id="deepDrill"/g) || []).length === 1 && !one.includes('arenaDrill') && one.includes(`Train.startPool('fell')`), 'own id ' + k, 'the drill is not its own or not of what slipped');
   }
+  // how close the foe that ended the descent came to falling, said under the line that names it, with the blows it was from going down
+  { const g0 = globalThis.Blows, asked = []; globalThis.Blows = { left: B => { asked.push(B); return 3; } };
+    Bd.closeCall = () => ({ hp: 12, max: 90, share: .13, near: true }); const h = end([]);
+    want(h.includes('<div id="fellClose">12/90 Foe 3</div>') && asked[0] === Bd && h.indexOf('id="fellClose"') > h.indexOf('ends your descent at depth 4') && h.indexOf('id="fellClose"') < h.indexOf('<hr>'), 'close', 'a fall in the Deep does not say how close the foe came');
+    Bd.closeCall = () => null; asked.length = 0; const n = end([]);
+    want(!n.includes('fellClose') && asked.length === 0, 'close none', 'a foe with nothing left asked its blows');
+    globalThis.Blows = g0; }
+  // what the descent taught: each fight folded in as it ends, the four topics moved most on the fall's card
+  { const t0 = html.indexOf('\n  noteTaught(L){', ds), t1 = html.indexOf('\n  died(){', ds);
+    want(t0 > ds && t1 > t0, 'taught found', 'the descent keeps no record of what it taught');
+    const T = new Function('TOPIC_LABEL', 'return {' + html.slice(t0, t1) + '};')({ a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });
+    T.noteTaught({}); want(T.taughtHtml() === '', 'taught none', 'a descent that moved nothing says it did');
+    T.noteTaught({ a: { from: .4, to: .5 }, b: { from: .6, to: .5 }, zz: { from: .1, to: .9 } }); T.noteTaught({ a: { from: .5, to: .62 }, c: { from: .3, to: .3 } }); T.noteTaught(undefined);
+    want(JSON.stringify(T.taught) === JSON.stringify({ a: { from: .4, to: .62 }, b: { from: .6, to: .5 }, c: { from: .3, to: .3 } }), 'taught folded', JSON.stringify(T.taught));
+    want(T.taughtHtml() === '<div id="deepTaught" class="small" style="margin-top:6px">📚 This descent moved: <span data-k="a" style="color:var(--green)">Alpha 40% → 62%</span>, <span data-k="b" style="color:var(--red)">Beta 60% → 50%</span></div>', 'taught said', T.taughtHtml());
+    T.taught = { a: { from: .1, to: .2 }, b: { from: .5, to: .9 }, c: { from: .8, to: .5 }, d: { from: .2, to: .25 }, e: { from: .3, to: .6 } };
+    const h4 = T.taughtHtml(); want((h4.match(/data-k="/g) || []).length === 4 && h4.indexOf('data-k="b"') < h4.indexOf('data-k="c"') && h4.indexOf('data-k="c"') < h4.indexOf('data-k="e"') && !h4.includes('data-k="d"'), 'taught four most', h4);
+    T.taught = { a: { from: .401, to: .404 } }; want(T.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
+    T.taught = undefined; want(T.taughtHtml() === '', 'taught no descent', 'no record named'); T.noteTaught({ a: { from: .2, to: .3 } }); want(T.taught.a.to === .3, 'taught from nothing', 'a fight with no descent record yet breaks');
+    want(html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(true, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }") && html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(false, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }") && html.split('Dungeon.noteTaught(').length === 3, 'taught noted', 'a Deep fight is not folded into the descent');
+    want(html.includes("unbanked:{ gold:stake, xp:0 } };\n    this.taught = {};"), 'taught fresh', 'a descent starts with the last one\'s record');
+    want(src.includes('        ${best}\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught');
+    // walking out says it too: the toast names the one topic moved most, a cleared descent's card names the four
+    T.taught = {}; want(T.taughtLine() === '', 'line none', 'a walk-out that moved nothing names a topic');
+    T.taught = { a: { from: .4, to: .45 }, b: { from: .7, to: .5 }, c: { from: .3, to: .3 } }; want(T.taughtLine() === ' 📚 Beta 70% → 50%.', 'line biggest', T.taughtLine());
+    T.taught = undefined; want(T.taughtLine() === '', 'line no descent', 'no record named');
+    const lv0 = html.indexOf('\n  leave(midFight){', ds), lv1 = html.indexOf('\n  noteTaught(L){', lv0), lv = html.slice(lv0, lv1);
+    want(lv0 > 0 && lv.includes("    const u=this.run.unbanked;\n    if(midFight) this.noteTaught(Battle.learned);") && lv.split('noteTaught(').length === 2, 'fled noted', 'a fight fled is not folded into what the descent taught');
+    want(lv.includes("+${ground} gold for new ground.`:''}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
+    const fr0 = html.indexOf('\n  finishRun(outcome){', ds), fr = html.slice(fr0, html.indexOf('\n  fork(outcome){', fr0));
+    want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught');
+    // a clean stretch: fights in a row with every answer right, named on the fork from two and at the end as the longest
+    T.clean = undefined; T.cleanBest = undefined; want(T.cleanLine() === '' && T.cleanBestHtml() === '', 'clean none', 'a descent with no fight names a stretch');
+    T.noteClean(true, 0); want(T.clean === 1 && T.cleanLine() === '' && T.cleanBestHtml() === '', 'clean one', 'one clean fight is named a stretch');
+    T.noteClean(true, 0); want(T.cleanLine() === '<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ 2 fights running with every answer right</div>', 'clean two', T.cleanLine());
+    T.noteClean(true, 0); T.noteClean(true, 1); want(T.clean === 0 && T.cleanLine() === '' && T.cleanBest === 3, 'clean missed', 'a fight with a miss does not end the stretch, or forgets the longest');
+    T.noteClean(true, 0); T.noteClean(true, 0); want(T.clean === 2 && T.cleanBest === 3, 'clean best kept', 'a shorter stretch overwrites the longest');
+    T.noteClean(false, 0); want(T.clean === 0 && T.cleanBest === 3, 'clean fall', 'a fight lost keeps the stretch');
+    want(T.cleanBestHtml() === '<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: 3 fights running with every answer right</div>', 'clean best said', T.cleanBestHtml());
+    want(html.includes("    this.taught = {};   // and nothing taught yet this descent\n    this.clean = 0; this.cleanBest = 0;") && html.includes("unbanked:{ gold:r.gold||0, xp:r.xp||0 } };\n    this.clean = 0; this.cleanBest = 0;"), 'clean fresh', 'a descent starts with the last one\'s stretch');
+    const fk0 = html.indexOf('\n  fork(outcome){', ds), fk = html.slice(fk0, html.indexOf('\n  foresightBlock(){', fk0));
+    want(fk0 > 0 && fk.includes('${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>'), 'clean on fork', 'the fork does not name a clean stretch'); }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id
@@ -9414,7 +9458,7 @@ const bankMarkNotes = (() => {
     if (d > 0) want(!!said !== (D.bankGround() > 0) || (!best && !said), 'one voice ' + key, `${said} / ${D.bankGround()}`);
   }
   D.run = null; want(D.markLine('Depth') === '', 'no run', 'a mark with no run');
-  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
+  want(html.includes("this haul is <b>at risk</b> ${w.risk}</div>\n        ${this.markLine(w.unit)}\n        ${this.cleanLine()}\n      </div>"), 'drawn', 'the cleared room does not say the mark');
   return checks;
 })();
 /* Find the question. For every topic with a rule, many draws: its rule and
@@ -9728,7 +9772,7 @@ const arenaBoonNotes = (() => {
   const bs = html.indexOf('\nconst BOONS = ['), be = html.indexOf('\n];\n', bs);
   const ks = html.indexOf('\nconst ArenaBoon = {'), ke = html.indexOf('\n};\n', ks);
   want(bs > 0 && be > bs && ks > be && ke > ks, 'found', 'the boons or ArenaBoon are missing');
-  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0 };
+  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0, roadTopic: () => null };
   const Rk = { gold: false, at: 0, chance(p) { Rk.p = p; return Rk.gold; }, pick: a => a[Rk.at % a.length] };
   const K = new Function('Game', 'Arena', 'R', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar, Rk);
   const { BOONS, ArenaBoon } = K;
@@ -9977,7 +10021,7 @@ const arenaBoonNotes = (() => {
       const cs = As.indexOf('cleared(foe){');
       want(As.includes('    const roadX=this.roadPay(this.wave);') && As.includes('const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);') && As.indexOf('const roadX=this.roadPay(this.wave);', cs) < As.indexOf('Game.s.gold += gold', cs), 'road gold', 'the road does not pay on the wave');
       want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
-      want(As.includes('this.stake=null; this.road=null; this.taught={};'), 'road fresh run', 'a road outlives its run');
+      want(As.includes('this.stake=null; this.road=null; this.taught={}; this.ledger={};'), 'road fresh run', 'a road outlives its run');
       want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
     // the rule after a slip in a wave: the same folded rule a won fight gives, off the wave's own record
     { const As = html.slice(as, ae); let got = null;
@@ -10013,6 +10057,35 @@ const arenaBoonNotes = (() => {
       Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
       want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
       want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // what the boons did: Leech's healing, Lore's doubled strikes and Tuition's gold, counted through the run
+    { const keepL = Ar.ledger, keepM = Ar.mods, hp = g.s.hp, mx = g.s.maxHp, gold = g.s.gold, ke = Ar.earned, had = globalThis.Mastery;
+      Ar.ledger = {}; g.s.maxHp = 100; g.s.hp = 50; Ar.mods = { leech: .03, tuition: 8, lore: true, loreX: 0 };
+      ArenaBoon.heal({ mode: 'arena' }); g.s.hp = 99; ArenaBoon.heal({ mode: 'arena' }); g.s.hp = 100; ArenaBoon.heal({ mode: 'arena' });
+      globalThis.Mastery = { eff: () => .2 }; ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } }); ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } });
+      globalThis.Mastery = { eff: () => .9 }; ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } });
+      const Bl = { lore: { key: 'a', live: true }, cur: { key: 'a' } }; ArenaBoon.loreBonus(Bl); ArenaBoon.loreBonus(Bl);
+      want(JSON.stringify(Ar.ledger) === JSON.stringify({ leech: 4, tuition: 16, lore: 1 }), 'ledger counted', JSON.stringify(Ar.ledger));
+      want(ArenaBoon.ledgerHtml(Ar.ledger) === '<div id="arenaLedger" class="small">📒 What the boons did: 🦇 Leech healed 4 · 📖 Lore struck double once · 🎓 Tuition paid 16 gold</div>', 'ledger said', ArenaBoon.ledgerHtml(Ar.ledger));
+      want(ArenaBoon.ledgerHtml({ lore: 3 }) === '<div id="arenaLedger" class="small">📒 What the boons did: 📖 Lore struck double 3 times</div>' && ArenaBoon.ledgerHtml({}) === '' && ArenaBoon.ledgerHtml(undefined) === '' && ArenaBoon.ledgerHtml({ leech: 0, tuition: 0 }) === '', 'ledger quiet', ArenaBoon.ledgerHtml({ lore: 3 }));
+      Ar.ledger = undefined; ArenaBoon.tally('lore', 1); ArenaBoon.tally('leech', 0); want(JSON.stringify(Ar.ledger) === '{"lore":1}', 'ledger from nothing', JSON.stringify(Ar.ledger));
+      Ar.ledger = keepL; Ar.mods = keepM; g.s.hp = hp; g.s.maxHp = mx; g.s.gold = gold; Ar.earned = ke; globalThis.Mastery = had; }
+    // what Lore and Tuition would do for you, said on their buttons
+    { const hadM = globalThis.Mastery, hadT = globalThis.TOPIC_LABEL, rt = Ar.roadTopic, rl = Ar.realm;
+      globalThis.TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' }; const eff = { a: .2, b: .5, c: .49 }; globalThis.Mastery = { eff: k => eff[k] };
+      const Bn = n => BOONS.find(b => b.nm === n), lo = Bn('Lore'), tu = Bn('Tuition');
+      Ar.roadTopic = () => 'b'; Ar.realm = { pool: ['a', 'b', 'c', 'zz'] };
+      want(ArenaBoon.forText(lo) === '📖 it would open each wave on Beta', 'for lore', ArenaBoon.forText(lo));
+      want(ArenaBoon.forText(tu) === "🎓 2 of this Arena's 3 topics are under half for you", 'for tuition', ArenaBoon.forText(tu));
+      eff.a = .9; eff.c = .6; want(ArenaBoon.forText(tu) === "🎓 none of this Arena's topics is under half for you", 'for tuition none', ArenaBoon.forText(tu));
+      Ar.roadTopic = () => null; want(ArenaBoon.forText(lo) === '', 'for lore unknown', 'Lore names a topic before two are met');
+      Ar.realm = null; want(ArenaBoon.forText(tu) === '', 'for tuition no realm', ArenaBoon.forText(tu));
+      { const c0 = Ar.carry, w0 = Ar.wave; Ar.carry = 6; Ar.wave = 4; want(ArenaBoon.forText(Bn('Momentum')) === '🌊 your streak of 6 would carry into wave 5', 'for momentum', ArenaBoon.forText(Bn('Momentum')));
+        Ar.carry = 1; want(ArenaBoon.forText(Bn('Momentum')) === '', 'for momentum short', 'a streak of one said to carry');
+        Ar.carry = 2; Ar.wave = undefined; want(ArenaBoon.forText(Bn('Momentum')) === '🌊 your streak of 2 would carry into wave 1', 'for momentum edge', ArenaBoon.forText(Bn('Momentum'))); Ar.carry = c0; Ar.wave = w0; }
+      want(ArenaBoon.forText(Bn('Whetstone')) === '' && ArenaBoon.forHtml(Bn('Fury')) === '' && ArenaBoon.forText(null) === '', 'for others', 'a boon with nothing of its own says something');
+      Ar.roadTopic = () => 'a'; want(ArenaBoon.forHtml(lo) === '<span class="small arenaFor" style="font-weight:400;color:#9ecbff"><br>📖 it would open each wave on Alpha</span>', 'for drawn', ArenaBoon.forHtml(lo));
+      want(html.includes('${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>'), 'for on button', 'the draft does not say what Lore and Tuition would do');
+      globalThis.Mastery = hadM; globalThis.TOPIC_LABEL = hadT; Ar.roadTopic = rt; Ar.realm = rl; }
     // what the run taught: each wave folded into the run, the four topics that moved most on the end card
     { const As = html.slice(as, ae), Bt = { learned: null };
       const Q = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });
@@ -10025,9 +10098,25 @@ const arenaBoonNotes = (() => {
       want((Q.taughtHtml().match(/data-k="/g) || []).length === 4 && Q.taughtHtml().indexOf('data-k="b"') < Q.taughtHtml().indexOf('data-k="c"') && Q.taughtHtml().indexOf('data-k="c"') < Q.taughtHtml().indexOf('data-k="e"') && !Q.taughtHtml().includes('data-k="d"'), 'taught four most', Q.taughtHtml());
       Q.taught = { a: { from: .401, to: .404 } }; want(Q.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
       Q.taught = undefined; want(Q.taughtHtml() === '', 'taught no run', 'a run with no record named');
+      // what the run lost: the topics left lower than the run found them, the furthest fallen first, as a drill beside the last wave's
+      Q.taught = { a: { from: .6, to: .55 }, b: { from: .7, to: .4 }, c: { from: .3, to: .5 }, zz: { from: .9, to: .1 }, d: { from: .401, to: .399 } };
+      want(Q.runLost().join() === 'b,a', 'lost order', Q.runLost().join());
+      want(Q.runDrillHtml([]) === `<button class="btn" id="arenaRunDrill" onclick="UI.go('s-train');Train.startPool('arenaRun')">📉 Drill what the run lost · 2 topics</button>`, 'lost drill', Q.runDrillHtml([]));
+      want(Q.runDrillHtml(['b', 'a', 'c']) === '' && Q.runDrillHtml(['b']) !== '', 'lost beyond last wave', 'the run drill repeats the last wave\'s');
+      Q.taught = { b: { from: .7, to: .4 } }; want(Q.runDrillHtml(['a']).includes('· Beta</button>'), 'lost one', Q.runDrillHtml(['a']));
+      Q.taught = { c: { from: .3, to: .5 } }; want(Q.runLost().length === 0 && Q.runDrillHtml([]) === '', 'lost none', 'a run that lost nothing offers a drill');
+      Q.taught = undefined; want(Q.runLost().length === 0, 'lost no run', 'a run with no record lost something');
+      // the way back in names the wave to beat, from the best as it stands
+      { const G = { s: { arenaBest: 7 } }, W = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')(G, Bt, {});
+        want(W.againTag() === ' · 🏅 clear wave 8 for a new best', 'again tag', W.againTag());
+        G.s.arenaBest = 0; want(W.againTag() === '', 'again none', 'a first run names a best to beat');
+        G.s = undefined; want(W.againTag() === '', 'again no save', 'no save names a best');
+        want(As.includes('<button class="btn gold" id="arenaAgain" onclick="Arena.start()">↻ Enter again${this.againTag()}</button>'), 'again on button', 'the way back in does not name the wave to beat'); }
+      want(As.includes('      ${this.drillHtml(fell)}\n      ${this.runDrillHtml(fell)}\n') && As.split('runDrillHtml(').length === 3, 'lost on end card', 'the end card does not offer what the run lost');
+      want(html.includes("    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }\n"), 'lost pool', 'the Training Grounds do not drill what the run lost');
       { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }
       want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
-      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
+      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${ArenaBoon.ledgerHtml(this.ledger)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
     // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
     { const As = html.slice(as, ae); let top = 'b';
       const FR = { of: k => (k === 'b' ? { rule: 'Rule B', eg: 'Eg B' } : k === 'c' ? { rule: 'Rule C' } : null) };
@@ -51507,6 +51596,346 @@ const trigSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  waves mended             ${pad(trigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trig integral workshop, every line read back off its button and checked from scratch; ${trigSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the cover-up workshop. Each round deals a fraction
+   (px + q)/((x − r)(x − s)) and works A and the integral of its piece in
+   four lines: the top at the x that covers up A's factor, what is left of
+   the bottom there, A, and ∫ A/(x − r) dx. Every line is read back off its
+   button and checked from scratch here: that it carries the lines before
+   it, that its own sum is right as written, and whether it holds or makes
+   one of the seven named slips. Exactly one line goes wrong, it is the
+   round's slip, and the piece at the end is wrong. Lines that hold are
+   tapped, shut and told why; the slip is found, named and put right, and A
+   is checked against the cleared equation at x = r, and the right piece's
+   slope against A/(x − r). */
+const coverSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Cover = {render(){ env.renders++; }};" +
+    cut('const CovPick = {', 'const Cover = {') +
+    cut('const CoverSlip = {', '/* ---------- A or B? The cover-up workshop') + 'return CoverSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('coverslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="cvsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fs2(f)})` : fs2(f));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const fac = r => (r === 0 ? 'x' : r > 0 ? `x − ${r}` : `x + ${-r}`);
+  const br = r => (r === 0 ? 'x' : `(${fac(r)})`);
+  const poly = (p, q) => `${p === 1 ? '' : p === -1 ? '−' : ng(p)}x` + (q === 0 ? '' : ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}`);
+  const coef = f => (f[1] !== 1 ? `(${fs2(f)})·` : f[0] === 1 ? '' : f[0] === -1 ? '−' : ng(f[0]) + '·');
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const F = s => { const m = s.match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [I(m[1]), m[2] ? +m[2] : 1] : null; };
+  const FAC = s => { if (s === 'x') return 0; const m = s.match(/^x ([−+]) (\d+)$/); return m ? (m[1] === '−' ? +m[2] : -m[2]) : null; };
+  const N = '(\\(−\\d+\\)|\\d+)', V = '(−?\\d+)';
+  const l1 = new RegExp(`^Cover up (x(?: [−+] \\d+)?): put x = ${V} into the top: ${N} × ${N} \\+ ${N} = ${V}$`);
+  const l2 = new RegExp(`^What is left of the bottom, (x(?: [−+] \\d+)?), is ${V} − ${N} = ${V} there$`);
+  const l3 = new RegExp(`^So A = (?:${V} ÷ ${N}|${V} × ${N}) = (−?\\d+(?:/\\d+)?)$`);
+  const l4 = /^So ∫ A\/(x|\(x [−+] \d+\)) dx = (?:\((−?\d+\/\d+)\)·|(−?\d+)·|(−))?ln\|(x(?: [−+] \d+)?)\| \+ C$/;
+  const KIND = ['sign', 'root', 'sub', 'mult', 'flip', 'lnsign', 'drop'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { p, q, r, s } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([p, q, r, s].every(Number.isInteger) && p !== 0 && Math.abs(p) <= 5 && Math.abs(q) <= 6 && r !== 0 && r !== s && Math.abs(r) <= 4 && Math.abs(s) <= 4, key, `the fraction is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['p', 'q', 'r', 's'].some(f => prev[f] !== Q[f]), key, 'the same fraction comes twice in a row'); }
+      prev = Q;
+      // the right working, from scratch: A from the cleared equation, and the piece's slope
+      const T0 = p * r + q, d0 = r - s, A0 = fr(T0, d0), B0 = fr(p * s + q, s - r);
+      want(T0 !== 0, key, 'the top is 0 at x = r, so A is 0 and there is no piece');
+      for (const x of [-4.3, 0.7, 5.9]) { if (Math.abs(x - r) < 1e-9 || Math.abs(x - s) < 1e-9) continue;
+        const f = (p * x + q) / ((x - r) * (x - s)), sum = A0[0] / A0[1] / (x - r) + B0[0] / B0[1] / (x - s);
+        want(Math.abs(f - sum) < 1e-9, key, `A and B do not add back to f at x = ${x}`);
+        const h = 1e-6, G = t => A0[0] / A0[1] * Math.log(Math.abs(t - r)), dG = (G(x + h) - G(x - h)) / (2 * h);
+        want(Math.abs(dG - A0[0] / A0[1] / (x - r)) < 1e-4, key, `the right piece's slope at x = ${x} is not A/(x − r)`); }
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ∫ (${poly(p, q)})/(${br(r)}${br(s)}) dx, split as A/${br(r)} + B/${br(s)}: the A piece 1 `), key, 'the rule and the fraction are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CoverSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('coverslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('coverslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: A's own factor, the x put into the top, and the top there worked as written
+      const x1 = I(a1[2]), T1 = I(a1[6]);
+      want(a1[1] === fac(r) && I(a1[3]) === p && a1[3] === pn(p) && I(a1[4]) === x1 && a1[4] === pn(x1) && I(a1[5]) === q && a1[5] === pn(q) && T1 === p * x1 + q, key, `line 1 does not take the top as written: ${L[0]}`);
+      if (x1 === r) { ok[0] = true; kd[0] = null; } else if (x1 === -r) { ok[0] = false; kd[0] = 'sign'; }
+      else { want(x1 === s, key, `line 1 is neither the cover-up nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'root'; }
+      // line 2: what is left of the bottom at x = r, or taken the wrong way round
+      const d2 = I(a2[4]);
+      want(a2[1] === fac(s) && d2 === I(a2[2]) - I(a2[3]), key, `line 2 gets its own subtraction wrong: ${L[1]}`);
+      if (I(a2[2]) === r && I(a2[3]) === s && a2[3] === pn(s)) { ok[1] = true; kd[1] = null; }
+      else { want(I(a2[2]) === s && I(a2[3]) === r && a2[3] === pn(r), key, `line 2 is neither what is left nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'sub'; }
+      // line 3: A from lines 1 and 2: divided, multiplied, or turned over
+      const A3 = F(a3[5]);
+      if (a3[1] !== undefined) {
+        const u = I(a3[1]), v = I(a3[2]);
+        if (u === T1 && v === d2 && a3[2] === pn(d2)) { ok[2] = true; kd[2] = null; want(A3 && fs2(fr(T1, d2)) === a3[5], key, `line 3 gets its own sum wrong: ${L[2]}`); }
+        else { want(u === d2 && v === T1 && a3[2] === pn(T1) && A3 && fs2(fr(d2, T1)) === a3[5], key, `line 3 is neither A nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'flip'; }
+      } else {
+        want(I(a3[3]) === T1 && I(a3[4]) === d2 && a3[4] === pn(d2) && A3 && fs2(fr(T1 * d2, 1)) === a3[5], key, `line 3's product is off: ${L[2]}`); ok[2] = false; kd[2] = 'mult';
+      }
+      // line 4: the piece, carrying line 3's A in front of the log of A's own factor, or not
+      want(a4[1] === br(r), key, `line 4 does not integrate A's piece: ${L[3]}`);
+      const front = a4[2] ? F(a4[2]) : a4[3] ? F(a4[3]) : a4[4] ? [-1, 1] : [1, 1], lf = FAC(a4[5]);
+      want(!a4[2] || A3[1] !== 1, key, `line 4 brackets a whole A: ${L[3]}`);
+      if (A3 && fs2(front) === fs2(A3) && L[3].includes(`= ${coef(A3)}ln|`)) {
+        if (lf === r) { ok[3] = true; kd[3] = null; } else { want(lf === -r, key, `line 4 is neither the piece nor a named slip: ${L[3]}`); ok[3] = false; kd[3] = 'lnsign'; }
+      } else { want(fs2(front) === '1' && lf === r && fs2(A3) !== '1', key, `line 4 does not carry line 3's A: ${L[3]}`); ok[3] = false; kd[3] = 'drop'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('coverslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!(fs2(front) === fs2(A0) && lf === r), key, 'the piece at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ${fac(r)} is 0 at x = ${ng(r)}, so that x covers it up, and the top there is ${pn(p)} × ${pn(r)} + ${pn(q)} = ${ng(T0)}.`,
+          `Line 2 holds: covering up ${fac(r)} leaves ${fac(s)}, and at x = ${ng(r)} that is ${ng(r)} − ${pn(s)} = ${ng(d0)}.`,
+          `Line 3 holds: cleared of fractions, the equation at x = ${ng(r)} reads top = A × what is left, so A = ${ng(T1)} ÷ ${pn(d2)} = ${fs2(fr(T1, d2))}, from lines 1 and 2.`,
+          `Line 4 holds: the slope of ln|${fac(r)}| is 1/${br(r)}, so A/${br(r)} undoes to A·ln|${fac(r)}|, with A from line 3 in front: ${coef(A3)}ln|${fac(r)}| + C.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CoverSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh fraction after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'COVER MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read();
+      const lead = {
+        sign: `Line 1 is the slip: it puts x = ${ng(-r)} into the top, the sign of ${fac(r)} misread. That factor is 0 at x = ${ng(r)}, so the top there is ${ng(T0)}.`,
+        root: `Line 1 is the slip: it puts x = ${ng(s)} into the top, the root of B's factor. A's own factor is ${fac(r)}, so the top is taken at x = ${ng(r)}: ${ng(T0)}.`,
+        sub: `Line 2 is the slip: it takes the leftover factor the wrong way round. What is left is ${fac(s)}, and at x = ${ng(r)} that is ${ng(r)} − ${pn(s)} = ${ng(d0)}, not ${ng(-d0)}.`,
+        mult: `Line 3 is the slip: it multiplies by what is left instead of dividing. The top is A times what is left, so A = ${ng(T0)} ÷ ${pn(d0)}.`,
+        flip: `Line 3 is the slip: it divides the wrong way round. The top is A times what is left, so A = ${ng(T0)} ÷ ${pn(d0)}, not ${ng(d0)} ÷ ${pn(T0)}.`,
+        lnsign: `Line 4 is the slip: it writes ln|${fac(-r)}|, the sign inside misread. The slope of ln|${fac(r)}| is 1/${br(r)}, so the log keeps ${fac(r)}.`,
+        drop: `Line 4 is the slip: it drops A from in front. ∫ A/${br(r)} dx = A·ln|${fac(r)}| + C, with the A kept.` }[Q.slip];
+      const after = ` Done right, A = ${ng(T0)} ÷ ${pn(d0)} = ${fs2(A0)}, and ∫ A/${br(r)} dx = ${coef(A0)}ln|${fac(r)}| + C. Check: at x = ${ng(r)} the cleared equation reads ${ng(T0)} = A × ${pn(d0)}, and ${pf(A0)} × ${pn(d0)} = ${ng(T0)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.1, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a fraction dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { p: 3, q: 1, r: 1, s: -2, slip: 'sign' }, B = { p: -2, q: 5, r: 2, s: 3, slip: 'drop' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'mult' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same fraction', 'the same fraction can come twice in a row'); }
+  // the guards: a slip that cannot be told from the right working is never dealt
+  want(!S.ok({ p: 2, q: 1, r: 1, s: 0, slip: 'mult' }) && !S.ok({ p: 1, q: 1, r: 1, s: -1, slip: 'drop' }) && !S.ok({ p: 1, q: 2, r: 0, s: 1, slip: 'sign' })
+    && !S.ok({ p: 1, q: -1, r: 1, s: 2, slip: 'sub' }) && !S.ok({ p: 3, q: 1, r: 2, s: -2, slip: 'root' }) && !S.ok({ p: 3, q: 1, r: 2, s: -2, slip: 'sign' }) && S.ok({ p: 3, q: 1, r: 1, s: -2, slip: 'mult' }) && S.ok({ p: 3, q: 1, r: 1, s: -2, slip: 'lnsign' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See A found and its piece integrated in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? CovPick.html() : this.tab==='turn' ? CoverTurn.html() : CoverSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Cover up by hand, pick A, call whether A is bigger than B, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see A found and its piece integrated in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  pieces mended            ${pad(coverSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cover-up workshop, every line read back off its button and checked from scratch; ${coverSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the limit workshop. Each round deals a ratio
+   m(x − a)(x − r)/((x − a)(x − s)), 0/0 at x = a, and works its limit in
+   four lines with one slip in them, every line after it following from it.
+   Every line is read back off its button and checked from scratch: the top
+   and the bottom multiplied back out, what cancelling leaves, and the sum at
+   the x put in, so exactly one line goes wrong and it is the round's slip.
+   The lines that hold are tapped, shut and told why; the slip is found,
+   named and put right, and the right limit is checked by closing in on a
+   from both sides. */
+const limSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Limit = {render(){ env.renders++; }};" +
+    cut('const LimPick = {', '\n/* -------------------- find the slip (limit workshop)') +
+    cut('const LimSlip = {', '\n};\n') + '\n};\nreturn LimSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('limslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="lmsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const fac = r => (r > 0 ? `x − ${r}` : `x + ${-r}`);
+  const mm = m => (m === 1 ? '' : String(m));
+  const term = (n, v, first) => { if (!n) return ''; const k = Math.abs(n), b = (k === 1 && v ? '' : k) + v; return first ? (n < 0 ? '−' : '') + b : (n < 0 ? ' − ' : ' + ') + b; };
+  const poly = ([p, q, r]) => { const A = term(p, 'x²', true), B = term(q, 'x', !A), C = term(r, '', !A && !B); return A + B + C || '0'; };
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const FAC = s => { const m = s.match(/^x ([−+]) (\d+)$/); return m ? (m[1] === '−' ? +m[2] : -m[2]) : null; };
+  const X = 'x [−+] \\d+', T = '\\((−?\\d+) − (\\(−\\d+\\)|\\d+)\\)';
+  const l1 = new RegExp(`^The top is 0 at x = (−?\\d+), so it factors as (\\d*)\\((${X})\\)\\((${X})\\)$`);
+  const l2 = new RegExp(`^The bottom is 0 there too, so it factors as \\((${X})\\)\\((${X})\\)$`);
+  const l3 = new RegExp(`^Cancel \\((${X})\\): away from x = (−?\\d+), the ratio is (.+)$`);
+  const f3 = { right: new RegExp(`^(\\d*)\\((${X})\\)/\\((${X})\\)$`), dropS: new RegExp(`^(\\d*)\\((${X})\\)$`), dropR: new RegExp(`^(\\d+)/\\((${X})\\)$`),
+    flip: new RegExp(`^\\((${X})\\)/(?:\\((\\d+)\\((${X})\\)\\)|\\((${X})\\))$`) };
+  const l4 = /^Put x = (−?\d+) into that: (.+) = (−?\d+(?:\/\d+)?), the limit$/;
+  const f4 = { right: new RegExp(`^(?:(\\d+) × )?${T} ÷ ${T}$`), dropS: new RegExp(`^(?:(\\d+) × )?${T}$`), dropR: new RegExp(`^(\\d+) ÷ ${T}$`),
+    flip: new RegExp(`^${T} ÷ (?:${T}|\\((\\d+) × ${T}\\))$`) };
+  const KIND = ['signR', 'signS', 'dropS', 'dropR', 'flip', 'zeroIn', 'sub'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 6271; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { m, a, r, s } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([m, a, r, s].every(Number.isInteger) && [1, 2, 3].includes(m) && a !== 0 && r !== 0 && s !== 0 && r !== a && r !== s && s !== a && Math.abs(a) <= 4 && Math.abs(r) <= 5 && Math.abs(s) <= 4, key, `the ratio is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['m', 'a', 'r', 's'].some(f => prev[f] !== Q[f]), key, 'the same ratio comes twice in a row'); }
+      prev = Q;
+      // the right limit, from scratch: the ratio itself closed in on from both sides
+      const top = [m, -m * (a + r), m * a * r], bot = [1, -(a + s), a * s], at = (P, x) => P[0] * x * x + P[1] * x + P[2];
+      const W0 = fr(m * (a - r), a - s), wv = W0[0] / W0[1];
+      want(at(top, a) === 0 && at(bot, a) === 0, key, 'the ratio is not 0/0 at x = a');
+      for (const h of [1e-6, -1e-6]) want(Math.abs(at(top, a + h) / at(bot, a + h) - wv) < 1e-4 * Math.max(1, Math.abs(wv)), key, `closing in on a from ${h > 0 ? 'the right' : 'the left'} does not head for ${fs2(W0)}`);
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` The limit of (${poly(top)})/(${poly(bot)}) as x closes in on ${ng(a)} 1 `), key, 'the rule and the ratio are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="LimSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('limslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('limslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the top factored, multiplied back out, or a factor's sign misread
+      const R1 = FAC(a1[4]);
+      want(I(a1[1]) === a && a1[2] === mm(m) && a1[3] === fac(a) && R1 !== null, key, `line 1 does not factor the top at x = a: ${L[0]}`);
+      if (poly([m, -m * (a + R1), m * a * R1]) === poly(top)) { ok[0] = true; kd[0] = null; want(R1 === r, key, `line 1 multiplies out but is not the dealt top: ${L[0]}`); }
+      else { want(R1 === -r, key, `line 1 is neither the top nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'signR'; }
+      // line 2: the bottom factored, or its other factor's sign misread
+      const D2 = FAC(a2[2]);
+      want(a2[1] === fac(a) && D2 !== null, key, `line 2 does not factor the bottom at x = a: ${L[1]}`);
+      if (poly([1, -(a + D2), a * D2]) === poly(bot)) { ok[1] = true; kd[1] = null; }
+      else { want(D2 === -s, key, `line 2 is neither the bottom nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'signS'; }
+      // line 3: x − a cancelled from lines 1 and 2, leaving the rest, or not
+      want(a3[1] === fac(a) && I(a3[2]) === a, key, `line 3 does not cancel the shared factor: ${L[2]}`);
+      // over a plain (x − p)/(x − q) the right form and the flipped one read alike, so the roots say which it is
+      const parts = (F3, b3) => [F3 === 'right' || F3 === 'dropS' ? [b3[1] ? +b3[1] : 1, FAC(b3[2])] : F3 === 'dropR' ? [+b3[1], null] : [b3[2] ? +b3[2] : 1, FAC(b3[3] || b3[4])],
+        F3 === 'right' ? FAC(b3[3]) : F3 === 'dropR' ? FAC(b3[2]) : F3 === 'flip' ? FAC(b3[1]) : null];
+      let g = Object.keys(f3).map(f => [f, a3[3].match(f3[f])]).filter(x => x[1]);
+      if (g.length > 1) g = g.filter(([F3, b3]) => { const [n, d] = parts(F3, b3); return n[1] === R1 && d === D2; });
+      if (g.length !== 1) { fail('limslip', key, `line 3 leaves no one form: ${L[2]}`); continue; }
+      const [F3, b3] = g[0], [n3, d3] = parts(F3, b3);
+      want(n3[0] === m && (F3 === 'dropR' || n3[1] === R1) && (F3 === 'dropS' || d3 === D2) && (F3 !== 'right' || !b3[1] === (m === 1)) && (F3 !== 'flip' || !b3[2] === (m === 1)), key, `line 3 does not carry lines 1 and 2: ${L[2]}`);
+      ok[2] = F3 === 'right'; kd[2] = ok[2] ? null : F3;
+      // line 4: x put into what line 3 left, each subtraction worked as shown
+      const x4 = I(a4[1]), b4 = a4[2].match(f4[F3]);
+      if (!b4) { fail('limslip', key, `line 4 does not work out line 3's form: ${L[3]}`); continue; }
+      const pair = (u, v) => [I(u), I(v), v === pn(I(v))];
+      let M4 = 1, tp = null, bp = null;
+      if (F3 === 'right') { M4 = b4[1] ? +b4[1] : 1; tp = pair(b4[2], b4[3]); bp = pair(b4[4], b4[5]); }
+      else if (F3 === 'dropS') { M4 = b4[1] ? +b4[1] : 1; tp = pair(b4[2], b4[3]); }
+      else if (F3 === 'dropR') { M4 = +b4[1]; bp = pair(b4[2], b4[3]); }
+      else { bp = pair(b4[1], b4[2]); if (b4[3] !== undefined) tp = pair(b4[3], b4[4]); else { M4 = +b4[5]; tp = pair(b4[6], b4[7]); } }
+      want(M4 === m && (F3 === 'dropR' || !b4[1] === (m === 1) || F3 === 'flip') && (F3 !== 'flip' || (b4[3] !== undefined) === (m === 1)), key, `line 4 drops or changes the number in front: ${L[3]}`);
+      want((!tp || tp[2]) && (!bp || bp[2]), key, `line 4 writes a negative unbracketed: ${L[3]}`);
+      const tv = tp ? tp[0] - tp[1] : null, bv = bp ? bp[0] - bp[1] : null;
+      const V4 = F3 === 'right' ? fr(m * tv, bv) : F3 === 'dropS' ? fr(m * tv, 1) : F3 === 'dropR' ? fr(m, bv) : fr(bv, m * tv);
+      want(fs2(V4) === a4[3], key, `line 4 gets its own sum wrong: ${L[3]}`);
+      want(!bp || (bp[0] === x4 && bp[1] === D2), key, `line 4 does not take the bottom at its own x: ${L[3]}`);
+      let sub = false;
+      if (tp) { if (tp[0] === x4 && tp[1] === R1) sub = false; else { want(tp[0] === R1 && tp[1] === x4, key, `line 4 does not take the top at its own x: ${L[3]}`); sub = true; } }
+      if (x4 === a && !sub) { ok[3] = true; kd[3] = null; }
+      else if (x4 === 0 && !sub) { ok[3] = false; kd[3] = 'zeroIn'; }
+      else { want(x4 === a && sub, key, `line 4 is neither the limit nor a named slip: ${L[3]}`); ok[3] = false; kd[3] = 'sub'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('limslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(fs2(V4) !== fs2(W0), key, 'the limit at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      const left = a3[3], sum4 = a4[2];
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: multiply ${mm(m)}(${fac(a)})(${fac(r)}) out and it is ${poly(top)}, the top as written.`,
+          `Line 2 holds: multiply (${fac(a)})(${fac(s)}) out and it is ${poly(bot)}, the bottom as written.`,
+          `Line 3 holds: (${fac(a)}) is the one factor the top and the bottom share, so cancelling it leaves the top's other factors over the bottom's: ${left}, from lines 1 and 2.`,
+          `Line 4 holds: what is left is joined up at x = ${ng(a)}, so the limit is its value there: ${sum4} = ${a4[3]}, from line 3.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="LimSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh ratio after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'HOLE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read(), MT = t => (m === 1 ? t : `${m} × ${t}`), rt = `${mm(m)}(${fac(r)})/(${fac(s)})`;
+      const lead = {
+        signR: `Line 1 is the slip: it writes the top's other factor as (${fac(-r)}), the sign misread. Multiplied out, that is not the top; the top is 0 at x = ${ng(r)}, so the factor is (${fac(r)}).`,
+        signS: `Line 2 is the slip: it writes the bottom's other factor as (${fac(-s)}), the sign misread. Multiplied out, that is not the bottom; the bottom is 0 at x = ${ng(s)}, so the factor is (${fac(s)}).`,
+        dropS: `Line 3 is the slip: it cancels (${fac(a)}) and then drops the (${fac(s)}) left on the bottom. Cancelling takes away only the factor the top and the bottom share.`,
+        dropR: `Line 3 is the slip: it cancels (${fac(a)}) and then drops the (${fac(r)}) left on the top. Cancelling takes away only the factor the top and the bottom share.`,
+        flip: `Line 3 is the slip: it turns what is left upside down. Cancelling (${fac(a)}) leaves the top's other factor on top and the bottom's below: ${rt}.`,
+        zeroIn: `Line 4 is the slip: it puts x = 0 in, where the limit asks about x closing in on ${ng(a)}.`,
+        sub: `Line 4 is the slip: it takes the top's subtraction the wrong way round. The factor is ${fac(r)}, so at x = ${ng(a)} it is ${ng(a)} − ${pn(r)} = ${ng(a - r)}, not ${ng(r - a)}.` }[Q.slip];
+      const after = ` Done right, the ratio is ${rt} away from x = ${ng(a)}, and the limit is ${MT(`(${ng(a)} − ${pn(r)})`)} ÷ (${ng(a)} − ${pn(s)}) = ${fs2(W0)}. Check: at x = ${ng(a)}, (${fac(s)}) is ${ng(a - s)} and ${mm(m)}(${fac(r)}) is ${ng(m * (a - r))}, and ${fs2(W0)} × ${pn(a - s)} = ${ng(m * (a - r))}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.1, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a ratio dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'signR' }, B = { hole: true, m: 2, a: -1, r: 3, s: 2, slip: 'sub' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'flip' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same ratio', 'the same ratio can come twice in a row'); }
+  // the guards: a slip that cannot be told from the right working, or would cancel itself, is never dealt
+  want(!S.ok({ hole: true, m: 1, a: 2, r: 0, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: 0, slip: 'signS' }) && !S.ok({ hole: true, m: 1, a: 0, r: 3, s: -1, slip: 'zeroIn' })
+    && !S.ok({ hole: true, m: 1, a: 2, r: -2, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 1, s: -1, slip: 'signR' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: -2, slip: 'signS' }) && !S.ok({ hole: true, m: 1, a: 2, r: 3, s: -3, slip: 'signS' })
+    && S.ok({ hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'signR' }) && S.ok({ hole: true, m: 1, a: 2, r: 4, s: -1, slip: 'flip' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See a 0/0 limit worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? LimPick.html() : this.tab==='read' ? GapRead.html() : LimSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Close in by hand, pick the limit, read the graph, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a 0/0 limit worked in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
 /* Find the slip in the Taylor workshop. Each round deals a·e^(kx) and works
    the number c in front of xⁿ in three lines: (kx)ⁿ, n!, and c. Every line is
    read back off its button and checked from scratch here: that it carries

@@ -22,6 +22,11 @@
  * The breather after each champion folds the rule for the weakest topic met.
  * The end card names what the run moved, each topic from its first wave to its last.
  * It says how close the wave that ended the run came to falling.
+ * A drill on what the whole run lost sits beside the last wave's, and opens the Training Grounds on it.
+ * Its way back in names the wave to beat.
+ * Lore's button names the topic it would open on, and Tuition's how many topics it would pay on.
+ * The end card says what Leech, Lore and Tuition came to over the run.
+ * Momentum's button names the streak it would carry.
  */
 'use strict';
 
@@ -169,6 +174,23 @@ module.exports = {
       return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok('each boon that moves a number says where it goes, from the run as it stands, on a phone', after.lines.join('|') === 'blade ×1.50 → ×1.75|defence +0 → +7' && after.fits && after.wide, JSON.stringify(after));
+    // Momentum names the streak it would carry
+    const mo = await t.ev(() => {
+      Arena.start(); Arena.wave = 3; Arena.carry = 5; Arena.pending = ['Momentum', 'Whetstone', 'Supplies'].map(n => BOONS.find(b => b.nm === n));
+      document.getElementById('resultBody').innerHTML = Arena.draftHtml(Arena.pending); UI.go('s-result');
+      const ls = [...document.querySelectorAll('#arenaDraft .arenaFor')];
+      return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1) };
+    });
+    t.ok("Momentum's button names the streak it would carry into the next wave, on a phone", mo.lines.join('|') === '🌊 your streak of 5 would carry into wave 4' && mo.fits, JSON.stringify(mo));
+    // Lore and Tuition say what they would do for this knight in this Arena
+    const forYou = await t.ev(() => {
+      Arena.start(); Arena.pending = ['Lore', 'Tuition', 'Whetstone'].map(n => BOONS.find(b => b.nm === n));
+      document.getElementById('resultBody').innerHTML = Arena.draftHtml(Arena.pending); UI.go('s-result');
+      const ls = [...document.querySelectorAll('#arenaDraft .arenaFor')];
+      const want = Arena.pending.map(b => ArenaBoon.forText(b)).filter(Boolean);
+      return { lines: ls.map(e => e.innerText.trim()), want, road: Arena.roadTopic(), label: TOPIC_LABEL[Arena.roadTopic()], fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok("Lore names the topic it would open on and Tuition how many of this Arena's topics it would pay on, on a phone", forYou.lines.join('|') === forYou.want.join('|') && forYou.lines.some(l => /^🎓 (\d+ of this Arena's \d+ topics are|none of this Arena's topics is) under half for you$/.test(l)) && (!forYou.road || forYou.lines[0] === `📖 it would open each wave on ${forYou.label}`) && forYou.fits && forYou.wide, JSON.stringify(forYou));
     t.ok('taking a golden boon counts it twice and starts the next wave', gold.taken.join() === [gold.nm, gold.nm].join() && gold.wave === 4, JSON.stringify(gold));
 
     // the hard road: the next wave down the weakest topic, two riddles in three, for half again the gold
@@ -310,15 +332,23 @@ module.exports = {
       Arena.start(); Arena.pending = null; Battle.missed = 0; Battle.learned = { dot: { from: .4, to: .5 }, mag: { from: .7, to: .6 } }; Arena.cleared(Battle.foe);
       Arena.pending = null; Arena.nextWave(); Battle.learned = { dot: { from: .5, to: .65 } };
       const hp0 = Battle.ehp, max0 = Battle.emax; Battle.ehp = 20; Battle.emax = 400;
+      ArenaBoon.tally('leech', 12); ArenaBoon.tally('lore', 1); ArenaBoon.tally('lore', 1);
       Battle.runBest = 3; Battle.combo = 0; Arena.ended(Battle.foe);
       Battle.ehp = hp0; Battle.emax = max0;
       const c = document.getElementById('fellClose'), close = c ? { text: c.innerText.trim(), fits: c.getBoundingClientRect().right <= innerWidth + 1 } : null;
+      const lg = document.getElementById('arenaLedger'), ledger = lg ? { text: lg.innerText.trim(), fits: lg.getBoundingClientRect().right <= innerWidth + 1 } : null;
+      const ag = document.getElementById('arenaAgain'), again = ag ? { text: ag.innerText.trim(), best: Game.s.arenaBest, fits: ag.getBoundingClientRect().right <= innerWidth + 1 } : null;
+      const rd = document.getElementById('arenaRunDrill'), drill = rd ? { text: rd.innerText.trim(), fits: rd.getBoundingClientRect().right <= innerWidth + 1, last: !!document.getElementById('arenaDrill') } : null;
       const e = document.getElementById('arenaTaught');
       const out = e ? { text: e.innerText.trim(), keys: [...e.querySelectorAll('[data-k]')].map(x => x.dataset.k).join(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null;
       Battle.learned = kept; R.chance = odds; Bounty.bump = bump;
-      return { out, close, nm: Battle.foe && Battle.foe.nm, dot: TOPIC_LABEL.dot, mag: TOPIC_LABEL.mag, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+      if (rd) { rd.click(); drill.pool = (Train.pool || []).join(); drill.title = Train.title; drill.screen = (document.querySelector('.screen.on') || {}).id; }
+      return { out, close, drill, again, ledger, nm: Battle.foe && Battle.foe.nm, dot: TOPIC_LABEL.dot, mag: TOPIC_LABEL.mag, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok("a run's end card names what the run moved, first wave to last, on a phone", taught.out && taught.out.keys === 'dot,mag' && taught.out.text === `📚 This run moved: ${taught.dot} 40% → 65%, ${taught.mag} 70% → 60%` && taught.out.fits && taught.wide, JSON.stringify(taught));
+    t.ok('and offers a drill on what the whole run lost, beyond the last wave, which opens the Training Grounds on it', taught.drill && taught.drill.text === `📉 Drill what the run lost · ${taught.mag}` && !taught.drill.last && taught.drill.fits && taught.drill.pool === 'mag' && taught.drill.title === 'What the run lost' && taught.drill.screen === 's-train', JSON.stringify(taught));
+    t.ok('and says what the boons did through the run, on a phone', taught.ledger && taught.ledger.text === '📒 What the boons did: 🦇 Leech healed 12 · 📖 Lore struck double 2 times' && taught.ledger.fits, JSON.stringify(taught));
+    t.ok('and its way back in names the wave to beat, on a phone', taught.again && (taught.again.best > 0 ? taught.again.text === `↻ Enter again · 🏅 clear wave ${taught.again.best + 1} for a new best` : taught.again.text === '↻ Enter again') && taught.again.fits, JSON.stringify(taught));
     t.ok('and says how close the wave that ended it came to falling, on a phone', taught.close && taught.close.text.startsWith(`So close: ${taught.nm} had only ❤️ 20 of 400 left.`) && taught.close.fits, JSON.stringify(taught));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });

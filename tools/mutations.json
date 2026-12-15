@@ -1,34 +1,196 @@
 {
-  "change": "The Arena end card says how close the last wave came",
+  "change": "Limit workshop: find the slip",
   "mutations": [
     {
-      "name": "close off card",
-      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n",
+      "name": "ls signR R",
+      "find": "const R=s==='signR' ? -S.r : S.r,",
+      "replace": "const R=s==='signR' ? S.r : S.r,",
+      "run": "verify"
+    },
+    {
+      "name": "ls signS D",
+      "find": "D=s==='signS' ? -S.s : S.s;",
+      "replace": "D=s==='signS' ? S.s : S.s;",
+      "run": "verify"
+    },
+    {
+      "name": "ls zero x",
+      "find": "const x=s==='zeroIn' ? 0 : S.a;",
+      "replace": "const x=S.a;",
+      "run": "verify"
+    },
+    {
+      "name": "ls sub t",
+      "find": "const t=s==='sub' ? R-x : x-R,",
+      "replace": "const t=x-R,",
+      "run": "verify"
+    },
+    {
+      "name": "ls b order",
+      "find": "b=x-D;",
+      "replace": "b=D-x;",
+      "run": "verify"
+    },
+    {
+      "name": "ls dropS value",
+      "find": "form==='dropS' ? P.frac(S.m*t,1)",
+      "replace": "form==='dropS' ? P.frac(t,1)",
+      "run": "verify"
+    },
+    {
+      "name": "ls dropR value",
+      "find": "P.frac(S.m,b) : null)",
+      "replace": "P.frac(1,b) : null)",
+      "run": "verify"
+    },
+    {
+      "name": "ls flip value",
+      "find": "(t ? P.frac(b,S.m*t) : null)",
+      "replace": "(t ? P.frac(S.m*t,b) : null)",
+      "run": "verify"
+    },
+    {
+      "name": "ls right value",
+      "find": ": (b ? P.frac(S.m*t,b) : null);",
+      "replace": ": (b ? P.frac(t,b) : null);",
+      "run": "verify"
+    },
+    {
+      "name": "ls no a guard",
+      "find": "if(!a || !r || !s ||",
+      "replace": "if(!r || !s ||",
+      "run": "verify"
+    },
+    {
+      "name": "ls no cancel guard",
+      "find": "    if(S.slip==='signR' && (-r===a || -r===s)) return false;",
+      "replace": "    if(S.slip==='signR' && (-r===a)) return false;",
+      "run": "verify"
+    },
+    {
+      "name": "ls no signS guard",
+      "find": "    if(S.slip==='signS' && -s===r) return false;\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "close no blows",
-      "find": "blows=close ? Blows.left(Battle) : 0;",
-      "replace": "blows=0;",
+      "name": "ls same value allowed",
+      "find": "return LimPick.fs(v.V)!==LimPick.fs(w.V) &&",
+      "replace": "return",
       "run": "verify"
     },
     {
-      "name": "close blows always",
-      "find": "blows=close ? Blows.left(Battle) : 0;",
-      "replace": "blows=Blows.left(Battle);",
+      "name": "ls at flip",
+      "find": "dropR:2, flip:2,",
+      "replace": "dropR:2, flip:3,",
       "run": "verify"
     },
     {
-      "name": "close wrong name",
-      "find": "${Battle.closeHtml(close, foe.nm, blows)}",
-      "replace": "${Battle.closeHtml(close, 'The Arena', blows)}",
+      "name": "ls at sub",
+      "find": "zeroIn:3, sub:3",
+      "replace": "zeroIn:3, sub:2",
       "run": "verify"
     },
     {
-      "name": "close below survived",
-      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>Waves survived",
-      "replace": "        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          ${Battle.closeHtml(close, foe.nm, blows)}\n          <div>Waves survived",
+      "name": "ls left flip",
+      "find": "v.form==='flip' ? `${D}/${S.m===1 ? N : `(${N})`}`",
+      "replace": "v.form==='flip' ? `${D}/${N}`",
+      "run": "verify"
+    },
+    {
+      "name": "ls left dropR",
+      "find": "v.form==='dropR' ? `${S.m}/${D}`",
+      "replace": "v.form==='dropR' ? `1/${D}`",
+      "run": "verify"
+    },
+    {
+      "name": "ls sum sub shown",
+      "find": "S.slip==='sub' ? `(${neg(v.R)} − ${P.pn(v.x)})`",
+      "replace": "S.slip==='sub' ? `(${X} − ${P.pn(v.R)})`",
+      "run": "verify"
+    },
+    {
+      "name": "ls sum m dropped",
+      "find": "const MT=S.m===1 ? T : `${S.m} × ${T}`;",
+      "replace": "const MT=T;",
+      "run": "verify"
+    },
+    {
+      "name": "ls line1 shows r",
+      "find": "so it factors as ${P.mm(S.m)}${P.pf(S.a)}${P.pf(v.R)}`",
+      "replace": "so it factors as ${P.mm(S.m)}${P.pf(S.a)}${P.pf(S.r)}`",
+      "run": "verify"
+    },
+    {
+      "name": "ls line2 shows s",
+      "find": "so it factors as ${P.pf(S.a)}${P.pf(v.D)}`",
+      "replace": "so it factors as ${P.pf(S.a)}${P.pf(S.s)}`",
+      "run": "verify"
+    },
+    {
+      "name": "ls line4 x",
+      "find": "`Put x = ${neg(v.x)} into that:",
+      "replace": "`Put x = ${neg(S.a)} into that:",
+      "run": "verify"
+    },
+    {
+      "name": "ls holds 3 uses right",
+      "find": "the top's other factors over the bottom's: ${this.left(S,v)}, from lines 1 and 2.",
+      "replace": "the top's other factors over the bottom's: ${this.left(S,this.carry(this.right(S)))}, from lines 1 and 2.",
+      "run": "verify"
+    },
+    {
+      "name": "ls worked check",
+      "find": "and ${P.fs(w.V)} × ${P.pn(w.b)} = ${neg(S.m*w.t)}. Here",
+      "replace": "and ${P.fs(w.V)} × ${P.pn(w.b)} = ${neg(w.t)}. Here",
+      "run": "verify"
+    },
+    {
+      "name": "ls named sub",
+      "find": "it is ${neg(S.a)} − ${P.pn(S.r)} = ${neg(w.t)}, not ${neg(-w.t)}.",
+      "replace": "it is ${neg(S.a)} − ${P.pn(S.r)} = ${neg(-w.t)}, not ${neg(w.t)}.",
+      "run": "verify"
+    },
+    {
+      "name": "ls no repeat guard",
+      "find": "same(A,B){ return ['m','a','r','s'].every(f=>A[f]===B[f]); },",
+      "replace": "same(A,B){ return false; },",
+      "run": "verify"
+    },
+    {
+      "name": "ls skip ignored",
+      "find": "const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], ms=[1,1,2,3];",
+      "replace": "const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)], ms=[1,1,2,3];",
+      "run": "verify"
+    },
+    {
+      "name": "ls first try",
+      "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HOLE MENDER'",
+      "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HOLE MENDER'",
+      "run": "verify"
+    },
+    {
+      "name": "ls banner",
+      "find": "Celebrate.banner('HOLE MENDER', this.found+' slips found'",
+      "replace": "Celebrate.banner('HOLE FINDER', this.found+' slips found'",
+      "run": "verify"
+    },
+    {
+      "name": "ls tab missing",
+      "find": ",['slip','🔎 Find the slip','See a 0/0 limit worked in four lines, and find the line where it goes wrong']]",
+      "replace": "]",
+      "run": "verify"
+    },
+    {
+      "name": "ls tome",
+      "find": " Or find the slip: see a 0/0 limit worked in four lines, and find the wrong line.</div>",
+      "replace": "</div>",
+      "run": "verify"
+    },
+    {
+      "name": "ls tab opens gapread",
+      "find": "this.tab==='read' ? GapRead.html() : LimSlip.html();",
+      "replace": "this.tab==='read' ? GapRead.html() : GapRead.html();",
       "run": "verify"
     }
   ]

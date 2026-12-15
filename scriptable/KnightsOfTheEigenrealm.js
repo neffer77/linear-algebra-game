@@ -1427,7 +1427,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ LIMIT WORKSHOP ============ -->
   <div class="screen" id="s-limit">
     <div class="panel"><h2>🌫️ Limit Workshop</h2><div class="sub">Some formulas give no number at one point. Close in on it from the left or the right, h at a time, and watch where f(x) is heading. A limit is what both sides agree on.</div></div>
-    <div id="lmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, or read the graph"></div>
+    <div id="lmTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the limit, read the graph, or find the slip"></div>
     <div class="panel">
       <div id="lmqBox"></div>
       <div id="lmFns" class="wsModes wrap" role="group" aria-label="Function"></div>
@@ -1863,7 +1863,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ COVER-UP WORKSHOP ============ -->
   <div class="screen" id="s-cover">
     <div class="panel"><h2>🙈 Cover-up Workshop</h2><div class="sub">Split a fraction into simpler pieces. Clear the fractions and the equation left holds for every x, so choose x to suit you: where one factor is 0, every term but one vanishes and its unknown drops straight out. Keep the equations you want to use.</div></div>
-    <div id="cvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cover up by hand, pick A, or call whether A is bigger than B"></div>
+    <div id="cvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cover up by hand, pick A, call whether A is bigger than B, or find the slip"></div>
     <div class="panel">
       <div id="cqBox"></div>
       <div id="cvSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which fraction"></div>
@@ -18108,7 +18108,7 @@ const Battle = {
     this.over='win'; clearInterval(this.timer);
     Anim.burst(610,H-190,this.foe.col,42); Sfx.win();
     if(this.mode==='arena'){ const f=this.foe; setTimeout(()=>{Anim.stop(); Arena.cleared(f);},1100); return; }
-    if(this.mode==='dungeon'){ const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }
+    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(true, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }
     const g=Game.s;
     const key=this.ri+':'+this.fi;
     const had=g.cleared[key], first=!had;
@@ -18336,7 +18336,7 @@ const Battle = {
     this.tension(1);
     this.over='lose'; clearInterval(this.timer); Sfx.hurt();
     if(this.mode==='arena'){ const f=this.foe; setTimeout(()=>{Anim.stop(); Arena.ended(f);},900); return; }
-    if(this.mode==='dungeon'){ const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }
+    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); Dungeon.noteClean(false, this.missed); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }
     const g=Game.s;
     const path=WarPath.broke(); March.broke();
     Gauntlet.end();   // a fall breaks off a gauntlet run
@@ -21369,11 +21369,30 @@ const ArenaBoon = {
      taken, into the run's winnings, and says so on the scene. The topic is
      weighed as the answer lands. Nothing new is saved. */
   TUITION:8, TUITION_UNDER:.5,
+  /* What Lore, Tuition and Momentum would do for you. Each said what it does
+     in general, and the knight drafting had to work out whether it was worth
+     it here. Lore's button now names the topic it would open each wave on,
+     Tuition's how many of this Arena's topics you hold under half, which is
+     what it would pay on, and Momentum's the streak it would carry on. */
+  forText(b){
+    if(!b || typeof Arena==='undefined' || !Game.s) return '';
+    if(b.nm==='Lore'){ const k=Arena.roadTopic(); return k && TOPIC_LABEL[k] ? \`📖 it would open each wave on \${TOPIC_LABEL[k]}\` : ''; }
+    if(b.nm==='Momentum'){ const c=Arena.carry||0; return c>=2 ? \`🌊 your streak of \${c} would carry into wave \${(Arena.wave||0)+1}\` : ''; }
+    if(b.nm==='Tuition'){
+      const pool=((Arena.realm && Arena.realm.pool) || []).filter(k=>TOPIC_LABEL[k]);
+      if(!pool.length) return '';
+      const n=pool.filter(k=>Mastery.eff(k)<this.TUITION_UNDER).length;
+      return n ? \`🎓 \${n} of this Arena's \${pool.length} topics are under half for you\` : \`🎓 none of this Arena's topics is under half for you\`;
+    }
+    return '';
+  },
+  forHtml(b){ const t=this.forText(b); return t ? \`<span class="small arenaFor" style="font-weight:400;color:#9ecbff"><br>\${t}</span>\` : ''; },
   tuition(B){
     if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0) || !Game.s) return 0;
     if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;
     const n=Arena.mods.tuition;
     Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;
+    this.tally('tuition', n);
     return n;
   },
   /* Lore. A boon that sends the run to the topic it needs: with Lore held,
@@ -21408,6 +21427,7 @@ const ArenaBoon = {
   loreBonus(B){
     if(!this.loreOn(B)) return 1;
     B.lore.live=false;
+    this.tally('lore', 1);
     return this.loreMul();
   },
   // said on the riddle as it is asked, as a weak point is
@@ -21416,7 +21436,7 @@ const ArenaBoon = {
   heal(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
     const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech)), room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);
-    if(got>0) Game.s.hp+=got;
+    if(got>0){ Game.s.hp+=got; this.tally('leech', got); }
     return got;
   },
   // the streak a fight starts on: the last wave's, with Momentum held in the Arena, else none
@@ -21521,6 +21541,20 @@ const ArenaBoon = {
   /* A run's end card said how deep it went and what it carried out, and not
      how it was played. It now names the boons the run held and its longest
      streak, across waves where Momentum carried it, from two in a row. */
+  /* What the boons did. The end card named the boons a run held and not what
+     they came to. Leech's healing, Lore's doubled strikes and Tuition's gold
+     are counted through the run and said in one line on its end card. The
+     count lives on the run, so nothing is saved. */
+  tally(k, n){
+    if(typeof Arena==='undefined' || !(n>0)) return;
+    const L=Arena.ledger||(Arena.ledger={});
+    L[k]=(L[k]||0)+n;
+  },
+  ledgerHtml(L){
+    if(!L) return '';
+    const parts=[L.leech>0?\`🦇 Leech healed \${L.leech}\`:'', L.lore>0?\`📖 Lore struck double \${L.lore===1?'once':L.lore+' times'}\`:'', L.tuition>0?\`🎓 Tuition paid \${L.tuition} gold\`:''].filter(Boolean);
+    return parts.length ? \`<div id="arenaLedger" class="small">📒 What the boons did: \${parts.join(' · ')}</div>\` : '';
+  },
   endHtml(taken, streak){
     const parts=this.parts(taken), n=Math.max(0, streak|0);
     const pairs=parts.length && typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';   // and the pairs it made
@@ -21547,7 +21581,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
-    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={};
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={}; this.ledger={};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21870,7 +21904,7 @@ const Arena = {
         <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
         \${d.map((b,i)=>\`<button class="btn"\${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(\${i})">
           <span style="font-size:18px">\${b.ic}</span> <b>\${b.golden?'✨ Golden ':''}\${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>\${b.golden?'Twice over: ':''}\${b.ds}</span>\${ArenaBoon.afterHtml(b, this.mods)}\${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>\`).join('')}
+          <span class="small" style="font-weight:400"><br>\${b.golden?'Twice over: ':''}\${b.ds}</span>\${ArenaBoon.afterHtml(b, this.mods)}\${ArenaBoon.forHtml(b)}\${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>\`).join('')}
         \${this.rerolled?'':\`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>\`}
         \${ArenaBoon.bookHtml(this.taken, this.pairs)}
       </div>\`;
@@ -21930,20 +21964,41 @@ const Arena = {
           <div id="arenaVerdict"\${v.record?' style="color:var(--green)"':' class="small"'}>\${v.record?\`🏅 A new record!\${v.bar?\` \${v.got} waves, past your \${v.bar}.\`:''}\`:\`Best: wave \${Game.s.arenaBest}\${v.short?\` · \${v.short} short of it\`:v.bar?' · level with it':''}\`}</div>
         </div>
         \${ArenaBoon.endHtml(this.taken, this.streak)}
+        \${ArenaBoon.ledgerHtml(this.ledger)}
         \${this.taughtHtml()}
         \${lost?\`<div id="arenaStakeFell" class="small">🎲 The stake of \${lost.n} gold on wave \${this.wave} is lost</div>\`:''}
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         \${FellRule.html(fell[0])}
       </div>
-      <button class="btn gold" onclick="Arena.start()">↻ Enter again</button>
+      <button class="btn gold" id="arenaAgain" onclick="Arena.start()">↻ Enter again\${this.againTag()}</button>
       \${this.drillHtml(fell)}
+      \${this.runDrillHtml(fell)}
       <button class="btn" onclick="UI.go('s-shop')">🏪 Spend it at the Smithy</button>
       <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
       <div style="height:20px"></div>\`;
   },
 
   // a drill of what the last wave knocked down, named when it is one topic; a descent's fall shares it under its own id
+  /* The run's losses, to drill. The end card's drill was the last wave's slips
+     alone, and a run of twelve waves can have let slip far more than its last.
+     The topics this run left lower than it found them, the furthest fallen
+     first, are offered as one drill of their own, beside the last wave's, when
+     they are more than what the last wave knocked down. Read off the run's own
+     record, so nothing is saved. */
+  runLost(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    return Object.keys(t).filter(k=>TOPIC_LABEL[k] && pc(t[k].to)<pc(t[k].from)).sort((a,b)=>(t[a].to-t[a].from)-(t[b].to-t[b].from));
+  },
+  /* The way back in names the wave to beat. The verdict above says the best,
+     and the button under it went in again without a word of what a new run
+     is chasing. It now says so, from the best as it stands after this run. */
+  againTag(){ const b=(Game.s && Game.s.arenaBest)||0; return b>0 ? \` · 🏅 clear wave \${b+1} for a new best\` : ''; },
+  runDrillHtml(fell){
+    const ks=this.runLost(), f=new Set((fell||[]).filter(k=>TOPIC_LABEL[k]));
+    if(!ks.length || ks.every(k=>f.has(k))) return '';
+    return \`<button class="btn" id="arenaRunDrill" onclick="UI.go('s-train');Train.startPool('arenaRun')">📉 Drill what the run lost · \${ks.length===1?TOPIC_LABEL[ks[0]]:\`\${ks.length} topics\`}</button>\`;
+  },
   drillHtml(fell, id='arenaDrill'){
     const f=(fell||[]).filter(k=>TOPIC_LABEL[k]);
     return f.length ? \`<button class="btn" id="\${id}" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${f.length===1?TOPIC_LABEL[f[0]]:\`\${f.length} topics\`}</button>\` : '';
@@ -24071,6 +24126,8 @@ const Dungeon = {
     const from = Passage.startDepth(SETTINGS[key]);
     this.run = { setting:key, seed, depth:from, paid:stake, from, wards:0, cargo:0,
                  unbanked:{ gold:stake, xp:0 } };
+    this.taught = {};   // and nothing taught yet this descent
+    this.clean = 0; this.cleanBest = 0;   // nor any fight answered clean
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);   // what the descent's riddles draw on
     this.armForesight();
@@ -24172,6 +24229,7 @@ const Dungeon = {
     this.run = { setting:r.setting||'deep', seed:r.seed, depth:r.done||0,
                  paid:r.paid||0, from:r.from||0, wards:r.wards||0, cargo:r.cargo||0,
                  unbanked:{ gold:r.gold||0, xp:r.xp||0 } };
+    this.clean = 0; this.cleanBest = 0;   // a stretch is counted in one sitting, not across a reload
     this.active = true;
     this.realm.pool = WaveEngine.pool(Game.s.topicStats);
     // A resumed descent gets its foresight back. The checkpoint is deliberately
@@ -24320,6 +24378,8 @@ const Dungeon = {
           \${paid?\`<div style="color:\${u.gold>=paid?'var(--green)':'var(--red)'}">
             \${u.gold>=paid?'▲':'▼'} \${u.gold>=paid?'+':'−'}\${Math.abs(u.gold-paid)} on the \${paid} you brought</div>\`:''}
         </div>
+        \${this.cleanBestHtml()}
+        \${this.taughtHtml()}
         <hr>
         <div class="sub">\${paid
           ? 'A night at the tables is judged on the net, not the pot. The odds were on every button — what you did with them is the lesson.'
@@ -24402,6 +24462,7 @@ const Dungeon = {
         <hr>
         <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp} · this haul is <b>at risk</b> \${w.risk}</div>
         \${this.markLine(w.unit)}
+        \${this.cleanLine()}
       </div>
       \${this.foresightBlock()}
       <button class="btn gold" onclick="Dungeon.nextRoom()">\${w.ic} \${w.on} — \${w.unit} \${this.run.depth+1} →</button>
@@ -24484,6 +24545,7 @@ const Dungeon = {
     if(!this.active) return;
     this.active=false;
     const u=this.run.unbanked;
+    if(midFight) this.noteTaught(Battle.learned);   // a fight fled still taught what it asked
     // Banking is what proves a depth — reaching it and dying there proves
     // nothing, which is what keeps Climbing a record of achievement rather than
     // a record of ambition. \`depth-1\` because the room you fled is not cleared.
@@ -24505,11 +24567,53 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}: +\${ground} gold for new ground.\`:''}\`);
+    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}: +\${ground} gold for new ground.\`:''}\${this.taughtLine()}\`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
 
+  /* What the descent taught. A fall in the Deep named what its last fight
+     knocked down and nothing of the rooms before it. Each fight's record is
+     folded into the descent as it ends, and the fall's card names the four
+     topics the descent moved most, from where each stood when the descent met
+     it to where it ends, as the end of an Arena run does. Kept on the
+     Dungeon, not the run, so nothing is saved. */
+  noteTaught(L){
+    const t=this.taught=this.taught||{};
+    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }
+  },
+  taughtRows(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    return Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from));
+  },
+  // the one topic the descent moved most, for a toast with no room for a card
+  taughtLine(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100), k=this.taughtRows()[0];
+    return k ? \` 📚 \${TOPIC_LABEL[k]} \${pc(t[k].from)}% → \${pc(t[k].to)}%.\` : '';
+  },
+  taughtHtml(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    const rows=this.taughtRows().slice(0,4);
+    if(!rows.length) return '';
+    return \`<div id="deepTaught" class="small" style="margin-top:6px">📚 This descent moved: \${rows.map(k=>\`<span data-k="\${k}" style="color:var(--\${t[k].to>t[k].from?'green':'red'})">\${TOPIC_LABEL[k]} \${pc(t[k].from)}% → \${pc(t[k].to)}%</span>\`).join(', ')}</div>\`;
+  },
+  /* A clean stretch: fights in a row this descent with every answer right.
+     The fork names it from two fights on, so pressing on is weighed against
+     breaking it, and the card at the end of a descent names the longest one.
+     A non-fight room leaves it standing; a fight with a miss, or a fall, ends
+     it. Kept on the Dungeon, not the run, so nothing is saved. */
+  noteClean(won, missed){
+    this.clean = won && !missed ? (this.clean||0)+1 : 0;
+    this.cleanBest = Math.max(this.cleanBest||0, this.clean);
+  },
+  cleanLine(){
+    const n=this.clean||0;
+    return n>=2 ? \`<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ \${n} fights running with every answer right</div>\` : '';
+  },
+  cleanBestHtml(){
+    const n=this.cleanBest||0;
+    return n>=2 ? \`<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: \${n} fights running with every answer right</div>\` : '';
+  },
   died(){
     /* Only a fight can end a run today, so \`cur\` is normally a monster room —
        but a kind that can fail is exactly the sort of thing a later slice adds,
@@ -24542,6 +24646,7 @@ const Dungeon = {
        on the road and the end of an Arena run do. Read off that fight's own
        record; nothing new is saved. */
     const fell=Battle.fell();
+    const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe came to falling, as on the road
     const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
@@ -24551,6 +24656,7 @@ const Dungeon = {
       <div class="panel center">
         <h1 style="font-size:20px;color:var(--red)">\${w.keeps}</h1>
         <div class="sub" style="margin-top:6px">\${foe.nm} ends your \${w.ends} \${depth}.</div>
+        \${Battle.closeHtml(close, foe.nm, blows)}
         <hr>
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>\${w.reached}: <span style="color:var(--gold)">\${depth-1}</span></div>
@@ -24558,6 +24664,8 @@ const Dungeon = {
           \${kept?\`<div style="color:var(--green)">🧭 \${kept} carried out by dead reckoning</div>\`:''}
         </div>
         \${best}
+        \${this.cleanBestHtml()}
+        \${this.taughtHtml()}
         <hr>
         <div class="sub">\${kept
           ? 'You found your own way up in the dark. Most of a haul still dies with a run — bank it next time.'
@@ -25629,7 +25737,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌫️ Limit Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Close in on a point where the formula breaks, from the left and from the right, and see whether both sides agree on where it is heading. Then turn it round: see a ratio and the x it closes in on, and pick its limit, or that it has none. Or read the graph: at four points on a graph, say whether it is joined up, has a hole, jumps, or runs off.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Close in on a point where the formula breaks, from the left and from the right, and see whether both sides agree on where it is heading. Then turn it round: see a ratio and the x it closes in on, and pick its limit, or that it has none. Or read the graph: at four points on a graph, say whether it is joined up, has a hole, jumps, or runs off. Or find the slip: see a 0/0 limit worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeLimit" style="width:auto;margin-top:8px" onclick="Limit.open()">Open the limit workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25689,7 +25797,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🙈 Cover-up Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Split a fraction into partial fractions by choosing the x that makes each factor vanish. Find every unknown, see that any x works if you solve the equations together, and get past a repeated factor. Then turn it round: see a fraction split in two, and pick which of four numbers is A. Or call four splits: is A bigger than B, the same, or smaller?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Split a fraction into partial fractions by choosing the x that makes each factor vanish. Find every unknown, see that any x works if you solve the equations together, and get past a repeated factor. Then turn it round: see a fraction split in two, and pick which of four numbers is A. Or call four splits: is A bigger than B, the same, or smaller? Or find the slip: see A found and its piece integrated in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCover" style="width:auto;margin-top:8px" onclick="Cover.open()">Open the cover-up workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -32969,11 +33077,11 @@ const Limit = {
   tab:'hand', // close in by hand, or which limit
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('lmTab').innerHTML=[['hand','🌫️ Close in by hand','Close in on the point from the left and the right by hand'],['pick','🎯 Which limit?','See a ratio and the x it closes in on, and pick which number is its limit, or that it has none'],['read','🔍 Read the graph','See a graph with four lettered points, and say at each whether it is joined up, has a hole, jumps, or runs off']]
+    document.getElementById('lmTab').innerHTML=[['hand','🌫️ Close in by hand','Close in on the point from the left and the right by hand'],['pick','🎯 Which limit?','See a ratio and the x it closes in on, and pick which number is its limit, or that it has none'],['read','🔍 Read the graph','See a graph with four lettered points, and say at each whether it is joined up, has a hole, jumps, or runs off'],['slip','🔎 Find the slip','See a 0/0 limit worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Limit.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['lmFns','lmSide','lmFig','lmMoveRow','lmRead','lmGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('lmqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LimPick.html() : GapRead.html();
+    document.getElementById('lmqBox').innerHTML=!pick ? '' : this.tab==='pick' ? LimPick.html() : this.tab==='read' ? GapRead.html() : LimSlip.html();
     if(pick) return;
     const F=this.fn(), x=this.x(), v=this.fx();
     if(this.touched && this.closest()) (this.near[F.id]=this.near[F.id]||new Set()).add(this.side);
@@ -33381,6 +33489,144 @@ const LimPick = {
     return out;
   }
 };
+
+/* -------------------- find the slip (limit workshop) -------------------- */
+/* Find the slip. A ratio m(x − a)(x − r)/((x − a)(x − s)) that reads 0/0 at
+   x = a, and its limit worked in four lines: the top factored, the bottom
+   factored, x − a cancelled, and x = a put into what is left. One line
+   holds a slip people make (a factor's sign misread on the top or on the
+   bottom; the bottom or the top's other factor dropped when cancelling, or
+   what is left turned upside down; x = 0 put in instead of x = a, or a
+   subtraction taken the wrong way round) and every line after it follows
+   from that slip correctly, so the limit comes out wrong. Tap the line that
+   goes wrong. A line that holds is shut and says why; the slip, found, is
+   named and put right, and the limit is checked against the factored top
+   and bottom. Nothing is saved. */
+const LimSlip = {
+  SLIPS:['signR','signS','dropS','dropR','flip','zeroIn','sub'],
+  RULE:'A ratio that reads 0/0 at x = a: factor the top, factor the bottom, cancel x − a, and put x = a into what is left: four lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {signR:0, signS:1, dropS:2, dropR:2, flip:2, zeroIn:3, sub:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=LimPick;
+    const R=s==='signR' ? -S.r : S.r, D=s==='signS' ? -S.s : S.s;                           // the top's other root, the bottom's
+    const form=['dropS','dropR','flip'].includes(s) ? s : 'right';                          // what cancelling leaves
+    const x=s==='zeroIn' ? 0 : S.a;                                                        // the x put in
+    const t=s==='sub' ? R-x : x-R, b=x-D;                                                  // the top's factor there, the bottom's
+    const V=form==='dropS' ? P.frac(S.m*t,1) : form==='dropR' ? (b ? P.frac(S.m,b) : null)
+      : form==='flip' ? (t ? P.frac(b,S.m*t) : null) : (b ? P.frac(S.m*t,b) : null);
+    return {R, D, form, x, t, b, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the limit
+  ok(S){
+    const {a,r,s}=S;
+    if(!a || !r || !s || r===a || r===s || s===a) return false;
+    if(S.slip==='signR' && (-r===a || -r===s)) return false;   // a misread factor that would cancel reads as no slip at all
+    if(S.slip==='signS' && -s===r) return false;
+    const v=this.carry(S), w=this.carry(this.right(S));
+    if(!v.V || !w.V) return false;
+    return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], ms=[1,1,2,3];
+    for(let g=0;g<500;g++){
+      const S={hole:true, m:ms[R.i(0,3)], a:R.i(-4,4), r:R.i(-5,5), s:R.i(-4,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {hole:true, m:1, a:2, r:4, s:-1, slip:s};
+  },
+  same(A,B){ return ['m','a','r','s'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`The limit of \${LimPick.show(S)} as x closes in on \${neg(S.a)}\`; },
+  // the top's other factor with the number in front: (x − r), 2(x − r)
+  mf(m,R){ return LimPick.mm(m)+LimPick.pf(R); },
+  // what is left once x − a is cancelled, in each of its forms
+  left(S,v){
+    const P=LimPick, N=this.mf(S.m,v.R), D=P.pf(v.D);
+    return v.form==='dropS' ? N : v.form==='dropR' ? \`\${S.m}/\${D}\` : v.form==='flip' ? \`\${D}/\${S.m===1 ? N : \`(\${N})\`}\` : \`\${N}/\${D}\`;
+  },
+  // x put into what is left, worked as it stands
+  sum(S,v){
+    const P=LimPick, X=neg(v.x), T=S.slip==='sub' ? \`(\${neg(v.R)} − \${P.pn(v.x)})\` : \`(\${X} − \${P.pn(v.R)})\`, B=\`(\${X} − \${P.pn(v.D)})\`;
+    const MT=S.m===1 ? T : \`\${S.m} × \${T}\`;
+    return v.form==='dropS' ? MT : v.form==='dropR' ? \`\${S.m} ÷ \${B}\` : v.form==='flip' ? \`\${B} ÷ \${S.m===1 ? T : \`(\${MT})\`}\` : \`\${MT} ÷ \${B}\`;
+  },
+  lines(S){
+    const v=this.carry(S), P=LimPick;
+    return [
+      \`The top is 0 at x = \${neg(S.a)}, so it factors as \${P.mm(S.m)}\${P.pf(S.a)}\${P.pf(v.R)}\`,
+      \`The bottom is 0 there too, so it factors as \${P.pf(S.a)}\${P.pf(v.D)}\`,
+      \`Cancel \${P.pf(S.a)}: away from x = \${neg(S.a)}, the ratio is \${this.left(S,v)}\`,
+      \`Put x = \${neg(v.x)} into that: \${this.sum(S,v)} = \${P.fs(v.V)}, the limit\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=LimPick;
+    if(i===0) return \`Line 1 holds: multiply \${P.mm(S.m)}\${P.pf(S.a)}\${P.pf(S.r)} out and it is \${P.poly(P.top(S))}, the top as written.\`;
+    if(i===1) return \`Line 2 holds: multiply \${P.pf(S.a)}\${P.pf(S.s)} out and it is \${P.poly(P.bot(S))}, the bottom as written.\`;
+    if(i===2) return \`Line 3 holds: \${P.pf(S.a)} is the one factor the top and the bottom share, so cancelling it leaves the top's other factors over the bottom's: \${this.left(S,v)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: what is left is joined up at x = \${neg(S.a)}, so the limit is its value there: \${this.sum(S,v)} = \${P.fs(v.V)}, from line 3.\`;
+  },
+  named(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    if(S.slip==='signR') return \`Line 1 is the slip: it writes the top's other factor as \${P.pf(-S.r)}, the sign misread. Multiplied out, that is not the top; the top is 0 at x = \${neg(S.r)}, so the factor is \${P.pf(S.r)}.\`;
+    if(S.slip==='signS') return \`Line 2 is the slip: it writes the bottom's other factor as \${P.pf(-S.s)}, the sign misread. Multiplied out, that is not the bottom; the bottom is 0 at x = \${neg(S.s)}, so the factor is \${P.pf(S.s)}.\`;
+    if(S.slip==='dropS') return \`Line 3 is the slip: it cancels \${P.pf(S.a)} and then drops the \${P.pf(S.s)} left on the bottom. Cancelling takes away only the factor the top and the bottom share.\`;
+    if(S.slip==='dropR') return \`Line 3 is the slip: it cancels \${P.pf(S.a)} and then drops the \${P.pf(S.r)} left on the top. Cancelling takes away only the factor the top and the bottom share.\`;
+    if(S.slip==='flip') return \`Line 3 is the slip: it turns what is left upside down. Cancelling \${P.pf(S.a)} leaves the top's other factor on top and the bottom's below: \${this.left(S,w)}.\`;
+    if(S.slip==='zeroIn') return \`Line 4 is the slip: it puts x = 0 in, where the limit asks about x closing in on \${neg(S.a)}.\`;
+    return \`Line 4 is the slip: it takes the top's subtraction the wrong way round. The factor is \${P.fac(S.r)}, so at x = \${neg(S.a)} it is \${neg(S.a)} − \${P.pn(S.r)} = \${neg(w.t)}, not \${neg(-w.t)}.\`;
+  },
+  worked(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the ratio is \${this.left(S,w)} away from x = \${neg(S.a)}, and the limit is \${this.sum(this.right(S),w)} = \${P.fs(w.V)}. Check: at x = \${neg(S.a)}, \${P.pf(S.s)} is \${neg(w.b)} and \${this.mf(S.m,S.r)} is \${neg(S.m*w.t)}, and \${P.fs(w.V)} × \${P.pn(w.b)} = \${neg(S.m*w.t)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('HOLE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Limit.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="lmsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="lmsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="LimSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="lmsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 
 /* ============ TAYLOR WORKSHOP ============
    A function rebuilt from powers of x, one term at a time: the polynomial
@@ -43313,6 +43559,127 @@ const CofSlip = {
    suit: at the x where one factor is 0, every term but one vanishes and its
    unknown drops straight out. Any other x works too, it just needs solving
    together. A repeated factor can only be covered up once. Nothing is saved. */
+/* -------------------- find the slip (cover-up workshop) -------------------- */
+/* Find the slip. A fraction (px + q)/((x − r)(x − s)) split as
+   A/(x − r) + B/(x − s), and A found and its piece integrated in four
+   lines: the top at the x that covers up A's factor, what is left of the
+   bottom there, A, and ∫ A/(x − r) dx. One line holds a slip people make
+   (the top taken at x = −r, the sign of the factor misread, or at B's root;
+   the leftover factor taken the wrong way round; A found by multiplying
+   instead of dividing, or by dividing the wrong way round; the log written
+   with the sign inside misread, or with A dropped from in front) and every
+   line after it follows from that slip correctly, so the piece comes out
+   wrong. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip, found, is named and put right, and A is checked against
+   the cleared equation at x = r. Nothing is saved. */
+const CoverSlip = {
+  SLIPS:['sign','root','sub','mult','flip','lnsign','drop'],
+  RULE:'To find A and integrate its piece, cover up A\\'s factor, take the top there, divide by what is left of the bottom, and undo A over its factor to a log: four lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {sign:0, root:0, sub:1, mult:2, flip:2, lnsign:3, drop:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=CovPick;
+    const x=s==='sign' ? -S.r : s==='root' ? S.s : S.r, T=P.top(S,x);                    // the x put into the top, and the top there
+    const d=s==='sub' ? S.s-S.r : S.r-S.s;                                                 // what is left of the bottom at x = r
+    const A=s==='mult' ? P.frac(T*d,1) : s==='flip' ? P.frac(d,T) : P.frac(T,d);           // divided, multiplied, or turned over
+    return {x, T, d, A, f:s==='lnsign' ? -S.r : S.r, keep:s!=='drop'};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // the number in front of the log, as written: none for 1, a minus for −1, a fraction in brackets
+  coef(f){ return f[1]!==1 ? \`(\${CovPick.fs(f)})·\` : f[0]===1 ? '' : f[0]===-1 ? '−' : neg(f[0])+'·'; },
+  piece(v){ return \`\${v.keep ? this.coef(v.A) : ''}ln|\${CovPick.fac(v.f)}| + C\`; },
+  // a slip that moves the integral
+  ok(S){
+    if(S.r===0 || S.r===S.s || CovPick.top(S,S.r)===0) return false;
+    if((S.slip==='sign' || S.slip==='root') && S.s===-S.r) return false;   // B's root is −r: the two slips would read the same
+    const v=this.carry(S), r=this.carry(this.right(S));
+    return v.A[1]!==0 && v.T!==0 && this.piece(v)!==this.piece(r) && Math.abs(v.A[0])<=60 && Math.abs(r.A[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={p:R.i(1,5)*(R.i(0,1)?1:-1), q:R.i(-6,6), r:R.i(-4,4), s:R.i(-4,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:3, q:1, r:1, s:-2, slip:s==='drop' ? 'sub' : s};
+  },
+  same(A,B){ return ['p','q','r','s'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ const P=CovPick; return \`∫ (\${P.poly(S)})/(\${P.br(S.r)}\${P.br(S.s)}) dx, split as A/\${P.br(S.r)} + B/\${P.br(S.s)}: the A piece\`; },
+  lines(S){
+    const v=this.carry(S), s=S.slip, P=CovPick;
+    return [
+      \`Cover up \${P.fac(S.r)}: put x = \${neg(v.x)} into the top: \${P.pn(S.p)} × \${P.pn(v.x)} + \${P.pn(S.q)} = \${neg(v.T)}\`,
+      \`What is left of the bottom, \${P.fac(S.s)}, is \${s==='sub' ? \`\${neg(S.s)} − \${P.pn(S.r)}\` : \`\${neg(S.r)} − \${P.pn(S.s)}\`} = \${neg(v.d)} there\`,
+      \`So A = \${s==='mult' ? \`\${neg(v.T)} × \${P.pn(v.d)}\` : s==='flip' ? \`\${neg(v.d)} ÷ \${P.pn(v.T)}\` : \`\${neg(v.T)} ÷ \${P.pn(v.d)}\`} = \${P.fs(v.A)}\`,
+      \`So ∫ A/\${P.br(S.r)} dx = \${this.piece(v)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=CovPick;
+    if(i===0) return \`Line 1 holds: \${P.fac(S.r)} is 0 at x = \${neg(S.r)}, so that x covers it up, and the top there is \${P.pn(S.p)} × \${P.pn(S.r)} + \${P.pn(S.q)} = \${neg(v.T)}.\`;
+    if(i===1) return \`Line 2 holds: covering up \${P.fac(S.r)} leaves \${P.fac(S.s)}, and at x = \${neg(S.r)} that is \${neg(S.r)} − \${P.pn(S.s)} = \${neg(S.r-S.s)}.\`;
+    if(i===2) return \`Line 3 holds: cleared of fractions, the equation at x = \${neg(S.r)} reads top = A × what is left, so A = \${neg(v.T)} ÷ \${P.pn(v.d)} = \${P.fs(v.A)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: the slope of ln|\${P.fac(S.r)}| is 1/\${P.br(S.r)}, so A/\${P.br(S.r)} undoes to A·ln|\${P.fac(S.r)}|, with A from line 3 in front: \${this.piece(v)}.\`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=CovPick;
+    if(S.slip==='sign') return \`Line 1 is the slip: it puts x = \${neg(-S.r)} into the top, the sign of \${P.fac(S.r)} misread. That factor is 0 at x = \${neg(S.r)}, so the top there is \${neg(r.T)}.\`;
+    if(S.slip==='root') return \`Line 1 is the slip: it puts x = \${neg(S.s)} into the top, the root of B's factor. A's own factor is \${P.fac(S.r)}, so the top is taken at x = \${neg(S.r)}: \${neg(r.T)}.\`;
+    if(S.slip==='sub') return \`Line 2 is the slip: it takes the leftover factor the wrong way round. What is left is \${P.fac(S.s)}, and at x = \${neg(S.r)} that is \${neg(S.r)} − \${P.pn(S.s)} = \${neg(r.d)}, not \${neg(-r.d)}.\`;
+    if(S.slip==='mult') return \`Line 3 is the slip: it multiplies by what is left instead of dividing. The top is A times what is left, so A = \${neg(r.T)} ÷ \${P.pn(r.d)}.\`;
+    if(S.slip==='flip') return \`Line 3 is the slip: it divides the wrong way round. The top is A times what is left, so A = \${neg(r.T)} ÷ \${P.pn(r.d)}, not \${neg(r.d)} ÷ \${P.pn(r.T)}.\`;
+    if(S.slip==='lnsign') return \`Line 4 is the slip: it writes ln|\${P.fac(-S.r)}|, the sign inside misread. The slope of ln|\${P.fac(S.r)}| is 1/\${P.br(S.r)}, so the log keeps \${P.fac(S.r)}.\`;
+    return \`Line 4 is the slip: it drops A from in front. ∫ A/\${P.br(S.r)} dx = A·ln|\${P.fac(S.r)}| + C, with the A kept.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), P=CovPick;
+    return \`\${this.named(S)} Done right, A = \${neg(r.T)} ÷ \${P.pn(r.d)} = \${P.fs(r.A)}, and ∫ A/\${P.br(S.r)} dx = \${this.piece(r)}. Check: at x = \${neg(S.r)} the cleared equation reads \${neg(r.T)} = A × \${P.pn(r.d)}, and \${P.pf(r.A)} × \${P.pn(r.d)} = \${neg(r.T)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('COVER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cover.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cvsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cvsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CoverSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cvsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 /* ---------- A or B? The cover-up workshop's third mode ----------
    Four fractions (px + q)/((x − r)(x − s)), each to be split as
    A/(x − r) + B/(x − s), and the player calls whether A is bigger than B,
@@ -43720,11 +44087,11 @@ const Cover = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('cvTab').innerHTML=[['hand','🙈 Cover it by hand','Try x values and keep the equations by hand'],['pick','🎯 Which A?','See a fraction split in two, and pick which of four numbers is A'],['turn','⚖️ A or B?','See four fractions split in two, and call whether A is bigger than B, the same, or smaller']]
+    document.getElementById('cvTab').innerHTML=[['hand','🙈 Cover it by hand','Try x values and keep the equations by hand'],['pick','🎯 Which A?','See a fraction split in two, and pick which of four numbers is A'],['turn','⚖️ A or B?','See four fractions split in two, and call whether A is bigger than B, the same, or smaller'],['slip','🔎 Find the slip','See A found and its piece integrated in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Cover.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['cvSets','cvFig','cvStep','cvKeep','cvRead','cvGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('cqBox').innerHTML=!pick ? '' : this.tab==='pick' ? CovPick.html() : CoverTurn.html();
+    document.getElementById('cqBox').innerHTML=!pick ? '' : this.tab==='pick' ? CovPick.html() : this.tab==='turn' ? CoverTurn.html() : CoverSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('cvSets').innerHTML=this.SETS.map((s,i)=>
@@ -59319,6 +59686,7 @@ const Train = {
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
+    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }
     else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }

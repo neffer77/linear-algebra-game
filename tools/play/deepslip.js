@@ -3,7 +3,10 @@
  * A fall on the road keeps the rule for the topic that slipped furthest and
  * offers a drill of what slipped. A fall in a descent ends the same way, on a
  * fight lost to questions, and now its card does both too. These checks fall
- * in the Deep on a phone and tap the drill. Nothing new is saved.
+ * in the Deep on a phone and tap the drill. Nothing new is saved. The card
+ * also says how close the foe that ended it came to falling, and which
+ * topics the whole descent moved; walking out names the one it moved most.
+ * The fork names a clean stretch of fights, and the fall's card the longest.
  */
 'use strict';
 
@@ -47,6 +50,57 @@ module.exports = {
 
     const none = await fall(t, { dot: { from: 0.4, to: 0.6 } });
     t.ok('a fall where nothing slipped offers neither', none.screen === 's-result' && none.drill === null && none.rule === null, JSON.stringify(none));
+
+    // how close the foe that ended it came to falling
+    const close = await t.ev(() => {
+      Prefs.d.motion = false; Prefs.d.lessons = false;
+      Dungeon.descend('deep'); Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Battle.learned = {}; const hp0 = Battle.ehp, max0 = Battle.emax, nm = Dungeon.cur && Dungeon.cur.spec && Dungeon.cur.spec.foe && Dungeon.cur.spec.foe.nm;
+      Battle.ehp = 9; Battle.emax = 120;
+      Dungeon.died({ status: 'failed' });
+      Battle.ehp = hp0; Battle.emax = max0;
+      const c = document.getElementById('fellClose');
+      return { nm, text: c ? c.innerText.trim() : null, fits: c ? c.getBoundingClientRect().right <= innerWidth + 1 : false };
+    });
+    t.ok('a fall in the Deep says how close the foe came to falling, on a phone', !!close.text && /^So close: .+ had only ❤️ 9 of 120 left\./.test(close.text) && (!close.nm || close.text.startsWith(`So close: ${close.nm} `)) && close.fits, JSON.stringify(close));
+
+    // what the descent taught, fight by fight, on the fall's card
+    const taught = await t.ev(() => {
+      Dungeon.descend('deep'); Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Dungeon.noteTaught({ dot: { from: 0.4, to: 0.55 } }); Dungeon.noteTaught({ dot: { from: 0.55, to: 0.62 }, mag: { from: 0.7, to: 0.6 } });
+      Battle.learned = {}; Dungeon.died({ status: 'failed' });
+      const d = document.getElementById('deepTaught');
+      return { text: d ? d.innerText.trim() : null, keys: d ? [...d.querySelectorAll('[data-k]')].map(s => s.dataset.k).join() : '', fits: d ? d.getBoundingClientRect().right <= innerWidth + 1 : false };
+    });
+    t.ok('a fall in the Deep names what the descent moved, biggest move first, on a phone', taught.keys === 'dot,mag' && /^📚 This descent moved: .+ 40% → 62%, .+ 70% → 60%$/.test(taught.text) && taught.fits, JSON.stringify(taught));
+    const fresh = await t.ev(() => { Dungeon.descend('deep'); return JSON.stringify(Dungeon.taught); });
+    t.eq('a new descent starts with nothing taught', fresh, '{}');
+
+    // a clean stretch: named on the fork from two fights, and the longest on the fall's card
+    const clean = await t.ev(() => {
+      Dungeon.descend('deep');
+      Dungeon.noteClean(true, 0); Dungeon.noteClean(true, 0);
+      Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } });
+      const f = document.getElementById('deepClean');
+      const fork = { text: f ? f.textContent.trim() : null, fits: f ? f.getBoundingClientRect().right <= innerWidth + 1 : false };
+      Dungeon.nextRoom(); Dungeon.noteClean(true, 0); Dungeon.noteClean(false, 2);
+      Battle.learned = {}; Dungeon.died({ status: 'failed' });
+      const c = document.getElementById('deepCleanBest');
+      return { fork, card: c ? c.textContent.trim() : null, cfits: c ? c.getBoundingClientRect().right <= innerWidth + 1 : false };
+    });
+    t.ok('the fork in the Deep names a clean stretch of fights, on a phone', clean.fork.text === '✨ 2 fights running with every answer right' && clean.fork.fits, JSON.stringify(clean));
+    t.ok('a fall in the Deep names the cleanest stretch of the descent, on a phone', clean.card === '✨ Cleanest stretch this descent: 3 fights running with every answer right' && clean.cfits, JSON.stringify(clean));
+    t.eq('a new descent starts with no stretch', await t.ev(() => { Dungeon.descend('deep'); return Dungeon.clean + ',' + Dungeon.cleanBest; }), '0,0');
+
+    // walking out says it too, in the toast
+    const out = await t.ev(() => {
+      Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Dungeon.noteTaught({ vecAdd: { from: 0.3, to: 0.45 } });
+      Dungeon.leave(false);
+      const ts = [...document.querySelectorAll('#toasts .toast')], last = ts[ts.length - 1];
+      return { screen: document.querySelector('.screen.on').id, text: last ? last.textContent.trim() : null, active: Dungeon.active };
+    });
+    t.ok('walking out of the Deep names the topic the descent moved most', out.screen === 's-map' && !out.active && !!out.text && out.text.startsWith('🚪 ') && out.text.endsWith(`📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
