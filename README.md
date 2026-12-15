@@ -4868,6 +4868,11 @@ draw on the whole book and could open a first fight on Cramer's rule. Its
 fights and its chest now ask the vectors the knight meets next, each topic
 starting gently as How it works promises.
 
+A beaten foe no longer shows ⚡ WIND-UP on its name tag: the killing blow
+counts no turn of its wind-up. And the line under the foe names the big
+multipliers a knight chose beside the pace, so a slow Perfect Strike reads
+"Measured pace · Perfect ×3", not "Measured strike ×1.0".
+
 ---
 
 ## Project layout

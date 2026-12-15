@@ -51972,6 +51972,47 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Two more fixes from playing the live game. A beaten foe showed "⚡ WIND-UP"
+   on its name tag at 0 health, because the killing blow still counted a turn
+   of its wind-up; and the line under the foe read "Measured strike ×1.0" on a
+   Perfect Strike and a riddle reached a step higher, promised at triple and
+   double. Here the killing blow counts no wind-up and the tag needs a foe
+   still standing, and the line names every big multiplier a knight chose
+   beside the pace, for every pace and every mix of them. */
+const strikeLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('strikeline', key, msg); };
+  const a = script.indexOf('const StrikeLine = {'), b = script.indexOf('\n};\n', a) + 3;
+  const SL = new Function(script.slice(a, b) + '\nreturn StrikeLine;')();
+  const paces = ['⚡ Swift strike ×1.5', '✦ Steady strike ×1.2', 'Measured strike ×1.0'];
+  for (const pace of paces) {
+    W(SL.text(pace, []) === pace, 'plain ' + pace, `a plain right answer at "${pace}" reads "${SL.text(pace, [])}"`);
+    W(SL.text(pace, undefined) === pace, 'unset ' + pace, `a line with no bonuses yet reads "${SL.text(pace, undefined)}"`);
+    for (const perfect of [false, true]) for (const staked of [false, true]) for (const reached of [false, true]) for (const fin of [1, 1.5, 2]) {
+      const n = SL.names(perfect, staked, reached, fin), t = SL.text(pace, n);
+      const want = (perfect ? 1 : 0) + (staked ? 1 : 0) + (reached ? 1 : 0) + (fin > 1 ? 1 : 0);
+      W(n.length === want, 'count', `${JSON.stringify({ perfect, staked, reached, fin })} names ${n}`);
+      W(!perfect || t.includes('Perfect ×3'), 'perfect', `a Perfect Strike reads "${t}"`);
+      W(!staked || t.includes('Staked ×3'), 'staked', `a staked strike reads "${t}"`);
+      W(!reached || t.includes('Reached ×2'), 'reached', `a reached riddle reads "${t}"`);
+      W(!(fin > 1) || t.includes('Rite ×' + fin.toFixed(1)), 'rite', `a finisher of ${fin} reads "${t}"`);
+      W(!want || !t.includes('×1.0'), 'no x1', `a strike with bonuses still reads ×1.0: "${t}"`);
+      W(!want || pace === paces[2] || t.startsWith(pace), 'pace kept', `a quick strike with bonuses loses its pace: "${t}"`);
+    }
+  }
+  W(SL.text(paces[2], ['Perfect ×3']) === 'Measured pace  ·  Perfect ×3', 'measured', 'a slow Perfect Strike does not read as a measured pace and triple');
+  W(script.includes("this.strikeNames=StrikeLine.names(this.perfect, staked, Reach.on(this), this.finisher);"), 'named', 'a right answer does not record its bonuses');
+  W(script.includes("StrikeLine.text(el<sa ? '⚡ Swift strike ×1.5' : el<sb ? '✦ Steady strike ×1.2' : 'Measured strike ×1.0', this.strikeNames)"), 'shown', 'the line under the foe does not name the bonuses');
+  W(script.includes("document.getElementById('speedTxt').textContent='';\n    this.strikeNames=[];"), 'reset', "a new riddle keeps the last one's bonuses");
+  W(script.includes("} else if(!staggered && this.ehp>0 && ++this.charge >= this.chargeMax){"), 'no wind-up', 'the killing blow still counts a turn of wind-up');
+  W(script.includes("const pips = this.slamNext && this.ehp>0 ? '⚡ WIND-UP'"), 'tag', 'a beaten foe still shows WIND-UP');
+  W(script.includes("if(this.slamNext && this.ehp<=0) this.slamNext=false;"), 'dies', 'a wind-up no longer dies with its foe');
+  return { checks };
+})();
+console.log(`  strike lines             ${pad(strikeLineNotes.checks.toLocaleString(), 10)}  (every pace and mix of Perfect, staked, reached and rite named under the foe; a beaten foe winds up nothing)`);
+
 /* The cellar asks only what the first realm teaches. It is a new knight's
    first three rooms, and How it works promises a new topic starts gently, but
    a knight who has met few topics drew on every topic in the book, so a first

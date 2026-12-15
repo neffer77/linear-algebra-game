@@ -16310,6 +16310,23 @@ const Oath = {
    claim to judge, a slip to find, a ladder, a riddle asked again, an old
    riddle, a peeked or worked one and an exacting elite's built answer are
    left as they are. Nothing is saved: a reach is the fight's. */
+/* The line under the foe once a right answer lands. It used to name the pace
+   alone, so a Perfect Strike or a riddle reached a step higher, promised at
+   triple and double, read "Measured strike ×1.0" as if nothing had come of
+   it. The big multipliers a knight chose are named beside the pace, and a slow
+   pace that earned none is called a pace, not a strike, so the ×1.0 never
+   reads as the whole blow. */
+const StrikeLine = {
+  names(perfect, staked, reached, finisher){
+    return [perfect && 'Perfect ×3', staked && 'Staked ×3', reached && 'Reached ×2',
+            finisher>1 && 'Rite ×'+finisher.toFixed(1)].filter(Boolean);
+  },
+  text(pace, names){
+    if(!names || !names.length) return pace;
+    return (pace==='Measured strike ×1.0' ? 'Measured pace' : pace)+'  ·  '+names.join('  ·  ');
+  },
+};
+
 const Reach = {
   MUL: 2,
   can(B){
@@ -16985,7 +17002,7 @@ const Battle = {
     ed.style.display = drink ? '' : 'none';
     if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }
     this.tension(g.hp/g.maxHp);
-    const pips = this.slamNext ? '⚡ WIND-UP'
+    const pips = this.slamNext && this.ehp>0 ? '⚡ WIND-UP'   // a beaten foe has no blow left to wind up
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
@@ -17344,6 +17361,7 @@ const Battle = {
     const bar=document.getElementById('timeBar');
     if(bar) bar.style.width='0%';
     document.getElementById('speedTxt').textContent='';
+    this.strikeNames=[];   // last riddle's bonuses are not this one's
   },
 
   // What the player is actually being asked right now: a ladder step, or the
@@ -17698,6 +17716,7 @@ const Battle = {
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
       this.rage=false;
+      this.strikeNames=StrikeLine.names(this.perfect, staked, Reach.on(this), this.finisher);   // what the line under the foe names beside the pace
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
       if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
@@ -17841,7 +17860,7 @@ const Battle = {
     // than avoiding it, so armour and draughts always matter.
     const [sa,sb]=this.speedWindows();
     document.getElementById('speedTxt').textContent = ok
-      ? (el<sa ? '⚡ Swift strike ×1.5' : el<sb ? '✦ Steady strike ×1.2' : 'Measured strike ×1.0')
+      ? StrikeLine.text(el<sa ? '⚡ Swift strike ×1.5' : el<sb ? '✦ Steady strike ×1.2' : 'Measured strike ×1.0', this.strikeNames)
       : '';
     this.perfect=false; this.finisher=1;
     this.lastSlam=0; this.lastBraced=ok;
@@ -17861,7 +17880,7 @@ const Battle = {
         Sfx.hurt();
         setTimeout(()=>this.updateBars(),420);
       }, delay);
-    } else if(!staggered && ++this.charge >= this.chargeMax){   // a stagger holds the wind-up back a turn
+    } else if(!staggered && this.ehp>0 && ++this.charge >= this.chargeMax){   // a stagger holds the wind-up back a turn, and a beaten foe winds up nothing
       this.charge=0; this.slamNext=true;
     }
 
