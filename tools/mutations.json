@@ -1,58 +1,76 @@
 {
-  "change": "The breather folds the rule for the weakest topic",
+  "change": "The Arena end card names what the run taught",
   "mutations": [
     {
-      "name": "study every wave",
-      "find": "    if(!healed) return '';\n    const k=this.roadTopic(), c=k && FellRule.of(k);",
-      "replace": "    const k=this.roadTopic(), c=k && FellRule.of(k);",
+      "name": "taught not on clear",
+      "find": "  cleared(foe){\n    this.noteTaught();",
+      "replace": "  cleared(foe){\n   ",
       "run": "verify"
     },
     {
-      "name": "study no rule guard",
-      "find": "    if(!c) return '';\n    const L=Battle.learned||{}, slip",
-      "replace": "    const L=Battle.learned||{}, slip",
+      "name": "taught not at end",
+      "find": "    this.active=false;\n    this.noteTaught();   // and the last wave's too\n",
+      "replace": "    this.active=false;\n",
       "run": "verify"
     },
     {
-      "name": "study twice",
-      "find": "    if(slip && slip.k===k) return '';\n",
+      "name": "taught last from",
+      "find": "if(t[k]) t[k].to=L[k].to; else",
+      "replace": "if(t[k]) t[k]={from:L[k].from, to:L[k].to}; else",
+      "run": "verify"
+    },
+    {
+      "name": "taught keeps first to",
+      "find": "if(t[k]) t[k].to=L[k].to; else",
+      "replace": "if(t[k]) {} else",
+      "run": "verify"
+    },
+    {
+      "name": "taught unlabelled",
+      "find": "if(!TOPIC_LABEL[k]) continue; ",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "study any slip",
-      "find": "    if(slip && slip.k===k) return '';",
-      "replace": "    if(slip) return '';",
+      "name": "taught no guard",
+      "find": "const L=Battle.learned||{}, t=this.taught=this.taught||{};",
+      "replace": "const L=Battle.learned||{}, t=this.taught;",
       "run": "verify"
     },
     {
-      "name": "study no record guard",
-      "find": "const L=Battle.learned||{}, slip=SlipRule.pick",
-      "replace": "const L=Battle.learned, slip=SlipRule.pick",
-      "run": "verify"
-    },
-    {
-      "name": "study open",
-      "find": "<details class=\"fellRule\" id=\"arenaStudy\"",
-      "replace": "<details open class=\"fellRule\" id=\"arenaStudy\"",
-      "run": "verify"
-    },
-    {
-      "name": "study no example",
-      "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;\n  },\n\n  // Called",
-      "replace": "</details>`;\n  },\n\n  // Called",
-      "run": "verify"
-    },
-    {
-      "name": "study off card",
-      "find": "        ${this.studyHtml(healed)}\n",
+      "name": "taught unmoved",
+      "find": ".filter(k=>pc(t[k].to)!==pc(t[k].from))",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "study wrong label",
-      "find": "the rule for ${TOPIC_LABEL[k]||k}, your weakest here",
-      "replace": "the rule for ${k}, your weakest here",
+      "name": "taught unsorted",
+      "find": ".sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from))",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "taught three",
+      "find": ".slice(0,4);\n    if(!rows.length)",
+      "replace": ".slice(0,3);\n    if(!rows.length)",
+      "run": "verify"
+    },
+    {
+      "name": "taught colour flipped",
+      "find": "t[k].to>t[k].from?'green':'red'",
+      "replace": "t[k].to>t[k].from?'red':'green'",
+      "run": "verify"
+    },
+    {
+      "name": "taught off card",
+      "find": "        ${this.taughtHtml()}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "taught not fresh",
+      "find": "this.road=null; this.taught={};",
+      "replace": "this.road=null;",
       "run": "verify"
     }
   ]

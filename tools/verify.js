@@ -10016,6 +10016,7 @@ const arenaBoonNotes = (() => {
       want((Q.taughtHtml().match(/data-k="/g) || []).length === 4 && Q.taughtHtml().indexOf('data-k="b"') < Q.taughtHtml().indexOf('data-k="c"') && Q.taughtHtml().indexOf('data-k="c"') < Q.taughtHtml().indexOf('data-k="e"') && !Q.taughtHtml().includes('data-k="d"'), 'taught four most', Q.taughtHtml());
       Q.taught = { a: { from: .401, to: .404 } }; want(Q.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
       Q.taught = undefined; want(Q.taughtHtml() === '', 'taught no run', 'a run with no record named');
+      { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }
       want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
       want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
     // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
