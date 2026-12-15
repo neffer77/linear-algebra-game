@@ -28859,6 +28859,8 @@ const mixPickNotes = (() => {
   for (let n = 1; n < order.length; n++) if (order[n] === order[n - 1]) fail('mixpick', 'deal', 'the same workshop comes twice running');
   for (let p = 0; p < 5; p++) if (new Set(order.slice(p * N, p * N + N)).size !== N) fail('mixpick', 'deal', `pass ${p + 1} does not take every workshop once: ${order.slice(p * N, p * N + N)}`);
   const visit = new Set();
+  let run = 0, best = 0;
+  if (X.runLine() !== '') fail('mixpick', 'run', 'a run line shows before any pick');
   for (let n = 0; n < 24; n++) {
     X.next(); const j = X.cur, P = F[`F${j}Pick`], key = `deal ${n}`;
     if (P.last !== null || P.misses !== 0) fail('mixpick', key, 'the pick is not dealt fresh');
@@ -28868,7 +28870,8 @@ const mixPickNotes = (() => {
     if ([...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('mx'))) fail('mixpick', key, 'an id is not prefixed');
     if (!h.includes(`clip-path="url(#mx-c${j})"`) || !h.includes(`<clipPath id="mx-c${j}">`)) fail('mixpick', key, 'a url(#…) no longer names its prefixed id');
     if (h.includes('picked this visit')) fail('mixpick', key, 'the pick’s own count line is shown');
-    if (!h.endsWith('<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.next()" aria-label="Skip this one and take a question from another workshop">Skip to another workshop</button>') || h.includes('id="mxNext"')) fail('mixpick', key, 'before a pick it does not offer a skip');
+    const end = run ? `, ending your run of ${run}` : '';
+    if (!h.endsWith(`<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.skip()" aria-label="Skip this one and take a question from another workshop${end}">Skip to another workshop${end}</button>`) || h.includes('id="mxNext"')) fail('mixpick', key, 'before a pick it does not offer a skip that names the run it ends');
     const misses = n % 3, r0 = hostRenders.length, s0 = X.solved, f0 = X.first;
     const wrong = [0, 1, 2, 3].filter(i => i !== P.round.right);
     for (let q = 0; q < misses; q++) {
@@ -28876,8 +28879,11 @@ const mixPickNotes = (() => {
       if (X.done || X.solved !== s0) fail('mixpick', key, 'a miss is counted as solved');
       if (!txt(h).includes(`slip ${wrong[q]} check ${wrong[q]}`) || h.includes('picked this visit')) fail('mixpick', key, 'a miss is not explained as the pick explains it');
       if ((h.match(/ disabled /g) || []).length !== q + 1) fail('mixpick', key, 'a missed button is not shut');
+      if (X.run !== 0 || X.best !== best) fail('mixpick', key, 'a miss does not end the first-try run, or it touches the best');
     }
     X.pick(P.round.right); h = X.html(); visit.add(j);
+    run = misses ? 0 : run + 1; best = Math.max(best, run);
+    if (X.run !== run || X.best !== best || X.runLine() !== `🎯 First-try run ${run}${best > run ? `, best this visit ${best}` : ''}.`) fail('mixpick', key, `the run reads ${X.run}/${X.best}: ${X.runLine()}`);
     if (hostRenders.length !== r0) fail('mixpick', key, 'the workshop behind the pick is redrawn');
     if (F[`H${j}`].render === undefined || hostRenders.length !== r0) fail('mixpick', key, 'the workshop’s own redraw is not put back');
     F[`H${j}`].render(); if (hostRenders.length !== r0 + 1) fail('mixpick', key, 'the workshop’s own redraw is not put back');
@@ -28889,6 +28895,17 @@ const mixPickNotes = (() => {
     if (X.solved === 10 && env.banners[env.banners.length - 1] !== 'ROUND THE REALM / 10 turned round, mixed') fail('mixpick', key, 'no banner at ten');
   }
   if (env.banners.length !== 1) fail('mixpick', 'banner', `${env.banners.length} banners in 24 solved, not 1`);
+  // --- a first-try run: STEADY HAND at five and at ten, and a skip ends it ---
+  if (run !== 0) fail('mixpick', 'run', 'the 24 deals do not end on a miss');
+  for (let n = 0; n < 10; n++) {
+    X.next(); X.pick(F[`F${X.cur}Pick`].round.right);
+    if (X.run !== n + 1 || X.best !== Math.max(best, n + 1)) fail('mixpick', `run ${n}`, `ten first-try picks do not count up: ${X.run}`);
+  }
+  if (env.banners.slice(1).join(' | ') !== 'ROUND THE REALM / 25 turned round, mixed | STEADY HAND / 5 in a row solved on the first try | STEADY HAND / 10 in a row solved on the first try') fail('mixpick', 'run', `banners: ${env.banners.slice(1).join(' | ')}`);
+  X.next();
+  if (!X.html().endsWith('aria-label="Skip this one and take a question from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>')) fail('mixpick', 'run', 'the skip does not warn it ends the run');
+  X.skip();
+  if (X.run !== 0 || X.best !== 10 || X.done || X.runLine() !== '🎯 First-try run 0, best this visit 10.') fail('mixpick', 'run', `a skip leaves ${X.run}/${X.best}: ${X.runLine()}`);
   // --- two real picks through it ---
   const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
   const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };

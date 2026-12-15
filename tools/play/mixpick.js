@@ -82,12 +82,15 @@ module.exports = {
     t.eq('and counted as one', await score(t), `2 solved this visit, 1 on the first try, from 2 of ${n} workshops.`);
 
     // --- a skip ---
+    t.eq('a first try starts a first-try run', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 1.');
     await t.tap('mxNext');
     const before3 = await t.ev(() => MixPick.cur);
+    t.ok('the skip says it ends the run', await t.ev(() => document.getElementById('mxSkip').innerText.includes('ending your run of 1')));
     await t.tap('mxSkip');
     const after3 = await t.ev(() => MixPick.cur);
     t.ok('a skip deals from another workshop', after3 !== before3 && !seen.includes(after3));
     t.ok('and a skip is not counted', (await score(t)).startsWith('2 solved'));
+    t.eq('and it ends the run, keeping the best', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 0, best this visit 1.');
 
     // --- ten solved brings a banner ---
     const banners = await t.ev(() => {
@@ -101,6 +104,8 @@ module.exports = {
       Celebrate.banner = real; return out;
     });
     t.eq('the tenth solved brings a banner', banners.filter(x => x.startsWith('ROUND THE REALM')).join(), 'ROUND THE REALM / 10 turned round, mixed');
+    t.ok('five in a row on the first try brings STEADY HAND', banners.includes('STEADY HAND / 5 in a row solved on the first try'), banners.join());
+    t.eq('and the run reads eight', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 8.');
     t.ok('ten different workshops so far', /from 10 of/.test(await score(t)), await score(t));
 
     // --- named, fits, keeps its place, saves nothing ---
