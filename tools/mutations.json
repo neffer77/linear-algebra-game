@@ -102,6 +102,24 @@
    "find": ", Dicer.html(dc), Forger.html(fg)])",
    "replace": ", Dicer.html(dc)])",
    "run": "verify"
+  },
+  {
+   "name": "fg soon off by one",
+   "find": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';",
+   "replace": "if(!counted || Sitting.wins%this.EVERY!==this.AT || !this.find(B)) return '';",
+   "run": "verify"
+  },
+  {
+   "name": "fg soon with no scroll",
+   "find": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';",
+   "replace": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT) return '';",
+   "run": "verify"
+  },
+  {
+   "name": "fg soon off the card",
+   "find": "          ${Forger.soon(this, counted)}\n",
+   "replace": "",
+   "run": "verify"
   }
  ]
 }
