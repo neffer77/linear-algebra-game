@@ -254,6 +254,10 @@ module.exports = {
 
       Game.s.loadout = ['dice'];
       Game.s.metRoom = { monster: 1, lock: 1 };
+      /* The cellar asks first-realm riddles, and this knight has met none of
+         them: a first meeting is taught and a miss there is answered with no
+         blow at all. The blows are measured on riddles asked plainly. */
+      const lessonsWere = Prefs.d.lessons; Prefs.d.lessons = false;
       Dungeon.descend('cellar');
       out.inFight = Battle.skillLeft.dice;
 
@@ -323,6 +327,7 @@ module.exports = {
       answerWith(false);
       out.blowsWhenPlain = hits;
       Battle.takeHit = realTake;
+      Prefs.d.lessons = lessonsWere;
       return out;
     });
     t.ok('Dice is an ability', dice.exists);

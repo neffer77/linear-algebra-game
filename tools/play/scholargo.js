@@ -22,6 +22,7 @@ const fight = (t) => t.ev(() => {
   Elite.force = null;
   const odds = Elite.CHANCE; Elite.CHANCE = 0;
   Game.s.cleared['0:1'] = true;
+  Game.s.cleared['0:2'] = Game.s.cleared['0:3'] = true;   // past a new knight's first fights, where the challenge is held back
   Battle.begin(0, 1);
   Elite.CHANCE = odds;
   Battle.lesson = null; Battle.rite = null;

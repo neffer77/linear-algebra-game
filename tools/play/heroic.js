@@ -72,6 +72,7 @@ module.exports = {
     await t.ev(() => {
       window.__keep = [Bounty.bump, Bounty.claim, Quarry.of, UI.toast, R.chance];
       Bounty.bump = () => {}; Bounty.claim = () => {}; Quarry.of = () => null; R.chance = p => p >= 1;
+      Game.s.cleared['0:2'] = Game.s.cleared['0:3'] = true;   // two foes beaten already, so the first win here opens the rematches
       const toast = UI.toast; UI.toast = function (m) { (window.__toasts = window.__toasts || []).push(m); return toast.apply(this, arguments); };
     });
     const base = await t.ev(() => ({ gold: REALMS[0].foes[0].gold, atk: REALMS[0].foes[0].atk }));

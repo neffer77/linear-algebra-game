@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeTranspose');
     t.eq('the transpose workshop opens', await t.screen(), 's-transpose');
     await t.tapText(/Mirror or not\?/);
-    t.eq('mirror or not is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('mirror or not is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('moving by hand steps aside', away);
 

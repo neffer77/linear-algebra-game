@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeTail');
     t.eq('the endless area workshop opens', await t.screen(), 's-tail');
     await t.tapText(/Close in or run off\?/);
-    t.eq('close in or run off is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('close in or run off is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the curves, the drawing, the stepper, the readout and the goals step aside', away);
 

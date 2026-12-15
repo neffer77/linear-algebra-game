@@ -123,6 +123,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .mtx:before{left:0;border-right:0;border-radius:3px 0 0 3px}
 .mtx:after{right:0;border-left:0;border-radius:0 3px 3px 0}
 .vecb{color:var(--gold)}
+.glue{white-space:nowrap}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.1;margin:0 2px}
 .frac span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
 
@@ -705,10 +706,16 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
-#comboTxt{display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; background:#1d1633;
-  border:1px solid var(--edge);}
-#comboTxt.hot{border-color:var(--gold); background:#2c2249;}
-#comboTxt.blaze{border-color:#ff9c3d; background:#3a2116;}
+/* the combo line in chips: the combo and the streak in the pill, and each
+   thing after them (a bounty, the satchel, the egg, a boon) in a small chip
+   of its own, so each one reads alone and the chips wrap on a phone */
+#comboTxt{display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; max-width:100%}
+#comboTxt .cmCore{padding:2px 9px; border-radius:999px; background:#1d1633; border:1px solid var(--edge)}
+#comboTxt.hot .cmCore{border-color:var(--gold); background:#2c2249}
+#comboTxt.blaze .cmCore{border-color:#ff9c3d; background:#3a2116}
+#comboTxt .cmBit{padding:1px 7px; border-radius:999px; background:var(--bg2); border:1px solid var(--edge);
+  color:var(--ink); font-weight:600; text-shadow:none; font-size:11px; line-height:16px}
+#comboTxt .cmSep{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:pre}
 /* the combo pill and the strike's speed wrap rather than squeeze: the speed
    keeps one line, beside the pill or under it at the right */
 #fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
@@ -1000,6 +1007,11 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
 .wsGoal{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;border-top:1px solid rgba(140,125,190,.15)}
 .wsGoal i{font-style:normal;width:20px;flex:none;text-align:center}
 .wsGoal.done{color:var(--gold)}
+/* the limits of an integral or a sum stand one above the other, the top limit
+   over the bottom: the bottom limit takes no width, so the top one starts where
+   it does, and ∫ from 0 to n never reads as ∫0n run into the integrand */
+sub:has(+ sup){display:inline-block;width:0;overflow:visible;white-space:nowrap}
+sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for a bottom limit as wide as −2 */
 .wsGoal .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wsGoal.done span{text-decoration:line-through;text-decoration-color:rgba(242,193,78,.5)}
 </style>
@@ -1117,7 +1129,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
     <div id="fightTags">
-      <span class="small" id="comboTxt">Combo ×1.0</span>
+      <span class="small" id="comboTxt"><span class="cmCore">Combo ×1.0</span></span>
       <span class="small" id="gradeNow"></span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>
@@ -1518,7 +1530,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TWO CASTLES WORKSHOP ============ -->
   <div class="screen" id="s-castles">
     <div class="panel"><h2>🏰 Two Castles Workshop</h2><div class="sub">A hundred knights live in two castles, and each night some ride from one to the other by a fixed rule. A night is a matrix times the split, so many nights are a power of that matrix. Run the nights and watch the split settle on the one split the matrix leaves alone: its eigenvector with λ = 1.</div></div>
-    <div id="csTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Run the nights by hand, pick the steady split, or call each castle"></div>
+    <div id="csTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Run the nights by hand, pick the steady split, call each castle, or find the slip"></div>
     <div class="panel">
       <div id="kpBox"></div>
       <div id="csRules" class="wsModes" role="group" aria-label="The rule for each night"></div>
@@ -1605,7 +1617,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ NULL SPACE WORKSHOP ============ -->
   <div class="screen" id="s-null">
     <div class="panel"><h2>🕳️ Null Space Workshop</h2><div class="sub">A matrix sends each arrow v to a new arrow Av. Some matrices crush a whole line of arrows down to ⟨0, 0⟩, and those are the matrices that lose a direction. Set v by hand, watch where it lands, and hunt for the arrows that vanish.</div></div>
-    <div id="nsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set v by hand, pick the crushed arrow, or match them up"></div>
+    <div id="nsTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Set v by hand, pick the crushed arrow, match them up, or find the slip"></div>
     <div class="panel">
       <div id="npBox"></div>
       <div id="nsSets" class="wsModes" role="group" aria-label="Which matrix"></div>
@@ -1664,7 +1676,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ BEND WORKSHOP ============ -->
   <div class="screen" id="s-bend">
     <div class="panel"><h2>〰️ Bend Workshop</h2><div class="sub">The first derivative is the slope. The second, f″, is how fast that slope is changing. Slide a point along a curve and watch its tangent: where the slope rises the curve bends up like a cup, where it falls it bends down like a cap, and where the bend flips over the tangent cuts straight through.</div></div>
-    <div id="bdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide along by hand, pick where it flips, or read the shape"></div>
+    <div id="bdTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Slide along by hand, pick where it flips, read the shape, or find the slip"></div>
     <div class="panel">
       <div id="bkBox"></div>
       <div id="bdSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -1706,7 +1718,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ ENDLESS AREA WORKSHOP ============ -->
   <div class="screen" id="s-tail">
     <div class="panel"><h2>♾️ Endless Area Workshop</h2><div class="sub">Can a region that goes on forever have a finite area? Push the right end b out, doubling it each time, and watch what each doubling adds. If every doubling adds a fixed fraction of the one before, the area closes in on a number; if not, it runs away.</div></div>
-    <div id="tlTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Push b out by hand, pick where it closes in, or call which close in"></div>
+    <div id="tlTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Push b out by hand, pick where it closes in, call which close in, or find the slip"></div>
     <div class="panel">
       <div id="taBox"></div>
       <div id="tlSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -1825,7 +1837,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ HILLWALKER WORKSHOP ============ -->
   <div class="screen" id="s-hill">
     <div class="panel"><h2>🗺️ Hillwalker Workshop</h2><div class="sub">Stand on a hill and turn to face a heading. The slope that way is the directional derivative, ∇f · û. Find the steepest climb, the steepest drop, and the headings that stay level along the contour. Or walk a fence across the hill and find where it runs lowest.</div></div>
-    <div id="hwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a hill by hand, pick its slope or walk a fence"></div>
+    <div id="hwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a hill by hand, pick its slope, walk a fence, or find the slip"></div>
     <div class="panel">
       <div id="dsBox"></div>
       <div id="hwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which hill"></div>
@@ -1885,7 +1897,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SLICE WORKSHOP ============ -->
   <div class="screen" id="s-slice">
     <div class="panel"><h2>🍞 Slice Workshop</h2><div class="sub">A double integral over a rectangle is done one variable at a time. Hold one still and the solid under f is cut into slices, each an ordinary integral in the other. Sweep the slices from edge to edge and their areas add up to the whole.</div></div>
-    <div id="scTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Sweep the slices by hand, pick the volume, or call whether it holds more than a box"></div>
+    <div id="scTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Sweep the slices by hand, pick the volume, call whether it holds more than a box, or find the slip"></div>
     <div class="panel">
       <div id="dqBox"></div>
       <div id="scSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which function"></div>
@@ -1950,7 +1962,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ HORIZON WORKSHOP ============ -->
   <div class="screen" id="s-horizon">
     <div class="panel"><h2>🌅 Horizon Workshop</h2><div class="sub">Where does a fraction head as x grows without end? Step x out, ten times further each time, and watch the biggest power on top and underneath take over. Their ratio is where f heads.</div></div>
-    <div id="hzTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x out by hand, pick where a fraction heads, or rank a race"></div>
+    <div id="hzTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step x out by hand, pick where a fraction heads, rank a race, or find the slip"></div>
     <div class="panel">
       <div id="zpBox"></div>
       <div id="hzSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which fraction"></div>
@@ -2049,7 +2061,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ TRANSPOSE WORKSHOP ============ -->
   <div class="screen" id="s-transpose">
     <div class="panel"><h2>🪞 Transpose Workshop</h2><div class="sub">The transpose Aᵀ flips a matrix across its main diagonal, so its rows become columns. Pick up each entry of A and put it down where it belongs in Aᵀ; a slot only takes the right number, and tells you why when it turns one away.</div></div>
-    <div id="tpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Move entries by hand, pick Aᵀ, or call each mirror"></div>
+    <div id="tpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Move entries by hand, pick Aᵀ, call each mirror, or find the slip"></div>
     <div class="panel">
       <div id="txBox"></div>
       <div id="tpSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -2373,7 +2385,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ GROWTH INTEGRAL WORKSHOP ============ -->
   <div class="screen" id="s-expint">
     <div class="panel"><h2>🪴 Growth Integral Workshop</h2><div class="sub">The short dashes show the slope of f(x) = e^(kx) wherever you stand. An antiderivative F has to run along every one. Pick the number in front of F and a lift + C, and see whether F fits the field. Then multiply by k or raise the exponent, as the power rule would, and catch each slip.</div></div>
-    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>
+    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, call whether F′ is more than f, exactly it, or less, or find the slip"></div>
     <div class="panel">
       <div id="gwBox"></div>
       <div id="xiSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which exponential"></div>
@@ -2398,7 +2410,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ CISTERN WORKSHOP ============ -->
   <div class="screen" id="s-cistern">
     <div class="panel"><h2>💧 Cistern Workshop</h2><div class="sub">A spring fills the castle cistern at a rate f that you cannot change, and the total so far is the area under f. Step the hours and watch the total climb as fast as the water flows, turn where the flow turns, and fall when the water runs out.</div></div>
-    <div id="ciTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a spring by hand, pick its total, or sketch it"></div>
+    <div id="ciTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a spring by hand, pick its total, sketch it, or find the slip"></div>
     <div class="panel">
       <div id="cwBox"></div>
       <div id="ciSets" class="wsModes" role="group" aria-label="Which spring"></div>
@@ -2440,7 +2452,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ SLOPE WORKSHOP ============ -->
   <div class="screen" id="s-slope">
     <div class="panel"><h2>📈 Slope Workshop</h2><div class="sub">A derivative is the slope a secant heads for as its two points close in. Pick a curve and a point, then bring h closer and watch.</div></div>
-    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, call it more or less than f′(a), or rank four slopes"></div>
+    <div id="slTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in by hand, pick the secant's slope, call it more or less than f′(a), rank four slopes, or find the slip"></div>
     <div class="panel">
       <div id="sqBox"></div>
       <div id="slCurves" class="wsModes" role="group" aria-label="Curve"></div>
@@ -2659,7 +2671,8 @@ vecAdd(d){
     a:vecR(s),
     // u and v only — drawing the resultant would answer the question.
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
-    figAnswer:{kind:'plane', para:true, caption:'Walk along u, then along v — the diagonal is the sum.',
+    // v slides to u's tip, tip to tail, so the walk the caption describes is the one drawn
+    figAnswer:{kind:'plane', para:true, slide:1, caption:'Walk along u, then slide v to u’s tip and walk along it: you land on u + v, the far corner.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'},{v:s,col:'#f2c14e',label:'u+v'}]},
     d:[[vecR([u[0]-v[0],u[1]-v[1]]),'that subtracts v instead of adding it'],
        [vecR([u[0]+v[1],u[1]+v[0]]),'the components got crossed — first pairs with first, second with second'],
@@ -7753,12 +7766,26 @@ const Celebrate = {
     if(!item){ this.showing=false; return; }
     this.showing=true;
     const el=document.getElementById('bigBanner');
+    el.style.top=Celebrate.over();   // in a fight, over the arena rather than the riddle
     el.innerHTML=\`<div class="bnr" style="--bc:\${item.colour||'var(--gold)'}">
         <div class="bt">\${item.text}</div>\${item.sub?\`<div class="bs">\${item.sub}</div>\`:''}</div>\`;
     el.classList.add('on');
     if(item.sound) item.sound();
     const hold = (Prefs.d.motion ? 950 : 620) / (this.q.length?1.6:1);   // catch up when stacked
     setTimeout(()=>{ el.classList.remove('on'); setTimeout(()=>this._next(), 180); }, hold);
+  },
+  /* Where a banner sits. A streak or Perfect Strike banner at a third of the
+     way down the screen sat over the riddle and its graph, the one thing a
+     knight is reading. In a fight it sits on the middle of the arena instead,
+     held a little inside the screen if the arena is scrolled half out of
+     view; anywhere else, where the stylesheet puts it. */
+  over(){
+    const scr=document.getElementById('s-battle'), sc=document.getElementById('sceneWrap');
+    if(!scr || !scr.classList.contains('on') || !sc) return '';
+    const r=sc.getBoundingClientRect();
+    if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';
+    const mid=r.top+r.height/2-28;   // the banner's own height, about half of it, above the middle
+    return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';
   }
 };
 
@@ -7766,13 +7793,17 @@ const Celebrate = {
 function countUp(el, to, dur, prefix){
   if(!el) return;
   if(!Prefs.d.motion){ el.textContent=(prefix||'')+to; return; }
-  const t0=performance.now(), from=0;
+  const t0=performance.now(), from=0, run=el._roll=(el._roll||0)+1;   // a newer roll on the same number takes over
   (function step(now){
+    if(el._roll!==run) return;
     const k=clamp((now-t0)/dur,0,1);
     const eased=1-Math.pow(1-k,3);
     el.textContent=(prefix||'')+Math.round(from+(to-from)*eased);
     if(k<1) requestAnimationFrame(step);
   })(t0);
+  // a browser that holds back animation frames (a tab in the background, a chest
+  // opened over the card) must still land on the true total, never stay on 0
+  setTimeout(()=>{ if(el._roll===run) el.textContent=(prefix||'')+to; }, dur+120);
 }
 
 /* ------------------------------- rendering -------------------------------- */
@@ -8652,6 +8683,12 @@ const Anim = {
     if(who==='p') this.pl=0.001; else this.el=0.001;
   },
   loop(ts){
+    Anim.seen=performance.now();   // animation frames are arriving
+    Anim.frame(ts);
+    Anim.raf=requestAnimationFrame(Anim.loop);
+  },
+  /* one frame of the arena: move everything on by the time gone, then draw */
+  frame(ts){
     const real = Math.min(.05,(ts-Anim.last)/1000||.016); Anim.last=ts;
     let dt = real;
     if(Anim.hitstop>0){ Anim.hitstop-=real; dt*=0.05; }   // the freeze-frame
@@ -8732,7 +8769,6 @@ const Anim = {
     Anim.floats=Anim.floats.filter(f=>f.life>0);
 
     Anim.draw();
-    Anim.raf=requestAnimationFrame(Anim.loop);
   },
   draw(){
     const B=Battle;
@@ -8860,13 +8896,21 @@ const Anim = {
       cx.globalAlpha=clamp(f.life,0,1);
       cx.font=\`bold \${f.big?40:30}px "Trebuchet MS",sans-serif\`;
       cx.textAlign='center'; cx.lineWidth=6; cx.strokeStyle='rgba(0,0,0,.7)';
-      cx.strokeText(f.txt,f.x,f.y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,f.y);
+      const y=Math.max(f.y, f.big?38:29);   // a callout near the top stops at the edge and fades there, never cut off above it
+      cx.strokeText(f.txt,f.x,y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,y);
     });
     cx.globalAlpha=1;
     cx.restore();
   },
-  go(){ if(!this.raf){ this.last=performance.now(); this.raf=requestAnimationFrame(this.loop); } },
-  stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } }
+  /* The arena is drawn on animation frames, but a browser may hold them back
+     (a tab in the background, a page driven by a test). So the first frame is
+     drawn at once, never left blank, and while frames are held back a slow
+     timer keeps the arena drawn in their place. */
+  go(){
+    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.frame(this.last); }
+    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.frame(performance.now()); }, 120);
+  },
+  stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } if(this.dog){ clearInterval(this.dog); this.dog=null; } }
 };
 
 /* ---------- Math comes alive: the strike sequence ----------
@@ -11519,6 +11563,19 @@ const Strike = {
 /* ------------------------------- questions -------------------------------- */
 /* A distractor is either a bare string or [text, "the mistake it represents"].
    The tagged ones let the game name the error a player actually made. */
+/* A fraction in brackets is one thing to read, so it never wraps: a narrow
+   screen once broke "(" onto one line and its fraction and ")" onto the next,
+   in a linear approximation riddle. A fraction is glued to a bracket on
+   either side of it, as at the start of an interval [1/4, 9], and only
+   there, so a long riddle still wraps everywhere else. */
+const Glue = {
+  RE: /([(⟨\\[])?(<span class="frac"><span>[^<]*<\\/span><span>[^<]*<\\/span><\\/span>)([)⟩\\]])?/g,
+  brackets(html){
+    return typeof html==='string'
+      ? html.replace(this.RE, (m, o, f, c)=>o||c ? '<span class="glue">'+(o||'')+f+(c||'')+'</span>' : m)
+      : html;
+  },
+};
 function buildQuestion(key, diff){
   const gen = GEN[key];
   const p = gen(diff||1);
@@ -11533,7 +11590,7 @@ function buildQuestion(key, diff){
   while(ch.length<4 && guard++<40){ const x=String(R.i(-25,25)); if(!ch.includes(x)) ch.push(x); }
   delete why[p.a];                      // never explain the right answer as a mistake
   return {
-    key, topic:p.topic, q:p.q, a:p.a, ex:p.ex, why, choices:R.shuffle(ch),
+    key, topic:p.topic, q:Glue.brackets(p.q), a:p.a, ex:p.ex, why, choices:R.shuffle(ch),
     // Optional, and consumed by later work: how hard the topic is to hold in
     // one piece, the ladder it breaks into, its one-card summary, a figure
     // spec, and how the answer may be constructed rather than chosen.
@@ -11625,16 +11682,36 @@ const Figure = {
     cv.width=Math.round(FIG_W*dpr); cv.height=Math.round(FIG_H*dpr);
     cv.style.width='100%'; cv.style.height='auto';
     const g=cv.getContext('2d');
-    g.setTransform(dpr,0,0,dpr,0,0);
-    try{ this[spec.kind](g, spec); }
+    const draw=t=>{ g.setTransform(dpr,0,0,dpr,0,0); this[spec.kind](g, t===undefined ? spec : Object.assign({}, spec, {_t:t})); };
+    const slide=spec.slide!==undefined && typeof Prefs!=='undefined' && Prefs.d && Prefs.d.motion;
+    try{ draw(slide ? 0 : undefined); }
     catch(e){ return null; }
     host.appendChild(cv);
+    if(slide) this.slideIn(cv, draw);
     if(spec.caption){
       const cap=document.createElement('div');
       cap.className='figcap'; cap.innerHTML=spec.caption;
       host.appendChild(cap);
     }
     return cv;
+  },
+
+  /* A vector that slides tip to tail. It starts at the origin, waits a moment
+     to be seen there, then glides to the tip of the vector before it, so
+     "walk along u, then along v" is watched happening, not read. A browser
+     that holds back animation frames still lands it in place. */
+  SLIDE_WAIT:350, SLIDE_MS:900,
+  slideIn(cv, draw){
+    const t0=performance.now(), W=this.SLIDE_WAIT, D=this.SLIDE_MS;
+    let done=false;
+    const step=now=>{
+      if(done || !cv.isConnected) return;
+      const k=clamp((now-t0-W)/D, 0, 1);
+      try{ draw(1-Math.pow(1-k,3)); }catch(e){ done=true; return; }
+      if(k<1) requestAnimationFrame(step); else done=true;
+    };
+    requestAnimationFrame(step);
+    setTimeout(()=>{ if(!done && cv.isConnected){ done=true; try{ draw(1); }catch(e){} } }, W+D+150);
   },
 
   /* ---- shared scaffolding ---- */
@@ -11737,7 +11814,19 @@ const Figure = {
       // and the caption says which arrow is which.
       this.arrow(g, X(0),Y(0), X(p[0]),Y(p[1]), FIG_COL.b, '', 3.4);
     }
-    (s.vecs||[]).forEach(o=>{ const f=o.from||[0,0];
+    // tip to tail: the vector at s.slide is drawn from the tip of the one
+    // before it, a fraction _t of the way there, with a faint copy left at the
+    // origin to show where it came from
+    const vecs=(s.vecs||[]).map((o,i)=>{
+      if(i!==s.slide || i<1 || !s.vecs[i-1]) return o;
+      const t=s._t===undefined ? 1 : s._t, p=s.vecs[i-1].v;
+      return Object.assign({}, o, {from:[p[0]*t, p[1]*t]});
+    });
+    if(s.slide!==undefined && s.vecs && s.vecs[s.slide]){
+      const o=s.vecs[s.slide];
+      g.globalAlpha=0.3; this.arrow(g, X(0),Y(0), X(o.v[0]),Y(o.v[1]), o.col||FIG_COL.a, '', 1.6); g.globalAlpha=1;
+    }
+    vecs.forEach(o=>{ const f=o.from||[0,0];
       this.arrow(g, X(f[0]),Y(f[1]), X(f[0]+o.v[0]),Y(f[1]+o.v[1]), o.col||FIG_COL.a, o.label); });
     // target rings, gold, for a point to aim at
     (s.marks||[]).forEach(p=>{
@@ -11855,6 +11944,7 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.5;
     if(ymin<0 && ymax>0){ g.beginPath(); g.moveTo(10,Y(0)); g.lineTo(FIG_W-6,Y(0)); g.stroke(); }
     if(x0<0 && x1>0){ g.beginPath(); g.moveTo(X(0),4); g.lineTo(X(0),FIG_H-8); g.stroke(); }
+    this.scale(g, x0, x1, ymin, ymax, X, Y);
 
     // the signed area between a curve and the axis from a to b: gold where the
     // curve is above the axis, red where it is below
@@ -11942,6 +12032,41 @@ const Figure = {
       g.beginPath(); g.arc(X(x),Y(y),4.5,0,7); g.fill();
       g.strokeStyle='#171129'; g.lineWidth=1.5; g.stroke();
     });
+  },
+  /* A curve's numbers. A graph with no scale hid how steep it was: a slope of
+     58 looked almost flat, because nothing said the y axis ran to hundreds.
+     Round values are marked along the foot of the figure for x and down its
+     left edge for y, each a little way in and on a dark edge so the curve can
+     cross it and it still reads. */
+  STEPS:[1,2,2.5,5],
+  step(span, n){
+    const raw=span/(n||4), p=Math.pow(10, Math.floor(Math.log10(raw)));
+    for(const m of this.STEPS) if(m*p>=raw) return m*p;
+    return 10*p;
+  },
+  ticks(lo, hi, n){
+    if(!(hi>lo) || !isFinite(lo) || !isFinite(hi)) return [];
+    const st=this.step(hi-lo, n), out=[];
+    for(let v=Math.ceil(lo/st)*st; v<=hi+1e-9; v+=st) out.push(Math.abs(v)<st*1e-6 ? 0 : +v.toPrecision(10));
+    return out;
+  },
+  num(v){ const t=Number.isInteger(v) ? String(Math.abs(v)) : String(+Math.abs(v).toFixed(2)); return (v<0?'−':'')+t; },
+  scale(g, x0, x1, ymin, ymax, X, Y){
+    g.font='10px system-ui,sans-serif'; g.lineWidth=3; g.strokeStyle='#171129'; g.fillStyle=FIG_COL.dim;
+    g.textAlign='center'; g.textBaseline='bottom';
+    for(const v of this.ticks(x0, x1, 5)){
+      const px=X(v); if(px<14 || px>FIG_W-10) continue;
+      g.strokeText(this.num(v), px, FIG_H-2); g.fillText(this.num(v), px, FIG_H-2);
+    }
+    g.textAlign='left'; g.textBaseline='middle';
+    for(const v of this.ticks(ymin, ymax, 4)){
+      const py=Y(v); if(py<8 || py>FIG_H-22) continue;
+      g.strokeText(this.num(v), 20, py); g.fillText(this.num(v), 20, py);
+    }
+    g.textAlign='right'; g.textBaseline='top';
+    g.strokeText('y', FIG_W-4, 4); g.fillText('y', FIG_W-4, 4);
+    g.textBaseline='bottom';
+    g.strokeText('x', FIG_W-4, FIG_H-14); g.fillText('x', FIG_W-4, FIG_H-14);
   },
   curve(g,s){ this.plot(g,s,'curve'); },
   region(g,s){ this.plot(g,s,'region'); },
@@ -16216,6 +16341,25 @@ const Greedy = {
   line(B){ return this.on(B) ? \`<div id="greedyWon" style="color:#ffd36b;font-weight:800;margin-top:6px">💰 You caught the greedy \${B.foe.nm} before it fled: its fat purse is yours.</div>\` : ''; }
 };
 
+/* ---------- A new knight's victory card stays short. After the very first
+   win the card offered a heroic rematch and a scholar's challenge beside the
+   way on, before the knight knew the plain fights. Now both are held back
+   until the knight has beaten AT different campaign foes: until then one
+   small line says how many more foes open them, and the win that opens them
+   says so in gold, so each arrives as a reward. Nothing is saved: the count
+   is read from the foes already cleared. */
+const Newcomer = {
+  AT: 3,
+  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).filter(k => /^\\d+:\\d+$/.test(k)).length : 0; },
+  ready(g){ return this.beaten(g) >= this.AT; },
+  line(B, g, first){
+    if(!B || B.mode!=='campaign') return '';
+    const n=this.beaten(g);
+    if(n < this.AT){ const m=this.AT-n; return \`<div class="small" id="newcomerSoon">⚔️ \${m} more foe\${m>1?'s':''} beaten opens heroic rematches and scholar's challenges</div>\`; }
+    return first && n===this.AT ? \`<div class="small" id="newcomerOpen" style="color:var(--gold);font-weight:800">🆕 Now open: a heroic rematch of any beaten foe for double gold, and a scholar's challenge on your weakest topic</div>\` : '';
+  }
+};
+
 /* A heroic rematch. Any campaign foe already beaten can be fought again as
    a heroic rematch, from its victory card: its riddles are asked at the
    hardest the knight is ready for, its blows land a quarter harder, and it
@@ -16289,6 +16433,23 @@ const Oath = {
    claim to judge, a slip to find, a ladder, a riddle asked again, an old
    riddle, a peeked or worked one and an exacting elite's built answer are
    left as they are. Nothing is saved: a reach is the fight's. */
+/* The line under the foe once a right answer lands. It used to name the pace
+   alone, so a Perfect Strike or a riddle reached a step higher, promised at
+   triple and double, read "Measured strike ×1.0" as if nothing had come of
+   it. The big multipliers a knight chose are named beside the pace, and a slow
+   pace that earned none is called a pace, not a strike, so the ×1.0 never
+   reads as the whole blow. */
+const StrikeLine = {
+  names(perfect, staked, reached, finisher){
+    return [perfect && 'Perfect ×3', staked && 'Staked ×3', reached && 'Reached ×2',
+            finisher>1 && 'Rite ×'+finisher.toFixed(1)].filter(Boolean);
+  },
+  text(pace, names){
+    if(!names || !names.length) return pace;
+    return (pace==='Measured strike ×1.0' ? 'Measured pace' : pace)+'  ·  '+names.join('  ·  ');
+  },
+};
+
 const Reach = {
   MUL: 2,
   can(B){
@@ -16964,7 +17125,7 @@ const Battle = {
     ed.style.display = drink ? '' : 'none';
     if(drink){ ed.style.left=drink.left+'%'; ed.style.width=drink.width+'%'; }
     this.tension(g.hp/g.maxHp);
-    const pips = this.slamNext ? '⚡ WIND-UP'
+    const pips = this.slamNext && this.ehp>0 ? '⚡ WIND-UP'   // a beaten foe has no blow left to wind up
       : '●'.repeat(this.charge)+'○'.repeat(Math.max(0,this.chargeMax-this.charge));
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
@@ -16978,6 +17139,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
+    ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
     const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
@@ -17323,6 +17485,7 @@ const Battle = {
     const bar=document.getElementById('timeBar');
     if(bar) bar.style.width='0%';
     document.getElementById('speedTxt').textContent='';
+    this.strikeNames=[];   // last riddle's bonuses are not this one's
   },
 
   // What the player is actually being asked right now: a ladder step, or the
@@ -17508,7 +17671,7 @@ const Battle = {
     }
     this.padVal='';
     p.innerHTML=\`<div id="pad">
-      <div id="padVal">—</div>
+      <output id="padVal" aria-live="polite" aria-label="Your answer so far">—</output>
       \${[1,2,3,4,5,6,7,8,9].map(n=>\`<button data-k="\${n}">\${n}</button>\`).join('')}
       <button data-k="−">±</button><button data-k="0">0</button><button data-k="⌫">⌫</button>
       <button data-k="ok" class="btn gold" style="grid-column:1/-1;padding:13px">Strike</button>
@@ -17677,6 +17840,7 @@ const Battle = {
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
       this.rage=false;
+      this.strikeNames=StrikeLine.names(this.perfect, staked, Reach.on(this), this.finisher);   // what the line under the foe names beside the pace
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
       if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
@@ -17820,7 +17984,7 @@ const Battle = {
     // than avoiding it, so armour and draughts always matter.
     const [sa,sb]=this.speedWindows();
     document.getElementById('speedTxt').textContent = ok
-      ? (el<sa ? '⚡ Swift strike ×1.5' : el<sb ? '✦ Steady strike ×1.2' : 'Measured strike ×1.0')
+      ? StrikeLine.text(el<sa ? '⚡ Swift strike ×1.5' : el<sb ? '✦ Steady strike ×1.2' : 'Measured strike ×1.0', this.strikeNames)
       : '';
     this.perfect=false; this.finisher=1;
     this.lastSlam=0; this.lastBraced=ok;
@@ -17840,7 +18004,7 @@ const Battle = {
         Sfx.hurt();
         setTimeout(()=>this.updateBars(),420);
       }, delay);
-    } else if(!staggered && ++this.charge >= this.chargeMax){   // a stagger holds the wind-up back a turn
+    } else if(!staggered && this.ehp>0 && ++this.charge >= this.chargeMax){   // a stagger holds the wind-up back a turn, and a beaten foe winds up nothing
       this.charge=0; this.slamNext=true;
     }
 
@@ -18309,8 +18473,9 @@ const Battle = {
         \${NextFight.html(nx)}
         \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
-        \${Heroic.button(this)}
-        \${Scholar.button(this)}
+        \${Newcomer.line(this, g, first)}
+        \${Newcomer.ready(g) ? Heroic.button(this) : ''}
+        \${Newcomer.ready(g) ? Scholar.button(this) : ''}
         \${WinRow.html(this, nx)}\`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
       Folio.paint(folio);   // and the new page's likeness
@@ -18864,6 +19029,54 @@ const Slips = {
    The letters are drawn by the stylesheet, not written into the button, so a
    button's markup is still exactly its answer: that is what the game compares
    a choice against, and what the suites read. */
+/* The Perfect Strike keypad answers to a keyboard too. A knight at a desk
+   types 1 2 0 and Enter rather than tapping four buttons; the keys are the
+   pad's own, so a minus sign flips the sign as ± does, Backspace is ⌫, and
+   Enter strikes (and does nothing on an empty pad, as Strike does). The
+   display is an <output>, read aloud as it changes and readable as a field. */
+/* ---------- The combo line, in chips. The line under the arena carried the
+   combo, the crit odds and the streak, then every bounty on the board, the
+   satchel, the egg and the Arena boons, all in one run of text joined by
+   dots. On a phone it ran over several lines and nothing in it stood out.
+   The words are the same, but now the combo and the streak sit in the pill
+   and each thing after them sits in a chip of its own, so each reads alone
+   and the chips wrap. The dots between chips are kept for screen readers,
+   so the line still reads aloud as it did. */
+const ComboLine = {
+  SEP: '  ·  ',
+  // The core runs up to the streak; everything after it is a chip.
+  split(text){
+    const parts = String(text==null ? '' : text).split(this.SEP);
+    const at = parts.findIndex(p => /^streak \\d+/.test(p));
+    return at<0 ? { core: parts, rest: [] } : { core: parts.slice(0, at+1), rest: parts.slice(at+1) };
+  },
+  esc(s){ return String(s).replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); },
+  html(text){
+    const { core, rest } = this.split(text);
+    return '<span class="cmCore">'+this.esc(core.join(this.SEP))+'</span>'
+      + rest.map(p => '<span class="cmSep">'+this.SEP+'</span><span class="cmBit">'+this.esc(p)+'</span>').join('');
+  },
+  dress(el){ if(el) el.innerHTML = this.html(el.textContent); },
+};
+
+const PadKeys = {
+  of(key){
+    if(/^[0-9]$/.test(key)) return key;
+    if(key==='-' || key==='−' || key==='±') return '−';
+    if(key==='Backspace') return '⌫';
+    if(key==='Enter') return 'ok';
+    return null;
+  },
+  take(e, pad){
+    if(!pad || pad.offsetParent===null) return false;
+    const k=this.of(e.key);
+    if(!k || typeof Battle==='undefined' || Battle.answered) return false;
+    e.preventDefault();
+    Battle.pad(k);
+    return true;
+  }
+};
+
 const Tiles = {
   WIDE: 14,                      // characters of plain text that fit half a phone
   plain(html){ return String(html).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim(); },
@@ -18887,6 +19100,7 @@ const Tiles = {
     if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;
     if(document.getElementById('calcPanel') && document.getElementById('calcPanel').classList.contains('on')) return;
     const k=e.key.toLowerCase();
+    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first
     if(k==='enter'){
       const go=on.querySelector('#contBtn') || (on.id==='s-train' && on.querySelector('#tExplain .btn.gold'));
       // With the keyboard Tabbed onto some other live control, Enter is that
@@ -19889,6 +20103,15 @@ function settingTopics(set){
     if(st) out.push(...st[1]);
   }
   return out.length ? out : null;
+}
+
+/* What a descent's riddles draw on. The cellar is a new knight's first three
+   rooms, and How it works promises that a new topic starts gently, so it asks
+   only what the first realm teaches, the vectors the knight meets next, never
+   Cramer's rule or rank and nullity from the far end of the book. Everywhere
+   else draws on every topic met, or on all of them while few have been met. */
+function descentPool(set){
+  return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool(Game.s.topicStats);
 }
 
 const Loadout = {
@@ -22065,7 +22288,7 @@ const RoomKinds = {
   // within a single descent each depth is built once, so a run stays stable.
   lock: {
     build(rng, depth, set){
-      const pool = WaveEngine.pool(Game.s.topicStats);
+      const pool = descentPool(set);   // the cellar's chest asks only what the first realm teaches
       // Built under the room seed, so this pick must be pure — see Mastery.pick.
       const prefer = settingTopics(set) ||
                      (REALMS[Game.s.realm] ? REALMS[Game.s.realm].pool : null);
@@ -24128,8 +24351,10 @@ const Dungeon = {
                  unbanked:{ gold:stake, xp:0 } };
     this.taught = {};   // and nothing taught yet this descent
     this.clean = 0; this.cleanBest = 0;   // nor any fight answered clean
+    this.gain = null;                     // nor any room's take
+    this.rich = null;                     // nor a richest room
     this.active = true;
-    this.realm.pool = WaveEngine.pool(Game.s.topicStats);   // what the descent's riddles draw on
+    this.realm.pool = descentPool(SETTINGS[key]);   // what the descent's riddles draw on
     this.armForesight();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter whole; the Deep does not heal you
@@ -24230,8 +24455,9 @@ const Dungeon = {
                  paid:r.paid||0, from:r.from||0, wards:r.wards||0, cargo:r.cargo||0,
                  unbanked:{ gold:r.gold||0, xp:r.xp||0 } };
     this.clean = 0; this.cleanBest = 0;   // a stretch is counted in one sitting, not across a reload
+    this.gain = null; this.rich = null;
     this.active = true;
-    this.realm.pool = WaveEngine.pool(Game.s.topicStats);
+    this.realm.pool = descentPool(this.set());
     // A resumed descent gets its foresight back. The checkpoint is deliberately
     // {seed, depth, bank, health} and nothing else, so spent charges are not
     // carried across a reload — the alternative is a field in every save for a
@@ -24273,6 +24499,7 @@ const Dungeon = {
        so this recomputes the number it already was. */
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Math.min(Game.s.hp, Game.s.maxHp);
+    this.hpIn = Game.s.hp;   // what the knight walked in with, so the fork can say what the room cost
     R.seed(((this.run.seed ^ (depth * 2654435761)) >>> 0) || 1);
     // The cellar puts a chest in the middle so a first run is guaranteed to
     // meet one; elsewhere the kind is a seeded roll, so a run replays
@@ -24305,6 +24532,9 @@ const Dungeon = {
       const y=outcome.yield||{};
       this.run.unbanked.gold += y.gold||0;
       this.run.unbanked.xp   += y.xp||0;
+      this.gain = { gold:y.gold||0, xp:y.xp||0 };   // what this room alone added, said on the fork
+      this.gain.hp = this.hpIn==null ? 0 : Math.max(0, Math.round(this.hpIn - Game.s.hp));   // and the health it took
+      this.gain.best = this.noteRich(y.gold||0);   // and whether it out-paid every room before it this descent
       // A ward-stone pays in protection rather than coin, and the shell applies
       // it for the same reason it applies the gold: the room reports, the run
       // records. Capped so a lucky stretch of stones cannot make a knight
@@ -24453,14 +24683,14 @@ const Dungeon = {
         <div class="sub" style="margin-top:6px">\${line}</div>
         <hr>
         <div style="font-size:15px;font-weight:800;line-height:1.8">
-          <div class="coin">🎒 \${u.gold} gold carried</div>
-          <div style="color:var(--blue)">✦ \${u.xp} experience carried</div>
+          <div class="coin">🎒 \${u.gold} gold carried\${this.gainTag('gold')}\${this.richTag()}</div>
+          <div style="color:var(--blue)">✦ \${u.xp} experience carried\${this.gainTag('xp')}</div>
           \${u.essence?\`<div style="color:#b48bec">🜄 \${u.essence} essence carried</div>\`:''}
           \${this.wards()?\`<div style="color:#8ad4ff">🌀 \${this.wards()} ward\${this.wards()===1?'':'s'} carried</div>\`:''}
           \${this.run.cargo>=1?\`<div style="color:#7fc98a">📦 \${Math.floor(this.run.cargo)} in freight — uninsured</div>\`:''}
         </div>
         <hr>
-        <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp} · this haul is <b>at risk</b> \${w.risk}</div>
+        <div class="small">❤️ \${Math.round(g.hp)}/\${g.maxHp}\${this.costTag()} · this haul is <b>at risk</b> \${w.risk}</div>
         \${this.markLine(w.unit)}
         \${this.cleanLine()}
       </div>
@@ -24567,7 +24797,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}: +\${ground} gold for new ground.\`:''}\${this.taughtLine()}\`);
+    UI.toast(\`🚪 \${midFight?'Fled':w.left} of \${this.set().nm.replace(/^The /,'the ')} at \${w.unit.toLowerCase()} \${this.run.depth} with \${u.gold} gold.\${newBest?\` 🏅 Your best bank here\${prior?\`, past \${prior}\`:''}: +\${ground} gold for new ground.\`:''}\${this.cleanToast()}\${this.richToast()}\${this.taughtLine()}\`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
@@ -24602,6 +24832,16 @@ const Dungeon = {
      breaking it, and the card at the end of a descent names the longest one.
      A non-fight room leaves it standing; a fight with a miss, or a fall, ends
      it. Kept on the Dungeon, not the run, so nothing is saved. */
+  // what the room just cleared added to the pot, beside the total, so a good room shows as one
+  gainTag(k){ const n=(this.gain && this.gain[k])||0; return n>0 ? \` <span class="small" data-gain="\${k}" style="color:var(--green)">+\${n} this room</span>\` : ''; },
+  /* The richest room of a descent: the most gold one room added. The fork
+     marks a room that beats every room before it (not the first room to pay,
+     which beats nothing), and walking out names the richest. Kept on the
+     Dungeon, so nothing is saved. */
+  noteRich(g){ const was=this.rich; if(g>0 && (!was || g>was.gold)){ this.rich={gold:g, depth:this.run.depth}; return !!was; } return false; },
+  richTag(){ return this.gain && this.gain.best ? \` <span class="small" data-rich="1" style="color:var(--gold)">🏆 richest room yet</span>\` : ''; },
+  richToast(){ const r=this.rich; return r && r.gold>0 ? \` 🏆 Richest room: +\${r.gold} gold at \${this.words().unit.toLowerCase()} \${r.depth}.\` : ''; },
+  costTag(){ const n=(this.gain && this.gain.hp)||0; return n>0 ? \` <span data-cost="hp" style="color:var(--red)">−\${n} this room</span>\` : ''; },
   noteClean(won, missed){
     this.clean = won && !missed ? (this.clean||0)+1 : 0;
     this.cleanBest = Math.max(this.cleanBest||0, this.clean);
@@ -24610,6 +24850,8 @@ const Dungeon = {
     const n=this.clean||0;
     return n>=2 ? \`<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ \${n} fights running with every answer right</div>\` : '';
   },
+  // the same, for a toast with no room for a card
+  cleanToast(){ const n=this.cleanBest||0; return n>=2 ? \` ✨ Cleanest stretch: \${n} fights with every answer right.\` : ''; },
   cleanBestHtml(){
     const n=this.cleanBest||0;
     return n>=2 ? \`<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: \${n} fights running with every answer right</div>\` : '';
@@ -25161,14 +25403,20 @@ const UI = {
    * renumber all of it. */
   /* Which topic the map's practise chip offers. The shakiest topic the next
      foe's realm draws its riddles from, when one of them is below steady;
-     otherwise the shakiest topic of all. Only topics already met count, so a
-     realm's unseen topics are never offered as weak. */
+     otherwise the shakiest topic of the realms reached so far. Only topics
+     already met count, so a realm's unseen topics are never offered as weak;
+     and a topic met only ahead of the campaign, in the Deep or a drill, is not
+     offered under a realm that never asks it (the chip under the Vale of
+     Vectors once offered Cramer's rule). With the campaign won, or not begun,
+     the shakiest topic of all, as before. */
   practiseFirst(nx){
     const g=Game.s;
     if(nx){
-      const ahead=nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)
-        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      const met=k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0;
+      const shakiest=keys=>keys.filter(met).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      const ahead=shakiest(nx.r.pool);
       if(ahead && Mastery.eff(ahead)<0.6) return ahead;
+      return shakiest([...new Set(REALMS.slice(0, nx.ri+1).flatMap(r=>r.pool))]);
     }
     return Mastery.weakest(1)[0];
   },
@@ -25717,7 +25965,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🕳️ Null Space Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Set an arrow by hand and watch a matrix move it. Hunt for the arrows a flat matrix crushes to ⟨0, 0⟩, and see why rank plus nullity always counts the columns. Then turn it round: see a flat A, and pick which of four arrows it crushes. Or match them up: four flat matrices, four arrows, and each matrix to the arrow it crushes.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Set an arrow by hand and watch a matrix move it. Hunt for the arrows a flat matrix crushes to ⟨0, 0⟩, and see why rank plus nullity always counts the columns. Then turn it round: see a flat A, and pick which of four arrows it crushes. Or match them up: four flat matrices, four arrows, and each matrix to the arrow it crushes. Or find the slip: see the arrows a flat matrix crushes worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeNull" style="width:auto;margin-top:8px" onclick="Kernel.open()">Open the null space workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25732,7 +25980,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🏰 Two Castles Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Knights ride between two castles every night. Run the nights, watch the split settle, and meet the eigenvector that never moves and the eigenvalue that sets the pace. Then turn it round: see how the knights ride, and pick which of four numbers is the steady split. Or call it: see four pairs of castles, and say whether A gains, holds or loses in one night.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Knights ride between two castles every night. Run the nights, watch the split settle, and meet the eigenvector that never moves and the eigenvalue that sets the pace. Then turn it round: see how the knights ride, and pick which of four numbers is the steady split. Or call it: see four pairs of castles, and say whether A gains, holds or loses in one night. Or find the slip: see a steady split worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCastles" style="width:auto;margin-top:8px" onclick="Castles.open()">Open the two castles workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25757,7 +26005,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">📈 Slope Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less. Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Watch a secant turn into a tangent as h closes in, and see its slope settle on the derivative. Then turn it round: see a curve and a step, and pick which of four numbers is the secant's slope. Or call it: see four secants, and say whether each slope is more than f′(a), equal to it, or less. Or rank them: see four curves, each with a point, and rank them from the steepest climb to the steepest fall. Or find the slip: see a secant's slope worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeSlope" style="width:auto;margin-top:8px" onclick="Slope.open()">Open the slope workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25767,7 +26015,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">💧 Cistern Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">A spring fills a cistern: watch the total, the area under the flow, climb exactly as fast as the water comes in, and see area below the axis take water away. Then turn it round: see a spring’s flow, and pick which of four numbers is the total after so many hours, or sketch the total yourself, one hour at a time.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">A spring fills a cistern: watch the total, the area under the flow, climb exactly as fast as the water comes in, and see area below the axis take water away. Then turn it round: see a spring’s flow, and pick which of four numbers is the total after so many hours, or sketch the total yourself, one hour at a time. Or find the slip: see a cistern’s total worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCistern" style="width:auto;margin-top:8px" onclick="Cistern.open()">Open the cistern workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25802,7 +26050,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🍞 Slice Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the solid under f(x, y) into slices, one variable held still, and sweep them across a rectangle until their areas add up to the double integral. Then slice it the other way and get the same answer. Then turn it round: see a plane over a rectangle, and pick which of four numbers is the volume under it. Or call four solids: does each hold more than its box, the same, or less?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the solid under f(x, y) into slices, one variable held still, and sweep them across a rectangle until their areas add up to the double integral. Then slice it the other way and get the same answer. Then turn it round: see a plane over a rectangle, and pick which of four numbers is the volume under it. Or call four solids: does each hold more than its box, the same, or less? Or find the slip: see a volume under a plane worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeSlice" style="width:auto;margin-top:8px" onclick="Slice.open()">Open the slice workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25817,7 +26065,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🌅 Horizon Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Step x out toward infinity and watch the biggest powers take over a fraction. Find where it settles, where it is crushed to 0, where it runs away, and a slow starter that heads the wrong way first. Then turn it round: see a fraction and pick which of four numbers it heads for. Or rank a race: put four functions in order from slowest to fastest as x grows.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Step x out toward infinity and watch the biggest powers take over a fraction. Find where it settles, where it is crushed to 0, where it runs away, and a slow starter that heads the wrong way first. Then turn it round: see a fraction and pick which of four numbers it heads for. Or rank a race: put four functions in order from slowest to fastest as x grows. Or find the slip: see where a fraction heads worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeHorizon" style="width:auto;margin-top:8px" onclick="Horizon.open()">Open the horizon workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25837,7 +26085,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪞 Transpose Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Move every entry of A to its place in Aᵀ by hand. Watch a row become a column and a wide matrix turn tall, see the diagonal stay put, catch the copy-without-flipping slip, and meet a matrix that is its own transpose. Then turn it round: see A, and pick which of four matrices is Aᵀ. Or call the mirror: for four square matrices, say whether Aᵀ = A, Aᵀ = −A, or neither.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Move every entry of A to its place in Aᵀ by hand. Watch a row become a column and a wide matrix turn tall, see the diagonal stay put, catch the copy-without-flipping slip, and meet a matrix that is its own transpose. Then turn it round: see A, and pick which of four matrices is Aᵀ. Or call the mirror: for four square matrices, say whether Aᵀ = A, Aᵀ = −A, or neither. Or find the slip: see an entry of (AB)ᵀ worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTranspose" style="width:auto;margin-top:8px" onclick="Transpose.open()">Open the transpose workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25872,7 +26120,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪴 Growth Integral Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fit F = c·e^(kx) + C to the slope field of an exponential. Multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less. Or find the slip: see an exponential's antiderivative worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeExpInt" style="width:auto;margin-top:8px" onclick="ExpInt.open()">Open the growth integral workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25932,7 +26180,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">♾️ Endless Area Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Push the end of ∫₁^b dx/xᵖ out forever and see which areas stay finite. The borderline is p = 1: 1/x falls to 0 yet its area never stops growing. Then turn it round: see an endless area, and pick which of four numbers it closes in on. Or call them: four endless areas, and which close in and which run off.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Push the end of ∫₁^b dx/xᵖ out forever and see which areas stay finite. The borderline is p = 1: 1/x falls to 0 yet its area never stops growing. Then turn it round: see an endless area, and pick which of four numbers it closes in on. Or call them: four endless areas, and which close in and which run off. Or find the slip: see an endless area worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTail" style="width:auto;margin-top:8px" onclick="Tail.open()">Open the endless area workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25942,7 +26190,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">〰️ Bend Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Slide along a curve and watch the slope of its slope: where it rises the curve bends up like a cup, where it falls it bends down like a cap. Find where the bend flips, and the flat spot that only looks like it does. Then turn it round: see a cubic, and pick which of four numbers is where its bend flips. Or read the shape: say at each point whether it rises or falls and bends like a cup or a cap.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Slide along a curve and watch the slope of its slope: where it rises the curve bends up like a cup, where it falls it bends down like a cap. Find where the bend flips, and the flat spot that only looks like it does. Then turn it round: see a cubic, and pick which of four numbers is where its bend flips. Or read the shape: say at each point whether it rises or falls and bends like a cup or a cap. Or find the slip: see where a bend flips worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeBend" style="width:auto;margin-top:8px" onclick="Bend.open()">Open the bend workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -25957,7 +26205,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🗺️ Hillwalker Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Turn on a hillside and read the slope each way you face: ∇f · û. Find the steepest climb and the level contour, and see why the steepest way up an oval bowl is not straight away from the bottom. Then turn it round: see a hill, a point and a heading, and pick which of four numbers is the slope that way. Or walk a fence to its lowest point, where ∇f = λ∇g.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Turn on a hillside and read the slope each way you face: ∇f · û. Find the steepest climb and the level contour, and see why the steepest way up an oval bowl is not straight away from the bottom. Then turn it round: see a hill, a point and a heading, and pick which of four numbers is the slope that way. Or walk a fence to its lowest point, where ∇f = λ∇g. Or find the slip: see the slope facing a heading worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeHill" style="width:auto;margin-top:8px" onclick="Hill.open()">Open the hillwalker workshop</button>
        </div>\`) +
       TOME.map(p=>\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">\${p.t}</h2>
@@ -27731,11 +27979,11 @@ const Slope = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less'],['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall']]
+    document.getElementById('slTab').innerHTML=[['hand','📈 Close in by hand','Close h in by hand and watch the secant turn into the tangent'],['pick','🎯 Which slope?','See a curve and a step, and pick which of four numbers is the secant\\'s slope'],['turn','⚖️ More or less?','See four curves, each with a secant, and call whether its slope is more than the tangent’s slope f′(a), equal to it, or less'],['rank','📊 Rank the slopes','See four curves, each with a point, and rank them from the steepest climb to the steepest fall'],['slip','🔎 Find the slip','See a secant\\'s slope worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Slope.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['slCurves','slFig','slStep','slSide','slRead','slGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : this.tab==='turn' ? SecTurn.html() : SlopeRank.html();
+    document.getElementById('sqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SecantPick.html() : this.tab==='turn' ? SecTurn.html() : this.tab==='rank' ? SlopeRank.html() : SecSlip.html();
     if(pick) return;
     const C=this.curve(), a=this.a, h=this.h(), b=a+h, fa=this.f(a), fb=this.f(b), m=this.secant(), d=this.dfa();
     const near=this.hi===this.HS.length-1;
@@ -27945,6 +28193,146 @@ const SlopeRank = {
         Celebrate.banner('STEEPEST CLIMB','every slope ranked','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip: the slope workshop's fifth mode ----------
+   A curve f(x) = cx² + px + q, a point a and a whole step h, and the
+   secant's slope worked in four lines: f(a), then a + h and f(a + h), then
+   the rise f(a + h) − f(a), then the rise over the run h. One line holds a
+   slip people make (a square read as double the number, at a or at a + h;
+   the step taken the wrong way; the rise taken backwards, or a minus
+   sign's minus lost; the rise divided by a + h, or the run over the rise)
+   and every line after it follows from that slip correctly, so the slope
+   comes out wrong. Tap the line that goes wrong. A line that holds is shut
+   and says why; the slip, found, is named and put right, and the slope is
+   checked against c(2a + h) + p. Nothing is saved. */
+const SecSlip = {
+  SLIPS:['dbl','run','dblB','rev','sign','runB','flip'],
+  RULE:'A secant\\'s slope from a to a + h, worked in four lines: f(a), then a + h and f(a + h), then the rise f(a + h) − f(a), then the rise over the run h. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {dbl:0, run:1, dblB:1, rev:2, sign:2, runB:3, flip:3}[s]; },
+  f(S,x){ return S.c*x*x+S.p*x+S.q; },
+  // f with x² read as 2x, the slip
+  f2(S,x){ return S.c*2*x+S.p*x+S.q; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=LimPick;
+    const Fa=s==='dbl' ? this.f2(S,S.a) : this.f(S,S.a);
+    const B=s==='run' ? S.a-S.h : S.a+S.h;
+    const Fb=s==='dblB' ? this.f2(S,B) : this.f(S,B);
+    const rise=s==='rev' ? Fa-Fb : s==='sign' ? Fb+Fa : Fb-Fa;
+    const V=s==='runB' ? (B ? P.frac(rise,B) : null) : s==='flip' ? (rise ? P.frac(S.h,rise) : null) : P.frac(rise,S.h);
+    return {Fa, B, Fb, rise, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the slope, on numbers that stay small
+  ok(S){
+    const {a,h}=S;
+    if(!h) return false;                                          // (at 0 and 2 a square and a double agree, so the values below throw those out)
+    if(S.slip==='sign' && this.f(S,a)>=0) return false;           // only a minus sign's minus can be lost
+    const v=this.carry(S), w=this.carry(this.right(S));
+    if(!v.V || !w.V) return false;
+    if([w.Fa,w.Fb,v.Fa,v.Fb,v.rise].some(n=>Math.abs(n)>40)) return false;
+    return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40 && Math.abs(w.V[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)], cs=[1,1,2,-1], hs=[1,2,3,-1,-2];
+    for(let g=0;g<500;g++){
+      const S={c:cs[R.i(0,3)], p:R.i(-4,4), q:R.i(-4,4), a:R.i(-3,3), h:hs[R.i(0,4)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:1, p:-2, q:-3, a:1, h:2, slip:s};
+  },
+  same(A,B){ return ['c','p','q','a','h'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x) = \${LimPick.poly([S.c,S.p,S.q])}: the secant's slope from x = \${neg(S.a)} to x = \${neg(S.a+S.h)}, a step of h = \${neg(S.h)}\`; },
+  // f at x, the sum written out as it stands
+  sum(S,x){
+    const P=LimPick, X=P.pn(x), k=Math.abs(S.p);
+    const sq=S.c===1 ? \`\${X}²\` : S.c===-1 ? \`−\${X}²\` : \`\${S.c} × \${X}²\`;
+    const lin=S.p ? \` \${S.p<0?'−':'+'} \${k===1 ? X : \`\${k} × \${X}\`}\` : '';
+    const con=S.q ? \` \${S.q<0?'−':'+'} \${Math.abs(S.q)}\` : '';
+    return sq+lin+con;
+  },
+  lines(S){
+    const v=this.carry(S), P=LimPick, A=neg(S.a), B=neg(v.B);
+    const r3=S.slip==='rev' ? \`f(\${A}) − f(\${B}) = \${neg(v.Fa)} − \${P.pn(v.Fb)}\` : \`f(\${B}) − f(\${A}) = \${neg(v.Fb)} − \${P.pn(v.Fa)}\`;
+    const r4=S.slip==='flip' ? \`run ÷ rise = \${neg(S.h)} ÷ \${P.pn(v.rise)}\` : \`rise ÷ run = \${neg(v.rise)} ÷ \${P.pn(S.slip==='runB' ? v.B : S.h)}\`;
+    return [
+      \`f(\${A}) = \${this.sum(S,S.a)} = \${neg(v.Fa)}\`,
+      \`a + h = \${A} + \${P.pn(S.h)} = \${B}, and f(\${B}) = \${this.sum(S,v.B)} = \${neg(v.Fb)}\`,
+      \`The rise: \${r3} = \${neg(v.rise)}\`,
+      \`The slope: \${r4} = \${P.fs(v.V)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=LimPick, A=neg(S.a), B=neg(v.B);
+    if(i===0) return \`Line 1 holds: \${P.pn(S.a)}² is \${P.pn(S.a)} × \${P.pn(S.a)} = \${neg(S.a*S.a)}, and \${this.sum(S,S.a)} = \${neg(v.Fa)}.\`;
+    if(i===1) return \`Line 2 holds: \${A} + \${P.pn(S.h)} is \${B}, and \${P.pn(v.B)}² is \${neg(v.B*v.B)}, so \${this.sum(S,v.B)} = \${neg(v.Fb)}.\`;
+    if(i===2) return \`Line 3 holds: the rise runs from f(a) to f(a + h), so it is f(\${B}) − f(\${A}) = \${neg(v.Fb)} − \${P.pn(v.Fa)} = \${neg(v.rise)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: the run is the step h = \${neg(S.h)}, so the slope is \${neg(v.rise)} ÷ \${P.pn(S.h)} = \${P.fs(v.V)}, from line 3.\`;
+  },
+  named(S){
+    const P=LimPick, w=this.carry(this.right(S)), A=neg(S.a), B=neg(w.B), Fa=w.Fa;
+    if(S.slip==='dbl') return \`Line 1 is the slip: it reads \${P.pn(S.a)}² as 2 × \${P.pn(S.a)} = \${neg(2*S.a)}. A square is the number times itself: \${P.pn(S.a)} × \${P.pn(S.a)} = \${neg(S.a*S.a)}.\`;
+    if(S.slip==='run') return \`Line 2 is the slip: \${A} + \${P.pn(S.h)} is \${B}, not \${neg(S.a-S.h)}. It took the step the wrong way.\`;
+    if(S.slip==='dblB') return \`Line 2 is the slip: it reads \${P.pn(w.B)}² as 2 × \${P.pn(w.B)} = \${neg(2*w.B)}. A square is the number times itself: \${P.pn(w.B)} × \${P.pn(w.B)} = \${neg(w.B*w.B)}.\`;
+    if(S.slip==='rev') return \`Line 3 is the slip: it takes f(\${A}) − f(\${B}), the rise backwards. The rise runs from a to a + h: f(a + h) − f(a).\`;
+    if(S.slip==='sign') return \`Line 3 is the slip: taking away \${P.pn(Fa)} adds \${neg(-Fa)}, so \${neg(w.Fb)} − \${P.pn(Fa)} is \${neg(w.Fb-Fa)}, not \${neg(w.Fb+Fa)}.\`;
+    if(S.slip==='runB') return \`Line 4 is the slip: it divides by \${B}, which is a + h. The run is the step from a to a + h, h = \${neg(S.h)}.\`;
+    return \`Line 4 is the slip: it takes the run over the rise. A slope is rise over run.\`;
+  },
+  // c(2a + h) + p, the shortcut the four lines must agree with
+  check(S){
+    const P=LimPick, cc=S.c===1 ? '' : S.c===-1 ? '−' : \`\${S.c} × \`, k=Math.abs(S.p);
+    return \`\${cc}(2 × \${P.pn(S.a)} + \${P.pn(S.h)})\${S.p ? \` \${S.p<0?'−':'+'} \${k}\` : ''}\`;
+  },
+  worked(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, f(\${neg(S.a)}) = \${neg(w.Fa)} and f(\${neg(w.B)}) = \${neg(w.Fb)}, the rise is \${neg(w.rise)}, and the slope is \${neg(w.rise)} ÷ \${P.pn(S.h)} = \${P.fs(w.V)}. Check: for f(x) = cx² + px + q the slope is c(2a + h) + p, and \${this.check(S)} = \${P.fs(w.V)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('RISE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Slope.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="sssQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="sssLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SecSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="sssRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
@@ -32877,6 +33265,123 @@ const CastleTurn = {
   }
 };
 
+/* ---------- Find the slip: the two castles workshop's fourth mode ----------
+   N knights in two castles; each night a share p of those in A ride to B and
+   a share q of those in B ride to A. The steady split worked in four lines:
+   balance the riders each way, put N − A for B and gather the As, divide,
+   and name the other eigenvalue, the pace the gap from the split shrinks at.
+   One line holds a slip people make (the two shares swapped; the q × A moved
+   across the equals sign without changing its sign; the wrong share divided;
+   the other eigenvalue taken as 1 − p + q) and every line after it follows
+   from that slip correctly. Tap the line that goes wrong. A line that holds
+   is shut and says why; the slip, found, is named and put right, and the
+   right split is checked by counting the riders each way. Nothing is saved. */
+const CastleSlip = {
+  SLIPS:['swap','move','share','lam'],
+  NS:[40,60,80,100,120,150,200],
+  RULE:'The steady split of two castles, worked in four lines: balance the riders each way, put in what B is and gather the As, divide, and name the other eigenvalue. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {swap:0, move:1, share:2, lam:3}[s]; },
+  d(t){ return Castles.num(t/10); },   // a share counted in tenths, written as a decimal
+  pc(t){ return (t*10)+'%'; },
+  // what the four lines hold; shares and the divisor counted in tenths
+  carry(S){
+    const {P,Q,N}=S, s=S.slip;
+    const a1=s==='swap' ? Q : P, b1=s==='swap' ? P : Q;
+    const D=s==='move' ? a1-b1 : a1+b1, rhs=b1*N/10, top=s==='share' ? a1*N/10 : rhs;
+    return {a1, b1, D, rhs, top, A:D ? top*10/D : NaN, lam:s==='lam' ? 10-P+Q : 10-P-Q};
+  },
+  star(S){ return S.Q*S.N/(S.P+S.Q); },   // the knights in A once the split is steady
+  // every number on the lines whole, whole knights riding each way, a gap that does not vanish
+  // in one night, A strictly between the castles' ends, and a slip that moves the answer
+  ok(S){
+    const c=this.carry(S), A0=this.star(S), {P,Q,N}=S;
+    if(!Number.isInteger(A0) || !Number.isInteger(P*A0/10) || P+Q===10) return false;
+    if(!Number.isInteger(c.A) || c.D<=0 || c.A<=0 || c.A>=N) return false;
+    return S.slip==='lam' ? Q<P : c.A!==A0;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS[R.i(0,this.NS.length-1)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {P:3, Q:1, N:80, slip:s};
+  },
+  same(A,B){ return ['P','Q','N'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`\${S.N} knights in two castles. Each night \${this.pc(S.P)} of those in A ride to B, and \${this.pc(S.Q)} of those in B ride to A. What is the steady split?\`; },
+  lines(S){
+    const k=this.carry(S), {P,Q,N}=S, s=S.slip, d=t=>this.d(t);
+    return [
+      \`In the steady split as many ride each way: \${d(k.a1)} × A = \${d(k.b1)} × B\`,
+      \`B = \${N} − A, so \${d(k.a1)} × A = \${d(k.b1)} × (\${N} − A), and (\${d(k.a1)} \${s==='move'?'−':'+'} \${d(k.b1)}) × A = \${d(k.b1)} × \${N} = \${k.rhs}\`,
+      \`So A = \${k.top} ÷ \${d(k.D)} = \${k.A}\`,
+      \`Each night A's gap from \${k.A} is multiplied by the other eigenvalue, 1 − \${d(P)} \${s==='lam'?'+':'−'} \${d(Q)} = \${d(k.lam)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {P,Q,N}=S, d=t=>this.d(t);
+    if(i===0) return \`Line 1 holds: each night \${this.pc(P)} of A's knights ride out, \${d(P)} × A of them, and \${this.pc(Q)} of B's ride in, \${d(Q)} × B. The split stays put only when those match.\`;
+    if(i===1) return \`Line 2 holds: with \${N} − A for B, \${d(k.a1)} × A = \${d(k.b1)} × \${N} − \${d(k.b1)} × A, and adding \${d(k.b1)} × A to both sides gathers the As: (\${d(k.a1)} + \${d(k.b1)}) × A = \${k.rhs}.\`;
+    if(i===2) return \`Line 3 holds: it divides both sides of line 2 by \${d(k.D)}, and \${k.top} ÷ \${d(k.D)} = \${k.A}.\`;
+    return \`Line 4 holds: a night is the matrix with rows \${d(10-P)}, \${d(Q)} and \${d(P)}, \${d(10-Q)}. Its two eigenvalues add up to its trace, \${d(10-P)} + \${d(10-Q)} = \${d(20-P-Q)}; one is 1, the steady split, so the other is \${d(10-P-Q)}.\`;
+  },
+  named(S){
+    const {P,Q,N}=S, d=t=>this.d(t), A0=this.star(S);
+    if(S.slip==='swap') return \`Line 1 is the slip: it swaps the shares. \${this.pc(P)} of A's knights ride out, so \${d(P)} × A leave A and \${d(Q)} × B come in: \${d(P)} × A = \${d(Q)} × B.\`;
+    if(S.slip==='move') return \`Line 2 is the slip: − \${d(Q)} × A moved across the equals sign becomes + \${d(Q)} × A, so (\${d(P)} + \${d(Q)}) × A = \${Q*N/10}.\`;
+    if(S.slip==='share') return \`Line 3 is the slip: it divides \${d(P)} × \${N} = \${P*N/10}, not the \${Q*N/10} line 2 reached. A = \${Q*N/10} ÷ \${d(P+Q)} = \${A0}.\`;
+    return \`Line 4 is the slip: both shares come off, so the other eigenvalue is 1 − \${d(P)} − \${d(Q)} = \${d(10-P-Q)}: the trace, \${d(10-P)} + \${d(10-Q)}, less the eigenvalue 1.\`;
+  },
+  worked(S){
+    const {P,Q,N}=S, d=t=>this.d(t), A0=this.star(S), B0=N-A0;
+    return \`\${this.named(S)} Done right, the steady split is \${A0} in A and \${B0} in B, and each night the gap from it is multiplied by \${d(10-P-Q)}. Check it: \${d(P)} × \${A0} = \${P*A0/10} ride from A to B, and \${d(Q)} × \${B0} = \${Q*B0/10} ride back, the same, so the split never changes. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CASTLE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Castles.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CastleSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ============ TWO CASTLES WORKSHOP ============
    A hundred knights live in two castles, and each night some ride from one
    to the other. The split after each night is a matrix times the split
@@ -32953,11 +33458,11 @@ const Castles = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('csTab').innerHTML=[['hand','🏰 Run the nights by hand','Run the nights by hand and watch the split settle'],['pick','🎯 Which split?','See how the knights ride, and pick which of four numbers is the steady split'],['turn','🐎 Gain or lose?','See four pairs of castles, and call whether Castle A gains, holds or loses in one night']]
+    document.getElementById('csTab').innerHTML=[['hand','🏰 Run the nights by hand','Run the nights by hand and watch the split settle'],['pick','🎯 Which split?','See how the knights ride, and pick which of four numbers is the steady split'],['turn','🐎 Gain or lose?','See four pairs of castles, and call whether Castle A gains, holds or loses in one night'],['slip','🔎 Find the slip','See a steady split worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Castles.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['csRules','csFig','csStep','csRead','csGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('kpBox').innerHTML=!pick ? '' : this.tab==='pick' ? SplitPick.html() : CastleTurn.html();
+    document.getElementById('kpBox').innerHTML=!pick ? '' : this.tab==='pick' ? SplitPick.html() : this.tab==='turn' ? CastleTurn.html() : CastleSlip.html();
     if(pick) return;
     const R=this.rule(), n=this.n, S=this.star();
     document.getElementById('csRules').innerHTML=this.RULES.map((r,i)=>
@@ -37329,11 +37834,11 @@ const Kernel = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('nsTab').innerHTML=[['hand','🕳️ Set v by hand','Set v by hand and hunt for crushed arrows'],['pick','🎯 Which is crushed?','See A, and pick which of four arrows it crushes to ⟨0, 0⟩'],['match','🧩 Match the crush','See four flat matrices and four arrows, and match each matrix to the arrow it crushes']]
+    document.getElementById('nsTab').innerHTML=[['hand','🕳️ Set v by hand','Set v by hand and hunt for crushed arrows'],['pick','🎯 Which is crushed?','See A, and pick which of four arrows it crushes to ⟨0, 0⟩'],['match','🧩 Match the crush','See four flat matrices and four arrows, and match each matrix to the arrow it crushes'],['slip','🔎 Find the slip','See the arrows a flat matrix crushes worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Kernel.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['nsSets','nsVec','nsFig','nsRead','nsGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('npBox').innerHTML=!pick ? '' : this.tab==='pick' ? NullPick.html() : KerMatch.html();
+    document.getElementById('npBox').innerHTML=!pick ? '' : this.tab==='pick' ? NullPick.html() : this.tab==='match' ? KerMatch.html() : NullSlip.html();
     if(pick) return;
     document.getElementById('nsSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Kernel.pick(\${i})" aria-label="\${s.btn}: rows \${this.v(s.A[0])} and \${this.v(s.A[1])}">\${s.btn}</button>\`).join('');
@@ -37525,6 +38030,120 @@ const KerMatch = {
         Celebrate.banner('CRUSH MATCHER','every arrow matched','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip: the null space workshop's fourth mode ----------
+   A flat A, its second row a multiple of its first ⟨a, b⟩, and the arrows it
+   crushes to ⟨0, 0⟩ worked in four lines: the one row that matters, the y
+   part moved over, y picked and x solved for, and the arrow read off. One
+   line holds a slip people make (A's first column dotted in place of its
+   first row; the y part moved over without changing sign; x got by dividing
+   by the wrong number; the arrow written y first) and every line after it
+   follows from that slip correctly, so the arrow comes out wrong. Tap the
+   line that goes wrong. A line that holds is shut and says why; the slip,
+   found, is named and put right, and the wrong arrow is multiplied out to
+   show A does not crush it. Nothing is saved. */
+const NullSlip = {
+  SLIPS:['col','sign','div','flip'],
+  RULE:'The arrows a flat matrix crushes to ⟨0, 0⟩, worked in four lines: keep the one row that matters, move the y part over, pick y and solve for x, and read off the arrow. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {col:0, sign:1, div:2, flip:3}[s]; },
+  // what the four lines hold: the row dotted, the right side once y is picked, x, and the arrow
+  carry(S){
+    const s=S.slip, p=S.a, q=s==='col' ? S.k*S.a : S.b;
+    const rhs=s==='sign' ? q*p : -q*p, X=s==='div' ? rhs/q : rhs/p;
+    return {p, q, rhs, X, W:s==='flip' ? [p,X] : [X,p]};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  A(S){ return [[S.a,S.b],[S.k*S.a,S.k*S.b]]; },
+  app(S,[x,y]){ const A=this.A(S); return [A[0][0]*x+A[0][1]*y, A[1][0]*x+A[1][1]*y]; },
+  // a slip whose arrow A does not crush
+  ok(S){ const W=this.carry(S).W; return W[0]*S.a-W[1]*(-S.b)!==0; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    const nz=(lo,hi)=>R.i(lo,hi)*(R.i(0,1)?1:-1);
+    for(let g=0;g<500;g++){
+      const S={a:nz(2,4), b:nz(1,4), k:nz(1,3), slip:s};   // a is 2 or more, so picking y = a is a real step
+      if(this.ok(S)) return S;
+    }
+    return {a:2, b:-3, k:2, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.b===B.b && A.k===B.k; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  v([x,y]){ return \`⟨\${neg(x)}, \${neg(y)}⟩\`; },
+  par(n){ return n<0 ? \`(\${neg(n)})\` : String(n); },
+  term(c,w){ return c===1 ? w : c===-1 ? '−'+w : neg(c)+w; },
+  lin(p,q){ return \`\${this.term(p,'x')} \${q<0?'−':'+'} \${this.term(Math.abs(q),'y')} = 0\`; },
+  two(k){ return k===1 ? 'Row 2 equals row 1' : \`Row 2 is \${neg(k)} times row 1\`; },
+  shown(S){ const A=this.A(S); return \`A has rows \${this.v(A[0])} and \${this.v(A[1])}. Which arrows does it crush to ⟨0, 0⟩?\`; },
+  lines(S){
+    const c=this.carry(S);
+    return [
+      \`\${this.two(S.k)}, so A crushes v exactly when \${this.lin(c.p,c.q)}\`,
+      \`Move the y part over: \${this.term(c.p,'x')} = \${this.term(S.slip==='sign' ? c.q : -c.q,'y')}\`,
+      \`Take y = \${neg(c.p)}: then \${this.term(c.p,'x')} = \${neg(c.rhs)}, so x = \${neg(c.X)}\`,
+      \`So A crushes \${this.v(c.W)}, and every multiple of it\`
+    ];
+  },
+  holds(S,i){
+    const c=this.carry(S);
+    if(i===0) return \`Line 1 holds: Av dots v with each row, and \${S.k===1?'row 2 is the same as row 1':'row 2 is '+neg(S.k)+' times row 1'}, so both are 0 exactly when \${this.lin(S.a,S.b)}.\`;
+    if(i===1) return \`Line 2 holds: take \${this.term(c.q,'y')} from both sides of line 1.\`;
+    if(i===2) return \`Line 3 holds: with y = \${neg(c.p)}, line 2 reads \${this.term(c.p,'x')} = \${neg(c.rhs)}, and dividing by \${neg(c.p)} gives x = \${neg(c.X)}.\`;
+    return \`Line 4 holds: line 3 gives x = \${neg(c.X)} and y = \${neg(c.p)}, so v = \${this.v([c.X,c.p])}, and a multiple of a crushed arrow is crushed too.\`;
+  },
+  named(S){
+    if(S.slip==='col') return \`Line 1 is the slip: it dots v with \${this.v([S.a,S.k*S.a])}, A's first column. A crushes v when v dots to 0 with each row, so it is \${this.lin(S.a,S.b)}.\`;
+    if(S.slip==='sign') return \`Line 2 is the slip: \${this.term(S.b,'y')} changes sign as it moves over, so \${this.term(S.a,'x')} = \${this.term(-S.b,'y')}.\`;
+    if(S.slip==='div') return \`Line 3 is the slip: it divides by \${neg(S.b)}. To get x alone, divide by \${neg(S.a)}, the number in front of x, so x = \${neg(-S.b)}.\`;
+    return \`Line 4 is the slip: it writes y first. An arrow is ⟨x, y⟩, so v = \${this.v([-S.b,S.a])}.\`;
+  },
+  worked(S){
+    const W=this.carry(S).W, P=n=>this.par(n);
+    return \`\${this.named(S)} Done right, A crushes \${this.v([-S.b,S.a])}: row 1 gives \${neg(S.a)} × \${P(-S.b)} + \${P(S.b)} × \${P(S.a)} = 0, and \${S.k===1?'row 2 is the same':'row 2 is '+neg(S.k)+' times row 1'}, so it gives 0 too. Check: A\${this.v(W)} = \${this.v(this.app(S,W))}, not ⟨0, 0⟩. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('NULL SPACE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Kernel.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="nlsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="nlsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="NullSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="nlsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
@@ -38535,6 +39154,137 @@ const GeoReach = {
    it is falling, f″ < 0 and the curve bends down like a cap, below it. Where
    the bend flips over the tangent crosses the curve: an inflection point. But
    f″ = 0 alone is not enough, as x⁴/4 shows. Nothing is saved. */
+/* ---------- Find the slip: the bend workshop's fourth mode ----------
+ * A cubic f(x) = ax³ + bx² + cx + d, and where its bend flips worked in four
+ * lines: differentiate once, differentiate again, set f″ = 0 and solve, and
+ * read which way it bends on each side. One line holds a slip a learner
+ * really makes, and every line after it follows from that slip correctly:
+ * the 2 that bx² brings down dropped; the c kept in f″ though a number's
+ * slope is 0; 2b moved across the equals sign without changing its sign; or
+ * the two sides of the flip read the wrong way round. Tapping a line that
+ * holds shuts it and says why it holds; finding the slip names it, puts it
+ * right and checks the true flip by putting it back into f″. Nothing is
+ * saved, and there is no clock.
+ */
+const FlipSlip = {
+  SLIPS:['power','keepc','sign','side'],
+  RULE:'Where the bend of a cubic flips, worked in four lines: differentiate once, differentiate again, set f″ = 0 and solve, and read which way it bends on each side. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {power:0, keepc:1, sign:2, side:3}[s]; },
+  // a polynomial from its coefficients, highest power first, with no 1s and no + −
+  poly(cs){
+    const n=cs.length-1;
+    const pw=k=>k===0 ? '' : k===1 ? 'x' : k===2 ? 'x²' : 'x³';
+    let out='';
+    cs.forEach((c,i)=>{ const k=n-i; if(!c) return;
+      const m=Math.abs(c), w=(m===1&&k?'':m)+pw(k);
+      out+= out ? (c<0?' − ':' + ')+w : (c<0?'−':'')+w; });
+    return out || '0';
+  },
+  // what the four lines hold: f′ as worked, f″'s two numbers, the flip and the side read
+  carry(S){
+    const {a,b,c}=S, s=S.slip;
+    const p1=[3*a, s==='power' ? b : 2*b, c];
+    const k=p1[1]+(s==='keepc' ? c : 0);
+    const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);
+    const capLeft=s==='side' ? a<0 : a>0;   // f″ = 6ax + k climbs through 0 when a > 0, so it is below 0 on the left
+    return {p1, m:6*a, k, X, capLeft};
+  },
+  star(S){ return FlipPick.frac(-S.b, 3*S.a); },
+  // c is never 0, so keeping it moves the answer; b is never 0, so the 2 and
+  // the sign both matter; and the slip's flip is never the true one
+  ok(S){
+    const {a,b,c}=S;
+    if(!a || !b || !c || !S.d || Math.abs(a)>3 || Math.abs(b)>9 || Math.abs(c)>6) return false;
+    const C=this.carry(S), X=C.X, T=this.star(S);
+    if(!C.k) return false;
+    return S.slip==='side' ? true : FlipPick.fs(X)!==FlipPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)*(R.i(0,1)?1:-1), d:R.i(1,5)*(R.i(0,1)?1:-1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:1, b:-6, c:2, d:1, slip:s};
+  },
+  same(A,B){ return ['a','b','c','d'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x) = \${FlipPick.poly(S)}. Where does its bend flip?\`; },
+  side(capLeft, X){ const x=FlipPick.fs(X);
+    return capLeft ? \`left of x = \${x}, f″ is below 0, so f bends like a cap, and right of it like a cup\`
+                   : \`left of x = \${x}, f″ is above 0, so f bends like a cup, and right of it like a cap\`; },
+  lines(S){
+    const k=this.carry(S), s=S.slip, fs=FlipPick.fs(k.X);
+    return [
+      \`f′(x) = \${this.poly(k.p1)}\`,
+      s==='keepc' ? \`f″(x) = \${this.poly([k.m, k.p1[1]])} \${S.c<0?'−':'+'} \${Math.abs(S.c)} = \${this.poly([k.m, k.k])}\` : \`f″(x) = \${this.poly([k.m, k.k])}\`,
+      \`f″ = 0 where \${neg(k.m)}x = \${neg(s==='sign' ? k.k : -k.k)}, so x = \${fs}\`,
+      \`So the bend flips at x = \${fs}: \${this.side(k.capLeft, k.X)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,b,c,d}=S;
+    if(i===0) return \`Line 1 holds: each power comes down and multiplies its number: \${this.poly([a,0,0,0])} gives 3 × \${FlipPick.pn(a)} = \${neg(3*a)}x², \${this.poly([b,0,0])} gives 2 × \${FlipPick.pn(b)} = \${neg(2*b)}x, \${this.poly([c,0])} gives \${neg(c)}, and the \${neg(d)} gives 0.\`;
+    if(i===1) return \`Line 2 holds: differentiate line 1 again: \${this.poly([k.p1[0],0,0])} gives 2 × \${FlipPick.pn(k.p1[0])} = \${neg(k.m)}x, \${this.poly([k.p1[1],0])} gives \${neg(k.p1[1])}, and the \${neg(c)} on its own gives 0.\`;
+    if(i===2) return \`Line 3 holds: \${this.poly([k.m, k.k])} = 0, and moving \${neg(k.k)} across the equals sign changes its sign: \${neg(k.m)}x = \${neg(-k.k)}. Dividing by \${FlipPick.pn(k.m)}, x = \${FlipPick.fs(k.X)}.\`;
+    return \`Line 4 holds: f″ is a line with slope \${neg(k.m)}, so it \${k.m>0?'climbs':'falls'} through 0 at x = \${FlipPick.fs(k.X)}: \${k.m>0?'below':'above'} 0 to its left and \${k.m>0?'above':'below'} to its right. Below 0 the curve bends like a cap, above 0 like a cup.\`;
+  },
+  named(S){
+    const {a,b,c}=S, T=FlipPick.fs(this.star(S));
+    if(S.slip==='power') return \`Line 1 is the slip: x² brings down a 2, and 2 × \${FlipPick.pn(b)} = \${neg(2*b)}, so f′ has \${this.poly([2*b,0])}, not \${this.poly([b,0])}.\`;
+    if(S.slip==='keepc') return \`Line 2 is the slip: \${neg(c)} is a number on its own, and a number's slope is 0, so it drops out: f″(x) = \${this.poly([6*a, 2*b])}.\`;
+    if(S.slip==='sign') return \`Line 3 is the slip: moving \${neg(2*b)} across the equals sign changes its sign, so \${neg(6*a)}x = \${neg(-2*b)} and x = \${T}.\`;
+    return \`Line 4 is the slip: f″ has slope \${neg(6*a)}, so it \${a>0?'climbs':'falls'} through 0: \${a>0?'below':'above'} 0 on the left, where f bends like a \${a>0?'cap':'cup'}, and \${a>0?'above':'below'} on the right, a \${a>0?'cup':'cap'}.\`;
+  },
+  worked(S){
+    const {a,b}=S, T=this.star(S);
+    return \`\${this.named(S)} Done right, the bend flips at x = \${FlipPick.fs(T)}. Check it: f″(\${FlipPick.fs(T)}) = \${neg(6*a)} × \${FlipPick.pf(T)} \${b<0?'−':'+'} \${Math.abs(2*b)} = \${neg(-2*b)} \${b<0?'−':'+'} \${Math.abs(2*b)} = 0, and c and d never mattered. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('BEND MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Bend.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="bslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="bslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="FlipSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="bslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Where does it flip? The bend workshop turned round ----------
  * A cubic f(x) = ax³ + bx² + cx + d with whole numbers, and four numbers. The
  * bend flips where the slope of the slope changes sign: f″(x) = 6ax + 2b is 0
@@ -38743,11 +39493,11 @@ const Bend = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('bdTab').innerHTML=[['hand','〰️ Slide it by hand','Slide a point along a curve by hand and watch its tangent'],['pick','🎯 Where does it flip?','See a cubic, and pick which of four numbers is where its bend flips'],['shape','🧭 Read the shape','See a curve with four points, and say at each whether it rises or falls and bends like a cup or a cap']]
+    document.getElementById('bdTab').innerHTML=[['hand','〰️ Slide it by hand','Slide a point along a curve by hand and watch its tangent'],['pick','🎯 Where does it flip?','See a cubic, and pick which of four numbers is where its bend flips'],['shape','🧭 Read the shape','See a curve with four points, and say at each whether it rises or falls and bends like a cup or a cap'],['slip','🔎 Find the slip','See where a cubic\\'s bend flips worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Bend.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['bdSets','bdFig','bdStep','bdRead','bdGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('bkBox').innerHTML=!pick ? '' : this.tab==='pick' ? FlipPick.html() : ShapeRead.html();
+    document.getElementById('bkBox').innerHTML=!pick ? '' : this.tab==='pick' ? FlipPick.html() : this.tab==='shape' ? ShapeRead.html() : FlipSlip.html();
     if(pick) return;
     document.getElementById('bdSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Bend.pick(\${i})" aria-label="\${s.btn}: f(x) = \${s.fs}">\${s.btn}</button>\`).join('');
@@ -39490,6 +40240,116 @@ const Avg = {
    closes in on 1/(p − 1); at p = 1 each adds the same ln 2 and the area runs
    away though the curve falls to 0; below that it runs away faster. Nothing
    is saved. */
+/* ---------- Find the slip. The endless area workshop's fourth mode ----------
+   ∫₁^∞ a/xᵖ dx worked in four lines: the antiderivative, F at 1 and out at
+   ∞, the area as F(∞) − F(1), and what the area does. One line holds a slip a
+   learner really makes, and every line after it follows from that slip
+   correctly. Finding it names it, puts it right, and checks the true area,
+   a/(p − 1), by the slope of the area out to b, which must be the curve.
+   Nothing is saved. */
+const TailSlip = {
+  SLIPS:['up','sign','order','runoff'],
+  RULE:'An endless area worked in four lines: antidifferentiate, find F at 1 and out at ∞, take the area as F(∞) − F(1), and say what the area does. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {up:0, sign:1, order:2, runoff:3}[s]; },
+  // what the lines hold: the new power, F(1), and the area
+  carry(S){
+    const {a,p}=S, s=S.slip, E=s==='up' ? -p-1 : 1-p;
+    const F1=TailPick.frac(a, s==='sign' ? Math.abs(E) : E);
+    const A=s==='order' ? F1 : TailPick.frac(-F1[0], F1[1]);
+    return {E, F1, A};
+  },
+  star(S){ return TailPick.frac(S.a, S.p-1); },
+  // every slip but the last moves the area, and the area is never 0
+  ok(S){
+    const T=this.star(S), C=this.carry(S);
+    if(!S.a || S.p<2) return false;
+    return S.slip==='runoff' ? true : TailPick.fs(C.A)!==TailPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:6, p:4, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.p===B.p; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  pn:n=>n<0 ? \`(\${neg(n)})\` : String(n),
+  shown(S){ return \`∫₁^∞ \${TailPick.curve(S)} dx. What does the area do?\`; },
+  lines(S){
+    const k=this.carry(S), {a,p}=S, fs=TailPick.fs, cx=TailPick.cx(a);
+    return [
+      \`\${TailPick.curve(S)} = \${cx}x\${sup(-p)}, so F(x) = \${cx}x\${sup(k.E)} ÷ \${this.pn(k.E)}\`,
+      \`F(1) = \${neg(a)} ÷ \${this.pn(k.E)} = \${fs(k.F1)}, and F(b) falls to 0 as b runs to ∞\`,
+      S.slip==='order' ? \`The area is F(1) − F(∞) = \${TailPick.pf(k.F1)} − 0 = \${fs(k.A)}\` : \`The area is F(∞) − F(1) = 0 − \${TailPick.pf(k.F1)} = \${fs(k.A)}\`,
+      S.slip==='runoff' ? \`So the area runs off forever: a stretch that never ends must hold an area that never ends\`
+        : \`So the area closes in on \${fs(k.A)}: a stretch that never ends can hold a finite area\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,p}=S, fs=TailPick.fs;
+    if(i===0) return \`Line 1 holds: dividing by x\${sup(p)} is multiplying by x\${sup(-p)}; raising the power by one gives x\${sup(1-p)}, and you divide by that new power, \${neg(1-p)}.\`;
+    if(i===1) return \`Line 2 holds: 1 to any power is 1, so F(1) = \${neg(a)} ÷ \${this.pn(k.E)} = \${fs(k.F1)}, and x\${sup(k.E)} has a power below 0, so it falls to 0 as x runs out.\`;
+    if(i===2) return \`Line 3 holds: an area is F at the far end take F at the near end, F(∞) − F(1) = 0 − \${TailPick.pf(k.F1)} = \${fs(k.A)}.\`;
+    return \`Line 4 holds: F(b) − F(1) gets ever closer to \${fs(k.A)} as b runs out, so the endless area is that one number.\`;
+  },
+  named(S){
+    const {a,p}=S, T=TailPick.fs(this.star(S)), F1=TailPick.frac(a,1-p);
+    if(S.slip==='up') return \`Line 1 is the slip: x\${sup(-p)} goes up by one to x\${sup(1-p)}, not down to x\${sup(-p-1)}, so F(x) = \${TailPick.cx(a)}x\${sup(1-p)} ÷ \${this.pn(1-p)}.\`;
+    if(S.slip==='sign') return \`Line 2 is the slip: dividing by a number below 0 turns the sign round, so F(1) = \${neg(a)} ÷ \${this.pn(1-p)} = \${TailPick.fs(F1)}.\`;
+    if(S.slip==='order') return \`Line 3 is the slip: an area is the far end take the near end, F(∞) − F(1) = 0 − \${TailPick.pf(F1)} = \${T}.\`;
+    return \`Line 4 is the slip: a stretch that never ends can hold a finite area. Here the curve falls like 1/x\${sup(p)}, with \${p} above 1, fast enough that the area closes in on \${T}.\`;
+  },
+  worked(S){
+    const {a,p}=S, T=this.star(S);
+    return \`\${this.named(S)} Done right, the area closes in on \${TailPick.fs(T)}. Check it: the area out to b is \${TailPick.pf(T)} × (1 − 1/b\${supP(p-1)}), and its slope in b is \${TailPick.pf(T)} × \${p-1}/b\${sup(p)} = \${neg(a)}/b\${sup(p)}, the curve itself. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('INFINITY MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Tail.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="tslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="tslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="TailSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="tslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Where does it close in? The endless area workshop turned round ----------
    A curve a/xᵖ with whole numbers, its integral from 1 out to ∞, and four
    numbers, one of them a/(p − 1). The rule is stated first; the wrong numbers
@@ -39681,11 +40541,11 @@ const Tail = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tlTab').innerHTML=[['hand','♾️ Push it out by hand','Push b out by hand and watch the area grow'],['pick','🎯 Where does it close in?','See an endless area, and pick which of four numbers it closes in on'],['sort','🚦 Close in or run off?','See four endless areas, and call which close in and which run off']]
+    document.getElementById('tlTab').innerHTML=[['hand','♾️ Push it out by hand','Push b out by hand and watch the area grow'],['pick','🎯 Where does it close in?','See an endless area, and pick which of four numbers it closes in on'],['sort','🚦 Close in or run off?','See four endless areas, and call which close in and which run off'],['slip','🔎 Find the slip','See an endless area worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Tail.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tlSets','tlFig','tlStep','tlRead','tlGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('taBox').innerHTML=!pick ? '' : this.tab==='pick' ? TailPick.html() : TailSort.html();
+    document.getElementById('taBox').innerHTML=!pick ? '' : this.tab==='pick' ? TailPick.html() : this.tab==='sort' ? TailSort.html() : TailSlip.html();
     if(pick) return;
     document.getElementById('tlSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Tail.pick(\${i})" aria-label="f(x) = \${s.fs}, p = \${s.p}">\${s.btn}</button>\`).join('');
@@ -42659,6 +43519,126 @@ const CharMatch = {
   }
 };
 
+/* ---------- Find the slip: the hillwalker workshop's fourth mode ----------
+ * A hill f(x, y) = px² + qy², a point on it, and a heading ⟨u, v⟩ of length
+ * 5, and the slope that way worked in four lines: the gradient, the heading
+ * made length 1, the dot product, and which way the hill goes. One line
+ * holds a slip a learner really makes, and every line after it follows from
+ * that slip correctly: the 2 that x² brings down dropped; the length taken
+ * as the sum of the parts; the east part of ∇f paired with the north part of
+ * û; or a slope below 0 read as a climb. Tapping a line that holds shuts it
+ * and says why it holds; finding the slip names it, puts it right and checks
+ * the true slope by five steps along û, whose rise is five times the slope
+ * plus the hill's bend. Nothing is saved, and there is no clock.
+ */
+const HillSlip = {
+  SLIPS:['noTwo','add','swap','read'],
+  RULE:'The slope of a hill facing a heading, worked in four lines: find the gradient, make the heading length 1, take the dot product, and say whether the hill climbs or drops that way. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noTwo:0, add:1, swap:2, read:3}[s]; },
+  // what the four lines hold: the gradient, the length, the slope as a fraction, and the way read
+  carry(S){
+    const {p,q,x,y,u,v}=S, s=S.slip, t=s==='noTwo' ? 1 : 2;
+    const g=[t*p*x, t*q*y], L=s==='add' ? Math.abs(u)+Math.abs(v) : 5;
+    const top=s==='swap' ? g[0]*v+g[1]*u : g[0]*u+g[1]*v, sl=HillPick.frac(top, L);
+    const climbs=s==='read' ? sl[0]<0 : sl[0]>0;
+    return {t, g, L, sl, climbs};
+  },
+  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 5); },
+  // every slip moves the slope, and the true slope is never 0, so it climbs or drops
+  ok(S){
+    const T=this.star(S), C=this.carry(S);
+    if(!T[0] || !C.sl[0]) return false;
+    return S.slip==='read' ? true : HillPick.fs(C.sl)!==HillPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [u,v]=HillPick.U[R.i(0,7)];
+      const S={p:R.i(1,3)*(R.i(0,1)?1:-1), q:R.i(1,3)*(R.i(0,1)?1:-1), x:R.i(-3,3), y:R.i(-3,3), u, v, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:2, q:-1, x:1, y:2, u:3, v:4, slip:s};
+  },
+  same(A,B){ return ['p','q','x','y','u','v'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  vec(a,b){ return \`⟨\${neg(a)}, \${neg(b)}⟩\`; },
+  shown(S){ return \`f(x, y) = \${HillPick.hill(S)} at (\${neg(S.x)}, \${neg(S.y)}), facing \${this.vec(S.u,S.v)}. What is the slope that way?\`; },
+  word(climbs){ return climbs ? 'climbs' : 'drops'; },
+  lines(S){
+    const k=this.carry(S), {p,q,x,y,u,v}=S, pn=HillPick.pn, fs=HillPick.fs, two=k.t===2 ? '2 × ' : '';
+    const len=S.slip==='add' ? \`\${Math.abs(u)} + \${Math.abs(v)} = \${k.L}\` : \`√(\${u*u} + \${v*v}) = 5\`;
+    const uh=[HillPick.frac(u,k.L), HillPick.frac(v,k.L)];
+    const a=S.slip==='swap' ? uh[1] : uh[0], b=S.slip==='swap' ? uh[0] : uh[1];
+    return [
+      \`∇f = ⟨\${two}\${pn(p)} × \${pn(x)}, \${two}\${pn(q)} × \${pn(y)}⟩ = \${this.vec(k.g[0],k.g[1])}\`,
+      \`\${this.vec(u,v)} has length \${len}, so û = ⟨\${fs(uh[0])}, \${fs(uh[1])}⟩\`,
+      \`∇f · û = \${neg(k.g[0])} × \${HillPick.pf(a)} + \${pn(k.g[1])} × \${HillPick.pf(b)} = \${fs(k.sl)}\`,
+      \`So facing \${this.vec(u,v)} the hill \${this.word(k.climbs)}: its slope that way is \${fs(k.sl)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {p,q,x,y,u,v}=S, fs=HillPick.fs;
+    if(i===0) return \`Line 1 holds: ∂f/∂x treats y as a fixed number, and \${HillPick.cx(p)}x² gives 2 × \${HillPick.pn(p)} × x, which is \${neg(k.g[0])} at x = \${neg(x)}; ∂f/∂y likewise gives 2 × \${HillPick.pn(q)} × y, which is \${neg(k.g[1])} at y = \${neg(y)}.\`;
+    if(i===1) return \`Line 2 holds: a length is the square root of the parts squared and added, √(\${u*u} + \${v*v}) = √\${u*u+v*v} = 5, and dividing by it leaves a heading of length 1.\`;
+    if(i===2) return \`Line 3 holds: the dot product pairs east with east and north with north, then adds: \${neg(k.g[0])} × \${HillPick.pn(u)} + \${HillPick.pn(k.g[1])} × \${HillPick.pn(v)} = \${neg(k.g[0]*u+k.g[1]*v)}, over \${k.L}, is \${fs(k.sl)}.\`;
+    return \`Line 4 holds: a slope above 0 climbs and a slope below 0 drops, and \${fs(k.sl)} is \${k.sl[0]>0?'above':'below'} 0.\`;
+  },
+  named(S){
+    const {p,q,x,y,u,v}=S, T=HillPick.fs(this.star(S)), gx=2*p*x, gy=2*q*y, pn=HillPick.pn;
+    if(S.slip==='noTwo') return \`Line 1 is the slip: x² brings down a 2, so ∇f = ⟨2 × \${pn(p)} × \${pn(x)}, 2 × \${pn(q)} × \${pn(y)}⟩ = \${this.vec(gx,gy)}.\`;
+    if(S.slip==='add') return \`Line 2 is the slip: a length is not the parts added: √(\${u*u} + \${v*v}) = 5, so û = ⟨\${HillPick.fs(HillPick.frac(u,5))}, \${HillPick.fs(HillPick.frac(v,5))}⟩.\`;
+    if(S.slip==='swap') return \`Line 3 is the slip: east goes with east and north with north: \${neg(gx)} × \${HillPick.pf(HillPick.frac(u,5))} + \${pn(gy)} × \${HillPick.pf(HillPick.frac(v,5))} = \${T}.\`;
+    return \`Line 4 is the slip: \${T} is \${this.star(S)[0]>0?'above':'below'} 0, so the hill \${this.word(this.star(S)[0]>0)} that way.\`;
+  },
+  worked(S){
+    const {p,q,x,y,u,v}=S, T=this.star(S), f0=HillPick.f(S,x,y), f1=HillPick.f(S,x+u,y+v), B=HillPick.bend(S);
+    return \`\${this.named(S)} Done right, the slope that way is \${HillPick.fs(T)}. Check it: five steps along û reach (\${neg(x+u)}, \${neg(y+v)}), and f goes from \${neg(f0)} to \${neg(f1)}, a rise of \${neg(f1-f0)}: 5 × \${HillPick.pf(T)} = \${neg(5*T[0]/T[1])} from the slope, and \${neg(B)} from the hill's bend. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('HILL MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Hill.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="hslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="hslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="HillSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="hslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Which slope? The hillwalker workshop turned round ----------
    A hill f(x, y) = px² + qy² with whole p and q, a whole point (x, y) on it,
    and a heading û = ⟨u/5, v/5⟩ of length 1, and four numbers, one of them the
@@ -42885,11 +43865,11 @@ const Hill = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('hwTab').innerHTML=[['hand','🗺️ Walk it by hand','Turn on a hill by hand and read the slope'],['pick','🎯 Which slope?','See a hill, a point and a heading, and pick which of four numbers is the slope that way'],['fence','🚧 Walk the fence','Walk a fence across a hill and find its lowest point, where ∇f lines up with ∇g']]
+    document.getElementById('hwTab').innerHTML=[['hand','🗺️ Walk it by hand','Turn on a hill by hand and read the slope'],['pick','🎯 Which slope?','See a hill, a point and a heading, and pick which of four numbers is the slope that way'],['fence','🚧 Walk the fence','Walk a fence across a hill and find its lowest point, where ∇f lines up with ∇g'],['slip','🔎 Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Hill.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['hwSets','hwFig','hwStep','hwRead','hwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dsBox').innerHTML=this.tab==='pick' ? HillPick.html() : this.tab==='fence' ? HillFence.html() : '';
+    document.getElementById('dsBox').innerHTML=this.tab==='pick' ? HillPick.html() : this.tab==='fence' ? HillFence.html() : this.tab==='slip' ? HillSlip.html() : '';
     if(pick) return;
     document.getElementById('hwSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Hill.pick(\${i})" aria-label="\${s.btn}: f(x, y) = \${s.fs}, standing at (\${s.P.map(neg).join(', ')})">\${s.btn}</button>\`).join('');
@@ -44441,6 +45421,130 @@ const SlicePick = {
   }
 };
 
+/* ---------- Find the slip: the slice workshop's fourth mode ----------
+   A plane f(x, y) = ax + by + c over the rectangle 0 ≤ x ≤ p, 0 ≤ y ≤ q,
+   and the volume under it worked in four lines, the workshop's own way: hold
+   x still and integrate across y, sweep that slice across x, put in the
+   numbers, and add the two parts. One line holds a slip people make (the
+   ÷ 2 left out integrating y; the ÷ 2 left out integrating x; the steady
+   part of the slice never multiplied by the width it sweeps; p² taken as
+   p × 2; a minus sign dropped when the parts are added) and every line after
+   it follows from that slip correctly, so the volume comes out wrong. Tap
+   the line that goes wrong. A line that holds is shut and says why; the
+   slip, found, is named and put right, and the right volume is checked
+   another way: the base times the plane's height over its middle. Nothing
+   is saved. */
+const SliceSlip = {
+  SLIPS:['noHalfY','noHalfX','steady','dbl','sign'],
+  RULE:'The volume under a plane over a rectangle, worked in four lines: hold x still and integrate across y, sweep that slice across x, put in the numbers, and add the two parts. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noHalfY:0, noHalfX:1, steady:1, dbl:2, sign:3}[s]; },
+  sup(n){ return '⁰¹²³⁴'[n]; },
+  h(n){ return SlicePick.fs(SlicePick.frac(n,2)); },   // a number counted in halves, written out
+  hp(n){ return n<0 ? \`(\${this.h(n)})\` : this.h(n); },
+  plus(n){ return \`\${n<0?'−':'+'} \${this.h(Math.abs(n))}\`; },
+  tm(c,w){ return c===1 ? w : c===-1 ? '−'+w : neg(c)+w; },
+  // what the four lines hold, every number past the first counted in halves
+  carry(S){
+    const {a,b,c,p,q}=S, s=S.slip, M=a*q;
+    const N2=(s==='noHalfY' ? 2*b*q*q : b*q*q)+2*c*q;
+    const P2=s==='dbl' ? 2*p : p*p;
+    const X1=s==='noHalfX' ? 2*M*P2 : M*P2, X2=s==='steady' ? N2 : N2*p;
+    const X1s=s==='sign' ? Math.abs(X1) : X1;
+    return {M, N2, P2, X1, X2, X1s, T:X1s+X2};
+  },
+  V(S){ const {a,b,c,p,q}=S; return a*q*p*p+b*q*q*p+2*c*q*p; },   // the volume, in halves
+  // a slip that moves the volume, with no steady part that comes to nothing, right or slipped
+  ok(S){
+    const c=this.carry(S), {b,c:k,q}=S;
+    return c.N2!==0 && b*q*q+2*k*q!==0 && c.T!==this.V(S);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};
+      // the plane stands above the floor at every corner, so it does everywhere over the rectangle
+      if([[0,0],[S.p,0],[0,S.q],[S.p,S.q]].some(([x,y])=>S.a*x+S.b*y+S.c<1)) continue;
+      if(this.ok(S)) return S;
+    }
+    return {a:-1, b:2, c:6, p:3, q:2, slip:s};
+  },
+  same(A,B){ return ['a','b','c','p','q'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x, y) = \${SlicePick.plane(S)} over 0 ≤ x ≤ \${S.p}, 0 ≤ y ≤ \${S.q}. What is the volume under it?\`; },
+  lines(S){
+    const k=this.carry(S), {p,q}=S, s=S.slip;
+    const first=\`\${neg(k.M)} × \${p}²\${s==='noHalfX'?'':'/2'}\`, second=s==='steady' ? this.hp(k.N2) : \`\${this.hp(k.N2)} × \${p}\`;
+    return [
+      \`Hold x still: A(x) = ∫₀\${this.sup(q)} (\${SlicePick.plane(S)}) dy = \${this.tm(k.M,'x')} \${this.plus(k.N2)}\`,
+      \`Sweep x from 0 to \${p}: V = ∫₀\${this.sup(p)} A(x) dx = \${first} + \${second}\`,
+      \`With \${p}² = \${k.P2}, the first part is \${this.h(k.X1)} and the second is \${this.h(k.X2)}\`,
+      \`So V = \${this.h(k.X1s)} \${this.plus(k.X2)} = \${this.h(k.T)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,b,c,p,q}=S, s=S.slip;
+    if(i===0) return \`Line 1 holds: x is held still, so across a width of \${q} in y, \${SlicePick.lin([[a,'x']])} adds up to \${this.tm(k.M,'x')}; \${SlicePick.lin([[b,'y']])} adds up to \${neg(b)} × \${q}²/2 = \${this.h(b*q*q)}; and the steady \${c} adds up to \${c} × \${q} = \${c*q}. Together that is \${this.tm(k.M,'x')} \${this.plus(k.N2)}.\`;
+    if(i===1) return \`Line 2 holds: ∫₀\${this.sup(p)} \${this.tm(k.M,'x')} dx = \${neg(k.M)} × \${p}²/2, the power raised by one and divided by the new power, and the steady \${this.h(k.N2)} across a width of \${p} adds up to \${this.hp(k.N2)} × \${p}.\`;
+    if(i===2) return \`Line 3 holds: \${p}² = \${p} × \${p} = \${k.P2}, so \${neg(k.M)} × \${k.P2}\${s==='noHalfX'?'':'/2'} = \${this.h(k.X1)}, and \${s==='steady' ? \`the second part, as line 2 has it, is \${this.h(k.X2)}\` : \`\${this.hp(k.N2)} × \${p} = \${this.h(k.X2)}\`}.\`;
+    return \`Line 4 holds: it adds the two parts of line 3, \${this.h(k.X1)} and \${this.h(k.X2)}.\`;
+  },
+  named(S){
+    const {b,c,p,q}=S, M=S.a*q, N2=b*q*q+2*c*q;
+    if(S.slip==='noHalfY') return \`Line 1 is the slip: it forgets to divide by 2 when it integrates \${SlicePick.lin([[b,'y']])} across y. ∫₀\${this.sup(q)} \${SlicePick.lin([[b,'y']])} dy = \${neg(b)} × \${q}²/2 = \${this.h(b*q*q)}, so A(x) = \${this.tm(M,'x')} \${this.plus(N2)}.\`;
+    if(S.slip==='noHalfX') return \`Line 2 is the slip: it forgets to divide by 2 when it integrates \${this.tm(M,'x')} across x. ∫₀\${this.sup(p)} \${this.tm(M,'x')} dx = \${neg(M)} × \${p}²/2.\`;
+    if(S.slip==='steady') return \`Line 2 is the slip: it leaves the steady \${this.h(N2)} as it is. Swept across a width of \${p}, a steady \${this.h(N2)} adds up to \${this.hp(N2)} × \${p} = \${this.h(N2*p)}.\`;
+    if(S.slip==='dbl') return \`Line 3 is the slip: it takes \${p}² as \${p} × 2. \${p}² is \${p} × \${p} = \${p*p}.\`;
+    return \`Line 4 is the slip: it drops the minus sign on the first part, \${this.h(M*p*p)}, so it adds where it should take away.\`;
+  },
+  worked(S){
+    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+2*c;
+    return \`\${this.named(S)} Done right, V = \${this.h(V)}. Check it another way: a plane rises as much on one side of the middle as it falls on the other, so the volume is the base times the height over the middle. The base is \${p} × \${q} = \${p*q}, the plane stands \${this.h(mid)} over (\${this.h(p)}, \${this.h(q)}), and \${p*q} × \${this.h(mid)} = \${this.h(V)}, not \${this.h(this.carry(S).T)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SLICE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Slice.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="scsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="scsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SliceSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="scsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The slice workshop: a double integral, one variable at a time ----------
    Over a rectangle, hold one variable still and the solid under f is cut
    into slices, each an ordinary integral in the other variable. Sweep the
@@ -44545,11 +45649,11 @@ const Slice = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('scTab').innerHTML=[['hand','🍞 Sweep it by hand','Sweep the slices across by hand and watch their areas add up'],['pick','🎯 Which volume?','See a plane over a rectangle, and pick which of four numbers is the volume under it'],['turn','🧱 More than the box?','See four planes over rectangles, and call whether each holds more than its box, the same, or less']]
+    document.getElementById('scTab').innerHTML=[['hand','🍞 Sweep it by hand','Sweep the slices across by hand and watch their areas add up'],['pick','🎯 Which volume?','See a plane over a rectangle, and pick which of four numbers is the volume under it'],['turn','🧱 More than the box?','See four planes over rectangles, and call whether each holds more than its box, the same, or less'],['slip','🔎 Find the slip','See a volume under a plane worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Slice.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['scSets','scHold','scFig','scStep','scRead','scGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SlicePick.html() : SliceTurn.html();
+    document.getElementById('dqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SlicePick.html() : this.tab==='turn' ? SliceTurn.html() : SliceSlip.html();
     if(pick) return;
     document.getElementById('scSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Slice.pick(\${i})" aria-label="f(x, y) = \${s.fs} over 0 to \${s.a} by 0 to \${s.b}">\${s.btn}</button>\`).join('');
@@ -45808,11 +46912,11 @@ const Horizon = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('hzTab').innerHTML=[['hand','🌅 Step it out by hand','Step x out toward infinity by hand'],['pick','🎯 Where does it head?','See a fraction and pick which of four numbers it heads for as x grows'],['race','🏁 Race to infinity','See four functions and rank them from slowest to fastest as x grows without end']]
+    document.getElementById('hzTab').innerHTML=[['hand','🌅 Step it out by hand','Step x out toward infinity by hand'],['pick','🎯 Where does it head?','See a fraction and pick which of four numbers it heads for as x grows'],['race','🏁 Race to infinity','See four functions and rank them from slowest to fastest as x grows without end'],['slip','🔎 Find the slip','See where a fraction heads worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Horizon.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['hzSets','hzFig','hzStep','hzRead','hzGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('zpBox').innerHTML=!pick ? '' : this.tab==='pick' ? HzPick.html() : HzRace.html();
+    document.getElementById('zpBox').innerHTML=!pick ? '' : this.tab==='pick' ? HzPick.html() : this.tab==='race' ? HzRace.html() : HzSlip.html();
     if(pick) return;
     document.getElementById('hzSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Horizon.pick(\${i})" aria-label="\${s.btn}: f(x) = (\${this.poly(s.top)})/(\${this.poly(s.bot)})">\${s.btn}</button>\`).join('');
@@ -46009,6 +47113,135 @@ const HzRace = {
         Celebrate.banner('RACE CALLER','every finish called','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+
+/* ---------- Find the slip: the horizon workshop's fourth mode ----------
+   A fraction f(x) = (ax² + bx + c)/(dx² + ex + g), and where it heads as x
+   grows worked in four lines: the top divided by x², the bottom divided by
+   x², what each heads for once every part with x underneath has shrunk to
+   0, and the top's over the bottom's. One line holds a slip people make (a
+   part of the top or the bottom left undivided; the numbers with no x kept
+   as written, or every number added as if x were 1; the bottom put over the
+   top) and every line after it follows from that slip correctly, so the
+   answer comes out wrong. Tap the line that goes wrong. A line that holds
+   is shut and says why; the slip, found, is named and put right, and the
+   answer is checked against f at x = 1000. Nothing is saved. */
+const HzSlip = {
+  SLIPS:['topB','topC','botE','botG','cons','one','flip'],
+  RULE:'Where a fraction heads as x grows, worked in four lines: divide the top by x², divide the bottom by x², let every part with x underneath shrink to 0, and take what the top heads for over what the bottom heads for. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {topB:0, topC:0, botE:1, botG:1, cons:2, one:2, flip:3}[s]; },
+  // what the four lines hold: each of the top's and the bottom's parts kept over x, x² or nothing, and what each heads for
+  carry(S){
+    const s=S.slip, P=LimPick;
+    const top=[[S.a,0],[S.b,s==='topB'?0:1],[S.c,s==='topC'?0:2]], bot=[[S.d,0],[S.e,s==='botE'?0:1],[S.g,s==='botG'?0:2]];
+    const left=L=>L.reduce((t,[n,k])=>t+(k?0:n),0);
+    const A=s==='cons' ? S.c : s==='one' ? S.a+S.b+S.c : left(top);
+    const D=s==='cons' ? S.g : s==='one' ? S.d+S.e+S.g : left(bot);
+    const V=s==='flip' ? (A ? P.frac(D,A) : null) : (D ? P.frac(A,D) : null);
+    return {top, bot, A, D, V};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // a slip that moves the answer, on numbers that stay small
+  ok(S){
+    const v=this.carry(S), w=this.carry(this.right(S));
+    if(!v.V || !w.V) return false;
+    // keeping the plain numbers and adding every number must not read alike
+    if(S.slip==='cons' || S.slip==='one'){ const o=this.carry(Object.assign({}, S, {slip:S.slip==='cons'?'one':'cons'})); if(o.A===v.A && o.D===v.D) return false; }
+    return LimPick.fs(v.V)!==LimPick.fs(w.V) && Math.abs(v.V[0])<=40 && v.V[1]<=40;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    const nz=(lo,hi)=>R.i(lo,hi)*(R.i(0,1)?1:-1);
+    for(let g=0;g<500;g++){
+      const S={a:nz(1,6), b:nz(1,5), c:nz(1,6), d:nz(1,4), e:nz(1,5), g:nz(1,6), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:3, b:-2, c:4, d:2, e:5, g:-1, slip:s};
+  },
+  same(A,B){ return ['a','b','c','d','e','g'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`Where f(x) = (\${HzPick.poly([S.a,S.b,S.c])})/(\${HzPick.poly([S.d,S.e,S.g])}) heads as x grows without end\`; },
+  // a divided top or bottom: each number over what is left of its x, signed in turn
+  div(L){
+    return L.map(([n,k],i)=>{ const m=Math.abs(n), b=k===0 ? String(m) : k===1 ? \`\${m}/x\` : \`\${m}/x²\`;
+      return i===0 ? (n<0?'−':'')+b : (n<0?' − ':' + ')+b; }).join('');
+  },
+  lines(S){
+    const v=this.carry(S), P=LimPick, [n,d]=S.slip==='flip' ? [v.D,v.A] : [v.A,v.D];
+    return [
+      \`Divide the top by x²: \${this.div(v.top)}\`,
+      \`Divide the bottom by x²: \${this.div(v.bot)}\`,
+      \`As x grows, every part with x underneath shrinks to 0: the top heads for \${neg(v.A)}, the bottom for \${neg(v.D)}\`,
+      \`So f heads for \${neg(n)} ÷ \${P.pn(d)} = \${P.fs(v.V)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=LimPick;
+    const H=HzPick, each=L=>\`\${H.poly([L[0],0,0])} ÷ x² is \${neg(L[0])}, \${H.poly([0,L[1],0])} ÷ x² is \${neg(L[1])}/x, and \${neg(L[2])} ÷ x² is \${neg(L[2])}/x²\`;
+    if(i===0) return \`Line 1 holds: \${each([S.a,S.b,S.c])}.\`;
+    if(i===1) return \`Line 2 holds: \${each([S.d,S.e,S.g])}.\`;
+    if(i===2) return \`Line 3 holds: what has no x underneath in lines 1 and 2 is what is left, so the top heads for \${neg(v.A)} and the bottom for \${neg(v.D)}.\`;
+    return \`Line 4 holds: f is the top over the bottom, so it heads for \${neg(v.A)} ÷ \${P.pn(v.D)} = \${P.fs(v.V)}, from line 3.\`;
+  },
+  named(S){
+    if(S.slip==='topB') return \`Line 1 is the slip: it leaves \${HzPick.poly([0,S.b,0])} ÷ x² as \${neg(S.b)}, where it is \${neg(S.b)}/x, which shrinks to 0.\`;
+    if(S.slip==='topC') return \`Line 1 is the slip: it leaves \${neg(S.c)} undivided, where \${neg(S.c)} ÷ x² is \${neg(S.c)}/x², which shrinks to 0.\`;
+    if(S.slip==='botE') return \`Line 2 is the slip: it leaves \${HzPick.poly([0,S.e,0])} ÷ x² as \${neg(S.e)}, where it is \${neg(S.e)}/x, which shrinks to 0.\`;
+    if(S.slip==='botG') return \`Line 2 is the slip: it leaves \${neg(S.g)} undivided, where \${neg(S.g)} ÷ x² is \${neg(S.g)}/x², which shrinks to 0.\`;
+    if(S.slip==='cons') return \`Line 3 is the slip: it keeps \${neg(S.c)} and \${neg(S.g)}, the numbers with no x as f is written. Divided by x² they shrink to 0; what is left is \${neg(S.a)} and \${neg(S.d)}.\`;
+    if(S.slip==='one') return \`Line 3 is the slip: it adds up every number, as if x were 1. As x grows, only \${neg(S.a)} and \${neg(S.d)} are left.\`;
+    return \`Line 4 is the slip: it puts the bottom over the top. f is the top over the bottom.\`;
+  },
+  // f at x = 1000, to three places, as the check
+  far(S){ const X=1000, t=((S.a*X*X+S.b*X+S.c)/(S.d*X*X+S.e*X+S.g)).toFixed(3); return t.startsWith('-') ? '−'+t.slice(1) : t; },
+  worked(S){
+    const P=LimPick, w=this.carry(this.right(S));
+    return \`\${this.named(S)} Done right, the top heads for \${neg(S.a)} and the bottom for \${neg(S.d)}, so f heads for \${neg(S.a)} ÷ \${P.pn(S.d)} = \${P.fs(w.V)}. Check: at x = 1000, f is about \${this.far(S)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('HORIZON MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Horizon.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="hzsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="hzsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="HzSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="hzsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
@@ -48156,6 +49389,122 @@ const Anti = {
   }
 };
 
+/* ---------- Find the slip: the transpose workshop's fourth mode ----------
+   Two 2×2 matrices A and B, and one entry of (AB)ᵀ worked in four lines: the
+   order turned round, a row of Bᵀ read off B, a column of Aᵀ read off A, and
+   the two paired up. One line holds a slip people make, and every line after
+   it follows from it correctly. A line that holds is shut and told why; the
+   slip, found, is named, put right and checked against AB itself. Nothing is
+   saved. */
+const TransSlip = {
+  SLIPS:['order','row','col','cross'],
+  RULE:'An entry of (AB)ᵀ, worked in four lines. The transpose of a product turns the order round: (AB)ᵀ = BᵀAᵀ. Row i of a transpose is column i of the matrix, and column j of a transpose is row j. A row times a column pairs first with first and second with second, and adds. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {order:0, row:1, col:2, cross:3}[s]; },
+  pn:n=>n<0 ? \`(\${neg(n)})\` : String(n),
+  vec:v=>\`(\${v.map(neg).join(', ')})\`,
+  col:(M,j)=>[M[0][j],M[1][j]],
+  // what the lines hold: which matrix comes first, the row u, the column v, and the entry
+  carry(S){
+    const {A,B,p,q}=S, s=S.slip, X=s==='order' ? A : B, Y=s==='order' ? B : A;
+    const u=s==='row' ? X[p].slice() : this.col(X,p), v=s==='col' ? this.col(Y,q) : Y[q].slice();
+    const e=s==='cross' ? u[0]*v[1]+u[1]*v[0] : u[0]*v[0]+u[1]*v[1];
+    return {X:s==='order' ? 'A' : 'B', Y:s==='order' ? 'B' : 'A', u, v, e};
+  },
+  // the entry done right: row q, column p of AB
+  star(S){ const {A,B,p,q}=S; return A[q][0]*B[0][p]+A[q][1]*B[1][p]; },
+  ok(S){
+    const flat=[...S.A.flat(),...S.B.flat()];
+    if(flat.some(x=>!x)) return false;
+    // the slip must land on a number other than the true one, which also means it shows in its line
+    return this.carry(S).e!==this.star(S);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    const m=()=>[[0,0],[0,0]].map(r=>r.map(()=>R.i(1,6)*(R.i(0,1)?1:-1)));
+    for(let g=0;g<500;g++){
+      const S={A:m(), B:m(), p:R.i(0,1), q:R.i(0,1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[1,2],[3,4]], B:[[2,-1],[5,3]], p:0, q:1, slip:s};
+  },
+  same(P,Q){ return JSON.stringify([P.A,P.B,P.p,P.q])===JSON.stringify([Q.A,Q.B,Q.p,Q.q]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`Find the entry in row \${S.p+1}, column \${S.q+1} of (AB)ᵀ.\`; },
+  lines(S){
+    const K=this.carry(S), {p,q}=S, pn=this.pn;
+    return [
+      S.slip==='order' ? '(AB)ᵀ = AᵀBᵀ: a transpose keeps the order of a product' : '(AB)ᵀ = BᵀAᵀ: a transpose turns the order of a product round',
+      S.slip==='row' ? \`Row \${p+1} of \${K.X}ᵀ is row \${p+1} of \${K.X}: \${this.vec(K.u)}\` : \`Row \${p+1} of \${K.X}ᵀ is column \${p+1} of \${K.X}: \${this.vec(K.u)}\`,
+      S.slip==='col' ? \`Column \${q+1} of \${K.Y}ᵀ is column \${q+1} of \${K.Y}: \${this.vec(K.v)}\` : \`Column \${q+1} of \${K.Y}ᵀ is row \${q+1} of \${K.Y}: \${this.vec(K.v)}\`,
+      S.slip==='cross' ? \`So the entry is \${pn(K.u[0])} × \${pn(K.v[1])} + \${pn(K.u[1])} × \${pn(K.v[0])} = \${neg(K.e)}\`
+        : \`So the entry is \${pn(K.u[0])} × \${pn(K.v[0])} + \${pn(K.u[1])} × \${pn(K.v[1])} = \${neg(K.e)}\`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {p,q}=S, pn=this.pn;
+    if(i===0) return 'Line 1 holds: AB sets the rows of A against the columns of B. Transposed, the rows of A become the columns of Aᵀ, so Aᵀ goes on the right: (AB)ᵀ = BᵀAᵀ.';
+    if(i===1) return \`Line 2 holds: the transpose stands each column of \${K.X} up as a row, so row \${p+1} of \${K.X}ᵀ is column \${p+1} of \${K.X}: \${this.vec(K.u)}.\`;
+    if(i===2) return \`Line 3 holds: each row of \${K.Y} lies down as a column of \${K.Y}ᵀ, so column \${q+1} of \${K.Y}ᵀ is row \${q+1} of \${K.Y}: \${this.vec(K.v)}.\`;
+    return \`Line 4 holds: a row times a column pairs first with first and second with second: \${pn(K.u[0])} × \${pn(K.v[0])} + \${pn(K.u[1])} × \${pn(K.v[1])} = \${neg(K.e)}.\`;
+  },
+  named(S){
+    const {A,B,p,q}=S, u=this.col(B,p), v=A[q];
+    if(S.slip==='order') return 'Line 1 is the slip: a transpose turns the order of a product round, so (AB)ᵀ = BᵀAᵀ. AᵀBᵀ is the transpose of BA, a different product.';
+    if(S.slip==='row') return \`Line 2 is the slip: the transpose turns columns into rows, so row \${p+1} of Bᵀ is column \${p+1} of B: \${this.vec(u)}.\`;
+    if(S.slip==='col') return \`Line 3 is the slip: the transpose turns rows into columns, so column \${q+1} of Aᵀ is row \${q+1} of A: \${this.vec(v)}.\`;
+    return \`Line 4 is the slip: a row times a column pairs first with first and second with second, not first with second.\`;
+  },
+  worked(S){
+    const {A,B,p,q}=S, u=this.col(B,p), v=A[q], T=this.star(S), pn=this.pn;
+    const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]));
+    return \`\${this.named(S)} Done right, the entry is \${pn(u[0])} × \${pn(v[0])} + \${pn(u[1])} × \${pn(v[1])} = \${neg(T)}. Check it: AB has rows \${AB.map(r=>r.map(neg).join(', ')).join('; ')}, and the \${neg(T)} in its row \${q+1}, column \${p+1} \${p===q ? 'sits on the main diagonal, which the transpose keeps put' : \`moves to row \${p+1}, column \${q+1} of (AB)ᵀ\`}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('PRODUCT MIRROR', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Transpose.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), rows=TransPick.rows;
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="txlAB" role="img" aria-label="A has rows \${rows(S.A)}, and B has rows \${rows(S.B)}" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="margin-right:6px">A =</span>\${TransPick.grid(S.A)}<span style="margin:0 6px 0 14px">B =</span>\${TransPick.grid(S.B)}</div>\`;
+    out+=\`<div id="txlQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="txlLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="TransSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="txlRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Which Aᵀ? The transpose workshop turned round ----------
    A is shown, and four matrices, one of them Aᵀ. The others are the slips
    people make: A copied as it was, A's entries poured into the new shape row
@@ -48375,11 +49724,11 @@ const Transpose = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tpTab').innerHTML=[['hand','🪞 Move by hand','Move each entry of A to its place in Aᵀ by hand'],['pick','🎯 Which Aᵀ?','See A, and pick which of four matrices is Aᵀ'],['sort','🪞 Mirror or not?','See four square matrices, and say whether each has Aᵀ = A, Aᵀ = −A, or neither']]
+    document.getElementById('tpTab').innerHTML=[['hand','🪞 Move by hand','Move each entry of A to its place in Aᵀ by hand'],['pick','🎯 Which Aᵀ?','See A, and pick which of four matrices is Aᵀ'],['sort','🪞 Mirror or not?','See four square matrices, and say whether each has Aᵀ = A, Aᵀ = −A, or neither'],['slip','🔎 Find the slip','See an entry of (AB)ᵀ worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Transpose.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tpSets','tpFig','tpRead','tpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('txBox').innerHTML=!pick ? '' : this.tab==='pick' ? TransPick.html() : TransSort.html();
+    document.getElementById('txBox').innerHTML=!pick ? '' : this.tab==='pick' ? TransPick.html() : this.tab==='sort' ? TransSort.html() : TransSlip.html();
     if(pick) return;
     if(!this.fill) this.start();
     document.getElementById('tpSets').innerHTML=this.SETS.map((s,i)=>
@@ -56866,6 +58215,112 @@ const EulerWalk = {
    antiderivative F has to run along every one of them. Pick the number in
    front of F and a lift + C, keep the exponent or raise it as the power rule
    would, and see whether F fits the field. Nothing is saved. */
+/* ---------- Find the slip. The growth integral workshop's fourth mode ----------
+   The antiderivative of a·e^(kx) through (0, 0), worked in four lines: the
+   chain rule's k, the number in front, the exponent kept, and the lift C that
+   makes F(0) = 0. One line holds a slip a learner really makes, and every line
+   after it follows from that slip correctly. Finding it names it, puts it
+   right, and checks the true F by its slope and its value at 0. Nothing is
+   saved. */
+const GrowSlip = {
+  SLIPS:['noK','mult','up','sign'],
+  RULE:'An antiderivative of an exponential, worked in four lines: find the slope of e^(kx), find the number in front, write F, and lift it so that F(0) = 0. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noK:0, mult:1, up:2, sign:3}[s]; },
+  // what the lines hold: the factor the chain rule brings out, c, the exponent's number, and C
+  carry(S){
+    const {a,k}=S, s=S.slip, m=s==='noK' ? 1 : k;
+    const c=s==='mult' ? GrowPick.frac(a*m,1) : GrowPick.frac(a,m);
+    const n=s==='up' ? k+1 : k, C=s==='sign' ? c : GrowPick.frac(-c[0],c[1]);
+    return {m, c, n, C};
+  },
+  star(S){ return GrowPick.frac(S.a, S.k); },
+  ok(S){ return !!S.a && Math.abs(S.k)>=2 && S.k+1!==0; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)*(R.i(0,1)?1:-1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:6, k:4, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.k===B.k; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a number written in front of e: 1 and −1 as a bare sign, a fraction in brackets
+  cf(c){ return c[1]===1 ? GrowPick.cx(c[0]) : \`(\${GrowPick.fs(c)})\`; },
+  shown(S){ return \`Find F with F′(x) = \${GrowPick.wave(S)} and F(0) = 0.\`; },
+  lines(S){
+    const K=this.carry(S), {a,k}=S, e=GrowPick.ex(k), fs=GrowPick.fs, pn=GrowPick.pn;
+    return [
+      S.slip==='noK' ? \`The slope of \${e} is \${e} itself, as the slope of eˣ is eˣ\` : \`The slope of \${e} is \${neg(k)}·\${e}: the chain rule brings the \${neg(k)} out in front\`,
+      \`So c × \${pn(K.m)} must be \${neg(a)}, and c = \${neg(a)} \${S.slip==='mult' ? '×' : '÷'} \${pn(K.m)} = \${fs(K.c)}\`,
+      S.slip==='up' ? \`So F(x) = \${this.cf(K.c)}\${GrowPick.ex(K.n)} + C: the exponent goes up by one, as a power's would\`
+        : \`So F(x) = \${this.cf(K.c)}\${GrowPick.ex(K.n)} + C: the exponent stays \${neg(k)}x\`,
+      \`F(0) = \${this.cf(K.c)}e⁰ + C = \${fs(K.c)} + C = 0, so C = \${fs(K.C)}\`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {a,k}=S, fs=GrowPick.fs, pn=GrowPick.pn, e=GrowPick.ex(k);
+    if(i===0) return \`Line 1 holds: the slope of e to anything is e to that thing times the slope of the thing, and the slope of \${neg(k)}x is \${neg(k)}.\`;
+    if(i===1) return \`Line 2 holds: the slope of c·\${e} is c × \${pn(K.m)} · \${e}, and to undo the × \${pn(K.m)} you divide: c = \${neg(a)} ÷ \${pn(K.m)} = \${fs(K.c)}.\`;
+    if(i===2) return \`Line 3 holds: the exponent \${neg(k)}x is not a power of x, so nothing is raised; F is the number in front times \${e}, plus a lift C.\`;
+    return \`Line 4 holds: e⁰ is 1, so F(0) = \${fs(K.c)} + C, and for that to be 0, C must be \${fs(K.C)}.\`;
+  },
+  named(S){
+    const {a,k}=S, T=this.star(S), e=GrowPick.ex(k), fs=GrowPick.fs, pn=GrowPick.pn;
+    if(S.slip==='noK') return \`Line 1 is the slip: only eˣ is its own slope. The chain rule brings the \${neg(k)} out, so the slope of \${e} is \${neg(k)}·\${e}, and c = \${neg(a)} ÷ \${pn(k)} = \${fs(T)}.\`;
+    if(S.slip==='mult') return \`Line 2 is the slip: c × \${pn(k)} = \${neg(a)} is undone by dividing, so c = \${neg(a)} ÷ \${pn(k)} = \${fs(T)}.\`;
+    if(S.slip==='up') return \`Line 3 is the slip: \${neg(k)}x is not a power of x, so the exponent stays as it is: F(x) = \${this.cf(T)}\${e} + C.\`;
+    return \`Line 4 is the slip: moving \${fs(T)} across the equals sign changes its sign, so C = \${fs(GrowPick.frac(-T[0],T[1]))}.\`;
+  },
+  worked(S){
+    const {a,k}=S, T=this.star(S), e=GrowPick.ex(k), fs=GrowPick.fs;
+    return \`\${this.named(S)} Done right, F(x) = \${this.cf(T)}\${e} + C with C = \${fs(GrowPick.frac(-T[0],T[1]))}. Check it: its slope is \${GrowPick.pf(T)} × \${GrowPick.pn(k)} · \${e} = \${GrowPick.wave(S)}, and F(0) = \${fs(T)} + \${GrowPick.pf(GrowPick.frac(-T[0],T[1]))} = 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('EXPONENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    ExpInt.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="xslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="xslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="GrowSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="xslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Which number in front? The growth integral workshop turned round ----------
    An exponential a·e^(kx) with whole numbers, and four numbers, one of them the
    c in ∫ a·e^(kx) dx = c·e^(kx) + C, which is a/k. The rule is stated first; the
@@ -57085,11 +58540,11 @@ const ExpInt = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]
+    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less'],['slip','🔎 Find the slip','See an exponential\\'s antiderivative worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="ExpInt.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['xiSets','xiFig','xiStep','xiForms','xiRead','xiGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();
+    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : this.tab==='turn' ? GrowTurn.html() : GrowSlip.html();
     if(pick) return;
     document.getElementById('xiSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="ExpInt.pick(\${i})" aria-label="\${s.name}">\${s.btn}</button>\`).join('');
@@ -57290,6 +58745,123 @@ const GrowTurn = {
         Celebrate.banner('FRONT WEIGHER','every F′ weighed','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.toast).join(' · ')); Sfx.good(); }
     }
+    return out;
+  }
+};
+
+/* ---------- Find the slip: the cistern workshop's fourth mode ----------
+   A spring fills an empty cistern at f(t) = ct² + at + b barrels an hour,
+   with c = ±3, and the total after T hours worked in four lines: F found by
+   integrating term by term, the start of an empty cistern, F put in at T, and
+   the parts added. One line holds a slip people make, and every line after
+   it follows from it correctly. A line that holds is shut and told why; the
+   slip, found, is named, put right and checked by F′ = f and F(0) = 0.
+   Nothing is saved. */
+const CisternSlip = {
+  SLIPS:['noDiv','start','rate','abs'],
+  RULE:'The total in a cistern that starts empty is F(T) = ∫₀ᵀ f(t) dt, worked in four lines: integrate the flow term by term, raising each power of t by one and dividing by the new power; start from empty, so F(0) = 0; put in T; and add the parts, a part below 0 taking water away. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noDiv:0, start:1, rate:2, abs:3}[s]; },
+  // what the lines hold, in sixths: F without its constant, the constant, the parts at T, and the parts as added
+  carry(S){
+    const {a,b,c,T}=S, s=S.slip, P=s==='noDiv' ? [6*c,6*a,6*b,0] : [2*c,3*a,6*b,0], K=s==='start' ? 6*b : 0;
+    const parts=s==='rate' ? [6*c*T*T,6*a*T,6*b] : [P[0]*T**3,P[1]*T*T,P[2]*T,...(K ? [K] : [])];
+    const added=s==='abs' ? parts.map(Math.abs) : parts;
+    return {P, K, parts, added, sum:added.reduce((x,y)=>x+y,0)};
+  },
+  // the total done right, in sixths
+  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b*T; },
+  ok(S){
+    if(![3,-3].includes(S.c) || !S.a || S.b<1 || S.T<1) return false;
+    const W=this.star(S);
+    // above 0 at T means above 0 all the way there: F(t) = t(ct² + at/2 + b) and b ≥ 1
+    if(W<=0) return false;
+    const K=this.carry(S);
+    if(K.parts.some(n=>Math.abs(n)>6*200) || Math.abs(K.sum)>6*400) return false;
+    // the slip must land on a total above 0, as a cistern's is, other than the true one
+    return K.sum>0 && K.sum!==W;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={c:3*(R.i(0,1)?1:-1), a:R.i(1,4)*(R.i(0,1)?1:-1), b:R.i(1,9), T:R.i(1,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:-3, a:4, b:5, T:2, slip:s};
+  },
+  same(A,B){ return A.c===B.c && A.a===B.a && A.b===B.b && A.T===B.T; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  six(n){ return CisternPick.fs(CisternPick.frac(n,6)); },
+  // numbers in sixths added up as written: a minus sign joins a part below 0
+  list(ns){ return ns.map(n=>this.six(n)).join(' + ').replace(/\\+ −/g,'− '); },
+  shown(S){ return \`An empty cistern fills at f(t) = \${CisternPick.flow(S)} barrels an hour. How much does it hold after \${S.T} hour\${S.T===1?'':'s'}?\`; },
+  lines(S){
+    const K=this.carry(S), {b,T}=S, poly=CisternPick.poly(K.P,'t');
+    return [
+      S.slip==='noDiv' ? \`Raise each power of t by one: F(t) = \${poly}\` : \`Raise each power of t by one and divide by the new power: F(t) = \${poly}\`,
+      S.slip==='start' ? \`The cistern starts with the flow at t = 0 in it, f(0) = \${b}, so F(t) = \${poly} + \${b}\` : \`The cistern starts empty, and F(0) = 0 already, so nothing is added to F(t)\`,
+      S.slip==='rate' ? \`The total after \${T} hour\${T===1?'':'s'} is the flow then: f(\${T}) = \${this.list(K.parts)}\` : \`The total after \${T} hour\${T===1?'':'s'} is F(\${T}) = \${this.list(K.parts)}\`,
+      S.slip==='abs' ? \`Taking each part as water in, the cistern holds \${this.list(K.added)} = \${this.six(K.sum)} barrel\${K.sum===6?'':'s'}\` : \`So the cistern holds \${this.list(K.added)} = \${this.six(K.sum)} barrel\${K.sum===6?'':'s'}\`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {T}=S;
+    if(i===0) return 'Line 1 holds: each power of t goes up by one and is divided by its new power, so b becomes bt, at becomes at²/2 and ct² becomes ct³/3.';
+    if(i===1) return 'Line 2 holds: the cistern starts empty, so F(0) = 0, and every part of F(t) is 0 at t = 0 already, so no constant is added.';
+    if(i===2) return \`Line 3 holds: the total after \${T} hour\${T===1?'':'s'} is F at \${T}, so \${T} goes into each part of F(t): \${this.list(K.parts)}.\`;
+    return \`Line 4 holds: a part below 0 takes water away, so it keeps its minus sign: \${this.list(K.added)} = \${this.six(K.sum)}.\`;
+  },
+  named(S){
+    const {a,b,c,T}=S, W=[2*c*T**3,3*a*T*T,6*b*T];
+    if(S.slip==='noDiv') return \`Line 1 is the slip: raising each power is only half of it; each part is divided by its new power too, so F(t) = \${CisternPick.poly([2*c,3*a,6*b,0],'t')}.\`;
+    if(S.slip==='start') return \`Line 2 is the slip: the cistern starts empty, so F(0) = 0. The flow f(0) = \${b} is a rate, barrels an hour, not water already in it.\`;
+    if(S.slip==='rate') return \`Line 3 is the slip: f(\${T}) is how fast the water flows at \${T} hour\${T===1?'':'s'}, not how much has come in. The total is F(\${T}), the area under f from 0 to \${T}.\`;
+    return \`Line 4 is the slip: a part below 0 takes water away, so its minus sign stays: \${this.list(W)} = \${this.six(this.star(S))}.\`;
+  },
+  worked(S){
+    const {a,b,c,T}=S, W=[2*c*T**3,3*a*T*T,6*b*T];
+    return \`\${this.named(S)} Done right, F(\${T}) = \${this.list(W)} = \${this.six(this.star(S))} barrel\${this.star(S)===6?'':'s'}. Check it: the slope of F(t) = \${CisternPick.poly([2*c,3*a,6*b,0],'t')} is \${CisternPick.flow(S)}, the flow itself, and F(0) = 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CISTERN MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cistern.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cnlQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cnlLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CisternSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cnlRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
     return out;
   }
 };
@@ -57503,11 +59075,11 @@ const Cistern = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('ciTab').innerHTML=[['hand','💧 Step it by hand','Step a spring through the hours by hand'],['pick','🎯 Which total?','See a spring’s flow, and pick which of four numbers is the total after so many hours'],['sketch','✏️ Sketch the total','See a spring’s flow and set the total at the end of each hour to draw F yourself']]
+    document.getElementById('ciTab').innerHTML=[['hand','💧 Step it by hand','Step a spring through the hours by hand'],['pick','🎯 Which total?','See a spring’s flow, and pick which of four numbers is the total after so many hours'],['sketch','✏️ Sketch the total','See a spring’s flow and set the total at the end of each hour to draw F yourself'],['slip','🔎 Find the slip','See a cistern’s total worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Cistern.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ciSets','ciFig','ciStep','ciRead','ciGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('cwBox').innerHTML=!pick ? '' : this.tab==='pick' ? CisternPick.html() : CisternSketch.html();
+    document.getElementById('cwBox').innerHTML=!pick ? '' : this.tab==='pick' ? CisternPick.html() : this.tab==='sketch' ? CisternSketch.html() : CisternSlip.html();
     if(pick) return;
     const S=this.set(), t=this.t(), f=this.f();
     document.getElementById('ciSets').innerHTML=this.SETS.map((s,i)=>
@@ -60373,7 +61945,7 @@ const Keep = {
 /* The only screen in the game that asks for typing, and even then the name
    comes prefilled — tap the die to rerol, or just accept it. */
 const Knights = {
-  open(){ UI.go('s-knights'); this.render(); },
+  open(){ this.naming=null; UI.go('s-knights'); this.render(); },
   /* What the title's knight card says of the learning. "0 topics solid"
      read as nothing done to a knight with twenty topics under way, so until
      one is solid it counts the topics being learnt, and a knight who has met
@@ -60389,7 +61961,7 @@ const Knights = {
      always to be found, so nothing moved that a player had learned. */
   render(){
     const list=Profiles.list(), act=Profiles.r.active;
-    document.getElementById('knightList').innerHTML =
+    document.getElementById('knightList').innerHTML = this.nameHtml() +
       \`<div class="hall">
         \${list.map(k=>{
           const p=Profiles.peek(k.id);
@@ -60429,19 +62001,51 @@ const Knights = {
     UI.go('s-title'); UI.refreshTitle();
   },
 
-  newKnight(){
-    const nm=prompt('Name your knight', Profiles.suggestName());
-    if(nm===null) return;
-    const k=Profiles.create(nm.trim()||'Knight');
-    UI.toast('Welcome, '+k.nm);
-    UI.go('s-title'); UI.refreshTitle();
+  /* A knight is named in the page, not in the browser's own prompt box. That
+     box could not be styled, covered the hall on a phone, and could not be
+     read by anything driving the page, a test or a screen reader's automation.
+     The field opens at the top of the hall, filled with a suggested name for a
+     new knight or the knight's own for a rename, and Enter or the button
+     takes it; Cancel, or the hall opened afresh, closes it. */
+  naming:null,
+  NAME_MAX:18,   // what Profiles keeps
+  attr(s){ return String(s).replace(/[<>&"]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); },
+  nameHtml(){
+    const n=this.naming; if(!n) return '';
+    const isNew=n.mode==='new', lab=isNew ? 'Name your knight' : 'Rename this knight';
+    return \`<form class="panel" id="kName" onsubmit="event.preventDefault();Knights.nameDone()">
+      <label for="kNameIn" style="display:block;font-weight:800;margin-bottom:6px">\${lab}</label>
+      <input id="kNameIn" type="text" autocomplete="off" maxlength="\${this.NAME_MAX}" value="\${this.attr(n.nm)}"
+        style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line,#3a2f5c);background:#171129;color:var(--ink)">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="submit" class="btn gold" id="kNameGo" style="flex:1">\${isNew ? '🛡️ Make this knight' : '✏️ Rename'}</button>
+        <button type="button" class="btn ghost" id="kNameCancel" onclick="Knights.nameClose()">Cancel</button>
+      </div>
+    </form>\`;
   },
+  nameOpen(n){
+    this.naming=n; this.render();
+    const el=document.getElementById('kNameIn');
+    if(el){ el.focus(); try{ el.select(); }catch(e){} }
+  },
+  nameClose(){ this.naming=null; this.render(); },
+  nameDone(){
+    const n=this.naming, el=document.getElementById('kNameIn'); if(!n) return;
+    const nm=(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX);
+    this.naming=null;
+    if(n.mode==='new'){
+      const k=Profiles.create(nm||'Knight');
+      UI.toast('Welcome, '+k.nm);
+      UI.go('s-title'); UI.refreshTitle();
+    } else {
+      if(nm) Profiles.rename(n.id, nm);
+      this.render(); UI.refreshTitle();
+    }
+  },
+  newKnight(){ this.nameOpen({mode:'new', nm:Profiles.suggestName()}); },
   rename(id){
     const k=Profiles.get(id); if(!k) return;
-    const nm=prompt('Rename this knight', k.nm);
-    if(nm===null) return;
-    Profiles.rename(id, nm.trim());
-    this.render(); UI.refreshTitle();
+    this.nameOpen({mode:'rename', id, nm:k.nm});
   },
   erase(id){
     const k=Profiles.get(id); if(!k) return;

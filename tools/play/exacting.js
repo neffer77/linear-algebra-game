@@ -5,7 +5,8 @@
  * hand: a Dot Product riddle comes as the keypad, said above it, with no
  * answers to pick from, and a right answer keyed in is counted; a riddle
  * whose answer cannot be built keeps its four answers and says nothing; then
- * a win, and the line on the victory card. Nothing new is saved.
+ * a win, and the line on the victory card. The keypad is typed on with a
+ * keyboard too. Nothing new is saved.
  */
 'use strict';
 
@@ -51,6 +52,17 @@ module.exports = {
     const a = await read(t);
     t.ok('a Dot Product riddle comes as the keypad, with nothing to pick from, said above it, on a phone',
       a.key === 'dot' && a.pad && a.picks === 0 && a.said === '🧩 Exacting: no answers to pick from. Build this one, and a right one lands a Perfect Strike.' && a.fits && a.wide, JSON.stringify(a));
+    // the keypad answers to a keyboard: digits, a minus sign, Backspace; Enter on an empty pad strikes nothing
+    await t.ev(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+    const shown = () => t.ev(() => { const o = document.getElementById('padVal'); return { tag: o.tagName, live: o.getAttribute('aria-live'), v: o.value, pad: !!document.getElementById('pad') }; });
+    await t.page.keyboard.type('12-');
+    const k1 = await shown();
+    await t.page.keyboard.press('Backspace'); await t.page.keyboard.type('a-');
+    const k2 = await shown();
+    await t.page.keyboard.press('Backspace'); await t.page.keyboard.press('Enter');
+    const k3 = await shown();
+    t.ok('typed keys fill the keypad, read as a live field; Enter on an empty pad strikes nothing',
+      k1.tag === 'OUTPUT' && k1.live === 'polite' && k1.v === '−12' && k2.v === '1' && k3.v === '—' && k3.pad, JSON.stringify([k1, k2, k3]));
     await t.ev(() => { window.__next = 'orth'; });
     await answer(t, false);
     const b = await read(t);

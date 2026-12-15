@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeNull');
     t.eq('the null space workshop opens', await t.screen(), 's-null');
     await t.tapText(/Match the crush/);
-    t.eq('match the crush is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('match the crush is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the matrices, v, the drawing, the readout and the goals step aside', away);
 

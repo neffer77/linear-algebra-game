@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeHorizon');
     t.eq('the horizon workshop opens', await t.screen(), 's-horizon');
     await t.tapText(/Race to infinity/);
-    t.eq('race to infinity is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('race to infinity is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 

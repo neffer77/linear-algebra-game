@@ -45,7 +45,7 @@ module.exports = {
     await t.tap('tomeSlice');
     t.eq('the slice workshop opens', await t.screen(), 's-slice');
     await t.tapText(/More than the box\?/);
-    t.eq('more than the box is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('more than the box is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('sweeping by hand steps aside', away);
 

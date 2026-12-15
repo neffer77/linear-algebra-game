@@ -75,6 +75,7 @@ const SUITES = [
   require('./play/greedy'),      // a beaten foe comes back with triple gold and flees after six questions
   require('./play/riddle'),      // a chest's riddle on the fight's topic raises its find a rarity
   require('./play/heroic'),      // a beaten foe fought again with the hardest riddles, for double gold
+  require('./play/newcomer'),    // a new knight's victory card holds the rematches back until three foes are beaten
   require('./play/scout'),       // study the next foe's weak point first, and strikes on it land twice as hard
   require('./play/wayfarer'),    // now and then someone on the road asks a question for a small prize
   require('./play/familiar'),    // twenty right answers in a sitting hatch an egg, and the familiar mends health
@@ -249,6 +250,7 @@ const SUITES = [
   require('./play/flamebar'),   // the day streak is a flame in the bar that says what it is, and the map card leaves it out
   require('./play/drillsigns'),   // the Training Grounds' drills each wear a sign of their own
   require('./play/keepwords'),   // the Smithy's door to the Keep reads in plain words
+  require('./play/kname'),   // a knight is named in a field in the page, never the browser's prompt box
   require('./play/streakbox'),   // the title's streak card belongs to the knight shown, and is said once
   require('./play/duefive'),   // the review drill takes the five most slipped, and says so
   require('./play/eggline'),   // the victory card says how many more right answers hatch the egg
@@ -285,6 +287,7 @@ const SUITES = [
   require('./play/bite'),          // and stripes where on the bar that cost falls
   require('./play/swing'),         // the foe's bar stripes what a right answer takes
   require('./play/nextcombo'),     // the combo says what the next right answer strikes at
+  require('./play/combochips'),    // the combo line drawn as a pill and a chip for each bounty or boon
   require('./play/windwait'),      // the knight's name shows the second wind still to come
   require('./play/armourcount'),   // an armoured elite's badge counts the answers that crack it
   require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back
@@ -355,6 +358,7 @@ const SUITES = [
   require('./play/rivalfell'),     // felled by Sir Corvin: he gloats, and the retries duel him again
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
+  require('./play/growslip'),      // see an exponential's antiderivative worked in four lines, and find the line where it goes wrong
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/lnslip'),        // find the line where y′ worked out by taking ln first goes wrong
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
@@ -484,6 +488,7 @@ const SUITES = [
   require('./play/antislip'), // see a signed area worked out by undoing f, and find the line where it goes wrong
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
+  require('./play/transslip'), // see an entry of (AB)ᵀ worked in four lines, and find the line where it goes wrong
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v
   require('./play/crossturn'), // call four pairs flat on the page: u × v out, in or zero
   require('./play/crossslip'), // find the line where u × v goes wrong
@@ -492,6 +497,7 @@ const SUITES = [
   require('./play/uvslip'),  // find the line where an inverse goes wrong
   require('./play/nullpick'), // see a flat A, pick which of four arrows it crushes
   require('./play/kermatch'), // see four flat matrices and four arrows, and match each matrix to the arrow it crushes
+  require('./play/nullslip'), // see the arrows a flat matrix crushes worked in four lines, and find the line where it goes wrong
   require('./play/grampick'), // see u₁ and u₂, pick which of four numbers is c
   require('./play/gramturn'), // see four pairs of arrows with a c each, call each c too low, just right or too high
   require('./play/gramslip'), // find the line where one Gram–Schmidt step goes wrong
@@ -527,8 +533,10 @@ const SUITES = [
   require('./play/trigslip'), // find the slip: the line where undoing a wave goes wrong
   require('./play/flippick'), // see a cubic, pick which of four numbers is where its bend flips
   require('./play/shaperead'), // read a curve's four points: rises or falls, cup or cap
+  require('./play/flipslip'), // see where a cubic's bend flips worked in four lines, and find the line where it goes wrong
   require('./play/tailpick'), // see an endless area, pick which of four numbers it closes in on
   require('./play/tailsort'), // see four endless areas, and call which close in and which run off
+  require('./play/tailslip'), // see an endless area worked in four lines, and find the line where it goes wrong
   require('./play/growpick'), // see an exponential, pick which of four numbers goes in front of its antiderivative
   require('./play/seriespick'), // see an exponential, pick which of four numbers sits in front of a power of x
   require('./play/taylorturn'), // see four functions cut off after a few terms, call each P over, exact or under
@@ -540,6 +548,7 @@ const SUITES = [
   require('./play/diagslip'), // Aⁿv worked out with eigenvectors in four lines, find the line that goes wrong
   require('./play/hillpick'), // see a hill, a point and a heading, pick which of four numbers is the slope that way
   require('./play/hillfence'), // walk a fence across a hill to its lowest point, where ∇f lines up with ∇g
+  require('./play/hillslip'), // see the slope facing a heading worked in four lines, and find the line where it goes wrong
   require('./play/pathpick'), // see a hill, a path and a moment, pick which of four numbers is dz/dt
   require('./play/powpick'), // see A, its eigenvectors and v, pick which of four vectors is Aⁿv
   require('./play/flowmatch'), // see the arrows of x′ = Ax, pick which of four matrices drew them
@@ -548,11 +557,13 @@ const SUITES = [
   require('./play/tanslip'), // find the line where a tangent plane goes wrong
   require('./play/cisternpick'), // see a spring's flow, pick which of four numbers is the total after so many hours
   require('./play/cisternsketch'), // see a spring's flow, set the total at the end of each hour and draw F
+  require('./play/cisternslip'),   // see a cistern's total worked in four lines, and find the line where it goes wrong
   require('./play/invpick'), // see a rising curve and a point, pick which of four numbers is the slope of its inverse there
   require('./play/invturn'), // see four curves and a point on each inverse, call it steeper than 1, exactly 1 or gentler
   require('./play/invslip'), // see the slope of an inverse worked out, and find the line where it goes wrong
   require('./play/hzpick'), // see a fraction with the same power on top and underneath, pick which of four numbers it heads for
   require('./play/hzrace'), // see four functions, rank them from slowest to fastest as x grows without end
+  require('./play/hzslip'), // see where a fraction heads worked in four lines, find the line that goes wrong
   require('./play/fitpick'), // see a few points, pick which of four numbers is the slope of the best line through them
   require('./play/fitrank'), // see four lines through the same points, and rank them from the best fit to the worst
   require('./play/fitslip'), // see the best line through three points worked out, and find the line where it goes wrong
@@ -561,17 +572,20 @@ const SUITES = [
   require('./play/optslip'), // see the best paddock worked out, and find the line where it goes wrong
   require('./play/slicepick'), // see a plane over a rectangle, pick which of four numbers is the volume under it
   require('./play/sliceturn'), // see four planes over rectangles, call whether each holds more than its box, the same or less
+  require('./play/sliceslip'), // see a volume under a plane worked in four lines, and find the line where it goes wrong
   require('./play/swappick'), // see an integral to swap, pick which of four numbers goes in front of the answer
   require('./play/swapturn'), // see four integrals with their u, call whether the rest is du exactly, up to a number, or leaves an x over
   require('./play/swapslip'), // see an integral swapped by u and worked in four lines, and find the line where it goes wrong
   require('./play/splitpick'), // see how the knights ride, pick which of four numbers is the steady split
   require('./play/castleturn'), // see four pairs of castles, call whether A gains, holds or loses in a night
+  require('./play/castleslip'), // see a steady split of two castles worked in four lines, and find the line where it goes wrong
   require('./play/partspick'), // see an integral to split, pick which of four numbers stands alone in the answer
   require('./play/partsturn'), // see four integrals split into u and dv, call whether what parts leaves is easier, the same kind or harder
   require('./play/partsslip'), // see an integral worked by parts in four lines, find the line where it goes wrong
   require('./play/secantpick'), // see a curve and a step, pick which of four numbers is the secant's slope
   require('./play/secturn'), // see four curves with a secant each, call its slope more than f′(a), equal to it or less
   require('./play/sloperank'), // see four curves with a point each, rank them from the steepest climb to the steepest fall
+  require('./play/secslip'),   // find the slip: the line where a secant's slope goes wrong
   require('./play/descentpick'), // see a valley, a start and a step size, pick which of four numbers one step lands on
   require('./play/contourmatch'), // see a contour map and pick which of four functions f(x, y) drew it
   require('./play/descentslip'), // see one step downhill worked out, and find the line where it goes wrong
