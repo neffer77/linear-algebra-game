@@ -178,6 +178,8 @@ const SUITES = [
   require('./play/mockelite'), // a thirty-sixth twist: below half your health, a right answer stings back half again as hard
   require('./play/proudelite'), // a thirty-seventh twist: while the foe has more than half its health, a right answer lands half again as hard
   require('./play/wearyelite'), // a thirty-eighth twist: from the fourth riddle of the fight on, a right answer lands half again as hard
+  require('./play/greenelite'), // a thirty-ninth twist: a right answer on a seasoned knight skill lands half again as hard
+  require('./play/wary'), // a fortieth twist: a right answer on a seasoned skill lands a quarter softer, on one not yet seasoned a quarter harder
   require('./play/reach'),  // a riddle swapped for one a step harder, struck for double if right
   require('./play/trainhood'),   // one button hoods a drill's answers for the sitting
   require('./play/trainname'),   // a drill can ask for the rule after each right answer
@@ -603,6 +605,8 @@ const SUITES = [
   require('./play/matwhere'),    // each Keep material chip names where it is gathered
   require('./play/tomefold'),    // the Tome folds its workshop cards
   require('./play/skillbook'),   // the Tome counts and replays the knight skills
+  require('./play/trainseason'),   // the Tome's practise button leads to the answer that seasons a skill, said under it
+  require('./play/skilledge'),   // a fight that leaves a skill one true strike short says so on the card, with a way to practise it
   require('./play/skillcall'),   // a Tome replay played as a quiz: call each move
   require('./play/skilltitles'),   // three titles for the knight skills
   require('./play/titleway'),    // each locked title says how far off it is

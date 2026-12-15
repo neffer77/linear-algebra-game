@@ -1,76 +1,58 @@
 {
-  "change": "Skill Trial: five learned skills, called back to back",
+  "change": "Drill the nearly seasoned",
   "mutations": [
     {
-      "name": "trial on two topics",
-      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
-      "replace": "this.trialKeys().length>=2 && Prefs.d.motion ?",
+      "name": "one strike short only",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>2 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "trial while still",
-      "find": "this.trialKeys().length>=3 && Prefs.d.motion ?",
-      "replace": "this.trialKeys().length>=3 ?",
+      "name": "three short too",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>0 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "trial count uncapped",
-      "find": "call every move of ${Math.min(5, this.trialKeys().length)} skills",
-      "replace": "call every move of ${this.trialKeys().length} skills",
+      "name": "held kept",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "a skill twice",
-      "find": "if(seen.has(n)) continue; seen.add(n);",
-      "replace": "seen.add(n);",
+      "name": "unlearned kept",
+      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "replace": "    return R.filter(r=>!r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
       "run": "verify"
     },
     {
-      "name": "trial of six",
-      "find": "if(pick.length>=5) break;",
-      "replace": "if(pick.length>=6) break;",
+      "name": "farthest first",
+      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
+      "replace": "      .sort((a,b)=>a.c-b.c).slice(0,6).map(r=>r.k);",
       "run": "verify"
     },
     {
-      "name": "trial counts twice on Again",
-      "find": "if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }",
-      "replace": "T.first+=c.first; T.moves+=c.n;",
+      "name": "eight",
+      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
+      "replace": "      .sort((a,b)=>b.c-a.c).slice(0,8).map(r=>r.k);",
       "run": "verify"
     },
     {
-      "name": "trial sums moves as first",
-      "find": "T.first+=c.first; T.moves+=c.n;",
-      "replace": "T.first+=c.n; T.moves+=c.n;",
+      "name": "one alone offered",
+      "find": "    const ks=this.nearKeys(S); if(ks.length<2) return '';",
+      "replace": "    const ks=this.nearKeys(S); if(ks.length<1) return '';",
       "run": "verify"
     },
     {
-      "name": "trial skips a skill",
-      "find": "T.at++; return this.trialStep();",
-      "replace": "T.at+=2; return this.trialStep();",
+      "name": "not offered",
+      "find": "${this.nearHtml(S)}</div>`;",
+      "replace": "</div>`;",
       "run": "verify"
     },
     {
-      "name": "trial not called",
-      "find": "    T.run=Strike.run; this.call();",
-      "replace": "    T.run=Strike.run;",
-      "run": "verify"
-    },
-    {
-      "name": "row keeps trial",
-      "find": "    if(!this._inTrial) this.trialRun=null;   // a row tapped ends a trial under way",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "next count off",
-      "find": "Next skill ▶ (${T.at+2} of",
-      "replace": "Next skill ▶ (${T.at+1} of",
-      "run": "verify"
-    },
-    {
-      "name": "trial on few runs",
-      "find": "const ks=this.trialKeys(); if(ks.length<3) return false;",
-      "replace": "const ks=this.trialKeys(); if(!ks.length) return false;",
+      "name": "drill of one",
+      "find": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys();",
+      "replace": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys().slice(0,1);",
       "run": "verify"
     }
   ]

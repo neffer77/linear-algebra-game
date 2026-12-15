@@ -19,7 +19,7 @@ const read = t => t.ev(() => {
   const rows = d ? [...d.querySelectorAll('.skBookRow')] : [];
   const vis = el => !!el && !el.closest('details:not([open])') && el.getBoundingClientRect().height > 0;
   return { here: !!d, open: d ? d.open : null, summary: d ? d.querySelector('summary').innerText : '',
-    rows: rows.length, locked: rows.filter(r => r.classList.contains('locked')).length, buttons: d ? d.querySelectorAll('button').length : 0,
+    rows: rows.length, locked: rows.filter(r => r.classList.contains('locked')).length, buttons: d ? d.querySelectorAll('button.skBookRow').length : 0,
     shown: rows.filter(vis).length, strands: d ? d.querySelectorAll('.skBookStrand').length : 0,
     all: SkillBook.tally().all, got: SkillBook.tally().got, topics: Object.keys(GEN).length,
     beforeFold: !!(d && document.getElementById('tomeAll') && (d.compareDocumentPosition(document.getElementById('tomeAll')) & Node.DOCUMENT_POSITION_FOLLOWING)),
@@ -94,8 +94,17 @@ module.exports = {
     await sleep(200);
     r = await read(t);
     t.ok('opened, every row is in view and the page still fits a phone', r.open === true && r.shown === r.rows && r.wide, JSON.stringify(r));
+    const sn = await t.ev(() => { const e = document.querySelector('#skillBook .skBookStrand .skStrandN'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText : null, fits: !!b && b.right <= innerWidth + 1 && b.height > 0 }; });
+    t.ok('each strand heading counts its own skills, on a phone', /^\d+ of \d+/.test(sn.text || '') && sn.fits, JSON.stringify(sn));
     const row = await t.ev(() => { const b = document.querySelector('#skillBook button[data-k="powerRule"]'); return b ? b.innerText : ''; });
     t.ok('the power rule row names the Exponent Strike and its topic', /Exponent Strike/.test(row) && /Power Rule/i.test(row), row);
+    const dots = await t.ev(() => { const e = document.querySelector('#skillBook button[data-k="powerRule"] .skPips'), b = e && e.getBoundingClientRect();
+      return { text: e ? e.innerText : null, label: e ? e.getAttribute('aria-label') : null, fits: !!b && b.right <= innerWidth + 1 && b.height > 0 }; });
+    t.ok('struck true once, its row shows one dot lit of four, on a phone', dots.text === '●○○○' && dots.label === '1 of 4 true strikes to season it' && dots.fits, JSON.stringify(dots));
+    const nx = await t.ev(() => { const e = document.getElementById('skNext'), b = e && e.getBoundingClientRect(), g = document.getElementById('skNextGo');
+      return { text: e ? e.innerText : null, go: g ? g.innerText : null, fits: !!b && b.right <= innerWidth + 1 && b.height > 0 }; });
+    t.ok('the Tome names it nearest to seasoned, with three strikes left and a way to practise, on a phone', /^⚡ Nearest to seasoned: .*Exponent Strike.*, 3 more true strikes on Power Rule\./i.test(nx.text || '') && /^⚔️ Practise Power Rule$/i.test(nx.go || '') && nx.fits, JSON.stringify(nx));
 
     // tap it: a fresh power rule riddle plays its strike under the row
     await t.ev(() => document.querySelector('#skillBook button[data-k="powerRule"]').click());
@@ -128,6 +137,8 @@ module.exports = {
     r = await read(t);
     const ripe = await t.ev(() => document.querySelector('#skillBook button[data-k="powerRule"] b').innerText);
     t.ok('four right answers season the skill: the row is marked and the line counts it', /⚡$/.test(ripe) && r.summary === `⚔️ Knight skills: 1 of ${r.all} learned, 1 seasoned ⚡`, JSON.stringify([ripe, r.summary]));
+    t.ok('and its dots are gone once it is seasoned', await t.ev(() => !document.querySelector('#skillBook button[data-k="powerRule"] .skPips')), 'the dots stay');
+    t.ok('and with no learned skill left to season, none is named nearest', await t.ev(() => !document.getElementById('skNext')), 'a seasoned skill is named nearest');
 
     // a second tap moves the one stage, rather than making another
     await t.ev(() => { Game.s.topicStats.vecAdd = { c: 1, w: 0, seen: 2 }; UI.go('s-map'); UI.go('s-tome'); });
@@ -153,8 +164,19 @@ module.exports = {
     // a fight on topics all met before teaches nothing new, and says nothing
     await t.ev(() => { for (const k of Object.keys(GEN)) Game.s.topicStats[k] = Game.s.topicStats[k] || { c: 1, w: 0, m: 0.3, seen: 2, last: 0 }; });
     c = await won(t);
-    t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.here && c.want.length === 0, JSON.stringify(c));
+    t.ok('a fight on topics already met names no new skill', c.screen === 's-result' && c.fresh === 0 && !c.text.includes('New knight skill') && !c.go && c.want.length === 0, JSON.stringify(c));   // a skill one true strike short may still be named, with a way to practise it
 
+    // three topics one or two true strikes short: one drill of them, mixed, nearest first
+    await t.ev(() => { Game.s.topicStats = { powerRule: { c: 2, w: 0, seen: 3 }, dot: { c: 3, w: 0, seen: 4 }, det2: { c: 2.5, w: 0, seen: 3 }, vecAdd: { c: 1, w: 0, seen: 1 } }; SkillBook.open = true; UI.go('s-map'); UI.go('s-tome'); });
+    await sleep(300);
+    const nr = await t.ev(() => { const b = document.getElementById('skNearGo'), r = b && b.getBoundingClientRect(); return { text: b ? b.innerText.trim() : null, fits: !!r && r.right <= innerWidth + 1 && r.height > 0 }; });
+    t.ok('the Tome offers the nearly seasoned as one mixed drill, on a phone', nr.text === '⚡ Drill the nearly seasoned · 3 topics, mixed' && nr.fits, JSON.stringify(nr));
+    await t.ev(() => document.getElementById('skNearGo').click());
+    await sleep(400);
+    const dr = await t.ev(() => ({ pool: Train.pool.join(), title: Train.title, key: Train.cur && Train.cur.key }));
+    t.ok('it opens the Training Grounds on those three, nearest first', await t.screen() === 's-train' && dr.pool === 'dot,det2,powerRule' && dr.title === 'Nearly seasoned' && ['dot', 'det2', 'powerRule'].includes(dr.key), JSON.stringify(dr));
+    await t.ev(() => UI.go('s-map'));
+    await sleep(150);
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
 };

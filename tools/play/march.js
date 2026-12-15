@@ -35,10 +35,11 @@ const answer = async (t, right) => {
   await t.ev(() => { const b = (document.getElementById('contBtn') || document.querySelector('#explain button')); if (b) b.click(); });
   await sleep(400);
 };
-/* The killing blow; only sure chests drop; then the victory card and what it dropped. */
+/* The killing blow; only sure chests drop, a skill seasoned on the way aside; then the victory card and what it dropped. */
 const finish = async (t) => {
   await t.ev(() => {
     window.__chance = R.chance; R.chance = p => p >= 1;
+    window.__sea = SkillBook.seasoned; SkillBook.seasoned = () => [];   // a skill seasoned on the way drops its own sure chest; these count the march's
     window.__rolls = []; const roll = Loot.roll; window.__roll = roll;
     Loot.roll = function (ctx) { const d = roll.apply(this, arguments); window.__rolls.push({ march: !!ctx.march, rar: d.rar }); return d; };
     const cs = Combat.strike; Combat.strike = () => 1;
@@ -52,7 +53,7 @@ const finish = async (t) => {
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1500);
   const r = await t.ev(() => {
-    R.chance = window.__chance; Loot.roll = window.__roll;
+    R.chance = window.__chance; Loot.roll = window.__roll; SkillBook.seasoned = window.__sea;
     const l = document.getElementById('marchWon');
     return { line: l ? l.innerText : null, rolls: window.__rolls, chest: document.getElementById('chest').classList.contains('on'),
       wide: document.getElementById('resultBody').scrollWidth <= innerWidth + 1 };

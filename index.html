@@ -179,6 +179,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .miss.dodge{background:rgba(87,204,122,.12);border-color:rgba(87,204,122,.45)}
 .miss.back{background:rgba(160,107,214,.14);border-color:rgba(160,107,214,.5)}
 .miss.back b{color:#c9a6f2}
+.miss.seasoned{background:rgba(242,193,78,.12);border-color:rgba(242,193,78,.5)}
+.miss.seasoned b{color:var(--gold)}
 .miss.dodge b{color:var(--green)}
 .miss.again{background:rgba(95,170,230,.12);border-color:rgba(95,170,230,.45)}
 .miss.again b{color:#9fd3ff}
@@ -226,15 +228,18 @@ details.tomeAll>summary{list-style:none;margin:6px 0 10px;padding:11px;border-ra
 details.tomeAll>summary::-webkit-details-marker{display:none}
 details.tomeAll[open]>summary{color:var(--dim)}
 .skBookSub{margin:0 0 8px;font-size:13px}
+.skStrandN{float:right;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:#c8b98e}
 .skBookStrand{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
 .skBookRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;margin:3px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .skBookRow span{font-size:12px;color:var(--dim);text-align:right}
+.skPips{display:block;font-style:normal;font-size:10px;letter-spacing:2px;color:#f2c14e;margin-top:2px}
 .skBookRow.locked{opacity:.55;cursor:default;border-style:dashed}
 .skWon{margin:10px 0 4px;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skWon .lrnGo{margin-top:4px;font-size:13px}
 .skBookQ{margin:6px 0 2px;font-size:13px;color:var(--dim)}
 .skCallGo{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px dashed #6b5a96;background:none;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCall{margin-top:6px}
+.skNext{margin:8px 0;padding:9px 11px;border-radius:10px;border:1px solid #4a3a6e;background:#1d1630;font-size:14px;text-align:left}
 .skPract{display:block;width:100%;margin:8px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid var(--gold2);background:#2a1f42;color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .skCallQ{font-size:13px;color:var(--dim);margin-bottom:4px}
 .skCallRow{display:flex;flex-wrap:wrap;gap:6px}
@@ -12383,7 +12388,7 @@ const Herald = {
 const Elite = {
   CHANCE:0.25,
   force:null,          // a twist to roll next instead of the dice; spent on use
-  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary'],
+  ORDER:['armoured','vampiric','swift','frenzied','cunning','scholarly','veiled','relentless','shifting','hooded','echoing','exacting','climbing','twinned','regrowing','barbed','thieving','sealing','brittle','gloating','seething','stubborn','waning','bleeding','reeling','knowing','cornered','drowsy','patient','haunted','doubting','dusty','flitting','hoarding','superstitious','mocking','proud','weary','green','wary'],
   HARD:2, SHARP:1.5,
   KINDS:{
     armoured:{ic:'🛡️', nm:'Armoured', say:'it shrugs off half of every blow until you land three answers in a row.'},
@@ -12423,7 +12428,9 @@ const Elite = {
     superstitious: {ic:'🧿', nm:'Superstitious', say:'it fears the number three: every third riddle of the fight sets it trembling, and a right answer on that riddle lands double.'},
     mocking:  {ic:'🤡', nm:'Mocking',  say:'it mocks you when you are hurt: while you are below half your health, a right answer stings back half again as hard.'},
     proud:    {ic:'🦚', nm:'Proud',    say:'it is proud while it has more than half its health: a right answer pricks its pride and lands half again as hard.'},
-    weary:    {ic:'🥱', nm:'Weary',    say:'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.'}
+    weary:    {ic:'🥱', nm:'Weary',    say:'it tires as the fight drags on: from the fourth riddle on, a right answer lands half again as hard.'},
+    green:    {ic:'🌱', nm:'Green',    say:'it is green to the knight skills: a right answer on a topic whose skill you have seasoned ⚡ lands half again as hard.'},
+    wary:     {ic:'🦔', nm:'Wary',     say:'it is wary of your seasoned knight skills ⚡: a right answer on one lands a quarter softer, but one on a skill not yet seasoned lands a quarter harder.'}
   },
   /* A climbing elite. A riddle pitched where a knight already wins teaches
      less than one a step above, and one too far above teaches nothing. A
@@ -13409,6 +13416,108 @@ const Elite = {
       : `It was weary through ${n} riddles, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed half again as hard.`;
     return `<div id="eliteWearyLine" style="color:#d6b26e;font-weight:800;margin-top:6px">🥱 ${say}</div>`;
   },
+  /* A green elite. It has never stood against a seasoned knight skill: a
+     right answer on a riddle whose topic's skill is seasoned (struck true
+     four times or more before this riddle, the Tome's ⚡) lands half again as
+     hard. It pays a knight back in the fight for the topics they have made
+     their own, and tells the rest how far each skill is from seasoned. Above
+     each riddle it names the riddle's skill and whether it is seasoned, or
+     how many true strikes it still needs. A riddle worked out for you never
+     lands harder, and a step of a Rite has no skill to season. Misses are
+     fought as usual. The victory card counts the riddles with a seasoned
+     skill and the right answers that landed harder on them. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  SEASON:4, GREENX:1.5,
+  isGreen(B){ return !!B && !!B.foe && B.foe.elite==='green' && B.mode==='campaign'; },
+  // the riddle in hand, if it ends in a knight skill
+  skilled(B){
+    if(!B || B.rite) return null;
+    const st=(B.step && B.step()) || B.cur;
+    return st && st.strike && st.strike.kind ? st : null;
+  },
+  // how many times its topic was struck true before this riddle (a lesson's step counts a part)
+  struckTrue(B){
+    const st=this.skilled(B), key=st && (st.key || (B.cur && B.cur.key));
+    return key ? (((Game.s && Game.s.topicStats || {})[key] || {}).c || 0) : 0;
+  },
+  // the Tome's ⚡: struck true more than three times
+  seasonedAt(B){ return !!this.skilled(B) && this.struckTrue(B)>this.SEASON-1; },
+  // whole true strikes still to land before it is seasoned
+  toSeason(B){ const c=this.struckTrue(B); return c>this.SEASON-1 ? 0 : Math.floor(this.SEASON-1-c)+1; },
+  greenArm(B){
+    if(!B) return;
+    if(!this.isGreen(B)){ B.gnOn=false; return; }
+    const sea=this.seasonedAt(B);
+    if(sea) B.gnSeen=(B.gnSeen||0)+1;
+    B.gnOn=sea && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+  },
+  green(B){ return this.isGreen(B) && B.gnOn ? this.GREENX : 1; },
+  greenNote(B, ok){
+    if(!ok || !this.isGreen(B) || !B.gnOn) return;
+    B.gnHits=(B.gnHits||0)+1;
+    Anim.float(610, H-300, 'SEASONED ×1.5', '#8fd96a', true);
+  },
+  // the skill's name, as the Tome keeps it
+  skillName(B){
+    const st=this.skilled(B), K=typeof Strike!=='undefined' && Strike.KINDS;
+    return st && K && K[st.strike.kind] ? K[st.strike.kind] : 'its knight skill';
+  },
+  greenTele(B){
+    if(!this.isGreen(B)) return '';
+    const st=this.skilled(B), left=this.toSeason(B), nm=this.skillName(B);
+    const say=!st ? 'this riddle ends in no knight skill: a right answer lands as usual.'
+      : left<=0 ? `this riddle's skill, ${nm}, is seasoned ⚡: a right answer lands half again as hard.`
+      : `this riddle's skill, ${nm}, is not seasoned yet: ${left===1 ? 'one more true strike' : left+' more true strikes'} on its topic will season it. A right answer lands as usual.`;
+    return `<span id="eliteGreenTele" style="color:#8fd96a">🌱 <b>Green</b>: ${say}</span>`;
+  },
+  greenLine(B){
+    if(!this.isGreen(B)) return '';
+    const n=B.gnSeen||0, h=B.gnHits||0;
+    const say=!n ? 'It met no seasoned skill: strike a topic true four times to season its skill.'
+      : n===1 ? `It met one riddle with a seasoned skill, and ${h ? 'your right answer on it' : 'no right answer on it'} landed half again as hard.`
+      : `It met ${n} riddles with a seasoned skill, and ${!h ? 'no right answer on them' : h===1 ? 'one right answer on them' : h+' right answers on them'} landed half again as hard.`;
+    return `<div id="eliteGreenLine" style="color:#8fd96a;font-weight:800;margin-top:6px">🌱 ${say}</div>`;
+  },
+  /* A wary elite. It knows your seasoned knight skills (the Tome's ⚡) and
+     braces for them, so a right answer on a riddle whose skill is seasoned
+     lands a quarter softer; a skill not yet seasoned it does not see coming,
+     and a right answer on one lands a quarter harder. A fight against one
+     pays most to a knight still learning, and tells a seasoned knight which
+     skills are next. Above each riddle it names the riddle's skill and
+     whether it is braced for it. A riddle worked out for you, a lesson's
+     first step and a step of a Rite land as usual, as do misses. The victory
+     card counts the right answers that landed harder and softer. Only in the
+     campaign: the Arena and the Deep count a wave's blows on its card, so
+     they never send one. Nothing is saved. */
+  RAWX:1.25, BRACEX:0.75,
+  isWary(B){ return !!B && !!B.foe && B.foe.elite==='wary' && B.mode==='campaign'; },
+  waryArm(B){
+    if(!B) return;
+    if(!this.isWary(B)){ B.wrOn=null; return; }
+    const on=!!this.skilled(B) && !(B.lessonIs && B.lessonIs('meet')) && !B.shownWork;
+    B.wrOn=on ? (this.seasonedAt(B) ? 'sea' : 'raw') : null;
+  },
+  wary(B){ return !this.isWary(B) || !B.wrOn ? 1 : B.wrOn==='sea' ? this.BRACEX : this.RAWX; },
+  waryNote(B, ok){
+    if(!ok || !this.isWary(B) || !B.wrOn) return;
+    if(B.wrOn==='raw'){ B.wrRaw=(B.wrRaw||0)+1; Anim.float(610, H-300, 'UNSEEN ×1.25', '#e0a65a', true); }
+    else { B.wrSea=(B.wrSea||0)+1; Anim.float(610, H-300, 'BRACED ×0.75', '#a9a9b8', true); }
+  },
+  waryTele(B){
+    if(!this.isWary(B)) return '';
+    const st=this.skilled(B), nm=this.skillName(B);
+    const say=!st ? 'this riddle ends in no knight skill: a right answer lands as usual.'
+      : this.seasonedAt(B) ? `this riddle's skill, ${nm}, is seasoned ⚡ and it is braced for it: a right answer lands a quarter softer.`
+      : `this riddle's skill, ${nm}, is not seasoned yet, so it will not see it coming: a right answer lands a quarter harder.`;
+    return `<span id="eliteWaryTele" style="color:#e0a65a">🦔 <b>Wary</b>: ${say}</span>`;
+  },
+  waryLine(B){
+    if(!this.isWary(B)) return '';
+    const r=B.wrRaw||0, sa=B.wrSea||0, n=x=>!x ? 'no right answer' : x===1 ? 'one right answer' : x+' right answers';
+    const say=`It was wary of your seasoned skills: ${n(r)} on a skill not yet seasoned landed a quarter harder, and ${n(sa)} on a seasoned one landed a quarter softer.`;
+    return `<div id="eliteWaryLine" style="color:#e0a65a;font-weight:800;margin-top:6px">🦔 ${say}</div>`;
+  },
 
 
   twinLine(B){
@@ -14220,7 +14329,50 @@ const SkillBook = {
   rows(){
     const ts=(Game.s && Game.s.topicStats) || {};
     return STRANDS.map(([name, keys])=>({name, rows:keys.filter(k=>GEN[k] && this.kinds(k).length).map(k=>({k,
-      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3}))})).filter(x=>x.rows.length);
+      names:[...new Set(this.kinds(k).map(x=>Strike.KINDS[x]))], learned:((ts[k]||{}).seen||0)>0, seasoned:((ts[k]||{}).seen||0)>0 && ((ts[k]||{}).c||0)>3, c:Math.max(0, (ts[k]||{}).c||0)}))})).filter(x=>x.rows.length);
+  },
+  /* How near a learned skill is to seasoned: four dots, one lit for each true
+     strike it has, a part strike counted up, as many as the four it needs. */
+  pips(c){
+    const left=c>3 ? 0 : Math.floor(3-c)+1, done=4-left;
+    return left ? `<em class="skPips" aria-label="${done} of 4 true strikes to season it">${'●'.repeat(done)}${'○'.repeat(left)}</em>` : '';
+  },
+  /* The skill nearest to seasoned: of the learned skills not seasoned yet,
+     the one with the most true strikes, the first in the list on a tie. The
+     Tome names it with the strikes still to land and a way to practise its
+     topic, so the next goal is one tap away. Read off the topic records. */
+  next(S){
+    let best=null;
+    for(const x of S||this.rows()) for(const r of x.rows) if(r.learned && !r.seasoned && (!best || r.c>best.c)) best=r;
+    return best ? Object.assign({left:Math.floor(3-best.c)+1}, best) : null;
+  },
+  /* Each strand's own count, at the right of its heading: its skills
+     learned of all it holds, and those seasoned, so a strand nearly done
+     reads as one. A skill shared with another strand counts in both. A
+     strand all learned is ticked, and all seasoned wears the Strand Warden's
+     trident instead. */
+  strandTally(x){
+    const t=this.tally([x]);
+    return `<small class="skStrandN" aria-label="${t.got} of ${t.all} skills learned${t.sea?`, ${t.sea} seasoned`:''}">${t.got} of ${t.all}${t.sea?` · ${t.sea} ⚡`:''}${t.got===t.all?(t.sea===t.all?' 🔱':' ✓'):''}</small>`;
+  },
+  /* Nearly seasoned, drilled mixed. The topics whose skills stand one or two
+     true strikes from seasoned, the nearest first, six at most, less any
+     whose skills are all seasoned already through another topic. The Tome
+     offers them as one drill once there are two. Read off the topic records. */
+  nearKeys(S){
+    const R=(S||this.rows()).flatMap(x=>x.rows), held=new Set(R.filter(r=>r.seasoned).flatMap(r=>r.names)), seen=new Set();
+    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))
+      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);
+  },
+  nearHtml(S){
+    const ks=this.nearKeys(S); if(ks.length<2) return '';
+    return `<button class="skPract" id="skNearGo" onclick="UI.go('s-train');Train.startPool('seasoning')">⚡ Drill the nearly seasoned · ${ks.length} topics, mixed</button>`;
+  },
+  nextHtml(S){
+    const n=this.next(S); if(!n) return '';
+    const nm=TOPIC_LABEL[n.k]||n.k;
+    return `<div class="skNext" id="skNext">⚡ Nearest to seasoned: <b>${n.names.join(' · ')}</b>, ${n.left===1?'one more true strike':n.left+' more true strikes'} on ${nm}.`+
+      `<button class="skPract" id="skNextGo" onclick="Competency.practise('${n.k}')">⚔️ Practise ${nm}</button>${this.nearHtml(S)}</div>`;
   },
   tally(S){
     const all=new Set(), got=new Set(), sea=new Set();
@@ -14229,12 +14381,13 @@ const SkillBook = {
   },
   html(){
     const S=this.rows(); if(!S.length) return '';
-    const t=this.tally(S);
-    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}</summary>`+
-      `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow.</div>`+
+    const t=this.tally(S), whole=S.filter(x=>{ const u=this.tally([x]); return u.all && u.sea===u.all; }).length;   // strands all seasoned, each wearing the trident
+    return `<details class="tomeAll" id="skillBook"${this.open?' open':''} ontoggle="if(this.isConnected) SkillBook.open=this.open"><summary>⚔️ Knight skills: ${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned ⚡`:''}${whole?`, ${whole===1?'one strand':whole+' strands'} whole 🔱`:''}</summary>`+
+      `<div class="sub skBookSub">Every riddle in a fight ends in one of these strikes. Meet a topic to learn its skill, then tap it to watch it again on a fresh riddle. Strike a topic true four times and its skill is seasoned ⚡: in a fight it opens on the final blow. The dots under a learned skill count its true strikes so far.</div>`+
       (this.trialKeys().length>=3 && Prefs.d.motion ? `<button class="skCallGo" id="skTrial" onclick="SkillBook.trial(this)">🎯 Skill Trial · call every move of ${Math.min(5, this.trialKeys().length)} skills you have learned</button>` : '')+
-      S.map(x=>`<div class="skBookStrand">${x.name}</div>`+x.rows.map(r=>r.learned
-        ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></button>`
+      this.nextHtml(S)+
+      S.map(x=>`<div class="skBookStrand">${x.name}${this.strandTally(x)}</div>`+x.rows.map(r=>r.learned
+        ? `<button class="skBookRow" data-k="${r.k}" onclick="SkillBook.play('${r.k}', this)"><b>${r.names.join(' · ')}${r.seasoned?' ⚡':''}</b><span>${TOPIC_LABEL[r.k]||r.k}${this.pips(r.c)}</span></button>`
         : `<div class="skBookRow locked" data-k="${r.k}"><b>🔒 ${r.names.join(' · ')}</b><span>${TOPIC_LABEL[r.k]||r.k}</span></div>`).join('')).join('')+
       `</details>`;
   },
@@ -14253,17 +14406,65 @@ const SkillBook = {
     for(const k of fresh) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
     return out;
   },
+  /* Skills seasoned. A topic whose true strikes pass three in this fight
+     seasons its skill, the same mark the Tome gives it: the fight floats it as
+     it happens and the card names it. A skill already seasoned through another
+     topic is not new. Read off the true strikes the fight noted before its
+     first answer on each topic; nothing new is saved. */
+  crossed(c0, c){ return (c0||0)<=3 && (c||0)>3; },
+  seasoned(learned){
+    const L=learned || {}, ts=(Game.s && Game.s.topicStats) || {};
+    const now=Object.keys(L).filter(k=>L[k] && GEN[k] && ts[k] && this.crossed(L[k].c0, ts[k].c));
+    if(!now.length) return [];
+    const held=new Set();
+    for(const k of Object.keys(ts)) if(GEN[k] && (ts[k].seen||0)>0 && (ts[k].c||0)>3 && !now.includes(k)) this.kinds(k).forEach(x=>held.add(Strike.KINDS[x]));
+    const out=[];
+    for(const k of now) for(const x of this.kinds(k)){ const n=Strike.KINDS[x]; if(!held.has(n) && !out.includes(n)) out.push(n); }
+    return out;
+  },
+  /* A skill seasoned in the Training Grounds. The answer that carries a
+     topic past three true strikes says so under it, with the skill's name,
+     unless that skill was seasoned already through another topic. */
+  seasonNote(k, c0){
+    const ts=(Game.s && Game.s.topicStats) || {};
+    if(!GEN[k] || !ts[k] || !this.crossed(c0, ts[k].c)) return '';
+    const n=this.seasoned({[k]:{c0}});
+    if(!n.length) return '';
+    if(typeof Sfx!=='undefined') Sfx.milestone();
+    return `<div class="miss seasoned" id="tSeasoned">⚡ <b>Skill seasoned: ${n.join(', ')}.</b> In a fight it now opens on the final blow.</div>`;
+  },
+  // a skill seasoned in a campaign fight drops a sure chest, rare at the least; the card says why
+  findLine(on){ return on ? `<div id="skFind" style="color:#f2c14e;font-weight:800;margin-top:6px">⚡ A knight skill seasoned in this fight: a sure chest, rare at the least.</div>` : ''; },
+  /* On the edge. A fight that learned and seasoned nothing new, but struck
+     a topic whose skill now stands one true strike from seasoned, says so on
+     the victory card with a way to practise it, so the near miss is the next
+     goal. The first such topic of the fight, its skills less any seasoned
+     already through another topic. Read off the topic records. */
+  edge(learned){
+    if(!learned) return null;
+    const R=this.rows().flatMap(x=>x.rows), held=new Set(R.filter(r=>r.seasoned).flatMap(r=>r.names));
+    for(const k of Object.keys(learned)){
+      const r=R.find(x=>x.k===k); if(!r || !r.learned || r.seasoned || r.c<=2) continue;
+      const names=r.names.filter(n=>!held.has(n)); if(names.length) return {k, names};
+    }
+    return null;
+  },
   wonHtml(learned){
-    const w=this.won(learned); if(!w.length) return '';
-    const t=this.tally();
-    return `<div class="skWon" id="skWon"><div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>`+
-      `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned · replay ${w.length>1?'them':'it'} in the Tome</button></div>`;
+    const w=this.won(learned), sz=this.seasoned(learned), e=!w.length && !sz.length && this.edge(learned);
+    if(!w.length && !sz.length && !e) return '';
+    const t=this.tally(), n=w.length+sz.length, nm=e && (TOPIC_LABEL[e.k]||e.k);
+    return `<div class="skWon" id="skWon">`+(e
+      ? `<div id="skEdge">⚡ <b>One true strike from seasoned:</b> ${e.names.join(', ')}, on ${nm}.</div>`+
+        `<button class="lrnGo" id="skEdgeGo" onclick="Competency.practise('${e.k}')">⚔️ Practise ${nm}</button>`
+      : (w.length ? `<div>⚔️ <b>New knight skill${w.length>1?'s':''}:</b> ${w.join(', ')}</div>` : '')+
+        (sz.length ? `<div id="skSeasoned">⚡ <b>Seasoned:</b> ${sz.join(', ')}. ${sz.length>1?'They now open':'It now opens'} on the final blow.</div>` : '')+
+        `<button class="lrnGo" id="skWonGo" onclick="SkillBook.open=true;UI.go('s-tome')">${t.got} of ${t.all} learned${t.sea?`, ${t.sea} seasoned`:''} · replay ${n>1?'them':'it'} in the Tome</button>`)+`</div>`;
   },
   /* Skill Trial. Five learned skills, picked at random with no skill twice,
      each played as Call the moves one after another, and the moves called
      first try summed at the end. Offered once three topics are met, while
      strikes play as motion. Nothing is kept. */
-  trialRun:null,
+  trialRun:null, flawless:false,
   trialKeys(){ return this.rows().flatMap(x=>x.rows).filter(r=>r.learned).map(r=>r.k); },
   trial(btn){
     const ks=this.trialKeys(); if(ks.length<3) return false;
@@ -14283,7 +14484,11 @@ const SkillBook = {
   trialNext(){ const T=this.trialRun; if(!T || T.at>=T.ks.length-1) return false; T.at++; return this.trialStep(); },
   trialEnd(r, c){
     const T=this.trialRun; if(!T || T.run!==r) return '';
-    if(!c.done){ c.done=true; T.first+=c.first; T.moves+=c.n; }
+    if(!c.done){
+      c.done=true; T.first+=c.first; T.moves+=c.n;
+      // the last skill of five, every move called first try: Flawless Trial, its title kept
+      if(T.at>=T.ks.length-1 && T.ks.length>=5 && T.moves>0 && T.first===T.moves){ this.flawless=true; try{ Titles.check(); }catch(e){} }
+    }
     return T.at<T.ks.length-1
       ? `<button class="skPract" id="skTrialNext" onclick="SkillBook.trialNext()">Next skill ▶ (${T.at+2} of ${T.ks.length})</button>`
       : `<div class="skCallEnd skTrialEnd" id="skTrialEnd">🏆 Skill Trial: ${T.first} of ${T.moves} moves called first try, across ${T.ks.length} skills${T.first===T.moves?'. Flawless!':'.'}</div>`;
@@ -16676,6 +16881,8 @@ const Battle = {
     this.mkOn=false; this.mkSeen=0; this.mkHits=0;   // and a mocking elite has mocked no riddle yet
     this.prOn=false; this.prSeen=0; this.prHits=0;   // and a proud elite has been proud through no riddle yet
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
+    this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
+    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -17064,6 +17271,10 @@ const Battle = {
     if(pq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+pq; tg.style.display='block'; }
     const wq=Elite.wearyTele(this);
     if(wq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+wq; tg.style.display='block'; }
+    const gq=Elite.greenTele(this);
+    if(gq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+gq; tg.style.display='block'; }
+    const yq=Elite.waryTele(this);
+    if(yq){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+yq; tg.style.display='block'; }
     this.renderStep();
     if(Game.s.hp/Game.s.maxHp < 0.3) Sfx.heart();
     this.qStart=performance.now();
@@ -17316,9 +17527,12 @@ const Battle = {
     // fraction; the parent problem still counts in full.
     const weight = (this.rite ? 1/Math.max(2,this.rite.motes.length)
                  : Lesson.weight(this.lesson && this.lesson.format)) * (this.nudged ? 0.5 : 1);
+    Elite.greenArm(this);   // whether a green elite meets a seasoned skill, read before the answer adds a true strike
+    Elite.waryArm(this);   // and whether a wary elite is braced for this riddle's skill, read the same way
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
     Elite.flitArm(this);   // and whether a flitting elite's riddle flitted from the last one's topic
@@ -17333,9 +17547,10 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     if(this.lastMastery && this.learned){
-      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0});
+      const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
     }
+    if(this.lastMastery && SkillBook.crossed(c0, Game.s.topicStats[this.cur.key].c)) Anim.float(220, H-395, 'SKILL SEASONED ⚡', '#f2c14e', true);   // a skill seasoned, said as it happens
     const bandUp=this.lastMastery ? Mastery.bandUp(this.lastMastery.was, Game.s.topicStats[this.cur.key].m) : '';
     if(bandUp) Anim.float(220, H-355, 'UP TO '+bandUp.toUpperCase(), '#f2c14e', true);   // a topic carried up a band, said as it happens
 
@@ -17428,7 +17643,7 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
@@ -17558,6 +17773,8 @@ const Battle = {
     Elite.mockNote(this, ok);   // and a mocking elite counts a right answer that stung back while it mocked
     Elite.prideNote(this, ok);   // and a proud elite counts a right answer that pricked its pride
     Elite.wearyNote(this, ok);   // and a weary elite counts a right answer that landed harder while it was weary
+    Elite.greenNote(this, ok);   // and a green elite counts a right answer that landed harder on a seasoned skill
+    Elite.waryNote(this, ok);   // and a wary elite one that landed harder or softer
     if(Oath.check(this)) setTimeout(()=>this.renderPowers(), 60);
     // Crossing a topic into "solid" is the payoff the whole game is built around.
     if(this.lastMastery && this.lastMastery.mastered){
@@ -17938,10 +18155,11 @@ const Battle = {
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
     const fullset=Sitting.fullSet(counted);   // the last of the thirteen twists felled this sitting: an epic find at the least
+    const seaFind=this.mode==='campaign' && SkillBook.seasoned(this.learned).length>0;   // a knight skill seasoned in this fight: a sure chest, rare at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
-    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest ? 1 : Sweep.odds(this, .5))
-      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset}) : null;
+    const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest || seaFind ? 1 : Sweep.odds(this, .5))
+      ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset, seasoned:seaFind}) : null;
     if(this.mode==='campaign') Loot.note(drop);   // and the run of plain finds is counted
     const loot = drop ? `<span style="color:${RARITY[drop.rar].col}">${drop.ic} ${drop.nm}</span>` : null;
     // now and then someone on the road asks a question for a small prize
@@ -17984,6 +18202,7 @@ const Battle = {
           ${Revenge.line(this.foe.nm, rGold)}
           ${Quarry.line(quarry && !this.foe.elite)}
           ${Sweep.line(sweep)}
+          ${SkillBook.findLine(seaFind)}
           ${Satchel.line(satchel)}
           ${Boon.line(boon, bGold)}
           ${March.line(march, this.realm.nm)}
@@ -18023,6 +18242,8 @@ const Battle = {
           ${Elite.mockLine(this)}
           ${Elite.prideLine(this)}
           ${Elite.wearyLine(this)}
+          ${Elite.greenLine(this)}
+          ${Elite.waryLine(this)}
           ${Reach.line(this)}
           ${Oath.line(vGold)}
           ${Greedy.line(this)}
@@ -18195,7 +18416,13 @@ const TITLES = [
   {id:'arms25',   ic:'🗡️', nm:'Armsmaster',      ds:'Learn 25 knight skills',       t:()=>TitleWay.skills().got>=25},
   {id:'season10', ic:'⚡', nm:'Seasoned Blade',  ds:'Season 10 knight skills',      t:()=>TitleWay.skills().sea>=10},
   {id:'arms',     ic:'⚜️', nm:'Master of Arms',  ds:'Learn every knight skill',
-    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }}
+    t:()=>{ const k=TitleWay.skills(); return k.all>0 && k.got>=k.all; }},
+  // a strand of the Tome with every skill in it seasoned; kept last, since a save code reads titles by place
+  {id:'warden',   ic:'🔱', nm:'Strand Warden',   ds:'Season every knight skill of one strand',
+    t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }},
+  // a Skill Trial of five skills with every move called first try; the trial keeps no record, the title does
+  {id:'trial',    ic:'🏆', nm:'Flawless Trial',  ds:'Call every move of a five-skill Skill Trial first try',
+    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -18206,6 +18433,15 @@ const TITLES = [
 const TitleWay = {
   mastered(){ try{ return Mastery.all().filter(x=>x.r.m>=0.85).length; }catch(e){ return 0; } },
   skills(){ try{ return SkillBook.tally(); }catch(e){ return {got:0, all:0, sea:0}; } },
+  /* The strand of the Tome nearest to all seasoned, by its share of skills
+     seasoned, the first on a tie, with its name so the count says where. */
+  strand(){
+    try{
+      let w=null;
+      for(const x of SkillBook.rows()){ const t=SkillBook.tally([x]); if(t.all && (!w || t.sea/t.all > w.n/w.of)) w={n:t.sea, of:t.all, nm:x.name}; }
+      return w;
+    }catch(e){ return null; }
+  },
   of(t,g){
     if(!g) return null;
     const st=g.stats||{}, n=(v,of)=>({n:Math.max(0,Math.min(of,Math.floor(v||0))), of});
@@ -18223,6 +18459,7 @@ const TitleWay = {
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
       case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
+      case 'warden':   return this.strand();
       /* The two crown titles count too: the realm nearest its crown, by its
          share of foes beaten at S, and every foe in every realm at S. */
       case 'crowned': {
@@ -18248,7 +18485,7 @@ const TitleWay = {
       default: return null;
     }
   },
-  text(w){ return w.pct ? w.n+'%' : w.n+'/'+w.of; },
+  text(w){ return w.pct ? w.n+'%' : w.n+'/'+w.of+(w.nm ? ' · '+w.nm : ''); },
   // the locked title furthest along, if any is more than started
   near(g){
     let best=null, f=0;
@@ -19711,7 +19948,7 @@ const Loot = {
     const luck = (ctx.boss ? 2.6 : 1) * (ctx.sweep ? Sweep.LUCK : 1);
     let rar = this.rollRarity(luck);
     if((ctx.boss || ctx.sweep) && rar==='common') rar='uncommon';     // a boss, or a clean sweep, always gives something
-    if((ctx.satchel || ctx.mile || ctx.srun) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone or a third S in a row, a rare find at the least
+    if((ctx.satchel || ctx.mile || ctx.srun || ctx.seasoned) && (rar==='common' || rar==='uncommon')) rar='rare';   // a full satchel, a sitting's milestone, a third S in a row or a skill seasoned, a rare find at the least
     if((ctx.march || ctx.vow || ctx.fullset) && rar!=='legendary') rar='epic';   // a realm march, an epic find at the least
     const turned=!!ctx.dry && (rar==='common' || rar==='uncommon');   // three plain finds in a row: fortune turns
     if(turned){ rar='rare'; this.turns++; }
@@ -21108,11 +21345,11 @@ const Arena = {
      said on its card with what it does, so it is met knowing. Cunning and
      climbing are left out, since every Arena riddle is already the hardest,
      and so are twinned, since a wave falls once, and regrowing, barbed,
-     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud and weary, since the blows and gold of a wave are counted on its card. An elite wave
+     thieving, brittle, gloating, seething, stubborn, waning, bleeding, reeling, knowing, cornered, drowsy, patient, haunted, doubting, dusty, flitting, hoarding, superstitious, mocking, proud, weary, green and wary, since the blows and gold of a wave are counted on its card. An elite wave
      pays half again its gold and a sure chest. Nothing new is saved. */
   ELITE_EVERY:5, ELITE_AT:3, ELITE_PAY:1.5,
   eliteWave(w){ return w%this.ELITE_EVERY===this.ELITE_AT; },
-  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary'); },
+  eliteKinds(){ return Elite.ORDER.filter(k=>k!=='cunning' && k!=='climbing' && k!=='twinned' && k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green' && k!=='wary'); },
   waveFoe(w){ const f=this.foeFor(w); return this.eliteWave(w) ? Elite.make(f, R.pick(this.eliteKinds())) : f; },
   eliteNextHtml(a){
     const f=a && a.f, K=f && f.elite && Elite.KINDS[f.elite];
@@ -58677,6 +58914,7 @@ const Train = {
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
+    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
     else if(/^strand:\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
@@ -58757,9 +58995,10 @@ const Train = {
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
     if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
     this.redo=this.redoOf(ok);
-    let was=null, now=null, res=null;
+    let was=null, now=null, res=null, c0=null;
     if(Game.s){
       was=Mastery.eff(this.cur.key);
+      c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // its true strikes before, to see its skill seasoned here
       res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));   // a right guess counts as half an answer
       now=Mastery.eff(this.cur.key);
       Game.save();
@@ -58786,7 +59025,7 @@ const Train = {
     e.innerHTML=`<div style="font-weight:900;color:${ok?'var(--green)':'var(--red)'};margin-bottom:6px">
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
-      ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}
+      ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
       ${this.guessHtml(ok, guessed)}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
