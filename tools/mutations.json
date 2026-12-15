@@ -1,28 +1,88 @@
 {
-  "change": "A fall in the Deep says how close the foe came",
+  "change": "A fall in the Deep says what the descent taught",
   "mutations": [
     {
-      "name": "deep close off card",
-      "find": "${foe.nm} ends your ${w.ends} ${depth}.</div>\n        ${Battle.closeHtml(close, foe.nm, blows)}\n",
-      "replace": "${foe.nm} ends your ${w.ends} ${depth}.</div>\n",
+      "name": "dt no label guard",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
       "run": "verify"
     },
     {
-      "name": "deep close no blows",
-      "find": "const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe",
-      "replace": "const close=Battle.closeCall(), blows=0;   // and how near the foe",
+      "name": "dt keeps first to",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=t[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
       "run": "verify"
     },
     {
-      "name": "deep close blows always",
-      "find": "const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe",
-      "replace": "const close=Battle.closeCall(), blows=Blows.left(Battle);   // and how near the foe",
+      "name": "dt from overwritten",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k]={from:L[k].from, to:L[k].to}; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
       "run": "verify"
     },
     {
-      "name": "deep close wrong name",
-      "find": "${Battle.closeHtml(close, foe.nm, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>${w.reached}",
-      "replace": "${Battle.closeHtml(close, w.killer, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>${w.reached}",
+      "name": "dt from nothing",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught;\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt no record",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt unchanged kept",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt smallest first",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[a].to-t[a].from)-Math.abs(t[b].to-t[b].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt five rows",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,5);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt colours swapped",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'red':'green'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt empty still said",
+      "find": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    if(!rows.length) return '';\n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "replace": "\n  noteTaught(L){\n    const t=this.taught=this.taught||{};\n    for(const k of Object.keys(L||{})){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }\n  },\n  taughtHtml(){\n    const t=this.taught||{}, pc=x=>Math.round(x*100);\n    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);\n    \n    return `<div id=\"deepTaught\" class=\"small\" style=\"margin-top:6px\">📚 This descent moved: ${rows.map(k=>`<span data-k=\"${k}\" style=\"color:var(--${t[k].to>t[k].from?'green':'red'})\">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;\n  },",
+      "run": "verify"
+    },
+    {
+      "name": "dt descend no reset",
+      "find": "\n    this.taught = {};   // and nothing taught yet this descent",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "dt win not noted",
+      "find": "if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);}",
+      "replace": "if(this.mode==='dungeon'){ const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);}",
+      "run": "verify"
+    },
+    {
+      "name": "dt fall not noted",
+      "find": "if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);}",
+      "replace": "if(this.mode==='dungeon'){ const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);}",
+      "run": "verify"
+    },
+    {
+      "name": "dt off card",
+      "find": "        ${best}\n        ${this.taughtHtml()}\n",
+      "replace": "        ${best}\n",
       "run": "verify"
     }
   ]
