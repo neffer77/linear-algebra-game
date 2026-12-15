@@ -1,46 +1,58 @@
 {
-  "change": "Lore and Tuition say what they would do for you",
+  "change": "The Arena end card says what the boons did",
   "mutations": [
     {
-      "name": "for lore no topic guard",
-      "find": "return k && TOPIC_LABEL[k] ? `📖",
-      "replace": "return TOPIC_LABEL[k] ? `📖",
+      "name": "ledger no lore",
+      "find": "    B.lore.live=false;\n    this.tally('lore', 1);\n",
+      "replace": "    B.lore.live=false;\n",
       "run": "verify"
     },
     {
-      "name": "for tuition at half",
-      "find": "Mastery.eff(k)<this.TUITION_UNDER).length;",
-      "replace": "Mastery.eff(k)<=this.TUITION_UNDER).length;",
+      "name": "ledger leech asked",
+      "find": "if(got>0){ Game.s.hp+=got; this.tally('leech', got); }",
+      "replace": "if(got>0) Game.s.hp+=got; this.tally('leech', n);",
       "run": "verify"
     },
     {
-      "name": "for tuition unlabelled",
-      "find": "|| []).filter(k=>TOPIC_LABEL[k]);\n      if(!pool.length) return '';",
-      "replace": "|| []);\n      if(!pool.length) return '';",
+      "name": "ledger no tuition",
+      "find": "    this.tally('tuition', n);\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "for tuition empty pool",
-      "find": "      if(!pool.length) return '';\n      const n=pool",
-      "replace": "      const n=pool",
+      "name": "ledger zero kept",
+      "find": "if(typeof Arena==='undefined' || !(n>0)) return;",
+      "replace": "if(typeof Arena==='undefined') return;",
       "run": "verify"
     },
     {
-      "name": "for tuition none said",
-      "find": "`🎓 none of this Arena's topics is under half for you`",
-      "replace": "''",
+      "name": "ledger overwrites",
+      "find": "L[k]=(L[k]||0)+n;",
+      "replace": "L[k]=n;",
       "run": "verify"
     },
     {
-      "name": "for off button",
-      "find": "${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(",
-      "replace": "${ArenaBoon.pairHtml(",
+      "name": "ledger once wrong",
+      "find": "L.lore===1?'once':L.lore+' times'",
+      "replace": "L.lore+' times'",
       "run": "verify"
     },
     {
-      "name": "for lore wrong boon",
-      "find": "if(b.nm==='Lore'){ const k",
-      "replace": "if(b.nm==='Foresight'){ const k",
+      "name": "ledger not fresh",
+      "find": "this.taught={}; this.ledger={};",
+      "replace": "this.taught={};",
+      "run": "verify"
+    },
+    {
+      "name": "ledger off card",
+      "find": "        ${ArenaBoon.ledgerHtml(this.ledger)}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "ledger no guard",
+      "find": "  ledgerHtml(L){\n    if(!L) return '';\n",
+      "replace": "  ledgerHtml(L){\n",
       "run": "verify"
     }
   ]
