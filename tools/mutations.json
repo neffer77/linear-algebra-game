@@ -1,40 +1,70 @@
 {
- "change": "The Deep: the fork says what the room took",
+ "change": "The Deep: the fork marks the richest room",
  "mutations": [
   {
-   "name": "cost entry",
-   "find": "    this.hpIn = Game.s.hp;   // what the knight walked in with",
-   "replace": "    this.hpIn = Game.s.maxHp;   // what the knight walked in with",
+   "name": "rich first",
+   "find": "this.rich={gold:g, depth:this.run.depth}; return !!was; }",
+   "replace": "this.rich={gold:g, depth:this.run.depth}; return true; }",
    "run": "verify"
   },
   {
-   "name": "cost compute",
-   "find": "Math.max(0, Math.round(this.hpIn - Game.s.hp));   // and the health it took",
-   "replace": "Math.round(this.hpIn - Game.s.hp);   // and the health it took",
+   "name": "rich beat",
+   "find": "if(g>0 && (!was || g>was.gold)){",
+   "replace": "if(g>0 && (!was || g>=was.gold)){",
    "run": "verify"
   },
   {
-   "name": "cost unknown",
-   "find": "this.gain.hp = this.hpIn==null ? 0 :",
-   "replace": "this.gain.hp = this.hpIn==null ? 1 :",
+   "name": "rich zero",
+   "find": "if(g>0 && (!was",
+   "replace": "if(g>=0 && (!was",
    "run": "verify"
   },
   {
-   "name": "cost threshold",
-   "find": "return n>0 ? ` <span data-cost=\"hp\"",
-   "replace": "return n>=0 ? ` <span data-cost=\"hp\"",
+   "name": "rich depth",
+   "find": "this.rich={gold:g, depth:this.run.depth};",
+   "replace": "this.rich={gold:g, depth:this.run.depth+1};",
    "run": "verify"
   },
   {
-   "name": "cost sign",
-   "find": "style=\"color:var(--red)\">−${n} this room</span>`",
-   "replace": "style=\"color:var(--red)\">${n} this room</span>`",
+   "name": "rich tag",
+   "find": "return this.gain && this.gain.best ? ` <span",
+   "replace": "return this.gain ? ` <span",
    "run": "verify"
   },
   {
-   "name": "cost on fork",
-   "find": "${g.maxHp}${this.costTag()} · this haul",
-   "replace": "${g.maxHp} · this haul",
+   "name": "rich toast unit",
+   "find": "gold at ${this.words().unit.toLowerCase()} ${r.depth}.`",
+   "replace": "gold at ${this.words().unit} ${r.depth}.`",
+   "run": "verify"
+  },
+  {
+   "name": "rich toast zero",
+   "find": "return r && r.gold>0 ? ` 🏆",
+   "replace": "return r ? ` 🏆",
+   "run": "verify"
+  },
+  {
+   "name": "rich resolve",
+   "find": "this.gain.best = this.noteRich(y.gold||0);",
+   "replace": "this.gain.best = this.noteRich(y.xp||0);",
+   "run": "verify"
+  },
+  {
+   "name": "rich fork",
+   "find": "${this.gainTag('gold')}${this.richTag()}</div>",
+   "replace": "${this.gainTag('gold')}</div>",
+   "run": "verify"
+  },
+  {
+   "name": "rich leave",
+   "find": "${this.cleanToast()}${this.richToast()}${this.taughtLine()}",
+   "replace": "${this.cleanToast()}${this.taughtLine()}",
+   "run": "verify"
+  },
+  {
+   "name": "rich fresh",
+   "find": "    this.rich = null;                     // nor a richest room\n",
+   "replace": "\n",
    "run": "verify"
   }
  ]
