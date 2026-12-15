@@ -1,82 +1,88 @@
 {
- "change": "Bend workshop: find the slip",
+ "change": "Hillwalker workshop: find the slip",
  "mutations": [
   {
-   "name": "fsl power kept",
-   "find": "    const p1=[3*a, s==='power' ? b : 2*b, c];",
-   "replace": "    const p1=[3*a, 2*b, c];",
+   "name": "hsl two kept",
+   "find": "    const {p,q,x,y,u,v}=S, s=S.slip, t=s==='noTwo' ? 1 : 2;",
+   "replace": "    const {p,q,x,y,u,v}=S, s=S.slip, t=2;",
    "run": "verify"
   },
   {
-   "name": "fsl power wrong",
-   "find": "    const p1=[3*a, s==='power' ? b : 2*b, c];",
-   "replace": "    const p1=[3*a, s==='power' ? b : 2*b, s==='power' ? -c : c];",
+   "name": "hsl add kept",
+   "find": "L=s==='add' ? Math.abs(u)+Math.abs(v) : 5;",
+   "replace": "L=5;",
    "run": "verify"
   },
   {
-   "name": "fsl keepc gone",
-   "find": "    const k=p1[1]+(s==='keepc' ? c : 0);",
-   "replace": "    const k=p1[1];",
+   "name": "hsl swap kept",
+   "find": "const top=s==='swap' ? g[0]*v+g[1]*u : g[0]*u+g[1]*v, sl=",
+   "replace": "const top=g[0]*u+g[1]*v, sl=",
    "run": "verify"
   },
   {
-   "name": "fsl sign kept",
-   "find": "const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);",
-   "replace": "const X=FlipPick.frac(-k, 6*a);",
+   "name": "hsl read kept",
+   "find": "    const climbs=s==='read' ? sl[0]<0 : sl[0]>0;",
+   "replace": "    const climbs=sl[0]>0;",
    "run": "verify"
   },
   {
-   "name": "fsl divide 3a",
-   "find": "const X=FlipPick.frac(s==='sign' ? k : -k, 6*a);",
-   "replace": "const X=FlipPick.frac(s==='sign' ? k : -k, 3*a);",
+   "name": "hsl star wrong",
+   "find": "  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 5); },",
+   "replace": "  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 7); },",
    "run": "verify"
   },
   {
-   "name": "fsl side kept",
-   "find": "    const capLeft=s==='side' ? a<0 : a>0;",
-   "replace": "    const capLeft=a>0;",
+   "name": "hsl zero slope",
+   "find": "    if(!T[0] || !C.sl[0]) return false;",
+   "replace": "    if(!T[0]) return false;",
    "run": "verify"
   },
   {
-   "name": "fsl star wrong",
-   "find": "  star(S){ return FlipPick.frac(-S.b, 3*S.a); },",
-   "replace": "  star(S){ return FlipPick.frac(-S.b, 6*S.a); },",
+   "name": "hsl wrong line",
+   "find": "  at(s){ return {noTwo:0, add:1, swap:2, read:3}[s]; },",
+   "replace": "  at(s){ return {noTwo:0, add:2, swap:1, read:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "fsl k zero",
-   "find": "    if(!C.k) return false;\n",
-   "replace": "",
+   "name": "hsl climbs drops",
+   "find": "  word(climbs){ return climbs ? 'climbs' : 'drops'; },",
+   "replace": "  word(climbs){ return climbs ? 'drops' : 'climbs'; },",
    "run": "verify"
   },
   {
-   "name": "fsl wrong line",
-   "find": "  at(s){ return {power:0, keepc:1, sign:2, side:3}[s]; },",
-   "replace": "  at(s){ return {power:0, keepc:2, sign:1, side:3}[s]; },",
+   "name": "hsl uhat swapped",
+   "find": "    const a=S.slip==='swap' ? uh[1] : uh[0], b=S.slip==='swap' ? uh[0] : uh[1];",
+   "replace": "    const a=uh[0], b=uh[1];",
    "run": "verify"
   },
   {
-   "name": "fsl cup cap",
-   "find": "so f bends like a cap, and right of it like a cup`",
-   "replace": "so f bends like a cup, and right of it like a cap`",
+   "name": "hsl holds raw",
+   "find": "${neg(k.g[0])} \u00d7 ${HillPick.pn(u)} + ${HillPick.pn(k.g[1])} \u00d7 ${HillPick.pn(v)} =",
+   "replace": "${neg(k.g[0])} \u00d7 ${u} + ${HillPick.pn(k.g[1])} \u00d7 ${v} =",
    "run": "verify"
   },
   {
-   "name": "fsl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BEND MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('BEND MENDER'",
+   "name": "hsl bend wrong",
+   "find": "and ${neg(B)} from the hill's bend.",
+   "replace": "and ${neg(B+1)} from the hill's bend.",
    "run": "verify"
   },
   {
-   "name": "fsl tab gone",
-   "find": "bends like a cup or a cap'],['slip','\ud83d\udd0e Find the slip','See where a cubic\\'s bend flips worked in four lines, and find the line where it goes wrong']]",
-   "replace": "bends like a cup or a cap']]",
+   "name": "hsl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HILL MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HILL MENDER'",
    "run": "verify"
   },
   {
-   "name": "fsl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,9)*(R.i(0,1)?1:-1), c:R.i(1,6)",
+   "name": "hsl tab gone",
+   "find": "where \u2207f lines up with \u2207g'],['slip','\ud83d\udd0e Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]",
+   "replace": "where \u2207f lines up with \u2207g']]",
+   "run": "verify"
+  },
+  {
+   "name": "hsl same slip twice",
+   "find": "  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [u,v]=HillPick.U[R.i(0,7)];",
+   "replace": "  build(skip){\n    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [u,v]=HillPick.U[R.i(0,7)];",
    "run": "verify"
   }
  ]
