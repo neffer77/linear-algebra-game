@@ -190,6 +190,7 @@ const SUITES = [
   require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
+  require('./play/forger'),      // the second victory of a sitting offers gold for the slip in a forger's scroll
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
   require('./play/herald'),      // a realm's boss arrives announced, its name across the screen

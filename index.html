@@ -15604,6 +15604,70 @@ const Dicer = {
   }
 };
 
+/* A forger at the roadside. Two victories after each milestone of a sitting
+   a forger unrolls a scroll of working on a topic the realm has asked: the
+   topic the fight ended on where it can, worked in four lines with one slip
+   in it, dealt by that topic's own workshop. Name the slip on the first try
+   and he pays half the win's gold for the scroll, ten at least; a later find
+   is thanked and not paid, and walking past costs nothing. A line that holds
+   is shut and told why, as in the workshop. Nothing is saved but the gold. */
+const Forger = {
+  AT: 2, EVERY: 5, PAY: 0.5, MIN: 10,
+  played: 0, cur: null, open: false, done: false, base: 0, line: 0, first: false,
+  // the topic and its slip: the fight's last topic first, then the realm's other met topics
+  find(B){
+    const ks=Wayfarer.topics(B), k=B && B.cur && B.cur.key;
+    for(const key of ks.includes(k) ? [k, ...ks.filter(x=>x!==k)] : ks){
+      const w=WORKSHOP_FOR[key], row=w && MixSlip.LIST.find(r=>r[1]===w.mod);
+      if(row) return {key, row};
+    }
+    return null;
+  },
+  meet(wins, purse, B){
+    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;
+    const f=this.find(B); if(!f) return null;
+    return { at: wins, pay: Math.max(this.MIN, Math.round((purse||0)*this.PAY)), key: f.key, row: f.row };
+  },
+  mod(){ return MixSlip.refs()[this.cur.row[0]]; },
+  html(d){
+    this.cur=d||null; this.open=false; this.done=false;
+    if(!d) return '';
+    const nm=TOPIC_LABEL[d.key]||d.key;
+    return `<div class="panel" id="forger" style="text-align:left;margin:6px 0;border-color:#7fd1c7">
+        <div class="small" id="forgerSays">🖋️ A forger at the roadside unrolls a scroll of working on <b>${nm}</b>. “One line of it is false, and no knight has caught it yet. Name it on your first try and I pay 🪙 ${d.pay} for the scroll.”</div>
+        <button class="btn" id="forgerGo" style="margin-top:6px" onclick="Forger.ask()">🖋️ Read the scroll</button>
+        <div id="forgerAsk"></div>
+      </div>`;
+  },
+  ask(){
+    const d=this.cur; if(!d || this.open) return;
+    this.open=true; this.played=d.at;   // the scroll is read: this meeting is over whatever comes of it
+    const go=document.getElementById('forgerGo'); if(go) go.remove();
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.found;
+    this.render();
+  },
+  pick(i){
+    const d=this.cur; if(!d || !this.open || this.done) return;
+    const P=this.mod(), m0=P.misses;
+    MixSlip.quiet(MixSlip.refs()[d.row[1]], ()=>P.choose(i));
+    if(P.found>this.base){
+      this.done=true; this.line=i+1; this.first=m0===0;
+      if(this.first){ Game.s.gold+=d.pay; Sitting.gold+=d.pay; Sfx.coin(0); Sfx.coin(1); Haptic.hit(); Game.save(); }
+    }
+    this.render();
+  },
+  body(){
+    const d=this.cur, B=MixSlip.view(d.row[0], 'fg-', 'Forger.pick');
+    if(!this.done) return `<div class="small" id="fgFrom" style="margin:6px 0 4px">The scroll, in the hand of the ${d.row[2]}</div>${B.h}`;
+    const read=B.read.replace(/ Here is (a new \w+|another)\.<\/div>/,'</div>');
+    const said=this.first ? `<span style="color:#7fd1c7;font-weight:800">🖋️ Line ${this.line} it is. The forger pays up with a scowl: +🪙 ${d.pay}.</span>`
+      : `🖋️ Line ${this.line} it is, though not on your first try. The forger tips his hat and keeps his coin.`;
+    return `<div id="forgerDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}</div>`;
+  },
+  render(){ const el=document.getElementById('forgerAsk'); if(el) el.innerHTML=this.body(); }
+};
+
 /* A stance. Before the first answer of a campaign fight the power bar lets
    the knight choose how to fight it, one tap at a time round three stances:
    even, as ever; bold, every blow landing a third harder but the foe's landing
@@ -18318,6 +18382,7 @@ const Battle = {
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
     const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a dicer: double or nothing on the purse
+    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll
     const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
@@ -18461,7 +18526,7 @@ const Battle = {
         ${Letters.card(letter)}
         ${Gauntlet.button(gnt)}
         ${NextFight.html(nx)}
-        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Newcomer.line(this, g, first)}
         ${Newcomer.ready(g) ? Heroic.button(this) : ''}
@@ -61604,11 +61669,15 @@ const MixSlip = {
     this.base=P.found; this.done=false; this.firstTry=false;
     this.render();
   },
-  pick(i){
-    const P=this.mod(), H=this.host(), real=H.render, toast=UI.toast, m0=P.misses;
-    // the workshop behind it is off the page, so it is not redrawn, and its "here is another" toast is not raised
+  // the workshop behind a slip is off the page, so it is not redrawn, and its "here is another" toast is not raised
+  quiet(H, fn){
+    const real=H.render, toast=UI.toast;
     H.render=()=>{}; UI.toast=()=>{};
-    try { P.choose(i); } finally { H.render=real; UI.toast=toast; }
+    try { fn(); } finally { H.render=real; UI.toast=toast; }
+  },
+  pick(i){
+    const P=this.mod(), m0=P.misses;
+    this.quiet(this.host(), ()=>P.choose(i));
     if(P.found>this.base){
       this.done=true; this.line=i+1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);
       if(this.solved===10||this.solved===25||this.solved===50)
@@ -61616,11 +61685,11 @@ const MixSlip = {
     }
     this.render();
   },
-  // the slip's own page, its buttons pointed here and its ids prefixed; the readout loses its own count line
-  body(){
-    const name=this.LIST[this.cur][0];
-    const h=this.mod().html().replace(/ id="([^"]+)"/g,' id="sh-$1"').replace(/url\(#/g,'url(#sh-')
-      .replace(new RegExp(`onclick="${name}\\.choose\\((\\d)\\)"`,'g'),'onclick="MixSlip.pick($1)"');
+  body(){ return this.view(this.LIST[this.cur][0], 'sh-', 'MixSlip.pick'); },
+  // a slip's own page, its ids prefixed and its buttons pointed at call; the readout loses its own count line
+  view(name, pre, call){
+    const h=this.refs()[name].html().replace(/ id="([^"]+)"/g,` id="${pre}$1"`).replace(/url\(#/g,`url(#${pre}`)
+      .replace(new RegExp(`onclick="${name}\\.choose\\((\\d)\\)"`,'g'),`onclick="${call}($1)"`);
     const at=h.lastIndexOf('<div>'), end=h.indexOf('</div>',at);
     return {h:h.slice(0,at)+h.slice(end+6), read:h.slice(h.indexOf('>',h.indexOf('aria-live="polite"'))+1, at)};
   },
