@@ -9844,10 +9844,10 @@ const arenaBoonNotes = (() => {
       const t1 = Ar.taken; Ar.taken = ['Fury', 'Whetstone', 'Whetstone']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🔥 ⚔️×2', 'gold counted', ArenaBoon.fightTag({ mode: 'arena' })); Ar.taken = t1; }
     // pairs: the boon that completes one says so, and taking it adds the pair's bonus once a run
     { const B = n => BOONS.find(b => b.nm === n), P = ArenaBoon.PAIRS;
-      want(P.length === 4 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
-      want(new Set(P.flatMap(p => [p.a, p.b])).size === 8, 'pairs apart', 'a boon is in two pairs');
-      want(new Set(P.map(p => p.ic)).size === 4 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
-      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3] };
+      want(P.length === 5 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse,Deep Lore' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
+      want(new Set(P.flatMap(p => [p.a, p.b])).size === 10, 'pairs apart', 'a boon is in two pairs');
+      want(new Set(P.map(p => p.ic)).size === 5 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
+      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, lore: false, loreX: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3], 'Deep Lore': ['loreX', 1] };
       for (const p of P) { Ar.mods = m0(); const [k, d] = want0[p.nm]; const v0 = Ar.mods[k]; p.go();
         want(Math.abs(Ar.mods[k] - v0 - d) < 1e-9 && Object.keys(Ar.mods).every(x => x === k || Ar.mods[x] === m0()[x]), 'pair go ' + p.nm, JSON.stringify(Ar.mods)); }
       want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], []) === P[0] && ArenaBoon.pairWith(B('Whetstone'), ['Fury'], []) === P[0], 'pair either way', 'a pair made only one way round');
@@ -10003,8 +10003,15 @@ const arenaBoonNotes = (() => {
       want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n"), 'lore wired', 'the wave does not open on the weakest topic');
       want(html.includes('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this)') && html.split('ArenaBoon.loreBonus(').length === 2 && html.split('ArenaBoon.loreKey(').length === 2, 'lore strikes', 'the strike does not weigh Lore, or weighs it twice');
       want(html.includes("    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet\n    this.lore=null;   // and Lore has not yet opened this wave\n"), 'lore fresh wave', 'Lore does not open each wave afresh');
-      want(html.includes("      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true); }\n"), 'lore said', 'the double strike is not said');
-      want(html.includes('keep:false, leech:0, lore:false};'), 'lore fresh run', 'Lore outlives its run'); }
+      want(html.includes("      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }\n"), 'lore said', 'the double strike is not said');
+      // Deep Lore: Lore with Foresight strikes triple, said so on the riddle
+      { const keep2 = Ar.mods; Ar.mods = { lore: true, loreX: 0 };
+        want(ArenaBoon.loreMul() === 2, 'deep lore none', String(ArenaBoon.loreMul()));
+        ArenaBoon.PAIRS.find(p => p.nm === 'Deep Lore').go();
+        const C = { cur: { key: 'b' }, lore: { key: 'b', live: true } };
+        want(ArenaBoon.loreMul() === 3 && ArenaBoon.loreChip(C) === ' <span class="rev lore">📖 Lore ×3</span>' && ArenaBoon.loreBonus(C) === 3 && ArenaBoon.loreBonus(C) === 1, 'deep lore triple', ArenaBoon.loreChip(C));
+        Ar.mods = null; want(ArenaBoon.loreMul() === 2, 'deep lore no run', String(ArenaBoon.loreMul())); Ar.mods = keep2; }
+      want(html.includes('keep:false, leech:0, lore:false, loreX:0};'), 'lore fresh run', 'Lore outlives its run'); }
     // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
     { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
       const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
@@ -10052,7 +10059,7 @@ const arenaBoonNotes = (() => {
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
-  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
+  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
   want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
   want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');

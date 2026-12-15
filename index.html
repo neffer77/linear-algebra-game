@@ -17658,7 +17658,7 @@ const Battle = {
       this.rage=false;
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
-      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true); }
+      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
       Flourish.spend(this);   // a flourish lands once
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
@@ -21356,13 +21356,15 @@ const ArenaBoon = {
   },
   // is the riddle being asked now the one Lore doubles: on its topic, not yet spent?
   loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },
+  // what Lore multiplies by: double, or triple with Deep Lore made
+  loreMul(){ return this.LORE + ((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0); },
   loreBonus(B){
     if(!this.loreOn(B)) return 1;
     B.lore.live=false;
-    return this.LORE;
+    return this.loreMul();
   },
   // said on the riddle as it is asked, as a weak point is
-  loreChip(B){ return this.loreOn(B) ? ` <span class="rev lore">📖 Lore ×${this.LORE}</span>` : ''; },
+  loreChip(B){ return this.loreOn(B) ? ` <span class="rev lore">📖 Lore ×${this.loreMul()}</span>` : ''; },
   // what a right answer heals with Leech held: a share of maximum health, at least 1, never past full
   heal(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
@@ -21387,7 +21389,7 @@ const ArenaBoon = {
     const pairs=typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';
     return `<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ${parts.join(', ')}${pairs}${go}</div>`;
   },
-  /* Pairs. Four pairs of boons work together: the boon that completes one
+  /* Pairs. Five pairs of boons work together: the boon that completes one
      says so on its button, and taking it adds the pair's own bonus once a
      run, said as it lands and named on every cleared card after. A pair is
      made once however many of either are taken. Nothing is saved. */
@@ -21395,7 +21397,8 @@ const ArenaBoon = {
     {a:'Whetstone', b:'Fury',     ic:'🗡️', nm:'Keen Edge', ds:'+8% critical chance', go(){ Arena.mods.crit += .08; }},
     {a:'Bulwark',   b:'Vigour',   ic:'🏰', nm:'Bastion',   ds:'+5 defence',          go(){ Arena.mods.def += 5; }},
     {a:'Leech',     b:'Momentum', ic:'🌙', nm:'Bloodtide', ds:'Leech heals 2% more', go(){ Arena.mods.leech += .02; }},
-    {a:'Avarice',   b:'Tempo',    ic:'🪙', nm:'Patient Purse', ds:'+30% gold',       go(){ Arena.mods.gold += .3; }}
+    {a:'Avarice',   b:'Tempo',    ic:'🪙', nm:'Patient Purse', ds:'+30% gold',       go(){ Arena.mods.gold += .3; }},
+    {a:'Lore',      b:'Foresight', ic:'🦉', nm:'Deep Lore',   ds:'Lore strikes triple', go(){ Arena.mods.loreX += 1; }}
   ],
   // the pair a boon would complete: its partner already held, the pair not yet made
   pairWith(b, taken, made){
@@ -21495,7 +21498,7 @@ const Arena = {
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
-    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false};
+    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0};
     this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();

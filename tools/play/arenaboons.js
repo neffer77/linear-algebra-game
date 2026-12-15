@@ -13,7 +13,7 @@
  * Five clean waves in a row, each without a miss, earn the Unbroken title.
  * One draft in four gilds a boon, taken twice over and counted twice.
  * A boon that moves a number says on its button where the run's number goes.
- * Four pairs of boons add a bonus once a run; Momentum and Leech make Bloodtide.
+ * Five pairs of boons add a bonus once a run; Momentum and Leech make Bloodtide.
  * The next wave can be taken down the weakest topic for half again the gold.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  * 📖 Lore opens each wave on the weakest topic, and the first right answer on it strikes double.
