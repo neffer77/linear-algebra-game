@@ -4896,6 +4896,12 @@ u, v and the sum all from the origin, v now waits a moment there and then
 slides to u's tip, landing on u + v, so the walk the caption describes is the
 walk on screen. With motion off it is drawn in place at once.
 
+A knight is named in the page. Making or renaming a knight opens a field at
+the top of the hall, filled with a suggested name or the knight's own, in place
+of the browser's prompt box, which a phone drew over the hall and nothing
+driving the page could read. Enter or the button takes the name; Cancel leaves
+it as it was.
+
 ---
 
 ## Project layout
@@ -5187,6 +5193,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `flamebar` | The day streak is a flame button in the bar that says what it is; the map card no longer repeats it |
 | `drillsigns` | Fading ⟳, weakest ⚠️ and due 📅 each wear their own sign; only something fading does not say "start tracking" |
 | `keepwords` | The Smithy's door to the Keep reads with no dash, fits a phone and still opens the Keep |
+| `kname` | A new knight and a rename are typed into a field at the top of the hall; Cancel and a blank rename keep the name; no browser prompt opens |
 | `streakbox` | The streak card counts the days once; a new knight picked from the hall has none; picking the first knight brings its days back |
 | `duefive` | Twelve due: the drill takes the five most slipped and the button says so; three due: all three, said plainly |
 | `eggline` | Wins at eight and nineteen say twelve more, and one more in the singular; a hatched owl says how far to grown; a grown one says nothing; the line fits a phone |

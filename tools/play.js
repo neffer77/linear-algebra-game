@@ -249,6 +249,7 @@ const SUITES = [
   require('./play/flamebar'),   // the day streak is a flame in the bar that says what it is, and the map card leaves it out
   require('./play/drillsigns'),   // the Training Grounds' drills each wear a sign of their own
   require('./play/keepwords'),   // the Smithy's door to the Keep reads in plain words
+  require('./play/kname'),   // a knight is named in a field in the page, never the browser's prompt box
   require('./play/streakbox'),   // the title's streak card belongs to the knight shown, and is said once
   require('./play/duefive'),   // the review drill takes the five most slipped, and says so
   require('./play/eggline'),   // the victory card says how many more right answers hatch the egg

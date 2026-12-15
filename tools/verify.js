@@ -51983,6 +51983,60 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* A knight is named in the page. The browser's prompt box, drawn over the
+   hall on a phone and unreadable to anything driving the page, is gone: the
+   game calls no prompt() anywhere. Here the field's markup is built for a new
+   knight and a rename, with any name escaped so it cannot break out of the
+   field; a name is trimmed and kept to Profiles' eighteen letters; a blank new
+   knight is called Knight and a blank rename keeps the name; and Cancel and a
+   fresh hall close the field. */
+const knameNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('knight name', key, msg); };
+  W(!/[^.\w]prompt\(/.test(script), 'no prompt', 'the game still opens the browser\'s prompt box');
+  const a = script.indexOf('const Knights = {'), b = script.indexOf('\n};\n', a) + 4;
+  const make = (value) => {
+    const log = { made: [], renamed: [], toasts: [], went: [], rendered: 0 };
+    const input = { value, focus() {}, select() {} };
+    const document = { getElementById: id => id === 'kNameIn' ? input : id === 'knightList' ? { set innerHTML(v) { log.html = v; } } : { classList: { contains: () => false } } };
+    const Profiles = { r: { active: 'k1' }, list: () => [], peek: () => null, suggestName: () => 'Sir Test', get: id => id === 'k1' ? { id, nm: 'Ada' } : null,
+      create: nm => { log.made.push(nm); return { nm }; }, rename: (id, nm) => log.renamed.push([id, nm]) };
+    const UI = { toast: m => log.toasts.push(m), go: s => log.went.push(s), refreshTitle() {} };
+    const K = new Function('document', 'Profiles', 'UI', 'col_', script.slice(a, b) + 'return Knights;')(document, Profiles, UI, () => '#fff');
+    return { K, log, input };
+  };
+  let m = make('  Brienne  ');
+  m.K.newKnight();
+  W(/<label for="kNameIn"[^>]*>Name your knight<\/label>/.test(m.log.html) && /value="Sir Test"/.test(m.log.html), 'new field', 'a new knight does not open a field with a suggested name');
+  W(/maxlength="18"/.test(m.log.html), 'max', 'the field does not stop at eighteen letters');
+  W(/id="kNameGo"/.test(m.log.html) && /id="kNameCancel"/.test(m.log.html) && /onsubmit="event.preventDefault\(\);Knights.nameDone\(\)"/.test(m.log.html), 'buttons', 'the field has no button, no Cancel, or Enter reloads the page');
+  m.K.nameDone();
+  W(m.log.made.join() === 'Brienne' && m.log.went.join() === 's-title' && m.log.toasts.join() === 'Welcome, Brienne', 'made', `a named knight is made as ${m.log.made}, going to ${m.log.went}`);
+  W(m.K.naming === null, 'closed', 'the field stays open after a knight is made');
+  m = make('   '); m.K.newKnight(); m.K.nameDone();
+  W(m.log.made.join() === 'Knight', 'blank new', `a blank new knight is made as "${m.log.made}"`);
+  m = make('Brienne of the Vale and More'); m.K.newKnight(); m.K.nameDone();
+  W(m.log.made.join() === 'Brienne of the Val', 'long', `a long name is made as "${m.log.made}"`);
+  m = make('Ada the Bold'); m.K.rename('k1');
+  W(/>Rename this knight<\/label>/.test(m.log.html) && /value="Ada"/.test(m.log.html), 'rename field', 'a rename does not open a field with the knight\'s own name');
+  m.K.nameDone();
+  W(JSON.stringify(m.log.renamed) === '[["k1","Ada the Bold"]]' && !m.log.went.length, 'renamed', `a rename sets ${JSON.stringify(m.log.renamed)}`);
+  m = make('   '); m.K.rename('k1'); m.K.nameDone();
+  W(!m.log.renamed.length, 'blank rename', 'a blank rename changes the name');
+  m = make('x'); m.K.rename('nobody');
+  W(m.K.naming === null, 'no knight', 'renaming a knight that is not there opens a field');
+  m = make('Zed'); m.K.rename('k1'); m.K.nameClose();
+  W(m.K.naming === null && !m.log.renamed.length && !/kNameIn/.test(m.log.html), 'cancel', 'Cancel does not close the field, or renames anyway');
+  m = make('Zed'); m.K.naming = { mode: 'new', nm: '"><img src=x onerror=alert(1)>' };
+  W(!/<img/.test(m.K.nameHtml()) && /value="&quot;&gt;&lt;img/.test(m.K.nameHtml()), 'escaped', 'a name breaks out of the field');
+  W(script.includes("  open(){ this.naming=null; UI.go('s-knights'); this.render(); },"), 'fresh', 'a fresh hall keeps an old field open');
+  W(script.includes("document.getElementById('knightList').innerHTML = this.nameHtml() +"), 'shown', 'the hall does not show the field');
+  return { checks };
+})();
+console.log(`  knight names             ${pad(knameNotes.checks.toLocaleString(), 10)}  (a knight is named and renamed in a field in the hall, escaped, trimmed and kept to eighteen letters; no browser prompt anywhere)`);
+
 /* Vector addition is drawn tip to tail. Its answer figure said "walk along u,
    then along v" but drew all three arrows from the origin. Now v slides from
    the origin to u's tip and ends there, a faint copy left where it began. Here

@@ -60928,7 +60928,7 @@ const Keep = {
 /* The only screen in the game that asks for typing, and even then the name
    comes prefilled — tap the die to rerol, or just accept it. */
 const Knights = {
-  open(){ UI.go('s-knights'); this.render(); },
+  open(){ this.naming=null; UI.go('s-knights'); this.render(); },
   /* What the title's knight card says of the learning. "0 topics solid"
      read as nothing done to a knight with twenty topics under way, so until
      one is solid it counts the topics being learnt, and a knight who has met
@@ -60944,7 +60944,7 @@ const Knights = {
      always to be found, so nothing moved that a player had learned. */
   render(){
     const list=Profiles.list(), act=Profiles.r.active;
-    document.getElementById('knightList').innerHTML =
+    document.getElementById('knightList').innerHTML = this.nameHtml() +
       \`<div class="hall">
         \${list.map(k=>{
           const p=Profiles.peek(k.id);
@@ -60984,19 +60984,51 @@ const Knights = {
     UI.go('s-title'); UI.refreshTitle();
   },
 
-  newKnight(){
-    const nm=prompt('Name your knight', Profiles.suggestName());
-    if(nm===null) return;
-    const k=Profiles.create(nm.trim()||'Knight');
-    UI.toast('Welcome, '+k.nm);
-    UI.go('s-title'); UI.refreshTitle();
+  /* A knight is named in the page, not in the browser's own prompt box. That
+     box could not be styled, covered the hall on a phone, and could not be
+     read by anything driving the page, a test or a screen reader's automation.
+     The field opens at the top of the hall, filled with a suggested name for a
+     new knight or the knight's own for a rename, and Enter or the button
+     takes it; Cancel, or the hall opened afresh, closes it. */
+  naming:null,
+  NAME_MAX:18,   // what Profiles keeps
+  attr(s){ return String(s).replace(/[<>&"]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); },
+  nameHtml(){
+    const n=this.naming; if(!n) return '';
+    const isNew=n.mode==='new', lab=isNew ? 'Name your knight' : 'Rename this knight';
+    return \`<form class="panel" id="kName" onsubmit="event.preventDefault();Knights.nameDone()">
+      <label for="kNameIn" style="display:block;font-weight:800;margin-bottom:6px">\${lab}</label>
+      <input id="kNameIn" type="text" autocomplete="off" maxlength="\${this.NAME_MAX}" value="\${this.attr(n.nm)}"
+        style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line,#3a2f5c);background:#171129;color:var(--ink)">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="submit" class="btn gold" id="kNameGo" style="flex:1">\${isNew ? '🛡️ Make this knight' : '✏️ Rename'}</button>
+        <button type="button" class="btn ghost" id="kNameCancel" onclick="Knights.nameClose()">Cancel</button>
+      </div>
+    </form>\`;
   },
+  nameOpen(n){
+    this.naming=n; this.render();
+    const el=document.getElementById('kNameIn');
+    if(el){ el.focus(); try{ el.select(); }catch(e){} }
+  },
+  nameClose(){ this.naming=null; this.render(); },
+  nameDone(){
+    const n=this.naming, el=document.getElementById('kNameIn'); if(!n) return;
+    const nm=(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX);
+    this.naming=null;
+    if(n.mode==='new'){
+      const k=Profiles.create(nm||'Knight');
+      UI.toast('Welcome, '+k.nm);
+      UI.go('s-title'); UI.refreshTitle();
+    } else {
+      if(nm) Profiles.rename(n.id, nm);
+      this.render(); UI.refreshTitle();
+    }
+  },
+  newKnight(){ this.nameOpen({mode:'new', nm:Profiles.suggestName()}); },
   rename(id){
     const k=Profiles.get(id); if(!k) return;
-    const nm=prompt('Rename this knight', k.nm);
-    if(nm===null) return;
-    Profiles.rename(id, nm.trim());
-    this.render(); UI.refreshTitle();
+    this.nameOpen({mode:'rename', id, nm:k.nm});
   },
   erase(id){
     const k=Profiles.get(id); if(!k) return;
