@@ -1,100 +1,46 @@
 {
-  "change": "Lore, a boon that opens each wave on the weakest topic",
+  "change": "The riddle Lore doubles says so",
   "mutations": [
     {
-      "name": "lore not once",
-      "find": "strikes double', once:true,\n   go(){ Arena.mods.lore = true; }}",
-      "replace": "strikes double',\n   go(){ Arena.mods.lore = true; }}",
+      "name": "chip any topic",
+      "find": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },",
+      "replace": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur); },",
       "run": "verify"
     },
     {
-      "name": "lore not held",
-      "find": "go(){ Arena.mods.lore = true; }}",
-      "replace": "go(){ Arena.mods.lore = false; }}",
+      "name": "chip after spend",
+      "find": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur",
+      "replace": "loreOn(B){ return !!(B && B.lore && B.cur",
       "run": "verify"
     },
     {
-      "name": "lore times three",
-      "find": "  LORE:2,",
-      "replace": "  LORE:3,",
+      "name": "chip never",
+      "find": "loreChip(B){ return this.loreOn(B) ?",
+      "replace": "loreChip(B){ return false ?",
       "run": "verify"
     },
     {
-      "name": "lore every riddle",
-      "find": "B.old || B.lore || typeof Arena",
-      "replace": "B.old || typeof Arena",
+      "name": "chip wrong times",
+      "find": "📖 Lore ×${this.LORE}</span>",
+      "replace": "📖 Lore ×${this.LORE+1}</span>",
       "run": "verify"
     },
     {
-      "name": "lore over old",
-      "find": "if(!B || B.mode!=='arena' || B.old || B.lore",
-      "replace": "if(!B || B.mode!=='arena' || B.lore",
-      "run": "verify"
-    },
-    {
-      "name": "lore anywhere",
-      "find": "if(!B || B.mode!=='arena' || B.old || B.lore",
-      "replace": "if(!B || B.old || B.lore",
-      "run": "verify"
-    },
-    {
-      "name": "lore without boon",
-      "find": "|| !Arena.mods || !Arena.mods.lore) return key;",
-      "replace": "|| !Arena.mods) return key;",
-      "run": "verify"
-    },
-    {
-      "name": "lore not marked",
-      "find": "    B.lore={key:k, live:true};\n    return k;",
-      "replace": "    return k;",
-      "run": "verify"
-    },
-    {
-      "name": "lore any topic",
-      "find": "!B.cur || B.cur.key!==B.lore.key) return 1;",
-      "replace": "!B.cur) return 1;",
-      "run": "verify"
-    },
-    {
-      "name": "lore never spent",
-      "find": "    B.lore.live=false;\n    return this.LORE;",
-      "replace": "    return this.LORE;",
-      "run": "verify"
-    },
-    {
-      "name": "lore after spend",
-      "find": "if(!B || !B.lore || !B.lore.live ||",
-      "replace": "if(!B || !B.lore ||",
-      "run": "verify"
-    },
-    {
-      "name": "lore unwired",
-      "find": "      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n",
+      "name": "chip unwired",
+      "find": "      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "lore no strike",
-      "find": "Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this)",
-      "replace": "Reach.bonus(this) * Elite.sharp(this)",
-      "run": "verify"
-    },
-    {
-      "name": "lore not fresh",
-      "find": "    this.lore=null;   // and Lore has not yet opened this wave\n",
+      "name": "chip unstyled",
+      "find": "\n.rev.lore{background:#14263d;border:1px solid #9ecbff;color:#9ecbff}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "lore not said",
-      "find": "this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true);",
-      "replace": "this.lore.said=true;",
-      "run": "verify"
-    },
-    {
-      "name": "lore run start",
-      "find": "keep:false, leech:0, lore:false};",
-      "replace": "keep:false, leech:0, lore:true};",
+      "name": "bonus not spent",
+      "find": "    if(!this.loreOn(B)) return 1;\n    B.lore.live=false;",
+      "replace": "    if(!this.loreOn(B)) return 1;",
       "run": "verify"
     }
   ]
