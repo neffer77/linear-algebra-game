@@ -9305,7 +9305,7 @@ const arenaSlipNotes = (() => {
   const body = { innerHTML: '' };
   const document = { getElementById: id => (id === 'resultBody' ? body : null) };
   let fell = [];
-  const Battle = { fell: () => fell.slice() };
+  const Battle = { fell: () => fell.slice(), closeCall: () => null, closeHtml: () => '' };
   const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
   const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
   const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '' });
@@ -9897,7 +9897,7 @@ const arenaBoonNotes = (() => {
       want(ArenaBoon.endHtml([], 0) === '', 'end pairs alone', 'pairs named with no boons');
       Ar.pairs = []; want(!ArenaBoon.endHtml(['Leech'], 0).includes('🔗'), 'end no pairs', 'a pair named with none made'); Ar.pairs = p0; }
     want(ArenaBoon.endHtml([], 2) === '<div id="arenaRunStreak" class="small">🔥 Longest streak this run: 2 right in a row</div>' && ArenaBoon.endHtml(undefined, 1) === '' && ArenaBoon.endHtml(['Fury'], 1) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🔥 Fury</div>' && ArenaBoon.endHtml([], 0) === '' && ArenaBoon.endHtml(['Nonesuch'], undefined) === '', 'end each', 'the end card says too much or too little');
-    { const bodyE = { innerHTML: '' }, Bt = { fell: () => [], runBest: 0, combo: 0 };
+    { const bodyE = { innerHTML: '' }, Bt = { fell: () => [], runBest: 0, combo: 0, closeCall: () => null, closeHtml: () => '' };
       const E = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(as, ae + 3) + ';return Arena;')(
         { s: { hp: 10, maxHp: 100, arenaBest: 9 }, maxHp: () => 100, save() {} }, Bt, { html: () => '' }, {}, { getElementById: id => (id === 'resultBody' ? bodyE : null) }, { go() {} }, ArenaBoon);
       for (const [kept, best, combo, w] of [[0, 0, 0, 0], [3, 1, 0, 3], [2, 6, 0, 6], [4, 2, 5, 5], [1, 1, 1, 1], [8, 3, 0, 8]]) {
@@ -9905,7 +9905,16 @@ const arenaBoonNotes = (() => {
         const m = bodyE.innerHTML.match(/Longest streak this run: (\d+)/);
         want(E.streak === w && (w >= 2 ? m && +m[1] === w : !m) && bodyE.innerHTML.includes('🎁 The run held: 🦇 Leech</div>'), `end streak ${kept} ${best} ${combo}`, bodyE.innerHTML.slice(0, 80) + ' ' + E.streak);
         want(bodyE.innerHTML.indexOf('id="arenaRunBoons"') > bodyE.innerHTML.indexOf('id="arenaVerdict"') && bodyE.innerHTML.indexOf('id="arenaRunBoons"') < bodyE.innerHTML.indexOf('You keep every coin'), 'end order ' + kept, 'out of place');
-      } }
+      }
+      // how close the last wave came: the fall screen's own line, said under the run's end, with the blows it was from falling
+      { const g0 = globalThis.Blows, asked = []; globalThis.Blows = { left: B => { asked.push(B); return 2; } };
+        Bt.closeCall = () => ({ hp: 30, max: 400, share: .075, near: true }); Bt.closeHtml = (c, nm, n) => (c ? `<div id="fellClose">${c.hp}/${c.max} ${nm} ${n}</div>` : '');
+        E.ended({ nm: 'Foe' }); const h = bodyE.innerHTML;
+        want(h.includes('<div id="fellClose">30/400 Foe 2</div>') && asked[0] === Bt && h.indexOf('id="fellClose"') > h.indexOf('ends your run on wave') && h.indexOf('id="fellClose"') < h.indexOf('Waves survived'), 'end close', 'the end card does not say how close the last wave came');
+        Bt.closeCall = () => null; asked.length = 0; E.ended({ nm: 'Foe' });
+        want(!bodyE.innerHTML.includes('fellClose') && asked.length === 0, 'end close none', 'a wave with nothing left asks its blows');
+        Bt.closeHtml = () => ''; globalThis.Blows = g0; }
+    }
     // a cleared wave keeps the longest streak so far: its own best, or the streak it ended on
     want(html.includes('    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run\n'), 'streak kept', 'a cleared wave does not keep the longest streak');
     // clean waves: counted in a row this run, said on the card, and five earn Unbroken

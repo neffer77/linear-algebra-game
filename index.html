@@ -21892,6 +21892,7 @@ const Arena = {
     this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
     const fell=Battle.fell();   // what the last wave knocked down
+    const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the last wave came to falling
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -21902,6 +21903,7 @@ const Arena = {
       <div class="panel center">
         <h1 style="font-size:20px;color:var(--red)">The Arena claims you</h1>
         <div class="sub" style="margin-top:6px">${foe.nm} ends your run on wave ${this.wave}.</div>
+        ${Battle.closeHtml(close, foe.nm, blows)}
         <hr>
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>Waves survived: <span style="color:var(--gold)">${this.wave-1}</span></div>
