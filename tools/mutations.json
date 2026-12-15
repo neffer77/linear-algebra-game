@@ -1,82 +1,88 @@
 {
- "change": "Endless area workshop: find the slip",
+ "change": "Growth integral workshop: find the slip",
  "mutations": [
   {
-   "name": "tsl up kept",
-   "find": "const {a,p}=S, s=S.slip, E=s==='up' ? -p-1 : 1-p;",
-   "replace": "const {a,p}=S, s=S.slip, E=1-p;",
+   "name": "gsl noK kept",
+   "find": "    const {a,k}=S, s=S.slip, m=s==='noK' ? 1 : k;\n    const c=s==='mult'",
+   "replace": "    const {a,k}=S, s=S.slip, m=k;\n    const c=s==='mult'",
    "run": "verify"
   },
   {
-   "name": "tsl sign kept",
-   "find": "    const F1=TailPick.frac(a, s==='sign' ? Math.abs(E) : E);",
-   "replace": "    const F1=TailPick.frac(a, E);",
+   "name": "gsl mult kept",
+   "find": "    const c=s==='mult' ? GrowPick.frac(a*m,1) : GrowPick.frac(a,m);",
+   "replace": "    const c=GrowPick.frac(a,m);",
    "run": "verify"
   },
   {
-   "name": "tsl order kept",
-   "find": "    const A=s==='order' ? F1 : TailPick.frac(-F1[0], F1[1]);",
-   "replace": "    const A=TailPick.frac(-F1[0], F1[1]);",
+   "name": "gsl up kept",
+   "find": "    const n=s==='up' ? k+1 : k, C=s==='sign'",
+   "replace": "    const n=k, C=s==='sign'",
    "run": "verify"
   },
   {
-   "name": "tsl runoff gone",
-   "find": "    S.slip==='runoff' ? `So the area runs off forever:",
-   "replace": "    false ? `So the area runs off forever:",
+   "name": "gsl sign kept",
+   "find": "C=s==='sign' ? c : GrowPick.frac(-c[0],c[1]);\n    return {m, c, n, C};",
+   "replace": "C=GrowPick.frac(-c[0],c[1]);\n    return {m, c, n, C};",
    "run": "verify"
   },
   {
-   "name": "tsl star wrong",
-   "find": "  star(S){ return TailPick.frac(S.a, S.p-1); },",
-   "replace": "  star(S){ return TailPick.frac(S.a, S.p+1); },",
+   "name": "gsl star wrong",
+   "find": "  star(S){ return GrowPick.frac(S.a, S.k); },\n  ok(S){ return !!S.a",
+   "replace": "  star(S){ return GrowPick.frac(S.a*S.k, 1); },\n  ok(S){ return !!S.a",
    "run": "verify"
   },
   {
-   "name": "tsl p one",
-   "find": "    if(!S.a || S.p<2) return false;",
-   "replace": "    if(!S.a) return false;",
+   "name": "gsl k minus one",
+   "find": "  ok(S){ return !!S.a && Math.abs(S.k)>=2 && S.k+1!==0; },",
+   "replace": "  ok(S){ return !!S.a && S.k+1!==0; },",
    "run": "verify"
   },
   {
-   "name": "tsl wrong line",
-   "find": "  at(s){ return {up:0, sign:1, order:2, runoff:3}[s]; },",
-   "replace": "  at(s){ return {up:0, sign:2, order:1, runoff:3}[s]; },",
+   "name": "gsl wrong line",
+   "find": "  at(s){ return {noK:0, mult:1, up:2, sign:3}[s]; },",
+   "replace": "  at(s){ return {noK:0, mult:2, up:1, sign:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "tsl order shown right",
-   "find": "S.slip==='order' ? `The area is F(1) \u2212 F(\u221e) = ${TailPick.pf(k.F1)} \u2212 0 = ${fs(k.A)}`",
-   "replace": "S.slip==='order' ? `The area is F(\u221e) \u2212 F(1) = 0 \u2212 ${TailPick.pf(k.F1)} = ${fs(k.A)}`",
+   "name": "gsl up shown right",
+   "find": "S.slip==='up' ? `So F(x) = ${this.cf(K.c)}${GrowPick.ex(K.n)} + C: the exponent goes up by one",
+   "replace": "false ? `So F(x) = ${this.cf(K.c)}${GrowPick.ex(K.n)} + C: the exponent goes up by one",
    "run": "verify"
   },
   {
-   "name": "tsl holds power",
-   "find": "raising the power by one gives x${sup(1-p)}, and you divide by that new power, ${neg(1-p)}.",
-   "replace": "raising the power by one gives x${sup(1-p)}, and you divide by that new power, ${neg(p-1)}.",
+   "name": "gsl divide shown as times",
+   "find": "${S.slip==='mult' ? '\u00d7' : '\u00f7'} ${pn(K.m)} = ${fs(K.c)}`,",
+   "replace": "${S.slip==='mult' ? '\u00f7' : '\u00d7'} ${pn(K.m)} = ${fs(K.c)}`,",
    "run": "verify"
   },
   {
-   "name": "tsl check slope",
-   "find": "and its slope in b is ${TailPick.pf(T)} \u00d7 ${p-1}/b${sup(p)}",
-   "replace": "and its slope in b is ${TailPick.pf(T)} \u00d7 ${p}/b${sup(p)}",
+   "name": "gsl holds line 4",
+   "find": "and for that to be 0, C must be ${fs(K.C)}.`;",
+   "replace": "and for that to be 0, C must be ${fs(K.c)}.`;",
    "run": "verify"
   },
   {
-   "name": "tsl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('INFINITY MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('INFINITY MENDER'",
+   "name": "gsl check slope",
+   "find": "Check it: its slope is ${GrowPick.pf(T)} \u00d7 ${GrowPick.pn(k)} \u00b7 ${e}",
+   "replace": "Check it: its slope is ${GrowPick.pf(T)} \u00d7 ${GrowPick.pn(k+1)} \u00b7 ${e}",
    "run": "verify"
   },
   {
-   "name": "tsl tab gone",
-   "find": "which close in and which run off'],['slip','\ud83d\udd0e Find the slip','See an endless area worked in four lines, and find the line where it goes wrong']]",
-   "replace": "which close in and which run off']]",
+   "name": "gsl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('EXPONENT MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('EXPONENT MENDER'",
    "run": "verify"
   },
   {
-   "name": "tsl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};",
+   "name": "gsl tab gone",
+   "find": ",['slip','\ud83d\udd0e Find the slip','See an exponential\\'s antiderivative worked in four lines, and find the line where it goes wrong']",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "gsl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)",
    "run": "verify"
   }
  ]
