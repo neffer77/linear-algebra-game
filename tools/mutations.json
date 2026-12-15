@@ -1,88 +1,82 @@
 {
- "change": "Hillwalker workshop: find the slip",
+ "change": "Endless area workshop: find the slip",
  "mutations": [
   {
-   "name": "hsl two kept",
-   "find": "    const {p,q,x,y,u,v}=S, s=S.slip, t=s==='noTwo' ? 1 : 2;",
-   "replace": "    const {p,q,x,y,u,v}=S, s=S.slip, t=2;",
+   "name": "tsl up kept",
+   "find": "const {a,p}=S, s=S.slip, E=s==='up' ? -p-1 : 1-p;",
+   "replace": "const {a,p}=S, s=S.slip, E=1-p;",
    "run": "verify"
   },
   {
-   "name": "hsl add kept",
-   "find": "L=s==='add' ? Math.abs(u)+Math.abs(v) : 5;",
-   "replace": "L=5;",
+   "name": "tsl sign kept",
+   "find": "    const F1=TailPick.frac(a, s==='sign' ? Math.abs(E) : E);",
+   "replace": "    const F1=TailPick.frac(a, E);",
    "run": "verify"
   },
   {
-   "name": "hsl swap kept",
-   "find": "const top=s==='swap' ? g[0]*v+g[1]*u : g[0]*u+g[1]*v, sl=",
-   "replace": "const top=g[0]*u+g[1]*v, sl=",
+   "name": "tsl order kept",
+   "find": "    const A=s==='order' ? F1 : TailPick.frac(-F1[0], F1[1]);",
+   "replace": "    const A=TailPick.frac(-F1[0], F1[1]);",
    "run": "verify"
   },
   {
-   "name": "hsl read kept",
-   "find": "    const climbs=s==='read' ? sl[0]<0 : sl[0]>0;",
-   "replace": "    const climbs=sl[0]>0;",
+   "name": "tsl runoff gone",
+   "find": "    S.slip==='runoff' ? `So the area runs off forever:",
+   "replace": "    false ? `So the area runs off forever:",
    "run": "verify"
   },
   {
-   "name": "hsl star wrong",
-   "find": "  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 5); },",
-   "replace": "  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 7); },",
+   "name": "tsl star wrong",
+   "find": "  star(S){ return TailPick.frac(S.a, S.p-1); },",
+   "replace": "  star(S){ return TailPick.frac(S.a, S.p+1); },",
    "run": "verify"
   },
   {
-   "name": "hsl zero slope",
-   "find": "    if(!T[0] || !C.sl[0]) return false;",
-   "replace": "    if(!T[0]) return false;",
+   "name": "tsl p one",
+   "find": "    if(!S.a || S.p<2) return false;",
+   "replace": "    if(!S.a) return false;",
    "run": "verify"
   },
   {
-   "name": "hsl wrong line",
-   "find": "  at(s){ return {noTwo:0, add:1, swap:2, read:3}[s]; },",
-   "replace": "  at(s){ return {noTwo:0, add:2, swap:1, read:3}[s]; },",
+   "name": "tsl wrong line",
+   "find": "  at(s){ return {up:0, sign:1, order:2, runoff:3}[s]; },",
+   "replace": "  at(s){ return {up:0, sign:2, order:1, runoff:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "hsl climbs drops",
-   "find": "  word(climbs){ return climbs ? 'climbs' : 'drops'; },",
-   "replace": "  word(climbs){ return climbs ? 'drops' : 'climbs'; },",
+   "name": "tsl order shown right",
+   "find": "S.slip==='order' ? `The area is F(1) \u2212 F(\u221e) = ${TailPick.pf(k.F1)} \u2212 0 = ${fs(k.A)}`",
+   "replace": "S.slip==='order' ? `The area is F(\u221e) \u2212 F(1) = 0 \u2212 ${TailPick.pf(k.F1)} = ${fs(k.A)}`",
    "run": "verify"
   },
   {
-   "name": "hsl uhat swapped",
-   "find": "    const a=S.slip==='swap' ? uh[1] : uh[0], b=S.slip==='swap' ? uh[0] : uh[1];",
-   "replace": "    const a=uh[0], b=uh[1];",
+   "name": "tsl holds power",
+   "find": "raising the power by one gives x${sup(1-p)}, and you divide by that new power, ${neg(1-p)}.",
+   "replace": "raising the power by one gives x${sup(1-p)}, and you divide by that new power, ${neg(p-1)}.",
    "run": "verify"
   },
   {
-   "name": "hsl holds raw",
-   "find": "${neg(k.g[0])} \u00d7 ${HillPick.pn(u)} + ${HillPick.pn(k.g[1])} \u00d7 ${HillPick.pn(v)} =",
-   "replace": "${neg(k.g[0])} \u00d7 ${u} + ${HillPick.pn(k.g[1])} \u00d7 ${v} =",
+   "name": "tsl check slope",
+   "find": "and its slope in b is ${TailPick.pf(T)} \u00d7 ${p-1}/b${sup(p)}",
+   "replace": "and its slope in b is ${TailPick.pf(T)} \u00d7 ${p}/b${sup(p)}",
    "run": "verify"
   },
   {
-   "name": "hsl bend wrong",
-   "find": "and ${neg(B)} from the hill's bend.",
-   "replace": "and ${neg(B+1)} from the hill's bend.",
+   "name": "tsl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('INFINITY MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('INFINITY MENDER'",
    "run": "verify"
   },
   {
-   "name": "hsl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HILL MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('HILL MENDER'",
+   "name": "tsl tab gone",
+   "find": "which close in and which run off'],['slip','\ud83d\udd0e Find the slip','See an endless area worked in four lines, and find the line where it goes wrong']]",
+   "replace": "which close in and which run off']]",
    "run": "verify"
   },
   {
-   "name": "hsl tab gone",
-   "find": "where \u2207f lines up with \u2207g'],['slip','\ud83d\udd0e Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]",
-   "replace": "where \u2207f lines up with \u2207g']]",
-   "run": "verify"
-  },
-  {
-   "name": "hsl same slip twice",
-   "find": "  build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [u,v]=HillPick.U[R.i(0,7)];",
-   "replace": "  build(skip){\n    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const [u,v]=HillPick.U[R.i(0,7)];",
+   "name": "tsl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};",
    "run": "verify"
   }
  ]
