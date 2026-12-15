@@ -1,82 +1,82 @@
 {
-  "change": "Pairs of Arena boons",
+  "change": "The Arena's hard road",
   "mutations": [
     {
-      "name": "pair one way",
-      "find": "((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))",
-      "replace": "(p.a===b.nm && t.includes(p.b))",
+      "name": "road strongest",
+      "find": "    return Elite.weak(pool);\n  },\n  roadHtml(a){",
+      "replace": "    return pool[0];\n  },\n  roadHtml(a){",
       "run": "verify"
     },
     {
-      "name": "pair no partner",
-      "find": "((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))",
-      "replace": "(p.a===b.nm || p.b===b.nm)",
+      "name": "road one topic",
+      "find": "if(pool.filter(k=>s && s[k] && s[k].seen).length<2) return null;",
+      "replace": "if(!pool.length) return null;",
       "run": "verify"
     },
     {
-      "name": "pair twice",
-      "find": "return this.PAIRS.find(p=>!m.includes(p.nm) && (",
-      "replace": "return this.PAIRS.find(p=>(",
+      "name": "road always",
+      "find": "return R.chance(this.ROAD_ODDS) ? r.key : key;",
+      "replace": "return r.key;",
       "run": "verify"
     },
     {
-      "name": "pair not recorded",
-      "find": "if(pair){ pair.go(); (this.pairs=this.pairs||[]).push(pair.nm); }",
-      "replace": "if(pair){ pair.go(); }",
+      "name": "road any wave",
+      "find": "if(!B || B.mode!=='arena' || !r || r.w!==this.wave || B.old) return key;",
+      "replace": "if(!B || B.mode!=='arena' || !r || B.old) return key;",
       "run": "verify"
     },
     {
-      "name": "pair no bonus",
-      "find": "if(pair){ pair.go(); (this.pairs",
-      "replace": "if(pair){ (this.pairs",
+      "name": "road over old",
+      "find": "if(!B || B.mode!=='arena' || !r || r.w!==this.wave || B.old) return key;",
+      "replace": "if(!B || B.mode!=='arena' || !r || r.w!==this.wave) return key;",
       "run": "verify"
     },
     {
-      "name": "pair read late",
-      "find": "    const pair=ArenaBoon.pairWith(b, this.taken, this.pairs);   // read before it is held\n    (this.taken=this.taken||[]).push(b.nm);",
-      "replace": "    (this.taken=this.taken||[]).push(b.nm);\n    const pair=ArenaBoon.pairWith(b, this.taken.slice(0,-1).concat(['x']), this.pairs);",
+      "name": "road anywhere",
+      "find": "if(!B || B.mode!=='arena' || !r || r.w!==this.wave || B.old) return key;",
+      "replace": "if(!B || !r || r.w!==this.wave || B.old) return key;",
       "run": "verify"
     },
     {
-      "name": "pair unsaid",
-      "find": "${pair?` 🔗 ${pair.ic} ${pair.nm}: ${pair.ds}.`:''}",
+      "name": "road kept",
+      "find": "    if(!r || r.w!==w) return 1;\n    this.road=null;",
+      "replace": "    if(!r || r.w!==w) return 1;",
+      "run": "verify"
+    },
+    {
+      "name": "road double",
+      "find": "return 1+this.ROAD_PAY;",
+      "replace": "return 2;",
+      "run": "verify"
+    },
+    {
+      "name": "road unpaid",
+      "find": "(foe.elite?this.ELITE_PAY:1)*roadX);",
+      "replace": "(foe.elite?this.ELITE_PAY:1));",
+      "run": "verify"
+    },
+    {
+      "name": "road unwired",
+      "find": "      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "pair button",
-      "find": "${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>",
-      "replace": "</button>",
+      "name": "road twice",
+      "find": "if(!a || !k || this.road) return false;",
+      "replace": "if(!a || !k) return false;",
       "run": "verify"
     },
     {
-      "name": "pair card",
-      "find": "${parts.join(', ')}${pairs}${go}",
-      "replace": "${parts.join(', ')}${go}",
+      "name": "road outlives",
+      "find": "this.stake=null; this.road=null;",
+      "replace": "this.stake=null;",
       "run": "verify"
     },
     {
-      "name": "pair outlives run",
-      "find": "this.taken=[]; this.pairs=[]; this.rerolled",
-      "replace": "this.taken=[]; this.rerolled",
-      "run": "verify"
-    },
-    {
-      "name": "keen edge weak",
-      "find": "go(){ Arena.mods.crit += .08; }",
-      "replace": "go(){ Arena.mods.crit += .06; }",
-      "run": "verify"
-    },
-    {
-      "name": "bastion stat",
-      "find": "go(){ Arena.mods.def += 5; }",
-      "replace": "go(){ Arena.mods.dmg += 5; }",
-      "run": "verify"
-    },
-    {
-      "name": "pair partner named wrong",
-      "find": "const o=p.a===b.nm ? p.b : p.a,",
-      "replace": "const o=p.a,",
+      "name": "road odds",
+      "find": "ROAD_PAY:.5, ROAD_ODDS:2/3,",
+      "replace": "ROAD_PAY:.5, ROAD_ODDS:.5,",
       "run": "verify"
     }
   ]
