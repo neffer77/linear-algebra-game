@@ -221,6 +221,20 @@ module.exports = {
     t.ok('a wave with a miss keeps the stake', sl.line && sl.line.text === `🎲 Your stake of ${sl.n} gold is lost: the wave had a miss` && sl.paid === 0 && sl.left === null && sl.line.fits, JSON.stringify(sl));
     t.ok('walking out gives a stake back', stake.retired.mid < stake.retired.before && stake.retired.after === stake.retired.before && stake.retired.left === null, JSON.stringify(stake.retired));
 
+    // the rule after a slip: a wave cleared with a topic falling folds its rule, closed; a wave with nothing falling folds none
+    const slip = await t.ev(() => {
+      const odds = R.chance; R.chance = () => false; const bump = Bounty.bump; Bounty.bump = () => {}; const kept = Battle.learned;
+      const read = () => { const e = document.querySelector('#resultBody #winRule'); return e ? { k: e.dataset.k, open: e.open, sum: e.querySelector('summary').innerText.trim(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null; };
+      Arena.start(); Arena.pending = null; Battle.missed = 1; Battle.learned = { dot: { from: .6, to: .4 }, mag: { from: .5, to: .7 } }; Arena.cleared(Battle.foe);
+      const fell = read();
+      Arena.pending = null; Arena.nextWave(); Battle.missed = 0; Battle.learned = { mag: { from: .5, to: .7 } }; Arena.cleared(Battle.foe);
+      const none = read();
+      Battle.learned = kept; R.chance = odds; Bounty.bump = bump;
+      return { fell, none, label: TOPIC_LABEL.dot };
+    });
+    t.ok('a wave cleared with a slip folds the rule for the topic that fell, closed, on a phone', slip.fell && slip.fell.k === 'dot' && !slip.fell.open && slip.fell.sum === `📜 The rule for ${slip.label}, while the slip is fresh` && slip.fell.fits, JSON.stringify(slip));
+    t.ok('a wave where nothing fell folds no rule', slip.none === null, JSON.stringify(slip));
+
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);
     t.ok('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()) === keys, 'a key was added to the save');

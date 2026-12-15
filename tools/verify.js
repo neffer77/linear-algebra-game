@@ -9924,7 +9924,7 @@ const arenaBoonNotes = (() => {
       let k = 0; C.clean = 0;
       for (const m of [0, 0, 1, 0, 0, 0, 0, 0, 2, 0]) { Bc.missed = m; step.call(C); k = m === 0 ? k + 1 : 0; want(C.clean === k, 'clean step ' + k, String(C.clean)); }
       want(As.indexOf('this.clean=Battle.missed===0') < As.indexOf('Titles.check();', As.indexOf('cleared(foe){')), 'clean before title', 'the title is checked before the wave is counted');
-      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
+      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
       want(As.includes('this.streak=0; this.clean=0;'), 'clean fresh run', 'a new run does not start its count over');
       // the title: five in a row, read from the run
       const i = html.indexOf('const TITLES = ['), T = new Function('Arena', 'SkillBook', 'TitleWay', 'Grade', 'REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(i, html.indexOf('\n];', i) + 3) + ';return TITLES;')(C, {}, {}, {}, [], {}, {});
@@ -9969,6 +9969,15 @@ const arenaBoonNotes = (() => {
       want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
       want(As.includes('this.stake=null; this.road=null;'), 'road fresh run', 'a road outlives its run');
       want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
+    // the rule after a slip in a wave: the same folded rule a won fight gives, off the wave's own record
+    { const As = html.slice(as, ae); let got = null;
+      const SR = { html: rows => { got = rows; return '<details id="winRule"></details>'; } };
+      const Bt = { learned: { dot: { from: .6, to: .4 }, mag: { from: .5, to: .7 } } };
+      const Q = new Function('Game', 'Battle', 'SlipRule', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, SR);
+      want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === JSON.stringify([{ k: 'dot', d: { from: .6, to: .4 } }, { k: 'mag', d: { from: .5, to: .7 } }]), 'slip rule rows', JSON.stringify(got));
+      Bt.learned = null; want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === '[]', 'slip rule none', JSON.stringify(got));
+      want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
+      want(As.split('slipRule()').length === 3, 'slip rule once', 'the rule is folded more than once'); }
     // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
     { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
       const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
@@ -10020,7 +10029,7 @@ const arenaBoonNotes = (() => {
   want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
   want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
-  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
+  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
   want(A.includes('(this.taken=this.taken||[]).push(b.nm);\n    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over\n    b.go();'), 'take', 'a boon taken is not kept');
   want(html.includes('this.combo=ArenaBoon.carry(this.mode); this.over=null;') && !html.includes('this.combo=0; this.over=null;'), 'fight start', 'a fight does not start on the carried streak');
   const f0 = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending\n      const leech=ArenaBoon.heal(this);");

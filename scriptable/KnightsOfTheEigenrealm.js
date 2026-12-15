@@ -21687,6 +21687,16 @@ const Arena = {
     Battle.beginArena(a && a.w===this.wave ? a.f : this.waveFoe(this.wave), this.wave);
   },
 
+  /* The rule, after a slip in a wave. A won fight folds the rule for the
+     topic that fell furthest under what it taught, but a cleared Arena wave
+     showed only the gold. A wave cleared with a slip in it now folds that
+     same rule, closed until it is tapped, read off the wave's own record of
+     what it taught; nothing is saved. */
+  slipRule(){
+    const L=Battle.learned||{};
+    return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));
+  },
+
   // Called by Battle.win() when a wave falls.
   cleared(foe){
     this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
@@ -21735,6 +21745,7 @@ const Arena = {
         <hr>
         \${this.chase()}
         \${this.cleanLine()}
+        \${this.slipRule()}
         \${ArenaBoon.held(this.taken, this.carry)}
         \${this.aheadHtml(ahead)}
         \${this.firstNextHtml(ahead)}
