@@ -3,7 +3,8 @@
  * A fall on the road keeps the rule for the topic that slipped furthest and
  * offers a drill of what slipped. A fall in a descent ends the same way, on a
  * fight lost to questions, and now its card does both too. These checks fall
- * in the Deep on a phone and tap the drill. Nothing new is saved.
+ * in the Deep on a phone and tap the drill. Nothing new is saved. The card
+ * also says how close the foe that ended it came to falling.
  */
 'use strict';
 
@@ -47,6 +48,19 @@ module.exports = {
 
     const none = await fall(t, { dot: { from: 0.4, to: 0.6 } });
     t.ok('a fall where nothing slipped offers neither', none.screen === 's-result' && none.drill === null && none.rule === null, JSON.stringify(none));
+
+    // how close the foe that ended it came to falling
+    const close = await t.ev(() => {
+      Prefs.d.motion = false; Prefs.d.lessons = false;
+      Dungeon.descend('deep'); Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Battle.learned = {}; const hp0 = Battle.ehp, max0 = Battle.emax, nm = Dungeon.cur && Dungeon.cur.spec && Dungeon.cur.spec.foe && Dungeon.cur.spec.foe.nm;
+      Battle.ehp = 9; Battle.emax = 120;
+      Dungeon.died({ status: 'failed' });
+      Battle.ehp = hp0; Battle.emax = max0;
+      const c = document.getElementById('fellClose');
+      return { nm, text: c ? c.innerText.trim() : null, fits: c ? c.getBoundingClientRect().right <= innerWidth + 1 : false };
+    });
+    t.ok('a fall in the Deep says how close the foe came to falling, on a phone', !!close.text && /^So close: .+ had only ❤️ 9 of 120 left\./.test(close.text) && (!close.nm || close.text.startsWith(`So close: ${close.nm} `)) && close.fits, JSON.stringify(close));
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

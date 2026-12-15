@@ -24597,6 +24597,7 @@ const Dungeon = {
        on the road and the end of an Arena run do. Read off that fight's own
        record; nothing new is saved. */
     const fell=Battle.fell();
+    const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the foe came to falling, as on the road
     const best=this.fallBest(this.run.setting, depth-1, w.unit);
     this.clearRun();                   // the run is over; the checkpoint dies with it
     Game.save();
@@ -24606,6 +24607,7 @@ const Dungeon = {
       <div class="panel center">
         <h1 style="font-size:20px;color:var(--red)">\${w.keeps}</h1>
         <div class="sub" style="margin-top:6px">\${foe.nm} ends your \${w.ends} \${depth}.</div>
+        \${Battle.closeHtml(close, foe.nm, blows)}
         <hr>
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>\${w.reached}: <span style="color:var(--gold)">\${depth-1}</span></div>

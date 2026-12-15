@@ -9343,8 +9343,9 @@ const deepSlipNotes = (() => {
   const body = { innerHTML: '' };
   let fell = [];
   const g = { gold: 0, hp: 5, maxHp: 100 };
+  const Bd = { fell: () => fell.slice(), closeCall: () => null, closeHtml: (c, nm, n) => (c ? `<div id="fellClose">${c.hp}/${c.max} ${nm} ${n}</div>` : '') };
   const D = new Function('Arena', 'Battle', 'FellRule', 'Game', 'Passage', 'Crucible', 'UI', 'document', 'return {' + src + '};')(
-    Arena, { fell: () => fell.slice() }, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
+    Arena, Bd, { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') },
     { s: g, maxHp: () => 100, save() {} }, { salvage: () => 0 }, { relight() {} }, { go() {} }, { getElementById: () => body });
   D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
   D.fallBest = () => '';
@@ -9362,6 +9363,13 @@ const deepSlipNotes = (() => {
     want(one.indexOf('id="fellRule"') < again && one.indexOf('id="deepDrill"') > again && one.indexOf('id="deepDrill"') < one.indexOf('id="fallWays"'), 'order ' + k, 'out of place');
     want((one.match(/id="deepDrill"/g) || []).length === 1 && !one.includes('arenaDrill') && one.includes(`Train.startPool('fell')`), 'own id ' + k, 'the drill is not its own or not of what slipped');
   }
+  // how close the foe that ended the descent came to falling, said under the line that names it, with the blows it was from going down
+  { const g0 = globalThis.Blows, asked = []; globalThis.Blows = { left: B => { asked.push(B); return 3; } };
+    Bd.closeCall = () => ({ hp: 12, max: 90, share: .13, near: true }); const h = end([]);
+    want(h.includes('<div id="fellClose">12/90 Foe 3</div>') && asked[0] === Bd && h.indexOf('id="fellClose"') > h.indexOf('ends your descent at depth 4') && h.indexOf('id="fellClose"') < h.indexOf('<hr>'), 'close', 'a fall in the Deep does not say how close the foe came');
+    Bd.closeCall = () => null; asked.length = 0; const n = end([]);
+    want(!n.includes('fellClose') && asked.length === 0, 'close none', 'a foe with nothing left asked its blows');
+    globalThis.Blows = g0; }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id
