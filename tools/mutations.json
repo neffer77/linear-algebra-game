@@ -1,58 +1,100 @@
 {
- "change": "The mix of every workshop: a first-try run, and STEADY HAND at five",
+ "change": "A sphinx at the roadside: a riddle turned round for a ware",
  "mutations": [
   {
-   "name": "mp run no count",
-   "find": "      this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
-   "replace": "      this.run=this.firstTry ? this.run : 0; this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
+   "name": "sx at the forger",
+   "find": "  AT: 1, EVERY: 5,\n  played: 0, cur: null, open: false",
+   "replace": "  AT: 2, EVERY: 5,\n  played: 0, cur: null, open: false",
    "run": "verify"
   },
   {
-   "name": "mp best not kept",
-   "find": "this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
-   "replace": "this.best=this.run;\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
+   "name": "sx met twice",
+   "find": "    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;\n    const f=this.find(B); if(!f) return null;\n    return { at: wins, key: f.key, row: f.row, id: this.ware() };",
+   "replace": "    if(!(wins>0 && wins%this.EVERY===this.AT)) return null;\n    const f=this.find(B); if(!f) return null;\n    return { at: wins, key: f.key, row: f.row, id: this.ware() };",
    "run": "verify"
   },
   {
-   "name": "mp miss keeps run",
-   "find": "Celebrate.banner('STEADY HAND', this.run+' in a row solved on the first try','var(--gold)',()=>Sfx.milestone());\n    } else if(P.misses>m0) this.run=0;",
-   "replace": "Celebrate.banner('STEADY HAND', this.run+' in a row solved on the first try','var(--gold)',()=>Sfx.milestone());\n    }",
+   "name": "sx fight topic not first",
+   "find": "      const w=WORKSHOP_FOR[key], row=w && MixPick.LIST.find(r=>r[1]===w.mod);",
+   "replace": "      const w=WORKSHOP_FOR[key], row=w && key!==k && MixPick.LIST.find(r=>r[1]===w.mod);",
    "run": "verify"
   },
   {
-   "name": "mp skip keeps run",
-   "find": "  skip(){ this.run=0; this.next(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.matched;",
-   "replace": "  skip(){ this.next(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.matched;",
+   "name": "sx most ware",
+   "find": "  ware(){ const it=(Game.s && Game.s.items) || {}; return Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0]; },",
+   "replace": "  ware(){ const it=(Game.s && Game.s.items) || {}; return Peddler.KINDS.slice().sort((a,b)=>(it[b]||0)-(it[a]||0))[0]; },",
    "run": "verify"
   },
   {
-   "name": "mp skip button old",
-   "find": "onclick=\"MixPick.skip()\"",
-   "replace": "onclick=\"MixPick.next()\"",
+   "name": "sx gift on a miss",
+   "find": "      if(this.first){ const g=Game.s; g.items=g.items||{}; g.items[d.id]",
+   "replace": "      if(true){ const g=Game.s; g.items=g.items||{}; g.items[d.id]",
    "run": "verify"
   },
   {
-   "name": "mp no hand at five",
-   "find": "else if(this.run===5||this.run===10||this.run===20)\n        Celebrate.banner('STEADY HAND'",
-   "replace": "else if(this.run===10||this.run===20)\n        Celebrate.banner('STEADY HAND'",
+   "name": "sx no save",
+   "find": "g.items[d.id]=(g.items[d.id]||0)+1; Sfx.coin(0); Haptic.hit(); Game.save(); }",
+   "replace": "g.items[d.id]=(g.items[d.id]||0)+1; Sfx.coin(0); Haptic.hit(); }",
    "run": "verify"
   },
   {
-   "name": "mp no best shown",
-   "find": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
-   "replace": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${false ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
+   "name": "sx picks before heard",
+   "find": "    const d=this.cur; if(!d || !this.open || this.done) return;\n    const P=this.mod(), m0=P.misses;\n    MixSlip.quiet(MixPick",
+   "replace": "    const d=this.cur; if(!d || this.done) return;\n    const P=this.mod(), m0=P.misses;\n    MixSlip.quiet(MixPick",
    "run": "verify"
   },
   {
-   "name": "mp run line always",
-   "find": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
-   "replace": "  runLine(){ return true ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
+   "name": "sx heard twice",
+   "find": "    const d=this.cur; if(!d || this.open) return;\n    this.open=true; this.played=d.at;   // the riddle is heard",
+   "replace": "    const d=this.cur; if(!d) return;\n    this.open=true; this.played=d.at;   // the riddle is heard",
    "run": "verify"
   },
   {
-   "name": "mp skip no warning",
-   "find": "const end=this.run ? `, ending your run of ${this.run}` : '';\n      out+=B.h+`<button class=\"btn sm ghost\" id=\"mxSkip\"",
-   "replace": "const end=false ? `, ending your run of ${this.run}` : '';\n      out+=B.h+`<button class=\"btn sm ghost\" id=\"mxSkip\"",
+   "name": "sx played kept",
+   "find": "    this.open=true; this.played=d.at;   // the riddle is heard",
+   "replace": "    this.open=true;   // the riddle is heard",
+   "run": "verify"
+  },
+  {
+   "name": "sx host redrawn",
+   "find": "    MixSlip.quiet(MixPick.refs()[d.row[1]], ()=>P.choose(i));",
+   "replace": "    P.choose(i);",
+   "run": "verify"
+  },
+  {
+   "name": "sx old working",
+   "find": "if(go) go.remove();\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.matched;",
+   "replace": "if(go) go.remove();\n    const P=this.mod(); P.newRound();\n    this.base=P.matched;",
+   "run": "verify"
+  },
+  {
+   "name": "sx here is kept",
+   "find": "    const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>'), it=ITEMS[d.id];",
+   "replace": "    const read=B.read, it=ITEMS[d.id];",
+   "run": "verify"
+  },
+  {
+   "name": "sx soon off by one",
+   "find": "    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';\n    return `<div class=\"small\" id=\"sphinxSoon\"",
+   "replace": "    if(!counted || Sitting.wins%this.EVERY!==this.AT || !this.find(B)) return '';\n    return `<div class=\"small\" id=\"sphinxSoon\"",
+   "run": "verify"
+  },
+  {
+   "name": "sx soon without riddle",
+   "find": "    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';\n    return `<div class=\"small\" id=\"sphinxSoon\"",
+   "replace": "    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT) return '';\n    return `<div class=\"small\" id=\"sphinxSoon\"",
+   "run": "verify"
+  },
+  {
+   "name": "sx unwired",
+   "find": "    const sx=counted && Sphinx.meet(Sitting.wins, this);",
+   "replace": "    const sx=false && Sphinx.meet(Sitting.wins, this);",
+   "run": "verify"
+  },
+  {
+   "name": "mp view prefix fixed",
+   "find": "  body(){ return this.view(this.LIST[this.cur][0], 'mx-', 'MixPick.pick'); },\n  view(name, pre, call){\n    const h=this.refs()[name].html().replace(/ id=\"([^\"]+)\"/g,` id=\"${pre}$1\"`).replace(/url\\(#/g,`url(#${pre}`)",
+   "replace": "  body(){ return this.view(this.LIST[this.cur][0], 'mx-', 'MixPick.pick'); },\n  view(name, pre, call){\n    const h=this.refs()[name].html().replace(/ id=\"([^\"]+)\"/g,` id=\"mx-$1\"`).replace(/url\\(#/g,`url(#${pre}`)",
    "run": "verify"
   }
  ]
