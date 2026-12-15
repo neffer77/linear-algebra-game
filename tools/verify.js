@@ -10033,6 +10033,12 @@ const arenaBoonNotes = (() => {
       Q.taught = { b: { from: .7, to: .4 } }; want(Q.runDrillHtml(['a']).includes('· Beta</button>'), 'lost one', Q.runDrillHtml(['a']));
       Q.taught = { c: { from: .3, to: .5 } }; want(Q.runLost().length === 0 && Q.runDrillHtml([]) === '', 'lost none', 'a run that lost nothing offers a drill');
       Q.taught = undefined; want(Q.runLost().length === 0, 'lost no run', 'a run with no record lost something');
+      // the way back in names the wave to beat, from the best as it stands
+      { const G = { s: { arenaBest: 7 } }, W = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')(G, Bt, {});
+        want(W.againTag() === ' · 🏅 clear wave 8 for a new best', 'again tag', W.againTag());
+        G.s.arenaBest = 0; want(W.againTag() === '', 'again none', 'a first run names a best to beat');
+        G.s = undefined; want(W.againTag() === '', 'again no save', 'no save names a best');
+        want(As.includes('<button class="btn gold" id="arenaAgain" onclick="Arena.start()">↻ Enter again${this.againTag()}</button>'), 'again on button', 'the way back in does not name the wave to beat'); }
       want(As.includes('      ${this.drillHtml(fell)}\n      ${this.runDrillHtml(fell)}\n') && As.split('runDrillHtml(').length === 3, 'lost on end card', 'the end card does not offer what the run lost');
       want(html.includes("    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }\n"), 'lost pool', 'the Training Grounds do not drill what the run lost');
       { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }

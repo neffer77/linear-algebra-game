@@ -21936,7 +21936,7 @@ const Arena = {
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         \${FellRule.html(fell[0])}
       </div>
-      <button class="btn gold" onclick="Arena.start()">↻ Enter again</button>
+      <button class="btn gold" id="arenaAgain" onclick="Arena.start()">↻ Enter again\${this.againTag()}</button>
       \${this.drillHtml(fell)}
       \${this.runDrillHtml(fell)}
       <button class="btn" onclick="UI.go('s-shop')">🏪 Spend it at the Smithy</button>
@@ -21955,6 +21955,10 @@ const Arena = {
     const t=this.taught||{}, pc=x=>Math.round(x*100);
     return Object.keys(t).filter(k=>TOPIC_LABEL[k] && pc(t[k].to)<pc(t[k].from)).sort((a,b)=>(t[a].to-t[a].from)-(t[b].to-t[b].from));
   },
+  /* The way back in names the wave to beat. The verdict above says the best,
+     and the button under it went in again without a word of what a new run
+     is chasing. It now says so, from the best as it stands after this run. */
+  againTag(){ const b=(Game.s && Game.s.arenaBest)||0; return b>0 ? \` · 🏅 clear wave \${b+1} for a new best\` : ''; },
   runDrillHtml(fell){
     const ks=this.runLost(), f=new Set((fell||[]).filter(k=>TOPIC_LABEL[k]));
     if(!ks.length || ks.every(k=>f.has(k))) return '';
