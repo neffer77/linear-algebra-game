@@ -16,6 +16,7 @@
  * Four pairs of boons add a bonus once a run; Momentum and Leech make Bloodtide.
  * The next wave can be taken down the weakest topic for half again the gold.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
+ * 📖 Lore opens each wave on the weakest topic, and the first right answer on it strikes double.
  */
 'use strict';
 
@@ -190,6 +191,23 @@ module.exports = {
     t.ok('taking it says so in its place', road.taken && road.taken.text === `🧭 Wave ${road.w} keeps to ${road.label}: two riddles in three, for half again the gold` && !road.button, JSON.stringify(road));
     t.ok('the wave keeps to that topic', road.keys.length === 4 && road.keys.every(k => k === road.weak), JSON.stringify(road.keys));
     t.ok('and pays half again the gold, said on its card', road.paid === 0 && road.line && road.line.text === '🧭 The hard road paid half again the gold' && road.left === null, JSON.stringify(road));
+
+    // Lore: each wave opens on the weakest topic, and the first right answer on it strikes double
+    const lore = await t.ev(() => {
+      const odds = R.chance, bump = Bounty.bump; R.chance = () => false; Bounty.bump = () => {};
+      const ks = Object.keys(TOPIC_LABEL).filter(k => k !== 'dot' && GEN[k]).slice(0, 1), weak = ks[0];
+      Game.s.topicStats[weak] = { c: 0, w: 4, seen: 4 }; const r = Mastery.rec(weak); r.m = 0.1; r.seen = 4; r.c = 0; r.w = 4;
+      Game.s.topicStats.dot = Game.s.topicStats.dot || { c: 4, w: 0, seen: 4 }; Game.s.topicStats.dot.seen = Math.max(4, Game.s.topicStats.dot.seen || 0);
+      Arena.start(); Arena.realm.pool = ['dot', weak]; BOONS.find(b => b.nm === 'Lore').go(); Arena.pending = null; Arena.nextWave();
+      const out = { weak, key: Battle.cur.key, live: !!(Battle.lore && Battle.lore.live), held: Arena.mods.lore, bonus: ArenaBoon.loreBonus({ cur: { key: weak }, lore: { key: weak, live: true } }) };
+      R.chance = odds; Bounty.bump = bump;
+      return out;
+    });
+    t.ok('with Lore held, a wave opens on the weakest topic', lore.held === true && lore.key === lore.weak && lore.live && lore.bonus === 2, JSON.stringify(lore));
+    await right(t, 50, 100);
+    const loreAfter = await t.ev(() => ({ lore: Battle.lore, keyNow: Battle.cur && Battle.cur.key }));
+    t.ok('and the first right answer on it spends the double strike', loreAfter.lore && loreAfter.lore.live === false && loreAfter.lore.said === true, JSON.stringify(loreAfter));
+    await t.ev(() => { Arena.mods.lore = false; Battle.lore = null; });
 
     // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out
     const stake = await t.ev(() => {

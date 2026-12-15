@@ -9733,8 +9733,8 @@ const arenaBoonNotes = (() => {
   const K = new Function('Game', 'Arena', 'R', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar, Rk);
   const { BOONS, ArenaBoon } = K;
   const mo = BOONS.filter(b => b.nm === 'Momentum'), le = BOONS.filter(b => b.nm === 'Leech');
-  want(mo.length === 1 && le.length === 1 && BOONS.length === 13, 'listed', BOONS.map(b => b.nm).join());
-  want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).length === 1, 'once', 'only Momentum is taken once');
+  want(mo.length === 1 && le.length === 1 && BOONS.length === 14, 'listed', BOONS.map(b => b.nm).join());
+  want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).map(b => b.nm).join() === 'Momentum,Lore', 'once', 'only Momentum and Lore are taken once');
   want(mo[0].ic === '🌊' && le[0].ic === '🦇' && le[0].ds === 'each right answer heals 3% of your maximum health' && mo[0].ds === 'your streak carries from wave to wave instead of starting over', 'said', mo[0].ds + ' / ' + le[0].ds);
   want(new Set(BOONS.map(b => b.ic)).size === BOONS.length && new Set(BOONS.map(b => b.nm)).size === BOONS.length, 'unique', 'two boons share an icon or a name');
   want(ArenaBoon.LEECH === .03, 'rate', String(ArenaBoon.LEECH));
@@ -9765,8 +9765,8 @@ const arenaBoonNotes = (() => {
   Ar.mods = null; want(ArenaBoon.carry('arena') === 0, 'carry no run', 'carried with no run');
   Ar.mods = { keep: true }; Ar.carry = undefined; want(ArenaBoon.carry('arena') === 0, 'carry none yet', String(ArenaBoon.carry('arena')));
   // the draft offers all but a once-only boon already held
-  want(ArenaBoon.offer([]).length === 13 && ArenaBoon.offer(undefined).length === 13, 'offer fresh', 'a fresh run is not offered every boon');
-  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 12 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
+  want(ArenaBoon.offer([]).length === 14 && ArenaBoon.offer(undefined).length === 14, 'offer fresh', 'a fresh run is not offered every boon');
+  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 13 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
   // the boons held, named in the order first taken, a repeat counted
   want(ArenaBoon.held([], 3) === '' && ArenaBoon.held(undefined, 3) === '' && ArenaBoon.held(['Nonesuch'], 3) === '', 'held none', 'a run with no boons names some');
   want(ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone ×2, 🔥 Fury</div>', 'held two', ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0));
@@ -9978,6 +9978,28 @@ const arenaBoonNotes = (() => {
       Bt.learned = null; want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === '[]', 'slip rule none', JSON.stringify(got));
       want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
       want(As.split('slipRule()').length === 3, 'slip rule once', 'the rule is folded more than once'); }
+    // Lore: a wave opens on the weakest topic met, and the first right answer on it strikes double
+    { const lore = BOONS.find(b => b.nm === 'Lore'), keep = Ar.mods, kt = Ar.roadTopic; let top = 'b';
+      Ar.mods = { lore: false }; Ar.roadTopic = () => top;
+      want(lore && lore.ic === '📖' && lore.once === true && lore.ds === 'each wave opens on your weakest topic, and the first right answer on it strikes double' && ArenaBoon.LORE === 2, 'lore listed', JSON.stringify(lore));
+      lore.go(); want(Ar.mods.lore === true, 'lore held', JSON.stringify(Ar.mods));
+      const B = { mode: 'arena', lore: null };
+      want(ArenaBoon.loreKey(B, 'a') === 'b' && B.lore.key === 'b' && B.lore.live === true, 'lore opens', JSON.stringify(B));
+      want(ArenaBoon.loreKey(B, 'a') === 'a' && B.lore.key === 'b', 'lore first only', 'every riddle sent to the weakest topic');
+      B.cur = { key: 'a' }; want(ArenaBoon.loreBonus(B) === 1 && B.lore.live === true, 'lore other topic', 'a right answer on another topic struck double');
+      B.cur = { key: 'b' }; want(ArenaBoon.loreBonus(B) === 2 && B.lore.live === false && ArenaBoon.loreBonus(B) === 1, 'lore double once', 'the first right answer on it did not strike double, once');
+      want(ArenaBoon.loreBonus({ cur: { key: 'b' } }) === 1 && ArenaBoon.loreBonus(null) === 1 && ArenaBoon.loreBonus({ lore: { key: 'b', live: true } }) === 1, 'lore none', 'struck double with no Lore');
+      want(ArenaBoon.loreKey({ mode: 'campaign', lore: null }, 'a') === 'a' && ArenaBoon.loreKey({ mode: 'arena', lore: null, old: { key: 'a' } }, 'a') === 'a' && ArenaBoon.loreKey(null, 'a') === 'a', 'lore arena only', 'Lore reached past a fresh Arena riddle');
+      top = null; const N = { mode: 'arena', lore: null }; want(ArenaBoon.loreKey(N, 'a') === 'a' && N.lore === null, 'lore no topic', 'Lore with no weakest topic');
+      Ar.mods.lore = false; top = 'b'; want(ArenaBoon.loreKey({ mode: 'arena', lore: null }, 'a') === 'a', 'lore not held', 'Lore opened a wave without the boon');
+      Ar.mods = null; want(ArenaBoon.loreKey({ mode: 'arena', lore: null }, 'a') === 'a', 'lore no run', 'Lore with no run');
+      Ar.mods = keep; Ar.roadTopic = kt;
+      want(!ArenaBoon.gildable || !BOONS.filter(b => b.nm === 'Lore').some(b => ArenaBoon.gildable(b)), 'lore not gilded', 'a once-only boon gilded');
+      want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n"), 'lore wired', 'the wave does not open on the weakest topic');
+      want(html.includes('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this)') && html.split('ArenaBoon.loreBonus(').length === 2 && html.split('ArenaBoon.loreKey(').length === 2, 'lore strikes', 'the strike does not weigh Lore, or weighs it twice');
+      want(html.includes("    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet\n    this.lore=null;   // and Lore has not yet opened this wave\n"), 'lore fresh wave', 'Lore does not open each wave afresh');
+      want(html.includes("      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true); }\n"), 'lore said', 'the double strike is not said');
+      want(html.includes('keep:false, leech:0, lore:false};'), 'lore fresh run', 'Lore outlives its run'); }
     // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
     { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
       const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
@@ -10025,7 +10047,7 @@ const arenaBoonNotes = (() => {
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
-  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
+  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
   want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
   want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
@@ -46139,7 +46161,7 @@ const knowEliteNotes = (() => {
     want(E.knowLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.knowLine(fight(0, o)));
   // wired into the fight: the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'sharp wired', 'a right answer on a solid topic does not land half again as hard, or is weighed before the answer is recorded');
   const bit = html.indexOf("      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard\n      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'bite wired', 'its blow at a miss on a solid topic does not land half again as hard, or before a second wind can hold it');
@@ -46219,7 +46241,7 @@ const cornerEliteNotes = (() => {
     want(E.cornerLine(fight(0, 300, o)) === line(t), 'card ' + JSON.stringify(o), E.cornerLine(fight(0, 300, o)));
   // wired into the fight: armed as the answer is recorded, the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'corner wired', 'a right answer while it is cornered does not land double, or is weighed before it is armed');
   const bit = html.indexOf("      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'gore wired', 'its blow at a miss while cornered does not land double, or before a second wind can hold it');
@@ -46294,7 +46316,7 @@ const drowsyEliteNotes = (() => {
     want(E.dozeLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.dozeLine(fight(o)));
   // wired into the fight: armed as the answer is recorded, the strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n    Elite.dozeArm(this);   // and whether a drowsy elite still slept\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'doze wired', 'a right answer while it sleeps does not land half again as hard, or is weighed before it is armed');
   const noted = html.indexOf("    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is\n    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss\n");
   want(noted > hit, 'noted', 'the fight does not count a right answer it slept through after it');
@@ -47384,7 +47406,7 @@ const reachNotes = (() => {
   // wired into the fight
   want(html.includes("    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n"), 'reset', 'a fight starts with reaches carried over');
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
-  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\) \* Elite\.green\(this\) \* Elite\.wary\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
+  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* ArenaBoon\.loreBonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\) \* Elite\.green\(this\) \* Elite\.wary\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
   want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n          ${Elite.dustLine(this)}\n          ${Elite.flitLine(this)}\n          ${Elite.hoardLine(this)}\n          ${Elite.omenLine(this)}\n          ${Elite.mockLine(this)}\n          ${Elite.prideLine(this)}\n          ${Elite.wearyLine(this)}\n          ${Elite.greenLine(this)}\n          ${Elite.waryLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');

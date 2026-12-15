@@ -16883,6 +16883,7 @@ const Battle = {
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
     this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
     this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet
+    this.lore=null;   // and Lore has not yet opened this wave
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -17162,6 +17163,7 @@ const Battle = {
       this.old=OldRiddle.roll(this);
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
       key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three
+      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic
       key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
@@ -17647,13 +17649,14 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
       this.rage=false;
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
+      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×2', '#9ecbff', true); }
       Flourish.spend(this);   // a flourish lands once
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
@@ -21321,7 +21324,9 @@ const BOONS = [
   {ic:'🦇', nm:'Leech',      ds:'each right answer heals 3% of your maximum health',
    go(){ Arena.mods.leech += ArenaBoon.LEECH; }},
   {ic:'💎', nm:'Glass Edge', ds:'+50% weapon damage, but −20% maximum health',
-   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }}
+   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }},
+  {ic:'📖', nm:'Lore',       ds:'each wave opens on your weakest topic, and the first right answer on it strikes double', once:true,
+   go(){ Arena.mods.lore = true; }}
 ];
 
 /* Boons that change how a run plays. The ten boons each moved a number, and
@@ -21334,6 +21339,24 @@ const BOONS = [
    the run only; nothing new is saved. */
 const ArenaBoon = {
   LEECH:.03,
+  /* Lore. A boon that sends the run to the topic it needs: with Lore held,
+     each wave's opening riddle comes from the weakest topic met in the
+     realm, the one the hard road would take, and the first right answer on
+     that topic in the wave strikes double. Kept on the fight for the wave
+     only; nothing is saved. */
+  LORE:2,
+  loreKey(B, key){
+    if(!B || B.mode!=='arena' || B.old || B.lore || typeof Arena==='undefined' || !Arena.mods || !Arena.mods.lore) return key;
+    const k=Arena.roadTopic();
+    if(!k) return key;
+    B.lore={key:k, live:true};
+    return k;
+  },
+  loreBonus(B){
+    if(!B || !B.lore || !B.lore.live || !B.cur || B.cur.key!==B.lore.key) return 1;
+    B.lore.live=false;
+    return this.LORE;
+  },
   // what a right answer heals with Leech held: a share of maximum health, at least 1, never past full
   heal(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
@@ -21466,7 +21489,7 @@ const Arena = {
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
-    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
+    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false};
     this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
