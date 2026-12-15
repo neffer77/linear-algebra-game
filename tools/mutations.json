@@ -1,58 +1,22 @@
 {
-  "change": "The Arena end card says what the boons did",
+  "change": "Momentum names the streak it would carry",
   "mutations": [
     {
-      "name": "ledger no lore",
-      "find": "    B.lore.live=false;\n    this.tally('lore', 1);\n",
-      "replace": "    B.lore.live=false;\n",
+      "name": "mo any streak",
+      "find": "return c>=2 ? `🌊 your streak",
+      "replace": "return c>=1 ? `🌊 your streak",
       "run": "verify"
     },
     {
-      "name": "ledger leech asked",
-      "find": "if(got>0){ Game.s.hp+=got; this.tally('leech', got); }",
-      "replace": "if(got>0) Game.s.hp+=got; this.tally('leech', n);",
+      "name": "mo same wave",
+      "find": "would carry into wave ${(Arena.wave||0)+1}`",
+      "replace": "would carry into wave ${(Arena.wave||0)}`",
       "run": "verify"
     },
     {
-      "name": "ledger no tuition",
-      "find": "    this.tally('tuition', n);\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "ledger zero kept",
-      "find": "if(typeof Arena==='undefined' || !(n>0)) return;",
-      "replace": "if(typeof Arena==='undefined') return;",
-      "run": "verify"
-    },
-    {
-      "name": "ledger overwrites",
-      "find": "L[k]=(L[k]||0)+n;",
-      "replace": "L[k]=n;",
-      "run": "verify"
-    },
-    {
-      "name": "ledger once wrong",
-      "find": "L.lore===1?'once':L.lore+' times'",
-      "replace": "L.lore+' times'",
-      "run": "verify"
-    },
-    {
-      "name": "ledger not fresh",
-      "find": "this.taught={}; this.ledger={};",
-      "replace": "this.taught={};",
-      "run": "verify"
-    },
-    {
-      "name": "ledger off card",
-      "find": "        ${ArenaBoon.ledgerHtml(this.ledger)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "ledger no guard",
-      "find": "  ledgerHtml(L){\n    if(!L) return '';\n",
-      "replace": "  ledgerHtml(L){\n",
+      "name": "mo wrong boon",
+      "find": "if(b.nm==='Momentum'){ const c",
+      "replace": "if(b.nm==='Fury'){ const c",
       "run": "verify"
     }
   ]
