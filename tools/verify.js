@@ -5983,12 +5983,15 @@ const practiseFirstNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('practise first', key, msg); };
   const a = html.indexOf('\n  practiseFirst(nx){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
   want(!!src, 'found', 'the map has no choice of what to practise');
-  const run = (stats, eff, pool) => {
+  // By default the next realm is the second, after one whose topics are x and y.
+  const run = (stats, eff, pool, realms) => {
+    const REALMS = realms || [{ pool: ['x', 'y'] }, { pool: pool || [] }];
+    const ri = realms ? realms.findIndex(r => r.pool === pool) : 1;
     const Game = { s: { topicStats: stats } };
     const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D', x: 'X', y: 'Y' };
     const Mastery = { eff: k => eff[k], weakest: n => Object.keys(stats).filter(k => stats[k].seen > 0).sort((p, q) => eff[p] - eff[q]).slice(0, n) };
-    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery);
-    return U.practiseFirst(pool ? { r: { pool }, f: { nm: 'Foe' } } : null);
+    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'REALMS', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery, REALMS);
+    return U.practiseFirst(pool ? { r: REALMS[ri], ri, f: { nm: 'Foe' } } : null);
   };
   const seen = n => ({ seen: n });
   // a shaky topic of the next realm wins over a weaker one elsewhere
@@ -6002,6 +6005,14 @@ const practiseFirstNotes = (() => {
   // a topic never met is not weak, nor a key with no name
   want(run({ a: seen(0), x: seen(5) }, { a: 0, x: 0.3 }, ['a']) === 'x', 'unseen', 'an unmet topic of the realm is offered as weak');
   want(run({ x: seen(5) }, { x: 0.3, y: 0 }, ['y']) === 'x', 'missing', 'a topic with no record is offered');
+  // a topic met only in a realm still ahead is not offered under this one
+  const ahead2 = ['c', 'd'], here = ['a', 'b'];
+  want(run({ a: seen(3), b: seen(3), c: seen(4) }, { a: 0.7, b: 0.9, c: 0.05 }, here, [{ pool: here }, { pool: ahead2 }]) === 'a', 'not ahead', 'a weak topic from a realm still ahead is offered under this one');
+  want(run({ a: seen(3), c: seen(4) }, { a: 0.3, c: 0.05 }, here, [{ pool: here }, { pool: ahead2 }]) === 'a', 'not ahead shaky', 'a weaker topic from a realm ahead beats a shaky one of this realm');
+  // the realms behind still count
+  want(run({ a: seen(3), c: seen(4) }, { a: 0.1, c: 0.9 }, ahead2, [{ pool: here }, { pool: ahead2 }]) === 'a', 'behind', 'a weak topic of a realm already crossed is not offered');
+  // none met in reach: nothing offered
+  want(run({ c: seen(4) }, { c: 0.1 }, here, [{ pool: here }, { pool: ahead2 }]) === undefined, 'none', 'a topic met only ahead is offered when nothing in reach is');
   // no next foe (campaign won): the weakest anywhere
   want(run({ a: seen(3), x: seen(5) }, { a: 0.5, x: 0.1 }, null) === 'x', 'won', 'with no next foe the weakest topic is not offered');
   // the chip names the foe only when its topic is the realm's
@@ -44300,7 +44311,7 @@ console.log(`  rekindled                 ${pad(rekindleNotes.toLocaleString(), 1
 console.log(`  yard sign                 ${pad(trainSignNotes.toLocaleString(), 10)}  (the Training Grounds say what pays there, at the purse's own figure, on the sign and on the fading button alone)`);
 console.log(`  back to the rule          ${pad(lessonAgainNotes.toLocaleString(), 10)}  (a topic met before and slipped to the bottom rung is tagged "back to the rule", as its card is headed; a topic never met is a first meeting; every rung and its dots read right)`);
 console.log(`  daily purse               ${pad(dailyPurseNotes.toLocaleString(), 10)}  (the day's first daily run pays a coin for every 20 points, later runs nothing, read from the day's own count of runs; said on the result and promised on the map until taken)`);
-console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest anywhere, and names the foe that asks it)`);
+console.log(`  practise first            ${pad(practiseFirstNotes.toLocaleString(), 10)}  (the map's practise chip offers the next realm's shakiest met topic below steady before the weakest of the realms reached, never one only a realm ahead asks, and names the foe that asks it)`);
 console.log(`  drill what slipped        ${pad(drillFellNotes.toLocaleString(), 10)}  (a fall offers a drill of the topics the fight knocked down, biggest fall first, only those the card shows falling, and only when one did)`);
 console.log(`  drill summary             ${pad(drillSummaryNotes.toLocaleString(), 10)}  (leaving a drill says how many were right and the topic that moved most, up in green or down in red, as the fight's card counts a move; said once, and nothing when nothing was answered)`);
 console.log(`  close call                ${pad(closeCallNotes.toLocaleString(), 10)}  (a fall says what the foe had left, with its bar; a quarter or less is called so close, in gold, and a foe with nothing left is never said to be standing)`);

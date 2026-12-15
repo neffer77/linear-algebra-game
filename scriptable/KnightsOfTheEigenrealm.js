@@ -25229,14 +25229,20 @@ const UI = {
    * renumber all of it. */
   /* Which topic the map's practise chip offers. The shakiest topic the next
      foe's realm draws its riddles from, when one of them is below steady;
-     otherwise the shakiest topic of all. Only topics already met count, so a
-     realm's unseen topics are never offered as weak. */
+     otherwise the shakiest topic of the realms reached so far. Only topics
+     already met count, so a realm's unseen topics are never offered as weak;
+     and a topic met only ahead of the campaign, in the Deep or a drill, is not
+     offered under a realm that never asks it (the chip under the Vale of
+     Vectors once offered Cramer's rule). With the campaign won, or not begun,
+     the shakiest topic of all, as before. */
   practiseFirst(nx){
     const g=Game.s;
     if(nx){
-      const ahead=nx.r.pool.filter(k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0)
-        .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      const met=k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0;
+      const shakiest=keys=>keys.filter(met).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      const ahead=shakiest(nx.r.pool);
       if(ahead && Mastery.eff(ahead)<0.6) return ahead;
+      return shakiest([...new Set(REALMS.slice(0, nx.ri+1).flatMap(r=>r.pool))]);
     }
     return Mastery.weakest(1)[0];
   },

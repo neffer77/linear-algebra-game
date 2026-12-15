@@ -4873,6 +4873,11 @@ counts no turn of its wind-up. And the line under the foe names the big
 multipliers a knight chose beside the pace, so a slow Perfect Strike reads
 "Measured pace · Perfect ×3", not "Measured strike ×1.0".
 
+The map's practise chip offers only topics from the realms reached so far. A
+topic met ahead of the campaign, in the Deep or a drill, is no longer offered
+under a realm that never asks it, as Cramer's rule once was under the Vale of
+Vectors.
+
 ---
 
 ## Project layout
