@@ -7759,12 +7759,26 @@ const Celebrate = {
     if(!item){ this.showing=false; return; }
     this.showing=true;
     const el=document.getElementById('bigBanner');
+    el.style.top=Celebrate.over();   // in a fight, over the arena rather than the riddle
     el.innerHTML=\`<div class="bnr" style="--bc:\${item.colour||'var(--gold)'}">
         <div class="bt">\${item.text}</div>\${item.sub?\`<div class="bs">\${item.sub}</div>\`:''}</div>\`;
     el.classList.add('on');
     if(item.sound) item.sound();
     const hold = (Prefs.d.motion ? 950 : 620) / (this.q.length?1.6:1);   // catch up when stacked
     setTimeout(()=>{ el.classList.remove('on'); setTimeout(()=>this._next(), 180); }, hold);
+  },
+  /* Where a banner sits. A streak or Perfect Strike banner at a third of the
+     way down the screen sat over the riddle and its graph, the one thing a
+     knight is reading. In a fight it sits on the middle of the arena instead,
+     held a little inside the screen if the arena is scrolled half out of
+     view; anywhere else, where the stylesheet puts it. */
+  over(){
+    const scr=document.getElementById('s-battle'), sc=document.getElementById('sceneWrap');
+    if(!scr || !scr.classList.contains('on') || !sc) return '';
+    const r=sc.getBoundingClientRect();
+    if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';
+    const mid=r.top+r.height/2-28;   // the banner's own height, about half of it, above the middle
+    return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';
   }
 };
 
@@ -8875,7 +8889,8 @@ const Anim = {
       cx.globalAlpha=clamp(f.life,0,1);
       cx.font=\`bold \${f.big?40:30}px "Trebuchet MS",sans-serif\`;
       cx.textAlign='center'; cx.lineWidth=6; cx.strokeStyle='rgba(0,0,0,.7)';
-      cx.strokeText(f.txt,f.x,f.y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,f.y);
+      const y=Math.max(f.y, f.big?38:29);   // a callout near the top stops at the edge and fades there, never cut off above it
+      cx.strokeText(f.txt,f.x,y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,y);
     });
     cx.globalAlpha=1;
     cx.restore();

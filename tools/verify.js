@@ -51983,6 +51983,46 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Celebration banners stay off the riddle. A streak or Perfect Strike banner
+   sat a third of the way down the screen, over the riddle and its graph, and a
+   callout near the top of the arena rose until it was cut off. Here a banner
+   in a fight sits on the arena's middle, wherever the arena is scrolled to and
+   at any screen height, held inside the screen; anywhere else it keeps the
+   stylesheet's place; and a callout never draws above the arena's top edge. */
+const bannerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('banners', key, msg); };
+  const a = script.indexOf('const Celebrate = {'), b = script.indexOf('\n};\n', a) + 4;
+  const make = (on, rect, ih) => {
+    const document = { getElementById: id => id === 's-battle' ? { classList: { contains: c => c === 'on' && on } }
+      : id === 'sceneWrap' ? (rect ? { getBoundingClientRect: () => rect } : null) : null };
+    return new Function('document', 'window', 'clamp', 'Prefs', script.slice(a, b) + 'return Celebrate;')(
+      document, { innerHeight: ih }, (v, lo, hi) => Math.max(lo, Math.min(hi, v)), { d: { motion: true } });
+  };
+  for (const ih of [480, 568, 667, 740, 844, 932]) for (let top = -300; top <= ih; top += 37) for (const h of [160, 200, 240]) {
+    const r = { top, height: h, bottom: top + h }, t = make(true, r, ih).over();
+    if (r.bottom <= 0 || r.top >= ih) { W(t === '', 'off ' + top, `an arena scrolled out of view at ${top} still places the banner at ${t}`); continue; }
+    const px = parseInt(t, 10);
+    W(/^-?\d+px$/.test(t), 'px', `the banner's place "${t}" is not in pixels`);
+    W(px >= 8 && px <= Math.max(8, ih - 120), 'inside ' + ih, `on a ${ih}px screen with the arena at ${top}, the banner sits at ${px}px, off the screen`);
+    const want = Math.round(Math.max(8, Math.min(Math.max(8, ih - 120), top + h / 2 - 28)));
+    W(px === want, 'middle', `with the arena at ${top}..${top + h}, the banner sits at ${px}px, not its middle`);
+    W(px + 28 >= Math.max(top, 0) - 1 || px === 8 || px === Math.max(8, ih - 120), 'on arena', `with the arena from ${top}, the banner at ${px}px sits above it`);
+  }
+  W(make(false, { top: 100, height: 200, bottom: 300 }, 700).over() === '', 'elsewhere', 'a banner off the battle screen is moved from the stylesheet\'s place');
+  W(make(true, null, 700).over() === '', 'no arena', 'a battle screen with no arena breaks the banner');
+  W(make(true, { top: 0, height: 0, bottom: 0 }, 700).over() === '', 'hidden', 'a hidden arena still places the banner');
+  W(script.includes("el.style.top=Celebrate.over();"), 'used', 'a banner does not ask where it sits');
+  W(/#bigBanner\{position:fixed;left:0;right:0;top:34%;/.test(html), 'css', 'the stylesheet no longer gives a banner its place off the battle screen');
+  const fsrc = script.slice(script.indexOf('    Anim.floats.forEach(f=>{\n      cx.globalAlpha'), script.indexOf('    cx.globalAlpha=1;\n    cx.restore();'));
+  W(fsrc.includes('const y=Math.max(f.y, f.big?38:29);') && fsrc.includes('cx.strokeText(f.txt,f.x,y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,y);'), 'edge', 'a callout near the top of the arena can still be cut off');
+  W(!/fillText\(f\.txt,f\.x,f\.y\)/.test(fsrc), 'raw y', 'a callout still draws at its raw height');
+  return { checks };
+})();
+console.log(`  banner places            ${pad(bannerNotes.checks.toLocaleString(), 10)}  (in a fight a banner sits on the arena, not the riddle, at every scroll and screen height; a callout never draws above the arena)`);
+
 /* A bracketed fraction never wraps. A narrow screen broke "(" onto one line
    and "4/5)" onto the next in a linear approximation riddle. Here every
    riddle's bracketed fractions, across every topic and level, sit inside one

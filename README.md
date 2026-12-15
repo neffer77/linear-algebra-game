@@ -4882,6 +4882,11 @@ A fraction in brackets never wraps: a narrow screen once broke "(" onto one
 line and its fraction onto the next. Every riddle's bracketed fractions are
 glued as the riddle is built, and the rest of a long riddle still wraps.
 
+Celebration banners stay off the riddle. In a fight, a streak or Perfect
+Strike banner sits on the middle of the arena, not a third of the way down
+the screen over the question and its graph, and a callout near the top of the
+arena stops at its edge rather than rising out of sight.
+
 ---
 
 ## Project layout
