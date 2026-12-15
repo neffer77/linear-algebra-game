@@ -1,76 +1,34 @@
 {
-  "change": "The Arena end card names what the run taught",
+  "change": "The Arena end card says how close the last wave came",
   "mutations": [
     {
-      "name": "taught not on clear",
-      "find": "  cleared(foe){\n    this.noteTaught();",
-      "replace": "  cleared(foe){\n   ",
-      "run": "verify"
-    },
-    {
-      "name": "taught not at end",
-      "find": "    this.active=false;\n    this.noteTaught();   // and the last wave's too\n",
-      "replace": "    this.active=false;\n",
-      "run": "verify"
-    },
-    {
-      "name": "taught last from",
-      "find": "if(t[k]) t[k].to=L[k].to; else",
-      "replace": "if(t[k]) t[k]={from:L[k].from, to:L[k].to}; else",
-      "run": "verify"
-    },
-    {
-      "name": "taught keeps first to",
-      "find": "if(t[k]) t[k].to=L[k].to; else",
-      "replace": "if(t[k]) {} else",
-      "run": "verify"
-    },
-    {
-      "name": "taught unlabelled",
-      "find": "if(!TOPIC_LABEL[k]) continue; ",
+      "name": "close off card",
+      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "taught no guard",
-      "find": "const L=Battle.learned||{}, t=this.taught=this.taught||{};",
-      "replace": "const L=Battle.learned||{}, t=this.taught;",
+      "name": "close no blows",
+      "find": "blows=close ? Blows.left(Battle) : 0;",
+      "replace": "blows=0;",
       "run": "verify"
     },
     {
-      "name": "taught unmoved",
-      "find": ".filter(k=>pc(t[k].to)!==pc(t[k].from))",
-      "replace": "",
+      "name": "close blows always",
+      "find": "blows=close ? Blows.left(Battle) : 0;",
+      "replace": "blows=Blows.left(Battle);",
       "run": "verify"
     },
     {
-      "name": "taught unsorted",
-      "find": ".sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from))",
-      "replace": "",
+      "name": "close wrong name",
+      "find": "${Battle.closeHtml(close, foe.nm, blows)}",
+      "replace": "${Battle.closeHtml(close, 'The Arena', blows)}",
       "run": "verify"
     },
     {
-      "name": "taught three",
-      "find": ".slice(0,4);\n    if(!rows.length)",
-      "replace": ".slice(0,3);\n    if(!rows.length)",
-      "run": "verify"
-    },
-    {
-      "name": "taught colour flipped",
-      "find": "t[k].to>t[k].from?'green':'red'",
-      "replace": "t[k].to>t[k].from?'red':'green'",
-      "run": "verify"
-    },
-    {
-      "name": "taught off card",
-      "find": "        ${this.taughtHtml()}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "taught not fresh",
-      "find": "this.road=null; this.taught={};",
-      "replace": "this.road=null;",
+      "name": "close below survived",
+      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>Waves survived",
+      "replace": "        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          ${Battle.closeHtml(close, foe.nm, blows)}\n          <div>Waves survived",
       "run": "verify"
     }
   ]

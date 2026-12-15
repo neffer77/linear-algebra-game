@@ -9910,7 +9910,7 @@ const arenaBoonNotes = (() => {
       { const g0 = globalThis.Blows, asked = []; globalThis.Blows = { left: B => { asked.push(B); return 2; } };
         Bt.closeCall = () => ({ hp: 30, max: 400, share: .075, near: true }); Bt.closeHtml = (c, nm, n) => (c ? `<div id="fellClose">${c.hp}/${c.max} ${nm} ${n}</div>` : '');
         E.ended({ nm: 'Foe' }); const h = bodyE.innerHTML;
-        want(h.includes('<div id="fellClose">30/400 Foe 2</div>') && asked[0] === Bt && h.indexOf('id="fellClose"') > h.indexOf('ends your run on wave') && h.indexOf('id="fellClose"') < h.indexOf('Waves survived'), 'end close', 'the end card does not say how close the last wave came');
+        want(h.includes('<div id="fellClose">30/400 Foe 2</div>') && asked[0] === Bt && h.indexOf('id="fellClose"') > h.indexOf('ends your run on wave') && h.indexOf('id="fellClose"') < h.indexOf('<hr>'), 'end close', 'the end card does not say how close the last wave came');
         Bt.closeCall = () => null; asked.length = 0; E.ended({ nm: 'Foe' });
         want(!bodyE.innerHTML.includes('fellClose') && asked.length === 0, 'end close none', 'a wave with nothing left asks its blows');
         Bt.closeHtml = () => ''; globalThis.Blows = g0; }
