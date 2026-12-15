@@ -1817,8 +1817,8 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
 
   <!-- ============ HILLWALKER WORKSHOP ============ -->
   <div class="screen" id="s-hill">
-    <div class="panel"><h2>🗺️ Hillwalker Workshop</h2><div class="sub">Stand on a hill and turn to face a heading. The slope that way is the directional derivative, ∇f · û. Find the steepest climb, the steepest drop, and the headings that stay level along the contour. Or walk a fence across the hill and find where it runs lowest.</div></div>
-    <div id="hwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a hill by hand, pick its slope or walk a fence"></div>
+    <div class="panel"><h2>🗺️ Hillwalker Workshop</h2><div class="sub">Stand on a hill and turn to face a heading. The slope that way is the directional derivative, ∇f · û. Find the steepest climb, the steepest drop, and the headings that stay level along the contour. Or walk a fence across the hill and find where it runs lowest. Or find the slip: see the slope facing a heading worked in four lines, and find the wrong line.</div></div>
+    <div id="hwTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Walk a hill by hand, pick its slope, walk a fence, or find the slip"></div>
     <div class="panel">
       <div id="dsBox"></div>
       <div id="hwSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which hill"></div>
@@ -43390,6 +43390,126 @@ const CharMatch = {
   }
 };
 
+/* ---------- Find the slip: the hillwalker workshop's fourth mode ----------
+ * A hill f(x, y) = px² + qy², a point on it, and a heading ⟨u, v⟩ of length
+ * 5, and the slope that way worked in four lines: the gradient, the heading
+ * made length 1, the dot product, and which way the hill goes. One line
+ * holds a slip a learner really makes, and every line after it follows from
+ * that slip correctly: the 2 that x² brings down dropped; the length taken
+ * as the sum of the parts; the east part of ∇f paired with the north part of
+ * û; or a slope below 0 read as a climb. Tapping a line that holds shuts it
+ * and says why it holds; finding the slip names it, puts it right and checks
+ * the true slope by five steps along û, whose rise is five times the slope
+ * plus the hill's bend. Nothing is saved, and there is no clock.
+ */
+const HillSlip = {
+  SLIPS:['noTwo','add','swap','read'],
+  RULE:'The slope of a hill facing a heading, worked in four lines: find the gradient, make the heading length 1, take the dot product, and say whether the hill climbs or drops that way. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noTwo:0, add:1, swap:2, read:3}[s]; },
+  // what the four lines hold: the gradient, the length, the slope as a fraction, and the way read
+  carry(S){
+    const {p,q,x,y,u,v}=S, s=S.slip, t=s==='noTwo' ? 1 : 2;
+    const g=[t*p*x, t*q*y], L=s==='add' ? Math.abs(u)+Math.abs(v) : 5;
+    const top=s==='swap' ? g[0]*v+g[1]*u : g[0]*u+g[1]*v, sl=HillPick.frac(top, L);
+    const climbs=s==='read' ? sl[0]<0 : sl[0]>0;
+    return {t, g, L, sl, climbs};
+  },
+  star(S){ return HillPick.frac(2*S.p*S.x*S.u+2*S.q*S.y*S.v, 5); },
+  // every slip moves the slope, and the true slope is never 0, so it climbs or drops
+  ok(S){
+    const T=this.star(S), C=this.carry(S);
+    if(!T[0] || !C.sl[0]) return false;
+    return S.slip==='read' ? true : HillPick.fs(C.sl)!==HillPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const [u,v]=HillPick.U[R.i(0,7)];
+      const S={p:R.i(1,3)*(R.i(0,1)?1:-1), q:R.i(1,3)*(R.i(0,1)?1:-1), x:R.i(-3,3), y:R.i(-3,3), u, v, slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:2, q:-1, x:1, y:2, u:3, v:4, slip:s};
+  },
+  same(A,B){ return ['p','q','x','y','u','v'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  vec(a,b){ return `⟨${neg(a)}, ${neg(b)}⟩`; },
+  shown(S){ return `f(x, y) = ${HillPick.hill(S)} at (${neg(S.x)}, ${neg(S.y)}), facing ${this.vec(S.u,S.v)}. What is the slope that way?`; },
+  word(climbs){ return climbs ? 'climbs' : 'drops'; },
+  lines(S){
+    const k=this.carry(S), {p,q,x,y,u,v}=S, pn=HillPick.pn, fs=HillPick.fs, two=k.t===2 ? '2 × ' : '';
+    const len=S.slip==='add' ? `${Math.abs(u)} + ${Math.abs(v)} = ${k.L}` : `√(${u*u} + ${v*v}) = 5`;
+    const uh=[HillPick.frac(u,k.L), HillPick.frac(v,k.L)];
+    const a=S.slip==='swap' ? uh[1] : uh[0], b=S.slip==='swap' ? uh[0] : uh[1];
+    return [
+      `∇f = ⟨${two}${pn(p)} × ${pn(x)}, ${two}${pn(q)} × ${pn(y)}⟩ = ${this.vec(k.g[0],k.g[1])}`,
+      `${this.vec(u,v)} has length ${len}, so û = ⟨${fs(uh[0])}, ${fs(uh[1])}⟩`,
+      `∇f · û = ${neg(k.g[0])} × ${HillPick.pf(a)} + ${pn(k.g[1])} × ${HillPick.pf(b)} = ${fs(k.sl)}`,
+      `So facing ${this.vec(u,v)} the hill ${this.word(k.climbs)}: its slope that way is ${fs(k.sl)}`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {p,q,x,y,u,v}=S, fs=HillPick.fs;
+    if(i===0) return `Line 1 holds: ∂f/∂x treats y as a fixed number, and ${HillPick.cx(p)}x² gives 2 × ${HillPick.pn(p)} × x, which is ${neg(k.g[0])} at x = ${neg(x)}; ∂f/∂y likewise gives 2 × ${HillPick.pn(q)} × y, which is ${neg(k.g[1])} at y = ${neg(y)}.`;
+    if(i===1) return `Line 2 holds: a length is the square root of the parts squared and added, √(${u*u} + ${v*v}) = √${u*u+v*v} = 5, and dividing by it leaves a heading of length 1.`;
+    if(i===2) return `Line 3 holds: the dot product pairs east with east and north with north, then adds: ${neg(k.g[0])} × ${HillPick.pn(u)} + ${HillPick.pn(k.g[1])} × ${HillPick.pn(v)} = ${neg(k.g[0]*u+k.g[1]*v)}, over ${k.L}, is ${fs(k.sl)}.`;
+    return `Line 4 holds: a slope above 0 climbs and a slope below 0 drops, and ${fs(k.sl)} is ${k.sl[0]>0?'above':'below'} 0.`;
+  },
+  named(S){
+    const {p,q,x,y,u,v}=S, T=HillPick.fs(this.star(S)), gx=2*p*x, gy=2*q*y, pn=HillPick.pn;
+    if(S.slip==='noTwo') return `Line 1 is the slip: x² brings down a 2, so ∇f = ⟨2 × ${pn(p)} × ${pn(x)}, 2 × ${pn(q)} × ${pn(y)}⟩ = ${this.vec(gx,gy)}.`;
+    if(S.slip==='add') return `Line 2 is the slip: a length is not the parts added: √(${u*u} + ${v*v}) = 5, so û = ⟨${HillPick.fs(HillPick.frac(u,5))}, ${HillPick.fs(HillPick.frac(v,5))}⟩.`;
+    if(S.slip==='swap') return `Line 3 is the slip: east goes with east and north with north: ${neg(gx)} × ${HillPick.pf(HillPick.frac(u,5))} + ${pn(gy)} × ${HillPick.pf(HillPick.frac(v,5))} = ${T}.`;
+    return `Line 4 is the slip: ${T} is ${this.star(S)[0]>0?'above':'below'} 0, so the hill ${this.word(this.star(S)[0]>0)} that way.`;
+  },
+  worked(S){
+    const {p,q,x,y,u,v}=S, T=this.star(S), f0=HillPick.f(S,x,y), f1=HillPick.f(S,x+u,y+v), B=HillPick.bend(S);
+    return `${this.named(S)} Done right, the slope that way is ${HillPick.fs(T)}. Check it: five steps along û reach (${neg(x+u)}, ${neg(y+v)}), and f goes from ${neg(f0)} to ${neg(f1)}, a rise of ${neg(f1-f0)}: 5 × ${HillPick.pf(T)} = ${neg(5*T[0]/T[1])} from the slope, and ${neg(B)} from the hill's bend. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('HILL MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Hill.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="hslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">${this.shown(S)}</div>`;
+    out+=`<div id="hslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="HillSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="hslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Which slope? The hillwalker workshop turned round ----------
    A hill f(x, y) = px² + qy² with whole p and q, a whole point (x, y) on it,
    and a heading û = ⟨u/5, v/5⟩ of length 1, and four numbers, one of them the
@@ -43616,11 +43736,11 @@ const Hill = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('hwTab').innerHTML=[['hand','🗺️ Walk it by hand','Turn on a hill by hand and read the slope'],['pick','🎯 Which slope?','See a hill, a point and a heading, and pick which of four numbers is the slope that way'],['fence','🚧 Walk the fence','Walk a fence across a hill and find its lowest point, where ∇f lines up with ∇g']]
+    document.getElementById('hwTab').innerHTML=[['hand','🗺️ Walk it by hand','Turn on a hill by hand and read the slope'],['pick','🎯 Which slope?','See a hill, a point and a heading, and pick which of four numbers is the slope that way'],['fence','🚧 Walk the fence','Walk a fence across a hill and find its lowest point, where ∇f lines up with ∇g'],['slip','🔎 Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Hill.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['hwSets','hwFig','hwStep','hwRead','hwGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dsBox').innerHTML=this.tab==='pick' ? HillPick.html() : this.tab==='fence' ? HillFence.html() : '';
+    document.getElementById('dsBox').innerHTML=this.tab==='pick' ? HillPick.html() : this.tab==='fence' ? HillFence.html() : this.tab==='slip' ? HillSlip.html() : '';
     if(pick) return;
     document.getElementById('hwSets').innerHTML=this.SETS.map((s,i)=>
       `<button class="btn sm ghost" aria-pressed="${i===this.si}" onclick="Hill.pick(${i})" aria-label="${s.btn}: f(x, y) = ${s.fs}, standing at (${s.P.map(neg).join(', ')})">${s.btn}</button>`).join('');

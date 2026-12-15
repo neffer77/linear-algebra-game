@@ -52459,6 +52459,162 @@ const flipSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  bends mended             ${pad(flipSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the bend workshop, every line read back off its button and worked from scratch; ${flipSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true flip put back into f″)`);
+/* Find the slip in the hillwalker workshop. Rounds are dealt from many seeds,
+   and each of the four lines is read back off its button and worked from
+   scratch here: the gradient from the hill shown, the length and û from the
+   heading shown, the dot product from lines 1 and 2, and the way read from
+   line 3's slope. Exactly one line goes wrong, it is the round's slip, and its
+   slope misses the true one, which is checked again by a step of 5 along û,
+   whose rise is 5 times the slope plus the hill's bend. Lines that hold are
+   tapped, shut and told why; the slip is found, named and put right. */
+const hillSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Hill = {render(){ env.renders++; }};" +
+    cut('HillPick') + cut('HillSlip') + '\nreturn HillSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('hillslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="hslRead"')[1].replace(/^[^>]*>/, ''));
+  const N = s => +s.replace('−', '-');
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fw(f)})` : fw(f));
+  const cx = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const fread = s => { const m = s.replace(/^\((.*)\)$/, '$1').match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [N(m[1]), m[2] ? +m[2] : 1] : null; };
+  const pnread = s => N(s.replace(/^\((−\d+)\)$/, '$1'));
+  const I = '−?\\d+', PN = '\\(−\\d+\\)|\\d+', FR = '−?\\d+(?:\\/\\d+)?', PF = `\\(${FR}\\)|\\d+`;
+  const l1 = new RegExp(`^∇f = ⟨(2 × )?(${PN}) × (${PN}), (2 × )?(${PN}) × (${PN})⟩ = ⟨(${I}), (${I})⟩$`);
+  const l2 = new RegExp(`^⟨(${I}), (${I})⟩ has length (?:√\\((\\d+) \\+ (\\d+)\\) = (\\d+)|(\\d+) \\+ (\\d+) = (\\d+)), so û = ⟨(${FR}), (${FR})⟩$`);
+  const l3 = new RegExp(`^∇f · û = (${I}) × (${PF}) \\+ (${PN}) × (${PF}) = (${FR})$`);
+  const l4 = new RegExp(`^So facing ⟨(${I}), (${I})⟩ the hill (climbs|drops): its slope that way is (${FR})$`);
+  const HEAD = [[4, 3], [3, 4], [-3, 4], [-4, 3], [-4, -3], [-3, -4], [3, -4], [4, -3]];
+  const KIND = ['noTwo', 'add', 'swap', 'read'], AT = { noTwo: 0, add: 1, swap: 2, read: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { p, q, x, y, u, v } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want([p, q].every(n => Number.isInteger(n) && n !== 0 && Math.abs(n) <= 3) && [x, y].every(n => Number.isInteger(n) && Math.abs(n) <= 3) && HEAD.some(h => h[0] === u && h[1] === v), key, `the hill is not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(['p', 'q', 'x', 'y', 'u', 'v'].some(f => prev[f] !== Q0[f]), key, 'the same hill comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      const fm = shown.slice(S.RULE.length).match(new RegExp(`^ f\\(x, y\\) = (−?\\d*)x² ([+−]) (\\d*)y² at \\((${I}), (${I})\\), facing ⟨(${I}), (${I})⟩\\. What is the slope that way\\? 1 `));
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('hillslip', key, 'the rule and the hill are not shown first'); continue; }
+      const P = fm[1] === '' ? 1 : fm[1] === '−' ? -1 : N(fm[1]), Q = (fm[2] === '−' ? -1 : 1) * (fm[3] === '' ? 1 : +fm[3]);
+      want(P === p && Q === q && fm[1] !== '1' && fm[1] !== '−1' && fm[3] !== '1' && N(fm[4]) === x && N(fm[5]) === y && N(fm[6]) === u && N(fm[7]) === v, key, `the hill shown is not the one dealt: ${shown.slice(S.RULE.length, S.RULE.length + 80)}`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="HillSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('hillslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('hillslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the gradient of the hill shown, at the point shown
+      want(pnread(m1[2]) === p && pnread(m1[3]) === x && pnread(m1[5]) === q && pnread(m1[6]) === y, key, `line 1 does not use the hill's numbers: ${L[0]}`);
+      want(!!m1[1] === !!m1[4], key, `line 1 brings down a 2 on one side only: ${L[0]}`);
+      const t = m1[1] ? 2 : 1, g = [N(m1[7]), N(m1[8])];
+      want(g[0] === t * p * x && g[1] === t * q * y, key, `line 1 multiplies wrong: ${L[0]}`);
+      if (t === 2) { ok[0] = true; kd[0] = null; } else { ok[0] = false; kd[0] = 'noTwo'; }
+      // line 2: the length of the heading shown, and û from it
+      want(N(m2[1]) === u && N(m2[2]) === v, key, `line 2 is not about the heading shown: ${L[1]}`);
+      let len;
+      if (m2[3] !== undefined) { len = +m2[5]; want(+m2[3] === u * u && +m2[4] === v * v && len * len === u * u + v * v, key, `line 2 squares or roots wrong: ${L[1]}`); ok[1] = true; kd[1] = null; }
+      else { len = +m2[8]; want(+m2[6] === Math.abs(u) && +m2[7] === Math.abs(v) && len === Math.abs(u) + Math.abs(v), key, `line 2 adds the parts wrong: ${L[1]}`); ok[1] = false; kd[1] = 'add'; }
+      const uh = [fr(u, len), fr(v, len)];
+      want(m2[9] === fw(uh[0]) && m2[10] === fw(uh[1]), key, `line 2 divides by something other than its own length: ${L[1]}`);
+      // line 3: lines 1 and 2 paired part by part, or crossed
+      const a = fread(m3[2]), b = fread(m3[4]);
+      want(N(m3[1]) === g[0] && pnread(m3[3]) === g[1] && a && b && m3[2] === pf(a) && m3[4] === pf(b), key, `line 3 does not carry line 1's gradient: ${L[2]}`);
+      if (!a || !b) continue;
+      if (fw(a) === fw(uh[0]) && fw(b) === fw(uh[1])) { ok[2] = true; kd[2] = null; }
+      else { want(fw(a) === fw(uh[1]) && fw(b) === fw(uh[0]), key, `line 3 uses neither û nor û crossed: ${L[2]}`); ok[2] = false; kd[2] = 'swap'; }
+      const sl = fr(g[0] * a[0] * b[1] + g[1] * b[0] * a[1], a[1] * b[1]);
+      want(fw(sl) === m3[5], key, `line 3 adds its own products wrong: ${L[2]} (makes ${fw(sl)})`);
+      want(sl[0] !== 0, key, `line 3's slope is 0, so the hill neither climbs nor drops: ${L[2]}`);
+      // line 4: the way read from line 3's slope
+      want(N(m4[1]) === u && N(m4[2]) === v && m4[4] === m3[5], key, `line 4 does not carry line 3's slope: ${L[3]}`);
+      if ((m4[3] === 'climbs') === (sl[0] > 0)) { ok[3] = true; kd[3] = null; } else { ok[3] = false; kd[3] = 'read'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('hillslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sp = bad[0];
+      want(sp === AT[Q0.slip] && sp === S.at(Q0.slip) && kd[sp] === Q0.slip, key, `line ${sp + 1} goes wrong as ${kd[sp] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true slope from scratch, checked by a step of 5 along û
+      const gx = 2 * p * x, gy = 2 * q * y, T = fr(gx * u + gy * v, 5), F = (X, Y) => p * X * X + q * Y * Y, B = p * u * u + q * v * v;
+      want(T[0] !== 0 && 5 * T[0] % T[1] === 0 && F(x + u, y + v) - F(x, y) === 5 * T[0] / T[1] + B, key, `the true slope ${fw(T)} does not match a step along û`);
+      want(Q0.slip === 'read' ? fw(sl) === fw(T) : fw(sl) !== fw(T), key, `the slip's slope is the true one, or the true one is lost: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sp); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ∂f/∂x treats y as a fixed number, and ${cx(p)}x² gives 2 × ${pn(p)} × x, which is ${ng(g[0])} at x = ${ng(x)}; ∂f/∂y likewise gives 2 × ${pn(q)} × y, which is ${ng(g[1])} at y = ${ng(y)}.`,
+          `Line 2 holds: a length is the square root of the parts squared and added, √(${u * u} + ${v * v}) = √${u * u + v * v} = 5, and dividing by it leaves a heading of length 1.`,
+          `Line 3 holds: the dot product pairs east with east and north with north, then adds: ${ng(g[0])} × ${pn(u)} + ${pn(g[1])} × ${pn(v)} = ${ng(g[0] * u + g[1] * v)}, over ${len}, is ${fw(sl)}.`,
+          `Line 4 holds: a slope above 0 climbs and a slope below 0 drops, and ${fw(sl)} is ${sl[0] > 0 ? 'above' : 'below'} 0.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        if (i === 2) want(fw(fr(g[0] * u + g[1] * v, len)) === fw(sl), key, `line 3's sum over the length is not its slope: ${got}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="HillSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sp);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh hill after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'HILL MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sp + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        noTwo: `Line 1 is the slip: x² brings down a 2, so ∇f = ⟨2 × ${pn(p)} × ${pn(x)}, 2 × ${pn(q)} × ${pn(y)}⟩ = ⟨${ng(gx)}, ${ng(gy)}⟩.`,
+        add: `Line 2 is the slip: a length is not the parts added: √(${u * u} + ${v * v}) = 5, so û = ⟨${fw(fr(u, 5))}, ${fw(fr(v, 5))}⟩.`,
+        swap: `Line 3 is the slip: east goes with east and north with north: ${ng(gx)} × ${pf(fr(u, 5))} + ${pn(gy)} × ${pf(fr(v, 5))} = ${fw(T)}.`,
+        read: `Line 4 is the slip: ${fw(T)} is ${T[0] > 0 ? 'above' : 'below'} 0, so the hill ${T[0] > 0 ? 'climbs' : 'drops'} that way.` }[Q0.slip];
+      const f1 = F(x + u, y + v), fz = F(x, y);
+      const after = ` Done right, the slope that way is ${fw(T)}. Check it: five steps along û reach (${ng(x + u)}, ${ng(y + v)}), and f goes from ${ng(fz)} to ${ng(f1)}, a rise of ${ng(f1 - fz)}: 5 × ${pf(T)} = ${ng(5 * T[0] / T[1])} from the slope, and ${ng(B)} from the hill's bend. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a hill dealt again straight after itself is dealt afresh, number by number
+  { const real = S.build, A = { p: 2, q: -1, x: 1, y: 2, u: 3, v: 4, slip: 'noTwo' }, B = { p: -3, q: 2, x: 3, y: -1, u: -4, v: 3, slip: 'swap' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'add' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same hill', 'the same hill can come twice in a row');
+    for (const f of ['p', 'q', 'x', 'y', 'u', 'v']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same hill', `two deals that differ only in ${f} count as the same`); }
+  // the guards: the true slope is never 0, a slip's slope never 0, and the slip moves the slope
+  want(KIND.every(s => S.ok({ p: 2, q: -1, x: 1, y: 2, u: 3, v: 4, slip: s })), 'guard', 'the fallback hill does not hold every slip');
+  want(!S.ok({ p: 2, q: 1, x: 0, y: 0, u: 3, v: 4, slip: 'read' }) && !S.ok({ p: 1, q: 1, x: 1, y: 1, u: 3, v: 4, slip: 'swap' })
+    && !S.ok({ p: 2, q: -1, x: 2, y: 3, u: 4, v: 3, slip: 'swap' }) && S.ok({ p: -3, q: 2, x: 3, y: -1, u: -4, v: 3, slip: 'noTwo' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the hillwalker workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='fence' ? HillFence.html() : this.tab==='slip' ? HillSlip.html() : '';"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Walk a hill by hand, pick its slope, walk a fence, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see the slope facing a heading worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  hills mended             ${pad(hillSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the hillwalker workshop, every line read back off its button and worked from scratch; ${hillSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true slope checked by a step along û)`);
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

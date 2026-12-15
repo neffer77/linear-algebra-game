@@ -41,9 +41,9 @@ module.exports = {
       /Or walk a fence to its lowest point, where ∇f = λ∇g\./.test(document.getElementById('s-tome').innerText)));
     await t.tap('tomeHill');
     t.eq('the hillwalker workshop opens', await t.screen(), 's-hill');
-    t.eq('walking it by hand is the pressed mode', await pressed(t), 'true,false,false');
+    t.eq('walking it by hand is the pressed mode', await pressed(t), 'true,false,false,false');
     await t.tapText(/Walk the fence/);
-    t.eq('walking the fence is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('walking the fence is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('the hands-on workshop steps aside', away);
 
