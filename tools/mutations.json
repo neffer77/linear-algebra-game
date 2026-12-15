@@ -1,46 +1,52 @@
 {
- "change": "Curve graphs carry numbers on their axes",
+ "change": "Vector addition drawn tip to tail",
  "mutations": [
   {
-   "name": "scale unused",
-   "find": "    this.scale(g, x0, x1, ymin, ymax, X, Y);\n",
-   "replace": "\n",
+   "name": "slide off",
+   "find": "figAnswer:{kind:'plane', para:true, slide:1,",
+   "replace": "figAnswer:{kind:'plane', para:true,",
    "run": "verify"
   },
   {
-   "name": "scale steps",
-   "find": "  STEPS:[1,2,2.5,5],",
-   "replace": "  STEPS:[1,2,3,5],",
+   "name": "slide all way",
+   "find": "return Object.assign({}, o, {from:[p[0]*t, p[1]*t]});",
+   "replace": "return Object.assign({}, o, {from:[p[0], p[1]]});",
    "run": "verify"
   },
   {
-   "name": "scale off step",
-   "find": "for(let v=Math.ceil(lo/st)*st;",
-   "replace": "for(let v=lo;",
+   "name": "slide half y",
+   "find": "{from:[p[0]*t, p[1]*t]}",
+   "replace": "{from:[p[0]*t, p[1]]}",
    "run": "verify"
   },
   {
-   "name": "scale minus",
-   "find": "return (v<0?'\u2212':'')+t;",
-   "replace": "return (v<0?'-':'')+t;",
+   "name": "slide no ghost",
+   "find": "g.globalAlpha=0.3; this.arrow(g, X(0),Y(0), X(o.v[0]),Y(o.v[1]), o.col||FIG_COL.a, '', 1.6); g.globalAlpha=1;",
+   "replace": "g.globalAlpha=1;",
    "run": "verify"
   },
   {
-   "name": "scale dust",
-   "find": "String(+Math.abs(v).toFixed(2))",
-   "replace": "String(Math.abs(v))",
+   "name": "slide wrong prev",
+   "find": "t=s._t===undefined ? 1 : s._t, p=s.vecs[i-1].v;",
+   "replace": "t=s._t===undefined ? 1 : s._t, p=s.vecs[i+1] ? s.vecs[i+1].v : s.vecs[i-1].v;",
    "run": "verify"
   },
   {
-   "name": "scale no y",
-   "find": "g.strokeText(this.num(v), 20, py); g.fillText(this.num(v), 20, py);",
-   "replace": "g.strokeText(this.num(v), 20, py);",
+   "name": "slide not at 0",
+   "find": "try{ draw(slide ? 0 : undefined); }",
+   "replace": "try{ draw(undefined); }",
    "run": "verify"
   },
   {
-   "name": "scale no names",
-   "find": "g.strokeText('y', FIG_W-4, 4); g.fillText('y', FIG_W-4, 4);",
-   "replace": "g.strokeText('y', FIG_W-4, 4);",
+   "name": "slide no fallback",
+   "find": "setTimeout(()=>{ if(!done && cv.isConnected){ done=true; try{ draw(1); }catch(e){} } }, W+D+150);",
+   "replace": "setTimeout(()=>{}, W+D+150);",
+   "run": "verify"
+  },
+  {
+   "name": "slide default t",
+   "find": "const t=s._t===undefined ? 1 : s._t,",
+   "replace": "const t=s._t===undefined ? 0 : s._t,",
    "run": "verify"
   }
  ]
