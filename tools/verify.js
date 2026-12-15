@@ -52611,7 +52611,7 @@ const hillSlipNotes = (() => {
   want(script.includes("['slip','🔎 Find the slip','See the slope facing a heading worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the hillwalker workshop has no find-the-slip tab');
   want(script.includes("this.tab==='fence' ? HillFence.html() : this.tab==='slip' ? HillSlip.html() : '';"), 'drawn', 'the slip mode is not drawn');
   want(html.includes('aria-label="Walk a hill by hand, pick its slope, walk a fence, or find the slip"'), 'group', 'the modes are not named as four');
-  want(html.includes('Or find the slip: see the slope facing a heading worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  want(html.includes('where ∇f = λ∇g. Or find the slip: see the slope facing a heading worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
   return { rounds, holds };
 })();
 console.log(`  hills mended             ${pad(hillSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the hillwalker workshop, every line read back off its button and worked from scratch; ${hillSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true slope checked by a step along û)`);
