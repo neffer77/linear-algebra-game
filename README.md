@@ -1777,7 +1777,7 @@ The game is built so that losing teaches you as much as winning.
   Nothing is saved, and there is no clock. `npm test` reads the list against the page, so a new pick mode with
   no place in the mix fails, and plays real picks through it.
 - **🔎 Slip Hunt, Mixed** — beside the mix, one button deals a find-the-slip
-  from a different workshop each time: all fifty-five of them. Each comes with
+  from a different workshop each time: all fifty-six of them. Each comes with
   its workshop's name and its rule first, and is played as in that workshop: a
   problem worked in four lines, a line that holds shut and told why, and the
   slip, found, named and put right, with the next workshop one tap away (a skip
@@ -2212,6 +2212,21 @@ The game is built so that losing teaches you as much as winning.
   strip, calls every sum wrong both other ways, finds each round's falling,
   flat and below-the-axis curves afresh, and reads every curve, dot and
   rectangle back off the drawing.
+
+  **🔎 Find the slip** shows a Riemann sum worked in four lines and asks for
+  the line that goes wrong: a curve c·x² + k on an interval, cut into n
+  rectangles that take their heights at their left edges, right edges or
+  middles, then the width Δx = (b − a)/n, the points, the heights there, and
+  Δx times their total. One line holds a slip people make (the width taken as
+  n/(b − a), the heights taken at the wrong edge, c·x² squared whole as
+  (c·x)², or the heights added with no Δx), and every line after it follows
+  from that slip, so the sum comes out wrong. A line that holds is shut and
+  says why; the slip, found, is named and put right, and the right sum is set
+  beside the exact area, over or short. Every number is a whole number or a
+  small fraction. Nothing is saved, and there is no clock. `npm test` reads
+  every line back off its button and works it again from the curve, its
+  interval, its count and its rule alone, so exactly one line goes wrong, at
+  its slip's own line.
 - **🌀 Taylor Workshop** — a function rebuilt from powers of x. Pick eˣ, sin x or cos x,
   raise the highest power from x⁰ to x⁹, and move x from −3 to 3. The figure draws the
   function in gold and the polynomial P in blue, both marked at x, and the readout names
@@ -5629,6 +5644,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `eigslip` | the Tome says the slip can be found; the mode is pressed and the hand-hunt steps aside; the rule comes first, with A and λ written out and four lines named by number and what they say, the last a failing check; a line that holds is told so, checked, shut and not counted; the slip after a miss is named and put right with Av on λv, counted but not as a first try, with a toast and a new round; a first find is counted as one; the fifth find brings EIGEN MENDER; every button is named; nothing runs off a phone; the hand-hunt comes back and the lines go; nothing is saved |
 | `intpick` | the Tome says the area workshop can be turned round; the workshop opens on closing in with rectangles, and switching to which integral puts away the curves, the figure, the stepper, the rules, the readout and the goals and states the rule first; the curve is named with its ends and the picture is read out, saying where it crosses and that part is under the axis; four numbers are offered two by two, each named; a wrong pick is shut, told which slip it is and not counted; the right pick shows F worked at both ends, counts (not as a first try after a miss), toasts and deals a new curve with all four open; a first try counts as one, and the fifth brings INTEGRAL READER; every button is named, nothing runs off a phone, closing in comes back, and the save is unchanged |
 | `areaturn` | the Tome says each sum can be called; the mode is pressed and closing in steps aside; the task and the rule come first, with four lettered panes giving each curve, its strip and its edges, a dot for each rectangle, no rectangle drawn and the check shut until all four are called; a set of calls with a slip rings only that pane and works the sum and the area through, giving no rectangle away; changing it clears its ring, and the fix is explained with a left sum on a falling curve, a flat line and a curve under the axis, draws every rectangle with each pane marked, shuts the calls and is not a first check; another flat line and an over sum under the axis are explained; three first checks in a row are counted; every goal can be found and the last brings a banner; every button and the drawing are named, it fits a phone, closing in comes back, and nothing is saved |
+| `areaslip` | the Tome says the slip can be found; the mode is pressed and closing in steps aside; the rule comes first, then the curve, its interval, its rectangles and where each takes its height, and four numbered lines each named by what it says; a line that holds is shut and told as holding; the slip after a miss is named, put right, set beside the exact area, counted, toasted and followed by a new curve; a first find is counted apart; the fifth find brings SLAB MENDER; every button is named, it fits a phone, closing in comes back, and nothing is saved |
 | `chainpick` | the Tome says the chain rule workshop can be turned round; the workshop opens on the two links, and switching to which dy/dx puts away the pairs, the figure, the rules, the x stepper, the readout and the goals and states the rule first; y is written and drawn with a point on it, and the picture is read out; four formulas are offered two by two, each named as dy/dx; a wrong pick is named as its slip, set against a nudge of the curve, drawn as a red line through the point that the picture names, shut and not counted; the right pick works f′(u) and g′(x) out, counts (not as a first try after a miss), toasts and deals a new curve with all four open and no red line; a first try counts as one, and the fifth brings CHAIN READER; every button is named, the eigenvalue detective still draws into its own panel while a curve is up, nothing runs off a phone, the two links come back, and the save is unchanged |
 | `chaincurve` | the Tome says the chain rule workshop can let x and y both move with t; switching to along a curve puts the two links away; x = t² − 1, y = t³ − t opens at t = −2 with the point (3, −6), both rates and the slope 11 ÷ (−4) = −11/4, checked with a nudge; t = −1 is (0, 0) with slope −1 and says the curve comes back with slope 1, but one pass is not counted, and the red dot moves; t = −1/2 runs x backwards with slope 1/4, which is found with a toast; t = 0 has dx/dt = 0, a tangent drawn straight up and no nudge, which is found; t = 1 is (0, 0) with slope 1, which finds the crossing; the stepper stops at t = 2; on x = t³ − 3t, y = t² the tangent is flat at t = 0; on x = t³, y = t² both rates are 0 at t = 0, with no tangent drawn, which brings MASTER OF THE MOVING POINT; every button is named, the drawing is read out, nothing runs off a phone, the two links come back, and the save is unchanged |
 | `chainslip` | the Tome says the slip can be found; switching to find the slip puts the two links away and states the rule first; y is shown, and four lines are offered, each named by its number and what it says; a line that holds is shut, told as holding and not counted; the slip after a miss is named, put right and checked with a nudge, counted but not as a first try, toasted, and a new y follows with all four lines open; a first find counts as one, and the fifth brings LINK MENDER; every button is named, nothing runs off a phone, the two links come back, and the save is unchanged |
