@@ -17161,6 +17161,7 @@ const Battle = {
       // now and then, a riddle from a realm already passed
       this.old=OldRiddle.roll(this);
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three
       key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
@@ -21465,7 +21466,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0};
-    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null;
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21505,6 +21506,46 @@ const Arena = {
      what the first unbeaten wave pays the first time it falls, by the rule
      the fall itself pays by, so the reason to go back in is on the gate. */
   gateLine(){ const b=(Game.s && Game.s.arenaBest)||0; return ` · 🏅 wave ${b+1} pays +${this.firstPay(b+1)} gold the first time`; },
+
+  /* The hard road. Between waves the knight may send the next wave down the
+     topic they know least now, by the scholarly elite's own reckoning: two
+     riddles in three come from it, and the wave pays half again the gold.
+     Said on the card both before and after; only with two topics met, so
+     there is a road to choose. Held for the run only; nothing is saved. */
+  ROAD_PAY:.5, ROAD_ODDS:2/3,
+  roadTopic(){
+    const pool=(this.realm && this.realm.pool) || [], s=Game.s && Game.s.topicStats;
+    if(pool.filter(k=>s && s[k] && s[k].seen).length<2) return null;
+    return Elite.weak(pool);
+  },
+  roadHtml(a){
+    if(!a) return '';
+    if(this.road && this.road.w===a.w) return `<div id="arenaRoaded" class="small" style="color:var(--gold);margin-bottom:6px">🧭 Wave ${a.w} keeps to ${TOPIC_LABEL[this.road.key]||this.road.key}: two riddles in three, for half again the gold</div>`;
+    const k=this.roadTopic();
+    if(!k || this.road) return '';
+    return `<button class="btn ghost" id="arenaRoad" onclick="Arena.takeRoad()">🧭 Take wave ${a.w} down your weakest topic, ${TOPIC_LABEL[k]||k} · +50% gold</button>`;
+  },
+  takeRoad(){
+    const a=this.ahead, k=this.roadTopic();
+    if(!a || !k || this.road) return false;
+    this.road={w:a.w, key:k};
+    const e=typeof document!=='undefined' && document.getElementById('arenaRoad');
+    if(e) e.outerHTML=this.roadHtml(a);
+    return true;
+  },
+  // a riddle of a wave on the hard road: two in three keep to the road's topic
+  roadKey(B, key){
+    const r=this.road;
+    if(!B || B.mode!=='arena' || !r || r.w!==this.wave || B.old) return key;
+    return R.chance(this.ROAD_ODDS) ? r.key : key;
+  },
+  // what the wave just cleared pays for its road, and the road is spent
+  roadPay(w){
+    const r=this.road;
+    if(!r || r.w!==w) return 1;
+    this.road=null;
+    return 1+this.ROAD_PAY;
+  },
 
   /* A stake on a clean wave. Between waves, the knight may stake some of
      this run's winnings on the next wave falling without a single miss: five
@@ -21632,7 +21673,8 @@ const Arena = {
     this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
     this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row
     const staked=this.settle(this.wave, Battle.missed===0);                 // and a stake on it, won or lost
-    const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
+    const roadX=this.roadPay(this.wave);   // a wave taken down the weakest topic pays half again
+    const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
     let healed=0;
@@ -21667,6 +21709,7 @@ const Arena = {
           ${healed?`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +${healed} health</div>`:''}
           ${first?`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +${first} gold</div>`:''}
           ${this.settleHtml(staked)}
+          ${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:''}
           ${foe.elite?`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>`:''}
         </div>
         <hr>
@@ -21677,6 +21720,7 @@ const Arena = {
         ${this.firstNextHtml(ahead)}
         ${this.eliteNextHtml(ahead)}
         ${this.stakeHtml(ahead)}
+        ${this.roadHtml(ahead)}
         <div class="small">❤️ ${Math.round(Game.s.hp)}/${Game.s.maxHp} · 🪙 ${this.earned} earned this run · best wave ${Game.s.arenaBest}</div>
       </div>
       ${draft?this.draftHtml(draft)

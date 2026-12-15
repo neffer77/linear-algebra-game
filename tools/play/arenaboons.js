@@ -14,6 +14,7 @@
  * One draft in four gilds a boon, taken twice over and counted twice.
  * A boon that moves a number says on its button where the run's number goes.
  * Four pairs of boons add a bonus once a run; Momentum and Leech make Bloodtide.
+ * The next wave can be taken down the weakest topic for half again the gold.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  */
 'use strict';
@@ -163,6 +164,32 @@ module.exports = {
     });
     t.ok('each boon that moves a number says where it goes, from the run as it stands, on a phone', after.lines.join('|') === 'blade ×1.50 → ×1.75|defence +0 → +7' && after.fits && after.wide, JSON.stringify(after));
     t.ok('taking a golden boon counts it twice and starts the next wave', gold.taken.join() === [gold.nm, gold.nm].join() && gold.wave === 4, JSON.stringify(gold));
+
+    // the hard road: the next wave down the weakest topic, two riddles in three, for half again the gold
+    const road = await t.ev(() => {
+      const odds = R.chance, bump = Bounty.bump; R.chance = p => p === Arena.ROAD_ODDS; Bounty.bump = () => {};
+      const best = Game.s.arenaBest; Game.s.arenaBest = 99;
+      const ks = Object.keys(TOPIC_LABEL).filter(k => k !== 'dot' && GEN[k]).slice(0, 1), weak = ks[0];
+      Game.s.topicStats[weak] = { c: 0, w: 4, seen: 4 }; const r = Mastery.rec(weak); r.m = 0.1; r.seen = 4; r.c = 0; r.w = 4;
+      Arena.start(); Arena.realm.pool = ['dot', weak]; Arena.pending = null; Battle.missed = 1; Arena.cleared(Battle.foe);
+      const box = id => { const e = document.getElementById(id); return e ? { text: e.innerText.trim(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null; };
+      const out = { weak, label: TOPIC_LABEL[weak], w: Arena.ahead.w, offer: box('arenaRoad') };
+      document.getElementById('arenaRoad').click();
+      out.taken = box('arenaRoaded'); out.button = !!document.getElementById('arenaRoad');
+      Arena.pending = null; Arena.nextWave();
+      const keys = []; for (let i = 0; i < 4; i++) { Battle.redo = null; Battle.nextQuestion(); keys.push(Battle.cur.key); }
+      out.keys = keys;
+      const pay = Math.round(Battle.foe.gold * Arena.mods.gold * (Battle.foe.elite ? Arena.ELITE_PAY : 1) * 1.5);
+      const g0 = Game.s.gold; Battle.missed = 1; Arena.cleared(Battle.foe);
+      out.paid = Game.s.gold - g0 - pay; out.line = box('arenaRoadPaid'); out.left = Arena.road;
+      R.chance = odds; Bounty.bump = bump; Game.s.arenaBest = best;
+      Arena.pending = null; Arena.nextWave();
+      return out;
+    });
+    t.ok('the card offers the next wave down the weakest topic, named, on a phone', road.offer && road.offer.text === `🧭 Take wave ${road.w} down your weakest topic, ${road.label} · +50% gold` && road.offer.fits, JSON.stringify(road));
+    t.ok('taking it says so in its place', road.taken && road.taken.text === `🧭 Wave ${road.w} keeps to ${road.label}: two riddles in three, for half again the gold` && !road.button, JSON.stringify(road));
+    t.ok('the wave keeps to that topic', road.keys.length === 4 && road.keys.every(k => k === road.weak), JSON.stringify(road.keys));
+    t.ok('and pays half again the gold, said on its card', road.paid === 0 && road.line && road.line.text === '🧭 The hard road paid half again the gold' && road.left === null, JSON.stringify(road));
 
     // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out
     const stake = await t.ev(() => {

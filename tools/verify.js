@@ -6619,7 +6619,7 @@ const arenaEliteNotes = (() => {
   want(Ar.eliteNextHtml({ w: 9, f: { nm: 'X' } }) === '' && Ar.eliteNextHtml(null) === '' && Ar.eliteNextHtml({ w: 5, f: { nm: 'X', boss: true } }) === '', 'quiet', 'a plain wave is said as an elite');
   // wired: rolled and fought through it, paid, dropped and said
   want(A.includes("  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },") && A.includes("this.waveFoe(this.wave), this.wave);"), 'rolled', 'a wave is rolled or fought without its twist');
-  want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));"), 'paid', 'an elite wave does not pay half again');
+  want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);"), 'paid', 'an elite wave does not pay half again');
   want(A.includes("const drop = R.chance(foe.boss || foe.elite ? 1 : .34)"), 'chest', 'an elite wave does not always drop a chest');
   want(A.includes('        ${this.firstNextHtml(ahead)}\n        ${this.eliteNextHtml(ahead)}\n') && A.includes('${foe.elite?`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>`:\'\'}') && A.includes("${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}"), 'card', 'the card does not say the elite wave, or its pay');
   return checks;
@@ -9937,6 +9937,34 @@ const arenaBoonNotes = (() => {
       Ar.taken = ['Momentum']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🌊', 'tag one', ArenaBoon.fightTag({ mode: 'arena' }));
       Ar.taken = t0;
       want(html.includes("    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n"), 'tag wired', 'the line under the scene does not name the boons'); }
+    // the hard road: the next wave down the weakest topic, two riddles in three, for half again the gold
+    { const As = html.slice(as, ae), ts = { a: { seen: 3 }, b: { seen: 5 }, c: { seen: 0 } }, eff = { a: .7, b: .4, c: .1 };
+      const El = { weak: pool => { const met = pool.filter(k => ts[k] && ts[k].seen), from = met.length ? met : pool; return from.reduce((x, k) => eff[k] < eff[x] ? k : x, from[0]); } };
+      let roll = true; const Rr = { chance: p => { Rr.p = p; return roll; } }; let outer = null;
+      const doc = { getElementById: id => (id === 'arenaRoad' ? { set outerHTML(v) { outer = v; } } : null) };
+      const H = new Function('Game', 'Battle', 'Elite', 'TOPIC_LABEL', 'R', 'document', html.slice(as, ae + 3) + ';return Arena;')({ s: { topicStats: ts, titles: {} }, save() {} }, {}, El, { a: 'Alpha', b: 'Beta', c: 'Gamma' }, Rr, doc);
+      H.realm.pool = ['a', 'b', 'c']; H.road = null; H.wave = 3; H.ahead = { w: 4, f: {} };
+      want(H.ROAD_PAY === .5 && Math.abs(H.ROAD_ODDS - 2 / 3) < 1e-12, 'road rule', H.ROAD_PAY + ' ' + H.ROAD_ODDS);
+      want(H.roadTopic() === 'b', 'road weakest met', String(H.roadTopic()));
+      want(H.roadHtml(H.ahead) === '<button class="btn ghost" id="arenaRoad" onclick="Arena.takeRoad()">🧭 Take wave 4 down your weakest topic, Beta · +50% gold</button>', 'road offer', H.roadHtml(H.ahead));
+      ts.b.seen = 0; want(H.roadTopic() === null && H.roadHtml(H.ahead) === '' && H.takeRoad() === false && H.road === null, 'road needs two met', 'a road with one topic met');
+      ts.b.seen = 5; want(H.roadHtml(null) === '', 'road no wave', 'a road with no wave ahead');
+      want(H.takeRoad() === true && H.road && H.road.w === 4 && H.road.key === 'b' && outer === '<div id="arenaRoaded" class="small" style="color:var(--gold);margin-bottom:6px">🧭 Wave 4 keeps to Beta: two riddles in three, for half again the gold</div>', 'road taken', JSON.stringify(H.road) + ' ' + outer);
+      want(H.takeRoad() === false && H.road.key === 'b' && H.roadHtml(H.ahead) === outer, 'road once', 'a road taken twice');
+      // in the fight: two in three keep to it, on its own wave, in the Arena, and never over an old riddle
+      H.wave = 4; roll = true; want(H.roadKey({ mode: 'arena' }, 'a') === 'b' && Math.abs(Rr.p - 2 / 3) < 1e-12, 'road kept', 'the road was not kept');
+      roll = false; want(H.roadKey({ mode: 'arena' }, 'a') === 'a', 'road left', 'every riddle forced down the road');
+      roll = true; want(H.roadKey({ mode: 'campaign' }, 'a') === 'a' && H.roadKey({ mode: 'arena', old: { key: 'a' } }, 'a') === 'a' && H.roadKey(null, 'a') === 'a', 'road arena only', 'the road reached past the Arena wave');
+      H.wave = 5; want(H.roadKey({ mode: 'arena' }, 'a') === 'a', 'road own wave', 'the road kept past its wave'); H.wave = 4;
+      // paid and spent once, on its own wave
+      want(H.roadPay(3) === 1 && H.road, 'road pays own wave', 'paid on another wave');
+      want(H.roadPay(4) === 1.5 && H.road === null && H.roadPay(4) === 1, 'road paid', 'the road paid other than once at half again');
+      H.road = null; want(H.roadPay(4) === 1, 'road none', 'paid with no road');
+      const cs = As.indexOf('cleared(foe){');
+      want(As.includes('    const roadX=this.roadPay(this.wave);') && As.includes('const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);') && As.indexOf('const roadX=this.roadPay(this.wave);', cs) < As.indexOf('Game.s.gold += gold', cs), 'road gold', 'the road does not pay on the wave');
+      want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
+      want(As.includes('this.stake=null; this.road=null;'), 'road fresh run', 'a road outlives its run');
+      want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
     // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
     { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
       const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
@@ -47612,7 +47640,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
-console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, four pairs of boons add a bonus, and a clean wave can be staked on)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, four pairs of boons add a bonus, the next wave can go down the weakest topic for more gold, and a clean wave can be staked on)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
