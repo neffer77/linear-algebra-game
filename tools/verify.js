@@ -9876,6 +9876,7 @@ const arenaBoonNotes = (() => {
     { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, tuition: 0 };
       const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer', Tuition: 'pays +0 → +8 gold a right answer on a weak topic' };
       for (const b of BOONS) want(ArenaBoon.after(b, m0) === (said[b.nm] || ''), 'after ' + b.nm, ArenaBoon.after(b, m0));
+      want(ArenaBoon.after(Object.assign({}, B('Tuition'), { golden: true }), Object.assign({}, m0, { tuition: 8 })) === 'pays +8 → +24 gold a right answer on a weak topic', 'after Tuition golden', ArenaBoon.after(Object.assign({}, B('Tuition'), { golden: true }), Object.assign({}, m0, { tuition: 8 })));
       // each line's step is the boon's own effect: take it, and the number lands where the line said
       for (const nm of Object.keys(said)) { const m = Object.assign({}, m0), k = ArenaBoon.AFTER[nm].k; Ar.mods = m; g.s.hp = 50; g.s.maxHp = 100; g.maxHp = () => 100; const v0 = m[k]; B(nm).go(); delete g.maxHp;
         want(Math.abs((m[k] - v0) - ArenaBoon.AFTER[nm].d) < 1e-9, 'after step ' + nm, nm + ' ' + v0 + ' → ' + m[k]); }
