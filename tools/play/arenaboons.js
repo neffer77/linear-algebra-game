@@ -199,14 +199,15 @@ module.exports = {
       Game.s.topicStats[weak] = { c: 0, w: 4, seen: 4 }; const r = Mastery.rec(weak); r.m = 0.1; r.seen = 4; r.c = 0; r.w = 4;
       Game.s.topicStats.dot = Game.s.topicStats.dot || { c: 4, w: 0, seen: 4 }; Game.s.topicStats.dot.seen = Math.max(4, Game.s.topicStats.dot.seen || 0);
       Arena.start(); Arena.realm.pool = ['dot', weak]; BOONS.find(b => b.nm === 'Lore').go(); Arena.pending = null; Arena.nextWave();
-      const out = { weak, key: Battle.cur.key, live: !!(Battle.lore && Battle.lore.live), held: Arena.mods.lore, bonus: ArenaBoon.loreBonus({ cur: { key: weak }, lore: { key: weak, live: true } }) };
+      const chip = document.querySelector('#qtopic .rev.lore');
+      const out = { weak, key: Battle.cur.key, live: !!(Battle.lore && Battle.lore.live), held: Arena.mods.lore, chip: chip ? chip.innerText.trim() : null, bonus: ArenaBoon.loreBonus({ cur: { key: weak }, lore: { key: weak, live: true } }) };
       R.chance = odds; Bounty.bump = bump;
       return out;
     });
-    t.ok('with Lore held, a wave opens on the weakest topic', lore.held === true && lore.key === lore.weak && lore.live && lore.bonus === 2, JSON.stringify(lore));
+    t.ok('with Lore held, a wave opens on the weakest topic, its riddle marked Lore ×2', lore.held === true && lore.key === lore.weak && lore.live && lore.bonus === 2 && lore.chip === '📖 Lore ×2', JSON.stringify(lore));
     await right(t, 50, 100);
-    const loreAfter = await t.ev(() => ({ lore: Battle.lore, keyNow: Battle.cur && Battle.cur.key }));
-    t.ok('and the first right answer on it spends the double strike', loreAfter.lore && loreAfter.lore.live === false && loreAfter.lore.said === true, JSON.stringify(loreAfter));
+    const loreAfter = await t.ev(() => ({ lore: Battle.lore, keyNow: Battle.cur && Battle.cur.key, chip: !!document.querySelector('#qtopic .rev.lore') }));
+    t.ok('and the first right answer on it spends the double strike', loreAfter.lore && loreAfter.lore.live === false && loreAfter.lore.said === true && !loreAfter.chip, JSON.stringify(loreAfter));
     await t.ev(() => { Arena.mods.lore = false; Battle.lore = null; });
 
     // a stake on a clean wave: offered on the card from the run's winnings, paid twice on a clean wave, lost on a miss, given back on walking out

@@ -9988,6 +9988,11 @@ const arenaBoonNotes = (() => {
       want(ArenaBoon.loreKey(B, 'a') === 'a' && B.lore.key === 'b', 'lore first only', 'every riddle sent to the weakest topic');
       B.cur = { key: 'a' }; want(ArenaBoon.loreBonus(B) === 1 && B.lore.live === true, 'lore other topic', 'a right answer on another topic struck double');
       B.cur = { key: 'b' }; want(ArenaBoon.loreBonus(B) === 2 && B.lore.live === false && ArenaBoon.loreBonus(B) === 1, 'lore double once', 'the first right answer on it did not strike double, once');
+      { const C = { cur: { key: 'b' }, lore: { key: 'b', live: true } };
+        want(ArenaBoon.loreChip(C) === ' <span class="rev lore">📖 Lore ×2</span>' && ArenaBoon.loreOn(C), 'lore chip', ArenaBoon.loreChip(C));
+        C.cur.key = 'a'; want(ArenaBoon.loreChip(C) === '' && !ArenaBoon.loreOn(C), 'lore chip other', 'another topic is told as doubled');
+        C.cur.key = 'b'; C.lore.live = false; want(ArenaBoon.loreChip(C) === '' && ArenaBoon.loreChip(null) === '' && ArenaBoon.loreChip({ cur: { key: 'b' } }) === '', 'lore chip spent', 'a spent or absent Lore is told'); }
+      want(html.includes("      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so\n      Weak.chip(this) +\n") && html.split('ArenaBoon.loreChip(').length === 2 && html.includes('.rev.lore{'), 'lore chip wired', 'the riddle does not say Lore doubles it');
       want(ArenaBoon.loreBonus({ cur: { key: 'b' } }) === 1 && ArenaBoon.loreBonus(null) === 1 && ArenaBoon.loreBonus({ lore: { key: 'b', live: true } }) === 1, 'lore none', 'struck double with no Lore');
       want(ArenaBoon.loreKey({ mode: 'campaign', lore: null }, 'a') === 'a' && ArenaBoon.loreKey({ mode: 'arena', lore: null, old: { key: 'a' } }, 'a') === 'a' && ArenaBoon.loreKey(null, 'a') === 'a', 'lore arena only', 'Lore reached past a fresh Arena riddle');
       top = null; const N = { mode: 'arena', lore: null }; want(ArenaBoon.loreKey(N, 'a') === 'a' && N.lore === null, 'lore no topic', 'Lore with no weakest topic');

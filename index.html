@@ -171,6 +171,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
   border:1px solid var(--purple);color:#d9b8ff;font-size:10px;letter-spacing:.5px;margin-left:4px}
 .rev.weak{background:#173a2a;border:1px solid #7ff0a8;color:#7ff0a8}
+.rev.lore{background:#14263d;border:1px solid #9ecbff;color:#9ecbff}
 .miss{background:rgba(229,72,77,.13);border:1px solid rgba(229,72,77,.4);border-radius:9px;
   padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.5}
 .miss b{color:#ffb3b6}
@@ -17340,6 +17341,7 @@ const Battle = {
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
+      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
 
@@ -21352,11 +21354,15 @@ const ArenaBoon = {
     B.lore={key:k, live:true};
     return k;
   },
+  // is the riddle being asked now the one Lore doubles: on its topic, not yet spent?
+  loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },
   loreBonus(B){
-    if(!B || !B.lore || !B.lore.live || !B.cur || B.cur.key!==B.lore.key) return 1;
+    if(!this.loreOn(B)) return 1;
     B.lore.live=false;
     return this.LORE;
   },
+  // said on the riddle as it is asked, as a weak point is
+  loreChip(B){ return this.loreOn(B) ? ` <span class="rev lore">📖 Lore ×${this.LORE}</span>` : ''; },
   // what a right answer heals with Leech held: a share of maximum health, at least 1, never past full
   heal(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
