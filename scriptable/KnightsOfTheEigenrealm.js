@@ -15773,7 +15773,7 @@ const Sphinx = {
   },
   // the second riddle: asked for, once a meeting
   again(){
-    const d=this.cur, m=this.more; if(!d || !m || !this.done || this.second) return;
+    const d=this.cur, m=this.more; if(!d || !m || this.second) return;
     this.second=true; this.more=null; d.key=m.key; d.row=m.row; d.id=m.id;
     this.done=false; this.first=false;
     const P=this.mod(); P.newRound(); P.last=null;

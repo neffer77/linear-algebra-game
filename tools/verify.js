@@ -4669,7 +4669,7 @@ const sphinxNotes = (() => {
     want(Game.s.items.potion === 2 && G.more && G.more.key === k2 && G.more.id === 'insight' && tx.endsWith(offer) && h.includes('<button class="btn sm" id="sphinxMore" style="width:auto;margin-top:6px" onclick="Sphinx.again()">'), key, tx.slice(-220));
     G.again(); h = el('sphinxAsk').innerHTML;
     const P2 = M.refs()[n2], r2 = P2.round.opts.findIndex(o => o.k === 'right');
-    want(G.second && !G.done && G.cur.row[0] === n2 && G.cur.key === k2 && h.includes(`The second riddle, as the ${G.cur.row[2]} asks it`) && (h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !/That was it/.test(h) && !h.includes('sphinxMore'), key, 'the second riddle is not asked fresh from the shakiest topic’s workshop');
+    want(G.second && !G.done && G.more === null && G.cur.row[0] === n2 && G.cur.key === k2 && h.includes(`The second riddle, as the ${G.cur.row[2]} asks it`) && (h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !/That was it/.test(h) && !h.includes('sphinxMore'), key, 'the second riddle is not asked fresh from the shakiest topic’s workshop');
     if (secondMiss) G.pick((r2 + 1) % 4);
     G.pick(r2); h = el('sphinxAsk').innerHTML;
     const said = secondMiss ? '🦁 Right, though not on your first try. The sphinx keeps her hoard.' : '🦁 The sphinx stirs and pushes 🔮 Insight Orb across the road: ×2 in your pack.';

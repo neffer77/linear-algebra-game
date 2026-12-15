@@ -1,100 +1,76 @@
 {
- "change": "After a miss in a mix, practise that kind in its own workshop",
+ "change": "The sphinx's second riddle, on your shakiest topic",
  "mutations": [
   {
-   "name": "sh practise after first try",
-   "find": "      if(!this.firstTry) out+=`<button class=\"btn sm ghost\" id=\"shPractise\"",
-   "replace": "      if(true) out+=`<button class=\"btn sm ghost\" id=\"shPractise\"",
+   "name": "sx2 solid counted",
+   "find": "      if(row && e<0.85 && (!best || e<best.e)) best={key, row, e};",
+   "replace": "      if(row && (!best || e<best.e)) best={key, row, e};",
    "run": "verify"
   },
   {
-   "name": "sh practise never",
-   "find": "      if(!this.firstTry) out+=`<button class=\"btn sm ghost\" id=\"shPractise\"",
-   "replace": "      if(false) out+=`<button class=\"btn sm ghost\" id=\"shPractise\"",
+   "name": "sx2 highest",
+   "find": "      if(row && e<0.85 && (!best || e<best.e)) best={key, row, e};",
+   "replace": "      if(row && e<0.85 && (!best || e>best.e)) best={key, row, e};",
    "run": "verify"
   },
   {
-   "name": "sh practise wrong call",
-   "find": "onclick=\"MixSlip.visit()\">Practise this kind in the ${t}</button>`;",
-   "replace": "onclick=\"MixSlip.next()\">Practise this kind in the ${t}</button>`;",
+   "name": "sx2 first topic again",
+   "find": "      if(key===except || !(st[key] && st[key].seen>0)) continue;",
+   "replace": "      if(!(st[key] && st[key].seen>0)) continue;",
    "run": "verify"
   },
   {
-   "name": "sh practise unnamed",
-   "find": "onclick=\"MixSlip.visit()\">Practise this kind in the ${t}</button>`;",
-   "replace": "onclick=\"MixSlip.visit()\">Practise this kind</button>`;",
+   "name": "sx2 unseen counted",
+   "find": "      if(key===except || !(st[key] && st[key].seen>0)) continue;",
+   "replace": "      if(key===except || !st[key]) continue;",
    "run": "verify"
   },
   {
-   "name": "sh enter keeps after visit",
-   "find": "  open(){ UI.go('s-mixslip'); },\n  // back from the workshop it came from, the one just solved is done with, so a new one is dealt\n  enter(){ if(this.cur<0||this.away){",
-   "replace": "  open(){ UI.go('s-mixslip'); },\n  // back from the workshop it came from, the one just solved is done with, so a new one is dealt\n  enter(){ if(this.cur<0){",
+   "name": "sx2 after a miss",
+   "find": "      const m=this.first && !this.second && this.shaky(d.key);",
+   "replace": "      const m=!this.second && this.shaky(d.key);",
    "run": "verify"
   },
   {
-   "name": "sh away kept",
-   "find": "  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },\n  // after a miss, the workshop it came from is one tap away, to practise that kind on its own\n  visit(){ this.away=true; this.host().open(); },\n  // a workshop not yet dealt",
-   "replace": "  enter(){ if(this.cur<0||this.away){ this.next(); } else this.render(); },\n  // after a miss, the workshop it came from is one tap away, to practise that kind on its own\n  visit(){ this.away=true; this.host().open(); },\n  // a workshop not yet dealt",
+   "name": "sx2 third riddle",
+   "find": "      const m=this.first && !this.second && this.shaky(d.key);",
+   "replace": "      const m=this.first && this.shaky(d.key);",
    "run": "verify"
   },
   {
-   "name": "sh visit opens nothing",
-   "find": "  visit(){ this.away=true; this.host().open(); },\n  // a workshop not yet dealt",
-   "replace": "  visit(){ this.away=true; },\n  // a workshop not yet dealt",
+   "name": "sx2 stale ware",
+   "find": "      this.more=m ? {...m, id:this.ware()} : null;",
+   "replace": "      this.more=m ? {...m, id:d.id} : null;",
    "run": "verify"
   },
   {
-   "name": "sh visit not away",
-   "find": "  visit(){ this.away=true; this.host().open(); },\n  // a workshop not yet dealt",
-   "replace": "  visit(){ this.host().open(); },\n  // a workshop not yet dealt",
+   "name": "sx2 old working",
+   "find": "    this.done=false; this.first=false;\n    const P=this.mod(); P.newRound(); P.last=null;",
+   "replace": "    this.done=false; this.first=false;\n    const P=this.mod(); P.newRound();",
    "run": "verify"
   },
   {
-   "name": "mx practise after first try",
-   "find": "      if(!this.firstTry) out+=`<button class=\"btn sm ghost\" id=\"mxPractise\"",
-   "replace": "      if(true) out+=`<button class=\"btn sm ghost\" id=\"mxPractise\"",
+   "name": "sx2 more kept",
+   "find": "    this.second=true; this.more=null; d.key=m.key;",
+   "replace": "    this.second=true; d.key=m.key;",
    "run": "verify"
   },
   {
-   "name": "mx practise never",
-   "find": "      if(!this.firstTry) out+=`<button class=\"btn sm ghost\" id=\"mxPractise\"",
-   "replace": "      if(false) out+=`<button class=\"btn sm ghost\" id=\"mxPractise\"",
+   "name": "sx2 not called second",
+   "find": "The ${this.second?'second ':''}riddle, as the",
+   "replace": "The riddle, as the",
    "run": "verify"
   },
   {
-   "name": "mx practise wrong call",
-   "find": "onclick=\"MixPick.visit()\">Practise this kind in the ${t}</button>`;",
-   "replace": "onclick=\"MixPick.next()\">Practise this kind in the ${t}</button>`;",
+   "name": "sx2 offer hidden",
+   "find": "    const m=this.more, mi=m && ITEMS[m.id];",
+   "replace": "    const m=null, mi=m && ITEMS[m.id];",
    "run": "verify"
   },
   {
-   "name": "mx practise unnamed",
-   "find": "onclick=\"MixPick.visit()\">Practise this kind in the ${t}</button>`;",
-   "replace": "onclick=\"MixPick.visit()\">Practise this kind</button>`;",
-   "run": "verify"
-  },
-  {
-   "name": "mx enter keeps after visit",
-   "find": "  open(){ UI.go('s-mixpick'); },\n  // back from the workshop it came from, the one just solved is done with, so a new one is dealt\n  enter(){ if(this.cur<0||this.away){",
-   "replace": "  open(){ UI.go('s-mixpick'); },\n  // back from the workshop it came from, the one just solved is done with, so a new one is dealt\n  enter(){ if(this.cur<0){",
-   "run": "verify"
-  },
-  {
-   "name": "mx away kept",
-   "find": "  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },\n  // after a miss, the workshop it came from is one tap away, to practise that kind on its own\n  visit(){ this.away=true; this.host().open(); },\n  skip()",
-   "replace": "  enter(){ if(this.cur<0||this.away){ this.next(); } else this.render(); },\n  // after a miss, the workshop it came from is one tap away, to practise that kind on its own\n  visit(){ this.away=true; this.host().open(); },\n  skip()",
-   "run": "verify"
-  },
-  {
-   "name": "mx visit opens nothing",
-   "find": "  visit(){ this.away=true; this.host().open(); },\n  skip()",
-   "replace": "  visit(){ this.away=true; },\n  skip()",
-   "run": "verify"
-  },
-  {
-   "name": "mx here is kept",
-   "find": "      const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');\n      out+=`<div id=\"mxDone\"",
-   "replace": "      const read=B.read;\n      out+=`<div id=\"mxDone\"",
+   "name": "sx2 reset forgotten",
+   "find": "this.open=false; this.done=false; this.second=false; this.more=null;\n    if(!d) return '';",
+   "replace": "this.open=false; this.done=false; this.more=null;\n    if(!d) return '';",
    "run": "verify"
   }
  ]
