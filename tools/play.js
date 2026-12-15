@@ -286,6 +286,7 @@ const SUITES = [
   require('./play/bite'),          // and stripes where on the bar that cost falls
   require('./play/swing'),         // the foe's bar stripes what a right answer takes
   require('./play/nextcombo'),     // the combo says what the next right answer strikes at
+  require('./play/combochips'),    // the combo line drawn as a pill and a chip for each bounty or boon
   require('./play/windwait'),      // the knight's name shows the second wind still to come
   require('./play/armourcount'),   // an armoured elite's badge counts the answers that crack it
   require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back

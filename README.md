@@ -4920,6 +4920,13 @@ Enter strikes, so a knight at a desk types 1 2 0 and Enter rather than tapping
 four buttons. Enter on an empty pad strikes nothing, as the button does. The
 display is a live field, read aloud as it changes.
 
+The combo line comes in chips. The line under the arena joined the combo, the
+crit odds, the streak and every bounty, parry, satchel, egg and boon after
+them into one run of text, which ran over several lines on a phone. Now the
+combo and the streak sit in the pill, and each thing after them sits in a
+small chip of its own that wraps, so a bounty or a boon reads at a glance. The
+words are unchanged and still read aloud with their dots.
+
 ---
 
 ## Project layout
@@ -5247,6 +5254,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `bite` | In a real fight the striped stretch at the end of the knight's bar is as wide as the cost and ends where the health ends, a real miss takes about that much, with the second wind to come a felling miss's stripe stops a sliver short, edged in gold, and once it is spent the stripe covers all that is left and deepens, a first meeting shows none; fits a phone and nothing new is saved |
 | `swing` | In a real fight the gold stripe at the end of the foe's bar is as wide as a plain right answer's blow and ends where its health ends, a real right answer in a plain stance takes about that much or more, the stripe grows with the streak, and covers all that is left, brighter, when one blow fells the foe; an armoured elite's stripe is half the blow until a streak of three cracks it, and a foe on its last legs glows whole with one blow left; fits a phone and nothing new is saved |
 | `nextcombo` | In a real fight the line under the scene says the multiplier the next right answer strikes at, real right answers move it up a step at a time, the step to the cap says max, a capped streak says max alone, and a miss starts it over; fits a phone and nothing new is saved |
+| `combochips` | In a real fight on a 320px phone with a bounty on the board and a parry ready, the combo and the streak sit in the pill and the bounty and the parry each get a chip; the line reads the same words with its dots hidden from sight, every chip fits, a hot streak lights the pill, a right answer draws it in chips again, and nothing new is saved |
 | `windwait` | In a real campaign fight a wind shows beside the knight's name, a felling blow is held at 1 health and the wind gives way to a flame, the next right answer is the last stand and the flame goes, the next fight brings it back, and an arena fight never shows it; the nameplate fits a 320px phone and nothing new is saved |
 | `armourcount` | In a real fight with an armoured elite the badge reads 3 to crack, a real right answer takes it to 2, a real miss puts it back to 3, and three real right answers in a row count it down and crack the armour so the badge goes; the nameplate fits a 320px phone and nothing new is saved |
 | `drink` | In a real fight with a vampiric elite at half health a pink stripe sits just past its health, as wide as a miss would take from the knight; a real miss heals it by about that much and the stripe follows the new end; at full health and against a plain foe there is none; the bar fits a 320px phone and nothing new is saved |

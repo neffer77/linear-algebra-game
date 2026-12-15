@@ -706,10 +706,16 @@ hr:after{content:"◆"; position:absolute; left:50%; top:50%;
 .barNote{min-height:14px; margin-top:2px; font-size:11px; line-height:14px; color:var(--dim); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #foeName{min-width:0; overflow-wrap:anywhere}
 #pHpTxt,#eHpTxt{flex:none; white-space:nowrap}
-#comboTxt{display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; background:#1d1633;
-  border:1px solid var(--edge);}
-#comboTxt.hot{border-color:var(--gold); background:#2c2249;}
-#comboTxt.blaze{border-color:#ff9c3d; background:#3a2116;}
+/* the combo line in chips: the combo and the streak in the pill, and each
+   thing after them (a bounty, the satchel, the egg, a boon) in a small chip
+   of its own, so each one reads alone and the chips wrap on a phone */
+#comboTxt{display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; max-width:100%}
+#comboTxt .cmCore{padding:2px 9px; border-radius:999px; background:#1d1633; border:1px solid var(--edge)}
+#comboTxt.hot .cmCore{border-color:var(--gold); background:#2c2249}
+#comboTxt.blaze .cmCore{border-color:#ff9c3d; background:#3a2116}
+#comboTxt .cmBit{padding:1px 7px; border-radius:999px; background:var(--bg2); border:1px solid var(--edge);
+  color:var(--ink); font-weight:600; text-shadow:none; font-size:11px; line-height:16px}
+#comboTxt .cmSep{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:pre}
 /* the combo pill and the strike's speed wrap rather than squeeze: the speed
    keeps one line, beside the pill or under it at the right */
 #fightTags{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
@@ -1123,7 +1129,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
     <div id="sceneWrap"><canvas id="scene" width="800" height="400"></canvas><div id="flash"></div><div id="say" aria-hidden="true"></div></div>
     <div class="track thin" style="margin-top:6px"><div class="fill time" id="timeBar"></div></div>
     <div id="fightTags">
-      <span class="small" id="comboTxt">Combo ×1.0</span>
+      <span class="small" id="comboTxt"><span class="cmCore">Combo ×1.0</span></span>
       <span class="small" id="gradeNow"></span>
       <span class="small" id="speedTxt">Swift strike bonus active</span>
     </div>
@@ -17114,6 +17120,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
+    ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
     const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
@@ -19007,6 +19014,31 @@ const Slips = {
    pad's own, so a minus sign flips the sign as ± does, Backspace is ⌫, and
    Enter strikes (and does nothing on an empty pad, as Strike does). The
    display is an <output>, read aloud as it changes and readable as a field. */
+/* ---------- The combo line, in chips. The line under the arena carried the
+   combo, the crit odds and the streak, then every bounty on the board, the
+   satchel, the egg and the Arena boons, all in one run of text joined by
+   dots. On a phone it ran over several lines and nothing in it stood out.
+   The words are the same, but now the combo and the streak sit in the pill
+   and each thing after them sits in a chip of its own, so each reads alone
+   and the chips wrap. The dots between chips are kept for screen readers,
+   so the line still reads aloud as it did. */
+const ComboLine = {
+  SEP: '  ·  ',
+  // The core runs up to the streak; everything after it is a chip.
+  split(text){
+    const parts = String(text==null ? '' : text).split(this.SEP);
+    const at = parts.findIndex(p => /^streak \\d+/.test(p));
+    return at<0 ? { core: parts, rest: [] } : { core: parts.slice(0, at+1), rest: parts.slice(at+1) };
+  },
+  esc(s){ return String(s).replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); },
+  html(text){
+    const { core, rest } = this.split(text);
+    return '<span class="cmCore">'+this.esc(core.join(this.SEP))+'</span>'
+      + rest.map(p => '<span class="cmSep">'+this.SEP+'</span><span class="cmBit">'+this.esc(p)+'</span>').join('');
+  },
+  dress(el){ if(el) el.innerHTML = this.html(el.textContent); },
+};
+
 const PadKeys = {
   of(key){
     if(/^[0-9]$/.test(key)) return key;

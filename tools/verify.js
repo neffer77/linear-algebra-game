@@ -52143,6 +52143,62 @@ const sliceSlipNotes = (() => {
 })();
 console.log(`  volumes mended           ${pad(sliceSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the slice workshop, every line read back off its button and checked from scratch; ${sliceSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true volume checked as base times middle height)`);
 
+/* The combo line in chips. The fight's line under the arena joined the combo,
+   the crit odds, the streak and every bounty, satchel, egg and boon after it
+   into one run of text. ComboLine now draws the combo and the streak in the
+   pill and each thing after them in a chip of its own, keeping a hidden dot
+   between chips. Here every line, built from the real kinds of part, is
+   drawn and read back: the words read back exactly as they were written, the
+   core holds the combo through the streak, there is one chip per thing after
+   it, each chip has its dot before it, and markup in a part is escaped. */
+const comboLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0, lines = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('combo line', key, msg); };
+  const a = script.indexOf('const ComboLine = {'), b = script.indexOf('\n};\n', a) + 4;
+  const CL = new Function(script.slice(a, b) + 'return ComboLine;')();
+  const SEP = '  ·  ';
+  const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const read = h => unesc(h.replace(/<[^>]*>/g, ''));
+  const spans = (h, cls) => (h.match(new RegExp('<span class="' + cls + '">([^<]*)</span>', 'g')) || []).map(x => unesc(x.replace(/<[^>]*>/g, '')));
+  const heads = [[], ['🏟️ Wave 4'], ['⛏️ Depth 7'], ['🗡️ 3/10', '120 pts']];
+  const combos = ['Combo ×1.00', 'Combo ×1.25 (×1.5 at 3)', 'Combo ×2.00'];
+  const crits = [[], ['🎯 12% crit']];
+  const extras = ['📜 2 more pays 🪙 40', '📜 1 more crit pays 🪙 25', '📜 a clean win pays 🪙 30', '🛡️ parry ready', '🔥 3 in a row',
+    '🎒 2/3', '🎒 full', '💪 comeback +25%', '🏅 an S here makes 2 in a row · fills the run hunt', '🥚 egg 3/5', 'boon <b>&</b> tag', '🤝 Corvin at your side'];
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let i = 0; i < 600; i++) {
+    const head = heads[i % heads.length], combo = combos[rnd(combos.length)], crit = crits[rnd(2)], streak = 'streak ' + rnd(20);
+    const k = i % 7, ex = []; for (let j = 0; j < k; j++) ex.push(extras[rnd(extras.length)]);
+    const text = [...head, combo, ...crit, streak].join(SEP) + ex.map(x => SEP + x).join('');
+    const h = CL.html(text); lines++;
+    W(read(h) === text, 'words ' + i, `the line reads back ${JSON.stringify(read(h))}, not ${JSON.stringify(text)}`);
+    const core = spans(h, 'cmCore'), bits = spans(h, 'cmBit'), seps = spans(h, 'cmSep');
+    W(core.length === 1 && core[0] === [...head, combo, ...crit, streak].join(SEP), 'core ' + i, `the pill holds ${JSON.stringify(core)}`);
+    W(bits.length === ex.length && bits.every((x, j) => x === ex[j]), 'chips ' + i, `${bits.length} chips for ${ex.length} things after the streak`);
+    W(seps.length === ex.length && seps.every(x => x === SEP), 'dots ' + i, 'a chip has no dot before it');
+    W(!/<b>/.test(h), 'escaped ' + i, 'markup in a part is drawn as markup');
+    W((h.match(/<span class="cmSep">[^<]*<\/span><span class="cmBit">/g) || []).length === ex.length, 'order ' + i, 'a chip does not come right after its dot');
+  }
+  // a line with no streak, or nothing at all, is drawn as one pill
+  for (const t of ['', 'Combo ×1.0', '🎯 Wave 2  ·  Combo ×1.0']) {
+    const h = CL.html(t);
+    W(read(h) === t && spans(h, 'cmBit').length === 0 && spans(h, 'cmCore').length === 1, 'bare ' + JSON.stringify(t), 'a line with no streak is cut into chips');
+  }
+  // dress rewrites an element from its own text
+  const el = { textContent: 'Combo ×1.25' + SEP + 'streak 3' + SEP + '🎒 2/3', set innerHTML(v) { this.h = v; } };
+  CL.dress(el); CL.dress(null);
+  W(read(el.h) === el.textContent && spans(el.h, 'cmBit').join() === '🎒 2/3', 'dress', 'dress does not draw the element from its words');
+  // wired in: drawn after every part is on the line, before the grade
+  const d0 = script.indexOf("document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);"), d1 = script.indexOf("ComboLine.dress(document.getElementById('comboTxt'));", d0), d2 = script.indexOf("document.getElementById('gradeNow').innerHTML", d0);
+  W(d0 > 0 && d1 > d0 && d2 > d1 && d1 - d0 < 160, 'wired', 'the line is not drawn in chips after its last part');
+  W(html.includes('<span class="small" id="comboTxt"><span class="cmCore">Combo ×1.0</span></span>'), 'start', 'the line does not start as a pill');
+  W(html.includes('#comboTxt{display:flex; flex-wrap:wrap;') && html.includes('#comboTxt .cmSep{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)'), 'css', 'the chips do not wrap, or the dots show');
+  W(html.includes('#comboTxt.hot .cmCore{') && html.includes('#comboTxt.blaze .cmCore{'), 'heat', 'a hot combo no longer lights the pill');
+  return { checks, lines };
+})();
+console.log(`  combo line in chips      ${pad(comboLineNotes.lines.toLocaleString(), 10)}  (fight lines drawn as a pill and chips and read back word for word; ${comboLineNotes.checks.toLocaleString()} checks: the pill, one chip per bounty or boon, a hidden dot before each, markup escaped)`);
 /* The Perfect Strike keypad answers to a keyboard. Here PadKeys maps each
    key to the pad's own button (digits, a minus sign or ± to flip the sign,
    Backspace to ⌫, Enter to Strike, nothing else), takes a key only while the
