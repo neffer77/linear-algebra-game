@@ -1,88 +1,94 @@
 {
- "change": "Transpose workshop: find the slip",
+ "change": "Cistern workshop: find the slip",
  "mutations": [
   {
-   "name": "txl order kept",
-   "find": "const {A,B,p,q}=S, s=S.slip, X=s==='order' ? A : B, Y=s==='order' ? B : A;",
-   "replace": "const {A,B,p,q}=S, s=S.slip, X=B, Y=A;",
+   "name": "cnl noDiv kept",
+   "find": "P=s==='noDiv' ? [6*c,6*a,6*b,0] : [2*c,3*a,6*b,0], K=",
+   "replace": "P=[2*c,3*a,6*b,0], K=",
    "run": "verify"
   },
   {
-   "name": "txl row kept",
-   "find": "const u=s==='row' ? X[p].slice() : this.col(X,p), v=",
-   "replace": "const u=this.col(X,p), v=",
+   "name": "cnl start kept",
+   "find": "K=s==='start' ? 6*b : 0;\n    const parts=",
+   "replace": "K=0;\n    const parts=",
    "run": "verify"
   },
   {
-   "name": "txl col kept",
-   "find": "v=s==='col' ? this.col(Y,q) : Y[q].slice();",
-   "replace": "v=Y[q].slice();",
+   "name": "cnl rate kept",
+   "find": "const parts=s==='rate' ? [6*c*T*T,6*a*T,6*b] : [P[0]",
+   "replace": "const parts=[P[0]",
    "run": "verify"
   },
   {
-   "name": "txl cross kept",
-   "find": "const e=s==='cross' ? u[0]*v[1]+u[1]*v[0] : u[0]*v[0]+u[1]*v[1];",
-   "replace": "const e=u[0]*v[0]+u[1]*v[1];",
+   "name": "cnl abs kept",
+   "find": "const added=s==='abs' ? parts.map(Math.abs) : parts;",
+   "replace": "const added=parts;",
    "run": "verify"
   },
   {
-   "name": "txl star wrong",
-   "find": "  star(S){ const {A,B,p,q}=S; return A[q][0]*B[0][p]+A[q][1]*B[1][p]; },",
-   "replace": "  star(S){ const {A,B,p,q}=S; return A[p][0]*B[0][q]+A[p][1]*B[1][q]; },",
+   "name": "cnl star wrong",
+   "find": "  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b*T; },",
+   "replace": "  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b; },",
    "run": "verify"
   },
   {
-   "name": "txl zero let in",
-   "find": "    if(flat.some(x=>!x)) return false;\n    // the slip must land",
-   "replace": "    // the slip must land",
+   "name": "cnl below empty let in",
+   "find": "    return K.sum>0 && K.sum!==W;",
+   "replace": "    return K.sum!==W;",
    "run": "verify"
   },
   {
-   "name": "txl true entry let in",
-   "find": "    return this.carry(S).e!==this.star(S);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter",
-   "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter",
+   "name": "cnl c let be 0",
+   "find": "    if(![3,-3].includes(S.c) || !S.a",
+   "replace": "    if(!S.a",
    "run": "verify"
   },
   {
-   "name": "txl wrong line",
-   "find": "  at(s){ return {order:0, row:1, col:2, cross:3}[s]; },",
-   "replace": "  at(s){ return {order:0, row:2, col:1, cross:3}[s]; },",
+   "name": "cnl wrong line",
+   "find": "  at(s){ return {noDiv:0, start:1, rate:2, abs:3}[s]; },",
+   "replace": "  at(s){ return {noDiv:0, start:2, rate:1, abs:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "txl order shown right",
-   "find": "S.slip==='order' ? '(AB)\u1d40 = A\u1d40B\u1d40: a transpose keeps the order of a product' :",
-   "replace": "false ? '(AB)\u1d40 = A\u1d40B\u1d40: a transpose keeps the order of a product' :",
+   "name": "cnl rate shown right",
+   "find": "S.slip==='rate' ? `The total after ${T} hour${T===1?'':'s'} is the flow then:",
+   "replace": "false ? `The total after ${T} hour${T===1?'':'s'} is the flow then:",
    "run": "verify"
   },
   {
-   "name": "txl holds row",
-   "find": "so row ${p+1} of ${K.X}\u1d40 is column ${p+1} of ${K.X}: ${this.vec(K.u)}.`;",
-   "replace": "so row ${p+1} of ${K.X}\u1d40 is column ${p+1} of ${K.X}: ${this.vec(K.v)}.`;",
+   "name": "cnl list sign lost",
+   "find": "  list(ns){ return ns.map(n=>this.six(n)).join(' + ').replace(/\\+ \u2212/g,'\u2212 '); },",
+   "replace": "  list(ns){ return ns.map(n=>this.six(n)).join(' + '); },",
    "run": "verify"
   },
   {
-   "name": "txl check AB",
-   "find": "const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]));",
-   "replace": "const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[j][1]));",
+   "name": "cnl one barrels",
+   "find": "`So the cistern holds ${this.list(K.added)} = ${this.six(K.sum)} barrel${K.sum===6?'':'s'}`",
+   "replace": "`So the cistern holds ${this.list(K.added)} = ${this.six(K.sum)} barrels`",
    "run": "verify"
   },
   {
-   "name": "txl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PRODUCT MIRROR'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PRODUCT MIRROR'",
+   "name": "cnl check flow",
+   "find": "Check it: the slope of F(t) = ${CisternPick.poly([2*c,3*a,6*b,0],'t')} is ${CisternPick.flow(S)}",
+   "replace": "Check it: the slope of F(t) = ${CisternPick.poly([2*c,3*a,6*b,0],'t')} is ${CisternPick.poly([0,6*c,3*a,6*b],'t')}",
    "run": "verify"
   },
   {
-   "name": "txl tab gone",
-   "find": ",['slip','\ud83d\udd0e Find the slip','See an entry of (AB)\u1d40 worked in four lines, and find the line where it goes wrong']",
+   "name": "cnl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CISTERN MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CISTERN MENDER'",
+   "run": "verify"
+  },
+  {
+   "name": "cnl tab gone",
+   "find": ",['slip','\ud83d\udd0e Find the slip','See a cistern\u2019s total worked in four lines, and find the line where it goes wrong']",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "txl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const m=()=>",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    const m=()=>",
+   "name": "cnl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={c:3*",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={c:3*",
    "run": "verify"
   }
  ]
