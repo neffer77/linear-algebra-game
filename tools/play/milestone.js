@@ -34,13 +34,16 @@ const answer = async (t, right) => {
   await sleep(400);
 };
 /* A fight with a miss in it (so it is no clean sweep), won with a right answer;
-   then the victory card and what it dropped. Only a sure chest can drop. */
+   then the victory card and what it dropped. Only a sure chest can drop, and a
+   skill seasoned along the way is held back, so a milestone is the only one. */
 const win = async (t) => {
   await fight(t);
   await answer(t, false); await answer(t, true);
   await t.ev(() => {
     window.__rolls = [];
     window.__chance = R.chance; R.chance = p => p >= 1;
+    // a knight skill seasoned in the fight drops a sure chest of its own, at whichever win a topic happens to pass three true strikes
+    window.__seasoned = SkillBook.seasoned; SkillBook.seasoned = () => [];
     const roll = Loot.roll; window.__roll = roll;
     Loot.roll = function (ctx) { const d = roll.apply(this, arguments); window.__rolls.push({ mile: !!ctx.mile, rar: d.rar }); return d; };
     const cs = Combat.strike; Combat.strike = () => 1;
@@ -54,7 +57,7 @@ const win = async (t) => {
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);
   const r = await t.ev(() => {
-    Loot.roll = window.__roll; R.chance = window.__chance;
+    Loot.roll = window.__roll; R.chance = window.__chance; SkillBook.seasoned = window.__seasoned;
     const l = document.getElementById('sittingMile');
     return { line: l ? l.innerText : null, rolls: window.__rolls, chest: document.getElementById('chest').classList.contains('on'),
       wide: document.getElementById('resultBody').scrollWidth <= innerWidth + 1 };

@@ -38,7 +38,7 @@ const answer = async (t, right) => {
 /* The killing blow, levelling up or not; only sure chests drop; then the victory card. */
 const finish = async (t, up) => {
   await t.ev(up => {
-    window.__chance = R.chance; R.chance = p => p >= 1;
+    window.__chance = R.chance; R.chance = p => p >= 1; window.__seasoned = SkillBook.seasoned; SkillBook.seasoned = () => [];   // a skill seasoned in the fight drops a sure chest of its own
     const cs = Combat.strike; Combat.strike = () => 1;
     Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false;
     Battle.ehp = 1; Game.s.xp = up ? Game.xpNeeded() - 1 : 0; window.__lvl = Game.s.lvl; window.__gold0 = Game.s.gold;
@@ -50,7 +50,7 @@ const finish = async (t, up) => {
   for (let i = 0; i < 30 && await t.screen() !== 's-result'; i++) await sleep(250);
   await sleep(1800);   // the gold counts up on the card
   const r = await t.ev(() => {
-    R.chance = window.__chance;
+    R.chance = window.__chance; SkillBook.seasoned = window.__seasoned;
     const c = document.getElementById('boonCard'), w = document.getElementById('boonWon');
     return { card: c ? c.innerText : null, buttons: document.querySelectorAll('#boonCard button').length,
       won: w ? w.innerText : null, up: Game.s.lvl > window.__lvl, chest: document.getElementById('chest').classList.contains('on'),
