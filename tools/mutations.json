@@ -1,64 +1,70 @@
 {
-  "change": "A folded boon book under each draft",
+  "change": "Tuition, gold for right answers on weak topics",
   "mutations": [
     {
-      "name": "book off draft",
-      "find": "        ${ArenaBoon.bookHtml(this.taken, this.pairs)}\n      </div>`;",
-      "replace": "      </div>`;",
+      "name": "tuition no go",
+      "find": "go(){ Arena.mods.tuition += ArenaBoon.TUITION; }}",
+      "replace": "go(){ }}",
       "run": "verify"
     },
     {
-      "name": "book open",
-      "find": "<details id=\"arenaBook\" class=\"small\"",
-      "replace": "<details id=\"arenaBook\" open class=\"small\"",
+      "name": "tuition twelve",
+      "find": "  TUITION:8, TUITION_UNDER:.5,",
+      "replace": "  TUITION:12, TUITION_UNDER:.5,",
       "run": "verify"
     },
     {
-      "name": "book held not counted",
-      "find": "held${k>1?' ×'+k:''}",
-      "replace": "held",
+      "name": "tuition at half",
+      "find": "if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;",
+      "replace": "if(Mastery.eff(B.cur.key)>this.TUITION_UNDER) return 0;",
       "run": "verify"
     },
     {
-      "name": "book held never",
-      "find": "${k?` <span style=\"color:var(--gold)\">held",
-      "replace": "${false?` <span style=\"color:var(--gold)\">held",
+      "name": "tuition every topic",
+      "find": "    if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "book made never ticked",
-      "find": "${m.includes(p.nm)?'✅':'🔗'}",
-      "replace": "${'🔗'}",
+      "name": "tuition anywhere",
+      "find": "if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0)",
+      "replace": "if(!B || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0)",
       "run": "verify"
     },
     {
-      "name": "book first boons only",
-      "find": "${BOONS.map(boon).join('')}",
-      "replace": "${BOONS.slice(0,13).map(boon).join('')}",
+      "name": "tuition no gold",
+      "find": "    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;",
+      "replace": "    Arena.earned=(Arena.earned||0)+n;",
       "run": "verify"
     },
     {
-      "name": "book pairs dropped",
-      "find": "${this.PAIRS.map(pair).join('')}</div></details>",
-      "replace": "</div></details>",
+      "name": "tuition not earned",
+      "find": "    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;",
+      "replace": "    Game.s.gold+=n;",
       "run": "verify"
     },
     {
-      "name": "book partners swapped",
-      "find": "= ${B(p.a).ic} ${p.a} + ${B(p.b).ic} ${p.b}:",
-      "replace": "= ${B(p.a).ic} ${p.a} + ${B(p.a).ic} ${p.a}:",
+      "name": "tuition flat",
+      "find": "    const n=Arena.mods.tuition;",
+      "replace": "    const n=this.TUITION;",
       "run": "verify"
     },
     {
-      "name": "book bold names",
-      "find": "${b.ic} <span style=\"font-weight:800\">${b.nm}</span>${k?",
-      "replace": "${b.ic} <b>${b.nm}</b>${k?",
+      "name": "tuition unwired",
+      "find": "      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n",
+      "replace": "      const fee=0;\n",
       "run": "verify"
     },
     {
-      "name": "book pair count",
-      "find": "and the ${this.PAIRS.length} pairs",
-      "replace": "and the 4 pairs",
+      "name": "tuition run start",
+      "find": "loreX:0, tuition:0};",
+      "replace": "loreX:0, tuition:8};",
+      "run": "verify"
+    },
+    {
+      "name": "tuition after wrong",
+      "find": "pays +${now} → +${then} gold a right answer",
+      "replace": "pays +${now} → +${now+8} gold a right answer",
       "run": "verify"
     }
   ]
